@@ -1,0 +1,475 @@
+import { beforeAll, describe, expect, test } from 'bun:test';
+
+import { readErisPresentation } from '../src/damocles/documents.ts';
+import { parseDamoclesArrivalPoses } from '../src/damocles/poses.ts';
+import {
+  DamoclesSession,
+  type DamoclesContent
+} from '../src/damocles/session.ts';
+import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import {
+  bindTradingPost,
+  leaveTradingRoom,
+  purchase,
+  quoteHead,
+  sell
+} from '../src/damocles/tradingPost.ts';
+import { erisSurfaceFrom } from '../src/damocles/world.ts';
+import { damoclesDocuments } from './damocles-documents.ts';
+import {
+  OUTSIDE,
+  admittedStructures,
+  reachableNodes,
+  routeTo,
+  type Node,
+  type Structure
+} from './damocles-reachability.ts';
+import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
+
+/// The Trading Post economy (#1024, docs/research/damocles-trading-post-prices.md), played at
+/// Snow Island's TRADING POST in cell `$43`: Buy Rate 18, Sell Rate 12, with the FRIDGE (slot
+/// 113, Base Price 34.25) standing in its trading room. Every case walks in from where the
+/// player arrives, so the cell bind and the region scanner run as they do in play.
+
+const POST = 'eris-snow-island-surface-43';
+const FRIDGE = 113;
+const FRIDGE_BUY = 3425 * 18;
+const FRIDGE_SELL = 3425 * 12;
+/// The CLIPBOARD, Base Price 0.65, carried in from POSTOFFICE SORTING. It supplies no support,
+/// so a Drop beside it is refused with system string 9.
+const CLIPBOARD = 143;
+const OPENING_BALANCE = 900_000;
+const TRADING_ROOM: Node = { floor: 0, region: 8 };
+/// Each case walks in and out of the post at the session's own pace.
+const WALKS = 60_000;
+
+let content: DamoclesContent;
+let post: Structure;
+let clipboardBase: number;
+
+beforeAll(async () => {
+  const catalogue = await loadCatalogue();
+  const doc = readErisPresentation(await Bun.file('damocles/eris.json').json());
+  content = {
+    catalogue,
+    doc,
+    documents: await damoclesDocuments(),
+    models: modelsOf(catalogue),
+    poses: parseDamoclesArrivalPoses(
+      await Bun.file('../payload/damocles/arrival-poses.json').json()
+    ),
+    presentationSha256: 'test',
+    strings: parseDamoclesStrings(
+      await Bun.file('../payload/damocles/strings.json').json()
+    ),
+    surface: erisSurfaceFrom(catalogue, modelsOf(catalogue), doc)
+  };
+  const admitted = await admittedStructures(content);
+  post = admitted.structures.find(item => item.ground.id === POST)!;
+  const model = catalogue.instances.find(
+    item => item.id === `object-slot-${CLIPBOARD}`
+  )!.model!;
+  clipboardBase = catalogue.modelIndex.find(
+    item => item.id === model
+  )!.basePrice!;
+});
+
+const wrap = (angle: number): number =>
+  Math.atan2(Math.sin(angle), Math.cos(angle));
+
+const at = (session: DamoclesSession): Node | null => {
+  const bound = session.snapshot.structure;
+  return bound === null
+    ? null
+    : { floor: bound.floor, region: bound.regionIndex ?? OUTSIDE };
+};
+
+const same = (a: Node | null, b: Node): boolean =>
+  a !== null && a.floor === b.floor && a.region === b.region;
+
+/// Face a point in the post's local X and Z and walk to it, or on past it until `until` holds.
+const walkTo = (
+  session: DamoclesSession,
+  target: readonly [number, number],
+  until?: (node: Node | null) => boolean
+): void => {
+  const { heading, position } = post.ground;
+  const local = target[1] * (post.negate ? -1 : 1);
+  const goal = {
+    x: position.x + target[0] * Math.cos(heading) + local * Math.sin(heading),
+    z: position.z - target[0] * Math.sin(heading) + local * Math.cos(heading)
+  };
+  for (let elapsed = 0; elapsed < 120;) {
+    if (until?.(at(session)) === true) {
+      break;
+    }
+    const here = session.snapshot.pose;
+    const dx = goal.x - here.position.x;
+    const dz = goal.z - here.position.z;
+    const distance = Math.hypot(dx, dz);
+    const turn = wrap(Math.atan2(dx, dz) - here.heading);
+    if (distance < 2 && until === undefined) {
+      break;
+    }
+    session.intent =
+      distance >= 2 && Math.abs(turn) > 0.02
+        ? { ...session.intent, turn: Math.sign(turn), walk: 0 }
+        : { ...session.intent, turn: 0, walk: 1 };
+    const seconds = distance > 400 && Math.abs(turn) <= 0.02 ? 0.05 : 0.005;
+    session.advance(seconds);
+    elapsed += seconds;
+  }
+  session.intent = { ...session.intent, turn: 0, walk: 0 };
+};
+
+/// Walk from wherever the player stands in the post's cell to `target`.
+const walkToNode = (session: DamoclesSession, target: Node): void => {
+  const from = at(session) ?? { floor: 0, region: OUTSIDE };
+  const route = routeTo(reachableNodes(post, new Set(), [from]), target);
+  expect(route.length).toBeGreaterThan(0);
+  for (const { node, step } of route) {
+    if (step?.kind === 'walk') {
+      walkTo(session, step.before);
+      walkTo(session, step.after, here => same(here, node));
+    }
+  }
+  expect(at(session)).toEqual(target);
+};
+
+/// The region the trading room is entered from, on the route in.
+const doorway = (): Node => {
+  const route = routeTo(reachableNodes(post, new Set()), TRADING_ROOM);
+  return route.at(-1)!.from!;
+};
+
+/// The Pose's position in the post's local X and Z.
+const localOf = (session: DamoclesSession): readonly [number, number] => {
+  const { heading, position } = post.ground;
+  const here = session.snapshot.pose.position;
+  const dx = here.x - position.x;
+  const dz = here.z - position.z;
+  return [
+    dx * Math.cos(heading) - dz * Math.sin(heading),
+    (dx * Math.sin(heading) + dz * Math.cos(heading)) * (post.negate ? -1 : 1)
+  ];
+};
+
+/// Walk out by the arrival region, out of the post's cell and back: two cell binds, the second
+/// of them the post's.
+const rebind = (session: DamoclesSession): void => {
+  walkToNode(session, post.starts[0]!);
+  const back = localOf(session);
+  walkTo(session, [40_000, 0]);
+  expect(session.snapshot.structure).toBeNull();
+  walkTo(session, back);
+  expect(session.snapshot.structure?.instanceId).toBe(POST);
+};
+
+/// A fresh session that has arrived in the post's cell, so its bind has run, and walked into the
+/// trading room carrying the CLIPBOARD.
+const inTradingRoom = (): DamoclesSession => {
+  const session = post.enter.get(
+    `${post.starts[0]!.floor}:${post.starts[0]!.region}`
+  )!();
+  expect(session.takeObject(CLIPBOARD).kind).toBe('took');
+  rebind(session);
+  walkToNode(session, TRADING_ROOM);
+  return session;
+};
+
+const settle = (session: DamoclesSession) => session.advance(0.5);
+
+const words = (session: DamoclesSession) =>
+  session.captureResume().tradingPost!;
+const balance = (session: DamoclesSession) => session.snapshot.balance;
+const presenting = (session: DamoclesSession) => {
+  const display = session.snapshot.display;
+  return display.kind === 'scrolling' ? display.id : null;
+};
+
+/// Rotate the Carried Stack until `slot` is its head, letting each scroll finish.
+const headTo = (session: DamoclesSession, slot: number): void => {
+  for (let turns = 0; turns < 12; turns += 1) {
+    session.advance(0.5);
+    if (session.captureResume().carried[0] === `object-slot-${slot}`) {
+      return;
+    }
+    expect(session.rotateForward().kind).toBe('rotated');
+  }
+  throw new Error(`slot ${slot} never reached the head`);
+};
+
+/// Let a presented message scroll away, so the next can present.
+const clearMessage = (session: DamoclesSession): void => {
+  const message = () => session.captureResume().script.message;
+  for (let tick = 0; tick < 600 && message() !== null; tick += 1) {
+    session.advance(0.1);
+  }
+  expect(message()).toBeNull();
+};
+
+const carries = (session: DamoclesSession, slot: number): boolean =>
+  session.captureResume().carried.includes(`object-slot-${slot}`);
+
+/// An object that supplies no support: dropped beside it, the FRIDGE is refused (`$0545B6`).
+const NO_SUPPORT = 57;
+
+describe('a Damocles Trading Post', () => {
+  test(
+    'binds its rates and offers the FRIDGE standing in its trading room',
+    () => {
+      const session = inTradingRoom();
+      expect(words(session)).toEqual({
+        buyRate: 18,
+        lastOffered: FRIDGE,
+        offered: FRIDGE,
+        quote: FRIDGE_BUY,
+        sellRate: 12
+      });
+      expect(balance(session)).toBe(OPENING_BALANCE);
+    },
+    WALKS
+  );
+
+  test(
+    'sells the FRIDGE for its Buy-Rate Price and takes it back for a full refund before the player leaves',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      expect(balance(session)).toBe(OPENING_BALANCE - FRIDGE_BUY);
+      // The FRIDGE is still the Last Offered Object, so it quotes at the Buy Rate.
+      expect(words(session)).toMatchObject({
+        lastOffered: FRIDGE,
+        offered: 0,
+        quote: FRIDGE_BUY
+      });
+      settle(session);
+      expect(session.drop().kind).toBe('dropped');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+      expect(words(session)).toMatchObject({ offered: FRIDGE });
+    },
+    WALKS
+  );
+
+  test(
+    'refuses a Purchase the balance cannot cover with INSUFFICIENT FUNDS',
+    () => {
+      const resume = inTradingRoom().captureResume();
+      const session = new DamoclesSession(content, {
+        ...resume,
+        script: { ...resume.script, balance: FRIDGE_BUY - 1 }
+      });
+      expect(session.takeObject(FRIDGE).kind).toBe('unaffordable');
+      expect(presenting(session)).toBe('system-string-12');
+      expect(balance(session)).toBe(FRIDGE_BUY - 1);
+      expect(carries(session, FRIDGE)).toBe(false);
+      expect(words(session)).toMatchObject({ offered: FRIDGE });
+    },
+    WALKS
+  );
+
+  test(
+    'refuses a Sale while the post offers its stock, and credits nothing',
+    () => {
+      const session = inTradingRoom();
+      headTo(session, CLIPBOARD);
+      expect(session.drop().kind).toBe('refused');
+      expect(presenting(session)).toBe('system-string-11');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+      expect(carries(session, CLIPBOARD)).toBe(true);
+    },
+    WALKS
+  );
+
+  test(
+    'loses the refund once the player leaves the trading room',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      walkToNode(session, doorway());
+      expect(words(session)).toMatchObject({
+        lastOffered: 0,
+        offered: 0,
+        quote: 0
+      });
+      walkToNode(session, TRADING_ROOM);
+      expect(words(session).quote).toBe(FRIDGE_SELL);
+      settle(session);
+      expect(session.drop().kind).toBe('dropped');
+      expect(balance(session)).toBe(OPENING_BALANCE - FRIDGE_BUY + FRIDGE_SELL);
+    },
+    WALKS
+  );
+
+  test(
+    'takes a Sale straight back for what it paid, and for its Buy-Rate Price after leaving',
+    () => {
+      const sell = clipboardBase * 12;
+      const buy = clipboardBase * 18;
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      const afterFridge = OPENING_BALANCE - FRIDGE_BUY;
+      headTo(session, CLIPBOARD);
+      expect(words(session).quote).toBe(sell);
+      expect(session.drop().kind).toBe('dropped');
+      expect(balance(session)).toBe(afterFridge + sell);
+      expect(words(session)).toMatchObject({ offered: CLIPBOARD });
+      // Taken straight back, it costs the Quote the Sale left.
+      settle(session);
+      expect(session.takeObject(CLIPBOARD).kind).toBe('took');
+      expect(balance(session)).toBe(afterFridge);
+      settle(session);
+      expect(session.drop().kind).toBe('dropped');
+      expect(balance(session)).toBe(afterFridge + sell);
+      // Leaving re-quotes the Offered Object at the Buy Rate, and entering leaves that Quote.
+      walkToNode(session, doorway());
+      expect(words(session)).toMatchObject({
+        lastOffered: CLIPBOARD,
+        offered: CLIPBOARD,
+        quote: buy
+      });
+      walkToNode(session, TRADING_ROOM);
+      expect(words(session).quote).toBe(buy);
+      expect(session.takeObject(CLIPBOARD).kind).toBe('took');
+      expect(balance(session)).toBe(afterFridge + sell - buy);
+    },
+    WALKS
+  );
+
+  test(
+    'takes the Offered Object only in its trading room',
+    () => {
+      const session = inTradingRoom();
+      walkToNode(session, doorway());
+      expect(session.takeObject(FRIDGE).kind).toBe('notForSale');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+    },
+    WALKS
+  );
+
+  test(
+    'credits a Sale whose placement is refused, and pays it again after the next bind',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      settle(session);
+      // Stand an object that supplies no support where the FRIDGE would go.
+      expect(session.fetchObject(NO_SUPPORT).kind).toBe('fetched');
+      settle(session);
+      expect(session.drop().kind).toBe('refused');
+      expect(presenting(session)).toBe('system-string-9');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+      expect(carries(session, FRIDGE)).toBe(true);
+      expect(words(session)).toMatchObject({ offered: FRIDGE });
+      clearMessage(session);
+      // The marker names the FRIDGE in the player's hands, so a second Drop is refused.
+      expect(session.drop().kind).toBe('refused');
+      expect(presenting(session)).toBe('system-string-11');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+      // Taking the other object is free: it is not the Offered Object.
+      expect(session.takeObject(NO_SUPPORT).kind).toBe('took');
+      expect(balance(session)).toBe(OPENING_BALANCE);
+      // The next bind finds nothing in the room and clears the marker.
+      rebind(session);
+      walkToNode(session, TRADING_ROOM);
+      expect(words(session)).toMatchObject({
+        lastOffered: 0,
+        offered: 0
+      });
+      headTo(session, FRIDGE);
+      expect(words(session).quote).toBe(FRIDGE_SELL);
+      expect(session.drop().kind).toBe('dropped');
+      expect(balance(session)).toBe(OPENING_BALANCE + FRIDGE_SELL);
+    },
+    WALKS
+  );
+
+  test(
+    'keeps its words across a Save and resumes a Save from before the economy bound',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      const resume = session.captureResume();
+      expect(words(new DamoclesSession(content, resume))).toEqual(
+        resume.tradingPost!
+      );
+      const { tradingPost, ...older } = resume;
+      void tradingPost;
+      // The FRIDGE is carried, so the bind offers nothing, and entering quotes it at the Sell Rate.
+      expect(words(new DamoclesSession(content, older))).toEqual({
+        buyRate: 18,
+        lastOffered: 0,
+        offered: 0,
+        quote: FRIDGE_SELL,
+        sellRate: 12
+      });
+    },
+    WALKS
+  );
+});
+
+/// The checkpoint cases the finding ran on the original routines at Chaldea, by the pure rules:
+/// MEGA TRADING `$65` (Buy 16, Sell 10) offers the HI-FI (slot 86, 2,500.00), and the post at
+/// `$64` (Buy 15, Sell 9) has no stock. GOLD is slot 155, 5,000.00.
+describe('the Trading Post rules at Chaldea', () => {
+  const HI_FI = 86;
+  const GOLD = 155;
+  const prices: Record<number, number> = { [GOLD]: 500_000, [HI_FI]: 250_000 };
+  const basePriceOf = (slot: number) => prices[slot] ?? null;
+  const megaTrading = () =>
+    bindTradingPost({ buyRate: 16, sellRate: 10 }, HI_FI, basePriceOf);
+  const sixtyFour = () =>
+    bindTradingPost({ buyRate: 15, sellRate: 9 }, 0, basePriceOf);
+
+  test('bind-mega-trading: the HI-FI is offered at 40,000.00', () => {
+    expect(megaTrading()).toEqual({
+      buyRate: 16,
+      lastOffered: HI_FI,
+      offered: HI_FI,
+      quote: 4_000_000,
+      sellRate: 10
+    });
+  });
+
+  test('quote-held-while-offering: the GOLD is not quoted while the HI-FI is offered', () => {
+    expect(quoteHead(megaTrading(), GOLD, basePriceOf).quote).toBe(4_000_000);
+  });
+
+  test('ST Format 20 step 6: the GOLD sells for 45,000.00 and the HI-FI leaves 14,000.00', () => {
+    const quoted = quoteHead(sixtyFour(), GOLD, basePriceOf);
+    expect(quoted.quote).toBe(4_500_000);
+    const sale = sell(quoted, GOLD, 900_000);
+    expect(sale).toMatchObject({ balance: 5_400_000, kind: 'sold' });
+    const bought = purchase(megaTrading(), HI_FI, 5_400_000);
+    expect(bought).toMatchObject({ balance: 1_400_000, kind: 'bought' });
+  });
+
+  test('purchase-unaffordable: the opening 9,000.00 cannot buy the HI-FI', () => {
+    expect(purchase(megaTrading(), HI_FI, 900_000).kind).toBe('unaffordable');
+  });
+
+  test('sale-leave-requote: GOLD sold at $64 costs 75,000.00 once the player has left', () => {
+    const quoted = quoteHead(sixtyFour(), GOLD, basePriceOf);
+    const sale = sell(quoted, GOLD, 900_000);
+    if (sale.kind !== 'sold') {
+      throw new Error('the Sale was refused');
+    }
+    const left = leaveTradingRoom(sale.state, basePriceOf);
+    expect(left.quote).toBe(7_500_000);
+    expect(purchase(left, GOLD, sale.balance).kind).toBe('unaffordable');
+  });
+
+  test('purchase-leave-no-refund: the HI-FI quotes 25,000.00 at the Sell Rate after leaving', () => {
+    const bought = purchase(megaTrading(), HI_FI, 5_400_000);
+    if (bought.kind !== 'bought') {
+      throw new Error('the Purchase was refused');
+    }
+    const left = leaveTradingRoom(bought.state, basePriceOf);
+    expect(left).toMatchObject({ lastOffered: 0, offered: 0, quote: 0 });
+    expect(quoteHead(left, HI_FI, basePriceOf).quote).toBe(2_500_000);
+  });
+
+  test('an object with no Base Price quotes nothing', () => {
+    expect(quoteHead(sixtyFour(), 74, basePriceOf).quote).toBe(0);
+  });
+});

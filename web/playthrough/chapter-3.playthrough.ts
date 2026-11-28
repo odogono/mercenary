@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { Chapter, KnownGapError } from './ledger.ts';
+import { Chapter } from './ledger.ts';
 import {
   boardFromCarried,
   dropHere,
@@ -29,8 +29,8 @@ import {
   walkIntoTransporter
 } from './travel.ts';
 
-/// Playthrough Chapter 3: from NOVA TRIGGER 4 on Metis to selling the gold on Gaea, after ST
-/// Format 20 steps 5 and 6. The Sale is the last step until the session has Trading Posts (#1024).
+/// Playthrough Chapter 3: from NOVA TRIGGER 4 on Metis to buying the HI-FI on Gaea, after ST
+/// Format 20 steps 5 and 6.
 
 const GAEA = 'body-8';
 /// In a Transporter's cube the frame already publishes the Body it leads to.
@@ -42,13 +42,25 @@ const HANTZENS = 'gaea-ur-city-surface-17';
 const TRADE_COMMISSION = 'gaea-chaldea-metropolis-surface-88';
 /// BANK OF GAEA HQ at Chaldea 06-06, whose basement holds GOLD slot 155.
 const BANK = 'gaea-chaldea-metropolis-surface-66';
-/// The Trading Post at Chaldea 04-06.
+/// The Trading Post at Chaldea 04-06, which has no stock.
 const CHALDEA_04_06 = 'gaea-chaldea-metropolis-surface-64';
-/// Its trading room, region 9 (index 8), where a Drop is a Sale: `$7AFC` = 9
-/// (docs/research/damocles-object-drops.md, "Trading Post credit and buy-back").
+/// MEGA TRADING at Chaldea 05-06, which offers the HI-FI, slot 86. The two posts share a model.
+const MEGA_TRADING = 'gaea-chaldea-metropolis-surface-65';
+/// Their trading room, region 9 (index 8), where a Drop is a Sale and taking the Offered Object
+/// a Purchase (docs/research/damocles-trading-post-prices.md).
 const TRADING_ROOM = { x: 2690, z: -1395 };
+/// The balance in hundredths: the panel's cash field, digits only.
+const OPENING_BALANCE = 900_000;
+const GOLD_SALE = 4_500_000;
+const HI_FI_PRICE = 4_000_000;
 
-test('Chapter 3: Metis to selling the gold on Gaea', async ({
+/// The panel's cash field, in hundredths.
+const balance = async (page: Page): Promise<number> =>
+  Number(
+    ((await field(page, 'cash').textContent()) ?? '').replaceAll(/\D/g, '')
+  );
+
+test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
   page
 }, testInfo) => {
   await page.goto('/damocles');
@@ -66,7 +78,7 @@ test('Chapter 3: Metis to selling the gold on Gaea', async ({
     page,
     testInfo,
     'chapter-3',
-    'Metis to selling the gold on Gaea',
+    'Metis to buying the HI-FI on Gaea',
     setup
   );
   const areas = await islandAreas(page);
@@ -143,32 +155,36 @@ test('Chapter 3: Metis to selling the gold on Gaea', async ({
       // The frame publishes the region's index: region 9 is index 8.
       expect(await attribute(page, 'region')).toBe('8');
       await rotateTo(page, 'GOLD');
-      const balance = async (): Promise<number> =>
-        Number(
-          ((await field(page, 'cash').textContent()) ?? '').replaceAll(
-            /\D/g,
-            ''
-          )
-        );
-      const before = await balance();
-      // A Sale credits the Price even when the Drop is then refused, so it is the balance that
-      // shows it, whether or not the GOLD leaves the Carried Stack.
-      try {
-        await pressUntil(
-          page,
-          'd',
-          async () =>
-            (await balance()) > before ||
-            (await inventoryHead(page)) !== 'GOLD',
-          'drop the GOLD'
-        );
-        await expect.poll(balance, { timeout: 5000 }).toBeGreaterThan(before);
-      } catch {
-        throw new KnownGapError(
-          'missing feature',
-          `dropping the GOLD in the trading room left the balance at ${before}: no Sale (#1024)`
-        );
-      }
+      expect(await balance(page)).toBe(OPENING_BALANCE);
+      await pressUntil(
+        page,
+        'd',
+        async () => (await inventoryHead(page)) !== 'GOLD',
+        'sell the GOLD'
+      );
+      await expect
+        .poll(() => balance(page), { timeout: 5000 })
+        .toBe(OPENING_BALANCE + GOLD_SALE);
+    });
+
+    await chapter.step(STEP.buy, async () => {
+      await boardFromCarried(page, CHALDEA_04_06);
+      const parked = await flyToEntrance(page, MEGA_TRADING);
+      await takeTheEagle(page, parked);
+      await walkTo(page, MEGA_TRADING, TRADING_ROOM, 'in the trading room', 60);
+      await expectAt(page, areas, STEP.buy.target);
+      expect(await attribute(page, 'region')).toBe('8');
+      await walkTo(
+        page,
+        MEGA_TRADING,
+        await placement(page, 86),
+        'beside the HI-FI',
+        300
+      );
+      await takeUntilHead(page, 'HI-FI');
+      await expect
+        .poll(() => balance(page), { timeout: 5000 })
+        .toBe(OPENING_BALANCE + GOLD_SALE - HI_FI_PRICE);
     });
   } finally {
     await chapter.finish();

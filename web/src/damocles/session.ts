@@ -223,6 +223,16 @@ import {
   type TimedDetonator
 } from './timedDetonator.ts';
 import {
+  NEW_GAME_TRADING_POST,
+  TRADING_ROOM_GROUP,
+  bindTradingPost,
+  leaveTradingRoom,
+  purchase,
+  quoteHead,
+  sell,
+  type TradingPostState
+} from './tradingPost.ts';
+import {
   ARRIVAL_EYE_OFFSET,
   FIRST_TRANSPORTER,
   LAST_TRANSPORTER,
@@ -515,6 +525,8 @@ export type DamoclesTakeObjectOutcome =
   | { readonly kind: 'alreadyCarried'; readonly slot: number }
   | { readonly kind: 'gone'; readonly slot: number }
   | { readonly kind: 'missing'; readonly slot: number }
+  | { readonly kind: 'notForSale'; readonly slot: number }
+  | { readonly kind: 'unaffordable'; readonly slot: number }
   | { readonly kind: 'busy'; readonly reason: string };
 
 export type DamoclesFetchObjectOutcome =
@@ -800,6 +812,11 @@ export class DamoclesSession implements TitleSession<
   private vbls: number;
   /// The form counters each main-loop pass publishes (#805).
   private formClock: FormClock;
+  /// The Trading Post words the last Trading Post bind and the player's trades left (#1024).
+  private tradingPost: TradingPostState;
+  /// Whether the player stood in a Trading Post's trading room when the region was last read,
+  /// as the region scanner `$05A3B0` tells entering it from leaving it.
+  private inTradingRoom = false;
   /// The AUTHORS COMPUTER's option `$786C` and its records at `$7C8C` (#628).
   private computer: AuthorsComputer = initialAuthorsComputer();
   /// The TIMED DETONATOR's charge `$7866` and fuse `$786A`, and the EXPLOSIVE it armed (#635).
@@ -1002,6 +1019,7 @@ export class DamoclesSession implements TitleSession<
     const { vbls, ...formClock } = restore?.formClock ?? NEW_GAME_FORM_CLOCK;
     this.vbls = vbls;
     this.formClock = formClock;
+    this.tradingPost = restore?.tradingPost ?? NEW_GAME_TRADING_POST;
     this.scrollCounter = restore?.scrollCounter ?? 0;
     this.footTicks = restore?.footTicks ?? 0;
     this.runMode = restore?.running ?? false;
@@ -1060,6 +1078,15 @@ export class DamoclesSession implements TitleSession<
         ? undefined
         : restore?.structure
     );
+    // A Save from before the economy (schema 27) holds no Trading Post words: bind the post the
+    // player stands at, as the original would have on arriving, and quote as entering the room.
+    if (restore !== undefined && restore.tradingPost === undefined) {
+      this.bindTradingPostHere();
+      if (this.tradingRoomHere()) {
+        this.quoteInTradingRoom();
+      }
+    }
+    this.inTradingRoom = this.tradingRoomHere();
     this.readBody();
     // The latch is outside the Save: a restore inside a cube stands in it, and does not fire it.
     this.settleTransporter();
@@ -1396,6 +1423,9 @@ export class DamoclesSession implements TitleSession<
     }
     this.boundPlacement = floored ?? null;
     this.floor = floored === undefined ? 0 : floor;
+    if (restore === undefined) {
+      this.bindTradingPostHere(placement);
+    }
     // Authored: `$7AE6` is not known to be cleared here, but a slot names an attachment of one
     // structure, so the port forgets it rather than pin a same-numbered door in another.
     this.doorway = null;
@@ -1531,6 +1561,83 @@ export class DamoclesSession implements TitleSession<
     return bound === null
       ? undefined
       : placementById(this.surface, bound.id, bound.position);
+  }
+
+  /// A slot's Base Price in hundredths, or null where its record has no price header.
+  private basePriceOf = (slot: number): number | null => {
+    const model = this.instanceFor(`object-slot-${slot}`)?.model;
+    return (
+      modelSummaryById(this.content.catalogue, model ?? undefined)?.basePrice ??
+      null
+    );
+  };
+
+  /// The rates a structure placement trades at, where its ground floor is the trading structure.
+  private tradingRatesOf(placementId: string | undefined) {
+    return placementId === undefined
+      ? null
+      : (this.instanceFor(placementId)?.tradingPost ?? null);
+  }
+
+  /// `$054CDE` and the scan `$054F18`-`$054F76`, when the cell's ground floor is a Trading Post:
+  /// install its rates and offer the highest resident slot standing in its trading room. A bind
+  /// anywhere else leaves the words alone.
+  private bindTradingPostHere(
+    placement: ErisPlacement | undefined = this.groundPlacement()
+  ): void {
+    const rates = this.tradingRatesOf(placement?.id);
+    if (placement === undefined || rates === null) {
+      return;
+    }
+    let stock = 0;
+    for (let slot = 255; slot > 0 && stock === 0; slot -= 1) {
+      const residence = this.residenceFor(`object-slot-${slot}`);
+      if (
+        residence?.kind === 'structure' &&
+        residence.parent === placement.id &&
+        residence.level === 0 &&
+        residence.insertionGroup === TRADING_ROOM_GROUP
+      ) {
+        stock = slot;
+      }
+    }
+    this.tradingPost = bindTradingPost(rates, stock, this.basePriceOf);
+  }
+
+  /// Whether the player stands on foot in a Trading Post's trading room: region 9 of the post's
+  /// ground floor (`$7AFC` = 9 in structure `$52`).
+  private tradingRoomHere(): boolean {
+    return (
+      this.occupied === null &&
+      this.floor === 0 &&
+      this.regionIndex === TRADING_ROOM_GROUP - 1 &&
+      this.tradingRatesOf(this.boundPlacement?.id) !== null
+    );
+  }
+
+  /// `$04E05A` in the trading room: quote the Carried Stack's head.
+  private quoteInTradingRoom(): void {
+    const head = this.carried[0];
+    this.tradingPost = quoteHead(
+      this.tradingPost,
+      head === undefined ? 0 : this.slotOf(head),
+      this.basePriceOf
+    );
+  }
+
+  /// `$05A3B0`: the region scanner quotes on entering the trading room and calls `$054F52` on
+  /// leaving it.
+  private noticeTradingRoom(): void {
+    const inRoom = this.tradingRoomHere();
+    if (inRoom === this.inTradingRoom) {
+      return;
+    }
+    this.inTradingRoom = inRoom;
+    if (inRoom) {
+      this.quoteInTradingRoom();
+    } else {
+      this.tradingPost = leaveTradingRoom(this.tradingPost, this.basePriceOf);
+    }
   }
 
   /// The bound structure's region the Pose stands in, where the Pose is in its cell's central half.
@@ -3206,6 +3313,7 @@ export class DamoclesSession implements TitleSession<
       if (this.death === null) {
         this.stepTransporter();
       }
+      this.noticeTradingRoom();
       remaining -= step;
     }
     return this.snapshot;
@@ -3268,6 +3376,7 @@ export class DamoclesSession implements TitleSession<
       structureDamage: this.structureDamage,
       switches: this.switches,
       timedDetonator: this.timedDetonator,
+      tradingPost: this.tradingPost,
       unravelCursor: this.unravelCursor,
       viewExponent: this.viewExponent
     };
@@ -4300,6 +4409,21 @@ export class DamoclesSession implements TitleSession<
     if (refusal !== null) {
       return { kind: refusal, slot };
     }
+    // `$05424A`, test 10: the Offered Object is taken only in its trading room, as a Purchase.
+    if (slot === this.tradingPost.offered) {
+      if (!this.tradingRoomHere()) {
+        return { kind: 'notForSale', slot };
+      }
+      const bought = purchase(this.tradingPost, slot, this.script.balance);
+      if (bought.kind === 'unaffordable') {
+        this.presentSystem('system-string-12');
+        return { kind: 'unaffordable', slot };
+      }
+      if (bought.kind === 'bought') {
+        this.tradingPost = bought.state;
+        this.script = { ...this.script, balance: bought.balance };
+      }
+    }
     const previous = this.residenceFor(instanceId);
     const carriedResidence: Residence = {
       kind: 'carried',
@@ -4331,6 +4455,9 @@ export class DamoclesSession implements TitleSession<
       this.script = transition.state;
       this.effects.push(...transition.effects);
     }
+    if (this.tradingRoomHere()) {
+      this.quoteInTradingRoom();
+    }
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
     }
@@ -4346,6 +4473,9 @@ export class DamoclesSession implements TitleSession<
       return { kind: 'refused' };
     }
     this.carried = rotateForward(this.carried);
+    if (this.tradingRoomHere()) {
+      this.quoteInTradingRoom();
+    }
     this.scrollCounter = 16;
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -4362,6 +4492,9 @@ export class DamoclesSession implements TitleSession<
       return { kind: 'refused' };
     }
     this.carried = rotateBackward(this.carried);
+    if (this.tradingRoomHere()) {
+      this.quoteInTradingRoom();
+    }
     this.scrollCounter = -16;
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -4756,6 +4889,21 @@ export class DamoclesSession implements TitleSession<
       this.pendingBriefcaseDrop = null;
       this.finishDrop(head, residence);
       return { kind: 'dropped' };
+    }
+    // `$054562`-`$05457A`: in the trading room a Drop is a Sale, credited and marked before the
+    // support and placement checks, so a placement refused below keeps both.
+    if (this.tradingRoomHere()) {
+      const sale = sell(
+        this.tradingPost,
+        this.slotOf(head),
+        this.script.balance
+      );
+      if (sale.kind === 'refused') {
+        this.presentSystem('system-string-11');
+        return { kind: 'refused' };
+      }
+      this.tradingPost = sale.state;
+      this.script = { ...this.script, balance: sale.balance };
     }
     const residence = this.dropResidence(head);
     if (residence === undefined) {
