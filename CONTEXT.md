@@ -103,8 +103,12 @@ The credit value an object carries in its own right, the same for every object o
 _Avoid_: Cost, value, worth, list price
 
 **Price**:
-What one Trading Post quotes for one object: its Base Price multiplied by that post's Buy Rate or Sell Rate; a Sale credits it and a Purchase debits it.
+What one Trading Post asks or pays for one object: its Base Price multiplied by that post's Buy Rate or Sell Rate. A Sale or a Purchase moves the Quote, which is usually but not always the Price.
 _Avoid_: Cost, value, worth
+
+**Quote**:
+The amount a Trading Post last named, which a Sale credits and a Purchase debits; it is set to a Price when the post is entered or re-quoted, and keeps its old amount until then, so an object sold and taken straight back costs what it paid.
+_Avoid_: Cached price, current price, last price
 
 **Buy Rate**:
 The multiplier a Trading Post applies to the Base Price of its Offered Object, named from the player's side.
@@ -115,7 +119,7 @@ The multiplier a Trading Post applies to the Base Price of an object the player 
 _Avoid_: Sell multiplier, discount, trade-in rate
 
 **Sale**:
-A Drop in a Trading Post's trading room while the post has no Offered Object, which credits the object's Price at the Sell Rate and makes it the Offered Object even when the Drop is then refused; the object the post last offered sells at the Buy Rate instead, so returning a Purchase before leaving the trading room refunds it.
+A Drop in a Trading Post's trading room while the post has no Offered Object, which credits the Quote and makes the object the Offered Object even when the Drop is then refused; an object is quoted at the Sell Rate, or at the Buy Rate when it is the Last Offered Object, so returning a Purchase before leaving the trading room refunds it.
 _Avoid_: Sell action, trade, inventory sale
 
 **Offered Object**:
@@ -123,8 +127,12 @@ The one object a Trading Post has for sale: the object standing in its trading r
 _Avoid_: Sold Object, traded object, sold slot, stock
 
 **Purchase**:
-A Take of a Trading Post's Offered Object, which debits its Price and is refused when the balance cannot cover it; taking back an object the player sold there is a Purchase like any other.
+A Take of a Trading Post's Offered Object, which debits the Quote and is refused when the balance cannot cover it; taking back an object the player sold there is a Purchase like any other.
 _Avoid_: Buy-back, buy, shop purchase
+
+**Last Offered Object**:
+The object a Trading Post offered when the player arrived or entered its trading room, which stays named after the player buys it there and is cleared when the player leaves the room with nothing on offer; it sells back at the Buy Rate, which is what makes a Purchase refundable until then.
+_Avoid_: Previous offer, returned object, buy-back slot
 
 **Session Snapshot**:
 One consistent presentation-facing description of a Gameplay Session at a single moment, complete enough to draw from and to compare against another, which every renderer consumes instead of reading the session's parts; it is not the restore-complete Save Snapshot.
