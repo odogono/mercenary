@@ -119,6 +119,7 @@ import {
 import { starViewOf, type StarRoutine } from './stars.ts';
 import { damoclesTitle } from './title.ts';
 import { DAMOCLES_TITLE_PATH, loadDamoclesTitleLogo } from './titleLogo.ts';
+import { quoteReadoutText } from './tradingPost.ts';
 
 /// The Damocles Gameplay Session's document (ADR 0043, ADR 0044).
 ///
@@ -1222,6 +1223,8 @@ try {
     // Which region of the bound structure the player stands in. It decides which residents are
     // exposed, so a browser pass cannot judge visibility or a region-bound refusal without it.
     root['region'] = String(snapshot.structure?.regionIndex ?? '');
+    // The text every Trading Post's Quote Readout prints, which is drawn as strokes (#1027).
+    root['quoteReadout'] = quoteReadoutText(snapshot.quote);
     // The island record the Cell Readout counts from. One label names two places on two islands,
     // so a browser pass needs both to tell where the player stands; empty on a Body with none.
     root['island'] = snapshot.island?.id ?? '';
@@ -1408,7 +1411,8 @@ try {
       renderer.outputHeight,
       snapshot.formClock,
       [],
-      enhancedStrokesOf(preferences.current())
+      enhancedStrokesOf(preferences.current()),
+      quoteReadoutText(snapshot.quote)
     );
     // A Cast Shadow is Enhanced presentation only, and the player may turn it off. Only
     // Sunlight casts one, and a frame without Sunlight draws every face in its recovered colour.

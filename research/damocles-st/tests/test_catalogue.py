@@ -2123,8 +2123,24 @@ class FloorLabelTests(unittest.TestCase):
         self.assertIn('"<$80>"', key_letter['wallTextGaps'][0])
         self.assertIn('door key letter $059FC4 writes at $CD37', key_letter['wallTextGaps'][0])
         self.assertIn('slot $3FC', key_letter['wallTextGaps'][0])
-        readout = self._selection(self._world(b'\x80', token_target=0xCD19))
-        self.assertIn('Trading Post', readout['wallTextGaps'][0])
+
+    def test_a_token_reaching_cd19_is_published_as_a_quote_readout(self):
+        # $04E0BC-$04E130 formats the Quote at $CD19, so the record is placed
+        # here and the session prints the Quote in it (#1027).
+        selection = self._selection(self._world(b'\x80', token_target=0xCD19, flags=0x00))
+        self.assertEqual(selection['quoteReadouts'], [{
+            'face': {'kind': 'face', 'index': 0},
+            'anchor': [-610, 70, -60],
+            'advance': -24,
+            'plane': 0,
+            'font': 0,
+            'scale': [-4, 4],
+            'colour': '#eeeeee',
+            'sourceColour': 0x0777,
+        }])
+        self.assertEqual(selection['wallTextGaps'], [])
+        self.assertNotIn('floorLabels', selection)
+        self.assertNotIn('wallTexts', selection)
 
     def test_the_placement_follows_the_builder_under_a_placement_scale(self):
         from damocleslab.catalogue import wall_text_placement
@@ -2175,6 +2191,32 @@ class FloorLabelTests(unittest.TestCase):
             for label in model['structureSelection']['floorLabels']:
                 self.assertIn(str(label['font']), glyphs, model['id'])
                 self.assertIn(label['plane'], (0, 0x80), model['id'])
+
+
+    def test_the_payload_publishes_every_trading_post_quote_readout(self):
+        root = Path(__file__).resolve().parents[3]
+        document = read_catalogue(root / 'payload' / 'damocles' / 'catalogue.json')
+        readouts = {
+            model['id']: model['structureSelection']['quoteReadouts']
+            for model in document['models']
+            if (model.get('structureSelection') or {}).get('quoteReadouts')
+        }
+        # Structure slot 82 and its nine aliases, the trading structure.
+        self.assertEqual(sorted(readouts), [
+            'structure-015eea', 'structure-01d550', 'structure-01db7e', 'structure-01db90',
+            'structure-01dba2', 'structure-01dbb4', 'structure-01de96', 'structure-01dea8',
+            'structure-01deba', 'structure-01decc',
+        ])
+        [readout] = readouts['structure-015eea']
+        self.assertEqual(
+            {key: readout[key] for key in ('face', 'anchor', 'advance', 'plane', 'font', 'scale', 'colour')},
+            {'face': {'kind': 'face', 'index': 27}, 'anchor': [2450, 160, 1770], 'advance': 36,
+             'plane': 0, 'font': 0, 'scale': [12, 15], 'colour': '#882222'},
+        )
+        glyphs = document['quoteReadoutGlyphs']
+        self.assertEqual(sorted(glyphs), ['0'])
+        self.assertEqual(sorted(glyphs['0']), sorted(' 0123456789-'))
+        self.assertEqual(glyphs['0'][' '], {'points': [], 'lines': []})
 
 
 class DetailSelectionTests(unittest.TestCase):

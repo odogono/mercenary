@@ -53,6 +53,9 @@ const TRADING_ROOM = { x: 2690, z: -1395 };
 const OPENING_BALANCE = 900_000;
 const GOLD_SALE = 4_500_000;
 const HI_FI_PRICE = 4_000_000;
+/// The Quote Readout on the trading room's back wall, as `$04E0BC` prints those Quotes (#1027).
+const GOLD_SALE_READOUT = '     45 000-00';
+const HI_FI_READOUT = '     40 000-00';
 
 /// The panel's cash field, in hundredths.
 const balance = async (page: Page): Promise<number> =>
@@ -155,6 +158,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
       // The frame publishes the region's index: region 9 is index 8.
       expect(await attribute(page, 'region')).toBe('8');
       await rotateTo(page, 'GOLD');
+      expect(await attribute(page, 'quote-readout')).toBe(GOLD_SALE_READOUT);
       expect(await balance(page)).toBe(OPENING_BALANCE);
       await pressUntil(
         page,
@@ -165,6 +169,8 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
       await expect
         .poll(() => balance(page), { timeout: 5000 })
         .toBe(OPENING_BALANCE + GOLD_SALE);
+      // The GOLD is now on offer, so the Quote stands at what the Sale paid.
+      expect(await attribute(page, 'quote-readout')).toBe(GOLD_SALE_READOUT);
     });
 
     await chapter.step(STEP.buy, async () => {
@@ -174,6 +180,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
       await walkTo(page, MEGA_TRADING, TRADING_ROOM, 'in the trading room', 60);
       await expectAt(page, areas, STEP.buy.target);
       expect(await attribute(page, 'region')).toBe('8');
+      expect(await attribute(page, 'quote-readout')).toBe(HI_FI_READOUT);
       await walkTo(
         page,
         MEGA_TRADING,

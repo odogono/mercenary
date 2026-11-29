@@ -5,6 +5,7 @@ import type {
   FloorLabelGlyph,
   Mesh,
   Primitive,
+  QuoteReadout,
   RegionQueueEntry,
   WallText
 } from '../catalogue/data.ts';
@@ -65,6 +66,14 @@ const nothingCarried: CarriedSlot = () => false;
 /// carries none for that font.
 export type FloorLabelGlyphs = (font: number) => FloorLabelGlyph | undefined;
 const noFloorLabel: FloorLabelGlyphs = () => undefined;
+/// What every Quote Readout prints this frame: the session's formatted Quote, `$CD19` being one
+/// buffer for the whole game, and the glyphs of each font a readout draws in. Null draws none.
+export interface QuoteReadoutText {
+  readonly glyphs: (
+    font: number
+  ) => Readonly<Record<string, FloorLabelGlyph>> | undefined;
+  readonly text: string;
+}
 
 /** A world position expressed in a placement's model-local frame. */
 export const structureLocalPosition = (
@@ -502,7 +511,8 @@ export const structureMeshes = (
   selectedRegionIndex?: number | null,
   carriedSlot: CarriedSlot = nothingCarried,
   floorLabelGlyphs: FloorLabelGlyphs = noFloorLabel,
-  draw: StructureDraw = 'onFoot'
+  draw: StructureDraw = 'onFoot',
+  quoteReadout: QuoteReadoutText | null = null
 ): readonly StructureMesh[] => {
   const fallback = () => (placement.mesh === undefined ? [] : [placement.mesh]);
   const selection = placement.selection;
@@ -511,7 +521,13 @@ export const structureMeshes = (
   }
   const { structure } = selection;
   if (draw === 'whole') {
-    return wholeStructure(selection, openUnits, carriedSlot, floorLabelGlyphs);
+    return wholeStructure(
+      selection,
+      openUnits,
+      carriedSlot,
+      floorLabelGlyphs,
+      quoteReadout
+    );
   }
   const point = structureLocalPosition(placement, pose.position, negateZ);
   const local = [point.x, point.y, point.z];
@@ -539,9 +555,14 @@ export const structureMeshes = (
     return fallback();
   }
   // `$05A41A` appends each wall text straight after the queue entry it rides on, so it draws
-  // exactly when and where that entry does. A Floor Label is wall text too, in list order with
-  // the literal records; no record carries both kinds on one face.
+  // exactly when and where that entry does. A Floor Label and the Quote Readout are wall text
+  // too, in list order with the literal records; no record carries two kinds on one face.
   const wallTexts = (entry: RegionQueueEntry): StructureMesh[] => [
+    ...(structure.quoteReadouts ?? [])
+      .filter(readout => sameQueueEntry(readout.face, entry))
+      .flatMap(readout =>
+        quoteReadoutMeshes(readout, carriedSlot, quoteReadout)
+      ),
     ...(structure.floorLabels ?? []).flatMap(label => {
       if (!sameQueueEntry(label.face, entry)) {
         return [];
@@ -581,7 +602,8 @@ const wholeStructure = (
   selection: NonNullable<ErisPlacement['selection']>,
   openUnits: AttachmentUnits,
   carriedSlot: CarriedSlot,
-  floorLabelGlyphs: FloorLabelGlyphs
+  floorLabelGlyphs: FloorLabelGlyphs,
+  quoteReadout: QuoteReadoutText | null
 ): StructureMesh[] => {
   const { structure } = selection;
   return [
@@ -596,6 +618,9 @@ const wholeStructure = (
       const glyph = floorLabelGlyphs(floorLabelFont(label, carriedSlot));
       return glyph === undefined ? [] : [floorLabelMesh(label, glyph)];
     }),
+    ...(structure.quoteReadouts ?? []).flatMap(readout =>
+      quoteReadoutMeshes(readout, carriedSlot, quoteReadout)
+    ),
     detailRecords(selection, wholeDetailRecords(selection))
   ];
 };
@@ -658,5 +683,90 @@ export const floorLabelMesh = (
     wallTextPlane: label.plane
   };
   byGlyph.set(glyph, mesh);
+  return mesh;
+};
+
+/// One Quote Readout's mesh, or none where the frame prints no Quote or has no glyphs in its font.
+const quoteReadoutMeshes = (
+  readout: QuoteReadout,
+  carriedSlot: CarriedSlot,
+  quote: QuoteReadoutText | null
+): StructureMesh[] => {
+  if (quote === null) {
+    return [];
+  }
+  const glyphs = quote.glyphs(floorLabelFont(readout, carriedSlot));
+  return glyphs === undefined
+    ? []
+    : [quoteReadoutMesh(readout, glyphs, quote.text)];
+};
+
+const quoteReadoutCache = new WeakMap<
+  QuoteReadout,
+  {
+    readonly glyphs: Readonly<Record<string, FloorLabelGlyph>>;
+    readonly mesh: StructureMesh;
+    readonly text: string;
+  }
+>();
+/// The Quote Readout's text placed as `$059EB6` places the record: character `i`'s glyph point
+/// (x, y) at `anchor + (i * advance + x * sx, y * sy, 0)` on the XY plane, or
+/// `anchor + (0, y * sy, i * advance + x * sx)` on ZY. A character the glyph table lacks draws
+/// nothing. The last mesh is kept per record, so the frame's triangulation cache keeps hitting
+/// while the Quote holds.
+export const quoteReadoutMesh = (
+  readout: QuoteReadout,
+  glyphs: Readonly<Record<string, FloorLabelGlyph>>,
+  text: string
+): StructureMesh => {
+  const cached = quoteReadoutCache.get(readout);
+  if (
+    cached !== undefined &&
+    cached.glyphs === glyphs &&
+    cached.text === text
+  ) {
+    return cached.mesh;
+  }
+  const [ax, ay, az] = readout.anchor;
+  const [sx, sy] = readout.scale;
+  const vertices: (readonly [number, number, number])[] = [];
+  const faces: Primitive[] = [];
+  const lines: Primitive[] = [];
+  const primitive = (refs: readonly number[]): Primitive => ({
+    colour: readout.colour,
+    ...(readout.dayColour === undefined
+      ? {}
+      : { dayColour: readout.dayColour }),
+    sourceColour: readout.sourceColour,
+    vertices: refs
+  });
+  [...text].forEach((character, index) => {
+    const glyph = glyphs[character];
+    if (glyph === undefined) {
+      return;
+    }
+    const offset = vertices.length;
+    for (const [x, y] of glyph.points) {
+      const along = index * readout.advance + x * sx;
+      vertices.push(
+        readout.plane === 0
+          ? [ax + along, ay + y * sy, az]
+          : [ax, ay + y * sy, az + along]
+      );
+    }
+    for (const refs of glyph.faces ?? []) {
+      faces.push(primitive(refs.map(ref => offset + ref)));
+    }
+    for (const refs of glyph.lines ?? []) {
+      lines.push(primitive(refs.map(ref => offset + ref)));
+    }
+  });
+  const mesh: StructureMesh = {
+    faces,
+    lines,
+    vertices,
+    wallTextPlane: readout.plane
+  };
+  quoteReadoutCache.set(readout, { glyphs, mesh, text });
   return mesh;
 };

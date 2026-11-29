@@ -18,9 +18,12 @@ import {
   leaveTradingRoom,
   purchase,
   quoteHead,
+  quoteReadoutText,
   sell
 } from '../src/damocles/tradingPost.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
+import { quoteReadoutOf } from '../src/enhanced/frame.ts';
+import { structureMeshes } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import {
   OUTSIDE,
@@ -39,6 +42,10 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 /// player arrives, so the cell bind and the region scanner run as they do in play.
 
 const POST = 'eris-snow-island-surface-43';
+/// MEGA TRADING at Chaldea 05-06 (Buy Rate 16, Sell Rate 10), which offers the HI-FI, slot 86,
+/// Base Price 2,500.00.
+const MEGA_TRADING = 'gaea-chaldea-metropolis-surface-65';
+const HI_FI = 86;
 const FRIDGE = 113;
 const FRIDGE_BUY = 3425 * 18;
 const FRIDGE_SELL = 3425 * 12;
@@ -52,6 +59,7 @@ const WALKS = 60_000;
 
 let content: DamoclesContent;
 let post: Structure;
+let megaTrading: Structure;
 let clipboardBase: number;
 
 beforeAll(async () => {
@@ -73,6 +81,9 @@ beforeAll(async () => {
   };
   const admitted = await admittedStructures(content);
   post = admitted.structures.find(item => item.ground.id === POST)!;
+  megaTrading = admitted.structures.find(
+    item => item.ground.id === MEGA_TRADING
+  )!;
   const model = catalogue.instances.find(
     item => item.id === `object-slot-${CLIPBOARD}`
   )!.model!;
@@ -81,8 +92,8 @@ beforeAll(async () => {
   )!.basePrice!;
 });
 
-const at = (session: DamoclesSession): Node | null =>
-  walker(post, session).at();
+const at = (session: DamoclesSession, structure = post): Node | null =>
+  walker(structure, session).at();
 
 const same = (a: Node | null, b: Node): boolean =>
   a !== null && a.floor === b.floor && a.region === b.region;
@@ -91,26 +102,31 @@ const same = (a: Node | null, b: Node): boolean =>
 const walkTo = (
   session: DamoclesSession,
   target: readonly [number, number],
-  until?: (node: Node | null) => boolean
-): void => walker(post, session).walkTo(target, until);
+  until?: (node: Node | null) => boolean,
+  structure = post
+): void => walker(structure, session).walkTo(target, until);
 
 /// Walk from wherever the player stands in the post's cell to `target`.
-const walkToNode = (session: DamoclesSession, target: Node): void => {
-  const from = at(session) ?? { floor: 0, region: OUTSIDE };
-  const route = routeTo(reachableNodes(post, new Set(), [from]), target);
+const walkToNode = (
+  session: DamoclesSession,
+  target: Node,
+  structure = post
+): void => {
+  const from = at(session, structure) ?? { floor: 0, region: OUTSIDE };
+  const route = routeTo(reachableNodes(structure, new Set(), [from]), target);
   expect(route.length).toBeGreaterThan(0);
   for (const { node, step } of route) {
     if (step?.kind === 'walk') {
-      walkTo(session, step.before);
-      walkTo(session, step.after, here => same(here, node));
+      walkTo(session, step.before, undefined, structure);
+      walkTo(session, step.after, here => same(here, node), structure);
     }
   }
-  expect(at(session)).toEqual(target);
+  expect(at(session, structure)).toEqual(target);
 };
 
 /// The region the trading room is entered from, on the route in.
-const doorway = (): Node => {
-  const route = routeTo(reachableNodes(post, new Set()), TRADING_ROOM);
+const doorway = (structure = post): Node => {
+  const route = routeTo(reachableNodes(structure, new Set()), TRADING_ROOM);
   return route.at(-1)!.from!;
 };
 
@@ -473,6 +489,93 @@ describe('a Damocles Trading Post', () => {
       expect(presenting(loaded)).toBe('system-string-11');
       expect(carries(loaded, 108)).toBe(true);
       expect(balance(loaded)).toBe(OPENING_BALANCE);
+    },
+    WALKS
+  );
+});
+
+/// The text every Quote Readout prints from the session's Quote.
+const readout = (session: DamoclesSession) =>
+  quoteReadoutText(session.snapshot.quote);
+
+/// How many strokes `text` takes in the readout's font.
+const strokes = (text: string): number =>
+  [...text].reduce(
+    (sum, character) =>
+      sum +
+      (content.catalogue.quoteReadoutGlyphs['0']![character]!.lines?.length ??
+        0),
+    0
+  );
+
+/// The readout meshes the session's frame draws for the post from where the player stands.
+const drawn = (session: DamoclesSession, structure = post) => {
+  const snapshot = session.snapshot;
+  return structureMeshes(
+    structure.ground,
+    snapshot.pose,
+    structure.negate,
+    undefined,
+    snapshot.structure?.regionIndex ?? null,
+    undefined,
+    undefined,
+    'onFoot',
+    quoteReadoutOf(content.surface, readout(session))
+  ).filter(mesh => mesh.lines.some(line => line.colour === '#882222'));
+};
+
+/// The Quote Readout (#1027): the trading room's back wall prints the Quote, `$CD19` being the
+/// formatted `$7956`. `damocles.key-west` holds the FRIDGE's `        616-50` after this bind.
+describe('the Quote Readout at Snow Island', () => {
+  test(
+    'prints the FRIDGE on offer, holds it through a Purchase, and re-quotes once the player leaves',
+    () => {
+      const session = inTradingRoom();
+      expect(readout(session)).toBe('        616-50');
+      const [mesh] = drawn(session);
+      expect(mesh?.lines).toHaveLength(strokes('        616-50'));
+      // Bought, the FRIDGE is still the Last Offered Object: the Quote stands.
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      expect(readout(session)).toBe('        616-50');
+      // Leaving with nothing on offer quotes nothing, which the street side shows.
+      walkToNode(session, doorway());
+      expect(readout(session)).toBe('          0-00');
+      // Coming back in quotes the head, the FRIDGE now at the Sell Rate: 34.25 x 12.
+      walkToNode(session, TRADING_ROOM);
+      expect(readout(session)).toBe('        411-00');
+      expect(drawn(session)[0]?.lines).toHaveLength(strokes('        411-00'));
+    },
+    WALKS
+  );
+
+  test(
+    'prints the HI-FI at MEGA TRADING, and its Sell-Rate Price once bought and brought back in',
+    () => {
+      const arrived = megaTrading.enter.get(
+        `${megaTrading.starts[0]!.floor}:${megaTrading.starts[0]!.region}`
+      )!();
+      // ST Format 20 step 6 sells the GOLD first: 54,000.00 covers the HI-FI.
+      const resume = arrived.captureResume();
+      const session = new DamoclesSession(content, {
+        ...resume,
+        script: { ...resume.script, balance: 5_400_000 }
+      });
+      walkToNode(session, TRADING_ROOM, megaTrading);
+      expect(readout(session)).toBe('     40 000-00');
+      expect(drawn(session, megaTrading)[0]?.lines).toHaveLength(
+        strokes('     40 000-00')
+      );
+      expect(session.takeObject(HI_FI).kind).toBe('took');
+      expect(balance(session)).toBe(1_400_000);
+      expect(readout(session)).toBe('     40 000-00');
+      walkToNode(session, doorway(megaTrading), megaTrading);
+      expect(readout(session)).toBe('          0-00');
+      // Re-entered, the HI-FI is no longer the Last Offered Object: 2,500.00 x 10.
+      walkToNode(session, TRADING_ROOM, megaTrading);
+      expect(readout(session)).toBe('     25 000-00');
+      expect(drawn(session, megaTrading)[0]?.lines).toHaveLength(
+        strokes('     25 000-00')
+      );
     },
     WALKS
   );

@@ -145,3 +145,15 @@ export const purchase = (
     state: { ...state, offered: 0 }
   };
 };
+
+/// `$04E0BC`-`$04E130`, the Quote Readout's text at `$CD19` (#1027): the Quote's lower eleven
+/// digits, nine integer and two hundredths, with a `-` before the hundredths. Leading zeros are
+/// blanked over the first eight integer digits, so the units digit always prints, and both
+/// thousands separators are always spaces. A Quote of 100,000,000.00 or more would take a dead
+/// branch in the original, but no Base Price and rate reach one (the most is 45,440,000.00).
+export const quoteReadoutText = (quote: number): string => {
+  const digits = String(quote % 10 ** 11).padStart(11, '0');
+  const integer = digits.slice(0, 9);
+  const shown = integer.replace(/^0{1,8}/, zeros => ' '.repeat(zeros.length));
+  return `${shown.slice(0, 3)} ${shown.slice(3, 6)} ${shown.slice(6, 9)}-${digits.slice(9)}`;
+};
