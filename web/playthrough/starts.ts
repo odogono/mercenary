@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
+import type { AtlasDestination } from '../src/damocles/session.ts';
 import type { Setup } from './ledger.ts';
 
 /// A Playthrough Chapter's built start: a fresh session's own snapshot, edited to the state the
@@ -10,25 +11,13 @@ import type { Setup } from './ledger.ts';
 export const DAMOCLES_RESUME_KEY =
   'mercenary.browser-shell.damocles.session-resume.v1';
 
-export interface BuiltStart {
+interface StartBase {
   /// One line per assumption, for the ledger.
   readonly assumes: readonly string[];
   /// Where in that cell the player stands, on foot, in world units on the start's Body.
   readonly at: { readonly x: number; readonly z: number };
-  /// Where Atlas Travel takes the fresh session first, in Body Coordinates, before `at`: it binds
-  /// the workspace window that holds the pin, where `cell` only reaches the window an arrival Pose
-  /// binds (Gaea's Transporter Pose binds Ur City's, not Chaldea's). Used instead of `pose` and
-  /// `cell`; a point a quarter-cell off is tried where the pin is refused.
-  readonly atlas?: {
-    readonly bodyId: string;
-    readonly x: number;
-    readonly z: number;
-  };
   /// Objects carried, head first.
   readonly carried: readonly string[];
-  /// The workspace cell the player stands in, as `#frame[data-cell]` reads it. Needed unless
-  /// `atlas` places the session.
-  readonly cell?: { readonly x: number; readonly z: number };
   /// Script flags set, as `$7BD8` bits (bit 0: the first offer accepted).
   readonly flags: number;
   /// Facing, as the published heading.
@@ -39,8 +28,6 @@ export interface BuiltStart {
     readonly at: { readonly x: number; readonly z: number };
     readonly slot: number;
   }[];
-  /// An arrival Pose to switch to first, for a start off ERIS; `cell` is then on its Body.
-  readonly pose?: string;
   /// Location and pickup triggers already spent.
   readonly spentTriggers: readonly number[];
   /// The NOVA TRIGGER switch bits `$7872` already set.
@@ -48,6 +35,30 @@ export interface BuiltStart {
   /// The Save's place name. ERIS by default.
   readonly where?: string;
 }
+
+/// Where the start's session is placed before `at`: a cell, or an Atlas Travel pin.
+type StartPlace =
+  | {
+      readonly atlas?: never;
+      /// The workspace cell the player stands in, as `#frame[data-cell]` reads it.
+      readonly cell: { readonly x: number; readonly z: number };
+      /// An arrival Pose to switch to first, for a start off ERIS; `cell` is then on its Body.
+      readonly pose?: string;
+    }
+  | {
+      /// Where Atlas Travel takes the fresh session, in Body Coordinates: it binds the workspace
+      /// window that holds the pin, where `cell` only reaches the window an arrival Pose binds
+      /// (Gaea's Transporter Pose binds Ur City's, not Chaldea's). A point a quarter-cell off is
+      /// tried where the pin is refused.
+      readonly atlas: AtlasDestination;
+      readonly cell?: never;
+      readonly pose?: never;
+    };
+
+export type BuiltStart = StartBase & StartPlace;
+
+/// A built start with its standing point left to the caller.
+export type StartWithoutStand = Omit<StartBase, 'at'> & StartPlace;
 
 export const startFrom = async (
   page: Page,
@@ -74,29 +85,32 @@ export const startFrom = async (
     // Moved by the session's own teleport first, so its bound structure is the one the cell
     // selects; the pose is then set within that cell.
     let session = new DamoclesSession(content);
-    if (start.pose !== undefined) {
-      // Off ERIS the Body's Models stream in after a switch, and the surface the switch builds
-      // leaves out a structure whose Model has not landed. Loaded first, the teleport binds the
-      // structure in the cell, as the restore that follows will.
-      const body = content.poses.poses.find(
-        item => item.id === start.pose
-      )?.body;
-      const errors = await content.models.prefetch(
-        content.catalogue.instances
-          .filter(instance => instance.location?.body === body)
-          .map(instance => instance.model)
-      );
-      if (body === undefined || errors.length > 0) {
-        throw new Error(
-          `the start's Pose ${start.pose} did not load: ${errors[0]?.message ?? 'no such Pose'}`
+    if (start.atlas === undefined) {
+      if (start.pose !== undefined) {
+        // Off ERIS the Body's Models stream in after a switch, and the surface the switch builds
+        // leaves out a structure whose Model has not landed. Loaded first, the teleport binds the
+        // structure in the cell, as the restore that follows will.
+        const body = content.poses.poses.find(
+          item => item.id === start.pose
+        )?.body;
+        const errors = await content.models.prefetch(
+          content.catalogue.instances
+            .filter(instance => instance.location?.body === body)
+            .map(instance => instance.model)
         );
+        if (body === undefined || errors.length > 0) {
+          throw new Error(
+            `the start's Pose ${start.pose} did not load: ${errors[0]?.message ?? 'no such Pose'}`
+          );
+        }
+        const switched = session.switchToPose(start.pose);
+        if (switched.kind !== 'switched') {
+          throw new Error(`the start's Pose ${start.pose}: ${switched.reason}`);
+        }
       }
-      const switched = session.switchToPose(start.pose);
-      if (switched.kind !== 'switched') {
-        throw new Error(`the start's Pose ${start.pose}: ${switched.reason}`);
-      }
-    }
-    if (start.atlas !== undefined) {
+      session.teleportToCell(start.cell.x, start.cell.z);
+    } else {
+      const atlas = start.atlas;
       const pins = [
         [0, 0],
         [-0.25, 0],
@@ -104,9 +118,9 @@ export const startFrom = async (
         [0, -0.25],
         [0, 0.25]
       ].map(([dx, dz]) => ({
-        bodyId: start.atlas!.bodyId,
-        x: start.atlas!.x + dx!,
-        z: start.atlas!.z + dz!
+        bodyId: atlas.bodyId,
+        x: atlas.x + dx!,
+        z: atlas.z + dz!
       }));
       const refusals: string[] = [];
       let travelled = false;
@@ -126,10 +140,6 @@ export const startFrom = async (
           `the start's Atlas Travel was refused: ${refusals.join('; ')}`
         );
       }
-    } else if (start.cell !== undefined) {
-      session.teleportToCell(start.cell.x, start.cell.z);
-    } else {
-      throw new Error('a built start names its cell or an Atlas Travel pin');
     }
     const standingAt = async (at: { x: number; z: number }) => {
       const saved = session.captureResume();
@@ -247,7 +257,7 @@ export const MOORBY_START = {
   cell: { x: 9, z: 9 },
   flags: 1,
   spentTriggers: [3, 4, 5]
-} as const satisfies Omit<BuiltStart, 'at'>;
+} as const satisfies StartWithoutStand;
 
 /// NIXON INTR COURT at Metis 05-06, and the spot in its back room where Chapter 2 leaves
 /// Transporter slot 67: well away from the WASHBASIN, since a craft dropped with a selection in
@@ -273,4 +283,4 @@ export const NIXON_START = {
   spentTriggers: [3, 4, 5],
   switches: 0x50,
   where: 'METIS'
-} as const satisfies Omit<BuiltStart, 'at'>;
+} as const satisfies StartWithoutStand;

@@ -50,11 +50,22 @@ export const instance = async (
 ): Promise<CatalogueInstance | undefined> =>
   (await catalogue(page)).instances.find(item => item.id === id);
 
-/// A Body's System entry by its Catalogue id, `body-<index>`.
+/// A Body's System entry by its Catalogue id, `body-<index>`; undefined for any other spelling.
 export const systemBody = async (
   page: Page,
   bodyId: string
-): Promise<CatalogueBody | undefined> =>
-  (await catalogue(page)).craft?.bodies.entries[
-    Number(bodyId.replace(/^body-/, ''))
-  ];
+): Promise<CatalogueBody | undefined> => {
+  const index = /^body-(\d+)$/.exec(bodyId)?.[1];
+  return index === undefined
+    ? undefined
+    : (await catalogue(page)).craft?.bodies.entries[Number(index)];
+};
+
+/// Every Body's System entry, by its Catalogue id.
+export const systemBodies = async (
+  page: Page
+): Promise<(CatalogueBody & { readonly id: string })[]> =>
+  ((await catalogue(page)).craft?.bodies.entries ?? []).map((entry, index) => ({
+    ...entry,
+    id: `body-${index}`
+  }));

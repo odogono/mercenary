@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { systemBody } from './catalogue.ts';
+import { systemBodies, systemBody } from './catalogue.ts';
 import { flyTo } from './flight.ts';
+import { attribute } from './session.ts';
 import { SteeringError } from './steering.ts';
 
 /// Flying a Damocles craft from one Body to another by keys alone (#1038), from what `#frame`
@@ -14,12 +15,6 @@ import { SteeringError } from './steering.ts';
 /// enough to its centre, still aboard, about 25 million units up, where `data-body` names it and
 /// `data-space-nearest` empties. From there it is ordinary flight down.
 
-const frameData = (page: Page, name: string): Promise<string> =>
-  page
-    .locator('#frame')
-    .getAttribute(`data-${name}`)
-    .then(value => value ?? '');
-
 /// Aboard a craft standing on the ground, turn it to face `heading` (radians, as `data-heading`
 /// publishes it) before a climb: a craft boarded beside a building may face its wall, and the
 /// climb flies forward. Left and Right turn a grounded craft.
@@ -28,7 +23,7 @@ export const faceHeading = async (
   heading: number
 ): Promise<void> => {
   const off = async () => {
-    const now = Number(await frameData(page, 'heading'));
+    const now = Number(await attribute(page, 'heading'));
     return Math.atan2(Math.sin(heading - now), Math.cos(heading - now));
   };
   const deadline = Date.now() + 20_000;
@@ -47,12 +42,13 @@ export const faceHeading = async (
 };
 
 /// Aboard a craft on the ground or in the air: climb off the ground with the nose up, then
-/// Backspace, and resolve once the craft is in space.
+/// Backspace, and resolve once the craft is in space. The launch flies on along the craft's
+/// facing.
 export const launch = async (page: Page): Promise<void> => {
-  if ((await frameData(page, 'occupancy')) === '') {
+  if ((await attribute(page, 'occupancy')) === '') {
     throw new SteeringError('not aboard a craft to launch');
   }
-  if (Number(await frameData(page, 'y')) < 2000) {
+  if (Number(await attribute(page, 'y')) < 2000) {
     await page.keyboard.press('4');
     await page.keyboard.down('ArrowDown');
     try {
@@ -90,9 +86,17 @@ export interface CrossingOptions {
   readonly timeoutSeconds?: number;
 }
 
+/// How close, in System units, the craft may pass a Body it is not flying to. A craft arrives
+/// within a radius or two of a Body's centre (docs/research/damocles-space-flight.md), a few
+/// hundred units at most; this keeps the crossing well clear of that.
+const CLEARANCE = 1500;
+
 /// In space, fly at `bodyId`'s centre until the craft arrives over it. Each frame turns the
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
-/// Right otherwise, as the e2e crossing does. Resolves aboard, over the Body.
+/// Right otherwise, as the e2e crossing does. Within `CLEARANCE` of any other Body, which
+/// includes the one launched from, the craft instead flies straight while it moves away from it
+/// and turns away while it closes, so no launch heading or frame rate lands it short.
+/// Resolves aboard, over the Body.
 export const flyToBody = async (
   page: Page,
   bodyId: string,
@@ -102,11 +106,12 @@ export const flyToBody = async (
   if (target === undefined) {
     throw new SteeringError(`no System entry for ${bodyId}`);
   }
-  if ((await frameData(page, 'space-nearest')) === '') {
+  if ((await attribute(page, 'space-nearest')) === '') {
     throw new SteeringError(`not in space to fly to ${bodyId}`);
   }
+  const others = (await systemBodies(page)).filter(body => body.id !== bodyId);
   const outcome = await page.evaluate(
-    async ({ bodyId, target, timeoutSeconds }) => {
+    async ({ bodyId, clearance, others, target, timeoutSeconds }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
       // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
       const nextFrame = () =>
@@ -154,8 +159,13 @@ export const flyToBody = async (
       // drives the craft the wrong way.
       let climb = 'ArrowDown';
       let wrongWay = 0;
-      let throttled = false;
       let before = position();
+      // Full reverse throttle, F10, at once. A reverse throttle flies the craft along its facing,
+      // out of the Body it left, as the launch's own does, and a forward one would turn it back
+      // through that Body's centre (docs/research/damocles-space-flight.md). The craft slows
+      // near any Body by itself.
+      key('F10', true);
+      key('F10', false);
       for (;;) {
         await nextFrame();
         const at = position();
@@ -172,18 +182,6 @@ export const flyToBody = async (
           return {
             error: `timed out flying to ${bodyId} at ${Math.round(at.x)}, ${Math.round(at.y)}, ${Math.round(at.z)}; last: ${trace.slice(-8).join(' | ')}`
           };
-        }
-        // Coast clear of the Body launched from on the launch throttle first: until the arrival
-        // hold has run out, a craft still in that Body's arrival range lands back on it.
-        if (now - started < 3000) {
-          before = at;
-          continue;
-        }
-        if (!throttled) {
-          // Full throttle: the craft slows near any Body by itself.
-          key('Digit9', true);
-          key('Digit9', false);
-          throttled = true;
         }
         if (before === null) {
           before = at;
@@ -203,12 +201,35 @@ export const flyToBody = async (
           y: target.y - at.y,
           z: target.z - at.z
         };
-        hold(
-          'turn',
-          moving.x * wanted.z - moving.z * wanted.x > 0
-            ? 'ArrowLeft'
-            : 'ArrowRight'
-        );
+        // The closest other Body, if the craft is within the clearance of it.
+        let near: { id: string; x: number; y: number; z: number } | null = null;
+        let nearDistance = clearance;
+        for (const body of others) {
+          const distance = Math.hypot(
+            body.x - at.x,
+            body.y - at.y,
+            body.z - at.z
+          );
+          if (distance < nearDistance) {
+            near = body;
+            nearDistance = distance;
+          }
+        }
+        // Left when the point lies to the left of the way the craft is moving.
+        const leftOf = (point: { x: number; z: number }) =>
+          moving.x * (point.z - at.z) - moving.z * (point.x - at.x) > 0;
+        if (near === null) {
+          hold('turn', leftOf(target) ? 'ArrowLeft' : 'ArrowRight');
+        } else if (
+          moving.x * (near.x - at.x) + moving.z * (near.z - at.z) <=
+          0
+        ) {
+          // Moving away from it: straight on until clear.
+          hold('turn', null);
+        } else {
+          // Closing on it: turn away.
+          hold('turn', leftOf(near) ? 'ArrowRight' : 'ArrowLeft');
+        }
         // Onto the Body's Y: the arrival is within a radius or two of its centre, in all three
         // axes.
         const across = Math.hypot(wanted.x, wanted.z);
@@ -228,12 +249,18 @@ export const flyToBody = async (
         if (now - sampledAt > 5000) {
           sampledAt = now;
           trace.push(
-            `${Math.round(across)} across, ${Math.round(wanted.y)} up, nearest ${frame.dataset['spaceNearest']}, range ${frame.dataset['spaceRange']}`
+            `${Math.round(across)} across, ${Math.round(wanted.y)} up${near === null ? '' : `, clearing ${near.id} at ${Math.round(nearDistance)}`}, nearest ${frame.dataset['spaceNearest']}, range ${frame.dataset['spaceRange']}`
           );
         }
       }
     },
-    { bodyId, target, timeoutSeconds: options.timeoutSeconds ?? 600 }
+    {
+      bodyId,
+      clearance: CLEARANCE,
+      others,
+      target,
+      timeoutSeconds: options.timeoutSeconds ?? 600
+    }
   );
   if ('error' in outcome) {
     throw new SteeringError(outcome.error);
@@ -251,10 +278,10 @@ export const flyToBody = async (
 /// Over a Body after a crossing, aboard: stop, nose down and fly down wherever the craft is,
 /// landing there. Resolves on foot, or throws where the ground is sea, which keeps the player
 /// aboard (`flyTo` would time out).
-export const descend = async (page: Page, name: string): Promise<void> => {
+export const descend = async (page: Page, name = 'the Body'): Promise<void> => {
   const here = {
-    x: Number(await frameData(page, 'x')),
-    z: Number(await frameData(page, 'z'))
+    x: Number(await attribute(page, 'x')),
+    z: Number(await attribute(page, 'z'))
   };
   // Arrived over the Body, the craft has nowhere to go but down: a radius this wide starts the
   // descent at once.
