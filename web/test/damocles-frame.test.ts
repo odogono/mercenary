@@ -106,6 +106,7 @@ const surfaceOf = (placements: readonly ErisPlacement[]): ErisSurface => ({
   islands: [],
   placements,
   places: [],
+  quoteReadoutGlyphs: {},
   sky: null,
   unresolvedCount: placements.filter(p => p.mesh === undefined).length
 });

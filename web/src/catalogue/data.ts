@@ -425,6 +425,16 @@ export interface FloorLabel {
   readonly sourceColour: number;
 }
 /**
+ * The Quote Readout (#1027): the wall-text record whose one token reaches `$CD19`, which
+ * `$04E0BC`-`$04E130` fills with the Quote, placed as the builder places it. Character `i` of
+ * the session's text lands as a Floor Label's glyph does, `i * advance` further along the text.
+ */
+export interface QuoteReadout extends FloorLabel {
+  readonly advance: number;
+}
+/** The characters `$04E0BC`-`$04E130` writes into `$CD19`: spaces, digits and the `-`. */
+export const QUOTE_READOUT_CHARACTERS = ' 0123456789-';
+/**
  * `$054010`-`$054022`: text in font 4 draws in `font` instead while any resident slot in
  * `whileCarried` is carried, the handling-byte bit 7 at `$6FAA + 4 * slot` that the Take sets
  * and the Drop clears (slot 49, READING GLASSES, and slot 91, RED HERRING).
@@ -679,6 +689,7 @@ export interface StructureSelection {
   readonly floorLabels?: readonly FloorLabel[];
   readonly liveSelector?: boolean;
   readonly plan: Mesh;
+  readonly quoteReadouts?: readonly QuoteReadout[];
   readonly regions: readonly {
     readonly bounds: Bounds;
     readonly flags: number;
@@ -1018,6 +1029,10 @@ export interface Catalogue {
   readonly islands: readonly Island[];
   readonly modelIndex: readonly ModelSummary[];
   readonly places: readonly Place[];
+  /** Every Quote Readout character, by the font a published Quote Readout draws it in. */
+  readonly quoteReadoutGlyphs: Readonly<
+    Record<string, Readonly<Record<string, FloorLabelGlyph>>>
+  >;
   readonly roadNetworks: readonly RoadNetwork[];
   readonly schemaVersion: 19;
   readonly source: {
@@ -1518,6 +1533,57 @@ const fields = (value: unknown, allowed: readonly string[]) => {
   }
   return r;
 };
+/// A wall-text record placed as `$059EB6` places it, whose glyphs the session picks: a Floor
+/// Label, or with `extra` fields a Quote Readout. `queueEntry` resolves its face against the
+/// structure's own attachments.
+const floorLabel = (
+  value: unknown,
+  queueEntry: (value: unknown) => RegionQueueEntry,
+  extra: readonly string[] = []
+): FloorLabel => {
+  const l = fields(value, [
+    ...extra,
+    'anchor',
+    'colour',
+    'dayColour',
+    'face',
+    'fallback',
+    'font',
+    'plane',
+    'scale',
+    'sourceColour'
+  ]);
+  const font = byte(l['font']);
+  const plane = integer(l['plane']);
+  const glyphScale = list(l['scale']).map(number);
+  const colour = string(l['colour']);
+  if (plane !== 0 && plane !== 0x80) {
+    fail('invalid floor label plane');
+  }
+  if (
+    glyphScale.length !== 2 ||
+    glyphScale.some(n => !Number.isInteger(n) || n === 0)
+  ) {
+    fail('invalid floor label scale');
+  }
+  if (!/^#[\da-f]{6}$/i.test(colour)) {
+    fail('invalid floor label colour');
+  }
+  const dayColour = optionalDayColour(l['dayColour']);
+  return {
+    anchor: point(l['anchor']),
+    colour,
+    ...(dayColour === undefined ? {} : { dayColour }),
+    face: queueEntry(l['face']),
+    ...(l['fallback'] === undefined
+      ? {}
+      : { fallback: fontFallback(l['fallback'], font) }),
+    font,
+    plane: plane as 0 | 128,
+    scale: [glyphScale[0]!, glyphScale[1]!],
+    sourceColour: unsignedWord(l['sourceColour'])
+  };
+};
 const tradingPost = (value: unknown): TradingPostRates => {
   const r = object(value);
   if (Object.keys(r).some(key => key !== 'buyRate' && key !== 'sellRate')) {
@@ -1590,6 +1656,7 @@ const structureSelection = (value: unknown): StructureSelection => {
     'regions',
     'liveSelector',
     'floorLabels',
+    'quoteReadouts',
     'wallTexts'
   ]);
   const plan = mesh(s['plan'], true);
@@ -1760,49 +1827,20 @@ const structureSelection = (value: unknown): StructureSelection => {
   const floorLabels =
     s['floorLabels'] === undefined
       ? undefined
-      : list(s['floorLabels']).map((value): FloorLabel => {
-          const l = fields(value, [
-            'anchor',
-            'colour',
-            'dayColour',
-            'face',
-            'fallback',
-            'font',
-            'plane',
-            'scale',
-            'sourceColour'
-          ]);
-          const font = byte(l['font']);
-          const plane = integer(l['plane']);
-          const glyphScale = list(l['scale']).map(number);
-          const colour = string(l['colour']);
-          if (plane !== 0 && plane !== 0x80) {
-            fail('invalid floor label plane');
+      : list(s['floorLabels']).map(value => floorLabel(value, queueEntry));
+  const quoteReadouts =
+    s['quoteReadouts'] === undefined
+      ? undefined
+      : list(s['quoteReadouts']).map((value): QuoteReadout => {
+          const advance = signedInteger(object(value)['advance']);
+          if (advance === 0) {
+            fail('invalid quote readout advance');
           }
-          if (
-            glyphScale.length !== 2 ||
-            glyphScale.some(n => !Number.isInteger(n) || n === 0)
-          ) {
-            fail('invalid floor label scale');
-          }
-          if (!/^#[\da-f]{6}$/i.test(colour)) {
-            fail('invalid floor label colour');
-          }
-          const dayColour = optionalDayColour(l['dayColour']);
-          return {
-            anchor: point(l['anchor']),
-            colour,
-            ...(dayColour === undefined ? {} : { dayColour }),
-            face: queueEntry(l['face']),
-            ...(l['fallback'] === undefined
-              ? {}
-              : { fallback: fontFallback(l['fallback'], font) }),
-            font,
-            plane: plane as 0 | 128,
-            scale: [glyphScale[0]!, glyphScale[1]!],
-            sourceColour: unsignedWord(l['sourceColour'])
-          };
+          return { ...floorLabel(value, queueEntry, ['advance']), advance };
         });
+  if (quoteReadouts?.length === 0) {
+    fail('empty quote readout list');
+  }
   if (floorLabels?.length === 0) {
     fail('empty floor label list');
   }
@@ -1856,6 +1894,7 @@ const structureSelection = (value: unknown): StructureSelection => {
     ...(floorLabels === undefined ? {} : { floorLabels }),
     ...(s['liveSelector'] === true ? { liveSelector: true } : {}),
     plan,
+    ...(quoteReadouts === undefined ? {} : { quoteReadouts }),
     regions,
     scale: [scale[0]!, scale[1]!],
     ...(wallTexts === undefined ? {} : { wallTexts })
@@ -2105,6 +2144,25 @@ const floorLabelGlyphs = (value: unknown): Catalogue['floorLabelGlyphs'] =>
             character,
             fontGlyph(table[character])
           ])
+        )
+      ];
+    })
+  );
+const quoteReadoutGlyphs = (value: unknown): Catalogue['quoteReadoutGlyphs'] =>
+  Object.fromEntries(
+    Object.entries(object(value)).map(([font, characters]) => {
+      const table = object(characters);
+      const wanted = [...QUOTE_READOUT_CHARACTERS];
+      if (
+        Object.keys(table).length !== wanted.length ||
+        wanted.some(character => table[character] === undefined)
+      ) {
+        fail('quote readout font does not carry every Quote Readout character');
+      }
+      return [
+        glyphFont(font),
+        Object.fromEntries(
+          wanted.map(character => [character, fontGlyph(table[character])])
         )
       ];
     })
@@ -3017,6 +3075,7 @@ export const parseCatalogueDocument = (value: unknown): Catalogue => {
     },
     craft: r['craft'] === undefined ? null : craft(r['craft']),
     floorLabelGlyphs: floorLabelGlyphs(r['floorLabelGlyphs'] ?? {}),
+    quoteReadoutGlyphs: quoteReadoutGlyphs(r['quoteReadoutGlyphs'] ?? {}),
     ...(r['articulationTable'] === undefined
       ? {}
       : { articulationTable: articulationTable(r['articulationTable']) }),
@@ -3136,6 +3195,16 @@ export const parseModel = (value: unknown, document: Catalogue): Model => {
           document.floorLabelGlyphs[String(font)] === undefined
         ) {
           fail(`floor label font ${font} has no glyphs`);
+        }
+      }
+    }
+    for (const readout of selection.quoteReadouts ?? []) {
+      for (const font of [readout.font, readout.fallback?.font]) {
+        if (
+          font !== undefined &&
+          document.quoteReadoutGlyphs[String(font)] === undefined
+        ) {
+          fail(`quote readout font ${font} has no glyphs`);
         }
       }
     }

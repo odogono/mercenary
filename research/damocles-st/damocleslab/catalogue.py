@@ -1784,13 +1784,16 @@ FLOOR_LABEL_TARGET = 0xCD04
 FLOOR_LABEL_CHARACTERS = 'G123456789B'
 
 
-def floor_label_token(data: bytes, text: dict) -> int | None:
-    """The token byte when a wall text is exactly one token that reaches $CD04."""
+def single_token_target(data: bytes, text: dict) -> int | None:
+    """Where a wall text's `$CCA0` entry points when the text is exactly one token."""
     if len(text['text']) != 1 or not text['text'][0] & 0x80:
         return None
-    index = text['text'][0] & 0x7F
-    pointer = u32(data, 0xCCA0 + index * 4)
-    return text['text'][0] if pointer == FLOOR_LABEL_TARGET else None
+    return u32(data, 0xCCA0 + (text['text'][0] & 0x7F) * 4)
+
+
+def floor_label_token(data: bytes, text: dict) -> int | None:
+    """The token byte when a wall text is exactly one token that reaches $CD04."""
+    return text['text'][0] if single_token_target(data, text) == FLOOR_LABEL_TARGET else None
 
 
 def wall_text_label(text: dict) -> str:
@@ -1816,10 +1819,13 @@ FONT_FALLBACK = {
 # and tokens $8D-$96 point into that table.
 KEY_LETTER_TABLE = 0xCD35
 KEY_LETTER_TOKENS = range(0xCD37, 0xCD4A)
-# $04E05A runs only in structure $52, room 9 ($7AF0, $7AFC), the Trading Post.
-# $04E0BC-$04E130 then formats six BCD bytes as `000,000,000-00` at $CD19,
-# blanking leading zeros.
+# The Quote Readout (#1027): $04E0BC-$04E130 is the only writer of $CD19, and
+# formats the Quote at $7956 there as nine integer digits, two hundredths and a
+# literal `-`, blanking leading zeros and writing a space at both thousands
+# separators. Every path that writes the Quote runs on into it, so the text is
+# the formatted Quote; the session formats it and draws these characters.
 TRADING_READOUT_TARGET = 0xCD19
+QUOTE_READOUT_CHARACTERS = ' 0123456789-'
 
 
 def wall_text_mesh(data: bytes, text: dict, font: int, scale: tuple[int, int],
@@ -1852,6 +1858,15 @@ def wall_text_token_gap(data: bytes, text: dict) -> str:
             'Post, structure $52 room 9, which differs between captures'
         )
     return f'it prints the live text at ${pointer:04X}, which differs between captures'
+
+
+def quote_readout_glyphs(data: bytes, fonts: set[int]) -> dict:
+    """Every character the Quote Readout prints, in each font a published readout uses."""
+    return {
+        str(font): {character: read_glyph(data, font, character)
+                    for character in QUOTE_READOUT_CHARACTERS}
+        for font in sorted(fonts)
+    }
 
 
 def floor_label_glyphs(data: bytes, fonts: set[int]) -> dict:
@@ -2049,7 +2064,7 @@ def decode_structure_selection(data: bytes, mesh: dict, scale: tuple[int, int],
     # $05A41A appends a wall text to the draw list straight after the queue
     # entry whose byte x 4 equals the record's own face byte x 4, so the face
     # resolves exactly as a region queue byte does.
-    floor_labels, drawn_texts, wall_text_gaps = [], [], []
+    floor_labels, drawn_texts, wall_text_gaps, quote_readouts = [], [], [], []
     for text in wall_texts:
         token = floor_label_token(data, text)
         font = text['flags'] & 0xF
@@ -2068,6 +2083,20 @@ def decode_structure_selection(data: bytes, mesh: dict, scale: tuple[int, int],
             floor_labels.append({
                 'face': face,
                 'anchor': placement['anchor'],
+                'plane': placement['plane'],
+                'font': font,
+                'scale': placement['scale'],
+                'colour': colour_value(text['colour'], palette, hardware),
+                **day_colour(text['colour'], palette, hardware),
+                'sourceColour': text['colour'],
+                **({'fallback': dict(FONT_FALLBACK)} if font == FALLBACK_FONT else {}),
+            })
+        elif single_token_target(data, text) == TRADING_READOUT_TARGET:
+            placement = wall_text_placement(text, scale)
+            quote_readouts.append({
+                'face': face,
+                'anchor': placement['anchor'],
+                'advance': placement['advance'],
                 'plane': placement['plane'],
                 'font': font,
                 'scale': placement['scale'],
@@ -2148,6 +2177,9 @@ def decode_structure_selection(data: bytes, mesh: dict, scale: tuple[int, int],
         # Literal wall text needs no live state, so its glyphs are baked here in
         # the structure's scaled local frame.
         **({'wallTexts': drawn_texts} if drawn_texts else {}),
+        # The Quote Readout prints the session's Quote, so it is placed here and
+        # its glyphs come from the document's quoteReadoutGlyphs (#1027).
+        **({'quoteReadouts': quote_readouts} if quote_readouts else {}),
         # Stated in the model reason by the caller, not published here.
         'wallTextGaps': wall_text_gaps,
         # The region loop stops on the same zero selector the native walk stops
@@ -6196,6 +6228,11 @@ def extract(data: bytes, source: dict, workspace: bytes | list[bytes] | None = N
                     f" Its {len(selection['floorLabels'])} Floor Label record(s) ride on"
                     ' region queues that are not retained, so none is published.'
                 )
+            if selection.get('quoteReadouts'):
+                model['reason'] += (
+                    ' Its Quote Readout rides on region queues that are not retained, so it is'
+                    ' not published.'
+                )
             if selection.get('wallTexts'):
                 named = ', '.join(f'"{text["text"]}"' for text in selection['wallTexts'])
                 model['reason'] += (
@@ -6369,6 +6406,11 @@ def extract(data: bytes, source: dict, workspace: bytes | list[bytes] | None = N
         for label in (model.get('structureSelection') or {}).get('floorLabels', [])
         for font in (label['font'], *([label['fallback']['font']] if 'fallback' in label else []))
     }
+    readout_fonts = {
+        font for model in models
+        for readout in (model.get('structureSelection') or {}).get('quoteReadouts', [])
+        for font in (readout['font'], *([readout['fallback']['font']] if 'fallback' in readout else []))
+    }
     bind_beacon_phases(models, data)
     bind_draw_ranges(models, hardware)
     check_trading_posts(models, instances)
@@ -6376,6 +6418,7 @@ def extract(data: bytes, source: dict, workspace: bytes | list[bytes] | None = N
             'bodies': bodies, 'islands': islands, 'places': places, 'tables': tables,
             'roadNetworks': road_networks,
             'floorLabelGlyphs': floor_label_glyphs(data, label_fonts),
+            'quoteReadoutGlyphs': quote_readout_glyphs(data, readout_fonts),
             'textFrameGlyphs': text_frame_glyphs(data, models),
             'articulationTable': articulation_table(data),
             'craft': decode_craft(data),

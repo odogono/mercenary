@@ -21,7 +21,9 @@ records that note left undrawn.
   readable. The three font-4 Floor Labels are now published, and so is the font-4
   `68 09 20 33`, each with its fallback.
 - **Token text stays withheld.** Each token's target depends on state that is not model
-  data. Every such record names its target in its model's reason.
+  data. Every such record names its target in its model's reason. The Trading Post readout
+  is the exception since [#1027](https://github.com/odogono/mercenary/issues/1027): its
+  placement is published and the session prints the Quote in it.
 
 ## Working Authority and evidence
 
@@ -52,7 +54,7 @@ Floor Labels in font 4:
 | `B A S E M E N T` | `$01532A` | 6 | 3 | drawn (State Office Floor 10) |
 | `68 09 20 33` | `$016C86` | 34 | 4 | drawn, with its font-3 fallback |
 | `NESBITT LIBRARY` | `$01AAB2` | 71 | 0 | drawn |
-| `<$8A>` | `$015EEA` | 28 | 0 | withheld: the Trading Post readout |
+| `<$8A>` | `$015EEA` | 28 | 0 | published as the [Quote Readout](#the-quote-readout) |
 | `<$8D>`, `<$8E>` | `$0188D2`, `$01BE44` × 2, `$010908` | 80; 48, 55; 23 | 1 | withheld: a door key letter |
 | Floor Label | `$01669E`, `$016990`, `$0170AC` | 20, 20, 13 | 4 | published with the font-3 fallback |
 
@@ -110,8 +112,9 @@ unreadable in font 4, and as those digits once READING GLASSES are in the Carrie
   which is the Trading Post. `$04E0BC`–`$04E130` formats six BCD bytes there as
   `000,000,000-00`, blanking leading zeros. The captures disagree: 32 read
   `000,000,000-00` and `damocles.key-west` reads `        616-50`. The value is live
-  state, so the record is withheld. It is the Trading Post's current quote: a Base
-  Price times the post's rate ([Trading Post prices](damocles-trading-post-prices.md)).
+  state: the Trading Post's Quote, a Base Price times the post's rate
+  ([Trading Post prices](damocles-trading-post-prices.md)). It is published as the
+  [Quote Readout](#the-quote-readout), which corrects the formatting stated here.
 - **`$8D` → `$CD37` and `$8E` → `$CD39`.** These are the door key letters `$059FC4` writes
   at `$CD35 − slot/2` for the Entrance Attachments in slots `$3FC` and `$3F8`. The letter
   is the low nybble plus the `$7AFB` key base of the cell the Instance stands in, plus
@@ -231,10 +234,16 @@ the player reaches the trading room.
 
 ### What the port does
 
+The Catalogue publishes the record as `structureSelection.quoteReadouts` on slot 82 and its
+nine aliases: the queue entry, anchor, advance, plane, font, glyph scale and colour at the
+record's own scale. `quoteReadoutGlyphs` holds space, `0`–`9` and `-` in font 0. The session
+formats its Quote and draws each character one advance further along the text, straight after
+the queue entry, so every Trading Post in view prints the one Quote, as `$CD19` does.
+
 The port draws the formatted Quote and nothing else. It does not draw the opening template,
 seen only from the street of a post not yet bound in this game, nor the pre-Load text a Load
 would leave. It quotes 0 for empty hands, not the stale head; that divergence belongs to the
-Quote, not to the readout.
+Quote, not to the readout ([#1035](https://github.com/odogono/mercenary/issues/1035)).
 
 ## What this does not settle
 

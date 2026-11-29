@@ -23,7 +23,8 @@ import {
   regionIsEnclosed,
   structureMeshes,
   type CarriedSlot,
-  type FloorLabelGlyphs
+  type FloorLabelGlyphs,
+  type QuoteReadoutText
 } from '../structure/selection.ts';
 import type { Haze } from './atmosphere.ts';
 import { beaconLit, formMesh, type FormClock } from './forms.ts';
@@ -596,6 +597,16 @@ export const floorLabelGlyphsOf = (
   return font => surface.floorLabelGlyphs[String(font)]?.[character];
 };
 
+/// What every Quote Readout prints this frame: `$CD19` is one buffer for the whole game, so each
+/// Trading Post's readout shows the one Quote (#1027).
+export const quoteReadoutOf = (
+  surface: EnhancedSurface,
+  text: string | null
+): QuoteReadoutText | null =>
+  text === null
+    ? null
+    : { glyphs: font => surface.quoteReadoutGlyphs?.[String(font)], text };
+
 /// The vertical field of view at `$7964`'s scale exponent (#628): 8 is the port's own, and each
 /// step above it doubles the picture, which halves the tangent of the half-angle.
 export const zoomedFieldOfView = (degrees: number, exponent: number): number =>
@@ -639,7 +650,10 @@ export const planEnhancedFrame = (
   /// driver's head. Damocles has none.
   viewFixed: readonly ScenePlacement[] = [],
   /// Stroke weight and glow (#951). The defaults draw one-pixel strokes with no glow.
-  strokes: EnhancedStrokes = DEFAULT_ENHANCED_STROKES
+  strokes: EnhancedStrokes = DEFAULT_ENHANCED_STROKES,
+  /// The text every Quote Readout prints, the formatted Quote (#1027). Null where the Title has
+  /// no Trading Post.
+  quoteText: string | null = null
 ): EnhancedFramePlan => {
   const camera = new Camera({
     farPlane: doc.camera.farPlane,
@@ -1008,6 +1022,7 @@ export const planEnhancedFrame = (
     }
   };
   const floorLabelGlyph = floorLabelGlyphsOf(surface, structure);
+  const quoteReadout = quoteReadoutOf(surface, quoteText);
   const strokeTangent = Math.tan(
     (doc.camera.verticalFieldOfViewDegrees * Math.PI) / 360
   );
@@ -1091,7 +1106,8 @@ export const planEnhancedFrame = (
       isBound ? structure.regionIndex : null,
       carriedSlot,
       floorLabelGlyph,
-      aboard ? aboardStructures : 'onFoot'
+      aboard ? aboardStructures : 'onFoot',
+      quoteReadout
     )) {
       if (mesh.wallTextPlane !== undefined) {
         emitWallText(mesh, mesh.wallTextPlane, placement);

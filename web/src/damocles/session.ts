@@ -347,6 +347,8 @@ export interface DamoclesSnapshot {
   /// `$7A52`, the XOR mask on the Benson Panel's palette, which the computer's option 1 writes.
   readonly panelMask: number;
   readonly pose: Pose;
+  /// `$7956`, the Quote in hundredths of a credit, which every Quote Readout prints (#1027).
+  readonly quote: number;
   readonly removedResidents: readonly string[];
   readonly residence: readonly ResidenceDeparture[];
   readonly residents: readonly ErisPlacement[];
@@ -2328,6 +2330,7 @@ export class DamoclesSession implements TitleSession<
       occupancy: this.occupancy,
       panelMask: this.panelMask,
       pose: this.pose,
+      quote: this.tradingPost.quote,
       removedResidents: [...this.removedResidents],
       residence: [...this.residence].map(([instance, residence]) => ({
         instance,

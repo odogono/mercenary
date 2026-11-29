@@ -122,6 +122,7 @@ const surface: ErisSurface = {
   islands: [],
   placements: [placement],
   places: [],
+  quoteReadoutGlyphs: {},
   sky: null,
   unresolvedCount: 0
 };

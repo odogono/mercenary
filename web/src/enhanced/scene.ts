@@ -201,6 +201,9 @@ export interface EnhancedSurface<I extends SceneIsland = SceneIsland> {
   /// The Body's island records, in list order.
   readonly islands: readonly I[];
   readonly placements: readonly ScenePlacement[];
+  /// Quote Readout glyphs by font, which every Quote Readout record draws from. Absent where the
+  /// Title has none.
+  readonly quoteReadoutGlyphs?: SceneFloorLabelGlyphs;
   /// The Body's day and night sky words. Null where the Body is not a surface.
   readonly sky: BodySky | null;
 }

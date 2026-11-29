@@ -18,9 +18,12 @@ import {
   leaveTradingRoom,
   purchase,
   quoteHead,
+  quoteReadoutText,
   sell
 } from '../src/damocles/tradingPost.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
+import { quoteReadoutOf } from '../src/enhanced/frame.ts';
+import { structureMeshes } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import {
   OUTSIDE,
@@ -473,6 +476,61 @@ describe('a Damocles Trading Post', () => {
       expect(presenting(loaded)).toBe('system-string-11');
       expect(carries(loaded, 108)).toBe(true);
       expect(balance(loaded)).toBe(OPENING_BALANCE);
+    },
+    WALKS
+  );
+});
+
+/// The text every Quote Readout prints from the session's Quote.
+const readout = (session: DamoclesSession) =>
+  quoteReadoutText(session.snapshot.quote);
+
+/// How many strokes `text` takes in the readout's font.
+const strokes = (text: string): number =>
+  [...text].reduce(
+    (sum, character) =>
+      sum +
+      (content.catalogue.quoteReadoutGlyphs['0']![character]!.lines?.length ??
+        0),
+    0
+  );
+
+/// The readout meshes the session's frame draws for the post from where the player stands.
+const drawn = (session: DamoclesSession) => {
+  const snapshot = session.snapshot;
+  return structureMeshes(
+    post.ground,
+    snapshot.pose,
+    post.negate,
+    undefined,
+    snapshot.structure?.regionIndex ?? null,
+    undefined,
+    undefined,
+    'onFoot',
+    quoteReadoutOf(content.surface, readout(session))
+  ).filter(mesh => mesh.lines.some(line => line.colour === '#882222'));
+};
+
+/// The Quote Readout (#1027): the trading room's back wall prints the Quote, `$CD19` being the
+/// formatted `$7956`. `damocles.key-west` holds the FRIDGE's `        616-50` after this bind.
+describe('the Quote Readout at Snow Island', () => {
+  test(
+    'prints the FRIDGE on offer, holds it through a Purchase, and re-quotes once the player leaves',
+    () => {
+      const session = inTradingRoom();
+      expect(readout(session)).toBe('        616-50');
+      const [mesh] = drawn(session);
+      expect(mesh?.lines).toHaveLength(strokes('        616-50'));
+      // Bought, the FRIDGE is still the Last Offered Object: the Quote stands.
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      expect(readout(session)).toBe('        616-50');
+      // Leaving with nothing on offer quotes nothing, which the street side shows.
+      walkToNode(session, doorway());
+      expect(readout(session)).toBe('          0-00');
+      // Coming back in quotes the head, the FRIDGE now at the Sell Rate: 34.25 x 12.
+      walkToNode(session, TRADING_ROOM);
+      expect(readout(session)).toBe('        411-00');
+      expect(drawn(session)[0]?.lines).toHaveLength(strokes('        411-00'));
     },
     WALKS
   );

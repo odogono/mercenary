@@ -141,6 +141,8 @@ export interface ErisSurface extends EnhancedSurface<ErisIsland> {
   readonly islands: readonly ErisIsland[];
   readonly placements: readonly ErisPlacement[];
   readonly places: readonly ErisPlace[];
+  /// The Catalogue's Quote Readout glyphs by font, which every Trading Post's readout draws from.
+  readonly quoteReadoutGlyphs: Catalogue['quoteReadoutGlyphs'];
   /// The Body's day and night sky words, which the terminator chooses between for `$7C86`.
   /// Null on the VOID slot, which is not a surface.
   readonly sky: BodySky | null;
@@ -929,6 +931,7 @@ export const erisSurfaceFrom = (
     islands,
     placements,
     places,
+    quoteReadoutGlyphs: catalogue.quoteReadoutGlyphs,
     sky: body.bodySurface?.sky ?? null,
     unresolvedCount: placements.filter(
       placement =>
