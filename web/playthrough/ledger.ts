@@ -241,10 +241,19 @@ export class Chapter {
   /// a steering loop would read a frozen frame until its own deadline (#1042). The step fails
   /// with the session's message, an unconfirmed lead.
   async #untilStopped(playing: Promise<void>): Promise<void> {
-    // A steering loop running in the page outlives a stop it does not see; its eventual
-    // rejection, once the page closes, belongs to a step already recorded.
-    playing.catch(() => {});
-    await Promise.race([playing, this.#sessionStopped()]);
+    try {
+      await Promise.race([playing, this.#sessionStopped()]);
+    } finally {
+      // The step can settle before the watch sees `#failure`, so a session already stopped
+      // decides the outcome whichever way the step went.
+      const shown = await this.page
+        .locator('#failure')
+        .isVisible()
+        .catch(() => false);
+      if (shown) {
+        await this.#sessionStopped();
+      }
+    }
   }
 
   #stop: Promise<never> | undefined;
@@ -263,7 +272,6 @@ export class Chapter {
         // The page closed first: nothing stopped, and no step is waiting any more.
         () => new Promise<never>(() => {})
       );
-      this.#stop.catch(() => {});
     }
     return this.#stop;
   }
