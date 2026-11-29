@@ -16,6 +16,9 @@ interface StartBase {
   readonly assumes: readonly string[];
   /// Where in that cell the player stands, on foot, in world units on the start's Body.
   readonly at: { readonly x: number; readonly z: number };
+  /// The balance, record `$00F8`, in hundredths, as an earlier chapter's trades left it. A fresh
+  /// session's by default.
+  readonly balance?: number;
   /// Objects carried, head first.
   readonly carried: readonly string[];
   /// Script flags set, as `$7BD8` bits (bit 0: the first offer accepted).
@@ -47,9 +50,9 @@ type StartPlace =
     }
   | {
       /// Where Atlas Travel takes the fresh session, in Body Coordinates: it binds the workspace
-      /// window that holds the pin, where `cell` only reaches the window an arrival Pose binds
-      /// (Gaea's Transporter Pose binds Ur City's, not Chaldea's). A point a quarter-cell off is
-      /// tried where the pin is refused.
+      /// window that holds the pin, where `cell` counts cells on the grid of the window the
+      /// session last bound (after Gaea's Transporter Pose, Ur City's, though the Pose lands in
+      /// Chaldea). A point a quarter-cell off is tried where the pin is refused.
       readonly atlas: AtlasDestination;
       readonly cell?: never;
       readonly pose?: never;
@@ -186,6 +189,7 @@ export const startFrom = async (
       ],
       script: {
         ...saved.script,
+        balance: start.balance ?? saved.script.balance,
         flags: saved.script.flags | start.flags,
         triggers: saved.script.triggers.map(trigger =>
           start.spentTriggers.includes(trigger.index)
@@ -290,4 +294,35 @@ export const NIXON_START = {
   spentTriggers: [3, 4, 5],
   switches: 0x50,
   where: 'METIS'
+} as const satisfies StartWithoutStand;
+
+/// MEGA TRADING at Chaldea 05-06 on Gaea, and its trading room, where Chapter 3 buys the HI-FI.
+export const MEGA_TRADING = 'gaea-chaldea-metropolis-surface-65';
+export const MEGA_TRADING_ROOM = { x: 2690, z: -1395 } as const;
+
+/// The end of Chapter 3, built: in MEGA TRADING's trading room, carrying EAGLE NINE S E, the
+/// ANTIGRAV, the Eagle's key and the HI-FI just bought, with NOVA TRIGGERs 1, 2 and 4 on. Atlas
+/// Travel places it, since after Gaea's Transporter Pose a cell teleport counts cells on Ur City's
+/// grid, not Chaldea's. The caller says where to stand.
+export const MEGA_TRADING_START = {
+  assumes: [
+    'on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3)',
+    'EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING',
+    'NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it',
+    'a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it',
+    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+    'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches'
+  ],
+  atlas: { bodyId: 'body-8', x: 261.5, z: 774.5 },
+  balance: 1_400_000,
+  carried: [
+    'object-slot-3',
+    'object-slot-157',
+    'object-slot-181',
+    'object-slot-86'
+  ],
+  flags: 1,
+  spentTriggers: [3, 4, 5],
+  switches: 0x58,
+  where: 'GAEA'
 } as const satisfies StartWithoutStand;

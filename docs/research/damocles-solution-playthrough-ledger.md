@@ -93,5 +93,22 @@ It assumes: on foot in NIXON INTR COURT’s back room at Metis 05-06, beside Tra
 
 None in this chapter.
 
+## Chaldea to the destruction of ICARUS (`chapter-4`)
+
+Run 2026-11-29T18:22:02.782Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:49 | 02-43-40 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:06:45 | 02-40-43 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:40 | 02-39-48 |
+
+### Gaps
+
+None in this chapter.
+
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Damocles Panel’s own clock at that moment, the time left before impact.

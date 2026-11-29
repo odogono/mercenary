@@ -193,3 +193,34 @@ export const CHAPTER_2_SEAM = {
     target: { body: ERIS, cell: '07-07', island: KEY_WEST }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+const ICARUS = 'ICARUS';
+
+/// Chapter 4: from Chaldea on Gaea to the destruction of ICARUS, after ST Format 20 steps 7 and 8,
+/// from a start that has bought the HI-FI.
+export const CHAPTER_4 = {
+  detonate: {
+    cite: { section: 'step 8', solution: 'stf20' },
+    id: '4.3',
+    proves:
+      'with the NOVABOMB on ICARUS and the player in space, switching the HI-FI on sets all four NOVA TRIGGER bits ($7872 = $78), destroys ICARUS and arms the drift; the player lives, the State President’s message shows, and Lloyds’ 25,000,000.00 special reward plus the session’s reward is credited (docs/research/damocles-endgame.md)',
+    says: 'Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on.',
+    target: { body: ICARUS }
+  },
+  icarus: {
+    cite: { section: 'step 8', solution: 'stf20' },
+    id: '4.2',
+    proves:
+      'EAGLE NINE S E launches from Gaea, crosses space by keys to ICARUS and lands there, and the NOVABOMB is dropped on ICARUS',
+    says: 'Fly to ICARUS, land and leave the NOVABOMB there.',
+    target: { body: ICARUS }
+  },
+  novabomb: {
+    cite: { section: 'step 7', solution: 'stf20' },
+    id: '4.1',
+    proves:
+      'EAGLE NINE S E flies from Chaldea to Ur City across Gaea, and the panel shows NOVABOMB at the head of the Carried Stack on Floor 10 of the building at Ur City 09-02',
+    says: 'Fly to Ur City 09.02 and take the NOVABOMB from Floor 10.',
+    target: { body: GAEA, cell: '09-02', floor: 10, island: UR_CITY }
+  }
+} as const satisfies Record<string, SolutionStep>;
