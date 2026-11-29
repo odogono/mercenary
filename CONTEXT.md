@@ -110,6 +110,10 @@ _Avoid_: Cost, value, worth
 The amount a Trading Post last named, which a Sale credits and a Purchase debits; it is set to a Price when the post is entered or re-quoted, and keeps its old amount until then, so an object sold and taken straight back costs what it paid.
 _Avoid_: Cached price, current price, last price
 
+**Quote Readout**:
+The Wall Text on the back wall of a Trading Post's trading room that prints the Quote in credits and hundredths, with leading zeros blanked and spaces between the thousands; it is drawn wherever that wall is, so it reads from the street as well, and the Benson Panel never shows it.
+_Avoid_: Price readout, price display, price tag
+
 **Buy Rate**:
 The multiplier a Trading Post applies to the Base Price of its Offered Object, named from the player's side.
 _Avoid_: Buy multiplier, markup, offer rate

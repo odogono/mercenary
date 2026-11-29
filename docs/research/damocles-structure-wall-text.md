@@ -150,8 +150,94 @@ The State Office's `B A S E M E N T` shows on Floor 10's lintel since
 [#487](https://github.com/odogono/mercenary/issues/487) draws the bound structure at its
 Floor's height ([the lift ride note](damocles-lift-ride.md#where-the-floors-structure-is-drawn)).
 
+## The Quote Readout
+
+Recovered for [#1027](https://github.com/odogono/mercenary/issues/1027), 2026-11-29, by
+static reading of the same pinned capture and its `$CD19` bytes in every tracked capture.
+None of it was observed at runtime. Each statement is marked **static** (disassembly),
+**capture** (bytes read from captures or the payload) or **inferred**. The quote routine's
+gates and callers are in [Trading Post prices](damocles-trading-post-prices.md).
+
+### What writes it
+
+- **One writer (static).** The tail `$04E0BC`–`$04E130` is the only code in
+  `$040000`–`$05FFFE` that writes `$CD19`. The Quote at `$7956` is written only at
+  `$04E09A`–`$04E0B8`, which runs straight on into that tail. The tail writes 12 ASCII
+  digits to the scratch buffer `$CD28`–`$CD33`, then the text to `$CD19`–`$CD26` and a NUL
+  at `$CD27`.
+- **Every quote path formats (static).** The full entry `$04E05A` (Carried Stack rotation,
+  Take and Drop, on foot), the region-entry call `$04E06A` from `$05A3B0`, the cell bind's
+  scan `$054F18`, and leaving the trading room (`$054F52`, which ends `bra $04E09A`) all
+  reach the tail. Credit `$04E13C` and debit `$04E158` only read `$7956`.
+- **So the text is the formatted Quote once anything has been quoted (static).** While the
+  post has an Offered Object the quote exits early, and the text keeps the last Quote, such
+  as a Sale's amount.
+- **A bind at an empty post formats zero (static, capture).** The scan ends with slot 0,
+  whose `NULL` record at `$35CFC` has price bytes `00000000`, so the Quote is 0 and the text
+  reads `0-00`.
+- **The opening text is the template (capture, inferred).** Every capture but
+  `damocles.key-west` holds `000,000,000-00` at `$CD19`, `000000000000` at `$CD28` and a
+  Quote of 0. Nothing but the tail writes there, so the template comes from the disk image.
+- **`$CD19` is not saved (static).** Save and Load copy `$6140`–`$7E17`, which holds the
+  Quote but not the text. Whether the code run after a Load re-binds is not settled.
+- **The only reader is token `$8A` (static, capture).** It reads through `$CCA0 + $28 =
+  $CCC8`, which holds `$00CD19` in every capture and which no code writes.
+
+### How it formats
+
+The tail reads the twelve digits from `$CD29`, so the top digit of `$7956` is never shown:
+nine integer digits and two fraction digits (static).
+
+- Leading zeros are counted over the first eight integer digits. The units digit always
+  prints. The table at `$04E132` (`09 08 07 05 04 03 01 00 FF`) gives how many spaces to
+  write and where to resume.
+- **Both thousands separators are always spaces.** The separator is written from `d0` after
+  `moveq #$20, d0`. The `-` is a literal at `$04E126`. A `,` appears only in the opening
+  template.
+
+| Quote | Text (14 characters) |
+| ---: | --- |
+| 0 | `          0-00` |
+| 0.01 | `          0-01` |
+| 616.50 | `        616-50` (capture: `damocles.key-west`) |
+| 40,000.00 | `     40 000-00` |
+| 45,440,000.00 | ` 45 440 000-00` |
+
+45,440,000.00 is the largest Quote the authored data can reach: NOVABOMB's 320,000.00 at
+MENTOR `$35`'s Buy Rate of 142. A Quote of 100,000,000.00 or more has no leading zero, which
+takes a dead branch: the tail writes 256 spaces over `$CD19`–`$CE18` and jumps into the
+middle of another routine at `$04E310` (static). Authored data cannot reach it (inferred).
+
+### The stale head
+
+Neither `$04E06A` nor the rotation path tests the Carried Stack's count, so with empty hands
+the quote prices the stale head byte `$61CE` (static). Dropping the last object leaves it.
+At a fresh start it is `$4B`, slot 75 EXPLOSIVE, Base Price 125.00 (capture), so entering an
+empty post with nothing carried shows that object's Sell-Rate Price (inferred). No money
+moves, because there is nothing to sell and nothing on offer.
+
+### The record and where it draws
+
+The record rides on queue byte 28 of `$015EEA` (structure slot 82) and so on its nine
+aliases (payload). It is font 0 on the XY plane, colour `$0411` (`#882222`, no day
+variant), glyph scale (12, 15) and control 3, so each character advances three glyph widths
+(static). At scale (2, 3) the anchor is (2450, 160, 1770) and the advance 36; the text spans
+x 2450–2954 on a black quad at z 1770, x 2420–2960: the trading room's back wall (payload).
+
+`$05A41A`–`$05A4B8` appends the text after its queue entry with no region test (static).
+Plan wall 27 is queued by region 9 and by the street-front regions 10–12 and 17–24
+(payload), so the readout is visible from outside the post, and a bind re-quotes it before
+the player reaches the trading room.
+
+### What the port does
+
+The port draws the formatted Quote and nothing else. It does not draw the opening template,
+seen only from the street of a post not yet bound in this game, nor the pre-Load text a Load
+would leave. It quotes 0 for empty hands, not the stale head; that divergence belongs to the
+Quote, not to the readout.
+
 ## What this does not settle
 
-- The door key letter and the Trading Post readout, above.
+- The door key letter, above. The Trading Post readout is [the Quote Readout](#the-quote-readout).
 - Why the Floor Labels on queue byte 20 in slots 84 and 85, and 13 in slot 88, use font 4.
   The data selects it, and the rule above decides what it draws.
