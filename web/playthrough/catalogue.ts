@@ -11,7 +11,19 @@ export interface CatalogueInstance {
   readonly placement: { readonly position: readonly number[] } | null;
 }
 
+/// One Body's entry in the System table the craft pass scans in space: its centre in System
+/// units, which a space crossing steers at.
+export interface CatalogueBody {
+  readonly extent: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 export interface HarnessCatalogue {
+  readonly craft: {
+    readonly bodies: { readonly entries: readonly CatalogueBody[] };
+  } | null;
   readonly instances: readonly CatalogueInstance[];
   readonly islands: readonly {
     readonly areaName: string | null;
@@ -37,3 +49,12 @@ export const instance = async (
   id: string
 ): Promise<CatalogueInstance | undefined> =>
   (await catalogue(page)).instances.find(item => item.id === id);
+
+/// A Body's System entry by its Catalogue id, `body-<index>`.
+export const systemBody = async (
+  page: Page,
+  bodyId: string
+): Promise<CatalogueBody | undefined> =>
+  (await catalogue(page)).craft?.bodies.entries[
+    Number(bodyId.replace(/^body-/, ''))
+  ];

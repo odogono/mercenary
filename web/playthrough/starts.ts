@@ -15,10 +15,20 @@ export interface BuiltStart {
   readonly assumes: readonly string[];
   /// Where in that cell the player stands, on foot, in world units on the start's Body.
   readonly at: { readonly x: number; readonly z: number };
+  /// Where Atlas Travel takes the fresh session first, in Body Coordinates, before `at`: it binds
+  /// the workspace window that holds the pin, where `cell` only reaches the window an arrival Pose
+  /// binds (Gaea's Transporter Pose binds Ur City's, not Chaldea's). Used instead of `pose` and
+  /// `cell`; a point a quarter-cell off is tried where the pin is refused.
+  readonly atlas?: {
+    readonly bodyId: string;
+    readonly x: number;
+    readonly z: number;
+  };
   /// Objects carried, head first.
   readonly carried: readonly string[];
-  /// The workspace cell the player stands in, as `#frame[data-cell]` reads it.
-  readonly cell: { readonly x: number; readonly z: number };
+  /// The workspace cell the player stands in, as `#frame[data-cell]` reads it. Needed unless
+  /// `atlas` places the session.
+  readonly cell?: { readonly x: number; readonly z: number };
   /// Script flags set, as `$7BD8` bits (bit 0: the first offer accepted).
   readonly flags: number;
   /// Facing, as the published heading.
@@ -86,7 +96,41 @@ export const startFrom = async (
         throw new Error(`the start's Pose ${start.pose}: ${switched.reason}`);
       }
     }
-    session.teleportToCell(start.cell.x, start.cell.z);
+    if (start.atlas !== undefined) {
+      const pins = [
+        [0, 0],
+        [-0.25, 0],
+        [0.25, 0],
+        [0, -0.25],
+        [0, 0.25]
+      ].map(([dx, dz]) => ({
+        bodyId: start.atlas!.bodyId,
+        x: start.atlas!.x + dx!,
+        z: start.atlas!.z + dz!
+      }));
+      const refusals: string[] = [];
+      let travelled = false;
+      for (const pin of pins) {
+        await DamoclesSession.prepareAtlasTravel(content, pin);
+        const tried = new DamoclesSession(content);
+        const outcome = tried.travelToAtlas(pin);
+        if (outcome.kind === 'travelled') {
+          session = tried;
+          travelled = true;
+          break;
+        }
+        refusals.push(JSON.stringify(outcome));
+      }
+      if (!travelled) {
+        throw new Error(
+          `the start's Atlas Travel was refused: ${refusals.join('; ')}`
+        );
+      }
+    } else if (start.cell !== undefined) {
+      session.teleportToCell(start.cell.x, start.cell.z);
+    } else {
+      throw new Error('a built start names its cell or an Atlas Travel pin');
+    }
     const standingAt = async (at: { x: number; z: number }) => {
       const saved = session.captureResume();
       const moved = {
