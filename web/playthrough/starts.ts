@@ -50,9 +50,9 @@ type StartPlace =
     }
   | {
       /// Where Atlas Travel takes the fresh session, in Body Coordinates: it binds the workspace
-      /// window that holds the pin, where `cell` only reaches the window an arrival Pose binds
-      /// (Gaea's Transporter Pose binds Ur City's, not Chaldea's). A point a quarter-cell off is
-      /// tried where the pin is refused.
+      /// window that holds the pin, where `cell` counts cells on the grid of the window the
+      /// session last bound (after Gaea's Transporter Pose, Ur City's, though the Pose lands in
+      /// Chaldea). A point a quarter-cell off is tried where the pin is refused.
       readonly atlas: AtlasDestination;
       readonly cell?: never;
       readonly pose?: never;
@@ -295,8 +295,8 @@ export const MEGA_TRADING_ROOM = { x: 2690, z: -1395 } as const;
 
 /// The end of Chapter 3, built: in MEGA TRADING's trading room, carrying EAGLE NINE S E, the
 /// ANTIGRAV, the Eagle's key and the HI-FI just bought, with NOVA TRIGGERs 1, 2 and 4 on. Atlas
-/// Travel places it, since Gaea's Transporter Pose binds Ur City's window, not Chaldea's. The
-/// caller says where to stand.
+/// Travel places it, since after Gaea's Transporter Pose a cell teleport counts cells on Ur City's
+/// grid, not Chaldea's. The caller says where to stand.
 export const MEGA_TRADING_START = {
   assumes: [
     'on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3)',

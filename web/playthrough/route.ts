@@ -219,7 +219,7 @@ export const CHAPTER_4 = {
     cite: { section: 'step 7', solution: 'stf20' },
     id: '4.1',
     proves:
-      'EAGLE NINE S E flies from Chaldea to Ur City across Gaea, and the inventory head reads NOVABOMB on Floor 10 of the building at Ur City 09-02',
+      'EAGLE NINE S E flies from Chaldea to Ur City across Gaea, and the panel shows NOVABOMB at the head of the Carried Stack on Floor 10 of the building at Ur City 09-02',
     says: 'Fly to Ur City 09.02 and take the NOVABOMB from Floor 10.',
     target: { body: GAEA, cell: '09-02', floor: 10, island: UR_CITY }
   }

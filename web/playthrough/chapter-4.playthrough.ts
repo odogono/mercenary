@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { takeOff } from './flight.ts';
-import { Chapter, KnownGapError } from './ledger.ts';
+import { Chapter } from './ledger.ts';
 import {
   boardFromCarried,
   placement,
@@ -18,6 +18,7 @@ import {
   islandAreas,
   message,
   pressUntil,
+  row,
   rowShows,
   takeUntilHead
 } from './session.ts';
@@ -161,6 +162,8 @@ test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
       await reboard(page, parked);
       await intoSpace(page);
       await rotateTo(page, 'HI-FI');
+      const before = await balance(page);
+      expect(before, 'the start’s balance').toBe(OPENING_BALANCE);
       await switchOn(page, 3);
       expect(await attribute(page, 'switches')).toBe(ALL_SWITCHES);
       await expect
@@ -170,15 +173,19 @@ test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
         )
         .toContain(ICARUS);
       if ((await attribute(page, 'drift')) === '') {
-        throw new KnownGapError(
-          'unconfirmed lead',
+        throw new Error(
           'ICARUS was destroyed but the drift was not armed: too late on the impact clock?'
         );
       }
       await rowShows(page, await message(page, 'script16-inline-5'), 180);
-      await expect
-        .poll(() => balance(page), { timeout: 60_000 })
-        .toBe(OPENING_BALANCE + SPECIAL_REWARD + SESSION_REWARD);
+      // Lloyds' credit comes before the State President's message and the promised reward
+      // after it, with the last line, so the balance is read once that line has cleared.
+      const last = await message(page, 'script16-inline-7');
+      await rowShows(page, last, 120);
+      await expect.poll(() => row(page), { timeout: 60_000 }).not.toBe(last);
+      expect((await balance(page)) - before).toBe(
+        SPECIAL_REWARD + SESSION_REWARD
+      );
       expect(await attribute(page, 'screen')).not.toBe('dead');
     });
   } finally {
