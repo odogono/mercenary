@@ -91,6 +91,7 @@ import {
   type StructureDamage,
   type TimedDetonator
 } from './timedDetonator.ts';
+import type { TradingPostState } from './tradingPost.ts';
 import { VOID_BODY, reachesVoid } from './transporter.ts';
 import type { Pose } from './world.ts';
 
@@ -222,7 +223,11 @@ import type { Pose } from './world.ts';
 /// A version-27 record may also carry the form counters (#805): the frame counter `$7AE8`, the
 /// VBL count's low byte and the latched angle `$7888`, the frame scripts' step and the
 /// television's colour entry. One without them restores with them all at zero.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 27 as const;
+/// Version 28 carries the Trading Post words (#1024): the Offered Object, the Last Offered
+/// Object, the two rates the last Trading Post bind installed, and the Quote. A record without
+/// them, as every older one is, resumes by binding the post the player stands at, as arriving
+/// there would.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 28 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -241,7 +246,7 @@ export const NEW_GAME_FORM_CLOCK: SavedFormClock = {
 };
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 ];
 /// The schemas from before the landing messages (#576), which carry no landing trigger.
 const PRE_LANDING_SCHEMA_VERSIONS: readonly unknown[] = [11, 12, 13];
@@ -422,6 +427,8 @@ export interface DamoclesSaveSnapshot {
   /// The TIMED DETONATOR's charge and fuse and the EXPLOSIVE it armed, as a migrated record
   /// resumes with the reset's.
   readonly timedDetonator?: TimedDetonator;
+  /// The Trading Post words (#1024), absent from a record before schema 28.
+  readonly tradingPost?: TradingPostState;
   /// `$7A8C`, the unravelling's next Body index, -1 once past DIALIS.
   readonly unravelCursor?: number;
   /// `$7964`'s high word, the projection's scale exponent.
@@ -665,6 +672,29 @@ const angleBytesOf = (
   return angleBytes;
 };
 
+/// The Trading Post words. A slot is a resident slot or 0; the rates are the bytes the rates
+/// table holds; the Quote is a twelve-digit packed-decimal amount in hundredths.
+const tradingPostOf = (value: unknown): TradingPostState => {
+  const raw = object(value, 'snapshot.tradingPost');
+  return {
+    buyRate: integer(raw['buyRate'], 'snapshot.tradingPost.buyRate', 0, 0xff),
+    lastOffered: integer(
+      raw['lastOffered'],
+      'snapshot.tradingPost.lastOffered',
+      0,
+      0xff
+    ),
+    offered: integer(raw['offered'], 'snapshot.tradingPost.offered', 0, 0xff),
+    quote: integer(
+      raw['quote'],
+      'snapshot.tradingPost.quote',
+      0,
+      BALANCE_MODULUS - 1
+    ),
+    sellRate: integer(raw['sellRate'], 'snapshot.tradingPost.sellRate', 0, 0xff)
+  };
+};
+
 export interface DamoclesSaveRecord {
   readonly identity: DamoclesSaveIdentity;
   readonly savedAt: string;
@@ -769,6 +799,8 @@ const messageIds = new Set<DamoclesMessageId>([
   'script62-inline-2',
   'script62-inline-3',
   'system-string-1',
+  'system-string-11',
+  'system-string-12',
   'system-string-17',
   'system-string-18',
   'system-string-2',
@@ -1103,6 +1135,26 @@ const messageRow = (
   return text === undefined ? null : effectiveMessageRow(text, offset);
 };
 
+/// The system messages a native refusal presents. `$05481A` presents one whenever the display
+/// gate is down, so it can present while a script is parked or waiting between its lines.
+const REFUSAL_MESSAGES: readonly DamoclesMessageId[] = [
+  'system-string-1',
+  'system-string-11',
+  'system-string-12',
+  'system-string-17',
+  'system-string-18',
+  'system-string-2',
+  'system-string-20',
+  'system-string-21',
+  'system-string-22',
+  'system-string-3',
+  'system-string-33',
+  'system-string-35',
+  'system-string-48',
+  'system-string-49',
+  'system-string-9'
+];
+
 /// The row a script has itself written by the time it reaches `step`: the effective row of the
 /// nearest preceding `message` op in the same script.
 ///
@@ -1418,23 +1470,29 @@ const scriptOf = (
           : step.frames === WAIT_FROM_DOCUMENT
             ? 200
             : step.frames;
+      // A refusal presents ahead of the waiting script's next line, and the wait counter runs
+      // on beneath it, so the counter and the reveal are the message's, not the wait's.
+      const refusing =
+        message !== null && REFUSAL_MESSAGES.includes(message.id);
       if (
         !reading &&
+        !refusing &&
         (message !== null || counter >= threshold || display.kind !== 'held')
       ) {
         return fail('script execution is not at a reachable commit boundary');
       }
-      // Nothing but a Read presents over a suspended execution -- a system refusal is only
-      // raised while the script state is parked and idle -- so a waiting script holds the row
-      // its own last message left, or a body's, which is drawn in plane 1. A blank or unrelated
-      // row mid-wait is a record no play produces.
+      // A waiting script holds the row its own last message left, a body's, which is drawn in
+      // plane 1, or a refusal's that presented during the wait. A blank or unrelated row
+      // mid-wait is a record no play produces.
       const written = writtenRow(content, execution.script, execution.step);
       if (
         !reading &&
+        !refusing &&
         display.kind === 'held' &&
         display.plane === 0 &&
         written !== null &&
-        display.cells !== written
+        display.cells !== written &&
+        !REFUSAL_MESSAGES.some(id => messageRow(content, id) === display.cells)
       ) {
         return fail('waiting script does not hold the row it last wrote');
       }
@@ -1444,21 +1502,7 @@ const scriptOf = (
   } else if (
     message !== null &&
     !reading &&
-    ![
-      'system-string-1',
-      'system-string-17',
-      'system-string-18',
-      'system-string-2',
-      'system-string-20',
-      'system-string-21',
-      'system-string-22',
-      'system-string-3',
-      'system-string-33',
-      'system-string-35',
-      'system-string-48',
-      'system-string-49',
-      'system-string-9'
-    ].includes(message.id)
+    !REFUSAL_MESSAGES.includes(message.id)
   ) {
     return fail('parked script can only present a system message');
   }
@@ -1793,6 +1837,7 @@ export const decodeDamoclesSave = (
   }
   const impactRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
     record['schemaVersion'] === 24 ||
@@ -1816,6 +1861,7 @@ export const decodeDamoclesSave = (
         'snapshot.debrisPasses',
         // Schema 25 is the first whose counter can hold a pending blast, −1.
         record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+          record['schemaVersion'] === 27 ||
           record['schemaVersion'] === 26 ||
           record['schemaVersion'] === 25
           ? -1
@@ -1882,6 +1928,7 @@ export const decodeDamoclesSave = (
   }
   const wishRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
     record['schemaVersion'] === 24 ||
@@ -1924,6 +1971,7 @@ export const decodeDamoclesSave = (
     : 0;
   const computerRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
     record['schemaVersion'] === 24;
@@ -1986,13 +2034,14 @@ export const decodeDamoclesSave = (
   ) {
     return fail('bodyTurn is not an unsigned longword');
   }
-  const bodyTurnOrigins =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION
-      ? (snapshot['bodyTurnOrigins'] ?? null)
-      : null;
+  const schema27OrLater =
+    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 27;
+  const bodyTurnOrigins = schema27OrLater
+    ? (snapshot['bodyTurnOrigins'] ?? null)
+    : null;
   const formClock =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION &&
-    snapshot['formClock'] !== undefined
+    schema27OrLater && snapshot['formClock'] !== undefined
       ? (() => {
           const raw = object(snapshot['formClock'], 'snapshot.formClock');
           return {
@@ -2018,6 +2067,11 @@ export const decodeDamoclesSave = (
             vbls: integer(raw['vbls'], 'snapshot.formClock.vbls', 0, 0xff)
           };
         })()
+      : undefined;
+  // An older schema has no Trading Post words; the session rebinds the post the player stands at.
+  const tradingPost =
+    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION
+      ? tradingPostOf(snapshot['tradingPost'])
       : undefined;
   if (
     bodyTurnOrigins !== null &&
@@ -2220,6 +2274,7 @@ export const decodeDamoclesSave = (
   // Schema 26 is the first to carry the damage table and the blast's door.
   const damageSaved =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26;
   // Schema 25 is the first to carry the TIMED DETONATOR and the safe gate.
   const timedDetonatorSaved = damageSaved || record['schemaVersion'] === 25;
@@ -2415,6 +2470,7 @@ export const decodeDamoclesSave = (
       encounter,
       footTicks,
       ...(formClock === undefined ? {} : { formClock }),
+      ...(tradingPost === undefined ? {} : { tradingPost }),
       frameAccumulator,
       headCommands,
       impactPassed,

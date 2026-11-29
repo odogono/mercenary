@@ -1077,33 +1077,21 @@ const wrap = (angle: number): number =>
 const sameNode = (here: Node | null, node: Node): boolean =>
   here !== null && nodeKey(here) === nodeKey(node);
 
-/// Walk `route` in a live session carrying `keys`, as a player would, then on to `finish`: turn to face each crossing, walk to it, wait
-/// at a door until it opens, and ride each lift. Returns the session where the route ends, or
-/// throws naming the step the session refused.
-export const walkRoute = (
-  content: DamoclesContent,
+/// A player's feet in a live session, in `structure`'s cell: the node they stand in, and a walk
+/// to a point in the structure's local X and Z.
+export const walker = (
   structure: Structure,
-  route: readonly Reached[],
-  keys: readonly number[] = [],
-  finish?: Point2
-): DamoclesSession => {
-  const start = route[0]!;
-  // A route a hop starts begins standing in the surface Transporter's cube.
-  const session =
-    start.step?.kind === 'hop'
-      ? structure.source()
-      : structure.enter.get(nodeKey(start.node))!();
-  // The keys are taken from afar, as the console's `get` does: where each was reached is the
-  // graph's claim, and a walk to it is its own route.
-  for (const slot of keys) {
-    if (session.takeObject(slot).kind !== 'took') {
-      throw new Error(`door key ${slot} could not be taken`);
-    }
-  }
-  const negate = content.doc.orientation.modelZ === 'negate';
+  session: DamoclesSession
+): {
+  readonly at: () => Node | null;
+  readonly walkTo: (
+    target: Point2,
+    until?: (node: Node | null) => boolean
+  ) => void;
+} => {
   const { heading, position } = structure.ground;
   const world = ([x, z]: Point2): { x: number; z: number } => {
-    const local = z * (negate ? -1 : 1);
+    const local = z * (structure.negate ? -1 : 1);
     return {
       x: position.x + x * Math.cos(heading) + local * Math.sin(heading),
       z: position.z - x * Math.sin(heading) + local * Math.cos(heading)
@@ -1145,6 +1133,35 @@ export const walkRoute = (
     }
     session.intent = { ...session.intent, turn: 0, walk: 0 };
   };
+  return { at, walkTo };
+};
+
+/// Walk `route` in a live session carrying `keys`, as a player would, then on to `finish`: turn to face each crossing, walk to it, wait
+/// at a door until it opens, and ride each lift. Returns the session where the route ends, or
+/// throws naming the step the session refused.
+export const walkRoute = (
+  content: DamoclesContent,
+  structure: Structure,
+  route: readonly Reached[],
+  keys: readonly number[] = [],
+  finish?: Point2
+): DamoclesSession => {
+  const start = route[0]!;
+  // A route a hop starts begins standing in the surface Transporter's cube.
+  const session =
+    start.step?.kind === 'hop'
+      ? structure.source()
+      : structure.enter.get(nodeKey(start.node))!();
+  // The keys are taken from afar, as the console's `get` does: where each was reached is the
+  // graph's claim, and a walk to it is its own route.
+  for (const slot of keys) {
+    if (session.takeObject(slot).kind !== 'took') {
+      throw new Error(`door key ${slot} could not be taken`);
+    }
+  }
+  const negate = structure.negate;
+  const { heading, position } = structure.ground;
+  const { at, walkTo } = walker(structure, session);
   for (const [index, reached] of route.entries()) {
     const { node, step } = reached;
     if (step === null) {

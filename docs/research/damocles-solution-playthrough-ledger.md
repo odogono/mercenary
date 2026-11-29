@@ -75,22 +75,23 @@ It assumes: on foot beside EAGLE NINE S E at the Moorby School of Flying (end of
 
 None in this chapter.
 
-## Metis to selling the gold on Gaea (`chapter-3`)
+## Metis to buying the HI-FI on Gaea (`chapter-3`)
 
-Run 2026-11-28T10:23:43.040Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-28T22:12:57.739Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in NIXON INTR COURT’s back room at Metis 05-06, beside Transporter slot 67, which lies there (end of Chapter 2); EAGLE NINE S E, the ANTIGRAV and KEY - EAGLE 9SE carried; NOVA TRIGGERs 2 and 4 switched on, each where it was found rather than where Chapter 2 dropped it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 2: the impact clock and session time are a New Game’s, not about thirty-five minutes on; no landing script has run.
 
-2 passed, 1 failed, 0 not reached. Page errors: 0.
+4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:00:39 | 02-46-49 |
-| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:07:35 | 02-39-54 |
-| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | failed | 0:13:12 | 02-34-16 |
+| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:00:38 | 02-46-50 |
+| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:07:34 | 02-39-55 |
+| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | passed | 0:13:06 | 02-34-22 |
+| 3.4 | stf20 step 6 | Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:18:32 | 02-28-56 |
 
 ### Gaps
 
-- **3.3, missing feature.** dropping the GOLD in the trading room left the balance at 000,009,000.00: no Sale (#1024). The step had to prove that dropping the GOLD in the trading room of the Trading Post at Chaldea 04.06 is a Sale, which credits its Price to the balance (docs/research/damocles-object-drops.md, "Trading Post credit and buy-back").
+None in this chapter.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Damocles Panel’s own clock at that moment, the time left before impact.

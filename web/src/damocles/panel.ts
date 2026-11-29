@@ -21,9 +21,9 @@ import type { ErisCell } from './world.ts';
 ///
 /// Under ADR 0027 an authored rendition still dresses Targ data; here every readout that has a recovered
 /// meaning shows it, and every readout that does not is a static placeholder named as one.
-/// The credit readout has no economy behind it yet. The speed field and the altitude window
-/// read the craft Mover's words aboard (#556). The second lamp is the encounter gate `$070104`,
-/// which TOLOSA's landing script arms (#576).
+/// The credit readout shows the balance, which Trading Posts and scripts change (#1024). The
+/// speed field and the altitude window read the craft Mover's words aboard (#556). The second
+/// lamp is the encounter gate `$070104`, which TOLOSA's landing script arms (#576).
 
 /// One axis of the Cell Readout: the magnitude of an Island-Local Cell in two digits, or `**`
 /// once that magnitude passes 99. The sign is not printed here — a negative axis is printed in

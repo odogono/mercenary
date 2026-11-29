@@ -122,6 +122,12 @@ const describeTake = (
       return [`object ${label(outcome.slot)} is not in the world`];
     case 'missing':
       return [`there is no object ${label(outcome.slot)}`];
+    case 'notForSale':
+      return [
+        `object ${label(outcome.slot)} is a Trading Post's Offered Object; buy it in its trading room`
+      ];
+    case 'unaffordable':
+      return [`object ${label(outcome.slot)} costs more than the balance`];
     case 'busy':
       return [`get refused: ${outcome.reason}`];
   }

@@ -144,10 +144,17 @@ const GAEA = 'GAEA';
 const UR_CITY = 'UR CITY';
 const CHALDEA = 'CHALDEA METROPOLIS';
 
-/// Chapter 3: from NOVA TRIGGER 4 on Metis to selling the gold on Gaea, after ST Format 20 steps 5
-/// and 6. It stops at the Sale until the session has Trading Posts (#1024); the NOVABOMB
-/// and ICARUS are the next chapter's, from a start that has bought the HI-FI.
+/// Chapter 3: from NOVA TRIGGER 4 on Metis to buying the HI-FI on Gaea, after ST Format 20 steps
+/// 5 and 6. The NOVABOMB and ICARUS are the next chapter's, from a start that has bought the HI-FI.
 export const CHAPTER_3 = {
+  buy: {
+    cite: { section: 'step 6', solution: 'stf20' },
+    id: '3.4',
+    proves:
+      "taking the HI-FI, MEGA TRADING's Offered Object, is a Purchase that debits its 40,000.00 Price (2,500.00 × Buy Rate 16) and leaves 14,000.00 (docs/research/damocles-trading-post-prices.md)",
+    says: 'Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06.',
+    target: { body: GAEA, cell: '05-06', island: CHALDEA }
+  },
   gold: {
     cite: { section: 'step 6', solution: 'stf20' },
     id: '3.2',
@@ -160,7 +167,7 @@ export const CHAPTER_3 = {
     cite: { section: 'step 6', solution: 'stf20' },
     id: '3.3',
     proves:
-      'dropping the GOLD in the trading room of the Trading Post at Chaldea 04.06 is a Sale, which credits its Price to the balance (docs/research/damocles-object-drops.md, "Trading Post credit and buy-back")',
+      'dropping the GOLD in the trading room of the Trading Post at Chaldea 04.06 is a Sale, which credits 45,000.00 (5,000.00 × Sell Rate 9) to the balance (docs/research/damocles-trading-post-prices.md)',
     says: 'Fly to 04.06 and sell the gold bar.',
     target: { body: GAEA, cell: '04-06', island: CHALDEA }
   },
