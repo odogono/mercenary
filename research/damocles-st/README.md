@@ -415,7 +415,9 @@ step inherits what it left. The bind reads the cell's entry from the pose's live
 workspace, so the rates and the Offered Object are the original's own. Cases cover the
 rates three CHALDEA METROPOLIS posts and two MENTOR posts install, the quote at both
 rates, the Purchase and its refusal, the refund and its loss on leaving the room, the
-Sale and its re-quote, and the credit a refused placement keeps.
+Sale and its re-quote, the credit a refused placement keeps, and the stale head the
+quote and the rotation `$04DC74` price with empty hands (#1035). The stale-head
+cases write the count `$61CC` = 0, because the rehosted poses carry four objects.
 
 Each case names its pose under `snapshots/rehosted/`. A memstate stores the absolute
 paths of the TOS and disk images it was captured with, so the probe boots a run-local

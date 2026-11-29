@@ -61,8 +61,9 @@ export const bindTradingPost = (
 });
 
 /// `$04E05A` in the trading room, on a rotation, a Take or entering the room: with no Offered
-/// Object, quote the carried head at the Sell Rate, or at the Buy Rate when it is the Last
-/// Offered Object. While a post offers something, the Quote stands.
+/// Object, quote the head byte `$61CE` at the Sell Rate, or at the Buy Rate when it is the Last
+/// Offered Object. While a post offers something, the Quote stands. Nothing tests the Carried
+/// Stack's count, so with empty hands `head` is the Stale Head (#1035).
 export const quoteHead = (
   state: TradingPostState,
   head: number,
@@ -70,9 +71,6 @@ export const quoteHead = (
 ): TradingPostState => {
   if (state.offered !== 0) {
     return state;
-  }
-  if (head === 0) {
-    return { ...state, quote: 0 };
   }
   const rate = head === state.lastOffered ? state.buyRate : state.sellRate;
   return { ...state, quote: priceOf(basePriceOf(head), rate) };

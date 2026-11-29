@@ -80,6 +80,7 @@ import {
   type Step
 } from './scripts.ts';
 import { landsOn } from './spacePolicy.ts';
+import { stackBytesAgree, type StackBytes } from './stackBytes.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import {
   EXPLOSIVE_FIRST_SLOT,
@@ -227,7 +228,11 @@ import type { Pose } from './world.ts';
 /// Object, the two rates the last Trading Post bind installed, and the Quote. A record without
 /// them, as every older one is, resumes by binding the post the player stands at, as arriving
 /// there would.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 28 as const;
+/// Version 29 carries the Carried Stack's bytes `$61CE`-`$61E2` (#1035), whose head the quote
+/// prices with empty hands: the Stale Head. A record without them, as every older one is,
+/// resumes with its carried slots, its BRIEFCASE contents from byte 10, and the fresh start's
+/// bytes elsewhere.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 29 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -246,7 +251,7 @@ export const NEW_GAME_FORM_CLOCK: SavedFormClock = {
 };
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 ];
 /// The schemas from before the landing messages (#576), which carry no landing trigger.
 const PRE_LANDING_SCHEMA_VERSIONS: readonly unknown[] = [11, 12, 13];
@@ -418,6 +423,8 @@ export interface DamoclesSaveSnapshot {
   /// The pitch rate, nearest Body and range, or null for the first world's, as a migrated record
   /// resumes with.
   readonly spaceMemory: DamoclesSaveSpaceMemory | null;
+  /// `$61CE`-`$61E2`, the Carried Stack's bytes (#1035), absent from a record before schema 29.
+  readonly stackBytes?: StackBytes;
   readonly structure: BoundStructureSnapshot | null;
   /// `$636A`, the structure damage table, as a migrated record resumes with it empty.
   readonly structureDamage?: readonly StructureDamage[];
@@ -1837,6 +1844,7 @@ export const decodeDamoclesSave = (
   }
   const impactRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28 ||
     record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
@@ -1861,6 +1869,7 @@ export const decodeDamoclesSave = (
         'snapshot.debrisPasses',
         // Schema 25 is the first whose counter can hold a pending blast, −1.
         record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+          record['schemaVersion'] === 28 ||
           record['schemaVersion'] === 27 ||
           record['schemaVersion'] === 26 ||
           record['schemaVersion'] === 25
@@ -1928,6 +1937,7 @@ export const decodeDamoclesSave = (
   }
   const wishRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28 ||
     record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
@@ -1971,6 +1981,7 @@ export const decodeDamoclesSave = (
     : 0;
   const computerRecord =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28 ||
     record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26 ||
     record['schemaVersion'] === 25 ||
@@ -2036,6 +2047,7 @@ export const decodeDamoclesSave = (
   }
   const schema27OrLater =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28 ||
     record['schemaVersion'] === 27;
   const bodyTurnOrigins = schema27OrLater
     ? (snapshot['bodyTurnOrigins'] ?? null)
@@ -2070,7 +2082,8 @@ export const decodeDamoclesSave = (
       : undefined;
   // An older schema has no Trading Post words; the session rebinds the post the player stands at.
   const tradingPost =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION
+    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28
       ? tradingPostOf(snapshot['tradingPost'])
       : undefined;
   if (
@@ -2182,6 +2195,25 @@ export const decodeDamoclesSave = (
     }
     pendingBriefcaseDrop = { head: pending['head'], residence: placement };
   }
+  // Schema 29's Carried Stack bytes must stand under the carried slots and the BRIEFCASE's
+  // contents; an older record has none, and the session rebuilds them from those.
+  let stackBytes: StackBytes | undefined;
+  if (record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION) {
+    const slotOf = (instance: string): number =>
+      Number(/^object-slot-(\d+)$/.exec(instance)?.[1] ?? -1);
+    stackBytes = array(snapshot['stackBytes'], 'snapshot.stackBytes').map(
+      value => integer(value, 'snapshot.stackBytes[]', 0, 0xff)
+    );
+    if (
+      !stackBytesAgree(
+        stackBytes,
+        carried.map(slotOf),
+        briefcaseStore.map(slotOf)
+      )
+    ) {
+      return fail('stackBytes contradicts the Carried Stack');
+    }
+  }
   const occupancy = occupancyOf(snapshot['occupancy']);
   validateOccupancy(occupancy, residence, catalogue);
   let craft: DamoclesSaveCraft | null = null;
@@ -2274,6 +2306,7 @@ export const decodeDamoclesSave = (
   // Schema 26 is the first to carry the damage table and the blast's door.
   const damageSaved =
     record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
+    record['schemaVersion'] === 28 ||
     record['schemaVersion'] === 27 ||
     record['schemaVersion'] === 26;
   // Schema 25 is the first to carry the TIMED DETONATOR and the safe gate.
@@ -2471,6 +2504,7 @@ export const decodeDamoclesSave = (
       footTicks,
       ...(formClock === undefined ? {} : { formClock }),
       ...(tradingPost === undefined ? {} : { tradingPost }),
+      ...(stackBytes === undefined ? {} : { stackBytes }),
       frameAccumulator,
       headCommands,
       impactPassed,

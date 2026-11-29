@@ -134,6 +134,10 @@ _Avoid_: Sold Object, traded object, sold slot, stock
 A Take of a Trading Post's Offered Object, which debits the Quote and is refused when the balance cannot cover it; taking back an object the player sold there is a Purchase like any other.
 _Avoid_: Buy-back, buy, shop purchase
 
+**Stale Head**:
+The object a Trading Post quotes when the player enters its trading room carrying nothing. The original leaves the Carried Stack's head byte behind when the stack empties, so this is usually the object the player last put down, or the EXPLOSIVE if they have carried nothing since the game began; a wish or the NOVABOMB that takes the only object carried leaves an older one. It is priced like a carried head, though nothing can be sold.
+_Avoid_: Ghost object, empty-hands object, phantom head
+
 **Last Offered Object**:
 The object a Trading Post offered when the player arrived or entered its trading room, which stays named after the player buys it there and is cleared when the player leaves the room with nothing on offer; it sells back at the Buy Rate, which is what makes a Purchase refundable until then.
 _Avoid_: Previous offer, returned object, buy-back slot

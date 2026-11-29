@@ -12,6 +12,7 @@ import {
 import { createDamoclesSavePersistence } from '../src/damocles/saves.ts';
 import { TRIGGER_FOR_RESIDENT } from '../src/damocles/scripts.ts';
 import { DamoclesSession } from '../src/damocles/session.ts';
+import { takeIntoStack } from '../src/damocles/stackBytes.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { presentationIdentity } from '../src/damocles/title.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
@@ -252,7 +253,8 @@ describe('Damocles Saves', () => {
         triggers: initial.script.triggers.map(trigger =>
           trigger.index === 2 ? { ...trigger, armed: false } : trigger
         )
-      }
+      },
+      stackBytes: takeIntoStack(initial.stackBytes!, 0, 183)
     };
     const record = {
       identity: loaded.identity,

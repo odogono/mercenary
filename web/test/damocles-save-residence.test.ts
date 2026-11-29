@@ -33,6 +33,11 @@ import {
   TRIGGER_FOR_RESIDENT
 } from '../src/damocles/scripts.ts';
 import {
+  NEW_GAME_STACK_BYTES,
+  migratedStackBytes,
+  stackBytesAgree
+} from '../src/damocles/stackBytes.ts';
+import {
   parseDamoclesStrings,
   presentedText,
   type DamoclesStrings
@@ -101,6 +106,7 @@ const record = () => ({
     script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
+    stackBytes: NEW_GAME_STACK_BYTES,
     structure: null,
     structureDamage: [],
     switches: 0,
@@ -111,11 +117,26 @@ const record = () => ({
   },
   where: 'VESTA'
 });
-const decode = (value: ReturnType<typeof record>) =>
-  decodeDamoclesSave(JSON.stringify(value), value.identity, {
+const slotOf = (instance: string) => Number(instance.split('-').at(-1));
+/// A current record names its Carried Stack's bytes. These fixtures change the Carried Stack
+/// after building one, so bytes that no longer stand under it become the migrated ones for
+/// whatever it carries, and a test comparing the decoded snapshot with the record sees them too.
+const decode = (value: ReturnType<typeof record>) => {
+  const snapshot = value.snapshot;
+  const stored = (snapshot.briefcaseStore ?? []).map(slotOf);
+  if (
+    !stackBytesAgree(snapshot.stackBytes, snapshot.carried.map(slotOf), stored)
+  ) {
+    snapshot.stackBytes = migratedStackBytes(
+      snapshot.carried.map(slotOf),
+      stored
+    );
+  }
+  return decodeDamoclesSave(JSON.stringify(value), value.identity, {
     catalogue,
     strings
   });
+};
 const carry = (value: ReturnType<typeof record>, ids: string[]) => {
   value.snapshot.carried = ids;
   value.snapshot.residence = ids.map(instance => ({
