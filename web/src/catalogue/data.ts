@@ -1534,9 +1534,10 @@ const fields = (value: unknown, allowed: readonly string[]) => {
   return r;
 };
 /// A wall-text record placed as `$059EB6` places it, whose glyphs the session picks: a Floor
-/// Label, or with `extra` fields a Quote Readout. `queueEntry` resolves its face against the
-/// structure's own attachments.
-const floorLabel = (
+/// Label, or with `extra` fields a Quote Readout. `record` names which, in a failure.
+/// `queueEntry` resolves its face against the structure's own attachments.
+const placedWallText = (
+  record: 'floor label' | 'quote readout',
   value: unknown,
   queueEntry: (value: unknown) => RegionQueueEntry,
   extra: readonly string[] = []
@@ -1558,16 +1559,16 @@ const floorLabel = (
   const glyphScale = list(l['scale']).map(number);
   const colour = string(l['colour']);
   if (plane !== 0 && plane !== 0x80) {
-    fail('invalid floor label plane');
+    fail(`invalid ${record} plane`);
   }
   if (
     glyphScale.length !== 2 ||
     glyphScale.some(n => !Number.isInteger(n) || n === 0)
   ) {
-    fail('invalid floor label scale');
+    fail(`invalid ${record} scale`);
   }
   if (!/^#[\da-f]{6}$/i.test(colour)) {
-    fail('invalid floor label colour');
+    fail(`invalid ${record} colour`);
   }
   const dayColour = optionalDayColour(l['dayColour']);
   return {
@@ -1827,7 +1828,9 @@ const structureSelection = (value: unknown): StructureSelection => {
   const floorLabels =
     s['floorLabels'] === undefined
       ? undefined
-      : list(s['floorLabels']).map(value => floorLabel(value, queueEntry));
+      : list(s['floorLabels']).map(value =>
+          placedWallText('floor label', value, queueEntry)
+        );
   const quoteReadouts =
     s['quoteReadouts'] === undefined
       ? undefined
@@ -1836,7 +1839,10 @@ const structureSelection = (value: unknown): StructureSelection => {
           if (advance === 0) {
             fail('invalid quote readout advance');
           }
-          return { ...floorLabel(value, queueEntry, ['advance']), advance };
+          return {
+            ...placedWallText('quote readout', value, queueEntry, ['advance']),
+            advance
+          };
         });
   if (quoteReadouts?.length === 0) {
     fail('empty quote readout list');

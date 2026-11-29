@@ -158,7 +158,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
       // The frame publishes the region's index: region 9 is index 8.
       expect(await attribute(page, 'region')).toBe('8');
       await rotateTo(page, 'GOLD');
-      expect(await attribute(page, 'quoteReadout')).toBe(GOLD_SALE_READOUT);
+      expect(await attribute(page, 'quote-readout')).toBe(GOLD_SALE_READOUT);
       expect(await balance(page)).toBe(OPENING_BALANCE);
       await pressUntil(
         page,
@@ -170,7 +170,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
         .poll(() => balance(page), { timeout: 5000 })
         .toBe(OPENING_BALANCE + GOLD_SALE);
       // The GOLD is now on offer, so the Quote stands at what the Sale paid.
-      expect(await attribute(page, 'quoteReadout')).toBe(GOLD_SALE_READOUT);
+      expect(await attribute(page, 'quote-readout')).toBe(GOLD_SALE_READOUT);
     });
 
     await chapter.step(STEP.buy, async () => {
@@ -180,7 +180,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
       await walkTo(page, MEGA_TRADING, TRADING_ROOM, 'in the trading room', 60);
       await expectAt(page, areas, STEP.buy.target);
       expect(await attribute(page, 'region')).toBe('8');
-      expect(await attribute(page, 'quoteReadout')).toBe(HI_FI_READOUT);
+      expect(await attribute(page, 'quote-readout')).toBe(HI_FI_READOUT);
       await walkTo(
         page,
         MEGA_TRADING,
