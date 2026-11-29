@@ -750,6 +750,10 @@ _Avoid_: Level, checkpoint, stage
 The generated account of every solution step a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry.
 _Avoid_: Bug list, coverage report, Coverage Ledger
 
+**Step Regression**:
+A solution step that the committed Gap Ledger records as passed and a later Solution Playthrough run does not complete. It is not a class of gap: its cause is still classed as one of the five.
+_Avoid_: Broken step, new gap
+
 **Filled Presentation**:
 Damocles's filled-polygon, palette-driven world view Confirmed in Working-Authority Evidence; the Game Surface mode of the Damocles Gameplay Session, distinct from Targ's wireframe line-list Game Surface (ADR 0019, ADR 0043).
 _Avoid_: Wireframe view, remastered graphics, Departure Record
