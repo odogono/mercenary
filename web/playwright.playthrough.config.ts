@@ -1,8 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
 /// The Damocles Solution Playthrough: published solutions played through the browser by player
-/// inputs, to find where the session cannot follow them. It is a gap-finding run, not a gate, so
-/// it stays out of `test:e2e` and `bun run check`. Run it with `bun run test:playthrough`.
+/// inputs, to find where the session cannot follow them. It is a gap-finding run that gates only
+/// on Step Regressions: a gap the committed Gap Ledger records stops its own chapter, and a step
+/// it records as passed that a run does not complete fails that chapter's test. It takes minutes,
+/// so it stays out of `test:e2e` and `bun run check`. Run it with `bun run test:playthrough`, or
+/// by hand on CI with the Playthrough workflow.
 const port = Number(process.env['PORT'] ?? 5173);
 
 export default defineConfig({
