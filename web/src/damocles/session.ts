@@ -4517,58 +4517,43 @@ export class DamoclesSession implements TitleSession<
     return { kind: 'took', slot };
   }
 
-  /// `$04DC80` and `$04DD02`: a rotation with nothing carried moves nothing and makes no sound,
-  /// but still reaches the quote at `$04DCC6`, which prices the Stale Head.
-  private quoteEmptyHanded(): void {
-    if (this.tradingRoomHere()) {
-      this.quoteInTradingRoom();
-    }
-  }
-
   rotateForward(): { readonly kind: 'refused' | 'rotated' } {
-    if (this.scrollCounter !== 0 || this.death !== null) {
-      return { kind: 'refused' };
-    }
-    if (this.carried.length === 0) {
-      this.quoteEmptyHanded();
-      return { kind: 'refused' };
-    }
-    this.carried = rotateForward(this.carried);
-    this.stackBytes = withLiveSlots(
-      this.stackBytes,
-      this.carried.map(item => this.slotOf(item))
-    );
-    if (this.tradingRoomHere()) {
-      this.quoteInTradingRoom();
-    }
-    this.scrollCounter = 16;
-    if (this.soundPermitted()) {
-      this.effects.push({ cue: 'take', type: 'sound-request' });
-    }
-    return { kind: 'rotated' };
+    return this.rotateStack(1);
   }
 
   rotateBackward(): { readonly kind: 'refused' | 'rotated' } {
-    if (this.scrollCounter !== 0 || this.death !== null) {
+    return this.rotateStack(-1);
+  }
+
+  /// `$04DC74` forward and `$04DCF6` backward. A rotation moves the Carried Stack and plays its
+  /// sound only when no scroll is in progress (`$04DC7A`, `$04DCFC`) and something is carried
+  /// (`$04DC80`, `$04DD02`). Every refusal branches to the same quote as a rotation, `$04DCC6`,
+  /// so a press in the trading room always quotes the head byte: with empty hands, the Stale Head.
+  private rotateStack(direction: 1 | -1): {
+    readonly kind: 'refused' | 'rotated';
+  } {
+    if (this.death !== null) {
       return { kind: 'refused' };
     }
-    if (this.carried.length === 0) {
-      this.quoteEmptyHanded();
-      return { kind: 'refused' };
+    const moves = this.scrollCounter === 0 && this.carried.length > 0;
+    if (moves) {
+      this.carried =
+        direction === 1
+          ? rotateForward(this.carried)
+          : rotateBackward(this.carried);
+      this.stackBytes = withLiveSlots(
+        this.stackBytes,
+        this.carried.map(item => this.slotOf(item))
+      );
+      this.scrollCounter = 16 * direction;
+      if (this.soundPermitted()) {
+        this.effects.push({ cue: 'take', type: 'sound-request' });
+      }
     }
-    this.carried = rotateBackward(this.carried);
-    this.stackBytes = withLiveSlots(
-      this.stackBytes,
-      this.carried.map(item => this.slotOf(item))
-    );
     if (this.tradingRoomHere()) {
       this.quoteInTradingRoom();
     }
-    this.scrollCounter = -16;
-    if (this.soundPermitted()) {
-      this.effects.push({ cue: 'take', type: 'sound-request' });
-    }
-    return { kind: 'rotated' };
+    return { kind: moves ? 'rotated' : 'refused' };
   }
 
   /// A Head Command (#598). Open acts on the Carried Stack's head, and Read, Next and Previous

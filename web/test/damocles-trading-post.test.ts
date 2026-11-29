@@ -494,6 +494,30 @@ describe('a Damocles Trading Post', () => {
   );
 
   test(
+    'quotes the head again when a rotation is refused mid-scroll',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      settle(session);
+      expect(session.rotateForward().kind).toBe('rotated');
+      const quoted = words(session).quote;
+      const resume = session.captureResume();
+      expect(resume.scrollCounter).not.toBe(0);
+      // A stored Quote the refresh must replace: `$04DC7A` and `$04DCFC` branch to the quote.
+      const restored = new DamoclesSession(content, {
+        ...resume,
+        tradingPost: { ...resume.tradingPost!, quote: quoted + 1 }
+      });
+      expect(words(restored).quote).toBe(quoted + 1);
+      expect(restored.rotateBackward().kind).toBe('refused');
+      expect(words(restored).quote).toBe(quoted);
+      expect(restored.captureResume().carried).toEqual(resume.carried);
+      expect(restored.captureResume().scrollCounter).toBe(resume.scrollCounter);
+    },
+    WALKS
+  );
+
+  test(
     'quotes the Stale Head on entering with empty hands, and keeps it across a Save',
     () => {
       const session = inTradingRoom();
@@ -706,8 +730,9 @@ describe('the Trading Post rules at Chaldea', () => {
     expect(quoteHead(sixtyFour(), 74, basePriceOf).quote).toBe(0);
   });
 
-  // Run `trading-post-20261129T100741Z-f3d95c3f` (#1035): with empty hands the head byte is
-  // quoted, the fresh start's EXPLOSIVE or the object the last Drop left.
+  // The retained twenty-case run `trading-post-20261129T103715Z-780e8a3b` (#1035,
+  // restricted/damocles-1035): with empty hands the head byte is quoted, the fresh start's
+  // EXPLOSIVE or the object the last Drop left.
   test('stale-head-sell-rate: empty hands at $64 quote the EXPLOSIVE for 1,125.00', () => {
     expect(quoteHead(sixtyFour(), EXPLOSIVE, basePriceOf).quote).toBe(112_500);
   });
@@ -717,7 +742,7 @@ describe('the Trading Post rules at Chaldea', () => {
     expect(quoteHead(state, EXPLOSIVE, basePriceOf).quote).toBe(187_500);
   });
 
-  test('stale-head-after-last-sale: the GOLD sold from empty hands is quoted at $26 for 45,000.00', () => {
+  test('stale-head-after-last-sale: the GOLD the Sale leaves in the head byte is quoted at $26 for 45,000.00', () => {
     const sale = sell(quoteHead(sixtyFour(), GOLD, basePriceOf), GOLD, 900_000);
     expect(sale).toMatchObject({ balance: 5_400_000, kind: 'sold' });
     const twentySix = bindTradingPost(
