@@ -425,10 +425,11 @@ const wholeDetailRecords = (
   if (cached !== undefined) {
     return cached;
   }
-  const lists = (group: (typeof selection.groups)[number]) => [
-    group.default,
-    ...group.boxes.map(box => box.records)
-  ];
+  // A selection with an intentionally empty detail has no list groups (#1022), so binds nothing.
+  const lists = (group: (typeof selection.groups)[number] | undefined) =>
+    group === undefined
+      ? []
+      : [group.default, ...group.boxes.map(box => box.records)];
   const records: number[] = [];
   const seen = new Set<number>();
   const take = (record: number) => {
@@ -437,7 +438,7 @@ const wholeDetailRecords = (
       records.push(record);
     }
   };
-  for (const list of lists(selection.groups[1]!)) {
+  for (const list of lists(selection.groups[1])) {
     list.forEach(take);
   }
   const { faces, vertices } = scaledDetail(selection);
@@ -452,7 +453,7 @@ const wholeDetailRecords = (
       )
     );
   };
-  for (const list of lists(selection.groups[0]!)) {
+  for (const list of lists(selection.groups[0])) {
     list
       .filter(record => !seen.has(record) && horizontal(record))
       .forEach(take);
@@ -460,6 +461,9 @@ const wholeDetailRecords = (
   wholeRecordLists.set(selection, records);
   return records;
 };
+
+/// The records an intentionally empty detail binds: one list, so its mesh is cached once.
+const noRecords: readonly number[] = [];
 
 /// `$539DE`: the building detail's faces from one of its two list groups, the first bounded
 /// record whose box holds the eye's model-local position, else the group's default. Group 0 is
@@ -471,7 +475,10 @@ const detailMesh = (
 ): StructureMesh => {
   const { groups, structure } = selection;
   const scales = [structure.scale[0], 1, structure.scale[1]];
-  const group = groups[groupIndex]!;
+  const group = groups[groupIndex];
+  if (group === undefined) {
+    return detailRecords(selection, noRecords);
+  }
   const records =
     group.boxes.find(box =>
       box.bounds.every(([min, max], axis) => {

@@ -648,3 +648,50 @@ test('a mirroring structure scale leaves every plan floor facing up and every ce
     'plain 6': new Set([-1])
   });
 });
+
+test('a structure whose selection has no detail draws in every mode without detail faces (#1042)', () => {
+  // `structure-01a618` near the Moorby School of Flying binds an intentionally empty detail
+  // (#1022), so its selection carries no list groups. It has no plan either, so it draws nothing.
+  const moorby = erisSurfaceFrom(
+    catalogue,
+    modelsOf(catalogue),
+    doc
+  ).placements.find(p => p.id === 'eris-surface-64')!;
+  expect(moorby.modelId).toBe('structure-01a618');
+  expect(moorby.selection!.groups).toEqual([]);
+  // A building with a plan and the same empty detail keeps its plan in the `whole` draw.
+  const planned = {
+    ...placement,
+    selection: {
+      ...placement.selection!,
+      detail: { faces: [], lines: [], vertices: [] },
+      groups: []
+    }
+  };
+  const draws = ['aboard', 'onFoot', 'whole'] as const;
+  const meshesOf = (target: typeof placement, draw: (typeof draws)[number]) =>
+    structureMeshes(
+      target,
+      {
+        body: ERIS_BODY,
+        heading: 0,
+        pitch: 0,
+        position: { ...target.position, y: 63 }
+      },
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      draw
+    );
+  for (const draw of draws) {
+    const meshes = meshesOf(moorby, draw);
+    expect(meshes.flatMap(mesh => [...mesh.faces, ...mesh.lines])).toEqual([]);
+  }
+  const whole = meshesOf(planned, 'whole');
+  expect(whole[0]).toBe(planned.selection.structure.plan);
+  expect(whole[0]!.faces.length).toBeGreaterThan(0);
+  expect(whole.at(-1)!.faces).toEqual([]);
+  expect(meshesOf(planned, 'aboard').flatMap(mesh => mesh.faces)).toEqual([]);
+});

@@ -210,7 +210,7 @@ export class Chapter {
     let gap: StepRecord['gap'] = null;
     this.#notes = [];
     try {
-      await play();
+      await this.#untilStopped(play());
     } catch (error) {
       const detail = (
         error instanceof Error ? error.message : String(error)
@@ -234,6 +234,46 @@ export class Chapter {
       notes: this.#notes,
       outcome: gap === null ? 'passed' : 'failed'
     });
+  }
+
+  /// Settle with `playing`, or reject as soon as the session stops itself. `boot.ts`'s `fail`
+  /// catches the error, stops the frame loop and shows `#failure`, so no page error is raised and
+  /// a steering loop would read a frozen frame until its own deadline (#1042). The step fails
+  /// with the session's message, an unconfirmed lead.
+  async #untilStopped(playing: Promise<void>): Promise<void> {
+    try {
+      await Promise.race([playing, this.#sessionStopped()]);
+    } finally {
+      // The step can settle before the watch sees `#failure`, so a session already stopped
+      // decides the outcome whichever way the step went.
+      const shown = await this.page
+        .locator('#failure')
+        .isVisible()
+        .catch(() => false);
+      if (shown) {
+        await this.#sessionStopped();
+      }
+    }
+  }
+
+  #stop: Promise<never> | undefined;
+
+  /// One watch on `#failure` for the whole chapter, so the session's message is recorded as a
+  /// page error once, however many steps wait on it.
+  #sessionStopped(): Promise<never> {
+    if (this.#stop === undefined) {
+      const failure = this.page.locator('#failure');
+      this.#stop = failure.waitFor({ state: 'visible', timeout: 0 }).then(
+        async () => {
+          const message = `the session stopped: ${(await failure.textContent()) ?? ''}`;
+          this.#errors.push(message);
+          throw new Error(message);
+        },
+        // The page closed first: nothing stopped, and no step is waiting any more.
+        () => new Promise<never>(() => {})
+      );
+    }
+    return this.#stop;
   }
 
   async #evidence(id: string): Promise<Evidence | null> {
