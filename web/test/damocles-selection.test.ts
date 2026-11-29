@@ -648,3 +648,39 @@ test('a mirroring structure scale leaves every plan floor facing up and every ce
     'plain 6': new Set([-1])
   });
 });
+
+test('a structure whose selection has no detail draws in every mode without detail faces (#1042)', () => {
+  // `structure-01a618` near the Moorby School of Flying binds an intentionally empty detail
+  // (#1022), so its selection carries no list groups.
+  const moorby = erisSurfaceFrom(
+    catalogue,
+    modelsOf(catalogue),
+    doc
+  ).placements.find(p => p.id === 'eris-surface-64')!;
+  expect(moorby.modelId).toBe('structure-01a618');
+  expect(moorby.selection!.groups).toEqual([]);
+  const near = {
+    body: ERIS_BODY,
+    heading: 0,
+    pitch: 0,
+    position: { ...moorby.position, y: 63 }
+  };
+  for (const draw of ['aboard', 'onFoot', 'whole'] as const) {
+    const meshes = structureMeshes(
+      moorby,
+      near,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      draw
+    );
+    const detail = moorby.selection!.detail;
+    expect(
+      meshes
+        .flatMap(mesh => mesh.faces)
+        .filter(face => detail.faces.includes(face))
+    ).toEqual([]);
+  }
+});
