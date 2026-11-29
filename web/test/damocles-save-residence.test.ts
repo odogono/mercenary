@@ -33,9 +33,9 @@ import {
   TRIGGER_FOR_RESIDENT
 } from '../src/damocles/scripts.ts';
 import {
-  NEW_GAME_STACK_BYTES,
-  migratedStackBytes,
-  stackBytesAgree
+  newGameStackBytes,
+  stackBytesAgree,
+  stackBytesUnder
 } from '../src/damocles/stackBytes.ts';
 import {
   parseDamoclesStrings,
@@ -106,7 +106,7 @@ const record = () => ({
     script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
-    stackBytes: NEW_GAME_STACK_BYTES,
+    stackBytes: newGameStackBytes(catalogue),
     structure: null,
     structureDamage: [],
     switches: 0,
@@ -127,7 +127,8 @@ const decode = (value: ReturnType<typeof record>) => {
   if (
     !stackBytesAgree(snapshot.stackBytes, snapshot.carried.map(slotOf), stored)
   ) {
-    snapshot.stackBytes = migratedStackBytes(
+    snapshot.stackBytes = stackBytesUnder(
+      newGameStackBytes(catalogue),
       snapshot.carried.map(slotOf),
       stored
     );

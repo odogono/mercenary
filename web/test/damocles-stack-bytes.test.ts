@@ -1,16 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  NEW_GAME_STACK_BYTES,
   STACK_BYTES_LENGTH,
   dropFromStack,
-  migratedStackBytes,
+  newGameStackBytes,
   removeFromStack,
   stackBytesAgree,
+  stackBytesUnder,
   takeBriefcaseIntoStack,
   takeIntoStack,
   withLiveSlots
 } from '../src/damocles/stackBytes.ts';
+import { loadCatalogue } from './fixtures/catalogue.ts';
 
 /// The Carried Stack's bytes `$61CE`-`$61E2` (#1035): each writer shifts them as the original's
 /// does, so the head byte the quote reads with empty hands is the Stale Head.
@@ -18,6 +19,8 @@ import {
 const GOLD = 155;
 const EXPLOSIVE = 75;
 const BRIEFCASE = 108;
+
+const NEW_GAME_STACK_BYTES = newGameStackBytes(await loadCatalogue());
 
 describe('the Carried Stack bytes', () => {
   test('start with EXPLOSIVE at the head and nothing carried', () => {
@@ -65,7 +68,7 @@ describe('the Carried Stack bytes', () => {
   });
 
   test('a Save from before schema 29 resumes with its slots over the fresh start', () => {
-    const bytes = migratedStackBytes([GOLD], [30]);
+    const bytes = stackBytesUnder(NEW_GAME_STACK_BYTES, [GOLD], [30]);
     expect(bytes.slice(0, 2)).toEqual([GOLD, 0x4c]);
     expect(bytes[10]).toBe(30);
     expect(stackBytesAgree(bytes, [GOLD], [30])).toBe(true);

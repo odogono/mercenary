@@ -1,3 +1,5 @@
+import type { Catalogue } from '../catalogue/data.ts';
+
 /// The Carried Stack's byte buffer `$61CE`-`$61E2` (#1035,
 /// docs/research/damocles-trading-post-prices.md#the-stale-head).
 ///
@@ -17,13 +19,13 @@ export const STACK_BYTES_LENGTH = 21;
 /// Where the BRIEFCASE's contents start while it is down: `$61D8`.
 export const BRIEFCASE_STORE_OFFSET = 10;
 
-/// The buffer at a fresh start, with nothing carried: the first-world capture
-/// `observe-first-world-20260818T101013Z-c5a32b7d` holds these ten slots from `$61CE` and zero
-/// to `$61E5`. Its head is slot 75, EXPLOSIVE.
-export const NEW_GAME_STACK_BYTES: StackBytes = [
-  0x4b, 0x4c, 0x83, 0x6f, 0x91, 0x85, 0x40, 0x6c, 0x65, 0x75, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0
-];
+/// The buffer at a fresh start, with nothing carried: the Data Payload's `newGameStackBytes`,
+/// read from the first-world capture `observe-first-world-20260818T101013Z-c5a32b7d`, whose head
+/// is slot 75, EXPLOSIVE. A synthetic document without them starts from zeros.
+export const newGameStackBytes = (
+  catalogue: Pick<Catalogue, 'newGameStackBytes'>
+): StackBytes =>
+  catalogue.newGameStackBytes ?? new Array<number>(STACK_BYTES_LENGTH).fill(0);
 
 /// `$04DCE4`, a Take: bytes 0 to `count` - 1 move up one and the slot is written at the head.
 /// Into empty hands only the head is written; the byte after it is left.
@@ -95,13 +97,16 @@ export const withLiveSlots = (
   slots: readonly number[]
 ): StackBytes => [...slots, ...bytes.slice(slots.length)];
 
-/// A buffer for a Save from before schema 29, which kept only the live slots: the carried slots,
-/// the BRIEFCASE's contents from byte 10 while it is down, and the fresh start's bytes elsewhere.
-export const migratedStackBytes = (
+/// `bytes` with the Carried Stack `carried` as its live bytes and, when given, the BRIEFCASE's
+/// `stored` contents from byte 10; every other byte is kept. A Save from before schema 29, which
+/// kept only the live slots, resumes on the fresh start's bytes under them, and a fixture that
+/// edits a captured Carried Stack stands it on that capture's bytes.
+export const stackBytesUnder = (
+  bytes: StackBytes,
   carried: readonly number[],
-  stored: readonly number[]
+  stored: readonly number[] = []
 ): StackBytes => {
-  const next = [...NEW_GAME_STACK_BYTES];
+  const next = [...bytes];
   stored.forEach((slot, index) => {
     next[BRIEFCASE_STORE_OFFSET + index] = slot;
   });

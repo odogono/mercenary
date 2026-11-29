@@ -78,6 +78,8 @@ export const startFrom = async (
       decodeDamoclesSave,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
+    const { residentSlot } = await import('../src/damocles/world.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -191,6 +193,11 @@ export const startFrom = async (
             : trigger
         )
       },
+      // The given Carried Stack stands on the captured bytes, as schema 29 requires.
+      stackBytes: stackBytesUnder(
+        saved.stackBytes!,
+        start.carried.map(instance => residentSlot(instance)!)
+      ),
       switches: (saved.switches ?? 0) | (start.switches ?? 0)
     };
     const identity = damoclesSaveIdentity(

@@ -24,6 +24,7 @@ test('a carried Transporter’s digit hops into VOID’s room, and the ring hops
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -54,7 +55,8 @@ test('a carried Transporter’s digit hops into VOID’s room, and the ring hops
             placementClass: instance.placementClass ?? 0
           }
         }
-      ]
+      ],
+      stackBytes: stackBytesUnder(saved.stackBytes!, [66])
     };
     return encodeDamoclesSave({
       identity: damoclesSaveIdentity(

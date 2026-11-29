@@ -20,6 +20,7 @@ const holding = async (page: Page, placed = false): Promise<void> => {
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -60,6 +61,10 @@ const holding = async (page: Page, placed = false): Promise<void> => {
             ]
           : [])
       ],
+      stackBytes: stackBytesUnder(
+        saved.stackBytes!,
+        placed ? [145] : [75, 145]
+      ),
       // Placed, the EXPLOSIVE is already armed at charge 1 with 5 s to go.
       timedDetonator: {
         armed: placed,

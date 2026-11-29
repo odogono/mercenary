@@ -21,6 +21,7 @@ const primed = async (page: Page): Promise<void> => {
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -60,6 +61,7 @@ const primed = async (page: Page): Promise<void> => {
           trigger.index === 4 ? { ...trigger, armed: false } : trigger
         )
       },
+      stackBytes: stackBytesUnder(saved.stackBytes!, [sideboard]),
       switches: 0x70
     };
     return encodeDamoclesSave({

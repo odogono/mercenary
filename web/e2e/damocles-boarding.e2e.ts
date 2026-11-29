@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { DAMOCLES_SAVE_SCHEMA_VERSION } from '../src/damocles/save.ts';
-import { bearingFromYaw } from '../src/damocles/world.ts';
+import { stackBytesUnder } from '../src/damocles/stackBytes.ts';
+import { bearingFromYaw, residentSlot } from '../src/damocles/world.ts';
 import {
   APPROACH_LOCAL,
   DAMOCLES_RESUME_KEY,
@@ -139,6 +140,7 @@ interface SavedRecord {
       instance: string;
       residence: { kind: string; placementClass: number };
     }[];
+    stackBytes: number[];
   };
 }
 
@@ -441,6 +443,9 @@ test('on Gaea, reached by the Body switch, 99 CHEVY refuses without its key and 
   expect(await run(page, 'save 1 confirm')).toContain('saved slot 1');
   const record = await savedRecord(page, 1);
   record.snapshot.carried = [CHEVY_KEY];
+  record.snapshot.stackBytes = [
+    ...stackBytesUnder(record.snapshot.stackBytes, [residentSlot(CHEVY_KEY)!])
+  ];
   record.snapshot.residence.push({
     instance: CHEVY_KEY,
     residence: { kind: 'carried', placementClass: 4 }

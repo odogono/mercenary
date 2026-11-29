@@ -196,11 +196,11 @@ import {
 } from './scripts.ts';
 import { landingTrigger, landsOn } from './spacePolicy.ts';
 import {
-  NEW_GAME_STACK_BYTES,
   dropFromStack,
-  migratedStackBytes,
+  newGameStackBytes,
   removeFromStack,
   stackBytesAgree,
+  stackBytesUnder,
   takeBriefcaseIntoStack,
   takeIntoStack,
   withLiveSlots,
@@ -1035,13 +1035,14 @@ export class DamoclesSession implements TitleSession<
     // a schema-29 record, so only a restore built outside a Save reaches the rebuild.
     const carriedSlots = this.carried.map(item => this.slotOf(item));
     const storedSlots = this.briefcaseStore.map(item => this.slotOf(item));
+    const newGame = newGameStackBytes(content.catalogue);
     this.stackBytes =
       restore === undefined
-        ? NEW_GAME_STACK_BYTES
+        ? newGame
         : restore.stackBytes !== undefined &&
             stackBytesAgree(restore.stackBytes, carriedSlots, storedSlots)
           ? restore.stackBytes
-          : migratedStackBytes(carriedSlots, storedSlots);
+          : stackBytesUnder(newGame, carriedSlots, storedSlots);
     this.doorsMoving = restore?.doorsMoving ?? false;
     this.frameAccumulator = restore?.frameAccumulator ?? 0;
     const { vbls, ...formClock } = restore?.formClock ?? NEW_GAME_FORM_CLOCK;
