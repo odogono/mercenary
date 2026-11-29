@@ -310,7 +310,8 @@ export const readPending = (state: ScriptState): boolean =>
   state.read !== null || state.wish;
 
 /// `abcd` over the balance's six bytes, with the extend flag clear as every handler leaves it.
-const credit = (balance: number, digits: number): number =>
+/// Script payouts and Trading Post Sales both credit through it.
+export const credit = (balance: number, digits: number): number =>
   (balance + digits) % BALANCE_MODULUS;
 
 const enter = (state: ScriptState, script: ScriptId): ScriptState => ({

@@ -23,6 +23,7 @@ import {
 import {
   fireTrigger,
   initialScriptState,
+  presentSystemMessage,
   runFrame,
   type ScriptState
 } from '../src/damocles/script.ts';
@@ -37,6 +38,7 @@ import {
   type DamoclesStrings
 } from '../src/damocles/strings.ts';
 import { initialTimedDetonator } from '../src/damocles/timedDetonator.ts';
+import { NEW_GAME_TRADING_POST } from '../src/damocles/tradingPost.ts';
 import { loadCatalogue } from './fixtures/catalogue.ts';
 
 let catalogue: Catalogue;
@@ -103,6 +105,7 @@ const record = () => ({
     structureDamage: [],
     switches: 0,
     timedDetonator: initialTimedDetonator(),
+    tradingPost: NEW_GAME_TRADING_POST,
     unravelCursor: 29,
     viewExponent: 8
   },
@@ -163,8 +166,11 @@ const midWait = (trigger: number): ScriptState => {
   throw new Error('the script never reached its wait');
 };
 
-const waiting = (trigger: number, resident: string) => {
-  const state = midWait(trigger);
+const waiting = (
+  trigger: number,
+  resident: string,
+  state: ScriptState = midWait(trigger)
+) => {
   const value = record();
   carry(value, [resident]);
   value.snapshot.script = {
@@ -566,6 +572,21 @@ describe('a suspended Damocles Script holds the row it last wrote', () => {
       effectiveMessageRow(presentedText(strings, 'script6-inline-2')!)
     );
     expect(decode(inherited)).toEqual(inherited);
+  });
+
+  test('resumes a refusal presented during the limo key wait, and the row it leaves', () => {
+    // `$05481A` presents a refusal whenever the gate is down, so a Trading Post refusal can
+    // present between the script's lines; the wait counter runs on beneath it.
+    let state = presentSystemMessage(
+      midWait(2),
+      'system-string-11',
+      rules()
+    ).state;
+    for (let frame = 0; frame < 400 && state.execution !== null; frame += 1) {
+      const value = waiting(2, 'object-slot-183', state);
+      expect(decode(value)).toEqual(value);
+      state = runFrame(state, rules()).state;
+    }
   });
 
   test('refuses a held row that is not the message presenting over it', () => {

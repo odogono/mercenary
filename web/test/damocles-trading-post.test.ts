@@ -3,6 +3,12 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { parseDamoclesArrivalPoses } from '../src/damocles/poses.ts';
 import {
+  DAMOCLES_SAVE_SCHEMA_VERSION,
+  damoclesSaveIdentity,
+  damoclesWhere,
+  decodeDamoclesSave
+} from '../src/damocles/save.ts';
+import {
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
@@ -21,6 +27,7 @@ import {
   admittedStructures,
   reachableNodes,
   routeTo,
+  walker,
   type Node,
   type Structure
 } from './damocles-reachability.ts';
@@ -74,15 +81,8 @@ beforeAll(async () => {
   )!.basePrice!;
 });
 
-const wrap = (angle: number): number =>
-  Math.atan2(Math.sin(angle), Math.cos(angle));
-
-const at = (session: DamoclesSession): Node | null => {
-  const bound = session.snapshot.structure;
-  return bound === null
-    ? null
-    : { floor: bound.floor, region: bound.regionIndex ?? OUTSIDE };
-};
+const at = (session: DamoclesSession): Node | null =>
+  walker(post, session).at();
 
 const same = (a: Node | null, b: Node): boolean =>
   a !== null && a.floor === b.floor && a.region === b.region;
@@ -92,35 +92,7 @@ const walkTo = (
   session: DamoclesSession,
   target: readonly [number, number],
   until?: (node: Node | null) => boolean
-): void => {
-  const { heading, position } = post.ground;
-  const local = target[1] * (post.negate ? -1 : 1);
-  const goal = {
-    x: position.x + target[0] * Math.cos(heading) + local * Math.sin(heading),
-    z: position.z - target[0] * Math.sin(heading) + local * Math.cos(heading)
-  };
-  for (let elapsed = 0; elapsed < 120;) {
-    if (until?.(at(session)) === true) {
-      break;
-    }
-    const here = session.snapshot.pose;
-    const dx = goal.x - here.position.x;
-    const dz = goal.z - here.position.z;
-    const distance = Math.hypot(dx, dz);
-    const turn = wrap(Math.atan2(dx, dz) - here.heading);
-    if (distance < 2 && until === undefined) {
-      break;
-    }
-    session.intent =
-      distance >= 2 && Math.abs(turn) > 0.02
-        ? { ...session.intent, turn: Math.sign(turn), walk: 0 }
-        : { ...session.intent, turn: 0, walk: 1 };
-    const seconds = distance > 400 && Math.abs(turn) <= 0.02 ? 0.05 : 0.005;
-    session.advance(seconds);
-    elapsed += seconds;
-  }
-  session.intent = { ...session.intent, turn: 0, walk: 0 };
-};
+): void => walker(post, session).walkTo(target, until);
 
 /// Walk from wherever the player stands in the post's cell to `target`.
 const walkToNode = (session: DamoclesSession, target: Node): void => {
@@ -269,7 +241,7 @@ describe('a Damocles Trading Post', () => {
   );
 
   test(
-    'refuses a Sale while the post offers its stock, and credits nothing',
+    'refuses a Sale while the post has an Offered Object, and credits nothing',
     () => {
       const session = inTradingRoom();
       headTo(session, CLIPBOARD);
@@ -389,20 +361,118 @@ describe('a Damocles Trading Post', () => {
     () => {
       const session = inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
+      const identity = damoclesSaveIdentity(
+        content.catalogue,
+        content.presentationSha256
+      );
+      const saved = (schemaVersion: number, snapshot: object) =>
+        JSON.stringify({
+          identity,
+          savedAt: '2026-11-29T08:00:00Z',
+          schemaVersion,
+          snapshot,
+          where: damoclesWhere(session.snapshot)
+        });
+      const decode = (encoded: string) =>
+        decodeDamoclesSave(encoded, identity, {
+          catalogue: content.catalogue,
+          documents: content.documents,
+          poses: content.poses,
+          strings: content.strings
+        }).snapshot;
       const resume = session.captureResume();
-      expect(words(new DamoclesSession(content, resume))).toEqual(
+      const current = decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION, resume));
+      expect(words(new DamoclesSession(content, current))).toEqual(
         resume.tradingPost!
       );
       const { tradingPost, ...older } = resume;
       void tradingPost;
-      // The FRIDGE is carried, so the bind offers nothing, and entering quotes it at the Sell Rate.
-      expect(words(new DamoclesSession(content, older))).toEqual({
+      // A current Save without the words is malformed, not migrated.
+      expect(() => decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION, older))).toThrow(
+        /tradingPost must be a record/
+      );
+      // A schema 27 Save rebinds: the FRIDGE is carried, so the bind offers nothing, and
+      // entering quotes it at the Sell Rate.
+      const migrated = decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION - 1, older));
+      expect(migrated.tradingPost).toBeUndefined();
+      expect(words(new DamoclesSession(content, migrated))).toEqual({
         buyRate: 18,
         lastOffered: 0,
         offered: 0,
         quote: FRIDGE_SELL,
         sellRate: 12
       });
+    },
+    WALKS
+  );
+
+  test(
+    'binds the destination post on Atlas Travel into its trading room',
+    async () => {
+      const { body, position } = inTradingRoom().snapshot.pose;
+      const { cellUnits } = content.doc.grid;
+      const target = {
+        bodyId: body,
+        x: position.x / cellUnits,
+        z: position.z / cellUnits
+      };
+      await DamoclesSession.prepareAtlasTravel(content, target);
+      const session = new DamoclesSession(content);
+      expect(session.travelToAtlas(target)).toEqual({ kind: 'travelled' });
+      expect(at(session)).toEqual(TRADING_ROOM);
+      // Paused in the Atlas, before any step, the economy is already the post's.
+      expect(words(session)).toMatchObject({
+        buyRate: 18,
+        offered: FRIDGE,
+        quote: FRIDGE_BUY
+      });
+      settle(session);
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      expect(balance(session)).toBe(OPENING_BALANCE - FRIDGE_BUY);
+    },
+    WALKS
+  );
+
+  test(
+    'refuses a BRIEFCASE Drop confirmed in the trading room while the post has an Offered Object',
+    () => {
+      const session = inTradingRoom();
+      walkToNode(session, post.starts[0]!);
+      // Eleven carried, the BRIEFCASE at the head, so a Drop first warns with system string 1.
+      const carried = [
+        'object-slot-108',
+        `object-slot-${CLIPBOARD}`,
+        ...[92, 178, 151, 157, 158, 180, 183, 202, 203].map(
+          slot => `object-slot-${slot}`
+        )
+      ];
+      const resume = session.captureResume();
+      const loaded = new DamoclesSession(content, {
+        ...resume,
+        carried,
+        residence: [
+          ...resume.residence.filter(item => !carried.includes(item.instance)),
+          ...carried.map(instance => ({
+            instance,
+            residence: {
+              kind: 'carried' as const,
+              placementClass: content.catalogue.instances.find(
+                item => item.id === instance
+              )!.placementClass!
+            }
+          }))
+        ]
+      });
+      settle(loaded);
+      expect(loaded.drop().kind).toBe('refused');
+      expect(presenting(loaded)).toBe('system-string-1');
+      clearMessage(loaded);
+      walkToNode(loaded, TRADING_ROOM);
+      clearMessage(loaded);
+      expect(loaded.drop().kind).toBe('refused');
+      expect(presenting(loaded)).toBe('system-string-11');
+      expect(carries(loaded, 108)).toBe(true);
+      expect(balance(loaded)).toBe(OPENING_BALANCE);
     },
     WALKS
   );

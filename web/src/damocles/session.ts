@@ -4862,6 +4862,23 @@ export class DamoclesSession implements TitleSession<
     }
   }
 
+  /// `$054562`-`$05457A`: in the trading room a Drop is a Sale, credited and marked before the
+  /// support and placement checks, so a placement refused after it keeps both. False when the
+  /// Sale is refused because the post already offers an object.
+  private sellInTradingRoom(head: string): boolean {
+    if (!this.tradingRoomHere()) {
+      return true;
+    }
+    const sale = sell(this.tradingPost, this.slotOf(head), this.script.balance);
+    if (sale.kind === 'refused') {
+      this.presentSystem('system-string-11');
+      return false;
+    }
+    this.tradingPost = sale.state;
+    this.script = { ...this.script, balance: sale.balance };
+    return true;
+  }
+
   drop(): { readonly kind: 'dropped' | 'refused' } {
     const head = this.carried[0];
     if (
@@ -4881,7 +4898,15 @@ export class DamoclesSession implements TitleSession<
         return { kind: 'refused' };
       }
       // The warning may outlive movement or a workspace change. Its saved placement
-      // is not authority for a later Drop: run the live support and placement gates again.
+      // is not authority for a later Drop: run the live trade, support and placement gates
+      // again. A Sale the first Drop already credited left the head offered, so it is not run
+      // twice.
+      if (
+        this.tradingPost.offered !== this.slotOf(head) &&
+        !this.sellInTradingRoom(head)
+      ) {
+        return { kind: 'refused' };
+      }
       const residence = this.dropResidence(head);
       if (residence === undefined) {
         return { kind: 'refused' };
@@ -4890,20 +4915,8 @@ export class DamoclesSession implements TitleSession<
       this.finishDrop(head, residence);
       return { kind: 'dropped' };
     }
-    // `$054562`-`$05457A`: in the trading room a Drop is a Sale, credited and marked before the
-    // support and placement checks, so a placement refused below keeps both.
-    if (this.tradingRoomHere()) {
-      const sale = sell(
-        this.tradingPost,
-        this.slotOf(head),
-        this.script.balance
-      );
-      if (sale.kind === 'refused') {
-        this.presentSystem('system-string-11');
-        return { kind: 'refused' };
-      }
-      this.tradingPost = sale.state;
-      this.script = { ...this.script, balance: sale.balance };
+    if (!this.sellInTradingRoom(head)) {
+      return { kind: 'refused' };
     }
     const residence = this.dropResidence(head);
     if (residence === undefined) {
@@ -5144,6 +5157,7 @@ export class DamoclesSession implements TitleSession<
       this.seat(this.occupied, pose, this.craft.yaw);
       this.pose = this.poseFromCraft(this.craft);
     }
+    const rebinding = bound?.id !== this.boundPlacement?.id;
     this.boundPlacement = bound;
     if (bound !== null) {
       this.readFloors(bound);
@@ -5158,6 +5172,13 @@ export class DamoclesSession implements TitleSession<
     this.doorsMoving = false;
     this.boardedFrom = undefined;
     this.intent = IDLE;
+    if (rebinding) {
+      // Atlas Travel binds the destination here rather than through `bindAt`, so it installs the
+      // destination Trading Post too, and the paused Atlas saves the economy it arrives at.
+      this.bindTradingPostHere(bound ?? undefined);
+      this.inTradingRoom = false;
+    }
+    this.noticeTradingRoom();
     this.settleTransporter();
     return { kind: 'travelled' };
   }

@@ -1,3 +1,5 @@
+import type { TradingPostRates } from '../catalogue/data.ts';
+import { credit } from './script.ts';
 import { BALANCE_MODULUS } from './scripts.ts';
 
 /// The Trading Post economy (#1024, docs/research/damocles-trading-post-prices.md).
@@ -47,7 +49,7 @@ const priceOf = (basePrice: number | null, rate: number): number =>
 /// resident slot standing in the trading room (`stock`, 0 for none), making it both the Offered
 /// Object and the Last Offered Object and quoting it at the Buy Rate. With none, the quote is 0.
 export const bindTradingPost = (
-  rates: { readonly buyRate: number; readonly sellRate: number },
+  rates: TradingPostRates,
   stock: number,
   basePriceOf: BasePriceOf
 ): TradingPostState => ({
@@ -108,7 +110,7 @@ export const sell = (
   state.offered !== 0
     ? { kind: 'refused' }
     : {
-        balance: (balance + state.quote) % BALANCE_MODULUS,
+        balance: credit(balance, state.quote),
         kind: 'sold',
         state: { ...state, offered: head }
       };

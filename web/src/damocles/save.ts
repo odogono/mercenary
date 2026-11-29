@@ -1135,6 +1135,26 @@ const messageRow = (
   return text === undefined ? null : effectiveMessageRow(text, offset);
 };
 
+/// The system messages a native refusal presents. `$05481A` presents one whenever the display
+/// gate is down, so it can present while a script is parked or waiting between its lines.
+const REFUSAL_MESSAGES: readonly DamoclesMessageId[] = [
+  'system-string-1',
+  'system-string-11',
+  'system-string-12',
+  'system-string-17',
+  'system-string-18',
+  'system-string-2',
+  'system-string-20',
+  'system-string-21',
+  'system-string-22',
+  'system-string-3',
+  'system-string-33',
+  'system-string-35',
+  'system-string-48',
+  'system-string-49',
+  'system-string-9'
+];
+
 /// The row a script has itself written by the time it reaches `step`: the effective row of the
 /// nearest preceding `message` op in the same script.
 ///
@@ -1450,23 +1470,29 @@ const scriptOf = (
           : step.frames === WAIT_FROM_DOCUMENT
             ? 200
             : step.frames;
+      // A refusal presents ahead of the waiting script's next line, and the wait counter runs
+      // on beneath it, so the counter and the reveal are the message's, not the wait's.
+      const refusing =
+        message !== null && REFUSAL_MESSAGES.includes(message.id);
       if (
         !reading &&
+        !refusing &&
         (message !== null || counter >= threshold || display.kind !== 'held')
       ) {
         return fail('script execution is not at a reachable commit boundary');
       }
-      // Nothing but a Read presents over a suspended execution -- a system refusal is only
-      // raised while the script state is parked and idle -- so a waiting script holds the row
-      // its own last message left, or a body's, which is drawn in plane 1. A blank or unrelated
-      // row mid-wait is a record no play produces.
+      // A waiting script holds the row its own last message left, a body's, which is drawn in
+      // plane 1, or a refusal's that presented during the wait. A blank or unrelated row
+      // mid-wait is a record no play produces.
       const written = writtenRow(content, execution.script, execution.step);
       if (
         !reading &&
+        !refusing &&
         display.kind === 'held' &&
         display.plane === 0 &&
         written !== null &&
-        display.cells !== written
+        display.cells !== written &&
+        !REFUSAL_MESSAGES.some(id => messageRow(content, id) === display.cells)
       ) {
         return fail('waiting script does not hold the row it last wrote');
       }
@@ -1476,23 +1502,7 @@ const scriptOf = (
   } else if (
     message !== null &&
     !reading &&
-    ![
-      'system-string-1',
-      'system-string-11',
-      'system-string-12',
-      'system-string-17',
-      'system-string-18',
-      'system-string-2',
-      'system-string-20',
-      'system-string-21',
-      'system-string-22',
-      'system-string-3',
-      'system-string-33',
-      'system-string-35',
-      'system-string-48',
-      'system-string-49',
-      'system-string-9'
-    ].includes(message.id)
+    !REFUSAL_MESSAGES.includes(message.id)
   ) {
     return fail('parked script can only present a system message');
   }
@@ -2058,9 +2068,9 @@ export const decodeDamoclesSave = (
           };
         })()
       : undefined;
+  // An older schema has no Trading Post words; the session rebinds the post the player stands at.
   const tradingPost =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION &&
-    snapshot['tradingPost'] !== undefined
+    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION
       ? tradingPostOf(snapshot['tradingPost'])
       : undefined;
   if (
