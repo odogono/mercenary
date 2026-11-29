@@ -75,6 +75,7 @@ TRADING_ROOM_LIST = 0x05456D
 # capture (docs/research/damocles-trading-post-prices.md): the quote, the take, the
 # drop and the cell bind. Every pose and every capture is held to them.
 CODE_WINDOWS = (
+    (0x04DC74, 0x04DCE4, "ff94987b5bb553300d8f1ffe07ea432837382ef4f79a528aafe49b8fbc2f63d5"),
     (0x04E05A, 0x04E17E, "eb977e835d0a228a83fde200d0c9744c9dcc695b7aefee5d1873c176fb36726e"),
     (0x0541F0, 0x0542E0, "e6139be6700a08ff7676ca198aae6808fb2dc9138b29f7b9fe73b3ee63762298"),
     (0x054520, 0x054744, "32ff685b20f7b7a98476499f89b540abbef26150df2adfb297e2016e631d8f5e"),
