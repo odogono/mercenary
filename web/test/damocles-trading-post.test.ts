@@ -409,7 +409,7 @@ describe('a Damocles Trading Post', () => {
       );
       // A schema 27 Save rebinds: the FRIDGE is carried, so the bind offers nothing, and
       // entering quotes it at the Sell Rate.
-      const migrated = decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION - 1, older));
+      const migrated = decode(saved(27, older));
       expect(migrated.tradingPost).toBeUndefined();
       expect(words(new DamoclesSession(content, migrated))).toEqual({
         buyRate: 18,
@@ -489,6 +489,85 @@ describe('a Damocles Trading Post', () => {
       expect(presenting(loaded)).toBe('system-string-11');
       expect(carries(loaded, 108)).toBe(true);
       expect(balance(loaded)).toBe(OPENING_BALANCE);
+    },
+    WALKS
+  );
+
+  test(
+    'quotes the head again when a rotation is refused mid-scroll',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      settle(session);
+      expect(session.rotateForward().kind).toBe('rotated');
+      const quoted = words(session).quote;
+      const resume = session.captureResume();
+      expect(resume.scrollCounter).not.toBe(0);
+      // A stored Quote the refresh must replace: `$04DC7A` and `$04DCFC` branch to the quote.
+      const restored = new DamoclesSession(content, {
+        ...resume,
+        tradingPost: { ...resume.tradingPost!, quote: quoted + 1 }
+      });
+      expect(words(restored).quote).toBe(quoted + 1);
+      expect(restored.rotateBackward().kind).toBe('refused');
+      expect(words(restored).quote).toBe(quoted);
+      expect(restored.captureResume().carried).toEqual(resume.carried);
+      expect(restored.captureResume().scrollCounter).toBe(resume.scrollCounter);
+    },
+    WALKS
+  );
+
+  test(
+    'quotes the Stale Head on entering with empty hands, and keeps it across a Save',
+    () => {
+      const session = inTradingRoom();
+      expect(session.takeObject(FRIDGE).kind).toBe('took');
+      walkToNode(session, doorway());
+      expect(words(session)).toMatchObject({ offered: 0, quote: 0 });
+      // Put both down where the player arrived, the CLIPBOARD last: no Sale, empty hands.
+      walkToNode(session, post.starts[0]!);
+      settle(session);
+      expect(session.drop().kind).toBe('dropped');
+      settle(session);
+      expect(session.drop().kind).toBe('dropped');
+      expect(session.captureResume().carried).toEqual([]);
+      expect(session.captureResume().stackBytes![0]).toBe(CLIPBOARD);
+      walkToNode(session, TRADING_ROOM);
+      // Nothing tests the count: the CLIPBOARD the last Drop left is quoted at the Sell Rate.
+      expect(words(session).quote).toBe(clipboardBase * 12);
+      // A rotation with nothing carried moves nothing, but quotes the Stale Head again.
+      settle(session);
+      expect(session.rotateForward().kind).toBe('refused');
+      expect(words(session).quote).toBe(clipboardBase * 12);
+      const identity = damoclesSaveIdentity(
+        content.catalogue,
+        content.presentationSha256
+      );
+      const resume = session.captureResume();
+      const restored = new DamoclesSession(
+        content,
+        decodeDamoclesSave(
+          JSON.stringify({
+            identity,
+            savedAt: '2026-11-29T08:00:00Z',
+            schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+            snapshot: resume,
+            where: damoclesWhere(session.snapshot)
+          }),
+          identity,
+          {
+            catalogue: content.catalogue,
+            documents: content.documents,
+            poses: content.poses,
+            strings: content.strings
+          }
+        ).snapshot
+      );
+      expect(restored.captureResume().stackBytes).toEqual(resume.stackBytes);
+      walkToNode(restored, doorway());
+      expect(words(restored).quote).toBe(0);
+      walkToNode(restored, TRADING_ROOM);
+      expect(words(restored).quote).toBe(clipboardBase * 12);
     },
     WALKS
   );
@@ -587,7 +666,12 @@ describe('the Quote Readout at Snow Island', () => {
 describe('the Trading Post rules at Chaldea', () => {
   const HI_FI = 86;
   const GOLD = 155;
-  const prices: Record<number, number> = { [GOLD]: 500_000, [HI_FI]: 250_000 };
+  const EXPLOSIVE = 75;
+  const prices: Record<number, number> = {
+    [EXPLOSIVE]: 12_500,
+    [GOLD]: 500_000,
+    [HI_FI]: 250_000
+  };
   const basePriceOf = (slot: number) => prices[slot] ?? null;
   const megaTrading = () =>
     bindTradingPost({ buyRate: 16, sellRate: 10 }, HI_FI, basePriceOf);
@@ -644,5 +728,29 @@ describe('the Trading Post rules at Chaldea', () => {
 
   test('an object with no Base Price quotes nothing', () => {
     expect(quoteHead(sixtyFour(), 74, basePriceOf).quote).toBe(0);
+  });
+
+  // The retained twenty-case run `trading-post-20261129T103715Z-780e8a3b` (#1035,
+  // restricted/damocles-1035): with empty hands the head byte is quoted, the fresh start's
+  // EXPLOSIVE or the object the last Drop left.
+  test('stale-head-sell-rate: empty hands at $64 quote the EXPLOSIVE for 1,125.00', () => {
+    expect(quoteHead(sixtyFour(), EXPLOSIVE, basePriceOf).quote).toBe(112_500);
+  });
+
+  test('stale-head-buy-rate: as the Last Offered Object it quotes 1,875.00', () => {
+    const state = { ...sixtyFour(), lastOffered: EXPLOSIVE };
+    expect(quoteHead(state, EXPLOSIVE, basePriceOf).quote).toBe(187_500);
+  });
+
+  test('stale-head-after-last-sale: the GOLD the Sale leaves in the head byte is quoted at $26 for 45,000.00', () => {
+    const sale = sell(quoteHead(sixtyFour(), GOLD, basePriceOf), GOLD, 900_000);
+    expect(sale).toMatchObject({ balance: 5_400_000, kind: 'sold' });
+    const twentySix = bindTradingPost(
+      { buyRate: 18, sellRate: 9 },
+      0,
+      basePriceOf
+    );
+    expect(twentySix.quote).toBe(0);
+    expect(quoteHead(twentySix, GOLD, basePriceOf).quote).toBe(4_500_000);
   });
 });

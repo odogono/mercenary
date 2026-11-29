@@ -214,10 +214,14 @@ middle of another routine at `$04E310` (static). Authored data cannot reach it (
 ### The stale head
 
 Neither `$04E06A` nor the rotation path tests the Carried Stack's count, so with empty hands
-the quote prices the stale head byte `$61CE` (static). Dropping the last object leaves it.
-At a fresh start it is `$4B`, slot 75 EXPLOSIVE, Base Price 125.00 (capture), so entering an
-empty post with nothing carried shows that object's Sell-Rate Price (inferred). No money
-moves, because there is nothing to sell and nothing on offer.
+the quote prices the stale head byte `$61CE`. Dropping the last object leaves it. At a fresh
+start it is `$4B`, slot 75 EXPLOSIVE, Base Price 125.00 (capture), so entering an empty post
+with nothing carried shows that object's Sell-Rate Price. **Confirmed at checkpoints** in run
+`trading-post-20261129T103715Z-780e8a3b` ([#1035](https://github.com/odogono/mercenary/issues/1035)):
+`$CD19` reads `      1 125-00` at `$64`, and `     45 000-00` at `$26` after the last carried
+GOLD was sold. No money moves, because there is nothing to sell and nothing on offer.
+[Trading Post prices](damocles-trading-post-prices.md#the-stale-head) records the cases and
+every writer of the byte.
 
 ### The record and where it draws
 
@@ -242,8 +246,8 @@ the queue entry, so every Trading Post in view prints the one Quote, as `$CD19` 
 
 The port draws the formatted Quote and nothing else. It does not draw the opening template,
 seen only from the street of a post not yet bound in this game, nor the pre-Load text a Load
-would leave. It quotes 0 for empty hands, not the stale head; that divergence belongs to the
-Quote, not to the readout ([#1035](https://github.com/odogono/mercenary/issues/1035)).
+would leave. With empty hands it quotes the Stale Head, as the original does
+([#1035](https://github.com/odogono/mercenary/issues/1035)).
 
 ## What this does not settle
 

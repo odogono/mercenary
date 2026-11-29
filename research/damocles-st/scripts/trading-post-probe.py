@@ -2,8 +2,9 @@
 """Execute the original Damocles Trading Post routines at controlled checkpoints.
 
 Research instrumentation for #1026, not a gameplay port or a payload writer. The
-native cell bind `$054B2E`, the quote `$04E05A`, the trading-room exit `$054F52`
-and the take and drop handlers `$0541F0` and `$054520` run on the real 68000 with
+native cell bind `$054B2E`, the quote `$04E05A`, the trading-room exit `$054F52`,
+the take and drop handlers `$0541F0` and `$054520` and the Carried Stack rotation
+`$04DC74` run on the real 68000 with
 interrupts held, from a pose in CHALDEA METROPOLIS whose workspace already holds
 MEGA TRADING and the unnamed Trading Posts around it, and from a pose on MENTOR.
 
@@ -42,6 +43,7 @@ from damocleslab.runtime import build_hatari_command, headless_env, retarget_mem
 from damocleslab.toolchain import discover_toolchain  # noqa: E402
 
 BIND, QUOTE, LEAVE, TAKE, DROP = 0x054B2E, 0x04E05A, 0x054F52, 0x0541F0, 0x054520
+ROTATE = 0x04DC74
 # Each routine's own exits. Only the entered routine's are armed, because the
 # take, the drop and the bind all pass through the quote's `rts` on the way.
 EXITS = {
@@ -50,8 +52,10 @@ EXITS = {
     LEAVE: {0x04E130: "quoted"},
     TAKE: {0x0541EE: "take-returns", 0x054808: "refusal-message", 0x052C9C: "accepted"},
     DROP: {0x054512: "drop-returns", 0x054808: "refusal-message", 0x052C9C: "accepted"},
+    ROTATE: {0x04DCE2: "rotated"},
 }
-NAMES = {BIND: "bind", QUOTE: "quote", LEAVE: "leave-room", TAKE: "take", DROP: "drop"}
+NAMES = {BIND: "bind", QUOTE: "quote", LEAVE: "leave-room", TAKE: "take", DROP: "drop",
+         ROTATE: "rotate"}
 
 ASSOC_A, ASSOC_B = 0x6FA8, 0x73A8
 CELL_X, CELL_Z = 0x7A2C, 0x7A34
@@ -59,6 +63,8 @@ ROOM, REGION_LIST, SELECTION, RANGE, SCROLL = 0x7AFC, 0x7B0E, 0x7B46, 0x7B42, 0x
 OFFERED, LAST_OFFERED, BUY_RATE, SELL_RATE = 0x795C, 0x795E, 0x7960, 0x7962
 QUOTED, BALANCE, STRUCTURE, CELL = 0x7956, 0x7C42, 0x7AF0, 0x7B5C
 COUNT, STACK, MESSAGE_GATE, SCANNER_GATE = 0x61CC, 0x61CE, 0x7BA0, 0x7AF6
+# `$7A8E` = 1 lets a rotation quote; `$CD19` is the Quote Readout's text.
+ROTATION_QUOTES, READOUT = 0x7A8E, 0xCD19
 # The drop looks its region up in the list `$7B0E` points at and stops at the first
 # byte that equals it. The operand of the handler's own `cmpi.w #$9, d0` is such a
 # byte, so the trading room is found without writing a list anywhere.
@@ -69,6 +75,7 @@ TRADING_ROOM_LIST = 0x05456D
 # capture (docs/research/damocles-trading-post-prices.md): the quote, the take, the
 # drop and the cell bind. Every pose and every capture is held to them.
 CODE_WINDOWS = (
+    (0x04DC74, 0x04DCE4, "ff94987b5bb553300d8f1ffe07ea432837382ef4f79a528aafe49b8fbc2f63d5"),
     (0x04E05A, 0x04E17E, "eb977e835d0a228a83fde200d0c9744c9dcc695b7aefee5d1873c176fb36726e"),
     (0x0541F0, 0x0542E0, "e6139be6700a08ff7676ca198aae6808fb2dc9138b29f7b9fe73b3ee63762298"),
     (0x054520, 0x054744, "32ff685b20f7b7a98476499f89b540abbef26150df2adfb297e2016e631d8f5e"),
@@ -81,6 +88,8 @@ def attested(ram: bytes) -> bool:
                for start, end, digest in CODE_WINDOWS)
 
 GOLD, HIFI, WELSH_DRESSER, RANK_ZERO_SUPPORT = 155, 86, 89, 108
+# Slot 75 EXPLOSIVE, the byte `$61CE` holds at a fresh start with nothing carried.
+EXPLOSIVE = 75
 MEGA_TRADING, EMPTY_POST, THIRD_POST, HOME = (5, 6), (4, 6), (6, 2), (8, 8)
 # MENTOR: a post with stock, and the one cell whose scene selector indexes the
 # two bytes that follow the last pair of rates.
@@ -108,6 +117,18 @@ def take(slot: int, **kw) -> dict:
 
 def drop(select: int = 0, **kw) -> dict:
     return dict(entry=DROP, select=select, **kw)
+
+
+def empty_hands(step: dict, head: int | None = None) -> dict:
+    """The step starts with an empty Carried Stack, and optionally a known `$61CE`.
+
+    The rehosted poses carry four objects. Only the count is cleared, so the head
+    byte is whatever the pose or `head` leaves: the stale head the quote reads.
+    """
+    step.setdefault("words", {})[COUNT] = 0
+    if head is not None:
+        step.setdefault("bytes", {})[STACK] = head
+    return step
 
 
 def in_room(step: dict) -> dict:
@@ -165,6 +186,15 @@ def cases() -> list[dict]:
     case("sale-refused-placement", take(GOLD), bind(EMPTY_POST), quote(),
          in_room(drop(select=RANK_ZERO_SUPPORT)), in_room(drop()), leave(),
          bind(EMPTY_POST), quote(), in_room(drop()))
+
+    # Empty hands (#1035): nothing tests the count, so the stale head `$61CE` is quoted.
+    case("stale-head-sell-rate", empty_hands(bind(EMPTY_POST), EXPLOSIVE), quote())
+    case("stale-head-buy-rate", empty_hands(bind(EMPTY_POST), EXPLOSIVE),
+         quote(words={LAST_OFFERED: EXPLOSIVE}))
+    case("stale-head-rotation", empty_hands(bind(EMPTY_POST), EXPLOSIVE),
+         in_room(dict(entry=ROTATE, words={ROTATION_QUOTES: 1})))
+    case("stale-head-after-last-sale", empty_hands(take(GOLD)), bind(EMPTY_POST), quote(),
+         in_room(drop()), leave(), bind(THIRD_POST), quote())
     return rows
 
 
@@ -173,6 +203,7 @@ def step_commands(step: dict) -> list[str]:
                 poke(SELECTION, step.get("select", 0) * 4, 4)]
     commands += [poke(address, value) for address, value in step.get("words", {}).items()]
     commands += [poke(address, value, 4) for address, value in step.get("longs", {}).items()]
+    commands += [poke(address, value, 1) for address, value in step.get("bytes", {}).items()]
     if "balance" in step:
         commands.append(poke(BALANCE, credits(step["balance"]), 6))
     commands.append(f"r PC=${step['entry']:x}")
@@ -212,7 +243,8 @@ def read_state(path: Path) -> dict:
         "buyRate": word(BUY_RATE), "sellRate": word(SELL_RATE),
         "offered": word(OFFERED), "lastOffered": word(LAST_OFFERED),
         "quote": ram[QUOTED:QUOTED + 6].hex(), "balance": ram[BALANCE:BALANCE + 6].hex(),
-        "stack": list(ram[STACK:STACK + count]),
+        "stack": list(ram[STACK:STACK + count]), "head": ram[STACK],
+        "readout": ram[READOUT:ram.index(0, READOUT)].decode("latin-1"),
         "residence": {str(slot): {
             "group": ram[ASSOC_A + slot * 4 + 1], "handling": ram[ASSOC_A + slot * 4 + 2],
             "body": ram[ASSOC_B + slot * 4], "insertion": ram[ASSOC_B + slot * 4 + 1],

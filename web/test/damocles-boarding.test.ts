@@ -55,17 +55,19 @@ import { arrivalPoses } from './damocles-pose.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 /// A Save Snapshot without its form counters, which a record older than #805 does not carry.
-/// The fields an older record does not carry: the form counters (#805) and the Trading Post
-/// words (#1024).
+/// The fields an older record does not carry: the form counters (#805), the Trading Post
+/// words (#1024) and the Carried Stack's bytes (#1035).
 const withoutFormClock = ({
   formClock,
+  stackBytes,
   tradingPost,
   ...rest
 }: DamoclesSaveSnapshot): Omit<
   DamoclesSaveSnapshot,
-  'formClock' | 'tradingPost'
+  'formClock' | 'stackBytes' | 'tradingPost'
 > => {
   void formClock;
+  void stackBytes;
   void tradingPost;
   return rest;
 };

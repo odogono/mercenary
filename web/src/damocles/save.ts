@@ -80,6 +80,7 @@ import {
   type Step
 } from './scripts.ts';
 import { landsOn } from './spacePolicy.ts';
+import { stackBytesAgree, type StackBytes } from './stackBytes.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import {
   EXPLOSIVE_FIRST_SLOT,
@@ -93,7 +94,7 @@ import {
 } from './timedDetonator.ts';
 import type { TradingPostState } from './tradingPost.ts';
 import { VOID_BODY, reachesVoid } from './transporter.ts';
-import type { Pose } from './world.ts';
+import { residentSlot, type Pose } from './world.ts';
 
 /// Version 3 replaced Capital Spaceport fields with the bound structure workspace.
 ///
@@ -227,7 +228,11 @@ import type { Pose } from './world.ts';
 /// Object, the two rates the last Trading Post bind installed, and the Quote. A record without
 /// them, as every older one is, resumes by binding the post the player stands at, as arriving
 /// there would.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 28 as const;
+/// Version 29 carries the Carried Stack's bytes `$61CE`-`$61E2` (#1035), whose head the quote
+/// prices with empty hands: the Stale Head. A record without them, as every older one is,
+/// resumes with its carried slots, its BRIEFCASE contents from byte 10, and the fresh start's
+/// bytes elsewhere.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 29 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -246,10 +251,8 @@ export const NEW_GAME_FORM_CLOCK: SavedFormClock = {
 };
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 ];
-/// The schemas from before the landing messages (#576), which carry no landing trigger.
-const PRE_LANDING_SCHEMA_VERSIONS: readonly unknown[] = [11, 12, 13];
 export const DAMOCLES_DESTINATION = 'damocles' as const;
 
 /// What a restore must match exactly before it may continue this game (ADR 0026).
@@ -418,6 +421,8 @@ export interface DamoclesSaveSnapshot {
   /// The pitch rate, nearest Body and range, or null for the first world's, as a migrated record
   /// resumes with.
   readonly spaceMemory: DamoclesSaveSpaceMemory | null;
+  /// `$61CE`-`$61E2`, the Carried Stack's bytes (#1035), absent from a record before schema 29.
+  readonly stackBytes?: StackBytes;
   readonly structure: BoundStructureSnapshot | null;
   /// `$636A`, the structure damage table, as a migrated record resumes with it empty.
   readonly structureDamage?: readonly StructureDamage[];
@@ -1808,8 +1813,6 @@ export const decodeDamoclesSave = (
     return fail('not JSON');
   }
   const record = object(parsed, 'save');
-  const schema11 = record['schemaVersion'] === 11;
-  const schema12 = record['schemaVersion'] === 12;
   if (
     record['schemaVersion'] !== DAMOCLES_SAVE_SCHEMA_VERSION &&
     !MIGRATED_SCHEMA_VERSIONS.includes(record['schemaVersion'])
@@ -1818,6 +1821,11 @@ export const decodeDamoclesSave = (
       `schema ${String(record['schemaVersion'])} is not Damocles Save ${DAMOCLES_SAVE_SCHEMA_VERSION}`
     );
   }
+  // Validated as one of the supported schemas, each field below is gated by the first schema
+  // that carries it, so a later schema keeps reading every field an earlier one has.
+  const schema = record['schemaVersion'] as number;
+  const schema11 = schema === 11;
+  const schema12 = schema === 12;
   if (typeof record['savedAt'] !== 'string' || record['savedAt'] === '') {
     return fail('savedAt is missing');
   }
@@ -1835,15 +1843,7 @@ export const decodeDamoclesSave = (
   if (!finite(snapshot['elapsed'])) {
     return fail('elapsed is not a finite number');
   }
-  const impactRecord =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-    record['schemaVersion'] === 27 ||
-    record['schemaVersion'] === 26 ||
-    record['schemaVersion'] === 25 ||
-    record['schemaVersion'] === 24 ||
-    record['schemaVersion'] === 23 ||
-    record['schemaVersion'] === 22 ||
-    record['schemaVersion'] === 21;
+  const impactRecord = schema >= 21;
   const destroyedBodies = impactRecord
     ? array(snapshot['destroyedBodies'], 'snapshot.destroyedBodies').map(
         value =>
@@ -1860,12 +1860,7 @@ export const decodeDamoclesSave = (
         snapshot['debrisPasses'],
         'snapshot.debrisPasses',
         // Schema 25 is the first whose counter can hold a pending blast, −1.
-        record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-          record['schemaVersion'] === 27 ||
-          record['schemaVersion'] === 26 ||
-          record['schemaVersion'] === 25
-          ? -1
-          : 0,
+        schema >= 25 ? -1 : 0,
         64
       )
     : 0;
@@ -1926,14 +1921,7 @@ export const decodeDamoclesSave = (
   ) {
     return fail('removed resident list is invalid');
   }
-  const wishRecord =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-    record['schemaVersion'] === 27 ||
-    record['schemaVersion'] === 26 ||
-    record['schemaVersion'] === 25 ||
-    record['schemaVersion'] === 24 ||
-    record['schemaVersion'] === 23 ||
-    record['schemaVersion'] === 22;
+  const wishRecord = schema >= 22;
   const clockLevel = wishRecord ? snapshot['clockLevel'] : NEW_GAME_CLOCK_LEVEL;
   // Page 4 moves the level to 8, and the computer's option 3 anywhere from 0 to 10.
   if (
@@ -1969,14 +1957,9 @@ export const decodeDamoclesSave = (
   const paletteMask = wishRecord
     ? stMask(snapshot['paletteMask'], 'snapshot.paletteMask')
     : 0;
-  const computerRecord =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-    record['schemaVersion'] === 27 ||
-    record['schemaVersion'] === 26 ||
-    record['schemaVersion'] === 25 ||
-    record['schemaVersion'] === 24;
+  const computerRecord = schema >= 24;
   const switches =
-    computerRecord || record['schemaVersion'] === 23
+    schema >= 23
       ? integer(snapshot['switches'], 'snapshot.switches', 0, 0xff)
       : 0;
   let computer = initialAuthorsComputer();
@@ -2034,9 +2017,7 @@ export const decodeDamoclesSave = (
   ) {
     return fail('bodyTurn is not an unsigned longword');
   }
-  const schema27OrLater =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-    record['schemaVersion'] === 27;
+  const schema27OrLater = schema >= 27;
   const bodyTurnOrigins = schema27OrLater
     ? (snapshot['bodyTurnOrigins'] ?? null)
     : null;
@@ -2070,9 +2051,7 @@ export const decodeDamoclesSave = (
       : undefined;
   // An older schema has no Trading Post words; the session rebinds the post the player stands at.
   const tradingPost =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION
-      ? tradingPostOf(snapshot['tradingPost'])
-      : undefined;
+    schema >= 28 ? tradingPostOf(snapshot['tradingPost']) : undefined;
   if (
     bodyTurnOrigins !== null &&
     (!Array.isArray(bodyTurnOrigins) ||
@@ -2182,6 +2161,28 @@ export const decodeDamoclesSave = (
     }
     pendingBriefcaseDrop = { head: pending['head'], residence: placement };
   }
+  // Schema 29's Carried Stack bytes must stand under the carried slots and the BRIEFCASE's
+  // contents; an older record has none, and the session rebuilds them from those.
+  let stackBytes: StackBytes | undefined;
+  if (schema >= 29) {
+    stackBytes = array(snapshot['stackBytes'], 'snapshot.stackBytes').map(
+      value => integer(value, 'snapshot.stackBytes[]', 0, 0xff)
+    );
+    // Only a resident has a slot byte, so a stack naming anything else has no bytes to agree.
+    const carriedSlots = carried.flatMap(item => residentSlot(item) ?? []);
+    const storedSlots = briefcaseStore.flatMap(
+      item => residentSlot(item) ?? []
+    );
+    if (
+      carriedSlots.length !== carried.length ||
+      storedSlots.length !== briefcaseStore.length
+    ) {
+      return fail('the Carried Stack holds an instance with no slot');
+    }
+    if (!stackBytesAgree(stackBytes, carriedSlots, storedSlots)) {
+      return fail('stackBytes contradicts the Carried Stack');
+    }
+  }
   const occupancy = occupancyOf(snapshot['occupancy']);
   validateOccupancy(occupancy, residence, catalogue);
   let craft: DamoclesSaveCraft | null = null;
@@ -2241,23 +2242,24 @@ export const decodeDamoclesSave = (
     16
   );
   // Schema 23 is the first to carry the dispatcher's endings.
-  const destructionSaved = computerRecord || record['schemaVersion'] === 23;
+  const destructionSaved = schema >= 23;
   // Schema 22 is the first to carry the BOOK's wishes, and 21 the impact.
-  const wishSaved = destructionSaved || record['schemaVersion'] === 22;
-  const impactSaved = wishSaved || record['schemaVersion'] === 21;
-  const offerSaved = impactSaved || record['schemaVersion'] === 20;
+  const wishSaved = schema >= 22;
+  const impactSaved = schema >= 21;
+  const offerSaved = schema >= 20;
   // Schema 19 is the first to carry the location triggers.
-  const locationSaved = offerSaved || record['schemaVersion'] === 19;
+  const locationSaved = schema >= 19;
   // Schema 18 is the first to carry the run toggle.
-  const runSaved = locationSaved || record['schemaVersion'] === 18;
+  const runSaved = schema >= 18;
   // Schema 17 is the first to carry the document mode.
-  const documentsSaved = runSaved || record['schemaVersion'] === 17;
+  const documentsSaved = schema >= 17;
   // Schema 16 is the first to carry the encounter.
-  const encounterSaved = documentsSaved || record['schemaVersion'] === 16;
+  const encounterSaved = schema >= 16;
   const script = scriptOf(
     snapshot['script'],
     { documents, strings },
-    PRE_LANDING_SCHEMA_VERSIONS.includes(record['schemaVersion']),
+    // Schema 14 is the first to carry the landing trigger (#576).
+    schema < 14,
     encounterSaved,
     documentsSaved,
     locationSaved,
@@ -2272,12 +2274,9 @@ export const decodeDamoclesSave = (
     return fail('running is not a boolean');
   }
   // Schema 26 is the first to carry the damage table and the blast's door.
-  const damageSaved =
-    record['schemaVersion'] === DAMOCLES_SAVE_SCHEMA_VERSION ||
-    record['schemaVersion'] === 27 ||
-    record['schemaVersion'] === 26;
+  const damageSaved = schema >= 26;
   // Schema 25 is the first to carry the TIMED DETONATOR and the safe gate.
-  const timedDetonatorSaved = damageSaved || record['schemaVersion'] === 25;
+  const timedDetonatorSaved = schema >= 25;
   const safeGate = timedDetonatorSaved ? snapshot['safeGate'] : false;
   if (typeof safeGate !== 'boolean') {
     return fail('snapshot.safeGate is not a boolean');
@@ -2348,7 +2347,7 @@ export const decodeDamoclesSave = (
       ? encounterOf(snapshot['encounter'], script.encounter)
       : null;
   const footTicks =
-    encounterSaved || record['schemaVersion'] === 15
+    schema >= 15
       ? integer(snapshot['footTicks'], 'snapshot.footTicks', 0, 255)
       : 0;
   // An armed trigger requires its object to be at its Catalogue placement and absent from the
@@ -2471,6 +2470,7 @@ export const decodeDamoclesSave = (
       footTicks,
       ...(formClock === undefined ? {} : { formClock }),
       ...(tradingPost === undefined ? {} : { tradingPost }),
+      ...(stackBytes === undefined ? {} : { stackBytes }),
       frameAccumulator,
       headCommands,
       impactPassed,

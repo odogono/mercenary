@@ -19,6 +19,7 @@ const seated = async (page: Page): Promise<void> => {
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -64,7 +65,8 @@ const seated = async (page: Page): Promise<void> => {
             ? { ...trigger, armed: false }
             : trigger
         )
-      }
+      },
+      stackBytes: stackBytesUnder(saved.stackBytes!, [101])
     };
     return encodeDamoclesSave({
       identity: damoclesSaveIdentity(

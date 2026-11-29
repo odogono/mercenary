@@ -195,6 +195,17 @@ import {
   WISH_DRIFT
 } from './scripts.ts';
 import { landingTrigger, landsOn } from './spacePolicy.ts';
+import {
+  dropFromStack,
+  newGameStackBytes,
+  removeFromStack,
+  stackBytesAgree,
+  stackBytesUnder,
+  takeBriefcaseIntoStack,
+  takeIntoStack,
+  withLiveSlots,
+  type StackBytes
+} from './stackBytes.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import {
   advanceTurn,
@@ -789,6 +800,9 @@ export class DamoclesSession implements TitleSession<
   /// started or last switched: the terminator then reads the Body's captured or derived word.
   private subStellar: number | null = null;
   private carried: string[];
+  /// `$61CE`-`$61E2`, the Carried Stack's bytes with the stale ones past its count (#1035). Its
+  /// live part is always the Carried Stack's slots; with empty hands its head is the Stale Head.
+  private stackBytes: StackBytes;
   /// `$5A9D9`: whether any door moved on the last pass, which the next pass compares with.
   private doorsMoving: boolean;
   private elapsed: number;
@@ -1016,6 +1030,19 @@ export class DamoclesSession implements TitleSession<
     this.briefcaseStore = [...(restore?.briefcaseStore ?? [])];
     this.pendingBriefcaseDrop = restore?.pendingBriefcaseDrop ?? null;
     this.carried = [...(restore?.carried ?? [])];
+    // A Save from before schema 29 kept only the live slots, and a restore whose bytes do not
+    // stand under its Carried Stack is rebuilt from it as one would be. The decoder refuses such
+    // a schema-29 record, so only a restore built outside a Save reaches the rebuild.
+    const carriedSlots = this.carried.map(item => this.slotOf(item));
+    const storedSlots = this.briefcaseStore.map(item => this.slotOf(item));
+    const newGame = newGameStackBytes(content.catalogue);
+    this.stackBytes =
+      restore === undefined
+        ? newGame
+        : restore.stackBytes !== undefined &&
+            stackBytesAgree(restore.stackBytes, carriedSlots, storedSlots)
+          ? restore.stackBytes
+          : stackBytesUnder(newGame, carriedSlots, storedSlots);
     this.doorsMoving = restore?.doorsMoving ?? false;
     this.frameAccumulator = restore?.frameAccumulator ?? 0;
     const { vbls, ...formClock } = restore?.formClock ?? NEW_GAME_FORM_CLOCK;
@@ -1618,13 +1645,28 @@ export class DamoclesSession implements TitleSession<
   }
 
   /// `$04E05A` in the trading room: quote the Carried Stack's head.
+  /// `$04E072` reads the head byte without testing the count, so with empty hands the quote
+  /// prices the Stale Head.
   private quoteInTradingRoom(): void {
-    const head = this.carried[0];
     this.tradingPost = quoteHead(
       this.tradingPost,
-      head === undefined ? 0 : this.slotOf(head),
+      this.stackBytes[0]!,
       this.basePriceOf
     );
+  }
+
+  /// `$04DCE4`, and `$054266`-`$054282` first for the BRIEFCASE: a Take or a gift puts the
+  /// object at the head of the Carried Stack's bytes.
+  private takeIntoStackBytes(instance: string): void {
+    const count = this.carried.length;
+    this.stackBytes =
+      instance === 'object-slot-108' && this.briefcaseStore.length > 0
+        ? takeBriefcaseIntoStack(
+            this.stackBytes,
+            count,
+            this.briefcaseStore.length
+          )
+        : takeIntoStack(this.stackBytes, count, this.slotOf(instance));
   }
 
   /// `$05A3B0`: the region scanner quotes on entering the trading room and calls `$054F52` on
@@ -2521,6 +2563,11 @@ export class DamoclesSession implements TitleSession<
   /// marker removed is.
   private takeAway(slot: number): void {
     const instance = `object-slot-${slot}`;
+    this.stackBytes = removeFromStack(
+      this.stackBytes,
+      this.carried.length,
+      slot
+    );
     this.carried = this.carried.filter(item => item !== instance);
     this.residence.delete(instance);
     this.removedResidents.add(instance);
@@ -2540,6 +2587,7 @@ export class DamoclesSession implements TitleSession<
       return;
     }
     this.removedResidents.delete(instance);
+    this.takeIntoStackBytes(instance);
     this.carried = [instance, ...this.carried];
     this.residence.set(instance, {
       kind: 'carried',
@@ -3358,6 +3406,7 @@ export class DamoclesSession implements TitleSession<
       paletteMask: this.paletteMask,
       panelMask: this.panelMask,
       pendingBriefcaseDrop: this.pendingBriefcaseDrop,
+      stackBytes: [...this.stackBytes],
       // The bank is the craft's roll, which `craft` carries. Free Look is never saved.
       pose: {
         body: pose.body,
@@ -4432,6 +4481,7 @@ export class DamoclesSession implements TitleSession<
       kind: 'carried',
       placementClass: previous?.placementClass ?? instance?.placementClass ?? 0
     };
+    this.takeIntoStackBytes(instanceId);
     this.carried = [instanceId, ...this.carried];
     if (instanceId === 'object-slot-108' && this.briefcaseStore.length > 0) {
       this.carried = [
@@ -4468,41 +4518,42 @@ export class DamoclesSession implements TitleSession<
   }
 
   rotateForward(): { readonly kind: 'refused' | 'rotated' } {
-    if (
-      this.scrollCounter !== 0 ||
-      this.carried.length === 0 ||
-      this.death !== null
-    ) {
-      return { kind: 'refused' };
-    }
-    this.carried = rotateForward(this.carried);
-    if (this.tradingRoomHere()) {
-      this.quoteInTradingRoom();
-    }
-    this.scrollCounter = 16;
-    if (this.soundPermitted()) {
-      this.effects.push({ cue: 'take', type: 'sound-request' });
-    }
-    return { kind: 'rotated' };
+    return this.rotateStack(1);
   }
 
   rotateBackward(): { readonly kind: 'refused' | 'rotated' } {
-    if (
-      this.scrollCounter !== 0 ||
-      this.carried.length === 0 ||
-      this.death !== null
-    ) {
+    return this.rotateStack(-1);
+  }
+
+  /// `$04DC74` forward and `$04DCF6` backward. A rotation moves the Carried Stack and plays its
+  /// sound only when no scroll is in progress (`$04DC7A`, `$04DCFC`) and something is carried
+  /// (`$04DC80`, `$04DD02`). Every refusal branches to the same quote as a rotation, `$04DCC6`,
+  /// so a press in the trading room always quotes the head byte: with empty hands, the Stale Head.
+  private rotateStack(direction: 1 | -1): {
+    readonly kind: 'refused' | 'rotated';
+  } {
+    if (this.death !== null) {
       return { kind: 'refused' };
     }
-    this.carried = rotateBackward(this.carried);
+    const moves = this.scrollCounter === 0 && this.carried.length > 0;
+    if (moves) {
+      this.carried =
+        direction === 1
+          ? rotateForward(this.carried)
+          : rotateBackward(this.carried);
+      this.stackBytes = withLiveSlots(
+        this.stackBytes,
+        this.carried.map(item => this.slotOf(item))
+      );
+      this.scrollCounter = 16 * direction;
+      if (this.soundPermitted()) {
+        this.effects.push({ cue: 'take', type: 'sound-request' });
+      }
+    }
     if (this.tradingRoomHere()) {
       this.quoteInTradingRoom();
     }
-    this.scrollCounter = -16;
-    if (this.soundPermitted()) {
-      this.effects.push({ cue: 'take', type: 'sound-request' });
-    }
-    return { kind: 'rotated' };
+    return { kind: moves ? 'rotated' : 'refused' };
   }
 
   /// A Head Command (#598). Open acts on the Carried Stack's head, and Read, Next and Previous
@@ -4837,6 +4888,13 @@ export class DamoclesSession implements TitleSession<
   }
 
   private finishDrop(head: string, residence: Residence): void {
+    // `$05465A` counts a BRIEFCASE dropped from more than ten as ten, so its contents stay.
+    this.stackBytes = dropFromStack(
+      this.stackBytes,
+      head === 'object-slot-108'
+        ? Math.min(this.carried.length, 10)
+        : this.carried.length
+    );
     if (head === 'object-slot-108') {
       const { carried, stored } = briefcaseDrop(this.carried);
       this.carried = carried;

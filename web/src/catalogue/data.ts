@@ -1028,6 +1028,11 @@ export interface Catalogue {
   readonly instances: readonly Instance[];
   readonly islands: readonly Island[];
   readonly modelIndex: readonly ModelSummary[];
+  /**
+   * `$61CE`-`$61E2`, the Carried Stack's bytes in the document's capture: nothing carried, and
+   * the stale slots the quote prices with empty hands (#1035). Absent in a synthetic document.
+   */
+  readonly newGameStackBytes?: readonly number[];
   readonly places: readonly Place[];
   /** Every Quote Readout character, by the font a published Quote Readout draws it in. */
   readonly quoteReadoutGlyphs: Readonly<
@@ -2199,6 +2204,15 @@ const articulationTable = (value: unknown): readonly number[] => {
   return words;
 };
 
+/// `$61CE`-`$61E2`: twenty-one bytes.
+const newGameStackBytes = (value: unknown): readonly number[] => {
+  const bytes = list(value).map(signedInteger);
+  if (bytes.length !== 21 || bytes.some(byte => byte < 0 || byte > 0xff)) {
+    fail('the New Game stack bytes are twenty-one bytes');
+  }
+  return bytes;
+};
+
 const sha256 = (value: unknown): string => {
   const hash = string(value);
   return /^[\da-f]{64}$/.test(hash) ? hash : fail('invalid digest');
@@ -3085,6 +3099,9 @@ export const parseCatalogueDocument = (value: unknown): Catalogue => {
     ...(r['articulationTable'] === undefined
       ? {}
       : { articulationTable: articulationTable(r['articulationTable']) }),
+    ...(r['newGameStackBytes'] === undefined
+      ? {}
+      : { newGameStackBytes: newGameStackBytes(r['newGameStackBytes']) }),
     instances,
     islands,
     modelIndex,

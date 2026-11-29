@@ -30,8 +30,9 @@ Runtime evidence comes from the tracked [Trading Post probe](../../research/damo
 | Leaving the trading room | `$054F52` | Nothing                                                           |
 | Take                     | `$0541F0` | The selection, and for a take in the trading room the region word |
 | Drop                     | `$054520` | The region word, and the region list pointer `$7B0E`              |
+| Carried Stack rotation   | `$04DC74` | `$7A8E` = 1, which lets the rotation quote                        |
 
-A later step inherits everything the earlier ones left, so a Sale is quoted by the bind and the quote that really ran before it. The Carried Stack is filled by the take handler, never written.
+A later step inherits everything the earlier ones left, so a Sale is quoted by the bind and the quote that really ran before it. The Carried Stack is filled by the take handler. The stale-head cases ([below](#the-stale-head)) are the exception: the rehosted poses carry four objects, so those cases write the count `$61CC` = 0 and, where they name one, the head byte `$61CE`.
 
 ```sh
 research/damocles-st/lab doctor --roms /path/to/roms
@@ -180,9 +181,40 @@ The quote runs when the Carried Stack rotates, when an object is taken, and when
 - **A Purchase is refundable until the player leaves.** With `$795E` still naming it, the object quotes at the Buy Rate and a Sale returns the full Price. Leaving the room copies the now-clear `$795C` into `$795E`, and the object then quotes at the Sell Rate like any other.
 - **A refused placement pays, and can pay again.** The credit and the marker are written before the placement is refused with message index 9, so the player keeps the object, the credit and an Offered Object that is in their hands. A second Drop is refused with index `$0B`. The next bind finds nothing standing in the room and clears the marker, and the same object can then be sold again.
 
+## The stale head
+
+Recovered for [#1035](https://github.com/odogono/mercenary/issues/1035) on 2026-11-29, and **confirmed at checkpoints**. Nothing in the quote tests the Carried Stack's count. `$04E070`–`$04E072` loads the head byte `$61CE`, and the region scanner's entry into the trading room calls `$04E06A`, inside those tests. The rotation handlers also reach the quote when they move nothing: while a scroll is in progress `$04DC7A` and `$04DCFC` find `$04DDD0` nonzero, and when nothing is carried `$04DC80` and `$04DD02` find the count zero, and all four branch to `$04DCC6`, which calls `$04E05A` whenever `$7A8E` = 1. With empty hands the quote therefore prices whatever slot `$61CE` still holds, the **Stale Head**, at the Sell Rate, or at the Buy Rate when that slot is the one in `$795E`.
+
+| Case                         | Steps                                                                          | Outcome                                                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stale-head-sell-rate`       | Count 0, `$61CE` = 75 (EXPLOSIVE); bind `$64`; quote                           | Quoted 1,125.00 = 125.00 × 9; `$CD19` `      1 125-00`                                                                                                                         |
+| `stale-head-buy-rate`        | As above, with `$795E` = 75                                                    | Quoted 1,875.00 = 125.00 × 15; `$CD19` `      1 875-00`                                                                                                                        |
+| `stale-head-rotation`        | As the first, then the rotation `$04DC74` in the room                          | Returns at `$04DCE2` with nothing moved; quoted 1,125.00                                                                                                                       |
+| `stale-head-after-last-sale` | Count 0; take GOLD; bind `$64`; quote; drop (a Sale); leave; bind `$26`; quote | The Take carries the GOLD; the Sale credits 45,000.00, returns `$61CC` to 0 and leaves `$61CE` = 155; the bind clears the Offered Object; the quote prices the GOLD, 45,000.00 |
+
+In every case the balance did not move except by the Sale. `$61CC` stayed 0 in the first three; in the last the Take carried the GOLD, and the Sale returned the count to 0 with GOLD still in the head byte. At a fresh start `$61CE` holds 75, so a new game that walks into an empty post's trading room carrying nothing sees the EXPLOSIVE's Sell-Rate Price. No money can move on it: a Sale needs something to drop, and a Purchase needs an Offered Object, which stops the quote.
+
+### What leaves the head byte
+
+`$61CE` is the first byte of a buffer, not a word the stack clears. Its writers shift bytes and never clear the ones they leave behind:
+
+| Writer                 | Where                     | What it does to the bytes                                                                                                                                                            |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Take                   | `$04DCE4`, from `$05429E` | Bytes 0 to count − 1 move up one and the slot is written at byte 0. Into empty hands only byte 0 is written                                                                          |
+| Taking the BRIEFCASE   | `$054266`–`$05428A`       | First copies the `$61CA` objects it holds from byte 10 to follow the carried bytes, then the Take                                                                                    |
+| Drop                   | `$04DC40`, from `$05466A` | Bytes 1 to count move down one, so the byte past the stack is copied into its last place. **With one object carried nothing moves, and byte 0 keeps naming the object just dropped** |
+| Dropping the BRIEFCASE | `$054632`–`$05465E`       | With more than ten carried, writes `$61CA` = count − 10 and the count as 10 before the Drop, so the objects it holds stay from byte 10                                               |
+| Scripted removal       | `$04CAF4`                 | Closes the gap over the first live byte equal to the slot, the byte past the stack included. **Removing the only object copies byte 1 into byte 0**                                  |
+| Rotations              | `$04DC74`, `$04DCF6`      | Permute the live bytes only; with nothing carried they move nothing                                                                                                                  |
+| Mercenary save import  | `$055132`, F4             | Clears bytes 0–9 and rebuilds the stack from `MER0.MGS` or `SEC0.MGS`; with no objects in the file it skips both, leaving the bytes and the count                                    |
+
+So in ordinary play the Stale Head is the object the player last dropped. The scripted removal reaches it otherwise: the MAGIC CRYSTAL's wishes and the NOVABOMB take their object by identity, and when it was the only one carried, byte 1 becomes the head. Byte 1 is itself whatever earlier shifts left, so the port has to mirror the whole buffer, not one byte. A carried EXPLOSIVE going off also runs `$04CAF0`, but always kills the player ([endgame](damocles-endgame.md)). The buffer reaches 21 bytes, `$61CE`–`$61E2`: twenty live objects at most, with the BRIEFCASE carried, and the byte a Drop from twenty copies down. `$61E2` is 0 in every tracked memstate and no instruction in `$040000`–`$05FFFE` addresses it.
+
+At a fresh start the first-world capture holds bytes 0–9 as slots 75, 76, 131, 111, 145, 133, 64, 108, 101 and 117, and zero to `$61E5`. Those bytes come with the opening state the loader unpacks, like the opening rates. The catalogue extractor publishes all twenty-one as the Data Payload's `newGameStackBytes`, read from that capture.
+
 ## Observed at the checkpoints
 
-All sixteen cases reached the exit recorded here, in the run `trading-post-20261128T133615Z-926c2234`. Amounts are credits; the opening balance is 9,000.00.
+All twenty cases reached the exit recorded here, in the run `trading-post-20261129T103715Z-780e8a3b`, and identically in its rerun `trading-post-20261129T164001Z-b15829e0`, which also holds the forward rotation to its digest; the sixteen that predate the stale head give the same exits, quotes and balances as their first run, `trading-post-20261128T133615Z-926c2234`. Amounts are credits; the opening balance is 9,000.00.
 
 | Case                        | Steps                                                                                       | Outcome                                                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -202,6 +234,7 @@ All sixteen cases reached the exit recorded here, in the run `trading-post-20261
 | `sale-leave-requote`        | As above to the drop; leave; take; bind                                                     | Quote 75,000.00; take refused, index `$0C`; the bind offers GOLD at 75,000.00 again                                                                        |
 | `sale-occupied`             | Take GOLD; bind `$65`; drop                                                                 | Refused, index `$0B`; balance unchanged                                                                                                                    |
 | `sale-refused-placement`    | Take GOLD; bind `$64`; quote; drop onto a support of rank 0; drop; leave; bind; quote; drop | Index 9 with balance 54,000.00 and GOLD still carried and marked; index `$0B`; quote 75,000.00; marker clear; quote 45,000.00; accepted, balance 99,000.00 |
+| `stale-head-*`              | [The stale head](#the-stale-head)                                                           | Four cases, above                                                                                                                                          |
 
 ## The one capture taken after a trade
 
@@ -232,13 +265,15 @@ A post's opening Offered Object is not published. It follows from the residents 
 
 ## Confirmed, derived and unresolved
 
-**Confirmed at checkpoints on the original routines:** the Price formula at both rates; the rates three Chaldea cells and two MENTOR cells install; the scan's choice of stock and of nothing; the Purchase's debit, refusal and marker; the Sale's credit, refusal and residence; the re-quote on leaving the room; the refund and its loss; the credit kept after a refused placement and paid again after the next bind.
+**Confirmed at checkpoints on the original routines:** the Price formula at both rates; the rates three Chaldea cells and two MENTOR cells install; the scan's choice of stock and of nothing; the Purchase's debit, refusal and marker; the Sale's credit, refusal and residence; the re-quote on leaving the room; the refund and its loss; the credit kept after a refused placement and paid again after the next bind; the Stale Head quoted at both rates on entering the room and on a rotation with empty hands, and left by a Drop of the last carried object.
 
 **Confirmed by an ordinary-route capture:** the bind, scan and quote at Snow Island, from `damocles.key-west`.
 
 **Observed once by a write watch from a cold boot, and not reproduced in six reruns:** the opening rates arrive in the unpacked opening state.
 
 **Derived from the authored data:** the rates of the other 74 posts, by the same table and the same code path; every Base Price; the thirteen other stocked posts.
+
+**Static only:** the scripted removal's shift of byte 1 into the head, and the Mercenary save import's rebuild of the buffer. The port does not run the import.
 
 **Not observed in play:** that the region scanner finds region 9 where the player stands in a trading room. The probe writes the region word. That the take and drop tails leave the trading state alone in real play follows from the scanner's code (`$05A38E`–`$05A396` acts only on a change of region), not from a run.
 
@@ -248,9 +283,11 @@ A post's opening Offered Object is not published. It follows from the residents 
 
 [#1024](https://github.com/odogono/mercenary/issues/1024) needs four words of state and four events. The state is the Offered Object, the object the post last offered, the two rates, and the cached quote; all five survive leaving the post, so all five belong in a Save. The events are the bind in a Trading Post cell (rates, scan, quote at the Buy Rate), the quote (on rotation, on a Take, on entering the trading room), leaving the trading room, and the credit or debit of the cached quote inside the Drop and the Take. Nothing else in the game reads or writes them.
 
+The quote also reads the Carried Stack's head byte, which outlives the stack ([#1035](https://github.com/odogono/mercenary/issues/1035)). The session keeps the 21 bytes `$61CE`–`$61E2`, applies each writer's shift above to them, and quotes byte 0. The Save carries them from schema 29. A record from before then resumes with its carried slots, the BRIEFCASE's contents from byte 10, and the fresh start's bytes elsewhere.
+
 ## Evidence identities
 
-All hashes are SHA-256. Laboratory machine: ST, 1 MiB; program and TOS images are checked against [`working-authority.json`](../../research/damocles-st/config/working-authority.json). The checkpoint run is retained at `restricted/damocles-1026/trading-post-20261128T133615Z-926c2234`.
+All hashes are SHA-256. Laboratory machine: ST, 1 MiB; program and TOS images are checked against [`working-authority.json`](../../research/damocles-st/config/working-authority.json). The checkpoint runs are retained at `restricted/damocles-1026/trading-post-20261128T133615Z-926c2234` and, for all twenty cases, `restricted/damocles-1035/trading-post-20261129T103715Z-780e8a3b` and its rerun `restricted/damocles-1035/trading-post-20261129T164001Z-b15829e0`.
 
 | Input                              | Hash                                                               |
 | ---------------------------------- | ------------------------------------------------------------------ |
@@ -260,9 +297,11 @@ All hashes are SHA-256. Laboratory machine: ST, 1 MiB; program and TOS images ar
 | `rehosted/gaea-transporter.sav`    | `4892d7c2f28326a7a5e459a7ae631fe5de4f8ce1468a69c604b2c3949dfe9ac7` |
 | `rehosted/mentor-transporter.sav`  | `628a89561a8415501e8872ce3ab9e974bf311dc3304e6b2c6bc15b297b90daee` |
 | `damocles.key-west.sav`            | `37fdcff2c66fdc401d693e875768ecdb7344183625d59e23017f67ec53b30f29` |
-| Tracked probe                      | `d363e0d71caea9f665c5799bc87f1fbd62a9562844ea88dfb3fd4597a7a6e400` |
+| Tracked probe, sixteen cases       | `d363e0d71caea9f665c5799bc87f1fbd62a9562844ea88dfb3fd4597a7a6e400` |
+| Tracked probe, twenty cases        | `4e407a58002b38d9d6ba00d7e6cfaa2f971d017a264b64219c0bcfccb4d70eb5` |
+| Tracked probe, the rerun           | `edd258b330b4072337bb607800df1581e167d7cbc00ee2bf2cb9fa9efa99cb35` |
 
-Source ranges read for this note, hashed in the pinned first-world capture. The probe holds both poses and every capture of every case to the four digests it carries for the quote block, the take handler, the drop handler and the cell bind, and fails if any differs, which is how it establishes that it edited state and not code. Its `result.json` records the hash of every capture and of the two run-local snapshots it booted:
+Source ranges read for this note, hashed in the pinned first-world capture. The probe holds both poses and every capture of every case to the digests it carries for the quote block, the take handler, the drop handler and the cell bind, and since the rerun the forward rotation, and fails if any differs, which is how it establishes that it edited state and not code. Its `result.json` records the hash of every capture and of the two run-local snapshots it booted:
 
 | Range                                                                  | Hash                                                               |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -274,5 +313,14 @@ Source ranges read for this note, hashed in the pinned first-world capture. The 
 | Selector dispatch `$054CB0`–`$054D2A`                                  | `de081b1284e0744c1dff272ba1c844e9ef0338b7937045d6cbe5af709f907d0e` |
 | Offer scan `$054F18`–`$054F7C`                                         | `8c1ccafe958651e491f6789a975ffc3bb2ce1008a6c87ae44bbc36cb452d1055` |
 | Region change `$05A386`–`$05A3BA`                                      | `7cfd47d5a7a4455450607047a8e7155db0414702e0b8973a06b8b4b9d8eb2985` |
+| Quote's head read `$04E05A`–`$04E076`                                  | `ec9ac9eb121b7aa37fb97040c7b8d81898e7dd2c3c1987a31537cd88f6b961f6` |
+| Scripted removal `$04CAF4`–`$04CB4C`                                   | `a05bd707936d2871027cfab92332540288bf4ab5800e656423c256c0de1ba577` |
+| Drop shift `$04DC40`–`$04DC74`                                         | `561e69f1b744f75f0f8f1a5a1b5731f7fdb04b97a498bbc6902d7b8853d2a1af` |
+| Rotation forward and its quote `$04DC74`–`$04DCE4`                     | `ff94987b5bb553300d8f1ffe07ea432837382ef4f79a528aafe49b8fbc2f63d5` |
+| Take insert `$04DCE4`–`$04DCF6`                                        | `03d50c708f9c651324e26e9745352379928ab2151254eb3635741cc1b8cb3b33` |
+| Rotation backward `$04DCF6`–`$04DD1A`                                  | `a2d7711a7bcdcd7fdd0b9734fc5314d431cefba6f46d5b6b7a1855eb25f7e016` |
+| Taking the BRIEFCASE `$054266`–`$0542A2`                               | `4e81f497ad2247da2d72e919a40616ae6b0f859af41c31f278d9de58b367c8c7` |
+| Dropping the BRIEFCASE `$054632`–`$05466E`                             | `6e0b09374262ab8e35207cbd99cdda27b9084ccf71136e97d21cebeddc827eb1` |
+| Carried Stack bytes at a fresh start `$61CE`–`$61E2`                   | `14ff3477db00b9aca1ef92295bf3dc89356e0bd7a54538bd94cd6ba40ec0cb9f` |
 
 The unpacker is not resident in the first-world capture. Its range `$068582`–`$068612` hashes to `a00a58d80541d3007c9f81b4e3040dba6763a2ec6a37b599c3b6368873132604` in the watch run's own capture, taken a hundred frames after the keypress. The run's register dump is retained at `restricted/damocles-1026/observe-opening-trade-rates-writer-20261128T114158Z-6daf7611`.

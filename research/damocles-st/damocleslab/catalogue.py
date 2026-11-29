@@ -6421,6 +6421,7 @@ def extract(data: bytes, source: dict, workspace: bytes | list[bytes] | None = N
             'quoteReadoutGlyphs': quote_readout_glyphs(data, readout_fonts),
             'textFrameGlyphs': text_frame_glyphs(data, models),
             'articulationTable': articulation_table(data),
+            'newGameStackBytes': new_game_stack_bytes(data),
             'craft': decode_craft(data),
             'coverage': coverage_ledger(models, tables, coverage_notes, disk_load, road_networks)}
 
@@ -6496,6 +6497,20 @@ def text_frame_glyphs(data: bytes, models: list) -> dict:
 def articulation_table(data: bytes) -> list[int]:
     """The signed words `$053D84` and `$0537B0` turn by: sine at 2a, cosine at 2a + $80."""
     return list(struct.unpack_from('>320h', data, TRIG_TABLE))
+
+
+# `$61CE`-`$61E2`, the Carried Stack's slot bytes and the byte after them (#1035). Nothing is
+# carried at a fresh start, but the bytes past the count are not cleared: the quote prices the
+# head byte with empty hands, so the session starts from the capture's own.
+CARRIED_STACK_BYTES = 0x61CE
+CARRIED_STACK_LENGTH = 21
+
+
+def new_game_stack_bytes(data: bytes) -> list[int]:
+    """The Carried Stack's bytes as the first-world capture holds them, its count `$61CC` zero."""
+    if data[0x61CC:CARRIED_STACK_BYTES] != b'\0\0':
+        raise ValueError('the first-world capture carries something')
+    return list(data[CARRIED_STACK_BYTES:CARRIED_STACK_BYTES + CARRIED_STACK_LENGTH])
 
 
 SCHEMA_VERSION = 19
