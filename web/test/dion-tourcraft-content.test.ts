@@ -57,9 +57,9 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(96);
-    expect(content.promotion.placements).toHaveLength(39);
-    expect(content.promotion.surfaceCells).toHaveLength(512);
+    expect(content.geometry.size).toBe(268);
+    expect(content.promotion.placements).toHaveLength(260);
+    expect(content.promotion.surfaceCells).toHaveLength(1792);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.contentSha256).toMatch(/^[\da-f]{64}$/);
@@ -327,6 +327,18 @@ test.each([
     await expect(load(docs)).rejects.toThrow(field);
   }
 );
+
+test("a Body keeps its own islands' workspaces", async () => {
+  const docs = documents();
+  repin(docs, '/payload/dion/tourcraft/promotion.json', v => {
+    type Body = { islands: { group: number }[]; offset: number };
+    const bodies = v['bodyPlacements'] as Body[];
+    const eris = bodies.find(b => b.offset === 44)!.islands;
+    const metis = bodies.find(b => b.offset === 60)!.islands;
+    [eris[1]!.group, metis[0]!.group] = [metis[0]!.group, eris[1]!.group];
+  });
+  await expect(load(docs)).rejects.toThrow('islands.group');
+});
 
 test('matching foreign geometry and selection sources cannot bypass capture admission', async () => {
   const docs = documents();

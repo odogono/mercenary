@@ -1,0 +1,245 @@
+{
+  "geometry": {
+    "family": "island",
+    "id": "island-063478",
+    "record": "$63478",
+    "sha256": "34243794b03f6737b5aee786ecb77ec94cb7ba9ff64018c6314c86603684a49f",
+    "variants": {
+      "base": {
+        "core": {
+          "x": [
+            -5,
+            13
+          ],
+          "z": [
+            -5,
+            13
+          ]
+        },
+        "edges": [
+          {
+            "from": 11,
+            "steep": true,
+            "swap": true,
+            "to": 1
+          },
+          {
+            "from": 10,
+            "steep": false,
+            "swap": true,
+            "to": 11
+          },
+          {
+            "from": 9,
+            "steep": false,
+            "swap": true,
+            "to": 10
+          },
+          {
+            "from": 8,
+            "steep": true,
+            "swap": false,
+            "to": 9
+          },
+          {
+            "from": 7,
+            "steep": true,
+            "swap": false,
+            "to": 8
+          },
+          {
+            "from": 6,
+            "steep": false,
+            "swap": false,
+            "to": 7
+          },
+          {
+            "from": 5,
+            "steep": false,
+            "swap": false,
+            "to": 6
+          },
+          {
+            "from": 4,
+            "steep": false,
+            "swap": false,
+            "to": 5
+          },
+          {
+            "from": 3,
+            "steep": true,
+            "swap": true,
+            "to": 4
+          },
+          {
+            "from": 2,
+            "steep": false,
+            "swap": true,
+            "to": 3
+          },
+          {
+            "from": 1,
+            "steep": false,
+            "swap": true,
+            "to": 2
+          }
+        ],
+        "outer": {
+          "x": [
+            -20,
+            64
+          ],
+          "z": [
+            -16,
+            28
+          ]
+        },
+        "primitives": [
+          {
+            "colour": 802,
+            "kind": "polygon",
+            "refs": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "colour": 802,
+            "kind": "polygon",
+            "refs": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              1
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$6341E",
+            "$634BB"
+          ],
+          "sha256": "1eef7c6ee3006666571e04b9fed4d8eb49c632cceae83f4a1f06c527592f1aca"
+        },
+        "sea": [
+          {
+            "x": [
+              -20,
+              -14
+            ],
+            "z": [
+              12,
+              28
+            ]
+          },
+          {
+            "x": [
+              -14,
+              16
+            ],
+            "z": [
+              26,
+              28
+            ]
+          },
+          {
+            "x": [
+              56,
+              64
+            ],
+            "z": [
+              20,
+              28
+            ]
+          },
+          {
+            "x": [
+              48,
+              64
+            ],
+            "z": [
+              -16,
+              -4
+            ]
+          },
+          {
+            "x": [
+              28,
+              48
+            ],
+            "z": [
+              -16,
+              -6
+            ]
+          },
+          {
+            "x": [
+              12,
+              28
+            ],
+            "z": [
+              -16,
+              -12
+            ]
+          }
+        ],
+        "vertices": [
+          [
+            28,
+            12
+          ],
+          [
+            12,
+            -12
+          ],
+          [
+            -4,
+            -16
+          ],
+          [
+            -20,
+            0
+          ],
+          [
+            -14,
+            12
+          ],
+          [
+            16,
+            26
+          ],
+          [
+            32,
+            28
+          ],
+          [
+            56,
+            20
+          ],
+          [
+            64,
+            4
+          ],
+          [
+            48,
+            -4
+          ],
+          [
+            40,
+            -6
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

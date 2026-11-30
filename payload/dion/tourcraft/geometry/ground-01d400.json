@@ -1,0 +1,81 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01d400",
+    "record": "$1D400",
+    "sha256": "68fd7f8563436a12a2cdd9ccc8b4fc7471456b7ca09eb4103107a9e9cf42bb00",
+    "variants": {
+      "transform=0": {
+        "primitives": [
+          {
+            "kind": "template",
+            "model": 346,
+            "word": 28672,
+            "x": 28768,
+            "z": 28768
+          },
+          {
+            "kind": "template",
+            "model": 346,
+            "word": 28672,
+            "x": -24768,
+            "z": -20768
+          },
+          {
+            "kind": "template",
+            "model": 344,
+            "word": 28672,
+            "x": 12768,
+            "z": -12768
+          },
+          {
+            "kind": "template",
+            "model": 344,
+            "word": 28672,
+            "x": -20768,
+            "z": 16768
+          },
+          {
+            "kind": "template",
+            "model": 344,
+            "word": 28672,
+            "x": -8768,
+            "z": -16768
+          },
+          {
+            "kind": "template",
+            "model": 343,
+            "word": 28672,
+            "x": 8768,
+            "z": -28768
+          },
+          {
+            "kind": "template",
+            "model": 343,
+            "word": 28672,
+            "x": -28768,
+            "z": -4768
+          },
+          {
+            "kind": "template",
+            "model": 343,
+            "word": 28672,
+            "x": -4768,
+            "z": 4768
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1D402",
+            "$1D446"
+          ],
+          "sha256": "4f8bd1c20a9914a9664941fce41f9c109002fff6bbb5d78c5a7d15fdca8be512"
+        },
+        "vertices": []
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

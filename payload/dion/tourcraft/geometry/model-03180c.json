@@ -1,0 +1,148 @@
+{
+  "geometry": {
+    "entries": [
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81
+    ],
+    "family": "model",
+    "header": null,
+    "id": "model-03180c",
+    "name": "EXPLOSIVE",
+    "provenance": [
+      {
+        "range": [
+          "$3180C",
+          "$3184F"
+        ],
+        "sha256": "ad6f3ba4ed0c13b8900e775186637e9d460f954b385fcffba3074537b41fbcd1"
+      }
+    ],
+    "record": "$3180C",
+    "sha256": "fe500e55e2568d9795ff8ca6a4fa896b9aca47cb716363d1c7d392b49f58e48c",
+    "variants": {
+      "form=default": {
+        "faces": [
+          {
+            "colour": 2,
+            "kind": "polygon",
+            "refs": [
+              6,
+              7,
+              3,
+              2
+            ],
+            "stColour": 32768
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "stColour": 820
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              5,
+              6,
+              2,
+              1
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              7,
+              8,
+              4,
+              3
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 2,
+            "kind": "polygon",
+            "refs": [
+              8,
+              5,
+              1,
+              4
+            ],
+            "stColour": 32768
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              8,
+              7,
+              6,
+              5
+            ],
+            "stColour": 820
+          }
+        ],
+        "turn": {
+          "kind": "fixed"
+        },
+        "vertices": [
+          [
+            -40,
+            0,
+            20
+          ],
+          [
+            -40,
+            0,
+            -20
+          ],
+          [
+            40,
+            0,
+            -20
+          ],
+          [
+            40,
+            0,
+            20
+          ],
+          [
+            -40,
+            40,
+            20
+          ],
+          [
+            -40,
+            40,
+            -20
+          ],
+          [
+            40,
+            40,
+            -20
+          ],
+          [
+            40,
+            40,
+            20
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

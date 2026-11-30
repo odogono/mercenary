@@ -46,6 +46,16 @@ const PRESENTATION = [
 const CAPTURES: Readonly<Record<string, string>> = {
   'catalogue-immutable':
     'cd697c802472a319fcd8fd5dd7193ad870cf4ff0a7f37cd6fda51893dd899fe4',
+  'catalogue-workspace-group-16':
+    '36c8a805b7a828e7583fbe3bb68ec4f63e2ac8cb42db71e74743e6311887366e',
+  'catalogue-workspace-group-17':
+    '2878158d99418f3007cc07075d8ca4d6929b4b7ac888521619e572341760e7b2',
+  'catalogue-workspace-group-18':
+    'b6e03236ab57beb42920be293af202385983919377026a37f3cd6534d3067392',
+  'catalogue-workspace-group-20':
+    'e6f64ad3148d5f629980d7feb670474baa02bff418895c0cf42e27dad57595b1',
+  'catalogue-workspace-group-21':
+    'e6503df10716306413ca98a4756991d1af536cf6167fde2820509861fa0668bd',
   'catalogue-workspace-group-23':
     '7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2',
   'catalogue-workspace-group-3':
@@ -53,6 +63,14 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
+/// The admitted Bodies (ERIS, METIS, TOLOSA) and their islands' workspace groups.
+/// Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
+const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
+  [44, [18, 16, 17, 20, 21]],
+  [60, [3]],
+  [100, [23]]
+]);
+const WORKSPACE_GROUPS = [...BODY_GROUPS.values()].flat().sort((a, b) => a - b);
 const TOS = '154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5';
 
 export interface PromotedGeometry {
@@ -299,13 +317,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 39, `${PROMOTION}.placements.length`);
+  same(placements.length, 260, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 18, `${PROMOTION}.structures.length`);
+  same(structures.size, 77, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   for (const [slot, s] of structures) {
     const at = `${PROMOTION}.structures.${slot}.floors`;
@@ -341,7 +359,8 @@ const readPromotion = (
   }
   for (const p of placements) {
     const at = `${PROMOTION}.placements.${p['id']}`;
-    const slot = int(p['slot'], `${at}.slot`, 0, 255);
+    // Mercenary III numbers structure slots past 255 (Capital City 272, 274).
+    const slot = int(p['slot'], `${at}.slot`, 0, 511);
     const s =
       structures.get(String(slot)) ??
       fail(`${at}.slot: missing structure ${slot}`);
@@ -380,12 +399,19 @@ const readPromotion = (
       fail(`${at}.palette: missing dependency`);
     }
   }
+  const scope = record(raw['scope'], `${PROMOTION}.scope`);
+  same(
+    scope['workspaceGroups'],
+    WORKSPACE_GROUPS,
+    `${PROMOTION}.scope.workspaceGroups`
+  );
+  const workspaces = new Set<number>(WORKSPACE_GROUPS);
   const cells = rows(raw['surfaceCells'], `${PROMOTION}.surfaceCells`);
-  same(cells.length, 512, `${PROMOTION}.surfaceCells.length`);
+  same(cells.length, 256 * workspaces.size, `${PROMOTION}.surfaceCells.length`);
   const keys = new Set<string>();
   for (const c of cells) {
     const group = int(c['group'], 'surfaceCells.group', 0, 56);
-    if (group !== 3 && group !== 23) {
+    if (!workspaces.has(group)) {
       fail(`${PROMOTION}.surfaceCells.group: foreign workspace`);
     }
     const cell = int(c['cell'], 'surfaceCells.cell', 0, 255);
@@ -398,11 +424,17 @@ const readPromotion = (
     int(c['orientation'], `${at}.orientation`, 0, 255);
     // Ground transform is applied by the existing planner; every selected and
     // actually drawn record must nevertheless be admitted before a session exists.
+    // Only `ground` is drawn: an authored override replaces `selected`, whose form
+    // in that transform the original may never draw (Eris, #1066).
     for (const field of ['selected', 'ground']) {
       const id = text(c[field], `${at}.${field}`);
       const g =
         geometry.get(id) ?? fail(`${at}.${field}: missing dependency ${id}`);
-      if (g.family !== 'ground' || !g.variants[`transform=${transform}`]) {
+      const drawn = field === 'ground' || c['selected'] === c['ground'];
+      if (
+        g.family !== 'ground' ||
+        (drawn && !g.variants[`transform=${transform}`])
+      ) {
         fail(`${at}.${field}.transform: incompatible binding`);
       }
     }
@@ -420,15 +452,14 @@ const readPromotion = (
   const bodies = rows(raw['bodyPlacements'], `${PROMOTION}.bodyPlacements`);
   same(
     bodies.map(b => b['offset']),
-    [60, 100],
+    [...BODY_GROUPS.keys()],
     `${PROMOTION}.bodyPlacements.offset`
   );
-  for (const [index, b] of bodies.entries()) {
+  for (const b of bodies) {
     const islands = rows(b['islands'], `body.${b['id']}.islands`);
-    same(islands.length, 1, `body.${b['id']}.islands.length`);
     same(
-      islands[0]!['group'],
-      index === 0 ? 3 : 23,
+      islands.map(i => i['group']),
+      BODY_GROUPS.get(b['offset'] as number),
       `body.${b['id']}.islands.group`
     );
     for (const i of islands) {
@@ -442,8 +473,6 @@ const readPromotion = (
     [[3, 13, 279, '$66D2A']],
     `${PROMOTION}.services`
   );
-  const scope = record(raw['scope'], `${PROMOTION}.scope`);
-  same(scope['workspaceGroups'], [3, 23], `${PROMOTION}.scope.workspaceGroups`);
   return {
     bodyPlacements: bodies as unknown as TourcraftPromotion['bodyPlacements'],
     floors,
@@ -491,6 +520,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const drawLists = new Map<number, readonly number[]>();
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
+    ['eris', 44],
     ['metis', 60],
     ['tolosa', 100]
   ] as const) {
@@ -608,7 +638,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 95, `${PROMOTION}.geometry.length`);
+  same(selected.length, 267, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -736,7 +766,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 96, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 268, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
