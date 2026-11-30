@@ -4,6 +4,7 @@ import { SteeringError } from '../core/ledger.ts';
 import { entrance, liftCar, type Point } from '../core/planner.ts';
 import { flyTo, takeOff, type FlightOptions } from './flight.ts';
 import { at, attribute, pressUntil } from './session.ts';
+import { faceHeading } from './space.ts';
 import {
   floorRegions,
   local,
@@ -85,6 +86,27 @@ export interface Parked {
   readonly craft: string;
 }
 
+/// Aboard on the ground: climb off it. A craft boarded at a door may face the building's wall,
+/// and the climb flies forward, so where it does not leave the ground the player stops and turns
+/// a quarter turn, as often as it takes.
+export const takeOffClear = async (page: Page): Promise<void> => {
+  for (let turns = 0; ; turns += 1) {
+    try {
+      await takeOff(page);
+      return;
+    } catch (error) {
+      if (!(error instanceof SteeringError) || turns === 3) {
+        throw error;
+      }
+    }
+    await page.keyboard.press('Space');
+    await faceHeading(
+      page,
+      Number(await attribute(page, 'heading')) + Math.PI / 2
+    );
+  }
+};
+
 /// Aboard a craft, fly to a structure's entrance and land there. Resolves on foot beside it.
 export const flyToEntrance = async (
   page: Page,
@@ -96,7 +118,7 @@ export const flyToEntrance = async (
     throw new SteeringError('not aboard a craft');
   }
   if (Number(await attribute(page, 'y')) < 5000) {
-    await takeOff(page);
+    await takeOffClear(page);
   }
   await flyTo(page, await entranceOf(page, instance), instance, options);
   // Landed at the door: the session must have bound the structure, or nothing there can be

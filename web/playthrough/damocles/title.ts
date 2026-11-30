@@ -1,4 +1,25 @@
+import { clock, type ChapterLedger } from '../core/ledger.ts';
 import type { PlaythroughTitle } from '../core/title.ts';
+
+/// The step that destroys ICARUS, and the time it must leave on the impact clock for the drift to
+/// be armed (docs/research/damocles-endgame.md). Arming copies `$793C`, which counts up to zero,
+/// into the drift, so the frame's drift is the clock at the moment ICARUS was destroyed, and the
+/// time left then is its negation. The step's own end comes after the ending's messages.
+const ICARUS_STEP = '4.3';
+const ICARUS_LIMIT_SECONDS = 5990;
+
+/// How long was left when ICARUS was destroyed, for a chapter whose 4.3 passed.
+const icarusMargin = (ledger: ChapterLedger): readonly string[] => {
+  const frame = ledger.steps.find(
+    step => step.id === ICARUS_STEP && step.outcome === 'passed'
+  )?.evidence?.frame;
+  const left = -Number(frame?.['drift'] || Number.NaN);
+  return Number.isNaN(left)
+    ? []
+    : [
+        `When ICARUS was destroyed the impact clock had ${clock(left)} left, ${clock(left - ICARUS_LIMIT_SECONDS)} more than the ${ICARUS_LIMIT_SECONDS.toLocaleString('en')} s that ICARUS destroyed in time needs.`
+      ];
+};
 
 /// The Damocles Solution Playthrough: three ST Format solutions, read from `#frame` and the
 /// Damocles Panel.
@@ -58,5 +79,6 @@ export const DAMOCLES: PlaythroughTitle = {
       title: 'ST Format 20 (March 1991), p. 90, Tom O’Toole',
       url: 'https://www.atarimania.com/st/infos/hi_res/damocles_solution.jpg'
     }
-  }
+  },
+  summary: icarusMargin
 };

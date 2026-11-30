@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import type { ChapterLedger } from './ledger.ts';
+
 /// What a Title brings to a Solution Playthrough: the published solutions its steps cite, how a
 /// step's evidence is read from its page, and the wording its Gap Ledger note needs. Everything
 /// else, the chapter run, the baseline and the note's shape, is the same for every Title.
@@ -33,4 +35,7 @@ export interface PlaythroughTitle {
   /// The Title's name, as the note's heading uses it.
   readonly name: string;
   readonly solutions: Readonly<Record<string, Solution>>;
+  /// Lines the note adds under a chapter's counts, read from what its steps captured: the
+  /// Title's own account of the run, such as the time a deadline left.
+  readonly summary?: (ledger: ChapterLedger) => readonly string[];
 }

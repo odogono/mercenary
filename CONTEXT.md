@@ -746,6 +746,10 @@ _Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 One stretch of a Solution Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
 _Avoid_: Level, checkpoint, stage
 
+**Unbroken Run**:
+A Solution Playthrough run that plays a route's Playthrough Chapters in order in one session from a New Game, with no built start between them, to check what the built starts assume: the time earlier chapters spend, and what they leave carried, credited or placed.
+_Avoid_: Chapter 5, full playthrough, soak test
+
 **Gap Ledger**:
 The generated account, one per Title, of every step of that Title's solutions a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
 _Avoid_: Bug list, coverage report, Coverage Ledger
