@@ -91,11 +91,16 @@ export interface CrossingOptions {
 /// hundred units at most; this keeps the crossing well clear of that.
 const CLEARANCE = 1500;
 
+/// DAMOCLES, the comet, the one Body that moves.
+const COMET = 'body-29';
+
 /// In space, fly at `bodyId`'s centre until the craft arrives over it. Each frame turns the
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
 /// Right otherwise, as the e2e crossing does. Within `CLEARANCE` of any other Body, which
 /// includes the one launched from, the craft instead flies straight while it moves away from it
 /// and turns away while it closes, so no launch heading or frame rate lands it short.
+/// DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read every
+/// frame from `data-comet`, where the range scan that decides the arrival also has it.
 /// Resolves aboard, over the Body.
 export const flyToBody = async (
   page: Page,
@@ -111,8 +116,9 @@ export const flyToBody = async (
   }
   const others = (await systemBodies(page)).filter(body => body.id !== bodyId);
   const outcome = await page.evaluate(
-    async ({ bodyId, clearance, others, target, timeoutSeconds }) => {
+    async ({ bodyId, clearance, fixed, follow, others, timeoutSeconds }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
+      const target = { ...fixed };
       // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
       const nextFrame = () =>
         new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -168,6 +174,18 @@ export const flyToBody = async (
       key('F10', false);
       for (;;) {
         await nextFrame();
+        if (follow) {
+          const [x, z] = (frame.dataset['comet'] ?? '').split(' ').map(Number);
+          if (
+            x !== undefined &&
+            z !== undefined &&
+            !Number.isNaN(x) &&
+            !Number.isNaN(z)
+          ) {
+            target.x = x;
+            target.z = z;
+          }
+        }
         const at = position();
         if (at === null) {
           release();
@@ -257,8 +275,9 @@ export const flyToBody = async (
     {
       bodyId,
       clearance: CLEARANCE,
+      fixed: target,
+      follow: bodyId === COMET,
       others,
-      target,
       timeoutSeconds: options.timeoutSeconds ?? 600
     }
   );
