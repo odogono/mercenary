@@ -747,7 +747,7 @@ An automated browser run of one published solution to a Title against that Title
 _Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 
 **Playthrough Chapter**:
-One stretch of a Solution Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
+One stretch of a Solution or Evidence Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
 _Avoid_: Level, checkpoint, stage
 
 **Unbroken Run**:
@@ -755,11 +755,11 @@ A Solution Playthrough run that plays a route's Playthrough Chapters in order in
 _Avoid_: Chapter 5, full playthrough, soak test
 
 **Evidence Playthrough**:
-An automated browser run, by player inputs alone, of a route that its Title's own research decodes rather than a published solution, against that Title's Gameplay Session. Its steps cite that research, so a step the session refuses is checked against evidence the Title already holds, not against a hypothesis checklist.
+An automated browser run, by player inputs alone, of a route that its Title's own research decodes rather than a published solution, against that Title's Gameplay Session. Its steps cite that research, so a step the session refuses is checked against evidence the Title already holds, not against a hypothesis checklist. Its Playthrough Chapters are recorded in the Title's Gap Ledger beside the Solution Playthrough's.
 _Avoid_: Research Playthrough, ending test, Solution Playthrough
 
 **Gap Ledger**:
-The generated account, one per Title, of every step of that Title's solutions a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
+The generated account, one per Title, of every step of that Title's solutions and research-decoded routes that a Solution or Evidence Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
 _Avoid_: Bug list, coverage report, Coverage Ledger
 
 **Step Regression**:
