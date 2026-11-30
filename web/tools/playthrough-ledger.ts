@@ -16,7 +16,10 @@ import {
   type ChapterLedger,
   type StepRecord
 } from '../playthrough/core/ledger.ts';
-import type { PlaythroughTitle } from '../playthrough/core/title.ts';
+import type {
+  PendingChapter,
+  PlaythroughTitle
+} from '../playthrough/core/title.ts';
 import { TITLES } from '../playthrough/titles.ts';
 
 /// Write each Title's Gap Ledger note under `docs/research/`, and the baseline beside it that a later run
@@ -35,7 +38,7 @@ const cell = (text: string): string => text.replaceAll('|', String.raw`\|`);
 /// JSON; the tracked note keeps only that something was quoted.
 const redacted = (text: string): string => text.replaceAll(/"[^"]*"/g, '"…"');
 
-const where = (step: StepRecord): string => {
+const where = (step: Pick<StepRecord, 'target'>): string => {
   const target = step.target;
   if (target === null) {
     return '';
@@ -101,6 +104,25 @@ const chapterSection = (
   return lines.join('\n');
 };
 
+/// A chapter the Title cannot begin yet: its steps, unplayed, and what it lacks.
+const pendingSection = (chapter: PendingChapter): string =>
+  [
+    `## ${chapter.title} (\`${chapter.id}\`)`,
+    '',
+    `Not played: ${chapter.missing}.`,
+    '',
+    '| Step | Source | The step | Target |',
+    '| --- | --- | --- | --- |',
+    ...chapter.steps.map(
+      step =>
+        `| ${step.id} | ${step.cite.solution} ${step.cite.section} | ${cell(step.says)} | ${cell(where({ target: step.target ?? null }))} |`
+    ),
+    '',
+    '### Gaps',
+    '',
+    `- **${chapter.id}, missing feature.** ${cell(chapter.missing)}.`
+  ].join('\n');
+
 const readText = async (path: string): Promise<string> =>
   readFile(path, 'utf8').catch(() => '');
 
@@ -124,7 +146,10 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
   if (ledgers.length === 0) {
     throw new Error(`${directory} holds no chapter ledgers`);
   }
-  for (const step of ledgers.flatMap(ledger => ledger.steps)) {
+  for (const step of [
+    ...ledgers.flatMap(ledger => ledger.steps),
+    ...(title.pending ?? []).flatMap(chapter => chapter.steps)
+  ]) {
     if (!Object.hasOwn(title.solutions, step.cite.solution)) {
       throw new Error(
         `${step.id} cites ${step.cite.solution}, not one of ${title.name}'s solutions`
@@ -134,6 +159,10 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
   const note = notePath(title.id);
   const baseline = baselinePath(title.id);
   const kept = committedSections(await readText(note));
+  // A chapter the Title cannot begin yet is always listed; a run of it replaces its entry.
+  for (const chapter of title.pending ?? []) {
+    kept.set(chapter.id, pendingSection(chapter));
+  }
   for (const ledger of ledgers) {
     kept.set(ledger.chapter, chapterSection(title, ledger));
   }
