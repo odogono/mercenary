@@ -77,6 +77,21 @@ import {
   type AttachmentState
 } from '../structure/selection.ts';
 import {
+  ARRIVAL_EYE_OFFSET,
+  FIRST_TRANSPORTER,
+  LAST_TRANSPORTER,
+  VOID_BODY,
+  digitHop,
+  insideTransporterCube,
+  parkedPosition,
+  reachesVoid,
+  ringHop,
+  ringStepsUp,
+  transporterInstance,
+  type CubeBounds,
+  type SlotResidence
+} from '../structure/transporter.ts';
+import {
   DESTROY_OPTION,
   initialAuthorsComputer,
   optionEffect,
@@ -243,20 +258,6 @@ import {
   sell,
   type TradingPostState
 } from './tradingPost.ts';
-import {
-  ARRIVAL_EYE_OFFSET,
-  FIRST_TRANSPORTER,
-  LAST_TRANSPORTER,
-  VOID_BODY,
-  digitHop,
-  insideTransporterCube,
-  parkedPosition,
-  reachesVoid,
-  ringHop,
-  ringStepsUp,
-  transporterInstance,
-  type CubeBounds
-} from './transporter.ts';
 import {
   SURFACE_CELLS,
   bearingFromYaw,
@@ -5444,15 +5445,7 @@ export class DamoclesSession implements TitleSession<
           (this.craft!.speed & 0x80_00) !== 0
         )
       : ringStepsUp(this.yawFrom(this.pose), !(this.intent.walk > 0));
-    const hop = ringHop(inside, up, slot => {
-      const residence = this.residenceFor(transporterInstance(slot));
-      return residence === undefined ||
-        residence.kind === 'carried' ||
-        residence.kind === 'occupied' ||
-        (aboard && residence.kind === 'structure')
-        ? 'unavailable'
-        : 'available';
-    });
+    const hop = ringHop(inside, up, aboard, slot => this.slotResidence(slot));
     if (hop.kind === 'none') {
       this.presentSystem('system-string-17');
       return;
@@ -5461,6 +5454,18 @@ export class DamoclesSession implements TitleSession<
       this.presentSystem('system-string-18');
     }
     this.hopTo(hop.slot);
+  }
+
+  /// A Transporter slot's residence as the shared ring and digit read it. One left in the
+  /// BRIEFCASE is parked in VOID like a carried one, and the craft the player is aboard has no
+  /// residence while they are.
+  private slotResidence(slot: number): SlotResidence {
+    const id = transporterInstance(slot);
+    const residence = this.residenceFor(id);
+    if (residence === undefined) {
+      return this.parkedResidence(id) === undefined ? 'none' : 'carried';
+    }
+    return residence.kind === 'occupied' ? 'none' : residence.kind;
   }
 
   /// Settle the latch where a commit other than a walk leaves the player: a restore, a Body
@@ -5490,13 +5495,7 @@ export class DamoclesSession implements TitleSession<
     if (!this.inTransporter) {
       return { kind: 'ignored' };
     }
-    const hop = digitHop(digit, slot => {
-      const id = transporterInstance(slot);
-      return this.parkedResidence(id) === undefined &&
-        this.residenceFor(id) === undefined
-        ? 'unclaimed'
-        : 'claimed';
-    });
+    const hop = digitHop(digit, slot => this.slotResidence(slot));
     if (hop.kind === 'refused') {
       this.presentSystem('system-string-20');
       return { kind: 'refused' };

@@ -683,7 +683,7 @@ A structure region whose flags mark it as a lift, where a player on foot changes
 _Avoid_: Elevator, Lift Journey, lift object, lift attachment
 
 **Transporter**:
-A Damocles resident object that carries a player who walks into it to the next available Transporter round the Transporter Ring, the direction set by which side they enter from; a player on foot standing in one may instead name any Transporter by its digit. It carries them to wherever that Transporter now lies, not to a fixed place; a carried Transporter lies in VOID, so its digit takes the player there, into its own cube.
+A resident object that carries a player who walks into it to the next available Transporter round the Transporter Ring, the direction set by which side they enter from; a player on foot standing in one may instead name any Transporter by its digit. It carries them to wherever that Transporter now lies, not to a fixed place; a carried Transporter lies in VOID, so its digit takes the player there, into its own cube.
 _Avoid_: Teleporter, portal, transporter pad
 
 **Transporter Ring**:
@@ -731,7 +731,7 @@ Damocles's `$7B61`: the make code of the last key the input poll read, whatever 
 _Avoid_: Answer, key press event, pending key
 
 **VOID**:
-Damocles's staging place, named on the panel like a Body: a building of two rooms, INVENTORY and BRIEFCASE, where every carried object stands on the Floor of its place in the Carried Stack. A carried Transporter's digit takes the player there.
+The staging place, named on the panel like a Body: a building of two rooms, INVENTORY and BRIEFCASE, where every carried object stands on the Floor of its place in the Carried Stack. A carried Transporter's digit takes the player there.
 _Avoid_: Limbo, space, inventory screen
 
 **Damocles Death State**:

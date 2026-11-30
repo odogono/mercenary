@@ -37,15 +37,6 @@ import {
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import {
-  ARRIVAL_EYE_OFFSET,
-  FIRST_TRANSPORTER,
-  LAST_TRANSPORTER,
-  insideTransporterCube,
-  ringHop,
-  transporterInstance,
-  type CubeBounds
-} from '../src/damocles/transporter.ts';
-import {
   floorPlacement,
   floorsOf,
   structureInCell
@@ -58,6 +49,15 @@ import {
 } from '../src/onFoot/index.ts';
 import { LIFT_REGION } from '../src/structure/lift.ts';
 import { workspaceBounds } from '../src/structure/selection.ts';
+import {
+  ARRIVAL_EYE_OFFSET,
+  FIRST_TRANSPORTER,
+  LAST_TRANSPORTER,
+  insideTransporterCube,
+  ringHop,
+  transporterInstance,
+  type CubeBounds
+} from '../src/structure/transporter.ts';
 
 type Region = NonNullable<
   ErisPlacement['selection']
@@ -929,8 +929,8 @@ export const reachedNodes = (
       const placed = new Set(transporters.placed);
       for (const slot of walkedIn) {
         for (const up of [false, true]) {
-          const hop = ringHop(slot, up, next =>
-            placed.has(next) ? 'available' : 'unavailable'
+          const hop = ringHop(slot, up, false, next =>
+            placed.has(next) ? 'surface' : 'none'
           );
           if (hop.kind === 'hop') {
             targets.add(hop.slot);

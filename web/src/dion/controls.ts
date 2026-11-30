@@ -55,7 +55,7 @@ export const dionControlActions = (options: {
       options.throttleScale?.(delta < 0 ? -1 : 1);
     }
   },
-  // Mercenary III's Transporters are #1006. Until then the row is listed and takes no key, so
-  // the digits keep their Floor meaning.
+  // Mercenary III's Transporters share Damocles's rules (ADR 0096) but do not hop until #1055.
+  // Until then the row is listed and takes no key, so the digits keep their Floor meaning.
   transporterKey: () => false
 });

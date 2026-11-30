@@ -54,6 +54,8 @@ Persistent breakpoints log each write to `$6F3A`, `$7158`, `$714C` and the car d
 
 **Not recovered here.** What `$6F32` holds when it is non-zero (digit keys then go to `$5A078`). Damocles's `$7882` is the transporter the player stands in ([#1005](damocles-arrival-routes.md#standing-in-a-transporter-7882)); whether `$6F32` is Mercenary III's counterpart is not checked. Every capture here reads it as zero.
 
+**Follow-up, 2026-11-30 ([#1006](https://github.com/odogono/mercenary/issues/1006)).** `$6F32` is Damocles's `$7882`, the Transporter the player stands in, and `$6F34` is its entry latch `$7884`: see [the Transporter report](mercenary-iii-transporter.md#the-entry-latch).
+
 ## Observed ride
 
 From the first run, `ride1-47ttyfvc`. A second run, `ride2-7wg1cnhq`, gives the same sequence of 50 tagged hits with identical values; its VBLs differ by up to 7, the session jitter #645 recorded.
