@@ -1,0 +1,44 @@
+name: Playthrough
+
+# Started by hand only: the Damocles Solution Playthrough plays at the game's
+# own speed, so a full run takes about an hour. Each chapter fails only on a
+# Step Regression against the committed Gap Ledger. Run it locally with
+# `PORT=<free port> bun run test:playthrough`.
+on:
+  workflow_dispatch:
+
+jobs:
+  # A chapter starts from its own declared Save, so each runs in its own job.
+  playthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter:
+          - chapter-1
+          - chapter-2
+          - chapter-2-seam
+          - chapter-3
+          - chapter-4
+          - space
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:playthrough playthrough/${{ matrix.chapter }}.playthrough.ts
+      # The chapter ledger is kept on success too, so a run can regenerate the note.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playthrough-${{ matrix.chapter }}
+          path: |
+            web/playthrough-results
+            web/playthrough-report
+          retention-days: 7

@@ -3,6 +3,11 @@ import { join } from 'node:path';
 
 import type { Page, TestInfo } from '@playwright/test';
 
+import {
+  compareToBaseline,
+  readBaseline,
+  regressionMessage
+} from './baseline.ts';
 import { SteeringError } from './steering.ts';
 
 /// The Gap Ledger of one Playthrough Chapter: every step it ran, and for each one it could not
@@ -312,6 +317,20 @@ export class Chapter {
       body: JSON.stringify(ledger, null, 2),
       contentType: 'application/json'
     });
+    // A gap the committed Gap Ledger already records stops only its chapter; a step it records
+    // as passed that this run did not complete is a Step Regression, and fails the run.
+    const { improvements, regressions } = compareToBaseline(
+      await readBaseline(),
+      ledger
+    );
+    for (const step of improvements) {
+      process.stdout.write(
+        `${this.id}: ${step.id} now passes; regenerate the ledger to record it\n`
+      );
+    }
+    if (regressions.length > 0) {
+      throw new Error(regressionMessage(ledger, regressions));
+    }
     return ledger;
   }
 }
