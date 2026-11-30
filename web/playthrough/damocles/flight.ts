@@ -21,6 +21,9 @@ export interface FlightOptions {
   /// Height to cruise at, in world units. The craft is faster the higher it flies, and reaches
   /// its top speed only above about 2.6 million (measured).
   readonly cruise?: number;
+  /// Accept a touchdown anywhere on the way, short of the point: for a landing that needs only
+  /// solid ground on the Body, not a door.
+  readonly landAnywhere?: boolean;
   /// How close above the point counts as arrived before the descent.
   readonly radius?: number;
   readonly timeoutSeconds?: number;
@@ -210,7 +213,7 @@ export const flyTo = async (
   // A touchdown anywhere is a landing, so one short of the point is the steering's failure, not
   // an arrival: what is checked next would be checked in the wrong place.
   const tolerance = (options.radius ?? 2000) + 6000;
-  if (outcome.landed.off > tolerance) {
+  if (!options.landAnywhere && outcome.landed.off > tolerance) {
     throw new SteeringError(
       `touched down ${Math.round(outcome.landed.off)} short of ${name}, beyond the ${tolerance} the landing allows`
     );
