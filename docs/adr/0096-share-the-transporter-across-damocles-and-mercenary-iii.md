@@ -4,8 +4,8 @@ Accepted, 2026-11-30, for [#1006](https://github.com/odogono/mercenary/issues/10
 
 ## Decision
 
-- `structure/transporter.ts` holds what the two programs share: the Transporter Ring's step and wrap, the availability rule (VOID is `$78` in both), the direction rule, the digit hop and its refusals, the cube test, the parked position of a carried object and the arrival eye offset. Damocles's session runs on it, with no change to its outcomes.
-- Each Title keeps its own Body entry, Floor binding and sound playback. Mercenary III's Body entry adds the encounter request (TOLOSA starts the OBSERVER programme) and a cabin-pose adapter; Damocles's has its `$7A06` guard. The hop's sound programme is the same code in both, but each Title plays it, as each plays its own Lift sounds.
+- `structure/transporter.ts` holds what the two programs share: the Transporter Ring's step and wrap, the availability rule over a slot's residence as Association B gives it (none, carried in VOID, on a structure's Floor, or on the surface; VOID is `$78` in both), the direction rule, the digit hop and its refusals, the cube test, the parked position of a carried object and the arrival eye offset. Damocles's session runs on it, with no change to its outcomes.
+- Each Title maps its own residence records onto that residence, and keeps its own Body entry, Floor binding and sound playback. Mercenary III's Body entry adds the encounter request (for TOLOSA it publishes the OBSERVER request, which the encounter reader starts only while `$7271` bit 6 is clear) and a cabin-pose adapter; Damocles's has its `$7A06` guard. The hop's sound programme is the same code in both, but each Title plays it, as each plays its own Lift sounds.
 
 ## Consequences
 

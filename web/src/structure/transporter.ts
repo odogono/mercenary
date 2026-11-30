@@ -10,7 +10,7 @@ import type { Vector3 } from '../orientation/index.ts';
 /// where the hop lands and which string it raises. Each Title runs its own Body entry, binds its
 /// own Floor and plays its own sound on arrival.
 
-/// The Transporter Ring: resident slots 64 to 73, all `TRANSPORTER a`. `$059130` (`$5A024`)
+/// The Transporter Ring: resident slots 64 to 73, all `TRANSPORTER a`. `$059162` (`$5A056`)
 /// steps the selector by four between `$100` and `$124`, wrapping at both ends
 /// (`$059164`–`$059178`; `$5A058`–`$5A06C`).
 export const FIRST_TRANSPORTER = 64;
@@ -58,11 +58,28 @@ export const insideTransporterCube = (
   );
 };
 
+/// What a slot's Association B says, as the ring and the digit read it. Each Title maps its own
+/// residence records onto this; the decisions below are shared.
+/// - `none`: byte 0 is `$00`, no residence (an object the player is aboard has none).
+/// - `carried`: byte 0 is `$78`, VOID: carried, or left in the BRIEFCASE.
+/// - `structure`: byte 1 is non-zero, a Floor of a structure.
+/// - `surface`: anything else.
+export type SlotResidence = 'carried' | 'none' | 'structure' | 'surface';
+
 /// How the ring sees a slot after a step (`$0591D2`–`$0591EC`; `$5A0C6`–`$5A0E2`).
 /// - `available`: the hop may land there.
-/// - `unavailable`: Association B byte 0 is `$00` or `$78` (a carried Transporter), or, aboard,
-///   byte 1 is non-zero. The ring passes it.
+/// - `unavailable`: no residence or a carried one, or, aboard, a structure's. The ring passes it.
 export type RingAvailability = 'available' | 'unavailable';
+
+export const ringAvailability = (
+  residence: SlotResidence,
+  aboard: boolean
+): RingAvailability =>
+  residence === 'none' ||
+  residence === 'carried' ||
+  (aboard && residence === 'structure')
+    ? 'unavailable'
+    : 'available';
 
 export type RingHop =
   /// String 17, `NO OTHER TRANSPORTERS AVAILABLE`: the steps came back to the entry slot.
@@ -81,19 +98,20 @@ export const ringStep = (slot: number, up: boolean): number => {
       : next;
 };
 
-/// `$059130`–`$0591F6` (`$5A024`–`$5A0EC`): step from the entry slot until an available one, refusing only when the
+/// `$059162`–`$0591F6` (`$5A056`–`$5A0EC`): step from the entry slot until an available one, refusing only when the
 /// steps return to the entry slot.
 export const ringHop = (
   from: number,
   up: boolean,
-  availability: (slot: number) => RingAvailability
+  aboard: boolean,
+  residence: (slot: number) => SlotResidence
 ): RingHop => {
   let skipped = false;
   for (let slot = ringStep(from, up); ; slot = ringStep(slot, up)) {
     if (slot === from) {
       return { kind: 'none' };
     }
-    if (availability(slot) === 'available') {
+    if (ringAvailability(residence(slot), aboard) === 'available') {
       return { kind: 'hop', skipped, slot };
     }
     skipped = true;
@@ -109,13 +127,16 @@ export const ringStepsUp = (yaw: number, inverted: boolean): boolean => {
   return (((inverted ? ~word : word) >> 9) & 1) === 0;
 };
 
-/// What a digit key does to a slot's body byte (`$059184`; `$5A078`), which is tested for 0 and nothing
-/// else.
+/// What a digit key does to a slot's body byte (`$059184`; `$5A078`), which is tested for 0
+/// and nothing else.
 /// - `unclaimed`: body byte 0, which raises string 20, `TRANSPORTER NOT AVAILABLE`.
 /// - `claimed`: any other, the hop. Nothing else is checked: not VOID, so a carried Transporter
 ///   takes the player to its parked placement (#1017); not interior, not the slot the player
 ///   stands in, and not the latch.
 export type DigitTarget = 'claimed' | 'unclaimed';
+
+export const digitTarget = (residence: SlotResidence): DigitTarget =>
+  residence === 'none' ? 'unclaimed' : 'claimed';
 
 export type DigitHop =
   | { readonly kind: 'hop'; readonly slot: number }
@@ -127,13 +148,13 @@ export const digitSlot = (digit: number): number => FIRST_TRANSPORTER + digit;
 
 export const digitHop = (
   digit: number,
-  target: (slot: number) => DigitTarget
+  residence: (slot: number) => SlotResidence
 ): DigitHop => {
   if (!Number.isInteger(digit) || digit < 0 || digit > 9) {
     return { kind: 'ignored' };
   }
   const slot = digitSlot(digit);
-  return target(slot) === 'unclaimed'
+  return digitTarget(residence(slot)) === 'unclaimed'
     ? { kind: 'refused' }
     : { kind: 'hop', slot };
 };

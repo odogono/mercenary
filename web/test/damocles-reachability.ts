@@ -929,8 +929,8 @@ export const reachedNodes = (
       const placed = new Set(transporters.placed);
       for (const slot of walkedIn) {
         for (const up of [false, true]) {
-          const hop = ringHop(slot, up, next =>
-            placed.has(next) ? 'available' : 'unavailable'
+          const hop = ringHop(slot, up, false, next =>
+            placed.has(next) ? 'surface' : 'none'
           );
           if (hop.kind === 'hop') {
             targets.add(hop.slot);

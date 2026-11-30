@@ -4,6 +4,7 @@ import {
   digitHop,
   insideTransporterCube,
   parkedPosition,
+  ringAvailability,
   ringHop,
   ringStep,
   ringStepsUp
@@ -11,7 +12,7 @@ import {
 
 // The Transporter rules Damocles and Mercenary III share (ADR 0096,
 // docs/research/mercenary-iii-transporter.md).
-const allAvailable = () => 'available' as const;
+const allSurface = () => 'surface' as const;
 
 describe('the ring rules', () => {
   test('a step moves one slot and wraps at both ends', () => {
@@ -22,15 +23,25 @@ describe('the ring rules', () => {
   });
 
   test('the hop passes unavailable slots, noting it, and refuses only back at the entry', () => {
-    expect(ringHop(69, true, allAvailable)).toEqual({
+    expect(ringHop(69, true, false, allSurface)).toEqual({
       kind: 'hop',
       skipped: false,
       slot: 70
     });
     expect(
-      ringHop(73, true, slot => (slot === 64 ? 'unavailable' : 'available'))
+      ringHop(73, true, false, slot => (slot === 64 ? 'carried' : 'surface'))
     ).toEqual({ kind: 'hop', skipped: true, slot: 65 });
-    expect(ringHop(69, false, () => 'unavailable')).toEqual({ kind: 'none' });
+    expect(ringHop(69, false, false, () => 'none')).toEqual({ kind: 'none' });
+  });
+
+  test('the ring passes no residence and a carried one, and aboard a structure’s', () => {
+    for (const aboard of [false, true]) {
+      expect(ringAvailability('none', aboard)).toBe('unavailable');
+      expect(ringAvailability('carried', aboard)).toBe('unavailable');
+      expect(ringAvailability('surface', aboard)).toBe('available');
+    }
+    expect(ringAvailability('structure', false)).toBe('available');
+    expect(ringAvailability('structure', true)).toBe('unavailable');
   });
 
   test('the compass halves split in world yaw, and inversion swaps them', () => {
@@ -46,10 +57,10 @@ describe('the ring rules', () => {
   });
 
   test('a digit names slot 64 + n and refuses only an unclaimed slot', () => {
-    expect(digitHop(3, () => 'claimed')).toEqual({ kind: 'hop', slot: 67 });
-    expect(digitHop(7, () => 'claimed')).toEqual({ kind: 'hop', slot: 71 });
-    expect(digitHop(0, () => 'claimed')).toEqual({ kind: 'hop', slot: 64 });
-    expect(digitHop(9, () => 'unclaimed')).toEqual({ kind: 'refused' });
+    expect(digitHop(3, () => 'structure')).toEqual({ kind: 'hop', slot: 67 });
+    expect(digitHop(7, () => 'carried')).toEqual({ kind: 'hop', slot: 71 });
+    expect(digitHop(0, () => 'surface')).toEqual({ kind: 'hop', slot: 64 });
+    expect(digitHop(9, () => 'none')).toEqual({ kind: 'refused' });
   });
 
   test('a carried object is parked on VOID’s column by its stack index, wrapping at 10', () => {

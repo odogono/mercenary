@@ -319,7 +319,6 @@ Damocles addresses are from `observed.ram`. MIII hashes are from `B0.ram` = `loa
 | Incremental panel repaint, clock | **Shared** | Digit renderer MIII `$531D2..$53244` `18009926…`, Damocles `$521B8..$5222A` `4a41391d…` (29 identical, 7 address-only). Glyphs relocated `3d2a95fc…`. Count-up and day rollover title-specific |
 | Incremental repaint, cash and other fields | **Unsupported** | Damocles has no cash field; the MIII `$4E778` path not compared |
 | Elapsed clock against impact clock | **Title-specific meaning, shared renderer** | Integration report; R1 |
-| Transporter ring step, availability, direction, digit, cube, parking | **Shared; Body entry title-specific** | Handler MIII `$5A01A..$5A15E` `865124ec…`, Damocles `$59126..$59268` `ed608d86…`: 55 identical, 36 address-only, one longer branch. Key gate, cube box and VOID parking also mod reloc. MIII Body entry adds the encounter request. [Transporter report](mercenary-iii-transporter.md), ADR 0096 |
 
 ## Milestone changes and D1 blockers
 
@@ -423,3 +422,11 @@ Research verification comprised:
 - static comparisons of every classified row.
 
 No original program code, RAM, snapshot or image is included in tracked files. Application tests are not relevant to this documentation-only change.
+
+## Follow-up, 2026-11-30: the Transporter
+
+[#1006](https://github.com/odogono/mercenary/issues/1006) adds one mechanism to the classification in §4, on a different baseline from that table's. Mercenary III is the coherent first-top `restricted/mercenary-iii-708/presentation/exact2/start.ram` (`71b957b3…`), not `B0.ram`; Damocles is the first-world RAM retained as `restricted/mercenary-iii-1006/damocles-first-world.ram` (`b019301e…`).
+
+| Mechanism | Verdict | Evidence and provenance |
+|---|---|---|
+| Transporter ring step, availability, direction, digit, cube, parking | **Shared; Body entry title-specific** | Handler MIII `$5A01A..$5A15E` `865124ec…`, Damocles `$59126..$59268` `ed608d86…`: 55 identical, 36 mod reloc, one longer branch. Key gate, cube box and VOID parking also mod reloc. MIII's Body entry adds the encounter request. [Transporter report](mercenary-iii-transporter.md), [ADR 0096](../adr/0096-share-the-transporter-across-damocles-and-mercenary-iii.md) |

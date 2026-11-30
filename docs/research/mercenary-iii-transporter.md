@@ -13,8 +13,8 @@ What differs is around the hop, not in it. Mercenary III's Body entry, which the
 | Item | Value |
 | --- | --- |
 | Mercenary III | coherent first-top `restricted/mercenary-iii-708/presentation/exact2/start.ram`, `71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170` |
-| Damocles | first-world RAM `research/damocles-st/work/observe-first-world-20260818T101013Z-c5a32b7d/observed.ram`, `b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967` |
-| Disassembler | Capstone 5, M68K 68000, big-endian |
+| Damocles | first-world RAM `restricted/mercenary-iii-1006/damocles-first-world.ram`, retained from the lab capture `observe-first-world-20260818T101013Z-c5a32b7d`, `b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967` |
+| Disassembler | Capstone 5, M68K 68000, big-endian; the comparison is `restricted/mercenary-iii-1006/compare-slices.py` |
 
 Each slice was disassembled from both images and compared instruction by instruction. An instruction is **identical** when its bytes match, and **address-only** when its mnemonic matches and its operands differ only in absolute addresses. Slice hashes are SHA-256 of the RAM bytes.
 
@@ -76,18 +76,26 @@ The latch is not extra Mercenary III logic, which [the services survey](mercenar
 After the hop's writes, Mercenary III runs (`$5A112`–`$5A15A`, the same as Damocles's hop tail):
 
 1. **Body entry** at `$5A178`, Damocles's `$5929A`, on every hop, even to the same Body: the Body switch, the pose copy `$59CE4`, which carries the new Floor byte into the committed Floor `$7138`, and the support search `$594B0` (Damocles `$583EA`, 26 of 26 instructions aligned).
-2. **Floor binding.** On foot it enters the Lift's Floor entry `$56E18` (Damocles `$55B92`) with `$719A` set from `$7138`, and the rebind binds that Floor's structure with its doors shut (`$5AD30`) and cuts channels B and C. Its differences from Damocles are the ones [the lift report](mercenary-iii-lift.md#shared-with-damocles) records.
+2. **Floor binding**, on foot only (`$7122` = 1), through the Lift's Floor entry `$56E18` (Damocles `$55B92`). Which path it takes turns on `$719A` as the Body entry left it (`$5A12E`):
+   - **Indoors** (`$719A` not negative): `$719A` ← the committed Floor `$7138` (`$5A140`). A Floor above 0 goes through the Lift's arrival (`$56DA2`); Floor 0 sets the label to G. Either way the rebind binds the Floor's structure with its doors shut (`$5AD30`) and scans the region afresh.
+   - **On the surface** (`$719A` negative): `$7260` ← `$3F` (`$5A134`) and `$56E18` sets the label to G, but the rebind skips `$5AD30` and the region scan (`$56E50`). It still levels the pitch and cuts channels B and C.
+
+   The rebind's differences from Damocles are the ones [the lift report](mercenary-iii-lift.md#shared-with-damocles) records.
 3. **Sound.** `$7110` ← 3 and VBL vector B ← `$4BFFA`, the programme Damocles plays from `$4C0B4` (32 of 32 aligned).
 4. **Rebuild** through `$555F6`.
 
 Two steps in the Body entry are Mercenary III's own:
 
-- **The encounter request.** After `jsr $51834` (the service and cabin publisher) and `jsr $511A8`, `$5A208`–`$5A242` write `$6FF48` by Body selector: `$FFFF` for `$64` (TOLOSA), `$FFF3` for `$68`, `$FFF7` for `$54` and `$FFFB` for `$50`. A hop to slot 64 therefore starts the OBSERVER programme, as entering TOLOSA by flight already does.
+- **The encounter request.** After `jsr $51834` (the service and cabin publisher) and `jsr $511A8`, `$5A208`–`$5A242` write `$6FF48` by Body selector: `$FFFF` for `$64` (TOLOSA), `$FFF3` for `$68`, `$FFF7` for `$54` and `$FFFB` for `$50`. A hop to slot 64 therefore publishes the OBSERVER request, as entering TOLOSA by flight does. Publishing is not starting: the reader at `$523E8` starts the programme only while `$7271` bit 6 is clear (and clears `$6FF48` when it does, `$52410`); with the bit set it goes to `$511A8`, which can clear the request instead.
 - **The pose copy** has no counterpart to Damocles's `$7A06` guard and adds a cabin-pose adapter guarded by `$70A2`, which matters only during taxi playback.
 
 For the two promoted Transporters the arrival Y already sits on the Floor: slot 64's resident Y is 1500 (Floor 10) and slot 67's is 1350 (Floor 9), each Floor × 150.
 
-**Not run live.** No capture drives a Mercenary III hop. To settle the arrival: with `m3lab`, stand in slot 67's cube on METIS Floor 9, press `0`, and break on `$5A0F0`, `$56E18` and `$5AD30`, expecting TOLOSA Floor 10 bound and `$6FF48` written. [#1055](https://github.com/odogono/mercenary/issues/1055) carries that probe.
+**Not run live.** No capture drives a Mercenary III hop. [#1055](https://github.com/odogono/mercenary/issues/1055) carries the probe that settles the arrival:
+
+1. With `m3lab`, place the player in slot 67's cube on METIS Floor 9 through the object-destination path, with the entry latch already set. A player who walks in with the latch clear takes the ring hop at once (`$5A022`–`$5A02A`), before any key is read, which is how the earlier synthetic METIS capture reached VESTA ([services survey](mercenary-iii-services-progression.md#bil-and-the-transporter)).
+2. Before sending the key, break on the key gate `$56854` and check that `$6F32` is `$10C` (slot 67), `$6F34` is non-zero and the Body selector `$715C` is METIS. Otherwise the digit is being read from a different Transporter than intended.
+3. Press `0` and break on `$5A0F0`, `$56E18`, `$5AD30` and `$523E8`, expecting TOLOSA Floor 10 bound, `$6FF48` written, and the encounter reader's `$7271` bit 6 recorded.
 
 ## The ring's contents
 
