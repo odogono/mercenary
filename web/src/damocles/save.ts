@@ -6,6 +6,7 @@ import {
   type LiftRide
 } from '../structure/lift.ts';
 import type { AttachmentLatch } from '../structure/selection.ts';
+import { VOID_BODY, reachesVoid } from '../structure/transporter.ts';
 import {
   OPTION_MAXIMA,
   initialAuthorsComputer,
@@ -93,7 +94,6 @@ import {
   type TimedDetonator
 } from './timedDetonator.ts';
 import type { TradingPostState } from './tradingPost.ts';
-import { VOID_BODY, reachesVoid } from './transporter.ts';
 import { residentSlot, type Pose } from './world.ts';
 
 /// Version 3 replaced Capital Spaceport fields with the bound structure workspace.

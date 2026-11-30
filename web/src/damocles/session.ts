@@ -77,6 +77,20 @@ import {
   type AttachmentState
 } from '../structure/selection.ts';
 import {
+  ARRIVAL_EYE_OFFSET,
+  FIRST_TRANSPORTER,
+  LAST_TRANSPORTER,
+  VOID_BODY,
+  digitHop,
+  insideTransporterCube,
+  parkedPosition,
+  reachesVoid,
+  ringHop,
+  ringStepsUp,
+  transporterInstance,
+  type CubeBounds
+} from '../structure/transporter.ts';
+import {
   DESTROY_OPTION,
   initialAuthorsComputer,
   optionEffect,
@@ -243,20 +257,6 @@ import {
   sell,
   type TradingPostState
 } from './tradingPost.ts';
-import {
-  ARRIVAL_EYE_OFFSET,
-  FIRST_TRANSPORTER,
-  LAST_TRANSPORTER,
-  VOID_BODY,
-  digitHop,
-  insideTransporterCube,
-  parkedPosition,
-  reachesVoid,
-  ringHop,
-  ringStepsUp,
-  transporterInstance,
-  type CubeBounds
-} from './transporter.ts';
 import {
   SURFACE_CELLS,
   bearingFromYaw,

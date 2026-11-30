@@ -18,8 +18,8 @@ import {
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
-import { isTransporterSlot } from '../src/damocles/transporter.ts';
 import { erisSurfaceFrom, residentSlot } from '../src/damocles/world.ts';
+import { isTransporterSlot } from '../src/structure/transporter.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import {
   admittedStructures,

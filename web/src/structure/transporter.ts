@@ -1,12 +1,18 @@
 import type { Vector3 } from '../orientation/index.ts';
 
-/// The Damocles Transporter rules as the first-world image reads them (#998,
-/// docs/research/damocles-arrival-routes.md#what-the-handlers-do-1005). They are pure: the
-/// session says which Transporter the player stands in, how available each slot is and which
-/// way they are going, and these say where the hop lands and which string it raises.
+/// The Transporter rules that Damocles and Mercenary III share (ADR 0096).
+///
+/// Both programs carry the same ring step, availability, direction, digit and cube code,
+/// instruction for instruction (docs/research/damocles-arrival-routes.md#what-the-handlers-do-1005
+/// and docs/research/mercenary-iii-transporter.md). The Damocles addresses come first and the
+/// Mercenary III ones follow in brackets. The rules are pure: the session says which Transporter
+/// the player stands in, how available each slot is and which way they are going, and these say
+/// where the hop lands and which string it raises. Each Title runs its own Body entry, binds its
+/// own Floor and plays its own sound on arrival.
 
-/// The Transporter Ring: resident slots 64 to 73, all `TRANSPORTER a`. `$059130` steps the
-/// selector by four between `$100` and `$124`, wrapping at both ends (`$059164`–`$059178`).
+/// The Transporter Ring: resident slots 64 to 73, all `TRANSPORTER a`. `$059130` (`$5A024`)
+/// steps the selector by four between `$100` and `$124`, wrapping at both ends
+/// (`$059164`–`$059178`; `$5A058`–`$5A06C`).
 export const FIRST_TRANSPORTER = 64;
 export const LAST_TRANSPORTER = 73;
 
@@ -18,7 +24,7 @@ export const isTransporterSlot = (slot: number): boolean =>
 export const transporterInstance = (slot: number): string =>
   `object-slot-${slot}`;
 
-/// The VOID staging Body, selector `$78`, where carried objects are parked.
+/// The VOID staging Body, selector `$78` in both Titles, where carried objects are parked.
 export const VOID_BODY = 'body-30';
 
 /// Whether a player may stand in VOID with these objects carried or left in the BRIEFCASE: only
@@ -37,9 +43,10 @@ export type CubeBounds = readonly [
   readonly [number, number]
 ];
 
-/// `$0538F6`: the player is in the Transporter's cube when the slot's position less the eye's
+/// `$0538F6` (`$54954`): the player is in the Transporter's cube when the slot's position less the eye's
 /// lies in its model's region box, in world axes. For the TRANSPORTER model `$038820` that is
-/// X and Z within (−50, 50] of the slot's and the eye more than 0 and at most 128 above its Y.
+/// X and Z within (−50, 50] of the slot's and the eye more than 0 and at most 128 above its Y;
+/// Mercenary III's `model-0316f8` has the same box.
 export const insideTransporterCube = (
   eye: { readonly x: number; readonly y: number; readonly z: number },
   slot: { readonly x: number; readonly y: number; readonly z: number },
@@ -51,7 +58,7 @@ export const insideTransporterCube = (
   );
 };
 
-/// How the ring sees a slot after a step (`$0591D2`–`$0591EC`).
+/// How the ring sees a slot after a step (`$0591D2`–`$0591EC`; `$5A0C6`–`$5A0E2`).
 /// - `available`: the hop may land there.
 /// - `unavailable`: Association B byte 0 is `$00` or `$78` (a carried Transporter), or, aboard,
 ///   byte 1 is non-zero. The ring passes it.
@@ -74,7 +81,7 @@ export const ringStep = (slot: number, up: boolean): number => {
       : next;
 };
 
-/// `$059130`–`$0591F6`: step from the entry slot until an available one, refusing only when the
+/// `$059130`–`$0591F6` (`$5A024`–`$5A0EC`): step from the entry slot until an available one, refusing only when the
 /// steps return to the entry slot.
 export const ringHop = (
   from: number,
@@ -93,7 +100,7 @@ export const ringHop = (
   }
 };
 
-/// `$05913A`–`$05915C`: which way round the ring. The yaw word plus `$100` is inverted on foot
+/// `$05913A`–`$05915C` (`$5A02E`–`$5A050`): which way round the ring. The yaw word plus `$100` is inverted on foot
 /// unless the stick's forward bit is set, and aboard while the speed is negative; bit 9 clear
 /// then steps up. In yaw units of 1024 a turn, walking forwards facing `$300` round to `$0FF`
 /// steps up, and facing `$100` to `$2FF` steps down. The split is in world yaw.
@@ -102,7 +109,7 @@ export const ringStepsUp = (yaw: number, inverted: boolean): boolean => {
   return (((inverted ? ~word : word) >> 9) & 1) === 0;
 };
 
-/// What a digit key does to a slot's body byte (`$059184`), which is tested for 0 and nothing
+/// What a digit key does to a slot's body byte (`$059184`; `$5A078`), which is tested for 0 and nothing
 /// else.
 /// - `unclaimed`: body byte 0, which raises string 20, `TRANSPORTER NOT AVAILABLE`.
 /// - `claimed`: any other, the hop. Nothing else is checked: not VOID, so a carried Transporter
@@ -131,7 +138,7 @@ export const digitHop = (
     : { kind: 'hop', slot };
 };
 
-/// `$052D42`, at every scene rebuild: where the object at `index` in the Carried Stack is
+/// `$052D42` (`$53CC4`), at every scene rebuild: where the object at `index` in the Carried Stack is
 /// parked, in VOID. Index `i` below 10 is at X 33237, Z 99100, Y 300 × `i`; from 10 the loop
 /// wraps (`$052D94`–`$052DA2`), and index 10 + `k` is at Z 164636 (`$2831C`), Y 300 × `k`. An
 /// object left in the BRIEFCASE keeps the placement of the index 10 + `k` it held when the case
@@ -142,5 +149,5 @@ export const parkedPosition = (index: number): Vector3 => ({
   z: index < 10 ? 0x1_83_1c : 0x2_83_1c
 });
 
-/// `$0591FA` writes the player's Y as the destination's resident Y plus `$3F`.
+/// `$0591FA` (`$5A0F0`) writes the player's Y as the destination's resident Y plus `$3F`.
 export const ARRIVAL_EYE_OFFSET = 0x3f;
