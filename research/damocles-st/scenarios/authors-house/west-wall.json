@@ -10,117 +10,117 @@
   "stick": "up"
  },
  {
-  "at": 400,
+  "at": 922,
   "label": "east"
  },
  {
-  "at": 800,
+  "at": 1946,
   "label": "east"
  },
  {
-  "at": 1200,
+  "at": 2970,
   "label": "east"
  },
  {
-  "at": 1600,
+  "at": 3994,
   "label": "east"
  },
  {
-  "at": 2000,
+  "at": 5018,
   "label": "east"
  },
  {
-  "at": 2400,
+  "at": 6042,
   "label": "east"
  },
  {
-  "at": 2800,
+  "at": 7066,
   "label": "east"
  },
  {
-  "at": 3200,
+  "at": 8090,
   "label": "clamped",
   "stick": "none"
  },
  {
-  "at": 3300,
+  "at": 8346,
   "label": "before-board",
   "key": "b"
  },
  {
-  "at": 3310,
+  "at": 8362,
   "label": "boarded"
  },
  {
-  "at": 3400,
+  "at": 8506,
   "label": "boarded",
   "stick": "up"
  },
  {
-  "at": 3500,
+  "at": 8762,
   "label": "seated-up"
  },
  {
-  "at": 3600,
+  "at": 9018,
   "label": "seated-up",
   "stick": "down"
  },
  {
-  "at": 3700,
+  "at": 9274,
   "label": "seated-down"
  },
  {
-  "at": 3800,
+  "at": 9530,
   "label": "seated-down",
   "stick": "left"
  },
  {
-  "at": 3900,
+  "at": 9786,
   "label": "seated-left",
   "stick": "none",
   "key": "l"
  },
  {
-  "at": 3910,
+  "at": 9802,
   "label": "left"
  },
  {
-  "at": 4000,
+  "at": 9946,
   "label": "left",
   "yaw": 256,
   "stick": "up"
  },
  {
-  "at": 4100,
+  "at": 10202,
   "label": "west"
  },
  {
-  "at": 4200,
+  "at": 10458,
   "label": "west"
  },
  {
-  "at": 4300,
+  "at": 10714,
   "label": "west"
  },
  {
-  "at": 4400,
+  "at": 10970,
   "label": "west",
   "yaw": 0
  },
  {
-  "at": 4500,
+  "at": 11226,
   "label": "north"
  },
  {
-  "at": 4600,
+  "at": 11482,
   "label": "north"
  },
  {
-  "at": 4700,
+  "at": 11738,
   "label": "north"
  },
  {
-  "at": 4800,
+  "at": 11994,
   "label": "end",
   "stick": "none"
  }

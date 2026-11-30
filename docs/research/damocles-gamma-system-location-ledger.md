@@ -747,26 +747,29 @@ Both answers come from live runs of `authors-house-probe.py` from the rehosted
 **The front door needs key A.** The plan's regions connect to the outdoor regions
 (flags `$D000`) only through selector 1, the doorway of the keyed entrance
 `$3FC`. Every other doorway (`$3EC`, `$3F0`, `$3F4`, `$3F8`) joins two inner
-rooms. In the live run, a player walking at the door with nothing carried is
+rooms. In the live run, a player walking at the door without a door key is
 held at the doorway's edge in selector 21, between local X −210 and −220. The door's latch stays 0 and the message bar
-reads LOCKED. With key A (slot 30) written into the Carried Stack, the latch
+reads LOCKED. With key A (slot 30) written into the Carried Stack in their place, the latch
 opens (`$01`, then `$FF`). The player walks through selectors 1 and 2 into 3, and
 YOU'RE TRESPASSING - PLEASE LEAVE IMMEDIATELY shows. So the
 [guide item list](damocles-guide-resident-list.md) is right that the house needs
-key A, and the letter is the one the `$7AFB` base gives.
+key A, and the letter is the one the `$7AFB` base gives. Key A itself stands on
+GAEA, in Chaldea Metropolis cell `04-13` on Floor 2, as both the guide and the
+Catalogue's placement of slot 30 say.
 
 **The three objects need no key.** Each is also inserted in the outdoor
 selectors 26, 27, 28, 33 and 34. Selector 27 runs along the house's west wall,
 and its inset edge stops a player at local X −2022. At Z −131, where the runs
 stood, that is 372 units from the chair and 395 from the computer and the desk,
-inside the 512-unit selection range. Walking east into that wall with no key:
+inside the 512-unit selection range. Walking east into that wall without a door key, carrying only slots
+151, 181 and 183:
 
 - the selection `$7B46` names 14, 101 or 234 at exponent 8 (`$7B42`);
 - three Up presses take the chair, then the computer, then the desk;
 - B boards the chair, because selector 27's flags have bit 14 set;
 - L from the chair leaves the player at the chair's spot in selector 32, inside
   the house, and SECURITY SYSTEM ACTIVATED shows. From there the player walks on
-  into selector 12 with nothing carried.
+  into selector 12, still without a door key.
 
 So the port's count stands: all three are reachable with no key. The walked
 route in `web/test/damocles-reachability.ts` is not the one a player has:

@@ -10,61 +10,61 @@
   "stick": "up"
  },
  {
-  "at": 400,
+  "at": 922,
   "label": "east"
  },
  {
-  "at": 800,
+  "at": 1946,
   "label": "east"
  },
  {
-  "at": 1200,
+  "at": 2970,
   "label": "clamped",
   "stick": "none"
  },
  {
-  "at": 1300,
+  "at": 3226,
   "label": "before-board",
   "key": "b"
  },
  {
-  "at": 1330,
+  "at": 3274,
   "label": "boarded"
  },
  {
-  "at": 1400,
+  "at": 3386,
   "label": "seated",
   "carry": [
    101
   ]
  },
  {
-  "at": 1450,
+  "at": 3466,
   "label": "carrying"
  },
  {
-  "at": 1500,
+  "at": 3546,
   "label": "before-enter",
   "key": "enter"
  },
  {
-  "at": 1530,
+  "at": 3594,
   "label": "enter"
  },
  {
-  "at": 1600,
+  "at": 3706,
   "label": "open"
  },
  {
-  "at": 1700,
+  "at": 3962,
   "label": "open"
  },
  {
-  "at": 1800,
+  "at": 4218,
   "label": "open"
  },
  {
-  "at": 1900,
+  "at": 4474,
   "label": "open"
  }
 ]

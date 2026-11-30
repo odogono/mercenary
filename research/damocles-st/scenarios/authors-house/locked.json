@@ -10,119 +10,119 @@
   "stick": "up"
  },
  {
-  "at": 800,
+  "at": 1946,
   "label": "west"
  },
  {
-  "at": 1000,
+  "at": 2458,
   "label": "door"
  },
  {
-  "at": 1015,
+  "at": 2479,
   "label": "door"
  },
  {
-  "at": 1030,
+  "at": 2500,
   "label": "door"
  },
  {
-  "at": 1045,
+  "at": 2521,
   "label": "door"
  },
  {
-  "at": 1060,
+  "at": 2542,
   "label": "door"
  },
  {
-  "at": 1075,
+  "at": 2563,
   "label": "door"
  },
  {
-  "at": 1090,
+  "at": 2584,
   "label": "door"
  },
  {
-  "at": 1105,
+  "at": 2605,
   "label": "door"
  },
  {
-  "at": 1120,
+  "at": 2626,
   "label": "door"
  },
  {
-  "at": 1135,
+  "at": 2647,
   "label": "door"
  },
  {
-  "at": 1150,
+  "at": 2668,
   "label": "door"
  },
  {
-  "at": 1165,
+  "at": 2689,
   "label": "door"
  },
  {
-  "at": 1180,
+  "at": 2710,
   "label": "door"
  },
  {
-  "at": 1195,
+  "at": 2731,
   "label": "door"
  },
  {
-  "at": 1210,
+  "at": 2752,
   "label": "door"
  },
  {
-  "at": 1225,
+  "at": 2773,
   "label": "door"
  },
  {
-  "at": 1240,
+  "at": 2794,
   "label": "door"
  },
  {
-  "at": 1255,
+  "at": 2815,
   "label": "door"
  },
  {
-  "at": 1270,
+  "at": 2836,
   "label": "door"
  },
  {
-  "at": 1285,
+  "at": 2857,
   "label": "door"
  },
  {
-  "at": 1300,
+  "at": 2878,
   "label": "door"
  },
  {
-  "at": 1315,
+  "at": 2899,
   "label": "door"
  },
  {
-  "at": 1330,
+  "at": 2920,
   "label": "door"
  },
  {
-  "at": 1345,
+  "at": 2941,
   "label": "door"
  },
  {
-  "at": 1360,
+  "at": 2962,
   "label": "door"
  },
  {
-  "at": 1375,
+  "at": 2983,
   "label": "door"
  },
  {
-  "at": 1390,
+  "at": 3004,
   "label": "door"
  },
  {
-  "at": 1400,
+  "at": 3020,
   "label": "end",
   "stick": "none"
  }

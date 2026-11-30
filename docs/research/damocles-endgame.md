@@ -557,8 +557,9 @@ local (−2022, −131). The chair, the computer and the desk are all selectable
 boards the chair with nothing else injected. No key is needed: see
 [the location ledger](damocles-gamma-system-location-ledger.md#authors-house-against-the-working-authority-1047).
 
-**What boarding writes.** These are the game-state bytes that change in the pass B is read and
-that did not change in the pass before:
+**What boarding writes.** These are the game-state bytes that differ between the stop before B
+and the stop after it, 16 VBLs apart, and did not change between the two stops before. Leave is
+read the same way:
 
 | Address | Before | Boarded | After L |
 | --- | --- | --- | --- |
@@ -569,18 +570,18 @@ that did not change in the pass before:
 | Chair Association A byte 1 (`$6FE1`) | `$02` | `$00` | `$02` |
 | Chair Association B (`$73E0`) | `$102000DE` | `$78000000` | `$102000DE` |
 | Throttle `$7BAC` | `$FF00` | `$FFF0` | `$FF00` |
-| `$7A79` | `$00` | `$02` | `$00` |
 
 The camera and view copies of the pose (`$7A2E`, `$7A3E`, `$7A94`) follow the pose. Bytes in
-`$62F5`–`$6365`, `$7886`, `$7972`–`$797D`, `$7ADF`–`$7AE5`, `$7B43`–`$7B45`, `$7B88`, `$7B9D`,
-`$7BE3` and `$7C04`–`$7C07` also change, and are not classified here.
+every fourth byte of `$62F5`–`$6365`, `$7886`, `$7972`–`$797D`, `$7A1F`, `$7A23`,
+`$7ADF`–`$7AE5`, `$7B61` (the last key, B), `$7B9D` and `$7C04`–`$7C06` also change, and are not
+classified here.
 
 The region is not rebound. While seated, `$7AFC` stays 27 and the structure-local eye
 `$79A8`/`$79B0` stays at the wall, (−2022, −131). The selection reads slot 6 at exponent 19, with
 no candidate in reach.
 
-**A seated player cannot walk.** Stick up, then stick down, each held for about 500 ticks of the
-VBL clock `$051D96`, leave the pose where it is. Stick left turns it: the yaw goes from `$0214` to `$FB5E`.
+**A seated player cannot walk.** Stick up, then stick down, each held for 512 VBLs, leave the
+pose where it is. Stick left turns it: the yaw goes from `$0214` to `$FADE`.
 
 **L leaves the player where the chair stands**, at local (−1659, −211), now in selector 32 inside
 the house. SECURITY SYSTEM ACTIVATED shows. The chair's Association bytes and the throttle go
@@ -599,11 +600,11 @@ never the chair the player stood on.
 
 | Run | Plan | Result |
 | --- | --- | --- |
-| `authors-house-west-wall-20261130T074240Z-4a166a28` | `west-wall.json` | the walk, B, stick while seated, L, the walk inside |
-| `authors-house-take-20261130T074252Z-0377e565` | `take.json` | three Up presses at the wall take 14, 101, 234; B then does nothing |
-| `authors-house-computer-20261130T074259Z-7f8f3361` | `computer.json` | B, slot 101 injected, Enter opens the panel |
-| `authors-house-front-door-20261130T074306Z-70466a41` | `front-door.json` | held at the front door; key A injected opens it |
-| `authors-house-locked-20261130T074315Z-567ca1c0` | `locked.json` | LOCKED shows in the pass the door stops the player |
+| `authors-house-west-wall-20261130T081227Z-6d915f81` | `west-wall.json` | the walk, B, stick while seated, L, the walk inside |
+| `authors-house-take-20261130T081239Z-da1daa91` | `take.json` | three Up presses at the wall take 14, 101, 234; B then does nothing |
+| `authors-house-computer-20261130T081246Z-488524cc` | `computer.json` | B, slot 101 injected, Enter opens the panel |
+| `authors-house-front-door-20261130T081253Z-cecea88c` | `front-door.json` | held at the front door; key A injected opens it |
+| `authors-house-locked-20261130T081301Z-74e6bddb` | `locked.json` | LOCKED shows in the pass the door stops the player |
 
 ```sh
 for plan in west-wall take computer front-door locked; do
@@ -613,7 +614,7 @@ done
 ```
 
 The runs are retained at `restricted/damocles-1047/`. The probe's SHA-256 is
-`7b15ec318e10a7efeb8517fa387323885738b50d220c863ce954f30849829557`.
+`e3fa92bbd38911bc06c7120510a75dcf4e98da867d20fbfb2b2f385e3b81d9b5`.
 
 ## Unresolved
 

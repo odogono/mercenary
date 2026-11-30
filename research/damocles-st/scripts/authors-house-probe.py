@@ -217,7 +217,8 @@ def write_chain(run: Path, plan: list[dict], baseline: bytes) -> list[dict]:
             gap = events[index + 1]["at"] - event["at"]
             if gap < 1:
                 raise LabError(f"events {index} and {index + 1} are not in VBL order")
-            lines.append(f'b VBL = "VBL+{gap}" :once :quiet :file '
+            # The script runs under `setopt hex`, so the gap carries its radix.
+            lines.append(f'b VBL = "VBL+${gap:x}" :once :quiet :file '
                          f"{(run / f'chain-{index + 1:03d}.txt').resolve()}")
             lines.append("c")
         else:

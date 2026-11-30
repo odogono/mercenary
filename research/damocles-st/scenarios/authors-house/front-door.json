@@ -10,100 +10,100 @@
   "stick": "up"
  },
  {
-  "at": 400,
+  "at": 922,
   "label": "west"
  },
  {
-  "at": 800,
+  "at": 1946,
   "label": "west"
  },
  {
-  "at": 1200,
+  "at": 2970,
   "label": "west"
  },
  {
-  "at": 1600,
+  "at": 3994,
   "label": "west"
  },
  {
-  "at": 2000,
+  "at": 5018,
   "label": "at-door",
   "stick": "none"
  },
  {
-  "at": 2050,
+  "at": 5098,
   "label": "at-door"
  },
  {
-  "at": 2100,
+  "at": 5178,
   "label": "no-key",
   "carry": [
    30
   ]
  },
  {
-  "at": 2150,
+  "at": 5258,
   "label": "key-a"
  },
  {
-  "at": 2200,
+  "at": 5338,
   "label": "key-a",
   "stick": "up"
  },
  {
-  "at": 2250,
+  "at": 5418,
   "label": "in"
  },
  {
-  "at": 2300,
+  "at": 5498,
   "label": "in"
  },
  {
-  "at": 2350,
+  "at": 5578,
   "label": "in"
  },
  {
-  "at": 2400,
+  "at": 5658,
   "label": "in"
  },
  {
-  "at": 2450,
+  "at": 5738,
   "label": "in"
  },
  {
-  "at": 2500,
+  "at": 5818,
   "label": "in"
  },
  {
-  "at": 2550,
+  "at": 5898,
   "label": "in"
  },
  {
-  "at": 2600,
+  "at": 5978,
   "label": "in"
  },
  {
-  "at": 2650,
+  "at": 6058,
   "label": "in"
  },
  {
-  "at": 2700,
+  "at": 6138,
   "label": "in"
  },
  {
-  "at": 2750,
+  "at": 6218,
   "label": "in"
  },
  {
-  "at": 2800,
+  "at": 6298,
   "label": "in"
  },
  {
-  "at": 2850,
+  "at": 6378,
   "label": "in"
  },
  {
-  "at": 2900,
+  "at": 6458,
   "label": "end",
   "stick": "none"
  }
