@@ -149,6 +149,7 @@ export const detonate = async (
 /// Lloyds' lines): wait for its last line to clear, so the reward is credited.
 export const presidentsReward = async (page: Page): Promise<void> => {
   await rowShows(page, await message(page, 'script16-inline-5'), 180);
+  await rowShows(page, await message(page, 'script16-inline-6'), 60);
   const last = await message(page, 'script16-inline-7');
   await rowShows(page, last, 120);
   await expect.poll(() => row(page), { timeout: 60_000 }).not.toBe(last);

@@ -1,8 +1,7 @@
 import { test } from '@playwright/test';
 
-import { startChapter4 } from './chapter-4.ts';
-import { playChapter6 } from './chapter-6.ts';
-import { BUILT_START_REWARD } from './novabomb.ts';
+import { playChapter6, startChapter6 } from './chapter-6.ts';
+import { HAGGLED_REWARD } from './novabomb.ts';
 import { recordRun } from './run.ts';
 
 test('Chapter 6: Chaldea to the destruction of DAMOCLES', async ({
@@ -15,9 +14,9 @@ test('Chapter 6: Chaldea to the destruction of DAMOCLES', async ({
     testInfo,
     {
       id: 'chapter-6',
-      setup: await startChapter4(page),
+      setup: await startChapter6(page),
       title: 'Chaldea to the destruction of DAMOCLES'
     },
-    playing => playChapter6(playing, BUILT_START_REWARD)
+    playing => playChapter6(playing, HAGGLED_REWARD)
   );
 });

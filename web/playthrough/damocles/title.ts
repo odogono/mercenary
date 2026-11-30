@@ -72,7 +72,8 @@ export const DAMOCLES: PlaythroughTitle = {
       url: 'https://www.atarimania.com/st/infos/hi_res/gamebusters-stf14_3.jpg'
     },
     stf15: {
-      title: 'ST Format 15 (October 1990), p. 93, Neil Charley',
+      continued: 'https://stformat.com/stf15/pages_nx1500/stf15_094.jpg',
+      title: 'ST Format 15 (October 1990), pp. 93–94, Neil Charley',
       url: 'https://www.atarimania.com/st/infos/hi_res/gamebusters-stf15_damocles.jpg'
     },
     stf20: {

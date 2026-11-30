@@ -9,6 +9,8 @@ import type { ChapterLedger } from './ledger.ts';
 /// A published solution a step cites. The step table paraphrases; it never copies a solution's
 /// text into the repository (the source is third-party and the repository is public).
 export interface Solution {
+  /// Where the solution continues, when it runs on to a page `url` does not show.
+  readonly continued?: string;
   readonly title: string;
   readonly url: string;
 }

@@ -228,10 +228,10 @@ export const CHAPTER_4 = {
 const DAMOCLES = 'DAMOCLES';
 
 /// Chapter 6: from MEGA TRADING on Gaea to DAMOCLES destroyed with the NOVABOMB on the comet
-/// itself, after ST Format 14's closing paragraphs. Chapter 4 put the bomb on ICARUS.
+/// itself, after ST Format 14's closing paragraphs and ST Format 15's steps 10 and 14 to 16. Chapter 4 put the bomb on ICARUS.
 export const CHAPTER_6 = {
   damocles: {
-    cite: { section: '¶12', solution: 'stf14' },
+    cite: { section: '¶12; stf15 steps 14–15', solution: 'stf14' },
     id: '6.2',
     proves:
       'EAGLE NINE S E launches from Gaea, crosses space by keys to DAMOCLES while it moves along its waypoints, lands on the comet, and the NOVABOMB is dropped there',
@@ -239,7 +239,7 @@ export const CHAPTER_6 = {
     target: { body: DAMOCLES }
   },
   detonate: {
-    cite: { section: '¶12', solution: 'stf14' },
+    cite: { section: '¶12; stf15 step 16', solution: 'stf14' },
     id: '6.3',
     proves:
       'with the NOVABOMB on DAMOCLES and the player in space, switching the HI-FI on sets all four NOVA TRIGGER bits, destroys DAMOCLES without arming the drift, and fires $12: the State President’s message and the promised reward, with no Lloyds’ special reward; the player lives (docs/research/damocles-endgame.md)',
@@ -247,7 +247,7 @@ export const CHAPTER_6 = {
     target: { body: DAMOCLES }
   },
   novabomb: {
-    cite: { section: '¶10', solution: 'stf14' },
+    cite: { section: '¶10; stf15 step 10', solution: 'stf14' },
     id: '6.1',
     proves:
       'EAGLE NINE S E flies from Chaldea to Ur City across Gaea, and the panel shows NOVABOMB at the head of the Carried Stack on Floor 10 of the building at Ur City 09-02',
