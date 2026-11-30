@@ -299,3 +299,16 @@ export const ledgerRoot = (): string =>
 
 export const ledgerDirectory = (title: string): string =>
   join(ledgerRoot(), title);
+
+/// A duration in seconds as the note prints it, `h:mm:ss`, with a minus sign when negative.
+export const clock = (seconds: number | undefined): string => {
+  if (seconds === undefined || Number.isNaN(seconds)) {
+    return '';
+  }
+  const sign = seconds < 0 ? '−' : '';
+  const total = Math.round(Math.abs(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};

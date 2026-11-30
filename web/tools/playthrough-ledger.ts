@@ -10,6 +10,7 @@ import {
   readBaseline
 } from '../playthrough/core/baseline.ts';
 import {
+  clock,
   ledgerDirectory,
   ledgerRoot,
   type ChapterLedger,
@@ -49,19 +50,10 @@ const where = (step: StepRecord): string => {
     .join(' · ');
 };
 
-const clock = (seconds: number | undefined): string => {
-  if (seconds === undefined || Number.isNaN(seconds)) {
-    return '';
-  }
-  const sign = seconds < 0 ? '−' : '';
-  const total = Math.round(Math.abs(seconds));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  return `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
-
-const chapterSection = (ledger: ChapterLedger): string => {
+const chapterSection = (
+  title: PlaythroughTitle,
+  ledger: ChapterLedger
+): string => {
   const counts = {
     failed: ledger.steps.filter(step => step.outcome === 'failed').length,
     notReached: ledger.steps.filter(step => step.outcome === 'not reached')
@@ -77,6 +69,7 @@ const chapterSection = (ledger: ChapterLedger): string => {
       : `It assumes: ${ledger.setup.assumes.join('; ')}.`,
     '',
     `${counts.passed} passed, ${counts.failed} failed, ${counts.notReached} not reached. Page errors: ${ledger.pageErrors.length}.`,
+    ...(title.summary?.(ledger) ?? []).flatMap(line => ['', line]),
     '',
     '| Step | Source | The step | Target | Outcome | Run time | Panel clock |',
     '| --- | --- | --- | --- | --- | --- | --- |'
@@ -142,7 +135,7 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
   const baseline = baselinePath(title.id);
   const kept = committedSections(await readText(note));
   for (const ledger of ledgers) {
-    kept.set(ledger.chapter, chapterSection(ledger));
+    kept.set(ledger.chapter, chapterSection(title, ledger));
   }
   const sections = [...kept.entries()]
     .sort(([left], [right]) =>
