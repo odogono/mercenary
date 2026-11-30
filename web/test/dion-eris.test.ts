@@ -183,3 +183,56 @@ test('Eris draws in both views on every island, naming no gap', () => {
     expect(s.enhancedScene().gaps).toEqual([]);
   }
 });
+
+test('arriving on ERIS installs Capital City’s services where the original placed them', () => {
+  const s = inSpace();
+  s.overEris();
+  frames(s);
+  const residents = new Map(
+    s.snapshot.tourcraft!.residents.map(r => [r.slot, r])
+  );
+  // restricted/mercenary-iii-1067/notes/service-publisher.md, the f1043 table: the airborne
+  // EAGLE is outside Capital City's outer rectangle, so each frame's 16 moves are undone by
+  // the reinstall `$571A8` runs.
+  for (const [slot, x, y, z, yaw] of [
+    [12, 0x00_42_8c_2d, 0, 0x00_81_79_a3, 0],
+    [13, 0x00_47_70_f1, 0, 0x00_88_75_57, 126],
+    [16, 0x00_49_7f_80, 25, 0x00_88_80_00, 128],
+    [17, 0x00_4e_80_00, 25, 0x00_8c_7f_80, 64],
+    [21, 0x00_41_80_80, 25, 0x00_82_80_00, 0],
+    [27, 0x00_49_80_00, 25, 0x00_89_7f_80, 64]
+  ] as const) {
+    expect(residents.get(slot)).toMatchObject({
+      bodyOffset: 44,
+      position: [x, y, z],
+      yaw
+    });
+  }
+  expect(residents.get(16)!.model).toBe(319);
+  expect(s.snapshot.tourcraft!.buses).toMatchObject({ counter: 35, group: 18 });
+  expect(restore(s).snapshot).toEqual(s.snapshot);
+});
+
+test('Eris’s buses drive while the player walks Capital City, and Resume where they were', () => {
+  const s = new ErisSession(content);
+  frames(s);
+  s.switchToBody('eris');
+  s.teleportToCell(8, 3);
+  const before = s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!;
+  frames(s, 20);
+  const after = s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!;
+  expect(after.position).not.toEqual(before.position);
+  expect(after.bodyOffset).toBe(44);
+  const resumed = restore(s);
+  expect(resumed.snapshot).toEqual(s.snapshot);
+  frames(resumed, 5);
+  frames(s, 5);
+  expect(resumed.snapshot).toEqual(s.snapshot);
+  // Back on METIS, slot 16 is the taxi again.
+  s.switchToBody('metis');
+  expect(s.snapshot.tourcraft!.buses).toBeNull();
+  frames(s);
+  expect(
+    s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!.model
+  ).not.toBe(319);
+});

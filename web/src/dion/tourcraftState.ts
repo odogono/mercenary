@@ -1,5 +1,6 @@
 import type { HeadCommandState } from '../interaction/headCommands.ts';
 import type { LiftRide } from '../structure/lift.ts';
+import type { DionBusService } from './buses.ts';
 import {
   carriedLabel,
   type CarryWorld,
@@ -17,6 +18,9 @@ import type { DionResident } from './world.ts';
 
 export interface TourcraftState {
   readonly armed: boolean;
+  /// The bound Eris island's buses (#1067): installed by its bind, one pass a frame on foot
+  /// or aboard over the Body. Null where the bound island has no exported island services.
+  readonly buses: DionBusService | null;
   readonly carry: DionCarry;
   readonly collision: {
     readonly nextPeriod: number | null;

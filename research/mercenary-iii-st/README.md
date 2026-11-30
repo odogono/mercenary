@@ -20,7 +20,7 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | `m3lab/census_capture.py`, `census_locations.py`, `census_objects.py` | the full original location and resident census |
 | `m3lab/catalogue_*.py` | the Dion Catalogue: surface, objects, interiors, ledger, render inputs, export, preview scenes |
 | `m3lab/surface_scenes.py`, `object_scenes.py`, `interior_capture.py`, `interior_scenes.py` | original-scene comparisons for the Catalogue |
-| `m3lab/tourcraft_export.py` | the bounded TOURCRAFT export into `payload/dion/tourcraft/` (ADR 0065); Bodies in the specification's `bodyAdmissions` are admitted whole by `body_records`' rule (#1066) |
+| `m3lab/tourcraft_export.py` | the bounded TOURCRAFT export into `payload/dion/tourcraft/` (ADR 0065); Bodies in the specification's `bodyAdmissions` are admitted whole by `body_records`' rule (#1066); `island_services` exports the passenger rows and bus lists their islands install (#1067) |
 | `m3lab/head.py` | the Open table, document bank and centre art the Head Commands read, into `presentation/head.json` (ADR 0076) |
 | `m3lab/lift.py` | the lift's code checks and a live METIS ride traced under Hatari ([#835](../../docs/research/mercenary-iii-lift.md)) |
 | `scripts/eris-body-landing-evidence.py` | writes and checks `eris-body-landing-evidence.json`: the manual Body Landing on ERIS and the two Eris lift rides, read from the Restricted captures of [#1065](../../docs/research/mercenary-iii-eris-body-landing.md) |

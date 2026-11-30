@@ -330,6 +330,12 @@ export class DionSession implements TitleSession<
     return this.content;
   }
 
+  /// Whether the single taxi service runs this frame; a Title binding other services
+  /// in its place returns false.
+  protected runsTaxi(): boolean {
+    return true;
+  }
+
   protected clockRate(): number {
     return this.content.world.opening.clock.step;
   }
@@ -401,12 +407,14 @@ export class DionSession implements TitleSession<
       this.walkSubstep();
     }
     const previousTaxi = this.state.taxi;
-    const service = stepTaxi(
-      this.serviceContent(),
-      previousTaxi,
-      this.state.cell,
-      this.taxiProfile()
-    );
+    const service = this.runsTaxi()
+      ? stepTaxi(
+          this.serviceContent(),
+          previousTaxi,
+          this.state.cell,
+          this.taxiProfile()
+        )
+      : { arrived: false, liftOff: false, setDown: false, taxi: previousTaxi };
     this.state = { ...this.state, taxi: service.taxi };
     if (service.liftOff) {
       this.cue('lift_off');

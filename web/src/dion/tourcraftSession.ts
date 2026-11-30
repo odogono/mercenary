@@ -17,6 +17,12 @@ import {
   stepLift
 } from '../structure/lift.ts';
 import {
+  busPass,
+  emptyBusSlots,
+  installBuses,
+  passengerRows
+} from './buses.ts';
+import {
   drop,
   inventoryGauge,
   rotate,
@@ -145,6 +151,12 @@ export type TourcraftGotoObjectOutcome =
 /// Where a Body switch stands the player on a Body with no opening or playback arrival: the
 /// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
 /// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
+/// A cell offset sign-extended from 12 bits, as `$571A8` compares it.
+const signed12 = (v: number) => (v << 20) >> 20;
+
+/// The BUS model entry `$51BEE` gives every bus it installs: `($4BD10)+$27E`.
+const BUS_MODEL = 319;
+
 const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
@@ -255,6 +267,7 @@ export class TourcraftSession extends DionSession {
       },
       tourcraft: {
         armed: false,
+        buses: null,
         carry: initialTourcraftCarry(promoted, this.carryWorld),
         collision: { nextPeriod: null, routine: 'idle' },
         devices: initialDevices(promoted.head),
@@ -335,6 +348,161 @@ export class TourcraftSession extends DionSession {
   /// The workspace bound on a Body at an eye position (`activeIsland`).
   private groupAt(body: number, eye: readonly number[]): number {
     return activeGroup(this.promoted, body, eye);
+  }
+  /// The bound island's group where it has exported island services (Eris's), else null.
+  private servicesGroup(): number | null {
+    if (this.state.location === 65_535) {
+      return null;
+    }
+    const group = this.content.world.metisGroup;
+    return this.promoted.islandServices.groups.has(group) ? group : null;
+  }
+  /// An island with its own services runs its buses in place of the single taxi.
+  protected override runsTaxi(): boolean {
+    return this.servicesGroup() === null;
+  }
+  /// The island bind `$57544` (#1067): `$51B82` places the group's passenger rows when the
+  /// group changed, and `$51BEE` (re)installs its bus list, every time. Slots 16..27 the list
+  /// leaves empty lose their Body, association, Floor and cell. An island without services
+  /// drops the bus state, and each bus slot draws its own model again.
+  private bindIslandServices(groupChanged: boolean): void {
+    const group = this.servicesGroup();
+    if (group === null) {
+      if (this.expanded.buses !== null) {
+        const seed = new Map(
+          initialTourcraftResidents(this.promoted).map(r => [r.slot, r.model])
+        );
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            buses: null,
+            residents: this.expanded.residents.map(r =>
+              r.model === BUS_MODEL ? { ...r, model: seed.get(r.slot)! } : r
+            )
+          }
+        };
+      }
+      return;
+    }
+    const service = installBuses(
+      this.promoted,
+      group,
+      this.content.world.opening.groupOrigin
+    );
+    const rows = new Map(
+      (groupChanged ? passengerRows(this.promoted, group) : []).map(r => [
+        r.slot,
+        r
+      ])
+    );
+    const empty = new Set(emptyBusSlots(service));
+    const body = this.state.location & 255;
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.expanded,
+        buses: service,
+        residents: this.expanded.residents.map(r => {
+          const row = rows.get(r.slot);
+          if (row !== undefined) {
+            return {
+              ...r,
+              association: 0,
+              body: 0,
+              bodyOffset: body,
+              cell: row.cell,
+              position: row.position,
+              yaw: row.yaw,
+              zone: row.zone
+            };
+          }
+          return empty.has(r.slot)
+            ? { ...r, association: 0, body: 0, bodyOffset: 0, cell: 0 }
+            : r;
+        })
+      }
+    };
+    this.publishBuses();
+  }
+  /// Each installed bus as its resident: the BUS model word `$51BEE` writes (entry 319).
+  private publishBuses(): void {
+    const service = this.expanded.buses;
+    if (service === null) {
+      return;
+    }
+    const buses = new Map(service.buses.map(b => [b.slot, b]));
+    const body = this.state.location & 255;
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.expanded,
+        residents: this.expanded.residents.map(r => {
+          const bus = buses.get(r.slot);
+          return bus === undefined
+            ? r
+            : {
+                ...r,
+                association: 0,
+                body: 0,
+                bodyOffset: body,
+                cell: bus.cell,
+                model: BUS_MODEL,
+                position: bus.position,
+                yaw: bus.yaw,
+                zone: bus.zone
+              };
+        })
+      }
+    };
+  }
+  /// `$518F0`: one bus pass, on foot or aboard over the Body (never in space).
+  private runBuses(): void {
+    const group = this.servicesGroup();
+    if (group === null) {
+      return;
+    }
+    if (this.expanded.buses?.group !== group) {
+      this.bindIslandServices(true);
+    }
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.expanded,
+        buses: busPass(
+          this.promoted,
+          this.expanded.buses!,
+          this.state.cell,
+          this.content.world.opening.groupOrigin
+        )
+      }
+    };
+    this.publishBuses();
+  }
+  /// `$571A8` aboard over a Body: outside the bound island's outer rectangle, the nearest
+  /// island is bound again (`$57544`), reinstalling its buses at their first points.
+  private rebindOutside(): void {
+    const f = this.expanded.flight;
+    const group = this.servicesGroup();
+    if (f === null || f.mode !== 'surface' || group === null) {
+      return;
+    }
+    const island = activeIsland(this.promoted, this.state.location, {
+      x: this.state.eye[0],
+      z: this.state.eye[2]
+    });
+    const outer = record(
+      this.promoted.geometry.get(island.geometry)!.variants['base']!['outer'],
+      'island.outer'
+    );
+    const [x0, x1] = list(outer['x'], 'outer.x') as [number, number];
+    const [z0, z1] = list(outer['z'], 'outer.z') as [number, number];
+    const x = signed12((this.state.eye[0] >>> 16) - island.origin[0]);
+    const z = signed12((this.state.eye[2] >>> 16) - island.origin[1]);
+    if (x >= x0 && x < x1 && z >= z0 && z < z1) {
+      return;
+    }
+    this.bindIslandServices(this.expanded.buses?.group !== group);
   }
 
   override setBodyTime(secondsOfDay: number): void {
@@ -1239,10 +1407,12 @@ export class TourcraftSession extends DionSession {
       this.lookPitch = 0;
     }
     const priorEye = this.state.eye;
+    const boundGroup = this.content.world.metisGroup;
     if (this.state.location !== 65_535) {
       // Standing on another island binds that island's workspace.
       this.content = this.contentFor(this.groupAt(this.state.location, eye));
     }
+    const rebound = this.content.world.metisGroup !== boundGroup;
     const cell = this.cellAt(eye);
     this.setLift({ ...this.expanded.lift, floor, ride: null });
     this.state = { ...this.state, cell, doors: new Map(), eye, region: 0 };
@@ -1276,6 +1446,9 @@ export class TourcraftSession extends DionSession {
           }
         }
       };
+    }
+    if (rebound) {
+      this.bindIslandServices(true);
     }
     this.selectCandidate();
   }
@@ -1503,7 +1676,6 @@ export class TourcraftSession extends DionSession {
         location: offset,
         phase: this.expanded.phases[offset / 4]!,
         pitch: 0,
-        taxi: initializeBodyTaxi(this.content),
         tourcraft: {
           ...this.expanded,
           armed: false,
@@ -1553,6 +1725,7 @@ export class TourcraftSession extends DionSession {
         }
       };
     }
+    this.bindIslandServices(true);
     this.publishTaxi(offset, this.state.cell);
     this.selectCandidate();
   }
@@ -2072,13 +2245,24 @@ export class TourcraftSession extends DionSession {
           cell: 0,
           doors: new Map(),
           location: flight.state.arrival!,
-          region: 0,
-          taxi: initializeBodyTaxi(this.content)
+          region: 0
         };
+        // Body entry forces the island bind (`$5A1E0` clears `$6FDE`).
+        if (this.servicesGroup() === null) {
+          this.state = {
+            ...this.state,
+            taxi: initializeBodyTaxi(this.content)
+          };
+        }
+        this.bindIslandServices(true);
       }
       flight.frame(
         stick,
         () => {
+          if (this.servicesGroup() !== null) {
+            this.runBuses();
+            return;
+          }
           const service = stepTaxi(
             this.serviceContent(),
             this.state.taxi,
@@ -2136,6 +2320,7 @@ export class TourcraftSession extends DionSession {
         this.cue('key_click');
       }
       this.publishFlight(bodyYaw);
+      this.rebindOutside();
     } else {
       const priorPose = this.state.eye;
       const priorCell = this.state.cell;
@@ -2157,6 +2342,7 @@ export class TourcraftSession extends DionSession {
         }
       };
       this.publishTaxi(this.state.location, sampledCell);
+      this.runBuses();
       this.state = {
         ...this.state,
         tourcraft: {
@@ -2322,6 +2508,10 @@ export class TourcraftSession extends DionSession {
     };
   }
   private publishTaxi(body: number, playerCell: number): void {
+    // Slot 16 is a bus on an island with its own services.
+    if (this.servicesGroup() !== null) {
+      return;
+    }
     const taxi = this.state.taxi;
     this.state = {
       ...this.state,
@@ -2402,15 +2592,19 @@ export class TourcraftSession extends DionSession {
       pilotHead: f && f.mode !== 'foot' ? 279 : 263,
       pitch,
       residents: new Map([
-        [
-          16,
-          {
-            position: this.state.taxi.position,
-            yaw: this.state.taxi.heading >>> 2
-          }
-        ],
+        ...(this.servicesGroup() === null
+          ? [
+              [
+                16,
+                {
+                  position: this.state.taxi.position,
+                  yaw: this.state.taxi.heading >>> 2
+                }
+              ] as const
+            ]
+          : []),
         ...this.drawnResidents()
-          .filter(r => r.slot !== 16)
+          .filter(r => r.slot !== 16 || this.servicesGroup() !== null)
           .map(r => [r.slot, { position: r.position, yaw: r.yaw }] as const)
       ]),
       roll,
