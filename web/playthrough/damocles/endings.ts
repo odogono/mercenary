@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-import type { Setup } from '../core/ledger.ts';
 import {
   UR_CITY_09_02,
   balance,
@@ -11,15 +10,9 @@ import {
 import { boardFromCarried, rotateTo, switchOn } from './objects.ts';
 import { CHAPTER_4, ENDINGS } from './route.ts';
 import type { Playing } from './run.ts';
-import { attribute, message, rowShows } from './session.ts';
+import { attribute, message, row, rowShows } from './session.ts';
 import { launch } from './space.ts';
-import {
-  MEGA_TRADING,
-  MEGA_TRADING_ROOM,
-  startFrom,
-  type StartWithoutStand
-} from './starts.ts';
-import { local, structureOrigin } from './steering.ts';
+import { MEGA_TRADING } from './starts.ts';
 import { takeOffClear } from './travel.ts';
 
 /// The losing Damocles Endings and the carried NOVABOMB's deaths (#1048), an Evidence
@@ -34,18 +27,6 @@ const ERIS = 'body-11';
 const DAMOCLES = 'body-29';
 /// Capital Spaceport on ERIS: the craft arrives over sea, and flies on to land here.
 const CAPITAL_SPACEPORT = 'eris-surface-87';
-
-/// A start in MEGA TRADING's trading room, from one of Chapter 4's built starts.
-export const startEnding = async (
-  page: Page,
-  start: StartWithoutStand
-): Promise<Setup> => {
-  await page.goto('/damocles');
-  return startFrom(page, {
-    ...start,
-    at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
-  });
-};
 
 const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
@@ -63,6 +44,34 @@ const linesShow = async (
       index === 0 ? firstTimeout : 60
     );
   }
+};
+
+/// Wait for a Script's last line to leave the message bar, so anything the Script credits
+/// after its last line has been credited before the balance is read.
+const scriptDone = async (page: Page, lastId: string): Promise<void> => {
+  const last = await message(page, lastId);
+  await expect.poll(() => row(page), { timeout: 60_000 }).not.toBe(last);
+};
+
+/// The impact clock on the first frame that shows every one of `bodies` destroyed: the frame
+/// publishes both together.
+const clockWhenDestroyed = async (
+  page: Page,
+  bodies: readonly string[],
+  timeout: number
+): Promise<number> => {
+  const handle = await page.waitForFunction(
+    wanted => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const gone = (frame.dataset['destroyedBodies'] ?? '').split(' ');
+      return wanted.every(body => gone.includes(body))
+        ? { seconds: Number(frame.dataset['impactSeconds']) }
+        : null;
+    },
+    bodies,
+    { polling: 'raf', timeout }
+  );
+  return (await handle.jsonValue())!.seconds;
 };
 
 /// Aboard on the ground: climb off it and launch into space.
@@ -98,14 +107,19 @@ export const playTooLate = async ({
     const before = await detonate(page, parked, ICARUS, 'ICARUS');
     expect(await attribute(page, 'drift'), 'too late: no drift armed').toBe('');
     await linesShow(page, ['script17-inline-1', 'script17-inline-2']);
-    expect(await balance(page), 'nothing credited').toBe(before);
+    await scriptDone(page, 'script17-inline-2');
+    expect(
+      await balance(page),
+      'nothing credited, though 20 million was promised'
+    ).toBe(before);
     expect(await destroyed(page), 'ICARUS alone destroyed').toEqual([ICARUS]);
     expect(await attribute(page, 'screen')).not.toBe('dead');
   });
 };
 
 /// 9.2 and 9.3: on GAEA, wait for the impact. DAMOCLES and ERIS fall and `$0F` presents the
-/// accepted or the refusal text; the balance does not change.
+/// accepted or the refusal text at zero; the balance does not change, though the accepted
+/// offer promised 20 million.
 export const playClockOut =
   (accepted: boolean) =>
   async ({ chapter, page }: Playing): Promise<void> => {
@@ -113,18 +127,33 @@ export const playClockOut =
       accepted ? ENDINGS.clockAccepted : ENDINGS.clockRefused,
       async () => {
         const before = await balance(page);
-        await expect
-          .poll(() => destroyed(page), {
-            message: 'DAMOCLES and ERIS destroyed at zero',
-            timeout: 240_000
-          })
-          .toEqual(expect.arrayContaining([DAMOCLES, ERIS]));
+        expect(
+          Number(await attribute(page, 'impact-seconds')),
+          'the impact still ahead'
+        ).toBeLessThan(0);
+        const atImpact = await clockWhenDestroyed(
+          page,
+          [DAMOCLES, ERIS],
+          240_000
+        );
+        expect(
+          atImpact,
+          'DAMOCLES and ERIS destroyed at zero'
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          atImpact,
+          'DAMOCLES and ERIS destroyed at zero'
+        ).toBeLessThanOrEqual(1);
         await linesShow(
           page,
           accepted
             ? [1, 2, 3, 4, 5].map(line => `script15-inline-${line}`)
             : [6, 7, 8, 9, 10].map(line => `script15-inline-${line}`),
           120
+        );
+        await scriptDone(
+          page,
+          accepted ? 'script15-inline-5' : 'script15-inline-10'
         );
         expect(await balance(page), 'no change to the balance').toBe(before);
         expect(

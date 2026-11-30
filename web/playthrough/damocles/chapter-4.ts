@@ -12,13 +12,7 @@ import { rotateTo } from './objects.ts';
 import { CHAPTER_4 as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import { attribute } from './session.ts';
-import {
-  MEGA_TRADING,
-  MEGA_TRADING_ROOM,
-  MEGA_TRADING_START,
-  startFrom
-} from './starts.ts';
-import { local, structureOrigin } from './steering.ts';
+import { MEGA_TRADING_START, startInTradingRoom } from './starts.ts';
 import type { Parked } from './travel.ts';
 
 /// Playthrough Chapter 4: from Chaldea on Gaea to the destruction of ICARUS, after ST Format 20
@@ -31,13 +25,8 @@ const OPENING_BALANCE = 1_400_000;
 const SPECIAL_REWARD = 2_500_000_000;
 
 /// Chapter 4's built start: in MEGA TRADING's trading room with the HI-FI just bought.
-export const startChapter4 = async (page: Page): Promise<Setup> => {
-  await page.goto('/damocles');
-  return startFrom(page, {
-    ...MEGA_TRADING_START,
-    at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
-  });
-};
+export const startChapter4 = async (page: Page): Promise<Setup> =>
+  startInTradingRoom(page, MEGA_TRADING_START);
 
 interface Chapter4Expectations {
   /// Objects an earlier chapter left carried, which must still be carried once ICARUS is

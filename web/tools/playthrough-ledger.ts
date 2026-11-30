@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
@@ -152,9 +152,15 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     ...(title.pending ?? []).flatMap(chapter => chapter.steps)
   ]) {
     if ('note' in step.cite) {
-      if (!existsSync(join(dirname(notePath(title.id)), step.cite.note))) {
+      const cited = join(dirname(notePath(title.id)), step.cite.note);
+      // A file name, not a path: the note must sit directly beside the ledger note.
+      if (
+        !/^[\w-][\w.-]*\.md$/.test(step.cite.note) ||
+        !existsSync(cited) ||
+        !statSync(cited).isFile()
+      ) {
         throw new Error(
-          `${step.id} cites ${step.cite.note}, which is not under docs/research/`
+          `${step.id} cites ${step.cite.note}, which is not a Markdown file directly under docs/research/`
         );
       }
     } else if (!Object.hasOwn(title.solutions, step.cite.solution)) {
