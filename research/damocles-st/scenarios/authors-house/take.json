@@ -1,0 +1,92 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   -30000,
+   -211
+  ],
+  "yaw": 768,
+  "stick": "up"
+ },
+ {
+  "at": 922,
+  "label": "east"
+ },
+ {
+  "at": 1946,
+  "label": "east"
+ },
+ {
+  "at": 2970,
+  "label": "clamped",
+  "stick": "none"
+ },
+ {
+  "at": 3226,
+  "label": "take0",
+  "key": "up"
+ },
+ {
+  "at": 3274,
+  "label": "took0"
+ },
+ {
+  "at": 3386,
+  "label": "take1",
+  "key": "up"
+ },
+ {
+  "at": 3434,
+  "label": "took1"
+ },
+ {
+  "at": 3546,
+  "label": "take2",
+  "key": "up"
+ },
+ {
+  "at": 3594,
+  "label": "took2"
+ },
+ {
+  "at": 3706,
+  "label": "take3",
+  "key": "up"
+ },
+ {
+  "at": 3754,
+  "label": "took3"
+ },
+ {
+  "at": 3866,
+  "label": "take4",
+  "key": "up"
+ },
+ {
+  "at": 3914,
+  "label": "took4"
+ },
+ {
+  "at": 4026,
+  "label": "take5",
+  "key": "up"
+ },
+ {
+  "at": 4074,
+  "label": "took5"
+ },
+ {
+  "at": 4186,
+  "label": "before-board",
+  "key": "b"
+ },
+ {
+  "at": 4234,
+  "label": "board"
+ },
+ {
+  "at": 4346,
+  "label": "end"
+ }
+]

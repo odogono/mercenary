@@ -585,9 +585,11 @@ describe('placed resident reachability', () => {
     );
   });
 
-  test('Authors House needs no key: an unkeyed side door opens on approach', () => {
-    // #362 found these behind key A, with every attachment-gated region shut. An attachment with
-    // no key byte opens on proximity alone.
+  test('Authors House residents need no key, though its front door does', () => {
+    // #362 found these behind key A, with every attachment-gated region shut. The graph reaches
+    // them from selector 18, the inner room Atlas Travel stands the player in. A player on foot
+    // cannot walk into that room without key A. The original (#1047) reaches all three without a
+    // key from outside, at the west wall.
     for (const slot of [14, 101, 234]) {
       expect(outcome(surface, slot)).toBe('noKey');
     }

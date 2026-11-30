@@ -211,12 +211,14 @@ bound at 23, so the gate refuses each of them silently at `$05431E`.
 The chair's insertion pairs expose it in Authors House region selectors 11, 12, 26, 27,
 28, 33 and 34. Their published region flags, from
 `payload/damocles/models/structure-01daa0.json`, are `$8000` for 11 and 12 and `$D000`
-for the other five. The region guard at `$054310` needs bit 14, so a board would pass it
-from selectors 26–28, 33 and 34 and refuse silently from 11 and 12. That is derived from
-published data; no capture has been taken inside Authors House. Its front entrance is
-keyed to `DOOR KEY A` (slot 30), but in the port an unkeyed side door also lets a player
-in, so AUTHORS COMPUTER is reachable with nothing carried; whether the original agrees is
-Unresolved ([the location ledger](damocles-gamma-system-location-ledger.md#what-changed-since-362)).
+for the other five. The region guard at `$054310` needs bit 14, so a board passes it
+from selectors 26–28, 33 and 34 and refuses silently from 11 and 12.
+[#1047](https://github.com/odogono/mercenary/issues/1047) boarded it live from selector
+27, outside the house's west wall, with no key carried. Boarding moves the player onto
+the chair, and L leaves them inside the house. The front entrance needs `DOOR KEY A`
+(slot 30). See [the location
+ledger](damocles-gamma-system-location-ledger.md#authors-house-against-the-working-authority-1047)
+and [what boarding writes](damocles-endgame.md#boarding-the-authors-chair-for-1047).
 
 ## Two quirks of the key pairing
 
