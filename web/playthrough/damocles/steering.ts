@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 
+import { SteeringError } from '../core/ledger.ts';
+import {
+  entrance,
+  planRoute,
+  type Point,
+  type RegionBox
+} from '../core/planner.ts';
 import { instance as catalogueInstance } from './catalogue.ts';
-import { entrance, planRoute, type RegionBox } from './planner.ts';
 
 /// Steering a Damocles session by the player's own controls, from what the page publishes.
 ///
@@ -9,9 +15,6 @@ import { entrance, planRoute, type RegionBox } from './planner.ts';
 /// run in the page, on its own frames, because a browser round trip per correction would carry a
 /// held key well past the point it should have been released.
 
-/// A failure the harness itself caused, as opposed to one the session caused: the steering could
-/// not get there, which says nothing yet about whether a player could. The ledger classes it as a
-/// harness gap.
 /// A Body's surface wraps at 4,096 cells of 65,536 units (`SURFACE_CELLS`, `world.ts`), and the
 /// published position does not wrap, so every difference is taken the short way round.
 export const SURFACE_UNITS = 4096 * 65_536;
@@ -20,15 +23,6 @@ export const wrapSurface = (delta: number): number =>
   ((((delta + SURFACE_UNITS / 2) % SURFACE_UNITS) + SURFACE_UNITS) %
     SURFACE_UNITS) -
   SURFACE_UNITS / 2;
-
-export class SteeringError extends Error {
-  override name = 'SteeringError';
-}
-
-export interface Point {
-  readonly x: number;
-  readonly z: number;
-}
 
 /// Where a structure's local offsets are measured from, in Body Coordinates scaled to the
 /// session's world units.

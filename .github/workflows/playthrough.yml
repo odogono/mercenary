@@ -32,7 +32,7 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
-      - run: bun run test:playthrough playthrough/${{ matrix.chapter }}.playthrough.ts
+      - run: bun run test:playthrough playthrough/damocles/${{ matrix.chapter }}.playthrough.ts
       # The chapter ledger is kept on success too, so a run can regenerate the note.
       - if: always()
         uses: actions/upload-artifact@v4

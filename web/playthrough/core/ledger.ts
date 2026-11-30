@@ -4,44 +4,32 @@ import { join } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 
 import {
+  baselinePath,
   compareToBaseline,
   readBaseline,
   regressionMessage
 } from './baseline.ts';
-import { SteeringError } from './steering.ts';
+import type { PlaythroughTitle } from './title.ts';
 
 /// The Gap Ledger of one Playthrough Chapter: every step it ran, and for each one it could not
 /// complete, the class a reviewer starts triage from.
 
-/// Where a solution step comes from. The step table paraphrases; it never copies a solution's
-/// text into the repository (the source is third-party and the repository is public).
+/// Where a solution step comes from: one of its Title's `solutions`.
 export interface Citation {
   /// Where in it: a numbered step or a paragraph.
   readonly section: string;
-  readonly solution: SolutionId;
+  readonly solution: string;
 }
 
 // eslint-disable-next-line no-control-regex -- the terminal colour codes expect writes into messages
 const ANSI = /\u001B\[[\d;]*m/g;
 
-export type SolutionId = 'stf14' | 'stf15' | 'stf20';
-
-export const SOLUTIONS: Readonly<
-  Record<SolutionId, { readonly title: string; readonly url: string }>
-> = {
-  stf14: {
-    title: 'ST Format 14 (September 1990), p. 71, Leisure cheating: Damocles',
-    url: 'https://www.atarimania.com/st/infos/hi_res/gamebusters-stf14_3.jpg'
-  },
-  stf15: {
-    title: 'ST Format 15 (October 1990), p. 93, Neil Charley',
-    url: 'https://www.atarimania.com/st/infos/hi_res/gamebusters-stf15_damocles.jpg'
-  },
-  stf20: {
-    title: 'ST Format 20 (March 1991), p. 90, Tom O’Toole',
-    url: 'https://www.atarimania.com/st/infos/hi_res/damocles_solution.jpg'
-  }
-};
+/// A failure the harness itself caused, as opposed to one the session caused: the steering could
+/// not get there, which says nothing yet about whether a player could. The ledger classes it as a
+/// harness gap.
+export class SteeringError extends Error {
+  override name = 'SteeringError';
+}
 
 /// Where a step aims, as a solution names it: a Body, an island by the area its workspace
 /// publishes, the Cell Readout, and a Floor where the step needs one.
@@ -107,9 +95,7 @@ export interface StepRecord {
 
 export interface Evidence {
   readonly frame: Readonly<Record<string, string>>;
-  readonly impactSeconds: number;
   readonly panel: Readonly<Record<string, string>>;
-  readonly row: string;
   readonly screenshot: string;
   readonly sessionSeconds: number;
   readonly wallSeconds: number;
@@ -124,39 +110,6 @@ export interface ChapterLedger {
   readonly title: string;
 }
 
-const capture = async (
-  page: Page,
-  startedAt: number
-): Promise<Omit<Evidence, 'screenshot'>> => {
-  const { frame, panel } = await page.evaluate(() => {
-    const frame = { ...document.querySelector<HTMLElement>('#frame')!.dataset };
-    const panel: Record<string, string> = {};
-    for (const node of document.querySelectorAll<HTMLElement>(
-      '#panel-damocles [data-field]'
-    )) {
-      panel[node.dataset['field']!] = (node.textContent ?? '').trim();
-    }
-    const inventory = document.querySelector(
-      '#panel-damocles [data-panel-control=inventory]'
-    );
-    panel['inventory'] = (inventory?.textContent ?? '').trim();
-    return { frame, panel };
-  });
-  const cleaned = Object.fromEntries(
-    Object.entries(frame).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined
-    )
-  );
-  return {
-    frame: cleaned,
-    impactSeconds: Number(cleaned['impactSeconds']),
-    panel,
-    row: cleaned['damoclesRow'] ?? '',
-    sessionSeconds: Number(cleaned['elapsed']),
-    wallSeconds: (Date.now() - startedAt) / 1000
-  };
-};
-
 /// One chapter's run. `step` runs the steps in order; once one fails, the rest are recorded as
 /// not reached, so one gap stops only its own chapter.
 export class Chapter {
@@ -166,6 +119,7 @@ export class Chapter {
   #stopped = false;
 
   constructor(
+    readonly playthrough: PlaythroughTitle,
     readonly page: Page,
     readonly testInfo: TestInfo,
     readonly id: string,
@@ -283,14 +237,17 @@ export class Chapter {
 
   async #evidence(id: string): Promise<Evidence | null> {
     try {
-      const state = await capture(this.page, this.#startedAt);
+      const state = {
+        ...(await this.playthrough.capture(this.page)),
+        wallSeconds: (Date.now() - this.#startedAt) / 1000
+      };
       const name = `${this.id}-${id}.png`;
       const body = await this.page.screenshot();
       await this.testInfo.attach(`step ${id}`, {
         body,
         contentType: 'image/png'
       });
-      const directory = join(ledgerDirectory(), 'screens');
+      const directory = join(ledgerDirectory(this.playthrough.id), 'screens');
       await mkdir(directory, { recursive: true });
       await writeFile(join(directory, name), body);
       return { ...state, screenshot: `screens/${name}` };
@@ -308,9 +265,9 @@ export class Chapter {
       steps: this.#records,
       title: this.title
     };
-    await mkdir(ledgerDirectory(), { recursive: true });
+    await mkdir(ledgerDirectory(this.playthrough.id), { recursive: true });
     await writeFile(
-      join(ledgerDirectory(), `${this.id}.json`),
+      join(ledgerDirectory(this.playthrough.id), `${this.id}.json`),
       `${JSON.stringify(ledger, null, 2)}\n`
     );
     await this.testInfo.attach('gap ledger', {
@@ -320,7 +277,7 @@ export class Chapter {
     // A gap the committed Gap Ledger already records stops only its chapter; a step it records
     // as passed that this run did not complete is a Step Regression, and fails the run.
     const { improvements, regressions } = compareToBaseline(
-      await readBaseline(),
+      await readBaseline(baselinePath(this.playthrough.id)),
       ledger
     );
     for (const step of improvements) {
@@ -336,6 +293,9 @@ export class Chapter {
 }
 
 /// Generated output, gitignored with the report: the reviewed note under `docs/research/` is
-/// written from it by `tools/playthrough-ledger.ts`.
-export const ledgerDirectory = (): string =>
-  join(import.meta.dirname, '..', 'playthrough-results', 'ledger');
+/// written from it by `tools/playthrough-ledger.ts`, one directory per Title.
+export const ledgerRoot = (): string =>
+  join(import.meta.dirname, '..', '..', 'playthrough-results', 'ledger');
+
+export const ledgerDirectory = (title: string): string =>
+  join(ledgerRoot(), title);

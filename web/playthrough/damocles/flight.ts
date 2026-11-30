@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { SURFACE_UNITS, SteeringError, type Point } from './steering.ts';
+import { SteeringError } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
+import { SURFACE_UNITS } from './steering.ts';
 
 /// Flying a Damocles craft to a point on the Body and setting it down there, by the throttle
 /// digits, the stick and Space, from what `#frame` publishes.

@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
+import { SteeringError } from '../core/ledger.ts';
 import { systemBodies, systemBody } from './catalogue.ts';
 import { flyTo } from './flight.ts';
 import { attribute } from './session.ts';
-import { SteeringError } from './steering.ts';
 
 /// Flying a Damocles craft from one Body to another by keys alone (#1038), from what `#frame`
 /// publishes, after `web/e2e/damocles-craft.e2e.ts`'s crossing from DION to LACHESIS.

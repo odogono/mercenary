@@ -739,7 +739,7 @@ Where a zap leaves the Damocles player: the main loop stops, the view fades to b
 _Avoid_: Game over, respawn, lives
 
 **Solution Playthrough**:
-An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never Working-Authority Evidence, so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
+An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never evidence about the original by its Title's research standard (Working-Authority Evidence for Damocles), so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
 _Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 
 **Playthrough Chapter**:

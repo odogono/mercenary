@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+import type { Chapter } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import { instance } from './catalogue.ts';
-import type { Chapter } from './ledger.ts';
 import {
   attribute,
   inventoryHead,
@@ -9,7 +10,7 @@ import {
   row,
   takeUntilHead
 } from './session.ts';
-import { walkTo, type Point } from './steering.ts';
+import { walkTo } from './steering.ts';
 import { doorOutside, rideTo, type Parked } from './travel.ts';
 
 /// Handling objects as a player does: finding a resident, rotating the Carried Stack, switching a

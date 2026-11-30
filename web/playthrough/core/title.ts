@@ -1,0 +1,36 @@
+import type { Page } from '@playwright/test';
+
+/// What a Title brings to a Solution Playthrough: the published solutions its steps cite, how a
+/// step's evidence is read from its page, and the wording its Gap Ledger note needs. Everything
+/// else, the chapter run, the baseline and the note's shape, is the same for every Title.
+
+/// A published solution a step cites. The step table paraphrases; it never copies a solution's
+/// text into the repository (the source is third-party and the repository is public).
+export interface Solution {
+  readonly title: string;
+  readonly url: string;
+}
+
+/// What the page published when a step ended, read without touching play. `panel` carries
+/// `clock` when the Title's panel shows one; the note prints it beside each step.
+export interface PageState {
+  readonly frame: Readonly<Record<string, string>>;
+  readonly panel: Readonly<Record<string, string>>;
+  /// The session's own elapsed time, in seconds.
+  readonly sessionSeconds: number;
+}
+
+export interface PlaythroughTitle {
+  readonly capture: (page: Page) => Promise<PageState>;
+  /// The note's closing paragraph, one line each: what its Run time and Panel clock columns show.
+  /// It starts `Run time is `, where the generator finds the end of the last chapter's section.
+  readonly closing: readonly string[];
+  /// The Title's id, as its route and its Gap Ledger's file names use it.
+  readonly id: string;
+  /// The note's paragraph on what a failed step is checked against, one line each: each Title
+  /// has its own research authority.
+  readonly method: readonly string[];
+  /// The Title's name, as the note's heading uses it.
+  readonly name: string;
+  readonly solutions: Readonly<Record<string, Solution>>;
+}

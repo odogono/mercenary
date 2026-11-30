@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-import type { AtlasDestination } from '../src/damocles/session.ts';
-import type { Setup } from './ledger.ts';
+import type { AtlasDestination } from '../../src/damocles/session.ts';
+import type { Setup } from '../core/ledger.ts';
 
 /// A Playthrough Chapter's built start: a fresh session's own snapshot, edited to the state the
 /// earlier chapters would have left, and restored through the browser's ordinary Session Resume.
@@ -73,16 +73,17 @@ export const startFrom = async (
     timeout: 60_000
   });
   const encoded = await page.evaluate(async start => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../src/damocles/session.ts');
+    const { damoclesTitle } = await import('../../src/damocles/title.ts');
+    const { DamoclesSession } = await import('../../src/damocles/session.ts');
     const {
       DAMOCLES_SAVE_SCHEMA_VERSION,
       damoclesSaveIdentity,
       decodeDamoclesSave,
       encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const { residentSlot } = await import('../src/damocles/world.ts');
+    } = await import('../../src/damocles/save.ts');
+    const { stackBytesUnder } =
+      await import('../../src/damocles/stackBytes.ts');
+    const { residentSlot } = await import('../../src/damocles/world.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };

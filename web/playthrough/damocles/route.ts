@@ -1,4 +1,4 @@
-import type { SolutionStep } from './ledger.ts';
+import type { SolutionStep } from '../core/ledger.ts';
 
 /// The main route's step table (Novabomb on ICARUS): ST Format 14's opening up to the Eagle,
 /// then ST Format 20's steps 2 to 8, cross-checked against ST Format 15.

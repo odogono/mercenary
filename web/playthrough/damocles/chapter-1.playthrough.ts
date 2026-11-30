@@ -1,6 +1,7 @@
 import { test, type Page } from '@playwright/test';
 
-import { Chapter } from './ledger.ts';
+import { Chapter } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import { CHAPTER_1 as STEP } from './route.ts';
 import {
   attribute,
@@ -12,14 +13,8 @@ import {
   rowShows,
   takeUntilHead
 } from './session.ts';
-import {
-  local,
-  steer,
-  structureOrigin,
-  walkTo,
-  type Leg,
-  type Point
-} from './steering.ts';
+import { local, steer, structureOrigin, walkTo, type Leg } from './steering.ts';
+import { DAMOCLES } from './title.ts';
 
 /// Playthrough Chapter 1: from the start on foot at Capital Spaceport to EAGLE NINE S E in the
 /// air, after ST Format 14's opening. It starts where a New Game does, so it assumes nothing.
@@ -71,6 +66,7 @@ test('Chapter 1: Capital Spaceport to the Eagle in the air', async ({
       timeout: 60_000
     });
   const chapter = new Chapter(
+    DAMOCLES,
     page,
     testInfo,
     'chapter-1',
