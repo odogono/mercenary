@@ -255,3 +255,83 @@ export const CHAPTER_6 = {
     target: { body: GAEA, cell: '09-02', floor: 10, island: UR_CITY }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+/// The research note the losing Damocles Endings are decoded in: no published solution describes
+/// them, so they are played as an Evidence Playthrough (#1048).
+const ENDGAME = 'damocles-endgame.md';
+
+/// The losing Damocles Endings and the deaths a carried NOVABOMB brings, one Playthrough Chapter
+/// each, from Chapter 4's start. A chapter's lead-up reuses Chapter 4's solution steps where it
+/// shares them; its last step is the ending itself, cited to the endgame note.
+export const ENDINGS = {
+  carriedInSpace: {
+    cite: { note: ENDGAME, section: 'Live runs for #626' },
+    id: '9.7',
+    proves:
+      'with the NOVABOMB carried and the player in space, switching the HI-FI on destroys no Body and kills the player, with OOPS! - YOU’VE BLOWN YOURSELF UP (system string $22)',
+    says: 'Carry the NOVABOMB into space and switch the last NOVA TRIGGER on.'
+  },
+  carriedOnBody: {
+    cite: { note: ENDGAME, section: 'Live runs for #626; Answers, item 2' },
+    id: '9.6',
+    proves:
+      'with the NOVABOMB carried and the player on GAEA, switching the HI-FI on destroys GAEA, the player’s Body, and kills the player, with YOU WERE TOO CLOSE - YOU’VE BEEN BLOWN UP (system string $23)',
+    says: 'Carry the NOVABOMB and switch the last NOVA TRIGGER on while standing on a Body.',
+    target: { body: GAEA }
+  },
+  clockAccepted: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 4; The endings, $0F'
+    },
+    id: '9.2',
+    proves:
+      'with the offer accepted and the player off ERIS, the impact clock reaching zero destroys DAMOCLES and ERIS and fires $0F’s accepted text, the reward money still on offer, with no change to the balance',
+    says: 'Let the impact clock run out with the offer accepted, away from ERIS.',
+    target: { body: GAEA }
+  },
+  clockRefused: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 4; The endings, $0F'
+    },
+    id: '9.3',
+    proves:
+      'with the offer refused and the player off ERIS, the impact clock reaching zero destroys DAMOCLES and ERIS and fires $0F’s refusal text, with no change to the balance',
+    says: 'Let the impact clock run out with the offer refused, away from ERIS.',
+    target: { body: GAEA }
+  },
+  gaea: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 3; The endings, $0E'
+    },
+    id: '9.5',
+    proves:
+      'with the NOVABOMB still in Ur City and the player in space, switching the HI-FI on destroys GAEA alone and fires $0E: a major disaster, and the police looking for a mercenary seen at HANTZEN HOUSE',
+    says: 'Switch the last NOVA TRIGGER on before the NOVABOMB has been moved.',
+    target: { body: GAEA }
+  },
+  onEris: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 3; The endings, $13'
+    },
+    id: '9.4',
+    proves:
+      'EAGLE NINE S E crosses space to ERIS and lands, the NOVABOMB is dropped there, and switching the HI-FI on from space destroys ERIS alone and fires $13: the mission misunderstood; the player lives',
+    says: 'Land the NOVABOMB on ERIS, then switch the last NOVA TRIGGER on from space.',
+    target: { body: ERIS }
+  },
+  tooLate: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 3; The endings, $11'
+    },
+    id: '9.1',
+    proves:
+      'with less than 5,990 s left, switching the HI-FI on from space with the NOVABOMB on ICARUS destroys ICARUS without arming the drift and fires $11’s accepted text, too late, with no reward credited',
+    says: 'Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock.',
+    target: { body: ICARUS }
+  }
+} as const satisfies Record<string, SolutionStep>;

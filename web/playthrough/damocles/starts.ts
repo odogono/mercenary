@@ -34,6 +34,9 @@ interface StartBase {
   /// The accepted offer's reward, the first BCD word of record `$00F9` at `$7C4A`: `0x20` is the 20
   /// million Chapter 1's haggle reaches. A fresh session's, nothing, by default.
   readonly reward?: number;
+  /// The time left on the impact clock, in seconds, set just before the start is saved: a start
+  /// built late in the countdown. A New Game's hand-over figure by default.
+  readonly secondsLeft?: number;
   /// Location and pickup triggers already spent.
   readonly spentTriggers: readonly number[];
   /// The NOVA TRIGGER switch bits `$7872` already set.
@@ -173,6 +176,9 @@ export const startFrom = async (
           `the start could not place object-slot-${item.slot}: ${JSON.stringify(fetched)}`
         );
       }
+    }
+    if (start.secondsLeft !== undefined) {
+      session.setImpactTime(-start.secondsLeft);
     }
     const saved = session.captureResume();
     const carried = new Set(start.carried);
@@ -342,4 +348,43 @@ export const MEGA_TRADING_HAGGLED_START = {
     'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on'
   ],
   reward: 0x20
+} as const satisfies StartWithoutStand;
+
+/// The last line of `MEGA_TRADING_START`'s assumptions, with the clock no longer a New Game's.
+const LATE_LINE =
+  'unlike a played Chapter 3: session time is a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches';
+
+/// Chapter 4's start with the impact clock under the 5,990 s that ICARUS destroyed in time needs,
+/// as a route that dawdled would leave it.
+export const TOO_LATE_START = {
+  ...MEGA_TRADING_START,
+  assumes: [
+    ...MEGA_TRADING_START.assumes.slice(0, -1),
+    'the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs',
+    LATE_LINE
+  ],
+  secondsLeft: 5900
+} as const satisfies StartWithoutStand;
+
+/// Chapter 4's start two minutes before the impact, so the clock runs out within the chapter
+/// rather than after hours of play.
+export const CLOCK_OUT_START = {
+  ...MEGA_TRADING_START,
+  assumes: [
+    ...MEGA_TRADING_START.assumes.slice(0, -1),
+    'the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play',
+    LATE_LINE
+  ],
+  secondsLeft: 120
+} as const satisfies StartWithoutStand;
+
+/// `CLOCK_OUT_START` with the first offer refused: script flag bit 0 clear, and no reward.
+export const CLOCK_OUT_REFUSED_START = {
+  ...CLOCK_OUT_START,
+  assumes: CLOCK_OUT_START.assumes.map(line =>
+    line.startsWith('the first offer accepted')
+      ? 'the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent'
+      : line
+  ),
+  flags: 0
 } as const satisfies StartWithoutStand;

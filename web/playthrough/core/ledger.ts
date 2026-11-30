@@ -14,12 +14,29 @@ import type { PlaythroughTitle } from './title.ts';
 /// The Gap Ledger of one Playthrough Chapter: every step it ran, and for each one it could not
 /// complete, the class a reviewer starts triage from.
 
-/// Where a solution step comes from: one of its Title's `solutions`.
-export interface Citation {
+/// Where a step comes from: one of its Title's published `solutions`, for a Solution Playthrough,
+/// or a research note under `docs/research/`, for an Evidence Playthrough.
+export type Citation = NoteCitation | SolutionCitation;
+
+export interface SolutionCitation {
   /// Where in it: a numbered step or a paragraph.
   readonly section: string;
   readonly solution: string;
 }
+
+export interface NoteCitation {
+  /// The note's file name under `docs/research/`, such as `damocles-endgame.md`.
+  readonly note: string;
+  /// Where in it: a heading, and an item where the heading holds several.
+  readonly section: string;
+}
+
+/// A citation as the Gap Ledger note prints it: the solution's id, or a link to the research
+/// note, which sits beside the ledger note under `docs/research/`.
+export const citationText = (cite: Citation): string =>
+  'note' in cite
+    ? `[${cite.note}](${cite.note}) ${cite.section}`
+    : `${cite.solution} ${cite.section}`;
 
 // eslint-disable-next-line no-control-regex -- the terminal colour codes expect writes into messages
 const ANSI = /\u001B\[[\d;]*m/g;
