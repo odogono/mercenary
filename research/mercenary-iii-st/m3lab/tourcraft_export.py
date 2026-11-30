@@ -282,6 +282,224 @@ def carry_records(ram: Ram) -> dict:
     return {'capacity': ram.word(0x7098), 'store': ram.word(0x563A), 'scroll': ram.word(0x4E394)}
 
 
+def empty_forms(row: dict, variants) -> bool:
+    return not any(isinstance(v, list) and v for name in variants
+                   for k, v in row['variants'][name].items() if k in ('primitives', 'walls', 'vertices', 'plan'))
+
+
+def body_records(catalogue: dict, support: dict, load, body: str) -> dict:
+    """Every record a Body's admission selects from the Catalogue, by the rule METIS's and
+    TOLOSA's reviewed selection follows (#1066): the Body and its islands, each island's group
+    and its 256 cells, each placement at Floor 0 and its structure slot, and the geometry,
+    forms and palettes these draw. Lift Floors and resident models are added later, by
+    `floor_tables` and `resident_models`."""
+    record = next(b for b in catalogue['bodies'] if b['id'] == body)
+    islands = {i['id'] for i in record['islands']}
+    groups = sorted({i['group'] for i in record['islands']})
+    structures = {s['slot']: s for s in catalogue['structures']}
+    reasons: dict[str, list[str]] = {}
+    forms: dict[str, set[str]] = {}
+
+    def select(key, reason, names=None):
+        reasons.setdefault(key, []).append(reason)
+        forms.setdefault(key, set()).update(names or [])
+
+    for island in record['islands']:
+        select(island['geometry'], island['id'], ['base'])
+    placements, palettes = [], set()
+    for p in sorted((p for p in catalogue['placements'] if p['body'] == body), key=lambda p: p['id']):
+        s = structures[int(p['structure'].removeprefix('slot-'))]
+        floor = next(f for f in s['floorBindings'] if f['floor'] == 0)
+        placements.append({**copy.deepcopy(p), 'detail': s['detail'], 'disposition': 'recovered', 'floor': 0,
+                           'geometry': floor['geometry'], 'palette': floor['palette'],
+                           'sourceRecordSha256': digest(p), 'variant': floor['variant']})
+        select(floor['geometry'], f"{p['id']} Floor 0", [floor['variant']])
+        select(s['detail'], f"{p['id']} detail", ['base'])
+        palettes.add(floor['palette'])
+    cells, templates = [], {}
+    for group in groups:
+        for c in catalogue['surfaceCells'][str(group)]:
+            cells.append({**copy.deepcopy(c), 'disposition': 'recovered', 'group': group,
+                          'sourceRecordSha256': digest(c)})
+            # `ground` is drawn in the cell's transform. `selected` is the class's choice before
+            # an authored override and is drawn only when no override replaces it, so the
+            # Catalogue recovers its form only then (Eris draws transforms 5 and 7 nowhere).
+            form = f"transform={c['transform']}"
+            select(c['ground'], f'group {group} surfaceCells ground', [form])
+            drawn = 'override' not in c or form in load(c['selected'])['geometry']['variants']
+            select(c['selected'], f'group {group} surfaceCells selected', [form] if drawn else [])
+            for entry in c['templates']:
+                templates.setdefault(entry, set()).add(group)
+    models = {g['id']: load(g['id'])['geometry'].get('entries', [])
+              for g in catalogue['geometryIndex'] if g['family'] == 'model'} if templates else {}
+    for entry, by in sorted(templates.items()):
+        matching = [key for key, entries in models.items() if entry in entries]
+        if len(matching) != 1:
+            raise ValueError(f'{body} template entry {entry}: missing or ambiguous Geometry Identity')
+        for group in sorted(by):
+            select(matching[0], f'group {group} surfaceCells template models', ['base'])
+    geometry, tokens = {}, set()
+    for key in sorted(reasons):
+        row = load(key)['geometry']
+        names = sorted(forms[key])
+        tokens |= lettering_tokens([row['variants'][v] for v in names])
+        geometry[key] = {
+            'catalogueRecordSha256': row['sha256'],
+            'disposition': 'recovered-empty' if empty_forms(row, names) else 'recovered',
+            'family': row['family'], 'id': key, 'record': row['record'],
+            'selectedVariantsSha256': digest({v: row['variants'][v] for v in names}),
+            'selectionReasons': sorted(set(reasons[key])), 'source': 'catalogue-immutable',
+            'sourceRanges': [json.loads(r) for r in sorted({json.dumps(row['variants'][v]['provenance'], sort_keys=True)
+                                                           for v in names})],
+            'variants': names}
+    pins = lambda record, sources: [{'source': source, 'sourceRange': copy.deepcopy(r)}
+                                    for r, source in zip(record['provenance'], sources)]
+    group_support = []
+    for group in groups:
+        g = {k: v for k, v in support['groups'][str(group)].items() if k != 'roads'}
+        group_support.append({'disposition': 'recovered', 'group': group,
+                              'sourceRanges': pins(g, ['catalogue-immutable'] * 3 + [f'catalogue-workspace-group-{group}']),
+                              'sourceRecordSha256': digest(g),
+                              'usage': 'own recovered group land/road/sky binding; do not copy workspace mutable residence/state into play'})
+    b = support['bodies'][body]
+    return {
+        'bodyPlacement': {k: copy.deepcopy(v) for k, v in record.items() if k != 'geometry'},
+        'groups': [copy.deepcopy(a) for a in catalogue['areas'] if a['group'] in groups and set(a['islands']) & islands],
+        'placements': placements,
+        'structures': [{k: copy.deepcopy(v) for k, v in structures[slot].items()
+                        if k not in ('floorBindings', 'floors', 'pitch')}
+                       for slot in sorted({int(p['structure'].removeprefix('slot-')) for p in placements})],
+        'surfaceCells': cells, 'geometry': geometry, 'palettes': sorted(palettes), 'tokens': tokens,
+        'bodySupport': {'body': body, 'disposition': 'recovered', 'sourceRanges': pins(b, ['catalogue-immutable'] * 3),
+                        'sourceRecordSha256': digest(b),
+                        'usage': 'own sky/sea data and setup-reader evidence; land/road composition uses selected group binding'},
+        'groupSupport': group_support}
+
+
+def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> set[int]:
+    """Admit each Body in `bodyAdmissions` whole, by `body_records`' rule (ADR 0075, #1066),
+    and return the lettering tokens their exteriors draw, for `admit_tokens`.
+
+    A record already selected for an earlier Body is shared, with its forms and reasons merged."""
+    tokens = set()
+    for admission in spec.get('bodyAdmissions', []):
+        body = admission['body']
+        if any(b['id'] == body for b in spec['bodyPlacements']):
+            raise ValueError(f'{body}: already admitted')
+        r = body_records(catalogue, support, load, body)
+        tokens |= r['tokens']
+        require_equal(r['bodyPlacement']['offset'], admission['offset'], f'{body}.offset')
+        require_equal(sorted(p['group'] for p in admission['workspaceSourcePins']),
+                      sorted(g['group'] for g in r['groups']), f'{body}.workspaceSourcePins')
+        spec['bodyPlacements'] = sorted([*spec['bodyPlacements'], r['bodyPlacement']], key=lambda b: b['offset'])
+        spec['groups'] = sorted([*spec['groups'], *r['groups']], key=lambda g: g['group'])
+        spec['placements'] = sorted([*spec['placements'], *r['placements']], key=lambda p: p['id'])
+        slots = {s['slot'] for s in spec['structures']}
+        spec['structures'] = sorted([*spec['structures'], *(s for s in r['structures'] if s['slot'] not in slots)],
+                                    key=lambda s: s['slot'])
+        spec['surfaceCells'] = sorted([*spec['surfaceCells'], *r['surfaceCells']], key=lambda c: (c['group'], c['cell']))
+        spec['workspaceSourcePins'] = sorted([*spec['workspaceSourcePins'], *copy.deepcopy(admission['workspaceSourcePins'])],
+                                             key=lambda p: p['group'])
+        scope = spec['scope']
+        scope['drawableBodies'] = sorted([*scope['drawableBodies'], body])
+        scope['workspaceGroups'] = sorted([*scope['workspaceGroups'], *(g['group'] for g in r['groups'])])
+        selected = {g['id']: g for g in spec['geometry']}
+        for key, row in r['geometry'].items():
+            old = selected.get(key)
+            if old is None:
+                selected[key] = row
+                continue
+            names = sorted(set(old['variants']) | set(row['variants']))
+            if names != old['variants']:
+                full = load(key)['geometry']
+                old['variants'] = names
+                old['selectedVariantsSha256'] = digest({v: full['variants'][v] for v in names})
+                old['sourceRanges'] = [json.loads(x) for x in sorted({json.dumps(full['variants'][v]['provenance'], sort_keys=True)
+                                                                     for v in names})]
+                old.pop('catalogueFileSha256', None)
+            old['selectionReasons'] = sorted(set(old['selectionReasons']) | set(row['selectionReasons']))
+        spec['geometry'] = [selected[k] for k in sorted(selected)]
+        selection = spec['renderSupportSelection']
+        have = {p['index'] for p in selection['palettes']}
+        for index in r['palettes']:
+            if index in have:
+                continue
+            record = support['palettes'][str(index)]
+            selection['palettes'].append({
+                'address': record['address'], 'disposition': 'recovered', 'entries': len(record['day']),
+                'index': index, 'source': 'catalogue-immutable', 'sourceRange': copy.deepcopy(record['provenance']),
+                'sourceRecordSha256': digest(record)})
+        selection['palettes'].sort(key=lambda p: p['index'])
+        selection['bodySupportRecords'] = sorted([*selection['bodySupportRecords'], r['bodySupport']], key=lambda b: b['body'])
+        selection['groupSupportRecords'] = sorted([*selection['groupSupportRecords'], *r['groupSupport']],
+                                                  key=lambda g: g['group'])
+    return tokens
+
+
+def sky_draw_list(ram: Ram, offset: int) -> dict:
+    """The sky list Body entry installs from long `$782A + offset` (`$6FAA`): Body offsets,
+    ending at `$FF` ([presentation](../../../docs/research/mercenary-iii-tourcraft-presentation.md))."""
+    at = ram.long(0x782A + offset)
+    end = ram.data.index(0xFF, at)
+    return {'bodyIndices': [b // 4 for b in ram.bytes(at, end)], 'pointer': hexaddr(at, 4)}
+
+
+def admit_sky(spec: dict, ram: Ram) -> None:
+    """Each admitted Body's sky list, by the rule that reproduces R7's METIS and TOLOSA lists."""
+    for b in spec['bodyPlacements']:
+        name = b['name'].lower()
+        if name in spec['skyDrawLists']:
+            require_equal(sky_draw_list(ram, b['offset']), spec['skyDrawLists'][name], f'skyDrawLists.{name}')
+        else:
+            spec['skyDrawLists'][name] = sky_draw_list(ram, b['offset'])
+
+
+def workspace_pins(spec: dict, root: Path) -> None:
+    """Each admitted group's builder result `$4CF0..$50F0`, in the census capture its source names."""
+    for pin in spec['workspaceSourcePins']:
+        source = spec['sources'][f"catalogue-workspace-group-{pin['group']}"]
+        require_equal(source['ramSha256'], pin['ramSha256'], f"workspaceSourcePins.{pin['group']}.ramSha256")
+        ram = Ram.load(root / source['path'])
+        require_equal(ram.sha256, pin['ramSha256'], f"{source['path']}.sha256")
+        require_range(ram, pin, f"workspaceSourcePins.{pin['group']}")
+
+
+def lettering_tokens(value) -> set[int]:
+    """Every token (`$80..`) that a selected form's lettering draws."""
+    if isinstance(value, dict):
+        found = {t for t in value['text'] if isinstance(t, int) and t >= 0x80} if isinstance(value.get('text'), list) else set()
+        return found.union(*(lettering_tokens(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(lettering_tokens(v) for v in value))
+    return set()
+
+
+def admit_tokens(spec: dict, ram: Ram, catalogue: dict, used: set[int]) -> None:
+    """Select each live token an admitted Body's exterior draws that the reviewed selection
+    lacks (#1066), as R7 selected `$80`..`$9E`: the Catalogue record without its frozen opening
+    text, and the pointer word at `$B230 + 4·(token − $80)` in the gameplay opening. Any other
+    kind needs review. Upper Floors and carried models are outside R7's token selection and
+    remain so here."""
+    selection = spec['renderSupportSelection']
+    have = {t['token'] for t in selection['tokens']}
+    for token in sorted(used):
+        key = f'${token:02X}'
+        if key in have:
+            continue
+        record = catalogue['lettering']['tokens'][key]
+        if record['kind'] != 'live':
+            raise ValueError(f'{key}: a {record["kind"]} token needs a reviewed selection')
+        at = 0xB230 + 4 * (token - 0x80)
+        require_equal(hexaddr(ram.long(at)), record['pointer'], f'{key}.pointer')
+        selection['tokens'].append({
+            'disposition': 'recovered', 'kind': 'live',
+            'mutableValueSource': 'gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text',
+            'operands': copy.deepcopy(record['operands']), 'pointer': record['pointer'],
+            'pointerSource': 'gameplay-opening', 'pointerSourceRange': ram.slice(at, at + 4),
+            'source': 'catalogue-immutable', 'sourceRecordSha256': digest(record), 'token': key})
+    selection['tokens'].sort(key=lambda t: t['token'])
+
+
 def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
     """Bind the opening model of every object resident on an admitted Body, and of every carried
     object, since Take and Drop can bring any of them into view (#756). The Catalogue record's
@@ -508,10 +726,15 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     catalogue = read('payload/dion/catalogue/catalogue.json')
     ram = Ram.load(opening)
     load = lambda key: read(f'payload/dion/catalogue/geometry/{key}.json')
+    support = read(spec['renderSupport']['path'])
+    tokens = admit_bodies(spec, catalogue, support, load)
+    admit_tokens(spec, ram, catalogue, tokens)
+    admit_sky(spec, ram)
+    workspace_pins(spec, root)
     resident_models(spec, ram, catalogue, load)
-    floor_tables(spec, catalogue, read(spec['renderSupport']['path']), load)
+    floor_tables(spec, catalogue, support, load)
     geometry = {g['id']: read(f"payload/dion/catalogue/geometry/{g['id']}.json") for g in spec['geometry']}
-    metadata, selected, support = select_catalogue(spec, catalogue, geometry, read(spec['renderSupport']['path']))
+    metadata, selected, support = select_catalogue(spec, catalogue, geometry, support)
     gameplay = gameplay_records(spec, ram, selected)
     programmes = programme_records(spec, ram)
     prefix = '/payload/dion/tourcraft'

@@ -57,9 +57,9 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(96);
-    expect(content.promotion.placements).toHaveLength(39);
-    expect(content.promotion.surfaceCells).toHaveLength(512);
+    expect(content.geometry.size).toBe(268);
+    expect(content.promotion.placements).toHaveLength(260);
+    expect(content.promotion.surfaceCells).toHaveLength(1792);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.contentSha256).toMatch(/^[\da-f]{64}$/);

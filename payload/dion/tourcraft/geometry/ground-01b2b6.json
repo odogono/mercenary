@@ -1,0 +1,88 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01b2b6",
+    "record": "$1B2B6",
+    "sha256": "47bff75f5f9b5058c394088e7a8f5cb5180342f0b98d4b3aa30ff40526eda36b",
+    "variants": {
+      "transform=2": {
+        "primitives": [
+          {
+            "colour": 1041,
+            "kind": "polygon",
+            "refs": [
+              16,
+              32,
+              28,
+              24,
+              20
+            ]
+          },
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              16,
+              12,
+              240
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              20,
+              240
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1B2B8",
+            "$1B2F0"
+          ],
+          "sha256": "36ffc611d47739276ee02c07807c42c5b2022daf0c1d8ad33870a42375d5cdee"
+        },
+        "vertices": [
+          [
+            -1,
+            32568
+          ],
+          [
+            32568,
+            32568
+          ],
+          [
+            -1,
+            -32568
+          ],
+          [
+            32568,
+            -32568
+          ],
+          [
+            -32768,
+            -32768
+          ],
+          [
+            -31198,
+            -32768
+          ],
+          [
+            -31198,
+            -30768
+          ],
+          [
+            32668,
+            -30768
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

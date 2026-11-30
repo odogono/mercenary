@@ -684,6 +684,18 @@
     }
   ],
   "drawLists": {
+    "eris": {
+      "bodyIndices": [
+        0,
+        12,
+        13,
+        14,
+        15,
+        16,
+        29
+      ],
+      "pointer": "$78DE"
+    },
     "metis": {
       "bodyIndices": [
         0,

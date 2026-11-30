@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
-                                   floor_tables)
+                                   floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
+                                   admit_sky)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -16,13 +17,18 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class TourcraftExportTests(unittest.TestCase):
+    @staticmethod
+    def load(key):
+        return json.loads((ROOT / f'payload/dion/catalogue/geometry/{key}.json').read_text())
+
     @classmethod
     def setUpClass(cls):
         cls.spec = json.loads((ROOT / 'research/mercenary-iii-st/tourcraft-promotion-manifest.json').read_text())
         cls.catalogue = json.loads((ROOT / 'payload/dion/catalogue/catalogue.json').read_text())
         cls.support = json.loads((ROOT / 'payload/dion/catalogue/render-support.json').read_text())
-        floor_tables(cls.spec, cls.catalogue, cls.support, lambda key: json.loads(
-            (ROOT / f'payload/dion/catalogue/geometry/{key}.json').read_text()))
+        cls.reviewed = copy.deepcopy(cls.spec)
+        cls.tokens = admit_bodies(cls.spec, cls.catalogue, cls.support, cls.load)
+        floor_tables(cls.spec, cls.catalogue, cls.support, cls.load)
         cls.geometry = {g['id']: json.loads((ROOT / f"payload/dion/catalogue/geometry/{g['id']}.json").read_text())
                         for g in cls.spec['geometry']}
 
@@ -53,12 +59,12 @@ class TourcraftExportTests(unittest.TestCase):
     def test_exact_reviewed_forms_and_complete_workspaces(self):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
-        self.assertEqual(len(geometry), 86)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 119)
-        self.assertEqual(len(metadata['surfaceCells']), 512)
-        self.assertEqual(len(metadata['placements']), 39)
+        self.assertEqual(len(geometry), 207)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 322)
+        self.assertEqual(len(metadata['surfaceCells']), 1792)
+        self.assertEqual(len(metadata['placements']), 260)
         self.assertEqual(len(support['glyphs']), 385)
-        self.assertEqual(len(support['palettes']), 14)
+        self.assertEqual(len(support['palettes']), 57)
         self.assertNotIn('ledgerSha256', metadata['sources']['catalogue-immutable'])
         self.assertNotIn('catalogueFileSha256', metadata['geometry'][0])
         self.assertNotIn('surfaceYaw', support)
@@ -78,6 +84,101 @@ class TourcraftExportTests(unittest.TestCase):
         spec['geometry'] = [g for g in spec['geometry'] if g['id'] != 'structure-0116b8']
         with self.assertRaises(KeyError):
             select_catalogue(spec, self.catalogue, self.geometry, self.support)
+
+    def test_the_body_rule_rebuilds_the_reviewed_metis_and_tolosa_selection(self):
+        # METIS and TOLOSA were reviewed record by record (R7); the rule that admits Eris
+        # must reproduce them, so the reviewed lists are the rule's fixture (#1066).
+        r = self.reviewed
+        rows = [body_records(self.catalogue, self.support, self.load, b) for b in ('body-15', 'body-25')]
+        self.assertEqual([x['bodyPlacement'] for x in rows], r['bodyPlacements'])
+        self.assertEqual([g for x in rows for g in x['groups']], r['groups'])
+        self.assertEqual(sorted((p for x in rows for p in x['placements']), key=lambda p: p['id']), r['placements'])
+        self.assertEqual(sorted({s['slot']: s for x in rows for s in x['structures']}.values(),
+                                key=lambda s: s['slot']), r['structures'])
+        self.assertEqual([c for x in rows for c in x['surfaceCells']], r['surfaceCells'])
+        self.assertEqual([x['bodySupport'] for x in rows], r['renderSupportSelection']['bodySupportRecords'])
+        self.assertEqual([g for x in rows for g in x['groupSupport']], r['renderSupportSelection']['groupSupportRecords'])
+        self.assertEqual(sorted({i for x in rows for i in x['palettes']}),
+                         [p['index'] for p in r['renderSupportSelection']['palettes']])
+        reviewed = {g['id']: g for g in r['geometry']}
+        for x in rows:
+            for key, g in x['geometry'].items():
+                for field in ('catalogueRecordSha256', 'disposition', 'family', 'record', 'source'):
+                    self.assertEqual(g[field], reviewed[key][field], f'{key}.{field}')
+                # Reviewed grounds 01b256 and 01c2b0 also carry forms no cell draws.
+                self.assertLessEqual(set(g['variants']), set(reviewed[key]['variants']), key)
+                self.assertLessEqual(set(g['selectionReasons']), set(reviewed[key]['selectionReasons']), key)
+
+    def test_eris_is_admitted_whole(self):
+        eris = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-11')
+        self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
+        groups = [i['group'] for i in eris['islands']]
+        self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [3, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [3, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
+        placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
+        self.assertEqual(len(placements), 221)
+        # Capital City numbers structure slots past 255.
+        self.assertIn(274, {p['slot'] for p in placements})
+        self.assertEqual(sorted(self.tokens), [0x80, 0x81, 0x89, 0x8A, 0x8D, 0x9D])
+        selected = {g['id']: g for g in self.spec['geometry']}
+        for c in self.spec['surfaceCells']:
+            form = f"transform={c['transform']}"
+            self.assertIn(form, selected[c['ground']]['variants'])
+            self.assertIn(c['selected'], selected)
+            if 'override' not in c:
+                self.assertIn(form, selected[c['selected']]['variants'])
+
+    def test_overridden_selected_piece_needs_no_form_its_cell_never_draws(self):
+        # Velos City cell $63 overrides class 59's ground; that piece has no transform-7 form.
+        cell = next(c for c in self.spec['surfaceCells'] if c['group'] == 17 and c['cell'] == 99)
+        self.assertEqual((cell['selected'], cell['transform']), ('ground-01c2b0', 7))
+        self.assertIn('override', cell)
+        self.assertNotIn('transform=7', self.load('ground-01c2b0')['geometry']['variants'])
+
+    def test_body_admission_refuses_a_mismatched_or_repeated_body(self):
+        spec = copy.deepcopy(self.reviewed)
+        spec['bodyAdmissions'][0]['offset'] = 48
+        with self.assertRaisesRegex(ValueError, 'body-11.offset'):
+            admit_bodies(spec, self.catalogue, self.support, self.load)
+        spec = copy.deepcopy(self.reviewed)
+        spec['bodyAdmissions'][0]['workspaceSourcePins'].pop()
+        with self.assertRaisesRegex(ValueError, 'workspaceSourcePins'):
+            admit_bodies(spec, self.catalogue, self.support, self.load)
+        spec = copy.deepcopy(self.reviewed)
+        spec['bodyAdmissions'][0]['body'] = 'body-15'
+        with self.assertRaisesRegex(ValueError, 'already admitted'):
+            admit_bodies(spec, self.catalogue, self.support, self.load)
+
+    def test_live_tokens_are_admitted_from_the_pointer_table_and_others_refused(self):
+        data = bytearray(RAM_SIZE)
+        data[0xB258:0xB25C] = (0xB2E5).to_bytes(4, 'big')
+        spec = copy.deepcopy(self.reviewed)
+        admit_tokens(spec, Ram(bytes(data)), self.catalogue, {0x80, 0x8A})
+        row = next(t for t in spec['renderSupportSelection']['tokens'] if t['token'] == '$8A')
+        self.assertEqual((row['kind'], row['pointer'], row['pointerSourceRange']['range']),
+                         ('live', '$0B2E5', ['$0B258', '$0B25C']))
+        self.assertEqual(row['sourceRecordSha256'], digest(self.catalogue['lettering']['tokens']['$8A']))
+        self.assertNotIn('opening', row)
+        with self.assertRaisesRegex(ValueError, r'\$9C: a static token'):
+            admit_tokens(copy.deepcopy(self.reviewed), Ram(bytes(data)), self.catalogue, {0x9C})
+
+    def test_sky_lists_follow_the_body_entry_pointer_and_keep_reviewed_lists(self):
+        data = bytearray(RAM_SIZE)
+        for offset, at, items in ((44, 0x78DE, [0, 48, 52, 56, 60, 64, 116]),
+                                  (60, 0x78FE, [0, 116, 44, 48, 52, 56, 64]),
+                                  (100, 0x793A, [0, 116, 88, 92, 96, 104])):
+            data[0x782A + offset:0x782A + offset + 4] = at.to_bytes(4, 'big')
+            data[at:at + len(items) + 1] = bytes(items + [0xFF])
+        ram = Ram(bytes(data))
+        self.assertEqual(sky_draw_list(ram, 44), {'bodyIndices': [0, 12, 13, 14, 15, 16, 29], 'pointer': '$78DE'})
+        spec = copy.deepcopy(self.spec)
+        admit_sky(spec, ram)
+        self.assertEqual(spec['skyDrawLists']['eris']['pointer'], '$78DE')
+        data[0x78FE + 1] = 4
+        with self.assertRaisesRegex(ValueError, 'skyDrawLists.metis'):
+            admit_sky(copy.deepcopy(self.spec), Ram(bytes(data)))
 
     def test_unused_catalogue_records_and_tables_do_not_change_output(self):
         before = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
