@@ -4,7 +4,7 @@ For production Dion changes, use [the implementation and payload map](../../docs
 
 The reproducible Hatari harness and MIII-only decoders behind `payload/dion/` (#647, #648). Facts from it belong to the **Mercenary III research baseline** pinned in [`config/baseline.json`](config/baseline.json). They are neither Damocles Working-Authority Evidence nor Authoritative Evidence.
 
-Nothing here borrows the Damocles laboratory's code, catalogue or assets. Each format is read from Mercenary III's own reader, and that reader's address is cited in the decoder. Under [ADR 0002](../../docs/adr/0002-separate-rom-research-from-implementation.md), the decoders emit data with Research Provenance and translate no code. RAM, screenshots, logs and disassembly are Restricted Material, kept under the ignored `restricted/` root.
+Each format is read from Mercenary III's own reader, and that reader's address is cited in the decoder. A probe may import a Damocles laboratory decoder once a counterpart comparison shows the format is identical; provenance stays separate ([ADR 0097](../../docs/adr/0097-share-rom-research-decoders-across-titles-where-the-format-is-shown-identical.md)). Under [ADR 0002](../../docs/adr/0002-separate-rom-research-from-implementation.md), the decoders emit data with Research Provenance and translate no code. RAM, screenshots, logs and disassembly are Restricted Material, kept under the ignored `restricted/` root.
 
 Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/`; `scripts/worktree-setup.sh` at the repository root links that root into a worktree.
 
