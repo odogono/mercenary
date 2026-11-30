@@ -56,6 +56,53 @@
       "6.3": "passed"
     }
   },
+  "ending-bomb-carried-in-space": {
+    "started": "2026-11-30T16:11:46.888Z",
+    "steps": {
+      "4.1": "passed",
+      "9.7": "passed"
+    }
+  },
+  "ending-bomb-carried-on-a-body": {
+    "started": "2026-11-30T16:07:58.782Z",
+    "steps": {
+      "4.1": "passed",
+      "9.6": "passed"
+    }
+  },
+  "ending-bomb-on-eris": {
+    "started": "2026-11-30T15:59:14.142Z",
+    "steps": {
+      "4.1": "passed",
+      "9.4": "passed"
+    }
+  },
+  "ending-clock-out-accepted": {
+    "started": "2026-11-30T15:54:32.010Z",
+    "steps": {
+      "9.2": "passed"
+    }
+  },
+  "ending-clock-out-refused": {
+    "started": "2026-11-30T15:56:53.091Z",
+    "steps": {
+      "9.3": "passed"
+    }
+  },
+  "ending-gaea": {
+    "started": "2026-11-30T16:06:23.021Z",
+    "steps": {
+      "9.5": "passed"
+    }
+  },
+  "ending-too-late": {
+    "started": "2026-11-30T15:47:04.049Z",
+    "steps": {
+      "4.1": "passed",
+      "4.2": "passed",
+      "9.1": "passed"
+    }
+  },
   "unbroken": {
     "started": "2026-11-30T10:02:04.361Z",
     "steps": {
