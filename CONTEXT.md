@@ -370,6 +370,14 @@ _Avoid_: Moon sprite, sky disc (a Damocles disc is measured in screen rows inste
 The rate at which a Body turns about its own axis, together with the **Body Day** it implies — the time for one full turn. It is the only motion a recovered System may attribute to a Body that is not the Body moving: it turns the Body's surface frame under a System frame that stays put, so a sun or moon crossing a surface sky is the observer's own Body turning. A Body Day is a duration, not a clock the game shows.
 _Avoid_: Orbital period, revolution, day/night cycle, spin rate, phase
 
+**Body Landing**:
+A craft's passage from space flight onto a Body: the moment the game puts the craft, still aboard, over a point on the Body it nears and binds that Body. It is the same event whoever flies the craft; a manual Body Landing and a TOURCRAFT's automated one differ only in what steered the craft there and in what the game does to the point on the way in. It is not a touchdown: the craft arrives in the air above the surface.
+_Avoid_: Arrival (the opening presentation), arrival scan, touchdown, docking
+
+**Body Entry**:
+What the game does to the session when a Body becomes current, whether through a Body Landing or a Transporter hop: its environment, sky and colour, and any encounter request the new Body raises. It is part of the switch, not something the player sees as a separate step.
+_Avoid_: Arrival effects, arrival, Body switch (the whole change of current Body)
+
 **Body Time**:
 Local solar time at an observer on a Body, scaled to a 24-hour face whatever the Body Day's real length: 12:00 is when the sun stands over the observer's longitude, and 00:00 is opposite it. Its reading changes as the observer travels east or west.
 _Avoid_: Body Day, Impact Clock, panel clock

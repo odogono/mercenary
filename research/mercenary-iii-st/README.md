@@ -4,7 +4,7 @@ For production Dion changes, use [the implementation and payload map](../../docs
 
 The reproducible Hatari harness and MIII-only decoders behind `payload/dion/` (#647, #648). Facts from it belong to the **Mercenary III research baseline** pinned in [`config/baseline.json`](config/baseline.json). They are neither Damocles Working-Authority Evidence nor Authoritative Evidence.
 
-Nothing here borrows the Damocles laboratory's code, catalogue or assets. Each format is read from Mercenary III's own reader, and that reader's address is cited in the decoder. Under [ADR 0002](../../docs/adr/0002-separate-rom-research-from-implementation.md), the decoders emit data with Research Provenance and translate no code. RAM, screenshots, logs and disassembly are Restricted Material, kept under the ignored `restricted/` root.
+Each format is read from Mercenary III's own reader, and that reader's address is cited in the decoder. A probe may import a Damocles laboratory decoder once a counterpart comparison shows the format is identical; provenance stays separate ([ADR 0097](../../docs/adr/0097-share-rom-research-decoders-across-titles-where-the-format-is-shown-identical.md)). Under [ADR 0002](../../docs/adr/0002-separate-rom-research-from-implementation.md), the decoders emit data with Research Provenance and translate no code. RAM, screenshots, logs and disassembly are Restricted Material, kept under the ignored `restricted/` root.
 
 Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/`; `scripts/worktree-setup.sh` at the repository root links that root into a worktree.
 
@@ -23,6 +23,7 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | `m3lab/tourcraft_export.py` | the bounded TOURCRAFT export into `payload/dion/tourcraft/` (ADR 0065) |
 | `m3lab/head.py` | the Open table, document bank and centre art the Head Commands read, into `presentation/head.json` (ADR 0076) |
 | `m3lab/lift.py` | the lift's code checks and a live METIS ride traced under Hatari ([#835](../../docs/research/mercenary-iii-lift.md)) |
+| `scripts/eris-body-landing-evidence.py` | writes and checks `eris-body-landing-evidence.json`: the manual Body Landing on ERIS and the two Eris lift rides, read from the Restricted captures of [#1065](../../docs/research/mercenary-iii-eris-body-landing.md) |
 | `scripts/m68dis.py` | 68000 disassembly of RAM windows, for comparing a Mercenary III routine with its Damocles counterpart; needs capstone (recipe in its docstring) |
 | `scripts/taxi-*.ts` | R8 taxi Save audits, pinned by `taxi-source.ts` and run under `bun test` in `web/` |
 | `scripts/taxi-source-eligibility.ts`, `scripts/taxi-eligibility-audit.ts` | R8a necessary source checks and 11 additional ordinary input witnesses; [source eligibility/reference rule](../../docs/research/mercenary-iii-tourcraft-source-eligibility.md), with universal proof gaps retained |

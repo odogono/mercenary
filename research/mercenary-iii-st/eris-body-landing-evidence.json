@@ -1,0 +1,812 @@
+{
+ "issue": 1065,
+ "kind": "dion-eris-manual-body-landing",
+ "limits": [
+  "Debugger-fed original mailboxes ($56726 key, $7056 stick), not physical IKBD",
+  "In-game inputs are written at the main-loop top $5A41A of a numbered game frame ($7180); only the boot Enter is VBL-timed",
+  "Hatari seeds the IKBD clock from the host, so the logical tick can differ by one between replays; the pose and landing point do not",
+  "Hatari 2.6.1 is a Homebrew rebuild, not the pinned build (the #835 deviation)",
+  "Lift rides start from a pose set through the game object-destination path (scene.pose_pokes), as #835 did; the walk into the car and the Floor keys are ordinary input"
+ ],
+ "pins": {
+  "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+  "tosSha256": "154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5",
+  "hatariPinnedSha256": "05723606c75a1f0642395974abdce2cbbe48b0a09a747f65cdfca7ef9201e11a",
+  "hatariUsedSha256": "47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331",
+  "probe": {
+   "seg.py": "e4f53369877e80c5624cb616fba41027caab7f311c223f8eac6076cd648737e5",
+   "route.py": "f4913271d38bc327fb0b0a79584767a7c38c2b4f0b16f8bad9f71640626c314e",
+   "frames.py": "402dbafd3a4691253c0c3befdc225e455be07b6651f070487f5b96bda425caa8",
+   "fplan.py": "1f9f38c802db117343b22811287811640c4e30eb8b18172f58abf6f12d2e73de",
+   "faim.py": "00b05bdee44e89343935b0ba0b9161ade26fd2f54dbb9c04cb94ad720e5d7f05",
+   "f_ground.py": "68073aa4c9522fcf711de482c6c77571ccaead61e51ad1bbd487afa949ec06c4",
+   "f_space.py": "278890a684a672330343e6015b223616db7e3247bdb20cd60d1b9de1b4f8b8af",
+   "f_approach.py": "b7b3556a7ed429d8ff58d03022122531f3901559c3aae74ad9ad33c5a4d39732",
+   "f_evidence.py": "eb6dd03d7548d23fd548ee96248d8d1017a3a316b5451ebeb493ae235f4d5a93",
+   "f_repro.py": "f59c268cf6fb4a8216413681b02c2c4f8f28934d84c03afb7248a48fc1fd8158",
+   "lift_eris.py": "913979ad4da0d8863b0e82bf5f60e073a39a8a8cba18e3c24bc57674d86659ea"
+  }
+ },
+ "route": {
+  "source": "restricted/mercenary-iii-1065/runs/land-evidence/route.json",
+  "boot": [
+   [
+    5204,
+    "key",
+    114
+   ]
+  ],
+  "inputs": [
+   [
+    60,
+    "stick",
+    2
+   ],
+   [
+    75,
+    "stick",
+    0
+   ],
+   [
+    77,
+    "key",
+    72
+   ],
+   [
+    83,
+    "stick",
+    1
+   ],
+   [
+    150,
+    "stick",
+    0
+   ],
+   [
+    150,
+    "stick",
+    4
+   ],
+   [
+    167,
+    "stick",
+    0
+   ],
+   [
+    167,
+    "stick",
+    1
+   ],
+   [
+    215,
+    "stick",
+    0
+   ],
+   [
+    215,
+    "stick",
+    4
+   ],
+   [
+    234,
+    "stick",
+    0
+   ],
+   [
+    234,
+    "stick",
+    1
+   ],
+   [
+    330,
+    "stick",
+    0
+   ],
+   [
+    330,
+    "stick",
+    4
+   ],
+   [
+    349,
+    "stick",
+    0
+   ],
+   [
+    349,
+    "stick",
+    1
+   ],
+   [
+    388,
+    "stick",
+    0
+   ],
+   [
+    390,
+    "key",
+    48
+   ],
+   [
+    394,
+    "key",
+    5
+   ],
+   [
+    397,
+    "stick",
+    2
+   ],
+   [
+    399,
+    "stick",
+    0
+   ],
+   [
+    412,
+    "key",
+    1
+   ],
+   [
+    561,
+    "key",
+    57
+   ],
+   [
+    564,
+    "key",
+    10
+   ],
+   [
+    670,
+    "key",
+    57
+   ],
+   [
+    673,
+    "stick",
+    8
+   ],
+   [
+    675,
+    "stick",
+    0
+   ],
+   [
+    695,
+    "stick",
+    4
+   ],
+   [
+    696,
+    "stick",
+    0
+   ],
+   [
+    696,
+    "key",
+    10
+   ],
+   [
+    774,
+    "key",
+    57
+   ],
+   [
+    777,
+    "stick",
+    4
+   ],
+   [
+    780,
+    "stick",
+    0
+   ],
+   [
+    806,
+    "key",
+    8
+   ]
+  ],
+  "landingFrame": 1043,
+  "keys": {
+   "$72": "Enter",
+   "$48": "Take",
+   "$30": "Board",
+   "$05": "throttle 4",
+   "$01": "Escape",
+   "$39": "Space (brake)",
+   "$0A": "throttle 9",
+   "$08": "throttle 7"
+  },
+  "stick": {
+   "1": "forward",
+   "2": "back",
+   "4": "left",
+   "8": "right"
+  }
+ },
+ "landing": {
+  "evidenceRun": "restricted/mercenary-iii-1065/runs/land-evidence",
+  "captures": {
+   "pc-5a15e-landing": "76bf58c6d8dc8263f8d67ac3a722f3b66c74743ad47c9fdcf3e54f52e3321c1f",
+   "pc-4ef3c-rotation": "2359c2f757c9c326c5c7de3965dd62f6ef9487f50bbde0a587e129d68e4cd0eb",
+   "pc-5a178-point": "e00c67e633a7121689bbf9b37760ed25d4d23610c5d55045c21d5828a3846373",
+   "pc-5a1e6-posecopy": "e5c3225e74775c7bc577e387cfcc76953d213701d32f02da12f8066ef05bfc39",
+   "pc-5a208-encounter": "1ecbcc10e8344b5e4153fe0baead775d7bedafffab4f76473f6556ee938c5b38",
+   "pc-5a246-after": "1ecbcc10e8344b5e4153fe0baead775d7bedafffab4f76473f6556ee938c5b38",
+   "f1042": "19f0480bddbf22ec8fbbde72cfba295730950e2062cfc58c18c967f4fe9dc072",
+   "f1043": "52703a170d1f197cdb19c70ff0bf520cafb29410b3c647d86708e3cee3581759"
+  },
+  "atLandingEntry": {
+   "tick": 6012,
+   "playback": 0,
+   "selector": 2,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 44,
+   "rangeFloat": "$000A17F8",
+   "arrivalFlag": 65535,
+   "arrivalHold": 0,
+   "system": [
+    238813,
+    93,
+    719032
+   ],
+   "erisRotation": "$001D727C",
+   "longitude": 536,
+   "latitude": 482,
+   "eye": [
+    "$0003A4DD",
+    "$0000005D",
+    "$000AF8B8"
+   ],
+   "yaw": 683,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000412A8",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "log": {
+   "sha256": "ca00ef38d6f94f407d8d281d29e771b7455c0aa2a334fd574fcdf13333fdeb12"
+  },
+  "atRotationGuard": {
+   "pc": "$4EF3C",
+   "d0": 144,
+   "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "dd8af9911e3d75842ea7734f15740ad35041af1d9599f216153d2ff0501f67b5",
+   "frames": {
+    "1042": {
+     "selector": 2,
+     "body": 65535,
+     "eye": [
+      "$0003A4CD",
+      "$0000005D",
+      "$000AF8AF"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$00041294"
+    },
+    "1043": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CC0000",
+      "$01800000",
+      "$0F980000"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000412A8"
+    },
+    "1044": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CC56C8",
+      "$017FFFB1",
+      "$0F983184"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000E18FE"
+    },
+    "1045": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CCD8F8",
+      "$017FFF3B",
+      "$0F987BCC"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F12BE"
+    },
+    "1046": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CD70E8",
+      "$017FFEB2",
+      "$0F98D27C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F15DE"
+    },
+    "1047": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CE13A8",
+      "$017FFE1F",
+      "$0F992F5C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F176E"
+    },
+    "1048": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CEBBD8",
+      "$017FFD87",
+      "$0F998F54"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F1836"
+    },
+    "1343": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$0296B768",
+      "$017F48A0",
+      "$000BAA7C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F18FC"
+    }
+   }
+  },
+  "afterPoint": {
+   "tick": 6012,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 44,
+   "rangeFloat": "$000A17F8",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    238813,
+    93,
+    719032
+   ],
+   "erisRotation": "$001D727C",
+   "longitude": 144,
+   "latitude": 243,
+   "eye": [
+    "$01CC0000",
+    "$01800000",
+    "$FF980000"
+   ],
+   "yaw": 683,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000412A8",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterBodyEntry": {
+   "tick": 6013,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 44,
+   "nearest": 44,
+   "rangeFloat": "$000A17F8",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    240000,
+    64,
+    720000
+   ],
+   "erisRotation": "$001D73BD",
+   "longitude": 144,
+   "latitude": 243,
+   "eye": [
+    "$01CC0000",
+    "$01800000",
+    "$0F980000"
+   ],
+   "yaw": 683,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000412A8",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "selectedLong": "$000078DE",
+   "colour": "$003",
+   "groundColour": "$0030",
+   "skyNight": "$0001",
+   "skyDay": "$0357",
+   "environment": [
+    255,
+    24,
+    23,
+    36
+   ],
+   "islandList": "$63170",
+   "midasFlag": 0,
+   "islandDescriptor": "$63170",
+   "islandCentre": [
+    64,
+    128
+   ],
+   "group": 18,
+   "terminator": "$0234",
+   "landBits": "$FFFF",
+   "landLatch": "$0000"
+  },
+  "rotationHighWord": 29,
+  "cell": [
+   "$1CC",
+   "$F98"
+  ],
+  "assertions": {
+   "manual (playback $70A2 = 0) at the landing": true,
+   "landing entered from space (selector 2, Body $FFFF)": true,
+   "nearest Body is ERIS (offset 44)": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
+   "X cell = 4 * (longitude - R) mod 4096": true,
+   "Z cell = 8 * (latitude - 256) mod 4096": true,
+   "Y = $1800000 after the landing": true,
+   "bound to ERIS, aboard (selector 0)": true,
+   "space position reset to the Body centre": true,
+   "no encounter request ($6FF48 = 0, $7271 = 0)": true,
+   "encounter block writes nothing ($5A208 = $5A246 capture)": true,
+   "KEY181 still held": true
+  }
+ },
+ "reproduction": {
+  "repro-a/f1042": {
+   "ramSha256": "7c574a1de646d407de08df6d5ff62b9623651aa426d13be7b91fdd19cbcf1a6e",
+   "tick": 6006,
+   "erisRotation": "$001D6AF6",
+   "eye": [
+    "$0003A4CD",
+    "$000AF8AF"
+   ],
+   "gameBytesDifferingFromEvidence": 449
+  },
+  "repro-a/f1043": {
+   "ramSha256": "b64c040ee0dfc1381693d1ce6d93a1fca4c37232efff48f202c19fc3574ad85a",
+   "tick": 6012,
+   "erisRotation": "$001D727C",
+   "eye": [
+    "$01CC0000",
+    "$0F980000"
+   ],
+   "gameBytesDifferingFromEvidence": 445
+  },
+  "repro-b/f1042": {
+   "ramSha256": "1d10531a58e4e97ff966f82a39499d18224d2517099309f1ebf25c7c8665d01d",
+   "tick": 6007,
+   "erisRotation": "$001D6C37",
+   "eye": [
+    "$0003A4CD",
+    "$000AF8AF"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  },
+  "repro-b/f1043": {
+   "ramSha256": "360e6b212625d6313f24b39caa5ef1852b29bd5afa37bd6974de87df57cd424d",
+   "tick": 6013,
+   "erisRotation": "$001D73BD",
+   "eye": [
+    "$01CC0000",
+    "$0F980000"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  }
+ },
+ "lifts": {
+  "eta-house": {
+   "run": "restricted/mercenary-iii-1065/runs/lifts4/eta-x1-h-160_400_512-rqg_xx1v",
+   "pose": {
+    "body": 44,
+    "x": 4750300,
+    "z": 8618594,
+    "heading": 512,
+    "cell": [
+     72,
+     131
+    ],
+    "d": [
+     -30,
+     7
+    ],
+    "car": [
+     -160,
+     400
+    ]
+   },
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     7000,
+     [
+      "key",
+      10
+     ]
+    ],
+    [
+     11500,
+     [
+      "key",
+      11
+     ]
+    ],
+    [
+     12000,
+     [
+      "key",
+      34
+     ]
+    ],
+    [
+     6600,
+     [
+      "stick",
+      1
+     ]
+    ],
+    [
+     7000,
+     [
+      "stick",
+      0
+     ]
+    ]
+   ],
+   "captures": {
+    "v6900": {
+     "ramSha256": "46dba44e5d76ef67a130062b9dfb0eef194fd8c37cc835fa0e586017ec41999d",
+     "destination": "$FFFF",
+     "floor": 0,
+     "committedFloor": 0,
+     "label": "G",
+     "eyeY": 63,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 57,
+     "doorway": "$254",
+     "floorTable": "$19ED0",
+     "body": 44,
+     "group": 18,
+     "cell": "$38"
+    },
+    "v11400": {
+     "ramSha256": "49c83ffaba2f7aaa8d308cf4d00a3668fcc109b47ac9d62049a5f0814e88c62f",
+     "destination": "$FFFF",
+     "floor": 9,
+     "committedFloor": 9,
+     "label": "9",
+     "eyeY": 1413,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 57,
+     "doorway": "$254",
+     "floorTable": "$19ED0",
+     "body": 44,
+     "group": 18,
+     "cell": "$38"
+    },
+    "v11900": {
+     "ramSha256": "b44a5cae644684bb7c876d6048c8cbc2efcd5a8836f32ca9d5758a96ab834ac4",
+     "destination": "$FFFF",
+     "floor": 9,
+     "committedFloor": 9,
+     "label": "9",
+     "eyeY": 1413,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 57,
+     "doorway": "$254",
+     "floorTable": "$19ED0",
+     "body": 44,
+     "group": 18,
+     "cell": "$38"
+    },
+    "v16000": {
+     "ramSha256": "16357ae4356821aaf238bea6b2b111068a48e32676b6bea08c193774caba7ede",
+     "destination": "$FFFF",
+     "floor": 0,
+     "committedFloor": 0,
+     "label": "G",
+     "eyeY": 63,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 57,
+     "doorway": "$254",
+     "floorTable": "$19ED0",
+     "body": 44,
+     "group": 18,
+     "cell": "$38"
+    }
+   }
+  },
+  "playtester-stores": {
+   "run": "restricted/mercenary-iii-1065/runs/lifts2/playtester-x1-h0_700-u6zbwlqd",
+   "pose": {
+    "body": 44,
+    "x": 4816896,
+    "z": 8553148,
+    "heading": 0,
+    "cell": [
+     73,
+     130
+    ],
+    "d": [
+     0,
+     0
+    ],
+    "car": [
+     0,
+     700
+    ]
+   },
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     7000,
+     [
+      "key",
+      11
+     ]
+    ],
+    [
+     9500,
+     [
+      "key",
+      2
+     ]
+    ],
+    [
+     10000,
+     [
+      "key",
+      34
+     ]
+    ],
+    [
+     6600,
+     [
+      "stick",
+      1
+     ]
+    ],
+    [
+     7000,
+     [
+      "stick",
+      0
+     ]
+    ]
+   ],
+   "captures": {
+    "v6900": {
+     "ramSha256": "c17b96f12f9bdff60dd175381f5559f5693ebd2911b744153aff9778f4787058",
+     "destination": "$FFFF",
+     "floor": 0,
+     "committedFloor": 0,
+     "label": "G",
+     "eyeY": 63,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 41,
+     "doorway": "$254",
+     "floorTable": "$184A6",
+     "body": 44,
+     "group": 18,
+     "cell": "$29"
+    },
+    "v9400": {
+     "ramSha256": "021c6f9c2c97cf7acc643b1c1bbcab7a17793c385f6e84b5266e3fb55ba2b037",
+     "destination": "$FFFF",
+     "floor": 10,
+     "committedFloor": 10,
+     "label": "B",
+     "eyeY": 1163,
+     "regionFlags": "$2001",
+     "region": 1,
+     "structure": 41,
+     "doorway": "$254",
+     "floorTable": "$184A6",
+     "body": 44,
+     "group": 18,
+     "cell": "$29"
+    },
+    "v9900": {
+     "ramSha256": "d7500de772f59e5f14108adc3596b4a9702c3dba7f80fd6fa39db5f0422cb234",
+     "destination": "$FFFF",
+     "floor": 10,
+     "committedFloor": 10,
+     "label": "B",
+     "eyeY": 1163,
+     "regionFlags": "$2001",
+     "region": 1,
+     "structure": 41,
+     "doorway": "$254",
+     "floorTable": "$184A6",
+     "body": 44,
+     "group": 18,
+     "cell": "$29"
+    },
+    "v13000": {
+     "ramSha256": "1450a53ad77eee0bdd05de98532277ab758fbdcf8c8a5262129d34cd8ee07ac1",
+     "destination": "$FFFF",
+     "floor": 0,
+     "committedFloor": 0,
+     "label": "G",
+     "eyeY": 63,
+     "regionFlags": "$A000",
+     "region": 1,
+     "structure": 41,
+     "doorway": "$254",
+     "floorTable": "$184A6",
+     "body": 44,
+     "group": 18,
+     "cell": "$29"
+    }
+   }
+  }
+ }
+}
