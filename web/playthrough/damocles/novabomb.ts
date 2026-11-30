@@ -83,17 +83,22 @@ export const takeTheNovabomb = async (
 };
 
 /// With the NOVABOMB carried in Ur City 09-02: launch, cross space to `body`, land, and drop the
-/// bomb a walk away from the Eagle. Resolves where the Eagle was left, to walk back to.
+/// bomb a walk away from the Eagle. Resolves where the Eagle was left, to walk back to. The craft
+/// lands where it arrives, unless `landAt` names a structure to fly on to: a Body that is mostly
+/// sea, such as ERIS, may have none below the arrival.
 export const landTheNovabomb = async (
   page: Page,
   body: string,
-  name: string
+  name: string,
+  landAt?: string
 ): Promise<Parked> => {
   await boardFromCarried(page, UR_CITY_09_02);
   await intoSpace(page);
   await flyToBody(page, body);
   expect(await attribute(page, 'body')).toBe(body);
-  await descend(page, name);
+  await (landAt === undefined
+    ? descend(page, name)
+    : flyToEntrance(page, landAt));
   expect(await attribute(page, 'body'), `landed on ${name}`).toBe(body);
   expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
   const parked = {

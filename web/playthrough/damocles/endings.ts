@@ -32,6 +32,8 @@ const ICARUS = 'body-1';
 const GAEA = 'body-8';
 const ERIS = 'body-11';
 const DAMOCLES = 'body-29';
+/// Capital Spaceport on ERIS: the craft arrives over sea, and flies on to land here.
+const CAPITAL_SPACEPORT = 'eris-surface-87';
 
 /// A start in MEGA TRADING's trading room, from one of Chapter 4's built starts.
 export const startEnding = async (
@@ -145,7 +147,7 @@ export const playOnEris = async ({
     takeTheNovabomb(page, areas, CHAPTER_4.novabomb.target)
   );
   await chapter.step(ENDINGS.onEris, async () => {
-    const parked = await landTheNovabomb(page, ERIS, 'ERIS');
+    const parked = await landTheNovabomb(page, ERIS, 'ERIS', CAPITAL_SPACEPORT);
     await detonate(page, parked, ERIS, 'ERIS');
     await linesShow(
       page,
