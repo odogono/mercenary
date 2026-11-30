@@ -23,6 +23,7 @@ jobs:
           - { title: damocles, chapter: chapter-3 }
           - { title: damocles, chapter: chapter-4 }
           - { title: damocles, chapter: chapter-6 }
+          - { title: damocles, chapter: endings }
           - { title: damocles, chapter: space }
           - { title: damocles, chapter: unbroken }
           - { title: dion, chapter: chapter-1 }

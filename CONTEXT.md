@@ -746,20 +746,28 @@ _Avoid_: Limbo, space, inventory screen
 Where a zap leaves the Damocles player: the main loop stops, the view fades to black, the Body reads VOID, and only restoring a Save leaves it; a Save made in it restores into it (ADR 0055).
 _Avoid_: Game over, respawn, lives
 
+**Damocles Ending**:
+One of the Damocles Scripts that settles the comet's threat, with ERIS saved, both ERIS and DAMOCLES saved, ERIS lost, or the system unravelled, after which play carries on. It is not an Ending, which is terminal; blowing oneself up is the Damocles Death State, not a Damocles Ending.
+_Avoid_: Ending, game over, win, losing screen
+
 **Solution Playthrough**:
 An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never evidence about the original by its Title's research standard (Working-Authority Evidence for Damocles), so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
 _Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 
 **Playthrough Chapter**:
-One stretch of a Solution Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
+One stretch of a Solution or Evidence Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
 _Avoid_: Level, checkpoint, stage
 
 **Unbroken Run**:
 A Solution Playthrough run that plays a route's Playthrough Chapters in order in one session from a New Game, with no built start between them, to check what the built starts assume: the time earlier chapters spend, and what they leave carried, credited or placed.
 _Avoid_: Chapter 5, full playthrough, soak test
 
+**Evidence Playthrough**:
+An automated browser run, by player inputs alone, of a route that its Title's own research decodes rather than a published solution, against that Title's Gameplay Session. Its steps cite that research, so a step the session refuses is checked against evidence the Title already holds, not against a hypothesis checklist. Its Playthrough Chapters are recorded in the Title's Gap Ledger beside the Solution Playthrough's.
+_Avoid_: Research Playthrough, ending test, Solution Playthrough
+
 **Gap Ledger**:
-The generated account, one per Title, of every step of that Title's solutions a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
+The generated account, one per Title, of every step of that Title's solutions and research-decoded routes that a Solution or Evidence Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
 _Avoid_: Bug list, coverage report, Coverage Ledger
 
 **Step Regression**:

@@ -94,6 +94,11 @@ const CLEARANCE = 1500;
 /// DAMOCLES, the comet, the one Body that moves.
 const COMET = 'body-29';
 
+/// A Body this close to the one flown to, such as ERIS's neighbours some 2,400 units off, can be
+/// the nearest when the craft arrives, so the aim moves `SHIFT` units to the far side of it.
+const NEIGHBOUR = 5000;
+const SHIFT = 600;
+
 /// In space, fly at `bodyId`'s centre until the craft arrives over it. Each frame turns the
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
 /// Right otherwise, as the e2e crossing does. Within `CLEARANCE` of any other Body, which
@@ -115,6 +120,16 @@ export const flyToBody = async (
     throw new SteeringError(`not in space to fly to ${bodyId}`);
   }
   const others = (await systemBodies(page)).filter(body => body.id !== bodyId);
+  const aim = { ...target };
+  for (const other of others) {
+    const dx = target.x - other.x;
+    const dz = target.z - other.z;
+    const apart = Math.hypot(dx, dz);
+    if (apart > 0 && apart < NEIGHBOUR) {
+      aim.x += (dx / apart) * SHIFT;
+      aim.z += (dz / apart) * SHIFT;
+    }
+  }
   const outcome = await page.evaluate(
     async ({ bodyId, clearance, fixed, follow, others, timeoutSeconds }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
@@ -275,7 +290,7 @@ export const flyToBody = async (
     {
       bodyId,
       clearance: CLEARANCE,
-      fixed: target,
+      fixed: aim,
       follow: bodyId === COMET,
       others,
       timeoutSeconds: options.timeoutSeconds ?? 600

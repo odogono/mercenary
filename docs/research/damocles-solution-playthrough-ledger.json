@@ -41,7 +41,7 @@
     }
   },
   "chapter-4": {
-    "started": "2026-11-30T12:42:46.670Z",
+    "started": "2026-11-30T16:36:50.658Z",
     "steps": {
       "4.1": "passed",
       "4.2": "passed",
@@ -49,11 +49,58 @@
     }
   },
   "chapter-6": {
-    "started": "2026-11-30T12:50:47.143Z",
+    "started": "2026-11-30T16:44:25.936Z",
     "steps": {
       "6.1": "passed",
       "6.2": "passed",
       "6.3": "passed"
+    }
+  },
+  "ending-bomb-carried-in-space": {
+    "started": "2026-11-30T17:16:56.045Z",
+    "steps": {
+      "4.1": "passed",
+      "9.7": "passed"
+    }
+  },
+  "ending-bomb-carried-on-a-body": {
+    "started": "2026-11-30T17:13:08.481Z",
+    "steps": {
+      "4.1": "passed",
+      "9.6": "passed"
+    }
+  },
+  "ending-bomb-on-eris": {
+    "started": "2026-11-30T17:04:25.629Z",
+    "steps": {
+      "4.1": "passed",
+      "9.4": "passed"
+    }
+  },
+  "ending-clock-out-accepted": {
+    "started": "2026-11-30T16:59:34.986Z",
+    "steps": {
+      "9.2": "passed"
+    }
+  },
+  "ending-clock-out-refused": {
+    "started": "2026-11-30T17:02:00.306Z",
+    "steps": {
+      "9.3": "passed"
+    }
+  },
+  "ending-gaea": {
+    "started": "2026-11-30T17:11:34.222Z",
+    "steps": {
+      "9.5": "passed"
+    }
+  },
+  "ending-too-late": {
+    "started": "2026-11-30T16:52:03.697Z",
+    "steps": {
+      "4.1": "passed",
+      "4.2": "passed",
+      "9.1": "passed"
     }
   },
   "unbroken": {

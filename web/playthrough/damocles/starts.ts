@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import type { AtlasDestination } from '../../src/damocles/session.ts';
 import type { Setup } from '../core/ledger.ts';
+import { local, structureOrigin } from './steering.ts';
 
 /// A Playthrough Chapter's built start: a fresh session's own snapshot, edited to the state the
 /// earlier chapters would have left, and restored through the browser's ordinary Session Resume.
@@ -34,6 +35,9 @@ interface StartBase {
   /// The accepted offer's reward, the first BCD word of record `$00F9` at `$7C4A`: `0x20` is the 20
   /// million Chapter 1's haggle reaches. A fresh session's, nothing, by default.
   readonly reward?: number;
+  /// The time left on the impact clock, in seconds, set just before the start is saved: a start
+  /// built late in the countdown. A New Game's hand-over figure by default.
+  readonly secondsLeft?: number;
   /// Location and pickup triggers already spent.
   readonly spentTriggers: readonly number[];
   /// The NOVA TRIGGER switch bits `$7872` already set.
@@ -173,6 +177,9 @@ export const startFrom = async (
           `the start could not place object-slot-${item.slot}: ${JSON.stringify(fetched)}`
         );
       }
+    }
+    if (start.secondsLeft !== undefined) {
+      session.setImpactTime(-start.secondsLeft);
     }
     const saved = session.captureResume();
     const carried = new Set(start.carried);
@@ -343,3 +350,65 @@ export const MEGA_TRADING_HAGGLED_START = {
   ],
   reward: 0x20
 } as const satisfies StartWithoutStand;
+
+/// The last line of `MEGA_TRADING_START`'s assumptions, with the clock no longer a New Game's.
+const LATE_LINE =
+  'unlike a played Chapter 3: session time is a New Game’s, not about an hour on';
+/// An accepted offer that promised something, so a payout that should not happen shows.
+const HAGGLED_LINE =
+  'the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020)';
+
+/// Chapter 4's start with the impact clock under the 5,990 s that ICARUS destroyed in time needs,
+/// as a route that dawdled would leave it.
+export const TOO_LATE_START = {
+  ...MEGA_TRADING_START,
+  assumes: [
+    ...MEGA_TRADING_START.assumes.slice(0, -1),
+    'the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs',
+    HAGGLED_LINE,
+    LATE_LINE
+  ],
+  reward: 0x20,
+  secondsLeft: 5900
+} as const satisfies StartWithoutStand;
+
+/// Chapter 4's start two minutes before the impact, so the clock runs out within the chapter
+/// rather than after hours of play.
+export const CLOCK_OUT_START = {
+  ...MEGA_TRADING_START,
+  assumes: [
+    ...MEGA_TRADING_START.assumes.slice(0, -1),
+    'the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play',
+    HAGGLED_LINE,
+    LATE_LINE
+  ],
+  reward: 0x20,
+  secondsLeft: 120
+} as const satisfies StartWithoutStand;
+
+/// `CLOCK_OUT_START` with the first offer refused: script flag bit 0 clear, and no reward.
+export const CLOCK_OUT_REFUSED_START = {
+  ...CLOCK_OUT_START,
+  assumes: CLOCK_OUT_START.assumes
+    .filter(line => line !== HAGGLED_LINE)
+    .map(line =>
+      line.startsWith('the first offer accepted')
+        ? 'the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent'
+        : line
+    ),
+  flags: 0,
+  reward: 0
+} as const satisfies StartWithoutStand;
+
+/// Open Damocles and build `start` standing in MEGA TRADING's trading room: where Chapter 4,
+/// Chapter 6 and the losing Damocles Endings begin.
+export const startInTradingRoom = async (
+  page: Page,
+  start: StartWithoutStand
+): Promise<Setup> => {
+  await page.goto('/damocles');
+  return startFrom(page, {
+    ...start,
+    at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
+  });
+};

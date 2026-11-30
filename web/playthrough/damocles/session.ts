@@ -32,8 +32,18 @@ export const message = async (page: Page, id: string): Promise<string> => {
       readonly id: string;
       readonly text: string;
     }[];
+    readonly systemStrings: {
+      readonly entries: readonly {
+        readonly id: string;
+        readonly text: string;
+      }[];
+    };
   };
-  const found = strings.inlineMessages.find(item => item.id === id);
+  // A Script's lines are inline messages; the system's own, such as a death's, system strings.
+  const found = [
+    ...strings.inlineMessages,
+    ...strings.systemStrings.entries
+  ].find(item => item.id === id);
   if (found === undefined) {
     throw new Error(`no message ${id} in the payload`);
   }

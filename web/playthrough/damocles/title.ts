@@ -54,7 +54,8 @@ export const DAMOCLES: PlaythroughTitle = {
   },
   closing: [
     'Run time is wall-clock time from the chapter’s start to the end of each step. The panel',
-    'clock is the Damocles Panel’s own clock at that moment, the time left before impact.'
+    'clock is the Damocles Panel’s own clock at that moment: the time left before impact, and,',
+    'once the impact has passed, the time since it, counting up.'
   ],
   id: 'damocles',
   method: [

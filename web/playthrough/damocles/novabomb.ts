@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import type { Target } from '../core/ledger.ts';
+import { flyTo } from './flight.ts';
 import {
   boardFromCarried,
   placement,
@@ -23,6 +24,7 @@ import { descend, flyToBody, launch } from './space.ts';
 import { MEGA_TRADING } from './starts.ts';
 import { walkTo } from './steering.ts';
 import {
+  entranceOf,
   flyToEntrance,
   reboard,
   rideTo,
@@ -83,17 +85,27 @@ export const takeTheNovabomb = async (
 };
 
 /// With the NOVABOMB carried in Ur City 09-02: launch, cross space to `body`, land, and drop the
-/// bomb a walk away from the Eagle. Resolves where the Eagle was left, to walk back to.
+/// bomb a walk away from the Eagle. Resolves where the Eagle was left, to walk back to. The craft
+/// lands where it arrives, unless `landAt` names a structure to fly on to: a Body that is mostly
+/// sea, such as ERIS, may have none below the arrival.
 export const landTheNovabomb = async (
   page: Page,
   body: string,
-  name: string
+  name: string,
+  landAt?: string
 ): Promise<Parked> => {
   await boardFromCarried(page, UR_CITY_09_02);
   await intoSpace(page);
   await flyToBody(page, body);
   expect(await attribute(page, 'body')).toBe(body);
-  await descend(page, name);
+  // From space the descent can drift a long way short of the door, so a landing on the way
+  // counts: the bomb needs only solid ground on the Body.
+  await (landAt === undefined
+    ? descend(page, name)
+    : flyTo(page, await entranceOf(page, landAt), landAt, {
+        landAnywhere: true,
+        timeoutSeconds: 600
+      }));
   expect(await attribute(page, 'body'), `landed on ${name}`).toBe(body);
   expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
   const parked = {

@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import {
   baselinePath,
@@ -10,6 +10,7 @@ import {
   readBaseline
 } from '../playthrough/core/baseline.ts';
 import {
+  citationText,
   clock,
   ledgerDirectory,
   ledgerRoot,
@@ -79,7 +80,7 @@ const chapterSection = (
   ];
   for (const step of ledger.steps) {
     lines.push(
-      `| ${step.id} | ${step.cite.solution} ${step.cite.section} | ${cell(step.says)} | ${cell(where(step))} | ${step.outcome} | ${clock(step.evidence?.wallSeconds)} | ${step.evidence?.panel['clock'] ?? ''} |`
+      `| ${step.id} | ${cell(citationText(step.cite))} | ${cell(step.says)} | ${cell(where(step))} | ${step.outcome} | ${clock(step.evidence?.wallSeconds)} | ${step.evidence?.panel['clock'] ?? ''} |`
     );
   }
   const gaps = ledger.steps.filter(
@@ -115,7 +116,7 @@ const pendingSection = (chapter: PendingChapter): string =>
     '| --- | --- | --- | --- |',
     ...chapter.steps.map(
       step =>
-        `| ${step.id} | ${step.cite.solution} ${step.cite.section} | ${cell(step.says)} | ${cell(where({ target: step.target ?? null }))} |`
+        `| ${step.id} | ${cell(citationText(step.cite))} | ${cell(step.says)} | ${cell(where({ target: step.target ?? null }))} |`
     ),
     '',
     '### Gaps',
@@ -150,7 +151,19 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     ...ledgers.flatMap(ledger => ledger.steps),
     ...(title.pending ?? []).flatMap(chapter => chapter.steps)
   ]) {
-    if (!Object.hasOwn(title.solutions, step.cite.solution)) {
+    if ('note' in step.cite) {
+      const cited = join(dirname(notePath(title.id)), step.cite.note);
+      // A file name, not a path: the note must sit directly beside the ledger note.
+      if (
+        !/^[\w-][\w.-]*\.md$/.test(step.cite.note) ||
+        !existsSync(cited) ||
+        !statSync(cited).isFile()
+      ) {
+        throw new Error(
+          `${step.id} cites ${step.cite.note}, which is not a Markdown file directly under docs/research/`
+        );
+      }
+    } else if (!Object.hasOwn(title.solutions, step.cite.solution)) {
       throw new Error(
         `${step.id} cites ${step.cite.solution}, not one of ${title.name}'s solutions`
       );
@@ -186,7 +199,8 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     '',
     ...title.method,
     '',
-    'Steps are paraphrased with a citation; no solution text is copied here. Sources:',
+    'Steps are paraphrased with a citation; no solution text is copied here. An Evidence',
+    'Playthrough chapter cites a research note beside this one instead. Sources:',
     '',
     ...sources,
     '',

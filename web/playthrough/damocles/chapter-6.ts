@@ -11,13 +11,7 @@ import {
 import { CHAPTER_6 as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import { attribute } from './session.ts';
-import {
-  MEGA_TRADING,
-  MEGA_TRADING_HAGGLED_START,
-  MEGA_TRADING_ROOM,
-  startFrom
-} from './starts.ts';
-import { local, structureOrigin } from './steering.ts';
+import { MEGA_TRADING_HAGGLED_START, startInTradingRoom } from './starts.ts';
 import type { Parked } from './travel.ts';
 
 /// Playthrough Chapter 6: from Chaldea on Gaea to DAMOCLES destroyed, with the NOVABOMB landed on
@@ -33,13 +27,8 @@ const DAMOCLES = 'body-29';
 
 /// Chapter 6's built start: Chapter 4's, with the 20 million the haggle reaches accepted, so the
 /// promised reward `$12` pays shows in the balance.
-export const startChapter6 = async (page: Page): Promise<Setup> => {
-  await page.goto('/damocles');
-  return startFrom(page, {
-    ...MEGA_TRADING_HAGGLED_START,
-    at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
-  });
-};
+export const startChapter6 = async (page: Page): Promise<Setup> =>
+  startInTradingRoom(page, MEGA_TRADING_HAGGLED_START);
 
 /// Play Chapter 6's steps from MEGA TRADING's trading room to DAMOCLES destroyed. `sessionReward`
 /// is the State President's promised reward, in hundredths.
