@@ -1,0 +1,265 @@
+import type { SolutionStep } from '../core/ledger.ts';
+import type { PendingChapter } from '../core/title.ts';
+
+/// The published Mercenary III solution, step by step, in our own words. ACAR Part 1 (`acar1`)
+/// gives the route; Part 2 (`acar2`) lists where each object lies; Guyart (`guyart`) fills in
+/// what ACAR leaves out. The solutions' own text stays out of the repository.
+///
+/// Paragraphs count from ACAR Part 1's first, the introduction; Part 2 is cited by its list.
+
+const METIS = { body: 'METIS', cell: '02-06', island: 'METIS MOONBASE' };
+
+export const CHAPTER_1 = {
+  board: {
+    cite: { section: '¶2; vehicles', solution: 'acar1' },
+    id: '1.3',
+    proves: 'the player is aboard the Eagle 9SE',
+    says: 'Board the Eagle 9SE, which stands behind the prison.',
+    target: METIS
+  },
+  busPass: {
+    cite: { section: '¶2', solution: 'acar1' },
+    id: '1.1',
+    proves:
+      'the BUS PASS left the carried stack, and every other carried object stayed in it',
+    says: 'At the start, drop the Bus Pass: the A–Z computer can do its job later.',
+    target: METIS
+  },
+  key: {
+    cite: { section: '¶2; vehicle keys', solution: 'acar1' },
+    id: '1.2',
+    proves: 'the Eagle 9SE’s key is carried',
+    says: 'Walk to the back of the prison and take the Eagle 9SE’s key.',
+    target: METIS
+  }
+} as const satisfies Record<string, SolutionStep>;
+
+const ERIS = 'ERIS';
+
+const step = (
+  id: string,
+  section: string,
+  says: string,
+  proves: string,
+  target: SolutionStep['target'],
+  solution = 'acar1'
+): SolutionStep => ({
+  cite: { section, solution },
+  id,
+  proves,
+  says,
+  ...(target === undefined ? {} : { target })
+});
+
+const offers = (body: string): string =>
+  `Dion offers no ${body}: only METIS and TOLOSA can be reached, and the player cannot fly between Bodies`;
+
+/// Every chapter after METIS: each starts on a Body Dion does not offer yet.
+export const PENDING: readonly PendingChapter[] = [
+  {
+    id: 'chapter-2',
+    missing: offers('ERIS'),
+    steps: [
+      step(
+        '2.1',
+        '¶2',
+        'Fly the Eagle to Eris and land at Capital City 08-03.',
+        'the Eagle stands landed on Eris at 08-03',
+        { body: ERIS, cell: '08-03', island: 'CAPITAL CITY' }
+      ),
+      step(
+        '2.2',
+        '¶2',
+        'Take the lift to the 9th floor and take the A–Z computer.',
+        'the A TO Z COMPUTER is carried',
+        { body: ERIS, cell: '08-03', floor: 9, island: 'CAPITAL CITY' }
+      ),
+      step(
+        '2.3',
+        '¶2',
+        'Fly to 09-02 and land.',
+        'the Eagle stands landed at 09-02',
+        { body: ERIS, cell: '09-02', island: 'CAPITAL CITY' }
+      ),
+      step(
+        '2.4',
+        '¶2',
+        'Take the lift to the basement, walk to the back of it and take the Red Beacon Locator.',
+        'the RED BEACON LOCATOR is carried',
+        { body: ERIS, cell: '09-02', floor: 10, island: 'CAPITAL CITY' }
+      ),
+      step(
+        '2.5',
+        '¶2',
+        'Go up to the ground floor and fly to Snow Isle 03-04.',
+        'the Eagle stands landed on Snow Isle at 03-04',
+        { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
+      ),
+      step(
+        '2.6',
+        '¶2',
+        'Take the Powerglove, which lifts Transporters and some people.',
+        'the POWERGLOVE is carried',
+        { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
+      )
+    ],
+    title: 'Eris: the A–Z computer, the Red Beacon Locator and the Powerglove'
+  },
+  {
+    id: 'chapter-3',
+    missing: offers('VESTA'),
+    steps: [
+      step(
+        '3.1',
+        '¶2',
+        'Fly to Vesta 05-04, go to reception and do as the receptionist says.',
+        'the player is registered as a candidate for the election',
+        { body: 'VESTA', cell: '05-04', island: 'POLITBURO CITY' }
+      )
+    ],
+    title: 'Vesta: standing in the election'
+  },
+  {
+    id: 'chapter-4',
+    missing: offers('DAMOCLES'),
+    steps: [
+      step(
+        '4.1',
+        '¶2',
+        'Fly to Damocles, find the flashing light and land beside it.',
+        'the Eagle stands landed beside the light on Damocles',
+        { body: 'DAMOCLES' }
+      ),
+      step(
+        '4.2',
+        '¶2',
+        'Take the Pulvin ore; PC Bil leaves the election.',
+        'the PULVIN ORE is carried and PC Bil stands no longer',
+        { body: 'DAMOCLES' }
+      )
+    ],
+    title: 'Damocles: the Pulvin ore'
+  },
+  {
+    id: 'chapter-5',
+    missing: offers('ERIS, CLOTHO or GAEA'),
+    steps: [
+      step(
+        '5.1',
+        'explosives',
+        'Take Explosive 3 at Eris Capital 15-15.',
+        'EXPLOSIVE 3 is carried',
+        { body: ERIS, cell: '15-15', island: 'CAPITAL CITY' },
+        'acar2'
+      ),
+      step(
+        '5.2',
+        'explosives',
+        'Take Explosive 4 at Clotho New Town 01-01.',
+        'EXPLOSIVE 4 is carried',
+        { body: 'CLOTHO', cell: '01-01', island: 'NEW TOWN' },
+        'acar2'
+      ),
+      step(
+        '5.3',
+        'explosives',
+        'Take Explosive 5 at Gaea Chaldea Met 03-11.',
+        'EXPLOSIVE 5 is carried',
+        { body: 'GAEA', cell: '03-11', island: 'CHALDEA MET' },
+        'acar2'
+      ),
+      step(
+        '5.4',
+        'explosives',
+        'Take Explosive 6 at Gaea Chaldea Met 11-03.',
+        'EXPLOSIVE 6 is carried',
+        { body: 'GAEA', cell: '11-03', island: 'CHALDEA MET' },
+        'acar2'
+      )
+    ],
+    title: 'Eris, Clotho and Gaea: four of the six explosives'
+  },
+  {
+    id: 'chapter-6',
+    missing: offers('DION'),
+    steps: [
+      step(
+        '6.1',
+        'explosives',
+        'Take Explosive 1 at Dion Birmingham 09-14.',
+        'EXPLOSIVE 1 is carried',
+        { body: 'DION', cell: '09-14', island: 'BIRMINGHAM' },
+        'acar2'
+      ),
+      step(
+        '6.2',
+        'explosives',
+        'Take Explosive 2 at Dion North 05-02.',
+        'EXPLOSIVE 2 is carried',
+        { body: 'DION', cell: '05-02', island: 'DION NORTH' },
+        'acar2'
+      ),
+      step(
+        '6.3',
+        '¶4',
+        'Buy the trophy at Dion North 02-05.',
+        'the JULES TROPHY is carried',
+        { body: 'DION', cell: '02-05', island: 'DION NORTH' }
+      )
+    ],
+    title: 'Dion: the last two explosives and the trophy'
+  },
+  {
+    id: 'chapter-7',
+    missing: offers('ERIS'),
+    steps: [
+      step(
+        '7.1',
+        '¶4',
+        'Fly to Eris Capital 14-05 and take the timed detonator.',
+        'the TIMED DETONATOR is carried',
+        { body: ERIS, cell: '14-05', island: 'CAPITAL CITY' }
+      )
+    ],
+    title: 'Eris: the timed detonator'
+  },
+  {
+    id: 'chapter-8',
+    missing: offers('DION'),
+    steps: [
+      step(
+        '8.1',
+        '¶4',
+        'Fly back to Dion North and blow up two of the mine sites.',
+        'two mine sites are destroyed',
+        { body: 'DION', island: 'DION NORTH' }
+      ),
+      step(
+        '8.2',
+        '¶4',
+        'After the second, fly off the planet: Bil’s forces come after you.',
+        'the Eagle is in space with Bil’s forces left behind',
+        { body: 'DION' }
+      ),
+      step(
+        '8.3',
+        '¶4',
+        'Fly back to Dion North and blow up another mine site; repeat until all six are destroyed.',
+        'all six mine sites are destroyed',
+        { body: 'DION', island: 'DION NORTH' }
+      ),
+      step('8.4', '¶5', 'The game is won.', 'the session shows the game won', {
+        body: 'DION'
+      }),
+      step(
+        '8.5',
+        'Blow it up',
+        'The six explosives and the detonator put an end to Bil’s mining.',
+        'the ending that destroys Bil’s mining is the one shown',
+        undefined,
+        'guyart'
+      )
+    ],
+    title: 'Dion North: the six mine sites'
+  }
+];

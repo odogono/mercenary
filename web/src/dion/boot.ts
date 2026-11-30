@@ -489,6 +489,10 @@ try {
     root['location'] = String(snapshot.location);
     root['playback'] = String(snapshot.tourcraft!.flight?.mode ?? 'inactive');
     root['playbackFrame'] = String(snapshot.tourcraft!.flight?.frameWord ?? 0);
+    // The craft the player is aboard, or `none` on foot: read by the Solution Playthrough.
+    const flight = snapshot.tourcraft!.flight;
+    root['pilot'] =
+      flight === null || flight.mode === 'foot' ? 'none' : flight.pilot;
     root['passenger'] = String(snapshot.taxi.passenger);
     root['counter'] = String(snapshot.taxi.counter);
     root['destination'] = String(snapshot.taxi.destination);
