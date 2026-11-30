@@ -493,6 +493,8 @@ try {
     const flight = snapshot.tourcraft!.flight;
     root['pilot'] =
       flight === null || flight.mode === 'foot' ? 'none' : flight.pilot;
+    // The craft's ground contact, 63 standing and 0 once airborne, or empty with no craft.
+    root['contact'] = flight === null ? '' : String(flight.craft.contact);
     root['passenger'] = String(snapshot.taxi.passenger);
     root['counter'] = String(snapshot.taxi.counter);
     root['destination'] = String(snapshot.taxi.destination);

@@ -15,7 +15,7 @@ import {
 import { face, walk } from './steering.ts';
 import { DION } from './title.ts';
 
-/// Chapter 1 of ACAR's solution: from the METIS prison at New Game to aboard the Eagle 9SE.
+/// Chapter 1 of ACAR’s solution: from the METIS prison at New Game to airborne in the Eagle 9SE.
 ///
 /// Where things stand comes from the Dion Catalogue's residents: the opening eye, KEY - EAGLE 9SE
 /// (slot 181) inside the prison near its back wall, and EAGLE NINE S E (slot 3) outside behind it.
@@ -32,7 +32,7 @@ const at = (dx: number, dz: number): Point => ({
   z: START.z + dz
 });
 
-test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
+test('Chapter 1: the METIS prison to airborne in the Eagle 9SE', async ({
   page
 }, testInfo) => {
   await newGame(page);
@@ -41,7 +41,7 @@ test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
     page,
     testInfo,
     'chapter-1',
-    'METIS: the prison to aboard the Eagle 9SE',
+    'METIS: the prison to airborne in the Eagle 9SE',
     { assumes: [], how: 'a New Game: /dion with no Session Resume record' }
   );
   expect(await number(page, 'cell')).toBe(98);
@@ -49,22 +49,23 @@ test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
   await chapter.step(STEP.busPass, async () => {
     const before = await carried(page);
     if (!before.includes('BUS PASS')) {
+      // The original's opening carries it (slot 103), so its absence here is the session's or
+      // the harness's until established otherwise.
       throw new KnownGapError(
-        'solution error',
-        `the New Game carries no BUS PASS: ${before.join(', ')}`
+        'unconfirmed lead',
+        `the New Game shows no BUS PASS carried: ${before.join(', ')}`
       );
     }
     await rotateTo(page, 'BUS PASS');
     const dropped = async () => (await head(page)) !== 'BUS PASS';
+    let refused: string | null = null;
     try {
       await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS', 5000);
     } catch {
       // Where the game starts, the nearest drawn resident is NULL (slot 10), close enough to be
       // the support a Drop lands on, and it supports nothing. The original's opening has the same
       // candidate (#772's key-back route), so a player steps clear of it and drops again.
-      chapter.note(
-        'Drop is refused where the game starts: the NULL object there is the nearest support and supports nothing; dropped a few steps away instead'
-      );
+      refused = await attribute(page, 'message');
       await walk(page, [{ name: 'clear of NULL', radius: 40, to: at(0, 250) }]);
       await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS');
     }
@@ -73,6 +74,12 @@ test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
     expect([...after].sort()).toEqual(
       before.filter(name => name !== 'BUS PASS').sort()
     );
+    // Noted only once the Drop away from the start has held.
+    if (refused !== null) {
+      chapter.note(
+        `Drop where the game starts did not take within 5 s (message "${refused}"); dropped a few steps away, clear of the NULL object there.`
+      );
+    }
   });
 
   await chapter.step(STEP.key, async () => {
@@ -108,6 +115,26 @@ test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
       async () => (await attribute(page, 'pilot')) === 'eagle',
       'Board the Eagle 9SE'
     );
+  });
+
+  await chapter.step(STEP.takeOff, async () => {
+    const grounded = await number(page, 'y');
+    // Full throttle, then pull back until the craft leaves the ground and climbs clear of it.
+    await page.keyboard.press('Digit0');
+    await page.keyboard.down('ArrowDown');
+    try {
+      await expect
+        .poll(
+          async () =>
+            (await attribute(page, 'contact')) === '0' &&
+            (await number(page, 'y')) > grounded + 64,
+          { intervals: [250], timeout: 30_000 }
+        )
+        .toBe(true);
+    } finally {
+      await page.keyboard.up('ArrowDown');
+    }
+    expect(await attribute(page, 'pilot')).toBe('eagle');
   });
 
   await chapter.finish();

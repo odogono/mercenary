@@ -23,22 +23,23 @@ Steps are paraphrased with a citation; no solution text is copied here. Sources:
 - `acar2`: [Australian Commodore & Amiga Review 10/11 (November 1993), p. 68, Mercenary III Solution, Part 2](https://archive.org/details/australian-commodore-and-amiga-review-the-volume-10-issue-11-1993-11-saturday-magazine-au)
 - `guyart`: [Simon Guyart, Hints and Solutions for Mercenary III (1996)](http://mercenarysite.free.fr/mercen.htm)
 
-## METIS: the prison to aboard the Eagle 9SE (`chapter-1`)
+## METIS: the prison to airborne in the Eagle 9SE (`chapter-1`)
 
-Run 2026-11-30T11:02:55.828Z. Start: a New Game: /dion with no Session Resume record.
+Run 2026-11-30T12:22:04.631Z. Start: a New Game: /dion with no Session Resume record.
 It assumes nothing a New Game does not give.
 
-3 passed, 0 failed, 0 not reached. Page errors: 0.
+4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | acar1 ¶2 | At the start, drop the Bus Pass: the A–Z computer can do its job later. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:26 | 00-00-27 |
-| 1.2 | acar1 ¶2; vehicle keys | Walk to the back of the prison and take the Eagle 9SE’s key. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:32 | 00-00-32 |
-| 1.3 | acar1 ¶2; vehicles | Board the Eagle 9SE, which stands behind the prison. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-38 |
+| 1.2 | acar1 ¶2 | Walk to the back of the prison and take the Eagle 9SE’s key. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:31 | 00-00-32 |
+| 1.3 | acar1 ¶2 | Board the Eagle 9SE, which stands behind the prison. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-37 |
+| 1.4 | acar1 ¶2 | Take off in the Eagle 9SE, to fly it on to Eris. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-38 |
 
 ### Gaps
 
-- **1.1, noted (did not stop the step).** Drop is refused where the game starts: the NULL object there is the nearest support and supports nothing; dropped a few steps away instead
+- **1.1, noted (did not stop the step).** Drop where the game starts did not take within 5 s (message "…"); dropped a few steps away, clear of the NULL object there.
 
 ## Eris: the A–Z computer, the Red Beacon Locator and the Powerglove (`chapter-2`)
 
@@ -82,62 +83,84 @@ Not played: Dion offers no DAMOCLES: its content holds only METIS and TOLOSA.
 
 - **chapter-4, missing feature.** Dion offers no DAMOCLES: its content holds only METIS and TOLOSA.
 
-## Eris, Clotho and Gaea: four of the six explosives (`chapter-5`)
-
-Not played: Dion offers no ERIS, CLOTHO or GAEA: its content holds only METIS and TOLOSA.
-
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 5.1 | acar2 explosives | Take Explosive 3 at Eris Capital 15-15. | ERIS · CAPITAL CITY · 15-15 |
-| 5.2 | acar2 explosives | Take Explosive 4 at Clotho New Town 01-01. | CLOTHO · NEW TOWN · 01-01 |
-| 5.3 | acar2 explosives | Take Explosive 5 at Gaea Chaldea Met 03-11. | GAEA · CHALDEA MET · 03-11 |
-| 5.4 | acar2 explosives | Take Explosive 6 at Gaea Chaldea Met 11-03. | GAEA · CHALDEA MET · 11-03 |
-
-### Gaps
-
-- **chapter-5, missing feature.** Dion offers no ERIS, CLOTHO or GAEA: its content holds only METIS and TOLOSA.
-
-## Dion: the last two explosives and the trophy (`chapter-6`)
-
-Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
-
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 6.1 | acar2 explosives | Take Explosive 1 at Dion Birmingham 09-14. | DION · BIRMINGHAM · 09-14 |
-| 6.2 | acar2 explosives | Take Explosive 2 at Dion North 05-02. | DION · DION NORTH · 05-02 |
-| 6.3 | acar1 ¶4 | Buy the trophy at Dion North 02-05. | DION · DION NORTH · 02-05 |
-
-### Gaps
-
-- **chapter-6, missing feature.** Dion offers no DION: its content holds only METIS and TOLOSA.
-
-## Eris: the timed detonator (`chapter-7`)
+## Eris: Explosive 3 (`chapter-5`)
 
 Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
-| 7.1 | acar1 ¶4 | Fly to Eris Capital 14-05 and take the timed detonator. | ERIS · CAPITAL CITY · 14-05 |
+| 5.1 | acar2 explosives | Take Explosive 3 at Eris Capital 15-15. | ERIS · CAPITAL CITY · 15-15 |
 
 ### Gaps
 
-- **chapter-7, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
+- **chapter-5, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
 
-## Dion North: the six mine sites (`chapter-8`)
+## Clotho: Explosive 4 (`chapter-6`)
+
+Not played: Dion offers no CLOTHO: its content holds only METIS and TOLOSA.
+
+| Step | Source | The step | Target |
+| --- | --- | --- | --- |
+| 6.1 | acar2 explosives | Take Explosive 4 at Clotho New Town 01-01. | CLOTHO · NEW TOWN · 01-01 |
+
+### Gaps
+
+- **chapter-6, missing feature.** Dion offers no CLOTHO: its content holds only METIS and TOLOSA.
+
+## Gaea: Explosives 5 and 6 (`chapter-7`)
+
+Not played: Dion offers no GAEA: its content holds only METIS and TOLOSA.
+
+| Step | Source | The step | Target |
+| --- | --- | --- | --- |
+| 7.1 | acar2 explosives | Take Explosive 5 at Gaea Chaldea Met 03-11. | GAEA · CHALDEA MET · 03-11 |
+| 7.2 | acar2 explosives | Take Explosive 6 at Gaea Chaldea Met 11-03. | GAEA · CHALDEA MET · 11-03 |
+
+### Gaps
+
+- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS and TOLOSA.
+
+## Dion: the last two explosives and the trophy (`chapter-8`)
 
 Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
-| 8.1 | acar1 ¶4 | Fly back to Dion North and blow up two of the mine sites. | DION · DION NORTH |
-| 8.2 | acar1 ¶4 | After the second, fly off the planet: Bil’s forces come after you. | DION |
-| 8.3 | acar1 ¶4 | Fly back to Dion North and blow up another mine site; repeat until all six are destroyed. | DION · DION NORTH |
-| 8.4 | acar1 ¶5 | The game is won. | DION |
-| 8.5 | guyart Blow it up | The six explosives and the detonator put an end to Bil’s mining. |  |
+| 8.1 | acar2 explosives | Take Explosive 1 at Dion Birmingham 09-14. | DION · BIRMINGHAM · 09-14 |
+| 8.2 | acar2 explosives | Take Explosive 2 at Dion North 05-02. | DION · DION NORTH · 05-02 |
+| 8.3 | acar1 ¶4 | Buy the trophy at Dion North 02-05. | DION · DION NORTH · 02-05 |
 
 ### Gaps
 
 - **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS and TOLOSA.
+
+## Eris: the timed detonator (`chapter-9`)
+
+Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
+
+| Step | Source | The step | Target |
+| --- | --- | --- | --- |
+| 9.1 | acar1 ¶4 | Fly to Eris Capital 14-05 and take the timed detonator. | ERIS · CAPITAL CITY · 14-05 |
+
+### Gaps
+
+- **chapter-9, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
+
+## Dion North: the six mine sites (`chapter-10`)
+
+Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
+
+| Step | Source | The step | Target |
+| --- | --- | --- | --- |
+| 10.1 | acar1 ¶4 | Fly back to Dion North and blow up two of the mine sites. | DION · DION NORTH |
+| 10.2 | acar1 ¶4 | After the second, fly off the planet: Bil’s forces come after you. | DION |
+| 10.3 | acar1 ¶4 | Fly back to Dion North and blow up another mine site; repeat until all six are destroyed. | DION · DION NORTH |
+| 10.4 | acar1 ¶5 | The game is won. | DION |
+| 10.5 | guyart Blow it up | The six explosives and the detonator put an end to Bil’s mining. |  |
+
+### Gaps
+
+- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS and TOLOSA.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.

@@ -6,12 +6,14 @@ import type { PendingChapter } from '../core/title.ts';
 /// what ACAR leaves out. The solutions' own text stays out of the repository.
 ///
 /// Paragraphs count from ACAR Part 1's first, the introduction; Part 2 is cited by its list.
+/// Chapter 1's actions are Part 1's; where the Eagle 9SE and its key lie, METIS MOONBASE 02-06,
+/// is from Part 2's vehicle and vehicle-key lists.
 
 const METIS = { body: 'METIS', cell: '02-06', island: 'METIS MOONBASE' };
 
 export const CHAPTER_1 = {
   board: {
-    cite: { section: '¶2; vehicles', solution: 'acar1' },
+    cite: { section: '¶2', solution: 'acar1' },
     id: '1.3',
     proves: 'the player is aboard the Eagle 9SE',
     says: 'Board the Eagle 9SE, which stands behind the prison.',
@@ -26,10 +28,17 @@ export const CHAPTER_1 = {
     target: METIS
   },
   key: {
-    cite: { section: '¶2; vehicle keys', solution: 'acar1' },
+    cite: { section: '¶2', solution: 'acar1' },
     id: '1.2',
     proves: 'the Eagle 9SE’s key is carried',
     says: 'Walk to the back of the prison and take the Eagle 9SE’s key.',
+    target: METIS
+  },
+  takeOff: {
+    cite: { section: '¶2', solution: 'acar1' },
+    id: '1.4',
+    proves: 'the Eagle 9SE has left the ground',
+    says: 'Take off in the Eagle 9SE, to fly it on to Eris.',
     target: METIS
   }
 } as const satisfies Record<string, SolutionStep>;
@@ -142,7 +151,7 @@ export const PENDING: readonly PendingChapter[] = [
   },
   {
     id: 'chapter-5',
-    missing: offers('ERIS, CLOTHO or GAEA'),
+    missing: offers('ERIS'),
     steps: [
       step(
         '5.1',
@@ -151,17 +160,31 @@ export const PENDING: readonly PendingChapter[] = [
         'EXPLOSIVE 3 is carried',
         { body: ERIS, cell: '15-15', island: 'CAPITAL CITY' },
         'acar2'
-      ),
+      )
+    ],
+    title: 'Eris: Explosive 3'
+  },
+  {
+    id: 'chapter-6',
+    missing: offers('CLOTHO'),
+    steps: [
       step(
-        '5.2',
+        '6.1',
         'explosives',
         'Take Explosive 4 at Clotho New Town 01-01.',
         'EXPLOSIVE 4 is carried',
         { body: 'CLOTHO', cell: '01-01', island: 'NEW TOWN' },
         'acar2'
-      ),
+      )
+    ],
+    title: 'Clotho: Explosive 4'
+  },
+  {
+    id: 'chapter-7',
+    missing: offers('GAEA'),
+    steps: [
       step(
-        '5.3',
+        '7.1',
         'explosives',
         'Take Explosive 5 at Gaea Chaldea Met 03-11.',
         'EXPLOSIVE 5 is carried',
@@ -169,7 +192,7 @@ export const PENDING: readonly PendingChapter[] = [
         'acar2'
       ),
       step(
-        '5.4',
+        '7.2',
         'explosives',
         'Take Explosive 6 at Gaea Chaldea Met 11-03.',
         'EXPLOSIVE 6 is carried',
@@ -177,14 +200,14 @@ export const PENDING: readonly PendingChapter[] = [
         'acar2'
       )
     ],
-    title: 'Eris, Clotho and Gaea: four of the six explosives'
+    title: 'Gaea: Explosives 5 and 6'
   },
   {
-    id: 'chapter-6',
+    id: 'chapter-8',
     missing: offers('DION'),
     steps: [
       step(
-        '6.1',
+        '8.1',
         'explosives',
         'Take Explosive 1 at Dion Birmingham 09-14.',
         'EXPLOSIVE 1 is carried',
@@ -192,7 +215,7 @@ export const PENDING: readonly PendingChapter[] = [
         'acar2'
       ),
       step(
-        '6.2',
+        '8.2',
         'explosives',
         'Take Explosive 2 at Dion North 05-02.',
         'EXPLOSIVE 2 is carried',
@@ -200,7 +223,7 @@ export const PENDING: readonly PendingChapter[] = [
         'acar2'
       ),
       step(
-        '6.3',
+        '8.3',
         '¶4',
         'Buy the trophy at Dion North 02-05.',
         'the JULES TROPHY is carried',
@@ -210,11 +233,11 @@ export const PENDING: readonly PendingChapter[] = [
     title: 'Dion: the last two explosives and the trophy'
   },
   {
-    id: 'chapter-7',
+    id: 'chapter-9',
     missing: offers('ERIS'),
     steps: [
       step(
-        '7.1',
+        '9.1',
         '¶4',
         'Fly to Eris Capital 14-05 and take the timed detonator.',
         'the TIMED DETONATOR is carried',
@@ -224,35 +247,35 @@ export const PENDING: readonly PendingChapter[] = [
     title: 'Eris: the timed detonator'
   },
   {
-    id: 'chapter-8',
+    id: 'chapter-10',
     missing: offers('DION'),
     steps: [
       step(
-        '8.1',
+        '10.1',
         '¶4',
         'Fly back to Dion North and blow up two of the mine sites.',
         'two mine sites are destroyed',
         { body: 'DION', island: 'DION NORTH' }
       ),
       step(
-        '8.2',
+        '10.2',
         '¶4',
         'After the second, fly off the planet: Bil’s forces come after you.',
         'the Eagle is in space with Bil’s forces left behind',
         { body: 'DION' }
       ),
       step(
-        '8.3',
+        '10.3',
         '¶4',
         'Fly back to Dion North and blow up another mine site; repeat until all six are destroyed.',
         'all six mine sites are destroyed',
         { body: 'DION', island: 'DION NORTH' }
       ),
-      step('8.4', '¶5', 'The game is won.', 'the session shows the game won', {
+      step('10.4', '¶5', 'The game is won.', 'the session shows the game won', {
         body: 'DION'
       }),
       step(
-        '8.5',
+        '10.5',
         'Blow it up',
         'The six explosives and the detonator put an end to Bil’s mining.',
         'the ending that destroys Bil’s mining is the one shown',
