@@ -99,18 +99,18 @@ None in this chapter.
 
 ## Chaldea to the destruction of ICARUS (`chapter-4`)
 
-Run 2026-11-30T12:42:46.670Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T16:36:50.658Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
-When ICARUS was destroyed the impact clock had 2:40:08 left, 1:00:18 more than the 5,990 s that ICARUS destroyed in time needs.
+When ICARUS was destroyed the impact clock had 2:40:33 left, 1:00:43 more than the 5,990 s that ICARUS destroyed in time needs.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:41 | 02-43-47 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:04 | 02-40-24 |
-| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:59 | 02-39-29 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:06:39 | 02-40-49 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:34 | 02-39-54 |
 
 ### Gaps
 
@@ -118,7 +118,7 @@ None in this chapter.
 
 ## Chaldea to the destruction of DAMOCLES (`chapter-6`)
 
-Run 2026-11-30T12:50:47.143Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T16:44:25.936Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -126,8 +126,8 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 6.1 | stf14 ¶10; stf15 step 10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
-| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:07:06 | 02-40-22 |
-| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:37 | 02-39-51 |
+| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:07:05 | 02-40-24 |
+| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:36 | 02-39-52 |
 
 ### Gaps
 
@@ -135,15 +135,15 @@ None in this chapter.
 
 ## The NOVABOMB set off carried, in space (`ending-bomb-carried-in-space`)
 
-Run 2026-11-30T16:11:46.888Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T17:16:56.045Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:39 | 02-43-49 |
-| 9.7 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626 | Carry the NOVABOMB into space and switch the last NOVA TRIGGER on. |  | passed | 0:04:22 | 02-43-07 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
+| 9.7 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626 | Carry the NOVABOMB into space and switch the last NOVA TRIGGER on. |  | passed | 0:04:26 | 02-43-03 |
 
 ### Gaps
 
@@ -151,15 +151,15 @@ None in this chapter.
 
 ## The NOVABOMB set off carried, on GAEA (`ending-bomb-carried-on-a-body`)
 
-Run 2026-11-30T16:07:58.782Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T17:13:08.481Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-46 |
-| 9.6 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626; Answers, item 2 | Carry the NOVABOMB and switch the last NOVA TRIGGER on while standing on a Body. | GAEA | passed | 0:03:47 | 02-43-42 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:42 | 02-43-46 |
+| 9.6 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626; Answers, item 2 | Carry the NOVABOMB and switch the last NOVA TRIGGER on while standing on a Body. | GAEA | passed | 0:03:46 | 02-43-43 |
 
 ### Gaps
 
@@ -167,14 +167,14 @@ None in this chapter.
 
 ## The NOVABOMB set off on ERIS (`ending-bomb-on-eris`)
 
-Run 2026-11-30T15:59:14.142Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T17:04:25.629Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:44 | 02-43-45 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:46 | 02-43-42 |
 | 9.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $13 | Land the NOVABOMB on ERIS, then switch the last NOVA TRIGGER on from space. | ERIS | passed | 0:07:07 | 02-40-21 |
 
 ### Gaps
@@ -183,14 +183,14 @@ None in this chapter.
 
 ## The impact with the offer accepted (`ending-clock-out-accepted`)
 
-Run 2026-11-30T15:54:32.010Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; unlike a played Chapter 3: session time is a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+Run 2026-11-30T16:59:34.986Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.2 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer accepted, away from ERIS. | GAEA | passed | 0:02:19 | 00-00-19 |
+| 9.2 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer accepted, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-23 |
 
 ### Gaps
 
@@ -198,14 +198,14 @@ None in this chapter.
 
 ## The impact with the offer refused (`ending-clock-out-refused`)
 
-Run 2026-11-30T15:56:53.091Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; unlike a played Chapter 3: session time is a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+Run 2026-11-30T17:02:00.306Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer refused, away from ERIS. | GAEA | passed | 0:02:19 | 00-00-19 |
+| 9.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer refused, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-23 |
 
 ### Gaps
 
@@ -213,14 +213,14 @@ None in this chapter.
 
 ## The last trigger switched on before the NOVABOMB is moved (`ending-gaea`)
 
-Run 2026-11-30T16:06:23.021Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T17:11:34.222Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $0E | Switch the last NOVA TRIGGER on before the NOVABOMB has been moved. | GAEA | passed | 0:01:34 | 02-45-54 |
+| 9.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $0E | Switch the last NOVA TRIGGER on before the NOVABOMB has been moved. | GAEA | passed | 0:01:33 | 02-45-55 |
 
 ### Gaps
 
@@ -228,16 +228,16 @@ None in this chapter.
 
 ## ICARUS destroyed too late (`ending-too-late`)
 
-Run 2026-11-30T15:47:04.049Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs; unlike a played Chapter 3: session time is a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+Run 2026-11-30T16:52:03.697Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 01-34-37 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:03 | 01-31-18 |
-| 9.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $11 | Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock. | ICARUS | passed | 0:07:26 | 01-30-54 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:44 | 01-34-36 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:02 | 01-31-18 |
+| 9.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $11 | Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock. | ICARUS | passed | 0:07:30 | 01-30-51 |
 
 ### Gaps
 
@@ -283,4 +283,5 @@ When ICARUS was destroyed the impact clock had 1:55:15 left, 0:15:25 more than t
 None in this chapter.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
-clock is the Damocles Panel’s own clock at that moment, the time left before impact.
+clock is the Damocles Panel’s own clock at that moment: the time left before impact, and,
+once the impact has passed, the time since it, counting up.
