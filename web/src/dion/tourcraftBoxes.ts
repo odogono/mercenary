@@ -1,6 +1,7 @@
 import { NO_BOXES, bindBoxes, type BoundBoxes } from '../craft/pass.ts';
 import { int, list, pair, record } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { activeIsland } from './tourcraftIslands.ts';
 
 /// The selected Dion detail's two recovered box lists, bound to its own
 /// workspace cell. Drawing groups are distinct from these collision lists.
@@ -9,10 +10,11 @@ export const tourcraftBoxes = (
   body: number,
   point: { readonly x: number; readonly z: number }
 ): BoundBoxes => {
-  const group = body === 100 ? 23 : 3;
-  const home = content.promotion.bodyPlacements
-    .find(b => b.offset === body)!
-    .islands.find(i => i.group === group)!;
+  const home = activeIsland(content, body, {
+    x: point.x >>> 0,
+    z: point.z >>> 0
+  });
+  const group = home.group;
   const cell =
     (((point.z >>> 16) - home.origin[1]) & 15) * 16 +
     (((point.x >>> 16) - home.origin[0]) & 15);

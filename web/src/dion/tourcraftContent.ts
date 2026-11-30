@@ -123,6 +123,7 @@ export interface TourcraftPromotion {
       readonly landColour: number;
       readonly origin: readonly [number, number];
     }[];
+    readonly name: string;
     readonly offset: number;
   }[];
   /// Each promoted structure slot's bound Floors, in Floor order, Floor 0 first.
@@ -456,6 +457,7 @@ const readPromotion = (
     `${PROMOTION}.bodyPlacements.offset`
   );
   for (const b of bodies) {
+    text(b['name'], `body.${b['id']}.name`);
     const islands = rows(b['islands'], `body.${b['id']}.islands`);
     same(
       islands.map(i => i['group']),

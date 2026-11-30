@@ -4,6 +4,7 @@ import { messageCharacter } from '../sound/stProgrammes.ts';
 import { list, record } from './read.ts';
 import type { DionSnapshot } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { activeGroup, activeIsland } from './tourcraftIslands.ts';
 import type { TourcraftScriptState } from './tourcraftNarrative.ts';
 import { numericCarries, type TourcraftState } from './tourcraftState.ts';
 import { dionFlightView } from './tourcraftView.ts';
@@ -90,7 +91,8 @@ export const updateTourcraftOwners = (
                 content.arithmetic.sine[(cachedCraft!.roll + 256) & 1023]!,
               cosYaw: content.arithmetic.sine[(cachedCraft!.yaw + 256) & 1023]!,
               eyeHeight: f.craft.supported,
-              landBits: f.body === 100 ? 65_535 : old['craft']!['landBits']!,
+              // `$6F56` reads $FFFF on every Body arrived at (TOLOSA, ERIS #1065); METIS keeps its own.
+              landBits: f.body !== 60 ? 65_535 : old['craft']!['landBits']!,
               occupancyWord: f.mode === 'foot' ? 63 : 0,
               panelSpeed: f.craft.panelSpeed >>> 0,
               parameterSlot:
@@ -161,7 +163,7 @@ export const updateTourcraftOwners = (
     Object.assign(view, { latitude, longitude });
     location = {
       ...location,
-      group: s.location === 100 ? 23 : 3,
+      group: activeGroup(content, s.location, s.eye),
       surfaceBody: s.location
     };
   }
@@ -190,10 +192,10 @@ export const updateTourcraftOwners = (
       bodyAtmosphere: body.flags[3]!,
       clipRows: !f || f.mode === 'foot' || f.craft.contact === 0 ? 136 : 68,
       dayBits: word(day),
-      landColour: content.promotion.bodyPlacements
-        .find(b => b.offset === body.offset)!
-        .islands.find(i => i.group === (body.offset === 100 ? 23 : 3))!
-        .landColour,
+      landColour: activeIsland(content, body.offset, {
+        x: s.eye[0],
+        z: s.eye[2]
+      }).landColour,
       skyColour: day ? body.skyDay : body.skyNight,
       skyDayColour: body.skyDay,
       skyNightColour: body.skyNight,
@@ -203,13 +205,12 @@ export const updateTourcraftOwners = (
     sky = update('sky', { atmosphereDay: 0, clipRows: 136 });
   }
   if (sampled) {
-    const worldBody = s.location === 100 ? 100 : 60;
-    const home = content.promotion.bodyPlacements
-      .find(b => b.offset === worldBody)
-      ?.islands.find(i => i.group === (worldBody === 100 ? 23 : 3));
+    // Space keeps METIS's workspace, as it always has.
+    const worldBody = s.location === 65_535 ? 60 : s.location;
+    const home = activeIsland(content, worldBody, { x: s.eye[0], z: s.eye[2] });
     // Relative world carry uses the active group's workspace origin. These are
     // retained independently of the physical and copied poses.
-    const origin = home?.origin ?? [2527, 1066];
+    const origin = home.origin;
     Object.assign(view, {
       relativeX: (s.eye[0] - origin[0]! * 65_536) >>> 0,
       relativeY: s.eye[1] >>> 0,

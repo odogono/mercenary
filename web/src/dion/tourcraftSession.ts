@@ -71,6 +71,7 @@ import {
 } from './tourcraftEvents.ts';
 import { TourcraftFlight } from './tourcraftFlight.ts';
 import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { activeGroup, bodyName } from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
   tourcraftNarrativeContent,
@@ -141,6 +142,14 @@ export type TourcraftGotoObjectOutcome =
       readonly slot: number;
     };
 
+/// Where a Body switch stands the player on a Body with no opening or playback arrival: the
+/// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
+/// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
+const ARRIVALS: ReadonlyMap<
+  number,
+  { readonly eye: readonly [number, number, number]; readonly heading: number }
+> = new Map([[44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }]]);
+
 /// A Body switch's outcome, as Damocles's `switchToPose` reports one.
 export type TourcraftSwitchOutcome =
   | { readonly body: string; readonly kind: 'switched' }
@@ -148,7 +157,7 @@ export type TourcraftSwitchOutcome =
 
 const gameplayContent = (
   promoted: TourcraftContent,
-  group: 3 | 23
+  group: number
 ): DionContent => {
   const world = tourcraftFrameWorld(promoted, group);
   const narrative = tourcraftNarrativeContent(promoted);
@@ -186,7 +195,9 @@ export class TourcraftSession extends DionSession {
   /// Effects the port has not reached yet, for the console (ADR 0064).
   private notes: string[] = [];
   private readonly metisContent: DionContent;
-  private readonly worlds: ReadonlyMap<number, DionFrameWorld>;
+  /// Each workspace group's content and frame world, built when first bound.
+  private readonly contents = new Map<number, DionContent>();
+  private readonly worlds = new Map<number, DionFrameWorld>();
   /// Free Look is an unsaved on-foot Extension (ADR 0059), measured in radians.
   private lookPitch = 0;
   private levelPitch = 0;
@@ -210,10 +221,7 @@ export class TourcraftSession extends DionSession {
           : slot;
     });
     this.metisContent = content;
-    this.worlds = new Map([
-      [60, tourcraftFrameWorld(promoted, 3)],
-      [100, tourcraftFrameWorld(promoted, 23)]
-    ]);
+    this.contents.set(3, content);
     this.narrative = new TourcraftNarrative(
       content,
       undefined,
@@ -294,8 +302,10 @@ export class TourcraftSession extends DionSession {
 
       this.intent = this.state.tourcraft!.liveIntent;
       this.runMode = this.intent.running;
-      if (this.state.location === 100) {
-        this.content = gameplayContent(promoted, 23);
+      if (this.state.location !== 65_535) {
+        this.content = this.contentFor(
+          activeGroup(promoted, this.state.location, this.state.eye)
+        );
       }
     }
     // Validate/rebuild without refreshing the preceding-frame candidate or
@@ -305,6 +315,26 @@ export class TourcraftSession extends DionSession {
   }
   private get expanded(): TourcraftState {
     return this.state.tourcraft!;
+  }
+  private contentFor(group: number): DionContent {
+    let content = this.contents.get(group);
+    if (content === undefined) {
+      content = gameplayContent(this.promoted, group);
+      this.contents.set(group, content);
+    }
+    return content;
+  }
+  private worldFor(group: number): DionFrameWorld {
+    let world = this.worlds.get(group);
+    if (world === undefined) {
+      world = tourcraftFrameWorld(this.promoted, group);
+      this.worlds.set(group, world);
+    }
+    return world;
+  }
+  /// The workspace bound on a Body at an eye position (`activeIsland`).
+  private groupAt(body: number, eye: readonly number[]): number {
+    return activeGroup(this.promoted, body, eye);
   }
 
   override setBodyTime(secondsOfDay: number): void {
@@ -704,7 +734,7 @@ export class TourcraftSession extends DionSession {
       contact: aboard ? f.craft.contact !== 0 : !this.state.taxi.passenger,
       eye,
       floor: this.expanded.owners['location']!['floor']!,
-      group: this.state.location === 100 ? 23 : 3,
+      group: this.groupAt(this.state.location, eye),
       interior,
       structure: entry?.structure ?? 0,
       zone: this.zoneAt(eye, body, cell)
@@ -1209,6 +1239,10 @@ export class TourcraftSession extends DionSession {
       this.lookPitch = 0;
     }
     const priorEye = this.state.eye;
+    if (this.state.location !== 65_535) {
+      // Standing on another island binds that island's workspace.
+      this.content = this.contentFor(this.groupAt(this.state.location, eye));
+    }
     const cell = this.cellAt(eye);
     this.setLift({ ...this.expanded.lift, floor, ride: null });
     this.state = { ...this.state, cell, doors: new Map(), eye, region: 0 };
@@ -1351,7 +1385,10 @@ export class TourcraftSession extends DionSession {
       };
     }
     if (resident.bodyOffset !== this.state.location) {
-      if (resident.bodyOffset !== 60 && resident.bodyOffset !== 100) {
+      const offset = resident.bodyOffset;
+      if (
+        !this.promoted.promotion.bodyPlacements.some(b => b.offset === offset)
+      ) {
         return {
           kind: 'busy',
           reason: 'it lies on a Body with no promoted content',
@@ -1380,7 +1417,7 @@ export class TourcraftSession extends DionSession {
       floor
     );
     return {
-      body: this.state.location === 100 ? 'TOLOSA' : 'METIS',
+      body: bodyName(this.promoted, this.state.location),
       kind: 'placed',
       slot
     };
@@ -1408,7 +1445,9 @@ export class TourcraftSession extends DionSession {
         reason: 'space has no on-foot arrival; fly there'
       };
     }
-    const offset = key === 'metis' ? 60 : key === 'tolosa' ? 100 : undefined;
+    const offset = this.promoted.promotion.bodyPlacements.find(
+      b => b.name.toLowerCase() === key
+    )?.offset;
     if (offset === undefined) {
       return {
         kind: 'declined',
@@ -1417,7 +1456,7 @@ export class TourcraftSession extends DionSession {
     }
     this.enterBody(offset);
     return {
-      body: offset === 100 ? 'TOLOSA' : 'METIS',
+      body: bodyName(this.promoted, offset),
       kind: 'switched'
     };
   }
@@ -1434,7 +1473,7 @@ export class TourcraftSession extends DionSession {
       for (let pass = 0; flight.state.mode !== 'foot' && pass < 2000; pass++) {
         flight.frame(0);
       }
-      this.content = gameplayContent(this.promoted, 23);
+      this.content = this.contentFor(23);
       this.state = {
         ...this.state,
         doors: new Map(),
@@ -1449,6 +1488,34 @@ export class TourcraftSession extends DionSession {
         }
       };
       this.publishFlight();
+    } else if (offset !== 60) {
+      // No opening or playback ends on this Body. Stand where the original's manual
+      // landing on it came down (`ARRIVALS`).
+      const arrival = ARRIVALS.get(offset);
+      if (arrival === undefined) {
+        throw new Error(`Body ${offset} has no recorded arrival`);
+      }
+      this.content = this.contentFor(this.groupAt(offset, arrival.eye));
+      this.state = {
+        ...this.state,
+        doors: new Map(),
+        heading: arrival.heading,
+        location: offset,
+        phase: this.expanded.phases[offset / 4]!,
+        pitch: 0,
+        taxi: initializeBodyTaxi(this.content),
+        tourcraft: {
+          ...this.expanded,
+          armed: false,
+          flight: null,
+          lift: { ...this.expanded.lift, floor: 0, ride: null }
+        }
+      };
+      this.placeOnFoot([
+        arrival.eye[0],
+        this.content.world.opening.eye[1],
+        arrival.eye[2]
+      ]);
     } else {
       this.content = this.metisContent;
       const { opening } = this.content.world;
@@ -1875,7 +1942,7 @@ export class TourcraftSession extends DionSession {
                   previous.flight?.craft.trig.pitch ?? this.state.pitch,
                   previous.flight?.craft.trig.yaw ?? this.state.heading,
                   this.state.location,
-                  this.state.location === 100 ? 23 : 3,
+                  this.groupAt(this.state.location, this.state.eye),
                   previous.flight?.mode === 'space',
                   [
                     previous.owners['view']!['eyeX']!,
@@ -1960,7 +2027,9 @@ export class TourcraftSession extends DionSession {
         flight.state = this.expanded.flight!;
         if (
           flight.state.arrival !== null &&
-          ![60, 100].includes(flight.state.arrival)
+          !this.promoted.promotion.bodyPlacements.some(
+            b => b.offset === flight.state.arrival
+          )
         ) {
           this.notes.push(
             `Body ${flight.state.arrival} has no promoted content`
@@ -1990,9 +2059,12 @@ export class TourcraftSession extends DionSession {
           255
         : undefined;
       if (enteringBody) {
-        this.content = gameplayContent(
-          this.promoted,
-          flight.state.arrival === 100 ? 23 : 3
+        this.content = this.contentFor(
+          this.groupAt(flight.state.arrival!, [
+            flight.state.craft.x,
+            0,
+            flight.state.craft.z
+          ])
         );
         this.state = {
           ...this.state,
@@ -2184,11 +2256,10 @@ export class TourcraftSession extends DionSession {
     const f = e.flight!;
     const c = f.craft;
     const copied = dionFlightView(this.content.world.rotationTable, f);
-    if (
-      f.mode !== 'space' &&
-      this.content.world.metisGroup !== (f.body === 100 ? 23 : 3)
-    ) {
-      this.content = gameplayContent(this.promoted, f.body === 100 ? 23 : 3);
+    const group =
+      f.mode === 'space' ? null : this.groupAt(f.body, [c.x, c.y, c.z]);
+    if (group !== null && this.content.world.metisGroup !== group) {
+      this.content = this.contentFor(group);
       this.state = { ...this.state, doors: new Map(), region: 0 };
     }
     const eye = dionFlightEye(f);
@@ -2204,7 +2275,7 @@ export class TourcraftSession extends DionSession {
               body: 0,
               bodyOffset: f.body,
               cell,
-              group: f.body === 100 ? 23 : 3,
+              group: group!,
               position: [c.x, c.y - 63, c.z] as const,
               yaw: (c.yaw >>> 2) & 255,
               zone: this.zoneAt([c.x, c.y, c.z], f.body, cell)
@@ -2278,7 +2349,7 @@ export class TourcraftSession extends DionSession {
     body: number,
     at: number
   ): number {
-    const world = this.worlds.get(body === 100 ? 100 : 60)!;
+    const world = this.worldFor(this.groupAt(body, eye));
     const cell = world.cells.find(c => c.cell === at);
     const detail = cell && world.details.get(cell.detail);
     return cell && detail ? zoneOf({ cell, detail }, eye[0], eye[2]) : 0;
@@ -2413,7 +2484,10 @@ export class TourcraftSession extends DionSession {
   /// The world and state one frame is planned from, which the Authentic planner and the
   /// Enhanced scene both take.
   frameInputs(): readonly [DionFrameWorld, DionFrameState] {
-    const world = this.worlds.get(this.state.location === 100 ? 100 : 60)!;
+    // Space keeps METIS's world, as it always has; on a Body the bound workspace's.
+    const world = this.worldFor(
+      this.state.location === 65_535 ? 3 : this.content.world.metisGroup
+    );
     const floor = this.expanded.owners['location']!['floor']!;
     // `$53C7C..$53C8C`: an interior resident joins its region's queue only on the current Floor.
     const residents = this.drawnResidents().filter(

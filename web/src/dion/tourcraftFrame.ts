@@ -35,7 +35,7 @@ const box = (v: unknown) => {
 /// campaign mutation or Save policy lives at this presentation boundary.
 export const tourcraftFrameWorld = (
   content: TourcraftContent,
-  group: 3 | 23
+  group: number
 ): DionFrameWorld => {
   const support = content.support;
   const base = content.legacy.world;
@@ -304,10 +304,25 @@ export const tourcraftFrameWorld = (
     coast,
     details,
     drawList: {
+      // `$7422` as the opening and TOLOSA set-down hold it. A session rebuilds it every
+      // frame by `$53C2A`'s rule (`TourcraftSession.frameInputs`), which elsewhere this
+      // applies to the opening residents: slot 0, then the Body's association-0 residents.
       fixed:
         group === 3
           ? [0, 220, 219, 181, 165, 16, 13, 3]
-          : [0, 174, 58, 57, 56, 16, 13, 3],
+          : group === 23
+            ? [0, 174, 58, 57, 56, 16, 13, 3]
+            : [
+                0,
+                ...list(content.gameplay.initial['residents'], 'residents')
+                  .map(v => record(v, 'resident'))
+                  .filter(
+                    r =>
+                      r['bodyOffset'] === body.offset && r['association'] === 0
+                  )
+                  .map(r => int(r['slot'], 'resident.slot', 0, 255))
+                  .sort((a, b) => b - a)
+              ],
       templateTop: 255
     },
     drawPriority: ints(

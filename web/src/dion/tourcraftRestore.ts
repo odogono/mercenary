@@ -15,6 +15,7 @@ import {
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
 import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { activeGroup } from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
   type TourcraftScriptState
@@ -141,6 +142,7 @@ export const readTourcraftResume = (
   value: unknown,
   content: TourcraftContent
 ): DionResumeRecord => {
+  const bodies = content.promotion.bodyPlacements.map(b => b.offset);
   const envelope = keys(value, ['remainder', 'snapshot'], 'snapshot');
   const raw = record(envelope['snapshot'], 'state');
   const n = keys(
@@ -830,14 +832,20 @@ export const readTourcraftResume = (
         }
       }
     }
-    if (a['slot'] === 13 && !manual) {
+    // The TOURCRAFT resident follows the player between METIS and TOLOSA only.
+    if (
+      a['slot'] === 13 &&
+      !manual &&
+      [60, 100, 65_535].includes(base.snapshot.location)
+    ) {
       if (a['bodyOffset'] !== (base.snapshot.location & 255)) {
         throw new Error('Wrong TOURCRAFT Body');
       }
     } else if (a['slot'] === 16) {
       const taxi = base.snapshot.taxi;
       if (
-        a['bodyOffset'] !== (base.snapshot.location === 100 ? 100 : 60) ||
+        a['bodyOffset'] !==
+          (base.snapshot.location === 65_535 ? 60 : base.snapshot.location) ||
         a['cell'] !== taxi.cell ||
         a['yaw'] !== ((taxi.heading >>> 2) & 255) ||
         JSON.stringify(a['position']) !== JSON.stringify(taxi.position)
@@ -899,7 +907,7 @@ export const readTourcraftResume = (
     if (
       typeof f['mode'] !== 'string' ||
       !['surface', 'space', 'foot'].includes(f['mode']) ||
-      ![60, 100, -1].includes(int(f['body'], 'flight.body', -1, 100))
+      ![...bodies, -1].includes(int(f['body'], 'flight.body', -1, 124))
     ) {
       throw new Error('Unknown flight Location');
     }
@@ -960,7 +968,11 @@ export const readTourcraftResume = (
     if (Number(f['cabinOffset']) % 16 !== 0) {
       throw new Error('Invalid cabin step');
     }
-  } else if (base.snapshot.location !== 60) {
+  } else if (
+    base.snapshot.location === 100 ||
+    !bodies.includes(base.snapshot.location)
+  ) {
+    // TOLOSA is reached on foot only through the completed playback.
     throw new Error('Missing flight for Location');
   }
   if (e['armed'] && (e['flight'] !== null || base.snapshot.taxi.passenger)) {
@@ -968,7 +980,9 @@ export const readTourcraftResume = (
   }
   const world = tourcraftFrameWorld(
     content,
-    base.snapshot.location === 100 ? 23 : 3
+    base.snapshot.location === 65_535
+      ? 3
+      : activeGroup(content, base.snapshot.location, base.snapshot.eye)
   );
   const cell = world.cells.find(c => c.cell === base.snapshot.cell);
   const lift = keys(e['lift'], ['doorway', 'floor', 'ride'], 'lift');
@@ -1272,7 +1286,13 @@ export const readTourcraftResume = (
         ? dionFlightView(
             tourcraftFrameWorld(
               content,
-              candidateState.location === 100 ? 23 : 3
+              candidateState.location === 65_535
+                ? 3
+                : activeGroup(
+                    content,
+                    candidateState.location,
+                    candidateState.eye
+                  )
             ).rotationTable,
             flight
           )
