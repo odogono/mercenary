@@ -55,12 +55,19 @@ test('Chapter 1: the METIS prison to aboard the Eagle 9SE', async ({
       );
     }
     await rotateTo(page, 'BUS PASS');
-    await pressUntil(
-      page,
-      'KeyD',
-      async () => (await head(page)) !== 'BUS PASS',
-      'Drop the BUS PASS'
-    );
+    const dropped = async () => (await head(page)) !== 'BUS PASS';
+    try {
+      await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS', 5000);
+    } catch {
+      // Where the game starts, the nearest drawn resident is NULL (slot 10), close enough to be
+      // the support a Drop lands on, and it supports nothing. The original's opening has the same
+      // candidate (#772's key-back route), so a player steps clear of it and drops again.
+      chapter.note(
+        'Drop is refused where the game starts: the NULL object there is the nearest support and supports nothing; dropped a few steps away instead'
+      );
+      await walk(page, [{ name: 'clear of NULL', radius: 40, to: at(0, 250) }]);
+      await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS');
+    }
     const after = await carried(page);
     expect(after).not.toContain('BUS PASS');
     expect([...after].sort()).toEqual(

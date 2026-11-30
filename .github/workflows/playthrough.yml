@@ -1,6 +1,6 @@
 name: Playthrough
 
-# Started by hand only: the Damocles Solution Playthrough plays at the game's
+# Started by hand only: each Title's Solution Playthrough plays at the game's
 # own speed, so a full run takes about an hour. Each chapter fails only on a
 # Step Regression against the committed Gap Ledger. Run it locally with
 # `PORT=<free port> bun run test:playthrough`. The Unbroken Run plays Chapters
@@ -16,14 +16,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chapter:
-          - chapter-1
-          - chapter-2
-          - chapter-2-seam
-          - chapter-3
-          - chapter-4
-          - space
-          - unbroken
+        include:
+          - { title: damocles, chapter: chapter-1 }
+          - { title: damocles, chapter: chapter-2 }
+          - { title: damocles, chapter: chapter-2-seam }
+          - { title: damocles, chapter: chapter-3 }
+          - { title: damocles, chapter: chapter-4 }
+          - { title: damocles, chapter: space }
+          - { title: damocles, chapter: unbroken }
+          - { title: dion, chapter: chapter-1 }
     defaults:
       run:
         working-directory: web
@@ -34,7 +35,7 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
-      - run: bun run test:playthrough playthrough/damocles/${{ matrix.chapter }}.playthrough.ts
+      - run: bun run test:playthrough playthrough/${{ matrix.title }}/${{ matrix.chapter }}.playthrough.ts
         env:
           # The Unbroken Run is left out of a run unless this is set.
           PLAYTHROUGH_UNBROKEN: ${{ matrix.chapter == 'unbroken' && '1' || '' }}
@@ -42,7 +43,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playthrough-${{ matrix.chapter }}
+          name: playthrough-${{ matrix.title }}-${{ matrix.chapter }}
           path: |
             web/playthrough-results
             web/playthrough-report

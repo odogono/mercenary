@@ -11,13 +11,40 @@ export const attribute = async (page: Page, name: string): Promise<string> =>
 export const number = async (page: Page, name: string): Promise<number> =>
   Number(await attribute(page, name));
 
-/// The carried stack's head, as the panel's inventory control names it.
-export const head = async (page: Page): Promise<string> =>
+const headNow = async (page: Page): Promise<string> =>
   (
     (await page
       .locator('#dion-panel-controls [data-panel-control=inventory]')
       .textContent()) ?? ''
   ).trim();
+
+/// The carried stack's head, as the panel's inventory control names it once it has settled: the
+/// label scrolls from one object to the next after a rotation, Take or Drop, so a reading mid
+/// scroll joins the ends of two names.
+export const head = async (page: Page): Promise<string> => {
+  const deadline = Date.now() + 8000;
+  let last = await headNow(page);
+  let since = Date.now();
+  while (Date.now() - since < 600) {
+    if (Date.now() > deadline) {
+      throw new Error(`the carried label never settled; it reads "${last}"`);
+    }
+    await page.waitForTimeout(100);
+    const now = await headNow(page);
+    if (now !== last) {
+      last = now;
+      since = Date.now();
+    }
+  }
+  return last;
+};
+
+/// Rotate the stack one place, as `[` does, and read the head it settles on.
+const rotate = async (page: Page): Promise<string> => {
+  await page.keyboard.press('BracketLeft');
+  await page.waitForTimeout(200);
+  return head(page);
+};
 
 /// A New Game: a fresh browser context has no Session Resume record to restore.
 export const newGame = async (page: Page): Promise<void> => {
@@ -69,15 +96,8 @@ export const carried = async (
   }
   const names = [first];
   for (let turn = 0; turn < capacity; turn++) {
-    const before = await head(page);
-    await page.keyboard.press('BracketLeft');
-    try {
-      await expect.poll(() => head(page), { timeout: 3000 }).not.toBe(before);
-    } catch {
-      // Rotating a stack of one leaves its head where it was.
-      return names;
-    }
-    const now = await head(page);
+    const now = await rotate(page);
+    // Rotating a stack of one leaves its head where it was.
     if (now === first) {
       return names;
     }
@@ -94,9 +114,7 @@ export const rotateTo = async (page: Page, name: string): Promise<void> => {
     if ((await head(page)) === name) {
       return;
     }
-    const before = await head(page);
-    await page.keyboard.press('BracketLeft');
-    await expect.poll(() => head(page), { timeout: 5000 }).not.toBe(before);
+    await rotate(page);
   }
   throw new Error(`${name} is not carried; the head is "${await head(page)}"`);
 };

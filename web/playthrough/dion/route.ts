@@ -52,7 +52,7 @@ const step = (
 });
 
 const offers = (body: string): string =>
-  `Dion offers no ${body}: only METIS and TOLOSA can be reached, and the player cannot fly between Bodies`;
+  `Dion offers no ${body}: its content holds only METIS and TOLOSA`;
 
 /// Every chapter after METIS: each starts on a Body Dion does not offer yet.
 export const PENDING: readonly PendingChapter[] = [
