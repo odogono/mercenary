@@ -5628,6 +5628,71 @@
       ]
     },
     {
+      "catalogueRecordSha256": "58d61f2d3b99d471e2f6038133e7710c851220a75c1019fa954302ebcc1e4ed7",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-02fc48",
+      "record": "$2FC48",
+      "selectedVariantsSha256": "f56cf4934a0d5c7249f9cd3127a935ff1932c368a550e08a3d918284361d26a0",
+      "selectionReasons": [
+        "resident 12 model"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$2FC48",
+            "$2FF62"
+          ],
+          "sha256": "526423358d5e668f9f0f5fa33937620d3b03c1b7d69d4d2850ff72167f34db86"
+        },
+        {
+          "range": [
+            "$2FF76",
+            "$30040"
+          ],
+          "sha256": "8512867875e8bc0af6671e002c904a5cb6ffcee1c04bc6eece5f538dd062ff9f"
+        }
+      ],
+      "variants": [
+        "form=default",
+        "form=view-1",
+        "state=passenger;form=default"
+      ]
+    },
+    {
+      "catalogueRecordSha256": "04b31837132f14b6a6b365b3fd6fba5b0d4b33431b7ea374bc9945ac417713c4",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-02f5d0",
+      "record": "$2F5D0",
+      "selectedVariantsSha256": "06246d710f7c314c159b9e1b170fa97822a331d970f89cddc2b2ab997d514e62",
+      "selectionReasons": [
+        "resident 17 model"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$2F5D0",
+            "$2F805"
+          ],
+          "sha256": "a38426bf2f699716c1dc5fc4c1bef4b14b9d302cf2bf614c08efc79f02195aa0"
+        },
+        {
+          "range": [
+            "$2F81A",
+            "$2FA4B"
+          ],
+          "sha256": "079c7f869068cc820b12ec32b83f8f52dc6cfa830b1564501c8cbcff8b5f595c"
+        }
+      ],
+      "variants": [
+        "form=default",
+        "state=passenger;form=default"
+      ]
+    },
+    {
       "catalogueRecordSha256": "7e1dde49a3711bb048650ff3850b7cc3e2a3e67d31acff3783322ddfc01df567",
       "disposition": "recovered",
       "family": "model",
@@ -24126,6 +24191,54 @@
     {
       "geometry": "model-02f484",
       "slot": 7
+    },
+    {
+      "geometry": "model-02fc48",
+      "slot": 12
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 17
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 18
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 19
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 20
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 21
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 22
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 23
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 24
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 25
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 26
+    },
+    {
+      "geometry": "model-02f5d0",
+      "slot": 27
     },
     {
       "geometry": "model-036398",

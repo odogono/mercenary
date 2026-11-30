@@ -161,3 +161,25 @@ test('a Body switch names every admitted Body and refuses others', () => {
   expect(s.switchToBody('metis')).toEqual({ body: 'METIS', kind: 'switched' });
   expect(s.switchToBody('juno').kind).toBe('declined');
 });
+
+test('Eris draws in both views on every island, naming no gap', () => {
+  const s = new ErisSession(content);
+  frames(s);
+  s.switchToBody('eris');
+  // A resident on each settled island: Capital City, Velos City, Bare Island, Key West
+  // and Snow Island (POWERGLOVE 157, indoors there).
+  for (const [slot, group] of [
+    [5, 18],
+    [137, 17],
+    [126, 20],
+    [134, 21],
+    [157, 16]
+  ] as const) {
+    expect(s.placeAtObject(slot).kind).toBe('placed');
+    frames(s);
+    expect(owners(s)['location']!['group']).toBe(group);
+    const planned = s.planFrame();
+    expect(planned.stats.polygons).toBeGreaterThan(0);
+    expect(s.enhancedScene().gaps).toEqual([]);
+  }
+});

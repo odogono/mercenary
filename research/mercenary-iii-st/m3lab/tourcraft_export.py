@@ -228,6 +228,8 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
                 raise ValueError(f'template entry {entry}: missing or ambiguous Geometry Identity')
             bindings[entry] = matching[0]
     bindings[316] = 'model-032822'
+    if spec.get('busModel'):
+        bindings[319] = spec['busModel']
     bindings.update({279: 'model-0381de', 280: 'model-038282', 320: 'model-03108a'})
     for entry, geometry in bindings.items():
         selection_row = next(g for g in spec['geometry'] if g['id'] == geometry)
@@ -522,13 +524,17 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
     own digest and its source ranges in the pinned RAM stand in for a reviewed row."""
     bodies = {b['offset'] for b in spec['bodyPlacements']}
     bound = {r['slot'] for r in spec['residents'] if r['geometry'] is not None}
+    # The island binds place these service slots on an admitted Body (#1067), wherever the
+    # opening leaves them: each admitted group's passenger rows and bus slots.
+    services = {row['slot'] for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS
+                for row in passenger_rows(ram, g) + bus_list(ram, g)['buses']}
     objects = {o['slot']: o for o in catalogue['objects']}
     selected = {g['id'] for g in spec['geometry']}
     rows = []
     for o in extract_objects(ram)['objects']:
         if not o['hasModel'] or o['slot'] in bound:
             continue
-        if o['bodyOffset'] not in bodies and o['residence'] != 'carried':
+        if o['bodyOffset'] not in bodies and o['residence'] != 'carried' and o['slot'] not in services:
             continue
         key = objects[o['slot']]['geometry']
         row = load(key)['geometry']
@@ -542,6 +548,14 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
             'id': key, 'record': row['record'], 'selectedVariantsSha256': digest(row['variants']),
             'selectionReasons': [f"resident {o['slot']} model"], 'source': 'catalogue-immutable',
             'sourceRanges': copy.deepcopy(row['provenance']), 'variants': sorted(row['variants'])})
+    # `$51BEE` gives each installed bus the model word `($4BD10)+$27E`, entry 319 (BUS), which
+    # is slot 16's own TAXI model only on METIS and TOLOSA.
+    if services:
+        row = load(BUS_MODEL)['geometry']
+        require_equal(row['record'], hexaddr(model_record(ram, 319)), 'busModel.record')
+        if BUS_MODEL not in selected:
+            raise ValueError(f'{BUS_MODEL}: the bus model is not selected by a bus slot')
+    spec['busModel'] = BUS_MODEL if services else None
     key = 'model-032822'
     if key not in selected:
         row = load(key)['geometry']
@@ -641,6 +655,7 @@ DESCENT, RISE, HEIGHTS_END = 0x51CA2, 0x51CB7, 0x51CC5
 BUS_SLOTS = range(16, 28)
 # METIS and TOLOSA keep their reviewed taxi data (`ambientTaxi`, `web/dion/metis.json`).
 REVIEWED_SERVICE_GROUPS = (3, 23)
+BUS_MODEL = 'model-02f5d0'
 
 
 def passenger_rows(ram: Ram, group: int) -> list[dict]:

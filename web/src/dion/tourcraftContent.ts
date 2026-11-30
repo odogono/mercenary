@@ -688,7 +688,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 267, `${PROMOTION}.geometry.length`);
+  same(selected.length, 269, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -816,7 +816,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 268, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 270, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -924,7 +924,8 @@ export const loadTourcraftContent = async (
     modelBindings.set(key, g.id);
   }
   const models = new Map<number, DionModel>();
-  const expectedEntries = new Set([13, 279, 280, 316, 320]);
+  // 319: the BUS model word `$51BEE` gives every bus an Eris island installs (#1067).
+  const expectedEntries = new Set([13, 279, 280, 316, 319, 320]);
   const colours = ints(
     record(support['modelColours'], 'support.modelColours')['words'],
     'support.modelColours.words',
@@ -956,7 +957,8 @@ export const loadTourcraftContent = async (
     [279, 'model-0381de'],
     [280, 'model-038282'],
     [320, 'model-03108a'],
-    [316, 'model-032822']
+    [316, 'model-032822'],
+    [319, 'model-02f5d0']
   ] as const) {
     same(modelBindings.get(e), id, `gameplay.modelBindings.${e}`);
   }

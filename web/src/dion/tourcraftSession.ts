@@ -71,7 +71,7 @@ import {
 } from './tourcraftEvents.ts';
 import { TourcraftFlight } from './tourcraftFlight.ts';
 import { tourcraftFrameWorld } from './tourcraftFrame.ts';
-import { activeGroup, bodyName } from './tourcraftIslands.ts';
+import { activeGroup, activeIsland, bodyName } from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
   tourcraftNarrativeContent,
@@ -1759,10 +1759,11 @@ export class TourcraftSession extends DionSession {
     if (this.handleEagle() || this.handleCarry() || this.handleHead()) {
       return;
     }
-    // The TOLOSA service is admitted only as an ambient resident. Its onward
-    // passenger programmes are outside the promoted gameplay closure.
+    // The TOLOSA taxi and Eris's buses are admitted only as ambient residents. Their
+    // onward passenger programmes are outside the promoted gameplay closure.
     if (
-      this.state.location === 100 &&
+      this.state.location !== 60 &&
+      this.state.location !== 65_535 &&
       (this.state.pending === 'star' || this.state.pending === 'board')
     ) {
       this.state = { ...this.state, pending: null };
@@ -2371,7 +2372,7 @@ export class TourcraftSession extends DionSession {
     }
     const f = e.flight;
     const space = f?.mode === 'space';
-    const surface = this.state.location === 100 ? 100 : 60;
+    const surface = this.state.location === 65_535 ? 60 : this.state.location;
     const c = f?.craft;
     const v = e.owners['view']!;
     const yaw = v['yaw']!;
@@ -2608,9 +2609,10 @@ export const tourcraftPanelView = (
   const view = dionPanelView(state, content.legacy);
   const flight = state.tourcraft!.flight;
   const body = flight?.mode === 'space' ? flight.space.nearest : state.location;
-  const home = content.promotion.bodyPlacements
-    .find(b => b.offset === (state.location === 100 ? 100 : 60))!
-    .islands.find(i => i.group === (state.location === 100 ? 23 : 3))!;
+  const home = activeIsland(content, state.location, {
+    x: state.eye[0],
+    z: state.eye[2]
+  });
   return {
     ...view,
     centre: tourcraftCentre(state, content) ?? view.centre,
@@ -2676,7 +2678,9 @@ const tourcraftCentre = (
         ? {
             lines: locationCardLines(
               content.head,
-              state.location === 65_535 ? 49 : state.location === 100 ? 23 : 3,
+              state.location === 65_535
+                ? 49
+                : activeGroup(content, state.location, state.eye),
               state.cell
             )
           }
