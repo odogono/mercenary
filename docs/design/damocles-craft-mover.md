@@ -164,7 +164,11 @@ The port has no rule for each of these, so it does not invent one:
   `$04C220`.
 - **Doors and lifts aboard.** They keep ticking every VBL, as before. Whether `$05970E` moves
   Entrance Attachments is unrecovered (ADR 0051).
-- **The region aboard** is taken afresh after every pass, as boarding already takes it. That is
+- **The region aboard** stays the one the player boarded from: boarding takes no region, and
+  no pass reselects one. Boarding the AUTHOR'S CHAIR from selector 27 left `$7AFC` at 27 while
+  seated (#1047, [the endgame note](../research/damocles-endgame.md)). Leave takes the region at
+  the seat before it writes the residence, as L rebound `$7AFC` to 32. A pass that carries the
+  craft into another structure's cell binds that structure and takes its region there; that is
   authored.
 - **Saving aboard (#557).** Damocles Save schema 12 carried the craft words in `craft`: the
   turn rate, speed and throttle as the program's floats, pitch, roll, unmasked yaw, contact, the
