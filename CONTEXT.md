@@ -739,15 +739,15 @@ Where a zap leaves the Damocles player: the main loop stops, the view fades to b
 _Avoid_: Game over, respawn, lives
 
 **Solution Playthrough**:
-An automated browser run of one published Damocles solution against a Damocles Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never Working-Authority Evidence, so a step the session refuses is a lead rather than a verdict.
-_Avoid_: Walkthrough test, autoplay, bot, Golden Trace
+An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never Working-Authority Evidence, so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
+_Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 
 **Playthrough Chapter**:
-One stretch of a Solution Playthrough that begins from a declared Damocles Save, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
+One stretch of a Solution Playthrough that begins from a declared Save of its Title, either built to stated assumptions or carried over from the previous chapter's end, so that one failure stops only its own chapter.
 _Avoid_: Level, checkpoint, stage
 
 **Gap Ledger**:
-The generated account of every solution step a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry.
+The generated account, one per Title, of every step of that Title's solutions a Solution Playthrough could not complete, each classed as a missing feature, a confirmed divergence, an unconfirmed lead, a solution error or a harness gap; distinct from the Coverage Ledger, which accounts for Catalogue geometry. A step the Gameplay Session cannot yet begin, such as one on a Body the Title does not yet offer, is recorded as a missing feature without being played.
 _Avoid_: Bug list, coverage report, Coverage Ledger
 
 **Step Regression**:
