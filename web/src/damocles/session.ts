@@ -3818,9 +3818,9 @@ export class DamoclesSession implements TitleSession<
     );
     this.craft = inIslandFrame(frame.state, this.surface);
     this.pose = this.poseFromCraft(this.craft);
+    // Aboard there is no region walk: the region boarded from stays current, as it did on the
+    // AUTHOR'S CHAIR (#1047), until the craft reaches another structure's cell or leave rebinds.
     this.bindAt(this.pose);
-    // Authored, as boarding's: the region is taken afresh where the craft now stands.
-    this.regionIndex = this.regionAt(this.pose);
     if (frame.outcome === 'space') {
       // `$05976A`–`$059776`: into space, and back to the join without the pool.
       this.enterSpace(frame.state);
@@ -4276,11 +4276,10 @@ export class DamoclesSession implements TitleSession<
       (this.angleByte(instance.id) * 4) & 0xff_ff
     );
     this.pose = this.poseFromCraft(this.craft!);
-    // Authored: the region is taken afresh at the new Pose. Whether the original's changes here
-    // is not established (#407), but keeping the pressed-from region would have the first step
-    // after leaving clamp the player back into it, away from the object's origin.
+    // The region the player boarded from stays current while seated: boarding the AUTHOR'S
+    // CHAIR from selector 27 left `$7AFC` at 27 (docs/research/damocles-endgame.md, #1047).
+    // `bindAt` takes a region afresh only where the seat is in another structure's cell.
     this.bindAt(this.pose);
-    this.regionIndex = this.regionAt(this.pose);
     return { kind: 'boarded' };
   }
 
@@ -4301,6 +4300,11 @@ export class DamoclesSession implements TitleSession<
       return { kind: 'refused' };
     }
     const occupied = this.residence.get(instance);
+    // Leave takes the region at the seat before the residence is written: L on the AUTHOR'S
+    // CHAIR rebound `$7AFC` from 27 to 32, the chair's own (#1047), and the chair went back to
+    // its residence there.
+    this.bindAt(this.pose);
+    this.enterRegion(this.regionAt(this.pose));
     const placed = this.directResidence();
     if (
       placed.kind === 'structure' &&

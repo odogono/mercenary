@@ -455,15 +455,27 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
   });
 
+  test('keeps the region boarded from while seated, as the #1047 run did from selector 27', () => {
+    // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047": `$7AFC`
+    // stayed 27 while seated, and only L rebound it, to the chair's 32.
+    const session = inRegion(27);
+    expect(session.board()).toEqual({ kind: 'boarded' });
+    expect(session.snapshot.structure?.regionIndex).toBe(26);
+    session.advance(1);
+    expect(session.snapshot.structure?.regionIndex).toBe(26);
+    expect(session.leave()).toEqual({ kind: 'left' });
+    expect(session.snapshot.structure?.regionIndex).toBe(31);
+  });
+
   test('leaving returns the player on foot and the chair to Object Residence', () => {
     const session = inRegion(26);
     session.board();
     expect(session.leave()).toEqual({ kind: 'left' });
     expect(session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
-    // Authored, not established (#407): boarding takes the region afresh at the chair's
-    // origin, interior region 32, so the direct placement takes the structure branch at
-    // insertion group 32 and the chair returns to its own residence. Had the region stayed
-    // at 26, bit 14 would have sent it to the surface branch at the same position.
+    // Leave takes the region at the chair's origin, interior region 32, before writing the
+    // residence, so the direct placement takes the structure branch at insertion group 32 and
+    // the chair returns to its own residence. Had the region stayed at 26, bit 14 would have
+    // sent it to the surface branch at the same position.
     expect(session.snapshot.structure?.regionIndex).toBe(31);
     expect(
       session.snapshot.residence.find(item => item.instance === CHAIR)
