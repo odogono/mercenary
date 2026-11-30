@@ -25,21 +25,36 @@ Steps are paraphrased with a citation; no solution text is copied here. Sources:
 
 ## METIS: the prison to airborne in the Eagle 9SE (`chapter-1`)
 
-Run 2026-11-30T12:22:04.631Z. Start: a New Game: /dion with no Session Resume record.
+Run 2026-11-30T12:41:39.061Z. Start: a New Game: /dion with no Session Resume record.
 It assumes nothing a New Game does not give.
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.1 | acar1 ¶2 | At the start, drop the Bus Pass: the A–Z computer can do its job later. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:26 | 00-00-27 |
-| 1.2 | acar1 ¶2 | Walk to the back of the prison and take the Eagle 9SE’s key. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:31 | 00-00-32 |
+| 1.1 | acar1 ¶2 | At the start, drop the Bus Pass: the A–Z computer can do its job later. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:26 | 00-00-26 |
+| 1.2 | acar1 ¶2 | Walk to the back of the prison and take the Eagle 9SE’s key. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:31 | 00-00-31 |
 | 1.3 | acar1 ¶2 | Board the Eagle 9SE, which stands behind the prison. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-37 |
-| 1.4 | acar1 ¶2 | Take off in the Eagle 9SE, to fly it on to Eris. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-38 |
+| 1.4 | acar1 ¶2 | Take off in the Eagle 9SE, to fly it on to Eris. | METIS · METIS MOONBASE · 02-06 | passed | 0:01:37 | 00-01-37 |
 
 ### Gaps
 
 - **1.1, noted (did not stop the step).** Drop where the game starts did not take within 5 s (message "…"); dropped a few steps away, clear of the NULL object there.
+
+## METIS: take off from a built start aboard the Eagle 9SE (`chapter-1-built`)
+
+Run 2026-11-30T12:41:37.462Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE taken, as Chapter 1 step 1.2 does; aboard the Eagle 9SE where it stands, as step 1.3 does; the BUS PASS still carried: step 1.1’s Drop is left out.
+
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.4 | acar1 ¶2 | Take off in the Eagle 9SE, to fly it on to Eris. | METIS · METIS MOONBASE · 02-06 | passed | 0:00:01 | 00-00-02 |
+
+### Gaps
+
+None in this chapter.
 
 ## Eris: the A–Z computer, the Red Beacon Locator and the Powerglove (`chapter-2`)
 

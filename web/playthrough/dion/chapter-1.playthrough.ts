@@ -12,7 +12,7 @@ import {
   pressUntil,
   rotateTo
 } from './session.ts';
-import { face, walk } from './steering.ts';
+import { face, takeOff, walk } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Chapter 1 of ACAR’s solution: from the METIS prison at New Game to airborne in the Eagle 9SE.
@@ -117,25 +117,7 @@ test('Chapter 1: the METIS prison to airborne in the Eagle 9SE', async ({
     );
   });
 
-  await chapter.step(STEP.takeOff, async () => {
-    const grounded = await number(page, 'y');
-    // Full throttle, then pull back until the craft leaves the ground and climbs clear of it.
-    await page.keyboard.press('Digit0');
-    await page.keyboard.down('ArrowDown');
-    try {
-      await expect
-        .poll(
-          async () =>
-            (await attribute(page, 'contact')) === '0' &&
-            (await number(page, 'y')) > grounded + 64,
-          { intervals: [250], timeout: 30_000 }
-        )
-        .toBe(true);
-    } finally {
-      await page.keyboard.up('ArrowDown');
-    }
-    expect(await attribute(page, 'pilot')).toBe('eagle');
-  });
+  await chapter.step(STEP.takeOff, () => takeOff(page));
 
   await chapter.finish();
 });

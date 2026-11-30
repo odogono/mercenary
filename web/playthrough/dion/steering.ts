@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
+import { attribute, number } from './session.ts';
 
 /// Walking a Dion session by the player's own keys, from what `#screen` publishes.
 ///
@@ -191,4 +192,25 @@ export const face = async (page: Page, to: Point): Promise<void> => {
   if (outcome !== null) {
     throw new SteeringError(`could not face the target: ${outcome}° off`);
   }
+};
+
+/// Take off in the craft the player is aboard: full throttle, then pull back until it leaves the
+/// ground and climbs clear of it, as the published ground contact and height show.
+export const takeOff = async (page: Page): Promise<void> => {
+  const grounded = await number(page, 'y');
+  await page.keyboard.press('Digit0');
+  await page.keyboard.down('ArrowDown');
+  try {
+    await expect
+      .poll(
+        async () =>
+          (await attribute(page, 'contact')) === '0' &&
+          (await number(page, 'y')) > grounded + 64,
+        { intervals: [250], timeout: 30_000 }
+      )
+      .toBe(true);
+  } finally {
+    await page.keyboard.up('ArrowDown');
+  }
+  expect(await attribute(page, 'pilot')).not.toBe('none');
 };

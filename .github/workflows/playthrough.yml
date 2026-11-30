@@ -25,6 +25,7 @@ jobs:
           - { title: damocles, chapter: space }
           - { title: damocles, chapter: unbroken }
           - { title: dion, chapter: chapter-1 }
+          - { title: dion, chapter: chapter-1-built }
     defaults:
       run:
         working-directory: web
