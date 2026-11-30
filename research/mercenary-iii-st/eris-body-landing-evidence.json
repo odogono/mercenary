@@ -28,6 +28,7 @@
   }
  },
  "route": {
+  "source": "restricted/mercenary-iii-1065/runs/land-evidence/route.json",
   "boot": [
    [
     5204,
@@ -275,9 +276,114 @@
     0
    ]
   },
+  "log": {
+   "sha256": "ca00ef38d6f94f407d8d281d29e771b7455c0aa2a334fd574fcdf13333fdeb12"
+  },
   "atRotationGuard": {
-   "longitudeD0": 144,
+   "pc": "$4EF3C",
+   "d0": 144,
    "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "dd8af9911e3d75842ea7734f15740ad35041af1d9599f216153d2ff0501f67b5",
+   "frames": {
+    "1042": {
+     "selector": 2,
+     "body": 65535,
+     "eye": [
+      "$0003A4CD",
+      "$0000005D",
+      "$000AF8AF"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$00041294"
+    },
+    "1043": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CC0000",
+      "$01800000",
+      "$0F980000"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000412A8"
+    },
+    "1044": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CC56C8",
+      "$017FFFB1",
+      "$0F983184"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000E18FE"
+    },
+    "1045": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CCD8F8",
+      "$017FFF3B",
+      "$0F987BCC"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F12BE"
+    },
+    "1046": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CD70E8",
+      "$017FFEB2",
+      "$0F98D27C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F15DE"
+    },
+    "1047": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CE13A8",
+      "$017FFE1F",
+      "$0F992F5C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F176E"
+    },
+    "1048": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$01CEBBD8",
+      "$017FFD87",
+      "$0F998F54"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F1836"
+    },
+    "1343": {
+     "selector": 0,
+     "body": 44,
+     "eye": [
+      "$0296B768",
+      "$017F48A0",
+      "$000BAA7C"
+     ],
+     "contact": 0,
+     "yaw": 683,
+     "speed": "$000F18FC"
+    }
+   }
   },
   "afterPoint": {
    "tick": 6012,
@@ -386,6 +492,7 @@
    "manual (playback $70A2 = 0) at the landing": true,
    "landing entered from space (selector 2, Body $FFFF)": true,
    "nearest Body is ERIS (offset 44)": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
    "X cell = 4 * (longitude - R) mod 4096": true,
    "Z cell = 8 * (latitude - 256) mod 4096": true,
    "Y = $1800000 after the landing": true,
