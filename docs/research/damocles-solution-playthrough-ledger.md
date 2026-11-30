@@ -98,18 +98,35 @@ None in this chapter.
 
 ## Chaldea to the destruction of ICARUS (`chapter-4`)
 
-Run 2026-11-30T08:44:13.903Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-11-30T11:57:51.856Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
-When ICARUS was destroyed the impact clock had 2:40:19 left, 1:00:29 more than the 5,990 s that ICARUS destroyed in time needs.
+When ICARUS was destroyed the impact clock had 2:40:06 left, 1:00:16 more than the 5,990 s that ICARUS destroyed in time needs.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:48 | 02-43-39 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:06:53 | 02-40-35 |
-| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:48 | 02-39-40 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:45 | 02-43-43 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:06 | 02-40-22 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:08:01 | 02-39-27 |
+
+### Gaps
+
+None in this chapter.
+
+## Chaldea to the destruction of DAMOCLES (`chapter-6`)
+
+Run 2026-11-30T11:49:40.618Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 | stf14 ¶10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:46 | 02-43-42 |
+| 6.2 | stf14 ¶12 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:07:20 | 02-40-08 |
+| 6.3 | stf14 ¶12 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:52 | 02-39-37 |
 
 ### Gaps
 
