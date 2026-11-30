@@ -1,16 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 
+import { SteeringError } from '../core/ledger.ts';
+import { entrance, liftCar, type Point } from '../core/planner.ts';
 import { flyTo, takeOff, type FlightOptions } from './flight.ts';
-import { entrance, liftCar } from './planner.ts';
 import { at, attribute, pressUntil } from './session.ts';
 import {
-  SteeringError,
   floorRegions,
   local,
   steer,
   structureOrigin,
-  walkTo,
-  type Point
+  walkTo
 } from './steering.ts';
 
 /// Getting about Damocles as a player does: by air to a building's entrance, in through its

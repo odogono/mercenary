@@ -7,7 +7,7 @@ import type { ChapterLedger, StepRecord } from './ledger.ts';
 /// that the run does not complete is a Step Regression, and fails that chapter's run (#1043).
 ///
 /// It is written beside the note by `tools/playthrough-ledger.ts`, from the same run, so the two
-/// cannot disagree. It holds outcomes only, never Damocles Display text.
+/// cannot disagree. It holds outcomes only, never text the game displayed.
 
 export type Outcome = StepRecord['outcome'];
 
@@ -18,16 +18,22 @@ export interface ChapterBaseline {
 
 export type Baseline = Readonly<Record<string, ChapterBaseline>>;
 
-export const BASELINE = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  'docs',
-  'research',
-  'damocles-solution-playthrough-ledger.json'
-);
+/// A Title's Gap Ledger note under `docs/research/`, and the baseline beside it.
+export const notePath = (title: string): string =>
+  join(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    'docs',
+    'research',
+    `${title}-solution-playthrough-ledger.md`
+  );
 
-export const readBaseline = async (path = BASELINE): Promise<Baseline> => {
+export const baselinePath = (title: string): string =>
+  notePath(title).replace(/\.md$/, '.json');
+
+export const readBaseline = async (path: string): Promise<Baseline> => {
   try {
     return JSON.parse(await readFile(path, 'utf8')) as Baseline;
   } catch (error) {

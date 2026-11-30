@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { Chapter } from './ledger.ts';
+import { Chapter } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import {
   boardFromCarried,
   dropHere,
@@ -20,7 +21,8 @@ import {
   takeUntilHead
 } from './session.ts';
 import { NIXON, NIXON_BACK_ROOM, NIXON_START, startFrom } from './starts.ts';
-import { local, structureOrigin, walkTo, type Point } from './steering.ts';
+import { local, structureOrigin, walkTo } from './steering.ts';
+import { DAMOCLES } from './title.ts';
 import {
   flyToEntrance,
   hopByDigit,
@@ -78,6 +80,7 @@ test('Chapter 3: Metis to buying the HI-FI on Gaea', async ({
     placed: [{ at: transporter, slot: 67 }]
   });
   const chapter = new Chapter(
+    DAMOCLES,
     page,
     testInfo,
     'chapter-3',

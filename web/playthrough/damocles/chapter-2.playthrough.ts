@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { Chapter } from './ledger.ts';
+import { Chapter } from '../core/ledger.ts';
 import {
   boardFromCarried,
   dropHere,
@@ -21,6 +21,7 @@ import {
 } from './session.ts';
 import { MOORBY_START, NIXON, NIXON_BACK_ROOM, startFrom } from './starts.ts';
 import { structureOrigin, walkTo } from './steering.ts';
+import { DAMOCLES } from './title.ts';
 import {
   flyToEntrance,
   hopByDigit,
@@ -53,6 +54,7 @@ test('Chapter 2: Moorby to NOVA TRIGGER 4 on Metis', async ({
     at: { x: eagle.x + 150, z: eagle.z }
   });
   const chapter = new Chapter(
+    DAMOCLES,
     page,
     testInfo,
     'chapter-2',

@@ -6,8 +6,8 @@ import {
   mergeBaseline,
   regressionMessage,
   type Baseline
-} from '../playthrough/baseline.ts';
-import type { ChapterLedger, StepRecord } from '../playthrough/ledger.ts';
+} from '../playthrough/core/baseline.ts';
+import type { ChapterLedger, StepRecord } from '../playthrough/core/ledger.ts';
 
 const step = (
   id: string,

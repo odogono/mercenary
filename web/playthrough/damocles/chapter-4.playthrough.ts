@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { Chapter, SteeringError } from '../core/ledger.ts';
 import { takeOff } from './flight.ts';
-import { Chapter } from './ledger.ts';
 import {
   boardFromCarried,
   placement,
@@ -29,7 +29,8 @@ import {
   MEGA_TRADING_START,
   startFrom
 } from './starts.ts';
-import { SteeringError, local, structureOrigin, walkTo } from './steering.ts';
+import { local, structureOrigin, walkTo } from './steering.ts';
+import { DAMOCLES } from './title.ts';
 import { flyToEntrance, reboard, rideTo, type Parked } from './travel.ts';
 
 /// Playthrough Chapter 4: from Chaldea on Gaea to the destruction of ICARUS, after ST Format 20
@@ -94,6 +95,7 @@ test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
     at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
   });
   const chapter = new Chapter(
+    DAMOCLES,
     page,
     testInfo,
     'chapter-4',

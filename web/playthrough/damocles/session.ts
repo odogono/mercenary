@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
+import type { Target } from '../core/ledger.ts';
 import { catalogue } from './catalogue.ts';
-import type { Target } from './ledger.ts';
 
 /// Reading and pressing, in the player's terms. Nothing here writes play.
 

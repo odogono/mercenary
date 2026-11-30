@@ -1,4 +1,7 @@
-import type { Point } from './steering.ts';
+export interface Point {
+  readonly x: number;
+  readonly z: number;
+}
 
 /// A route on foot through a structure's regions, from the region boxes the Data Payload
 /// publishes for each Floor. Regions are axis-aligned boxes in structure-local X and Z; two that
