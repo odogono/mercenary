@@ -1,9 +1,12 @@
+import { classifyPosition } from '../coast/islands.ts';
 import { craftDivide, craftFloat, craftNegate } from '../craft/pass.ts';
 import { subStellarLongitude } from '../craft/space.ts';
 import { messageCharacter } from '../sound/stProgrammes.ts';
 import { list, record } from './read.ts';
 import type { DionSnapshot } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import type { TourcraftFlightState } from './tourcraftFlight.ts';
+import { bodyCoast } from './tourcraftFrame.ts';
 import { activeGroup, activeIsland } from './tourcraftIslands.ts';
 import type { TourcraftScriptState } from './tourcraftNarrative.ts';
 import { numericCarries, type TourcraftState } from './tourcraftState.ts';
@@ -14,6 +17,32 @@ const word = (yes: boolean) => (yes ? 65_535 : 0);
 /// Numeric carries supplement the semantic VM/playback/programme references.
 /// Each update follows its owner: tick fields on VBL, sampled view on an atomic
 /// frame. Inactive carries retain their previous bits.
+/// `$6F56`, the Land/Sea answer: −1 ($FFFF) sea, 0 an island's core, 1 land. TOLOSA's set-down
+/// reads $FFFF; on another admitted Body beyond METIS it is the shared classification of the
+/// craft's position (#1067); METIS and space keep the retained word.
+const landSea = (
+  content: TourcraftContent,
+  f: TourcraftFlightState,
+  retained: number
+): number => {
+  if (f.body === 100) {
+    return 65_535;
+  }
+  if (
+    f.mode === 'space' ||
+    f.body === 60 ||
+    !content.promotion.bodyPlacements.some(b => b.offset === f.body)
+  ) {
+    return retained;
+  }
+  const kind = classifyPosition(bodyCoast(content, f.body), {
+    x: f.craft.x,
+    y: f.craft.y,
+    z: f.craft.z
+  }).kind;
+  return kind === 'sea' ? 65_535 : kind === 'core' ? 0 : 1;
+};
+
 export const updateTourcraftOwners = (
   content: TourcraftContent,
   s: DionSnapshot,
@@ -91,8 +120,7 @@ export const updateTourcraftOwners = (
                 content.arithmetic.sine[(cachedCraft!.roll + 256) & 1023]!,
               cosYaw: content.arithmetic.sine[(cachedCraft!.yaw + 256) & 1023]!,
               eyeHeight: f.craft.supported,
-              // `$6F56` reads $FFFF on every Body arrived at (TOLOSA, ERIS #1065); METIS keeps its own.
-              landBits: f.body !== 60 ? 65_535 : old['craft']!['landBits']!,
+              landBits: landSea(content, f, old['craft']!['landBits']!),
               occupancyWord: f.mode === 'foot' ? 63 : 0,
               panelSpeed: f.craft.panelSpeed >>> 0,
               parameterSlot:

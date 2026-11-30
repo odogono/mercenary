@@ -138,12 +138,21 @@ export const scriptAddress = (
 };
 
 /// No scan, VM launch, tick or presentation work is performed during admission.
+/// The Body whose island a group's services belong to.
+const servicesBody = (content: TourcraftContent, group: number) =>
+  content.promotion.bodyPlacements.find(b =>
+    b.islands.some(i => i.group === group)
+  )?.offset;
+
 /// The bound Eris island's bus state: null, or one bus per record of that group's list in
-/// slot order from 16, on an admitted Body, with each field within its original width.
+/// slot order from 16, with each field within its original width. On a Body the group is
+/// the island bound at the saved eye; in space it is the last one bound, frozen until the
+/// next Body entry (`$51BEE` has no caller there).
 const readBuses = (
   value: unknown,
   content: TourcraftContent,
-  location: number
+  location: number,
+  eye: readonly number[]
 ): void => {
   if (value === null) {
     return;
@@ -153,15 +162,21 @@ const readBuses = (
     ['buses', 'counter', 'group', 'height', 'inCell'],
     'buses'
   );
-  const group = content.islandServices.groups.get(
-    unsigned(b['group'], 'buses.group', 56)
-  );
-  if (group === undefined || location === 65_535) {
+  const saved = unsigned(b['group'], 'buses.group', 56);
+  const group = content.islandServices.groups.get(saved);
+  if (
+    group === undefined ||
+    (location === 65_535
+      ? servicesBody(content, saved) === undefined
+      : activeGroup(content, location, eye) !== saved)
+  ) {
     throw new Error('buses.group: no island services bound here');
   }
   unsigned(b['counter'], 'buses.counter', 65_535);
   unsigned(b['height'], 'buses.height', 34);
-  if (![0, 1, 0xff_ff].includes(Number(b['inCell']))) {
+  if (
+    ![0, 1, 0xff_ff].includes(unsigned(b['inCell'], 'buses.inCell', 65_535))
+  ) {
     throw new Error('buses.inCell: not 0, 1 or $FFFF');
   }
   const buses = list(b['buses'], 'buses.buses');
@@ -444,7 +459,7 @@ export const readTourcraftResume = (
     throw new Error('pawn.price: not twelve BCD digits');
   }
   bool(e['armed'], 'armed');
-  readBuses(e['buses'], content, base.snapshot.location);
+  readBuses(e['buses'], content, base.snapshot.location, base.snapshot.eye);
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
     e['collision'],
@@ -505,10 +520,10 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Unknown face selection');
   }
-  if (
-    invocations < base.snapshot.frame ||
-    invocations > base.snapshot.frame + 1
-  ) {
+  // One face writer call a frame, plus one more at each surface-to-space entry (the extra
+  // interpreter top there). An EAGLE can leave a Body for space more than once (#1067),
+  // and the Save keeps no count of those entries, so only the lower bound is checked.
+  if (invocations < base.snapshot.frame) {
     throw new Error('Face writer phase disagrees');
   }
   if (e['faceSelection'] === 'initial') {
@@ -917,7 +932,9 @@ export const readTourcraftResume = (
             .find(b => b['slot'] === a['slot']);
     if (
       bus !== undefined &&
-      (a['bodyOffset'] !== (base.snapshot.location & 255) ||
+      (a['bodyOffset'] !==
+        servicesBody(content, Number(record(e['buses'], 'buses')['group'])) ||
+        a['model'] !== 319 ||
         JSON.stringify(a['position']) !== JSON.stringify(bus['position']) ||
         a['yaw'] !== bus['yaw'] ||
         a['cell'] !== bus['cell'] ||

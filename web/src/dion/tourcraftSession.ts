@@ -479,6 +479,26 @@ export class TourcraftSession extends DionSession {
     };
     this.publishBuses();
   }
+  /// Walking onto another island binds it: its workspace, the cell and region there, and its
+  /// services, as standing there through `placeOnFoot` does.
+  private rebindWalked(): void {
+    if (this.state.location === 65_535) {
+      return;
+    }
+    const group = this.groupAt(this.state.location, this.state.eye);
+    if (group === this.content.world.metisGroup) {
+      return;
+    }
+    this.content = this.contentFor(group);
+    const cell = this.cellAt(this.state.eye);
+    this.state = {
+      ...this.state,
+      cell,
+      doors: new Map(),
+      region: this.regionAtEye(cell, this.state.eye)
+    };
+    this.bindIslandServices(true);
+  }
   /// `$571A8` aboard over a Body: outside the bound island's outer rectangle, the nearest
   /// island is bound again (`$57544`), reinstalling its buses at their first points.
   private rebindOutside(): void {
@@ -2325,6 +2345,7 @@ export class TourcraftSession extends DionSession {
       const priorPose = this.state.eye;
       const priorCell = this.state.cell;
       super.frame();
+      this.rebindWalked();
       // Passenger `$51966..$51982` binds and samples after the taxi copy;
       // an empty service samples against the preceding player binding.
       const sampledCell = this.state.taxi.passenger

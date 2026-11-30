@@ -13,6 +13,7 @@ import {
   triple
 } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { promotedBody } from './tourcraftIslands.ts';
 import {
   readDetail,
   readDionOpening,
@@ -30,6 +31,40 @@ const box = (v: unknown) => {
   const r = record(v, 'island.box');
   return { x: pair(r['x'], 'island.box.x'), z: pair(r['z'], 'island.box.z') };
 };
+
+/// A Body's coast: every island record, at its Body Coordinate origin as `nearestIsland` and
+/// the Enhanced scene measure it against the absolute eye, with its land colour.
+export const bodyCoast = (
+  content: TourcraftContent,
+  offset: number
+): CoastSurface<DionCoastIsland> => ({
+  grid: { cellUnits: 65_536 },
+  islands: promotedBody(content, offset).islands.map(i => {
+    const v = content.geometry.get(i.geometry)!.variants['base']!;
+
+    return {
+      boxes: [
+        box(v['outer']),
+        box(v['core']),
+        ...list(v['sea'], 'island.sea').map(box)
+      ],
+      coastline: {
+        edges: list(v['edges'], 'island.edges').map(v => {
+          const e = record(v, 'island.edge');
+          return (
+            (int(e['to'], 'edge.to') << 8) | (int(e['from'], 'edge.from') * 4)
+          );
+        }),
+        vertices: list(v['vertices'], 'island.vertices').map(v =>
+          pair(v, 'island.vertex')
+        )
+      },
+      id: i.id,
+      landColour: i.landColour,
+      origin: { x: i.origin[0], z: i.origin[1] }
+    };
+  })
+});
 
 /// Only admitted export records enter the planner. No inspection selection, fetch,
 /// campaign mutation or Save policy lives at this presentation boundary.
@@ -162,37 +197,7 @@ export const tourcraftFrameWorld = (
       z: c.cell >> 4
     });
   }
-  const coast: CoastSurface<DionCoastIsland> = {
-    grid: { cellUnits: 65_536 },
-    islands: body.islands.map(i => {
-      const v = content.geometry.get(i.geometry)!.variants['base']!;
-
-      return {
-        boxes: [
-          box(v['outer']),
-          box(v['core']),
-          ...list(v['sea'], 'island.sea').map(box)
-        ],
-        coastline: {
-          edges: list(v['edges'], 'island.edges').map(v => {
-            const e = record(v, 'island.edge');
-            return (
-              (int(e['to'], 'edge.to') << 8) | (int(e['from'], 'edge.from') * 4)
-            );
-          }),
-          vertices: list(v['vertices'], 'island.vertices').map(v =>
-            pair(v, 'island.vertex')
-          )
-        },
-        id: i.id,
-        landColour: i.landColour,
-        origin: {
-          x: i.origin[0] - home.origin[0],
-          z: i.origin[1] - home.origin[1]
-        }
-      };
-    })
-  };
+  const coast = bodyCoast(content, body.offset);
   const glyphs = new Map(
     Object.entries(record(support['glyphs'], 'support.glyphs')).map(
       ([k, v]) => [k, readGlyph(v, `glyphs.${k}`)]
@@ -337,7 +342,15 @@ export const tourcraftFrameWorld = (
           ([k, v]) => [Number(k), int(v, 'palette.fixed.value')]
         )
       ),
-      land: int(environment['land'], 'group.land'),
+      // The horizon's fill off an island's core: the Body's own land word, Eris's sea `$003`
+      // (#1065). The group's word is its island's land colour, which the coast draws.
+      land: int(
+        record(
+          record(support['bodies'], 'support.bodies')[body.id],
+          `support.bodies.${body.id}`
+        )['land'],
+        'body.land'
+      ),
       road: int(environment['road'], 'group.road'),
       skyDay: int(environment['skyDay'], 'group.skyDay'),
       skyNight: int(environment['skyNight'], 'group.skyNight'),

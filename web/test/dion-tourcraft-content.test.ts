@@ -324,6 +324,29 @@ test.each([
     'islandServices.20.buses[0].source.length'
   ],
   [
+    'island list claiming another group’s pointer',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      const groups = record(v['islandServices'], 'services')['groups'] as {
+        pointerSource: unknown;
+      }[];
+      // Velos City (17) claims Snow Island's (16) pointer word.
+      groups[1]!.pointerSource = groups[0]!.pointerSource;
+    },
+    'islandServices.17.pointerSource.start'
+  ],
+  [
+    'two buses claiming one record',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      const groups = record(v['islandServices'], 'services')['groups'] as {
+        buses: { source: unknown }[];
+      }[];
+      groups[1]!.buses[1]!.source = groups[1]!.buses[0]!.source;
+    },
+    'islandServices.17.buses[1].source.start'
+  ],
+  [
     'missing island service group',
     'programmes',
     (v: Record<string, unknown>) => {

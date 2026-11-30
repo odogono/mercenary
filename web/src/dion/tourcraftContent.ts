@@ -1261,6 +1261,12 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
       2,
       `${at}.pointerSource.length`
     );
+    // `$51BEE` reads the group's list offset at `$41802 + 2·group`.
+    same(
+      provenance(g['pointerSource'], `${at}.pointerSource`).range[0],
+      listsTable[0] + 2 + 2 * group,
+      `${at}.pointerSource.start`
+    );
     const passengers = rows(g['passengers'], `${at}.passengers`).map(
       (p, i): IslandPassengerRow => {
         const pat = `${at}.passengers[${i}]`;
@@ -1307,6 +1313,8 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
       fail(`${at}.buses: more than ${BUS_SLOT_COUNT} slots`);
     }
     let bytes = busRows.length < BUS_SLOT_COUNT ? 2 : 0;
+    // The records follow one another from the list's start, one per slot.
+    let next = listAt;
     const buses = busRows.map((b, i): IslandBusRecord => {
       const bat = `${at}.buses[${i}]`;
       same(b['slot'], 16 + i, `${bat}.slot`);
@@ -1330,6 +1338,12 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
       }
       const length = span(b['source'], `${bat}.source`, listsTable);
       same(length, 6 + 2 * route.length, `${bat}.source.length`);
+      same(
+        provenance(b['source'], `${bat}.source`).range[0],
+        next,
+        `${bat}.source.start`
+      );
+      next += length;
       bytes += length;
       return {
         rate: int(b['rate'], `${bat}.rate`, 1, 0x7f_ff),

@@ -29,6 +29,24 @@ class ErisSession extends TourcraftSession {
       }
     };
   }
+  /// Stand at a raw-unit X/Z with a heading, through the session's own placement.
+  standFor(x: number, z: number, heading: number) {
+    this.state = { ...this.state, heading };
+    (
+      this as unknown as {
+        placeOnFoot(eye: readonly [number, number, number]): void;
+      }
+    ).placeOnFoot([x, this.state.eye[1], z]);
+  }
+  /// Move the airborne craft to a raw-unit X/Z.
+  moveCraft(x: number, z: number) {
+    const e = this.state.tourcraft!,
+      f = e.flight!;
+    this.state = {
+      ...this.state,
+      tourcraft: { ...e, flight: { ...f, craft: { ...f.craft, x, z } } }
+    };
+  }
   /// The System state at the original's landing entry `$5A15E` over Eris (#1065).
   overEris() {
     const e = this.state.tourcraft!,
@@ -99,10 +117,10 @@ test('a manual arrival on ERIS lands there, in Capital City’s workspace, and R
   frames(s);
   const f = s.snapshot.tourcraft!.flight!;
   expect(f).toMatchObject({ arrival: null, body: 44, mode: 'surface' });
-  // The landing frame also runs one flight pass, so the craft is a few cells on from the
-  // point (#1065's open item on Dion's landing frame).
-  expect(Math.abs((f.craft.x >>> 16) - 0x1_cc)).toBeLessThan(8);
-  expect(Math.abs((f.craft.z >>> 16) - 0xf_98)).toBeLessThan(8);
+  // The pose the landing set is the original's first published eye at f1043, exactly.
+  // Dion's landing frame then runs one flight pass, so the published eye is one pass on:
+  // the original publishes the landing pose a frame earlier (#1065's open item 4).
+  expect(f.priorPose).toEqual([30_146_560, 25_165_824, 261_619_712]);
   expect(s.snapshot.location).toBe(44);
   expect(owners(s)['location']!['group']).toBe(18);
   expect(owners(s)['craft']!['landBits']).toBe(0xff_ff);
@@ -235,4 +253,57 @@ test('Eris’s buses drive while the player walks Capital City, and Resume where
   expect(
     s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!.model
   ).not.toBe(319);
+});
+
+test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Save Resumes', () => {
+  const s = inSpace();
+  s.overEris();
+  frames(s);
+  const services = s.snapshot.tourcraft!.buses;
+  expect(services?.group).toBe(18);
+  s.throttleKey(11);
+  s.intent = { ...IDLE, pitch: 1 };
+  for (let i = 0; i < 2000 && s.snapshot.location !== 65_535; i++) {
+    frames(s);
+    s.drainSound();
+  }
+  s.intent = IDLE;
+  expect(s.snapshot.location).toBe(65_535);
+  // No pass runs in space and nothing rebinds until the next Body entry.
+  const frozen = s.snapshot.tourcraft!.buses;
+  frames(s, 3);
+  expect(s.snapshot.tourcraft!.buses).toEqual(frozen);
+  expect(frozen?.group).toBe(18);
+  expect(restore(s).snapshot).toEqual(s.snapshot);
+});
+
+test('walking onto another island binds its workspace and services', () => {
+  const s = new ErisSession(content);
+  frames(s);
+  s.switchToBody('eris');
+  s.teleportToCell(8, 3);
+  // Just on Capital City's side of the cell nearest-island first measures as Snow Island's
+  // (origins (64, 128) and (32, 1056): cell 592 ties, and a tie keeps the first island).
+  const boundary = 593 * 65_536 - 64;
+  s.standFor(48 * 65_536, boundary, 512);
+  expect(owners(s)['location']!['group']).toBe(18);
+  s.intent = { ...IDLE, walk: 1 };
+  for (let i = 0; i < 40 && owners(s)['location']!['group'] === 18; i++) {
+    frames(s);
+  }
+  s.intent = IDLE;
+  expect(owners(s)['location']!['group']).toBe(16);
+  expect(s.frameInputs()[0].metisGroup).toBe(16);
+  expect(s.snapshot.tourcraft!.buses?.group).toBe(16);
+  expect(restore(s).snapshot).toEqual(s.snapshot);
+});
+
+test('landBits classifies the craft’s pose: sea at the arrival, core over Capital City', () => {
+  const s = inSpace();
+  s.overEris();
+  frames(s);
+  expect(owners(s)['craft']!['landBits']).toBe(0xff_ff);
+  s.moveCraft((64 + 8) * 65_536, (128 + 3) * 65_536);
+  frames(s);
+  expect(owners(s)['craft']!['landBits']).toBe(0);
 });
