@@ -3,7 +3,8 @@ import { test } from '@playwright/test';
 import { NEW_GAME, newGame, playChapter1 } from './chapter-1.ts';
 import { playChapter2 } from './chapter-2.ts';
 import { playChapter3 } from './chapter-3.ts';
-import { HAGGLED_REWARD, playChapter4 } from './chapter-4.ts';
+import { playChapter4 } from './chapter-4.ts';
+import { HAGGLED_REWARD } from './novabomb.ts';
 import { recordRun } from './run.ts';
 
 /// The Unbroken Run: Playthrough Chapters 1 to 4 played in order in one session from a New Game,

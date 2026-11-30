@@ -31,6 +31,9 @@ interface StartBase {
     readonly at: { readonly x: number; readonly z: number };
     readonly slot: number;
   }[];
+  /// The accepted offer's reward, the first BCD word of record `$00F9` at `$7C4A`: `0x20` is the 20
+  /// million Chapter 1's haggle reaches. A fresh session's, nothing, by default.
+  readonly reward?: number;
   /// Location and pickup triggers already spent.
   readonly spentTriggers: readonly number[];
   /// The NOVA TRIGGER switch bits `$7872` already set.
@@ -192,6 +195,7 @@ export const startFrom = async (
         ...saved.script,
         balance: start.balance ?? saved.script.balance,
         flags: saved.script.flags | start.flags,
+        reward: start.reward ?? saved.script.reward,
         triggers: saved.script.triggers.map(trigger =>
           start.spentTriggers.includes(trigger.index)
             ? { ...trigger, armed: false }
@@ -326,4 +330,16 @@ export const MEGA_TRADING_START = {
   spentTriggers: [3, 4, 5],
   switches: 0x58,
   where: 'GAEA'
+} as const satisfies StartWithoutStand;
+
+/// Chapter 4's start with the haggled offer accepted, so an ending that pays the promised reward
+/// pays a figure the balance check can see.
+export const MEGA_TRADING_HAGGLED_START = {
+  ...MEGA_TRADING_START,
+  assumes: [
+    ...MEGA_TRADING_START.assumes.slice(0, -1),
+    'the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020)',
+    'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on'
+  ],
+  reward: 0x20
 } as const satisfies StartWithoutStand;

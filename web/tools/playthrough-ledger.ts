@@ -172,7 +172,8 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     )
     .map(([, section]) => section);
   const sources = Object.entries(title.solutions).map(
-    ([id, source]) => `- \`${id}\`: [${source.title}](${source.url})`
+    ([id, source]) =>
+      `- \`${id}\`: [${source.title}](${source.url})${source.continued === undefined ? '' : `, continued [here](${source.continued})`}`
   );
   const text = [
     `# ${title.name} Solution Playthrough: Gap Ledger`,

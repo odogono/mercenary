@@ -1162,6 +1162,16 @@ try {
     root['impactSeconds'] = String(snapshot.impact.seconds);
     root['destroyedBodies'] = snapshot.destroyedBodies.join(' ');
     root['drift'] = snapshot.drift === null ? '' : String(snapshot.drift);
+    // DAMOCLES's System centre, X and Z, where the impact clock has moved it, as the range scan
+    // reads it: a playthrough flies to the comet by it (#1051). Empty once it has passed, or once
+    // it is destroyed, when the scan no longer selects it (ADR 0057).
+    const comet = snapshot.destroyedBodies.includes('body-29')
+      ? null
+      : cometCentre(system.comet, snapshot.impact, {
+          drift: snapshot.drift,
+          passed: snapshot.impactPassed
+        });
+    root['comet'] = comet === null ? '' : `${comet.x} ${comet.z}`;
     // `$7872`, the switch bits, as hex (#627).
     root['switches'] = snapshot.switches.toString(16);
     // The AUTHORS COMPUTER (#628): the option and its value, the panel mask as hex, the view

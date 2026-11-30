@@ -1,10 +1,7 @@
 import { test } from '@playwright/test';
 
-import {
-  BUILT_START_REWARD,
-  playChapter4,
-  startChapter4
-} from './chapter-4.ts';
+import { playChapter4, startChapter4 } from './chapter-4.ts';
+import { BUILT_START_REWARD } from './novabomb.ts';
 import { recordRun } from './run.ts';
 
 test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
