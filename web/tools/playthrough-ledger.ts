@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -10,6 +11,7 @@ import {
 } from '../playthrough/core/baseline.ts';
 import {
   ledgerDirectory,
+  ledgerRoot,
   type ChapterLedger,
   type StepRecord
 } from '../playthrough/core/ledger.ts';
@@ -111,7 +113,7 @@ const readText = async (path: string): Promise<string> =>
 
 const write = async (title: PlaythroughTitle): Promise<void> => {
   const directory = ledgerDirectory(title.id);
-  const names = (await readdir(directory).catch(() => []))
+  const names = (await readdir(directory))
     .filter(name => name.endsWith('.json'))
     .sort((left, right) =>
       left
@@ -127,10 +129,10 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     )
   );
   if (ledgers.length === 0) {
-    return;
+    throw new Error(`${directory} holds no chapter ledgers`);
   }
   for (const step of ledgers.flatMap(ledger => ledger.steps)) {
-    if (title.solutions[step.cite.solution] === undefined) {
+    if (!Object.hasOwn(title.solutions, step.cite.solution)) {
       throw new Error(
         `${step.id} cites ${step.cite.solution}, not one of ${title.name}'s solutions`
       );
@@ -159,12 +161,7 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
     'records as passed that a later run does not complete is a Step Regression, and fails that',
     'chapter’s run.',
     '',
-    `A Solution Playthrough plays a published ${title.name} solution through the browser by player`,
-    'inputs alone. The solutions are hypothesis checklists, never Working-Authority Evidence',
-    '([the behaviour catalogue’s research method](behavior-catalogue.md#research-method)), so',
-    'a failed step is a lead until it is checked against the Working Authority. A harness gap is',
-    'the steering’s failure, not the session’s; an unconfirmed lead is the session refusing a',
-    'step. Triage turns a lead into a missing feature, a confirmed divergence or a solution error.',
+    ...title.method,
     '',
     'Steps are paraphrased with a citation; no solution text is copied here. Sources:',
     '',
@@ -186,14 +183,22 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
 
 const main = async (): Promise<void> => {
   const named = process.argv[2];
-  if (named !== undefined && TITLES[named] === undefined) {
+  if (named !== undefined && !Object.hasOwn(TITLES, named)) {
     throw new Error(
       `no Solution Playthrough for ${named}; one of: ${Object.keys(TITLES).join(', ')}`
     );
   }
-  for (const title of named === undefined
-    ? Object.values(TITLES)
-    : [TITLES[named]!]) {
+  // With no Title named, write every Title the run played: one with no ledger directory did not.
+  const titles =
+    named === undefined
+      ? Object.values(TITLES).filter(title =>
+          existsSync(ledgerDirectory(title.id))
+        )
+      : [TITLES[named]!];
+  if (titles.length === 0) {
+    throw new Error(`${ledgerRoot()} holds no Title's chapter ledgers`);
+  }
+  for (const title of titles) {
     await write(title);
   }
 };

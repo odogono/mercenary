@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+import { TITLES } from './playthrough/titles.ts';
+
 /// The Solution Playthrough: each Title's published solutions played through the browser by player
 /// inputs, to find where the session cannot follow them. It is a gap-finding run that gates only
 /// on Step Regressions: a gap the committed Gap Ledger records stops its own chapter, and a step
@@ -17,8 +19,11 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never', outputFolder: 'playthrough-report' }]
   ],
-  // One project per Title (`playthrough/titles.ts`): `bun run test:playthrough --project damocles`.
-  projects: [{ name: 'damocles', testDir: './playthrough/damocles' }],
+  // One project per registered Title: `bun run test:playthrough --project damocles`.
+  projects: Object.keys(TITLES).map(id => ({
+    name: id,
+    testDir: `./playthrough/${id}`
+  })),
   testMatch: '**/*.playthrough.ts',
   // Chapters play at the game's own speed, so they take minutes.
   timeout: 30 * 60_000,

@@ -36,6 +36,14 @@ export const DAMOCLES: PlaythroughTitle = {
     'clock is the Damocles Panel’s own clock at that moment, the time left before impact.'
   ],
   id: 'damocles',
+  method: [
+    'A Solution Playthrough plays a published Damocles solution through the browser by player',
+    'inputs alone. The solutions are hypothesis checklists, never Working-Authority Evidence',
+    '([the behaviour catalogue’s research method](behavior-catalogue.md#research-method)), so',
+    'a failed step is a lead until it is checked against the Working Authority. A harness gap is',
+    'the steering’s failure, not the session’s; an unconfirmed lead is the session refusing a',
+    'step. Triage turns a lead into a missing feature, a confirmed divergence or a solution error.'
+  ],
   name: 'Damocles',
   solutions: {
     stf14: {

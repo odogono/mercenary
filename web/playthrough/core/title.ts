@@ -27,7 +27,10 @@ export interface PlaythroughTitle {
   readonly closing: readonly string[];
   /// The Title's id, as its route and its Gap Ledger's file names use it.
   readonly id: string;
-  /// The Title's name, as the note's heading and prose use it.
+  /// The note's paragraph on what a failed step is checked against, one line each: each Title
+  /// has its own research authority.
+  readonly method: readonly string[];
+  /// The Title's name, as the note's heading uses it.
   readonly name: string;
   readonly solutions: Readonly<Record<string, Solution>>;
 }
