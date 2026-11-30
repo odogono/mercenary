@@ -27,7 +27,7 @@ class TourcraftExportTests(unittest.TestCase):
         cls.catalogue = json.loads((ROOT / 'payload/dion/catalogue/catalogue.json').read_text())
         cls.support = json.loads((ROOT / 'payload/dion/catalogue/render-support.json').read_text())
         cls.reviewed = copy.deepcopy(cls.spec)
-        cls.tokens = admit_bodies(cls.spec, cls.catalogue, cls.support, cls.load)
+        admit_bodies(cls.spec, cls.catalogue, cls.support, cls.load)
         floor_tables(cls.spec, cls.catalogue, cls.support, cls.load)
         cls.geometry = {g['id']: json.loads((ROOT / f"payload/dion/catalogue/geometry/{g['id']}.json").read_text())
                         for g in cls.spec['geometry']}
@@ -60,7 +60,7 @@ class TourcraftExportTests(unittest.TestCase):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
         self.assertEqual(len(geometry), 207)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 322)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 319)
         self.assertEqual(len(metadata['surfaceCells']), 1792)
         self.assertEqual(len(metadata['placements']), 260)
         self.assertEqual(len(support['glyphs']), 385)
@@ -103,6 +103,10 @@ class TourcraftExportTests(unittest.TestCase):
         reviewed = {g['id']: g for g in r['geometry']}
         for x in rows:
             for key, g in x['geometry'].items():
+                if not g['variants']:
+                    # A selected piece only overridden cells name: R7 served it forms anyway.
+                    self.assertIn(key, reviewed)
+                    continue
                 for field in ('catalogueRecordSha256', 'disposition', 'family', 'record', 'source'):
                     self.assertEqual(g[field], reviewed[key][field], f'{key}.{field}')
                 # Reviewed grounds 01b256 and 01c2b0 also carry forms no cell draws.
@@ -121,14 +125,13 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(len(placements), 221)
         # Capital City numbers structure slots past 255.
         self.assertIn(274, {p['slot'] for p in placements})
-        self.assertEqual(sorted(self.tokens), [0x80, 0x81, 0x89, 0x8A, 0x8D, 0x9D])
         selected = {g['id']: g for g in self.spec['geometry']}
         for c in self.spec['surfaceCells']:
             form = f"transform={c['transform']}"
             self.assertIn(form, selected[c['ground']]['variants'])
             self.assertIn(c['selected'], selected)
             if 'override' not in c:
-                self.assertIn(form, selected[c['selected']]['variants'])
+                self.assertEqual(c['selected'], c['ground'])
 
     def test_overridden_selected_piece_needs_no_form_its_cell_never_draws(self):
         # Velos City cell $63 overrides class 59's ground; that piece has no transform-7 form.
@@ -151,18 +154,39 @@ class TourcraftExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already admitted'):
             admit_bodies(spec, self.catalogue, self.support, self.load)
 
-    def test_live_tokens_are_admitted_from_the_pointer_table_and_others_refused(self):
+    def test_tokens_any_selected_form_draws_are_admitted_from_the_pointer_table(self):
+        # Eris's structure-013d42 draws live $8A; resident 218's model-036fcc draws static $9C.
         data = bytearray(RAM_SIZE)
         data[0xB258:0xB25C] = (0xB2E5).to_bytes(4, 'big')
+        data[0xB2A0:0xB2A4] = (0xB484).to_bytes(4, 'big')
+        data[0xB484:0xB486] = bytes([48, 0])
         spec = copy.deepcopy(self.reviewed)
-        admit_tokens(spec, Ram(bytes(data)), self.catalogue, {0x80, 0x8A})
-        row = next(t for t in spec['renderSupportSelection']['tokens'] if t['token'] == '$8A')
-        self.assertEqual((row['kind'], row['pointer'], row['pointerSourceRange']['range']),
-                         ('live', '$0B2E5', ['$0B258', '$0B25C']))
-        self.assertEqual(row['sourceRecordSha256'], digest(self.catalogue['lettering']['tokens']['$8A']))
-        self.assertNotIn('opening', row)
-        with self.assertRaisesRegex(ValueError, r'\$9C: a static token'):
-            admit_tokens(copy.deepcopy(self.reviewed), Ram(bytes(data)), self.catalogue, {0x9C})
+        spec['geometry'] = [{'id': 'structure-013d42', 'variants': ['scale=2,3']}, {'id': 'model-036fcc', 'variants': ['form=default']}]
+        admit_tokens(spec, Ram(bytes(data)), self.catalogue, self.support, self.load)
+        rows = {t['token']: t for t in spec['renderSupportSelection']['tokens']}
+        self.assertEqual((rows['$8A']['kind'], rows['$8A']['pointerSourceRange']['range']), ('live', ['$0B258', '$0B25C']))
+        self.assertEqual(rows['$8A']['sourceRecordSha256'], digest(self.catalogue['lettering']['tokens']['$8A']))
+        self.assertNotIn('opening', rows['$8A'])
+        self.assertEqual((rows['$9C']['kind'], rows['$9C']['stringSourceRanges'][0]['range']), ('static', ['$0B484', '$0B486']))
+        # The gameplay opening holds a space where the Catalogue capture holds '0': a written buffer.
+        data[0xB484] = 32
+        spec['renderSupportSelection'] = copy.deepcopy(self.reviewed['renderSupportSelection'])
+        admit_tokens(spec, Ram(bytes(data)), self.catalogue, self.support, self.load)
+        row = next(t for t in spec['renderSupportSelection']['tokens'] if t['token'] == '$9C')
+        self.assertEqual((row['kind'], row['operands']), ('live', []))
+        self.assertNotIn('stringSourceRanges', row)
+        catalogue = copy.deepcopy(self.catalogue)
+        catalogue['lettering']['tokens']['$9C']['kind'] = 'placement'
+        spec['renderSupportSelection'] = copy.deepcopy(self.reviewed['renderSupportSelection'])
+        with self.assertRaisesRegex(ValueError, r'\$9C: a placement token'):
+            admit_tokens(spec, Ram(bytes(data)), catalogue, self.support, self.load)
+
+    def test_catalogue_drift_in_an_admitted_body_is_refused(self):
+        catalogue = copy.deepcopy(self.catalogue)
+        eta = next(p for p in catalogue['placements'] if p['id'] == 'placement-18-38')
+        eta['origin'] = [eta['origin'][0] + 1, eta['origin'][1]]
+        with self.assertRaisesRegex(ValueError, 'body-11.recordsSha256'):
+            admit_bodies(copy.deepcopy(self.reviewed), catalogue, self.support, self.load)
 
     def test_sky_lists_follow_the_body_entry_pointer_and_keep_reviewed_lists(self):
         data = bytearray(RAM_SIZE)

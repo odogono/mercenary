@@ -64,8 +64,13 @@ const CAPTURES: Readonly<Record<string, string>> = {
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
 /// The admitted Bodies (ERIS, METIS, TOLOSA) and their islands' workspace groups.
-const BODY_OFFSETS = [44, 60, 100];
-const WORKSPACE_GROUPS = [3, 16, 17, 18, 20, 21, 23];
+/// Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
+const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
+  [44, [18, 16, 17, 20, 21]],
+  [60, [3]],
+  [100, [23]]
+]);
+const WORKSPACE_GROUPS = [...BODY_GROUPS.values()].flat().sort((a, b) => a - b);
 const TOS = '154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5';
 
 export interface PromotedGeometry {
@@ -447,27 +452,21 @@ const readPromotion = (
   const bodies = rows(raw['bodyPlacements'], `${PROMOTION}.bodyPlacements`);
   same(
     bodies.map(b => b['offset']),
-    BODY_OFFSETS,
+    [...BODY_GROUPS.keys()],
     `${PROMOTION}.bodyPlacements.offset`
   );
-  const islandGroups = new Set<number>();
   for (const b of bodies) {
     const islands = rows(b['islands'], `body.${b['id']}.islands`);
+    same(
+      islands.map(i => i['group']),
+      BODY_GROUPS.get(b['offset'] as number),
+      `body.${b['id']}.islands.group`
+    );
     for (const i of islands) {
-      const group = int(i['group'], `island.${i['id']}.group`, 0, 56);
-      if (!workspaces.has(group) || islandGroups.has(group)) {
-        fail(`body.${b['id']}.islands.group: foreign or repeated workspace`);
-      }
-      islandGroups.add(group);
       selectedForm(geometry, i['geometry'], 'base', `island.${i['id']}`);
       ints(i['origin'], `island.${i['id']}.origin`, 2, 0, 4095);
     }
   }
-  same(
-    islandGroups.size,
-    workspaces.size,
-    `${PROMOTION}.bodyPlacements.islands`
-  );
   const services = rows(raw['services'], `${PROMOTION}.services`);
   same(
     services.map(s => [s['group'], s['entry'], s['head'], s['route']]),

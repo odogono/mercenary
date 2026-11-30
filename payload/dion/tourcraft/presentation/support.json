@@ -43789,6 +43789,68 @@
       "sourceRecordSha256": "4815ea1cf10c1f9c5456b1acd1c287a023c4b6933b620b25f0cde384ae73421f",
       "token": "$8D"
     },
+    "$8E": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E682->$0B300",
+        "$5453E->$0B300",
+        "$5AF84->$0B301"
+      ],
+      "pointer": "$0B305",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B268",
+          "$0B26C"
+        ],
+        "sha256": "525ab7a02e547d495eb52e678b30a4109cd6ee3575474eb0c4154e06b86edd13"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "0dc01a667b69d907901fe1a8c66050601035bd2a682b58857fe44568f7335dc3",
+      "token": "$8E"
+    },
+    "$8F": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E682->$0B300",
+        "$5453E->$0B300",
+        "$5AF84->$0B301"
+      ],
+      "pointer": "$0B307",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B26C",
+          "$0B270"
+        ],
+        "sha256": "1fd5ad8b329edebd7cd5d38f6fc42e499cdb503d590a9647d6c7946a47bbfd9b"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "56696cdbe753e8ff0efe9b6b91db530a298325187771d77ba528da022a2112d7",
+      "token": "$8F"
+    },
+    "$9C": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay opening; the Catalogue capture holds other text, writers unrecovered",
+      "operands": [],
+      "pointer": "$0B484",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B2A0",
+          "$0B2A4"
+        ],
+        "sha256": "bdbb63c0f7099fd900b9bd622bac91af820c2d7473a735d2d120cb041f635032"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "cc0ec225953a9a8b2887bb4bb63855650b230118c3a5e0a91ed98d9e7ac01191",
+      "token": "$9C"
+    },
     "$9D": {
       "bindingSource": "gameplay-opening",
       "bindingSourceRange": {
@@ -44174,6 +44236,24 @@
       "source": "catalogue-immutable",
       "sourceRecordSha256": "02f67f6d7f51f68b9f63e00e8c8ed8dd6a7fd77c9432d264afa838e29e11732f",
       "token": "$A5"
+    },
+    "$A6": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay opening; the Catalogue capture holds other text, writers unrecovered",
+      "operands": [],
+      "pointer": "$0B640",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B2C8",
+          "$0B2CC"
+        ],
+        "sha256": "e640646c96e0608b43f67fac17439a5cb317da34151a4afd8b64ccba72967d13"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "98c3cf6654adbcb7cf06428bb3c18396a8493382bb4bb73b943aa6b3a5ffa45d",
+      "token": "$A6"
     }
   }
 }

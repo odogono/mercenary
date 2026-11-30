@@ -7,6 +7,7 @@
       "issue": 1066,
       "name": "ERIS",
       "offset": 44,
+      "recordsSha256": "b809f8be8fc383733c38cba9f85f8e30d19e5cd41992ed1ee25b951fb865cf2a",
       "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
       "workspaceSourcePins": [
         {

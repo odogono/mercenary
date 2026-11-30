@@ -328,6 +328,18 @@ test.each([
   }
 );
 
+test("a Body keeps its own islands' workspaces", async () => {
+  const docs = documents();
+  repin(docs, '/payload/dion/tourcraft/promotion.json', v => {
+    type Body = { islands: { group: number }[]; offset: number };
+    const bodies = v['bodyPlacements'] as Body[];
+    const eris = bodies.find(b => b.offset === 44)!.islands;
+    const metis = bodies.find(b => b.offset === 60)!.islands;
+    [eris[1]!.group, metis[0]!.group] = [metis[0]!.group, eris[1]!.group];
+  });
+  await expect(load(docs)).rejects.toThrow('islands.group');
+});
+
 test('matching foreign geometry and selection sources cannot bypass capture admission', async () => {
   const docs = documents();
   repin(docs, '/payload/dion/tourcraft/promotion.json', v => {
