@@ -65,6 +65,19 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.contentSha256).toMatch(/^[\da-f]{64}$/);
     expect(content.legacy.world.cells).toHaveLength(15);
     expect(content.legacy.world.roads).toBeUndefined();
+    const services = content.islandServices;
+    expect([...services.groups.keys()]).toEqual([16, 17, 18, 20, 21]);
+    expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
+      0, 2, 12, 2, 4
+    ]);
+    expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
+      [0, 1, 2, 1, 1]
+    );
+    expect(services.groups.get(18)!.buses.map(b => b.route.length)).toEqual(
+      Array.from({ length: 12 }, () => 38)
+    );
+    expect(services.heights.descent).toHaveLength(20);
+    expect(services.heights.rise).toHaveLength(13);
   });
 
   test('uses the documented path/length golden encoding', async () => {
@@ -272,6 +285,51 @@ test.each([
       delete record(v['encounter'], 'encounter')['pairs'];
     },
     'encounter.pairs'
+  ],
+  [
+    'non-adjacent bus route point',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      const services = record(v['islandServices'], 'services');
+      const groups = services['groups'] as {
+        buses: { route: { x: number }[] }[];
+      }[];
+      groups[2]!.buses[0]!.route[5]!.x += 2;
+    },
+    'islandServices.18.buses[0].route[4]'
+  ],
+  [
+    'bus route point outside a cell nibble',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      const services = record(v['islandServices'], 'services');
+      const groups = services['groups'] as {
+        buses: { route: { z: number }[] }[];
+      }[];
+      groups[1]!.buses[1]!.route[0]!.z = 16;
+    },
+    'islandServices.17.buses[1].route[0].z'
+  ],
+  [
+    'bus route that disagrees with its source range',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      const services = record(v['islandServices'], 'services');
+      const groups = services['groups'] as {
+        buses: { source: { range: string[] } }[];
+      }[];
+      // One route point fewer than the record's bytes hold.
+      groups[3]!.buses[0]!.source.range[1] = '$42490';
+    },
+    'islandServices.20.buses[0].source.length'
+  ],
+  [
+    'missing island service group',
+    'programmes',
+    (v: Record<string, unknown>) => {
+      (record(v['islandServices'], 'services')['groups'] as unknown[]).pop();
+    },
+    'islandServices.groups.group'
   ],
   [
     'bad opening',

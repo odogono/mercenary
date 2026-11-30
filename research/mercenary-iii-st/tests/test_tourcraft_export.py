@@ -8,7 +8,7 @@ from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
-                                   admit_sky)
+                                   admit_sky, passenger_rows, bus_list, island_services)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -180,6 +180,65 @@ class TourcraftExportTests(unittest.TestCase):
         spec['renderSupportSelection'] = copy.deepcopy(self.reviewed['renderSupportSelection'])
         with self.assertRaisesRegex(ValueError, r'\$9C: a placement token'):
             admit_tokens(spec, Ram(bytes(data)), catalogue, self.support, self.load)
+
+    def test_island_passenger_rows_follow_the_row_placer(self):
+        # $51B82: rows of $51A4E with the group word, poses from $663B2 (#1067).
+        data = bytearray(RAM_SIZE)
+        def put(at, value):
+            data[at:at+len(value)] = value
+        put(0x51A4E, bytes.fromhex('00120030120500000020000011110222'))
+        put(0x51A5E, bytes.fromhex('001500307003010e0021000011110222'))
+        put(0x51A6E, bytes.fromhex('0012003487000b96002b00001111023a'))
+        put(0x663B2, bytes.fromhex('00428c2d008179a30c03'))
+        put(0x663B2 + 0xB96, bytes.fromhex('004770f10088755705f9'))
+        rows = passenger_rows(Ram(bytes(data)), 18)
+        self.assertEqual([(r['slot'], r['cell'], r['zone'], r['x'], r['z'], r['yaw'], r['head'], r['fare'], r['message'])
+                          for r in rows],
+                         [(12, 0x12, 5, 0x00428C2D, 0x008179A3, 0, 273, 0x1111, 0x20),
+                          (13, 0x87, 0, 0x004770F1, 0x00887557, 126, 285, 0x1111, 0x2B)])
+        self.assertEqual(rows[1]['source']['range'], ['$51A6E', '$51A7E'])
+        self.assertEqual(rows[1]['poseSource']['range'], ['$66F48', '$66F52'])
+        self.assertEqual(passenger_rows(Ram(bytes(data)), 16), [])
+        put(0x51A4E + 2, (0x40).to_bytes(2, 'big'))
+        with self.assertRaisesRegex(ValueError, 'slots 12..15'):
+            passenger_rows(Ram(bytes(data)), 18)
+
+    def test_island_bus_lists_follow_the_installer(self):
+        # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
+        data = bytearray(RAM_SIZE)
+        def put(at, value):
+            data[at:at+len(value)] = value
+        put(0x41802 + 2*17, (0x127A).to_bytes(2, 'big'))
+        put(0x42A7A, bytes.fromhex('0200 3137 0400 0501 0522 ffff 0200 3234 0603 0613 ffff 0000'.replace(' ', '')))
+        listed = bus_list(Ram(bytes(data)), 17)
+        self.assertEqual(listed['list'], '$42A7A')
+        self.assertEqual(listed['pointerSource']['range'], ['$41824', '$41826'])
+        self.assertEqual(listed['source']['range'], ['$42A7A', '$42A92'])
+        self.assertEqual([(b['slot'], b['rate'], b['routeNumber']) for b in listed['buses']],
+                         [(16, 512, 0x3137), (17, 512, 0x3234)])
+        self.assertEqual(listed['buses'][0]['route'], [{'x': 4, 'z': 0, 'control': 0}, {'x': 5, 'z': 1, 'control': 0},
+                                                       {'x': 5, 'z': 2, 'control': 2}])
+        self.assertEqual(listed['buses'][1]['source']['range'], ['$42A86', '$42A90'])
+        put(0x42A7A, bytes.fromhex('fc00'))
+        with self.assertRaisesRegex(ValueError, 'taxi record'):
+            bus_list(Ram(bytes(data)), 17)
+        put(0x42A7A, bytes.fromhex('0200313714000501'))
+        with self.assertRaisesRegex(ValueError, 'high nibble'):
+            bus_list(Ram(bytes(data)), 17)
+
+    def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
+        with self.assertRaisesRegex(ValueError, 'passenger rows'):
+            island_services(self.spec, Ram(bytes(RAM_SIZE)))
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        services = island_services(self.spec, Ram.load(opening))
+        self.assertEqual([g['group'] for g in services['groups']], [16, 17, 18, 20, 21])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 2, 12, 2, 4])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 1, 2, 1, 1])
+        self.assertEqual(services['heights']['descent'], [25, 20, 16, 13, 10, 7, 5, 3, 2, 1] + [0] * 10)
+        self.assertEqual(services['heights']['rise'], [5, 10, 20, 35, 45, 45, 40, 30, 20, 20, 22, 26, 25])
+        self.assertEqual(len(services['pins']), 10)
 
     def test_catalogue_drift_in_an_admitted_body_is_refused(self):
         catalogue = copy.deepcopy(self.catalogue)

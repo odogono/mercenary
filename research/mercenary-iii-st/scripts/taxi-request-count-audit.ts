@@ -244,7 +244,7 @@ export const auditTaxiRequestCounts = async ({ maxStates = 100_000 } = {}) => {
   });
   assert.equal(
     expanded.contentSha256,
-    'b72f9f32137b2f6f6b9122be16400212d1b78dc467d9e0e9a82e6847c7a6a1fd'
+    '56d759aa382f2a295726272ef2c680fb68a37f1c5c240dc4d951d99472b86477'
   );
   const sequences = record(
     record(expanded.programmes, 'programmes')['faceSequences'],

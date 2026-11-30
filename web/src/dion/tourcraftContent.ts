@@ -161,6 +161,53 @@ export interface TourcraftGameplay {
   readonly models: ReadonlyMap<number, DionModel>;
   readonly raw: Row;
 }
+/// One row of `$51A4E` that `$51B82` places when its island is bound (#1067): the slot's
+/// cell and zone, its pose (`$663B2` record: X, Z and heading; Y is 0) and its fare, message
+/// id and descriptor (head = descriptor / 2).
+export interface IslandPassengerRow {
+  readonly cell: number;
+  readonly descriptor: number;
+  readonly fare: number;
+  readonly head: number;
+  readonly heading: number;
+  readonly message: number;
+  readonly slot: number;
+  readonly x: number;
+  readonly yaw: number;
+  readonly z: number;
+  readonly zone: number;
+}
+/// A route byte pair: x = b0 & 15, z = b1 & 15, control = b1 >> 4.
+export interface IslandRoutePoint {
+  readonly control: number;
+  readonly x: number;
+  readonly z: number;
+}
+/// One bus record of a group's `$41800` list, installed in `slot` by `$51BEE`.
+export interface IslandBusRecord {
+  readonly rate: number;
+  /// A closed loop of 4-adjacent island cells.
+  readonly route: readonly IslandRoutePoint[];
+  /// Two ASCII characters, high byte first ("15" is `$3135`).
+  readonly routeNumber: number;
+  readonly slot: number;
+}
+export interface IslandServiceGroup {
+  /// Slots 16.. in order; empty for Snow Island (16).
+  readonly buses: readonly IslandBusRecord[];
+  readonly group: number;
+  readonly passengers: readonly IslandPassengerRow[];
+}
+/// The island services of every admitted workspace group but METIS's (3) and TOLOSA's
+/// (23), which keep their reviewed taxi data, and the bus step's shared heights.
+export interface TourcraftIslandServices {
+  readonly groups: ReadonlyMap<number, IslandServiceGroup>;
+  /// Descent `$51CA2` and rise `$51CB7`, each without its `$FF` terminator.
+  readonly heights: {
+    readonly descent: readonly number[];
+    readonly rise: readonly number[];
+  };
+}
 /// An admitted expanded payload, deliberately distinct from the I2 session's content.
 /// I4 constructs its own mutable session from `gameplay.initial`, never `legacy`'s opening.
 export interface TourcraftContent {
@@ -170,6 +217,7 @@ export interface TourcraftContent {
   readonly gameplay: TourcraftGameplay;
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
+  readonly islandServices: TourcraftIslandServices;
   readonly legacy: DionContent;
   readonly programmes: Row;
   readonly promotion: TourcraftPromotion;
@@ -1025,6 +1073,7 @@ export const loadTourcraftContent = async (
     legacy,
     get(`${TOURCRAFT_ROOT}/scripts.json`)
   );
+  const islandServices = readIslandServices(programmes['islandServices']);
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1084,6 +1133,7 @@ export const loadTourcraftContent = async (
     },
     geometry,
     head: readDionHead(headRaw),
+    islandServices,
     legacy,
     programmes,
     promotion,
@@ -1094,6 +1144,229 @@ export const loadTourcraftContent = async (
   tourcraftFrameWorld(content, 23);
   tourcraftOpeningFrameState(content);
   return content;
+};
+
+/// The tables and routines `islandServices` was read against (#1067), in export order.
+const ISLAND_SERVICE_PINS = [
+  [
+    'passenger rows',
+    '$51A4E',
+    '$51B7E',
+    'b3c8ca5af2e5520ab7bfa5001e911748cb986f86752d6763d923477c957882ad'
+  ],
+  [
+    'group lists',
+    '$41800',
+    '$42AF2',
+    '7f76738e24639924339e40389247ae3b514955a40d9d41ec714502feb32d15fa'
+  ],
+  [
+    'height sequences',
+    '$51CA2',
+    '$51CDA',
+    '43c569b9d7c990bb58f7765aa315f488e7a5119960597f0b16b8624c774e5f52'
+  ],
+  [
+    'service pass',
+    '$518F0',
+    '$5191C',
+    'e432e00f16b6a3d77afac3ffb9f2a61be3b178b555c4490567a52dc5b2fffbaa'
+  ],
+  [
+    'row placer',
+    '$51B82',
+    '$51BEE',
+    '7da0f8004bae45f4570cae5d8207ba46caf227b7024fb471139fc67f86b5c5f8'
+  ],
+  [
+    'list install',
+    '$51BEE',
+    '$51CA2',
+    '6a0d07f0c41995a572eb5b7962fcf14086bb5a97e79193ecaab36246527bd26a'
+  ],
+  [
+    'dwell steps',
+    '$51CDE',
+    '$51DA8',
+    '15092d9a383b224ae048b85b6fbf0710205860e539aa1a963014650bf2f98e8f'
+  ],
+  [
+    'bus step and move',
+    '$51DA8',
+    '$51E24',
+    'f166ca408fd450284eb62f4ed708a16714be4aea9b453352697e1471d00dae8d'
+  ],
+  [
+    'next point',
+    '$51F40',
+    '$52030',
+    'cd79fbdcb798d1f51c5b395d89a8b91dac7d7ddf28e99fa6c61dae8c59a9b419'
+  ],
+  [
+    'cell and zone',
+    '$59E90',
+    '$59EF0',
+    'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'
+  ]
+] as const;
+const BUS_SLOT_COUNT = 12;
+const LONG = 0xff_ff_ff_ff;
+
+/// A source range's length in bytes, after checking it lies inside `within`.
+const span = (
+  v: unknown,
+  at: string,
+  within: readonly [number, number]
+): number => {
+  const {
+    range: [lo, hi]
+  } = provenance(v, at);
+  if (lo < within[0] || hi > within[1]) {
+    fail(`${at}: outside its pinned table`);
+  }
+  return hi - lo;
+};
+
+const readIslandServices = (v: unknown): TourcraftIslandServices => {
+  const raw = record(v, 'islandServices');
+  same(
+    raw['pins'],
+    ISLAND_SERVICE_PINS.map(([role, lo, hi, sha256]) => ({
+      range: [lo, hi],
+      role,
+      sha256
+    })),
+    'islandServices.pins'
+  );
+  const rowsTable = [0x5_1a_4e, 0x5_1b_7e] as const;
+  const listsTable = [0x4_18_00, 0x4_2a_f2] as const;
+  const groupRows = rows(raw['groups'], 'islandServices.groups');
+  same(
+    groupRows.map(g => g['group']),
+    WORKSPACE_GROUPS.filter(g => g !== 3 && g !== 23),
+    'islandServices.groups.group'
+  );
+  const groups = new Map<number, IslandServiceGroup>();
+  for (const g of groupRows) {
+    const group = int(g['group'], 'islandServices.group', 0, 255);
+    const at = `islandServices.${group}`;
+    const listAt = address(g['list'], `${at}.list`);
+    if (listAt < listsTable[0] || listAt >= listsTable[1]) {
+      fail(`${at}.list: outside its pinned table`);
+    }
+    same(
+      span(g['pointerSource'], `${at}.pointerSource`, listsTable),
+      2,
+      `${at}.pointerSource.length`
+    );
+    const passengers = rows(g['passengers'], `${at}.passengers`).map(
+      (p, i): IslandPassengerRow => {
+        const pat = `${at}.passengers[${i}]`;
+        same(
+          span(p['source'], `${pat}.source`, rowsTable),
+          16,
+          `${pat}.source`
+        );
+        const pose = provenance(p['poseSource'], `${pat}.poseSource`).range;
+        same(pose[1] - pose[0], 10, `${pat}.poseSource`);
+        const heading = int(p['heading'], `${pat}.heading`, 0, 0xff_ff);
+        const descriptor = int(
+          p['descriptor'],
+          `${pat}.descriptor`,
+          0,
+          0xff_ff
+        );
+        same(p['yaw'], (heading >> 2) & 0xff, `${pat}.yaw`);
+        same(
+          int(p['head'], `${pat}.head`, 0, 0x7f_ff) * 2,
+          descriptor,
+          `${pat}.head`
+        );
+        return {
+          cell: int(p['cell'], `${pat}.cell`, 0, 255),
+          descriptor,
+          fare: int(p['fare'], `${pat}.fare`, 0, LONG),
+          head: descriptor >> 1,
+          heading,
+          message: int(p['message'], `${pat}.message`, 0, 255),
+          slot: int(p['slot'], `${pat}.slot`, 12, 15),
+          x: int(p['x'], `${pat}.x`, 0, LONG),
+          yaw: (heading >> 2) & 0xff,
+          z: int(p['z'], `${pat}.z`, 0, LONG),
+          zone: int(p['zone'], `${pat}.zone`, 0, 255)
+        };
+      }
+    );
+    if (new Set(passengers.map(p => p.slot)).size !== passengers.length) {
+      fail(`${at}.passengers.slot: duplicate slot`);
+    }
+    const busRows = rows(g['buses'], `${at}.buses`);
+    if (busRows.length > BUS_SLOT_COUNT) {
+      fail(`${at}.buses: more than ${BUS_SLOT_COUNT} slots`);
+    }
+    let bytes = busRows.length < BUS_SLOT_COUNT ? 2 : 0;
+    const buses = busRows.map((b, i): IslandBusRecord => {
+      const bat = `${at}.buses[${i}]`;
+      same(b['slot'], 16 + i, `${bat}.slot`);
+      const route = rows(b['route'], `${bat}.route`).map(
+        (p, j): IslandRoutePoint => ({
+          control: int(p['control'], `${bat}.route[${j}].control`, 0, 15),
+          x: int(p['x'], `${bat}.route[${j}].x`, 0, 15),
+          z: int(p['z'], `${bat}.route[${j}].z`, 0, 15)
+        })
+      );
+      if (route.length < 2) {
+        fail(`${bat}.route: fewer than two points`);
+      }
+      // `$51F40` moves one cell per segment and never snaps the high words, so a
+      // route that is not a closed loop of 4-adjacent cells would leave its island.
+      for (const [j, p] of route.entries()) {
+        const q = route[(j + 1) % route.length]!;
+        if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) !== 1) {
+          fail(`${bat}.route[${j}]: next point is not a 4-adjacent cell`);
+        }
+      }
+      const length = span(b['source'], `${bat}.source`, listsTable);
+      same(length, 6 + 2 * route.length, `${bat}.source.length`);
+      bytes += length;
+      return {
+        rate: int(b['rate'], `${bat}.rate`, 1, 0x7f_ff),
+        route,
+        routeNumber: int(b['routeNumber'], `${bat}.routeNumber`, 0, 0xff_ff),
+        slot: 16 + i
+      };
+    });
+    const source = provenance(g['source'], `${at}.source`);
+    same(source.range[0], listAt, `${at}.source.start`);
+    same(
+      span(g['source'], `${at}.source`, listsTable),
+      bytes,
+      `${at}.source.length`
+    );
+    groups.set(group, { buses, group, passengers });
+  }
+  const heights = record(raw['heights'], 'islandServices.heights');
+  const descent = ints(
+    heights['descent'],
+    'islandServices.heights.descent',
+    undefined,
+    0,
+    127
+  );
+  const rise = ints(
+    heights['rise'],
+    'islandServices.heights.rise',
+    undefined,
+    0,
+    127
+  );
+  const source = provenance(heights['source'], 'islandServices.heights.source');
+  same(
+    [source.range[0], source.range[1] - source.range[0]],
+    [0x5_1c_a2, descent.length + rise.length + 2],
+    'islandServices.heights.source'
+  );
+  return { groups, heights: { descent, rise } };
 };
 
 const validateProgrammes = (

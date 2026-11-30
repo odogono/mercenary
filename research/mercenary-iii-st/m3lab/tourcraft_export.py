@@ -623,6 +623,100 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
             'instructions': ordered}
 
 
+# The tables an island's services read, and the routines whose rules play reproduces
+# (#1067; restricted/mercenary-iii-1067/notes/service-publisher.md "Pins").
+ISLAND_SERVICE_PINS = (
+    ('passenger rows', 0x51A4E, 0x51B7E, 'b3c8ca5af2e5520ab7bfa5001e911748cb986f86752d6763d923477c957882ad'),
+    ('group lists', 0x41800, 0x42AF2, '7f76738e24639924339e40389247ae3b514955a40d9d41ec714502feb32d15fa'),
+    ('height sequences', 0x51CA2, 0x51CDA, '43c569b9d7c990bb58f7765aa315f488e7a5119960597f0b16b8624c774e5f52'),
+    ('service pass', 0x518F0, 0x5191C, 'e432e00f16b6a3d77afac3ffb9f2a61be3b178b555c4490567a52dc5b2fffbaa'),
+    ('row placer', 0x51B82, 0x51BEE, '7da0f8004bae45f4570cae5d8207ba46caf227b7024fb471139fc67f86b5c5f8'),
+    ('list install', 0x51BEE, 0x51CA2, '6a0d07f0c41995a572eb5b7962fcf14086bb5a97e79193ecaab36246527bd26a'),
+    ('dwell steps', 0x51CDE, 0x51DA8, '15092d9a383b224ae048b85b6fbf0710205860e539aa1a963014650bf2f98e8f'),
+    ('bus step and move', 0x51DA8, 0x51E24, 'f166ca408fd450284eb62f4ed708a16714be4aea9b453352697e1471d00dae8d'),
+    ('next point', 0x51F40, 0x52030, 'cd79fbdcb798d1f51c5b395d89a8b91dac7d7ddf28e99fa6c61dae8c59a9b419'),
+    ('cell and zone', 0x59E90, 0x59EF0, 'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'))
+PASSENGER_ROWS, POSE_RECORDS, GROUP_LISTS = 0x51A4E, 0x663B2, 0x41800
+DESCENT, RISE, HEIGHTS_END = 0x51CA2, 0x51CB7, 0x51CC5
+BUS_SLOTS = range(16, 28)
+# METIS and TOLOSA keep their reviewed taxi data (`ambientTaxi`, `web/dion/metis.json`).
+REVIEWED_SERVICE_GROUPS = (3, 23)
+
+
+def passenger_rows(ram: Ram, group: int) -> list[dict]:
+    """`$51B82`: every 16-byte row of `$51A4E` (to a zero word) whose group word is `group`.
+
+    `+2` resident offset (slot×4), `+4` cell, `+5` zone, `+6` offset of a pose record from
+    `$663B2` (X long, Z long, heading word; Y is cleared), `+8` word whose low byte is the
+    message id (`$6D61+o`), `+$A` fare long (`$6DA0+o`), `+$E` descriptor (`$6D62+o`; head =
+    descriptor / 2). The yaw byte `$6C1C+o` is `(heading >> 2) & $FF`."""
+    out, at = [], PASSENGER_ROWS
+    while ram.word(at):
+        if ram.word(at) == group:
+            offset, pose = ram.word(at + 2), POSE_RECORDS + ram.word(at + 6)
+            if offset % 4 or not 12 <= offset // 4 <= 15:
+                raise ValueError(f'{hexaddr(at)}: passenger row outside slots 12..15')
+            if ram.byte(at + 8) or ram.word(at + 14) & 1:
+                raise ValueError(f'{hexaddr(at)}: unexpected message or descriptor word')
+            heading = ram.word(pose + 8)
+            out.append({'slot': offset // 4, 'cell': ram.byte(at + 4), 'zone': ram.byte(at + 5),
+                        'x': ram.long(pose), 'z': ram.long(pose + 4), 'heading': heading,
+                        'yaw': (heading >> 2) & 0xFF, 'descriptor': ram.word(at + 14),
+                        'head': ram.word(at + 14) >> 1, 'fare': ram.long(at + 10),
+                        'message': ram.byte(at + 9), 'source': ram.slice(at, at + 16),
+                        'poseSource': ram.slice(pose, pose + 10)})
+        at += 16
+    return out
+
+
+def bus_list(ram: Ram, group: int) -> dict:
+    """`$51BEE`: the group's list at `$41800 + word[$41802 + 2·group]`, one record per slot from 16.
+
+    A record is a rate word (0 ends the list), then for a bus (rate > 0) a route-number word,
+    then route byte pairs (x = b0 & 15, z = b1 & 15, control = b1 >> 4) to a negative word.
+    Eris's lists hold only buses; a taxi record (rate < 0, as TOLOSA's) is refused here."""
+    pointer = GROUP_LISTS + 2 + 2 * group
+    start = at = GROUP_LISTS + ram.word(pointer)
+    buses = []
+    for slot in BUS_SLOTS:
+        rate = ram.sword(at)
+        if rate == 0:
+            at += 2
+            break
+        if rate < 0:
+            raise ValueError(f'{hexaddr(at)}: group {group} lists a taxi record')
+        record, number, at = at, ram.word(at + 2), at + 4
+        route = []
+        while ram.sword(at) >= 0:
+            if ram.byte(at) >> 4:
+                raise ValueError(f'{hexaddr(at)}: route x byte has a high nibble')
+            route.append({'x': ram.byte(at) & 15, 'z': ram.byte(at + 1) & 15, 'control': ram.byte(at + 1) >> 4})
+            at += 2
+        at += 2
+        if len(route) < 2:
+            raise ValueError(f'{hexaddr(record)}: a route needs two points')
+        buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
+                      'source': ram.slice(record, at)})
+    return {'list': hexaddr(start), 'pointerSource': ram.slice(pointer, pointer + 2),
+            'source': ram.slice(start, at), 'buses': buses}
+
+
+def island_services(spec: dict, ram: Ram) -> dict:
+    """The services each admitted island's bind installs (#1067): `$51B82`'s passenger rows
+    and `$51BEE`'s bus list, for every admitted workspace group but METIS's and TOLOSA's, and
+    the shared height sequences the bus step `$51DA8` writes: descent `$51CA2` and rise
+    `$51CB7`, each ending at `$FF`."""
+    pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in ISLAND_SERVICE_PINS]
+    groups = [{'group': g, 'passengers': passenger_rows(ram, g), **bus_list(ram, g)}
+              for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS]
+    descent, rise = list(ram.bytes(DESCENT, RISE)), list(ram.bytes(RISE, HEIGHTS_END))
+    require_equal((descent[-1], rise[-1]), (0xFF, 0xFF), 'islandServices.heights.terminators')
+    if any(b & 0x80 for b in descent[:-1] + rise[:-1]):
+        raise ValueError('islandServices.heights: early terminator')
+    return {'groups': groups, 'pins': pins,
+            'heights': {'descent': descent[:-1], 'rise': rise[:-1], 'source': ram.slice(DESCENT, HEIGHTS_END)}}
+
+
 def programme_records(spec: dict, ram: Ram) -> dict:
     statics = static_strings(ram)
     scripts = []
@@ -651,6 +745,7 @@ def programme_records(spec: dict, ram: Ram) -> dict:
                             'price': ram.long(0x42ACE),
                             'route': [{'x': ram.byte(a)&15, 'z': ram.byte(a+1)&15,
                                        'control': ram.byte(a+1)>>4} for a in range(0x42AD2, 0x42AEE, 2)]},
+            'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
             'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24)},
