@@ -1,0 +1,92 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   -30000,
+   -211
+  ],
+  "yaw": 768,
+  "stick": "up"
+ },
+ {
+  "at": 400,
+  "label": "east"
+ },
+ {
+  "at": 800,
+  "label": "east"
+ },
+ {
+  "at": 1200,
+  "label": "clamped",
+  "stick": "none"
+ },
+ {
+  "at": 1300,
+  "label": "take0",
+  "key": "up"
+ },
+ {
+  "at": 1330,
+  "label": "took0"
+ },
+ {
+  "at": 1400,
+  "label": "take1",
+  "key": "up"
+ },
+ {
+  "at": 1430,
+  "label": "took1"
+ },
+ {
+  "at": 1500,
+  "label": "take2",
+  "key": "up"
+ },
+ {
+  "at": 1530,
+  "label": "took2"
+ },
+ {
+  "at": 1600,
+  "label": "take3",
+  "key": "up"
+ },
+ {
+  "at": 1630,
+  "label": "took3"
+ },
+ {
+  "at": 1700,
+  "label": "take4",
+  "key": "up"
+ },
+ {
+  "at": 1730,
+  "label": "took4"
+ },
+ {
+  "at": 1800,
+  "label": "take5",
+  "key": "up"
+ },
+ {
+  "at": 1830,
+  "label": "took5"
+ },
+ {
+  "at": 1900,
+  "label": "before-board",
+  "key": "b"
+ },
+ {
+  "at": 1930,
+  "label": "board"
+ },
+ {
+  "at": 2000,
+  "label": "end"
+ }
+]

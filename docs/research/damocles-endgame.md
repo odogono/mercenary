@@ -548,14 +548,78 @@ lists what stays unported and why.
   - the `blast` and `blown-up` cues and their order;
   - the planet kill's `$23` through the marker.
 
+## Boarding the AUTHOR'S CHAIR, for #1047
+
+`research/damocles-st/scripts/authors-house-probe.py` boards the chair in play. It starts from
+the rehosted `dion-2-3`, writes the pose into DION cell 14-13 outside the cell's central half, and
+walks the player east into Authors House's west wall. The walk stops in outdoor selector 27 at
+local (−2022, −131). The chair, the computer and the desk are all selectable from there, and B
+boards the chair with nothing else injected. No key is needed: see
+[the location ledger](damocles-gamma-system-location-ledger.md#authors-house-against-the-working-authority-1047).
+
+**What boarding writes.** These are the game-state bytes that change in the pass B is read and
+that did not change in the pass before:
+
+| Address | Before | Boarded | After L |
+| --- | --- | --- | --- |
+| `$7AAE` occupancy, `$7AB0` boarded slot | 1, −1 | 0, 14 | 1, −1 |
+| `$7A8E`/`$7A90`, their copies a pass later | 1, −1 | 0, 14 | 1, −1 |
+| Pose X/Z low words `$7AB4`/`$7ABC` | `$7DBA`/`$7EAB` | `$7F25`/`$7E5B`, the chair's own | unchanged |
+| Pose yaw `$7AC2` and `$7AA2` | `$0300` | `$0214`, the chair's angle byte `$85` × 4 | as turned |
+| Chair Association A byte 1 (`$6FE1`) | `$02` | `$00` | `$02` |
+| Chair Association B (`$73E0`) | `$102000DE` | `$78000000` | `$102000DE` |
+| Throttle `$7BAC` | `$FF00` | `$FFF0` | `$FF00` |
+| `$7A79` | `$00` | `$02` | `$00` |
+
+The camera and view copies of the pose (`$7A2E`, `$7A3E`, `$7A94`) follow the pose. Bytes in
+`$62F5`–`$6365`, `$7886`, `$7972`–`$797D`, `$7ADF`–`$7AE5`, `$7B43`–`$7B45`, `$7B88`, `$7B9D`,
+`$7BE3` and `$7C04`–`$7C07` also change, and are not classified here.
+
+The region is not rebound. While seated, `$7AFC` stays 27 and the structure-local eye
+`$79A8`/`$79B0` stays at the wall, (−2022, −131). The selection reads slot 6 at exponent 19, with
+no candidate in reach.
+
+**A seated player cannot walk.** Stick up, then stick down, each held for about 500 ticks of the
+VBL clock `$051D96`, leave the pose where it is. Stick left turns it: the yaw goes from `$0214` to `$FB5E`.
+
+**L leaves the player where the chair stands**, at local (−1659, −211), now in selector 32 inside
+the house. SECURITY SYSTEM ACTIVATED shows. The chair's Association bytes and the throttle go
+back to what they were. Walking −X from there clamps at −1969 in selector 32; walking −Z reaches
+selector 12.
+
+**Open works from a real board.** Seated on the chair, with the AUTHORS COMPUTER written into the
+Carried Stack, Enter opens the panel (`$785E` = `$65040000`). `$7A90` reads 14 from the pass
+after boarding. This is the #626 `computer` result without its poke of `$7AB0`.
+
+A Take at the west wall picks whichever of the three is selected at that moment. The take run
+took the chair first, then the computer, then the desk, and an earlier run of the probe did the
+same. A chair in the Carried Stack cannot be
+boarded: B in that state did nothing. After L, ten samples inside named the computer or the desk,
+never the chair the player stood on.
+
+| Run | Plan | Result |
+| --- | --- | --- |
+| `authors-house-west-wall-20261130T074240Z-4a166a28` | `west-wall.json` | the walk, B, stick while seated, L, the walk inside |
+| `authors-house-take-20261130T074252Z-0377e565` | `take.json` | three Up presses at the wall take 14, 101, 234; B then does nothing |
+| `authors-house-computer-20261130T074259Z-7f8f3361` | `computer.json` | B, slot 101 injected, Enter opens the panel |
+| `authors-house-front-door-20261130T074306Z-70466a41` | `front-door.json` | held at the front door; key A injected opens it |
+| `authors-house-locked-20261130T074315Z-567ca1c0` | `locked.json` | LOCKED shows in the pass the door stops the player |
+
+```sh
+for plan in west-wall take computer front-door locked; do
+  research/damocles-st/.venv/bin/python research/damocles-st/scripts/authors-house-probe.py \
+    --plan research/damocles-st/scenarios/authors-house/$plan.json
+done
+```
+
+The runs are retained at `restricted/damocles-1047/`. The probe's SHA-256 is
+`7b15ec318e10a7efeb8517fa387323885738b50d220c863ce954f30849829557`.
+
 ## Unresolved
 
 - **The refused drop in `eris-spaceport-onfoot`.** ↓ on the open CUPBOARD dropped nothing there,
   though the same injected carry dropped on `dion-2-3`. It may be the spaceport's drop rules, or a
   field of a real take the injection does not write. It does not change the switch answers.
-- **The AUTHOR'S CHAIR was not boarded in play.** The computer run stands in `$7AB0` = 14 for the
-  one Enter. What else boarding the chair writes, and whether a seated player can walk, was not
-  run.
 - **A blown door was not walked through.** #649's door run shows the entry, the key byte
   cleared and the label changed. That the door then opens without its key (`$05ABF6`) is read
   from the code. What glyph `$DF` looks like was not decoded.

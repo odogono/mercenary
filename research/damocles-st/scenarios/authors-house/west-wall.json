@@ -1,0 +1,127 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   -30000,
+   -211
+  ],
+  "yaw": 768,
+  "stick": "up"
+ },
+ {
+  "at": 400,
+  "label": "east"
+ },
+ {
+  "at": 800,
+  "label": "east"
+ },
+ {
+  "at": 1200,
+  "label": "east"
+ },
+ {
+  "at": 1600,
+  "label": "east"
+ },
+ {
+  "at": 2000,
+  "label": "east"
+ },
+ {
+  "at": 2400,
+  "label": "east"
+ },
+ {
+  "at": 2800,
+  "label": "east"
+ },
+ {
+  "at": 3200,
+  "label": "clamped",
+  "stick": "none"
+ },
+ {
+  "at": 3300,
+  "label": "before-board",
+  "key": "b"
+ },
+ {
+  "at": 3310,
+  "label": "boarded"
+ },
+ {
+  "at": 3400,
+  "label": "boarded",
+  "stick": "up"
+ },
+ {
+  "at": 3500,
+  "label": "seated-up"
+ },
+ {
+  "at": 3600,
+  "label": "seated-up",
+  "stick": "down"
+ },
+ {
+  "at": 3700,
+  "label": "seated-down"
+ },
+ {
+  "at": 3800,
+  "label": "seated-down",
+  "stick": "left"
+ },
+ {
+  "at": 3900,
+  "label": "seated-left",
+  "stick": "none",
+  "key": "l"
+ },
+ {
+  "at": 3910,
+  "label": "left"
+ },
+ {
+  "at": 4000,
+  "label": "left",
+  "yaw": 256,
+  "stick": "up"
+ },
+ {
+  "at": 4100,
+  "label": "west"
+ },
+ {
+  "at": 4200,
+  "label": "west"
+ },
+ {
+  "at": 4300,
+  "label": "west"
+ },
+ {
+  "at": 4400,
+  "label": "west",
+  "yaw": 0
+ },
+ {
+  "at": 4500,
+  "label": "north"
+ },
+ {
+  "at": 4600,
+  "label": "north"
+ },
+ {
+  "at": 4700,
+  "label": "north"
+ },
+ {
+  "at": 4800,
+  "label": "end",
+  "stick": "none"
+ }
+]

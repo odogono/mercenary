@@ -1,0 +1,110 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   30000,
+   970
+  ],
+  "yaw": 256,
+  "stick": "up"
+ },
+ {
+  "at": 400,
+  "label": "west"
+ },
+ {
+  "at": 800,
+  "label": "west"
+ },
+ {
+  "at": 1200,
+  "label": "west"
+ },
+ {
+  "at": 1600,
+  "label": "west"
+ },
+ {
+  "at": 2000,
+  "label": "at-door",
+  "stick": "none"
+ },
+ {
+  "at": 2050,
+  "label": "at-door"
+ },
+ {
+  "at": 2100,
+  "label": "no-key",
+  "carry": [
+   30
+  ]
+ },
+ {
+  "at": 2150,
+  "label": "key-a"
+ },
+ {
+  "at": 2200,
+  "label": "key-a",
+  "stick": "up"
+ },
+ {
+  "at": 2250,
+  "label": "in"
+ },
+ {
+  "at": 2300,
+  "label": "in"
+ },
+ {
+  "at": 2350,
+  "label": "in"
+ },
+ {
+  "at": 2400,
+  "label": "in"
+ },
+ {
+  "at": 2450,
+  "label": "in"
+ },
+ {
+  "at": 2500,
+  "label": "in"
+ },
+ {
+  "at": 2550,
+  "label": "in"
+ },
+ {
+  "at": 2600,
+  "label": "in"
+ },
+ {
+  "at": 2650,
+  "label": "in"
+ },
+ {
+  "at": 2700,
+  "label": "in"
+ },
+ {
+  "at": 2750,
+  "label": "in"
+ },
+ {
+  "at": 2800,
+  "label": "in"
+ },
+ {
+  "at": 2850,
+  "label": "in"
+ },
+ {
+  "at": 2900,
+  "label": "end",
+  "stick": "none"
+ }
+]

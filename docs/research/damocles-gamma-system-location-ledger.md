@@ -732,18 +732,45 @@ that count:
 The last row overturns part of a #362 finding. It found AUTHORS COMPUTER (slot
 101), AUTHOR'S CHAIR (14) and AUTHORS DESK (234) in Authors House reachable only
 through a region gated by an attachment, and counted every such region as shut.
-But only one of the five attachments on Authors House's ground Floor carries a
-key byte. The side door at attachment slot `$3F0` has none, so it opens on
-approach, and from the region a cell-centre `goto` binds (selector 18) the walk
-passes through it into selector 8 and on to selector 11, which exposes AUTHORS
-COMPUTER. The walked session confirms it with no key carried.
+The three need no key, but #1002 gave the wrong reason. It walked from the region
+a cell-centre `goto` binds, selector 18, through the unkeyed door `$3F0`. Selector
+18 is an inner room. Nothing walks into it from outside without passing the front
+door.
 
-Whether the original game agrees is **Unresolved**. The
-[guide item list](damocles-guide-resident-list.md) marks Authors House "needs
-key A", and the letter it gives matches the `$7AFB` base exactly. Either the
-port is opening a door the original keeps shut, or the guide's note means the
-front door rather than the only way in. A live capture standing in Authors
-House selector 11 with nothing carried would settle it.
+### Authors House against the Working Authority (#1047)
+
+The house has one way in from the street, and it needs DOOR KEY A. A player
+outside can still reach all three objects without it, through the west wall.
+Both answers come from live runs of `authors-house-probe.py` from the rehosted
+`dion-2-3` pose, which carries slots 151, 181 and 183 and not key A.
+
+**The front door needs key A.** The plan's regions connect to the outdoor regions
+(flags `$D000`) only through selector 1, the doorway of the keyed entrance
+`$3FC`. Every other doorway (`$3EC`, `$3F0`, `$3F4`, `$3F8`) joins two inner
+rooms. In the live run, a player walking at the door with nothing carried is
+held at the doorway's edge in selector 21, between local X −210 and −220. The door's latch stays 0 and the message bar
+reads LOCKED. With key A (slot 30) written into the Carried Stack, the latch
+opens (`$01`, then `$FF`). The player walks through selectors 1 and 2 into 3, and
+YOU'RE TRESPASSING - PLEASE LEAVE IMMEDIATELY shows. So the
+[guide item list](damocles-guide-resident-list.md) is right that the house needs
+key A, and the letter is the one the `$7AFB` base gives.
+
+**The three objects need no key.** Each is also inserted in the outdoor
+selectors 26, 27, 28, 33 and 34. Selector 27 runs along the house's west wall,
+and its inset edge stops a player at local X −2022. At Z −131, where the runs
+stood, that is 372 units from the chair and 395 from the computer and the desk,
+inside the 512-unit selection range. Walking east into that wall with no key:
+
+- the selection `$7B46` names 14, 101 or 234 at exponent 8 (`$7B42`);
+- three Up presses take the chair, then the computer, then the desk;
+- B boards the chair, because selector 27's flags have bit 14 set;
+- L from the chair leaves the player at the chair's spot in selector 32, inside
+  the house, and SECURITY SYSTEM ACTIVATED shows. From there the player walks on
+  into selector 12 with nothing carried.
+
+So the port's count stands: all three are reachable with no key. The walked
+route in `web/test/damocles-reachability.ts` is not the one a player has:
+Atlas Travel stands it inside, in selector 18, rather than at the west wall.
 
 The other two #362 cases stand. BENCH (slot 215) in Vesta Parliament still
 needs its key, slot 34, from the surface, and RUBBISH BIN (109) in Novagen
@@ -827,19 +854,19 @@ permission to invent a standing position — agreeing with a live capture's cell
 does not make a guide name a recovered place. The seven residentless unposed
 bodies remain lower-priority coverage work.
 
-| Slice                                                       | Evidence sufficient?         | What it rests on                                                                                                                                                   |
-| ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ordinary take and drop on the Eris surface                  | **Yes**                      | First-world Eris workspace, the validated Eris pose, 34-record surface census                                                                                      |
-| Ordinary take and drop inside Capital Spaceport             | **Yes**                      | Slot 183 placement, region grammar, drop research (#312)                                                                                                           |
-| Body switch to DION / GAEA / VESTA at a pose                | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each pose is one standing position only                                                                                     |
-| Surface objects on DION / GAEA / VESTA                      | **Partly**                   | Coordinates exist; 99 CHEVY's authored/live Gaea map identity remains Unresolved                                                                                   |
-| Interior objects anywhere but the two Eris keys             | **Yes**, in the port         | All 195 interior residents placed and reachable, 22 of them with one door key (#1002); Authors House's key requirement is Unresolved against the Working Authority |
-| Pickup-triggered responses beyond slot 183                  | **Yes**, in the port         | Responses recovered (#317) and implemented (#346); all five other objects placed and reachable, KEY - EAGLE 9SE with door key slot 38 (#1002)                      |
-| Interior objects with a recovered placement on DION / VESTA | **Yes**, in the port         | All placed and reachable; Novagen Office's five residents need door key slot 33 and Vesta Parliament's eight slot 34 (#1002)                                       |
-| Body switch to any of the other seventeen anchored bodies   | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each cell is engine-read and anchored to a recovered window (#172)                                                          |
-| Body switch to MIDAS or DAMOCLES                            | **MIDAS only**               | MIDAS's pose is anchored to its field window (#172); DAMOCLES binds no workspace                                                                                   |
-| Surface assemblies on the bodies #172 recovered             | **Partly**                   | Twenty-one live workspaces and their place names; every interior resident on them placed                                                                           |
-| Any of the seven unposed bodies                             | **No**                       | No surface workspace, no arrival pose                                                                                                                              |
+| Slice                                                       | Evidence sufficient?         | What it rests on                                                                                                                                        |
+| ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ordinary take and drop on the Eris surface                  | **Yes**                      | First-world Eris workspace, the validated Eris pose, 34-record surface census                                                                           |
+| Ordinary take and drop inside Capital Spaceport             | **Yes**                      | Slot 183 placement, region grammar, drop research (#312)                                                                                                |
+| Body switch to DION / GAEA / VESTA at a pose                | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each pose is one standing position only                                                                          |
+| Surface objects on DION / GAEA / VESTA                      | **Partly**                   | Coordinates exist; 99 CHEVY's authored/live Gaea map identity remains Unresolved                                                                        |
+| Interior objects anywhere but the two Eris keys             | **Yes**, in the port         | All 195 interior residents placed and reachable, 22 of them with one door key (#1002); Authors House's three need no key, through its west wall (#1047) |
+| Pickup-triggered responses beyond slot 183                  | **Yes**, in the port         | Responses recovered (#317) and implemented (#346); all five other objects placed and reachable, KEY - EAGLE 9SE with door key slot 38 (#1002)           |
+| Interior objects with a recovered placement on DION / VESTA | **Yes**, in the port         | All placed and reachable; Novagen Office's five residents need door key slot 33 and Vesta Parliament's eight slot 34 (#1002)                            |
+| Body switch to any of the other seventeen anchored bodies   | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each cell is engine-read and anchored to a recovered window (#172)                                               |
+| Body switch to MIDAS or DAMOCLES                            | **MIDAS only**               | MIDAS's pose is anchored to its field window (#172); DAMOCLES binds no workspace                                                                        |
+| Surface assemblies on the bodies #172 recovered             | **Partly**                   | Twenty-one live workspaces and their place names; every interior resident on them placed                                                                |
+| Any of the seven unposed bodies                             | **No**                       | No surface workspace, no arrival pose                                                                                                                   |
 
 ### Bounded tasks this ledger identifies
 
@@ -926,8 +953,8 @@ Resolved since this ledger was first written:
   door key carried and 22 with one door key
   ([#1002](https://github.com/odogono/mercenary/issues/1002)). Surface travel
   between cells is assumed rather than walked, and Transporters are not
-  counted. Whether Authors House needs its key in the original game, as the
-  guide says, is Unresolved.
+  counted. In the original, Authors House's front door needs key A, but its
+  three residents are reached through the west wall without it (#1047).
 - Workspace selection within a body is decoded, and both Gaea groups are now
   bound to a live workspace. Which structure a **level** selects is
   [recovered](damocles-level-structure-binding.md) and published as
@@ -961,4 +988,5 @@ Resolved since this ledger was first written:
 | All 195 placed residents are reachable, 22 with one door key                    | Region graph built from the session's clamp, door-key, lift and selection-range rules over every Floor 0 arrival Pose and every parent's cell; all 195 routes walked once, seventeen pinned; `web/test/damocles-reachability.ts`, `web/test/damocles-body-aware.test.ts` |
 | A resident's exposing regions are published per resident                        | `association.insertions` in `payload/damocles/catalogue.json`, resolved through the derived association-list root ([Dion and Vesta structure groups](damocles-dion-vesta-structure-groups.md#the-association-list-root-is-derived-not-tabulated))                        |
 | The guide's "needs key" cells match the keyed entrances' letters, 3 cells for 3 | Secondary source only: [guide item list](damocles-guide-resident-list.md); `guide-resident-list-check.py`                                                                                                                                                                |
+| Authors House: key A for the front door, none for its three residents           | Live runs of `research/damocles-st/scripts/authors-house-probe.py` (#1047), retained at `restricted/damocles-1047/`                                                                                                                                                      |
 | Slots 248–255 are a world binding                                               | [catalogue](damocles-catalogue.md)                                                                                                                                                                                                                                       |

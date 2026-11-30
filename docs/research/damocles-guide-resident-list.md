@@ -101,12 +101,12 @@ code may act on it.
 
 > **The reachability half of this section is superseded.** The recount for
 > [#1002](https://github.com/odogono/mercenary/issues/1002) found that in the port
-> Novagen Office and Vesta Parliament still need their keys, but Authors House does
-> not: an unkeyed side door opens on approach
-> ([what changed since #362](damocles-gamma-system-location-ledger.md#what-changed-since-362)).
-> The key letters below still match the bank. Whether the original game lets a
-> player into Authors House without key A, as the port does, is Unresolved; the
-> list says it does not.
+> Novagen Office and Vesta Parliament still need their keys. Authors House's front
+> door needs key A, as the list says, and nothing else lets a player walk in. But
+> [#1047](https://github.com/odogono/mercenary/issues/1047) found its three residents
+> reachable without the key, through the west wall
+> ([the location ledger](damocles-gamma-system-location-ledger.md#authors-house-against-the-working-authority-1047)).
+> The key letters below still match the bank.
 
 The [coverage ledger](damocles-gamma-system-location-ledger.md#what-changed-since-362)
 found, as of #362, five level-0 placed residents unreachable because every path from their

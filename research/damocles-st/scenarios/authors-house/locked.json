@@ -1,0 +1,129 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   30000,
+   970
+  ],
+  "yaw": 256,
+  "stick": "up"
+ },
+ {
+  "at": 800,
+  "label": "west"
+ },
+ {
+  "at": 1000,
+  "label": "door"
+ },
+ {
+  "at": 1015,
+  "label": "door"
+ },
+ {
+  "at": 1030,
+  "label": "door"
+ },
+ {
+  "at": 1045,
+  "label": "door"
+ },
+ {
+  "at": 1060,
+  "label": "door"
+ },
+ {
+  "at": 1075,
+  "label": "door"
+ },
+ {
+  "at": 1090,
+  "label": "door"
+ },
+ {
+  "at": 1105,
+  "label": "door"
+ },
+ {
+  "at": 1120,
+  "label": "door"
+ },
+ {
+  "at": 1135,
+  "label": "door"
+ },
+ {
+  "at": 1150,
+  "label": "door"
+ },
+ {
+  "at": 1165,
+  "label": "door"
+ },
+ {
+  "at": 1180,
+  "label": "door"
+ },
+ {
+  "at": 1195,
+  "label": "door"
+ },
+ {
+  "at": 1210,
+  "label": "door"
+ },
+ {
+  "at": 1225,
+  "label": "door"
+ },
+ {
+  "at": 1240,
+  "label": "door"
+ },
+ {
+  "at": 1255,
+  "label": "door"
+ },
+ {
+  "at": 1270,
+  "label": "door"
+ },
+ {
+  "at": 1285,
+  "label": "door"
+ },
+ {
+  "at": 1300,
+  "label": "door"
+ },
+ {
+  "at": 1315,
+  "label": "door"
+ },
+ {
+  "at": 1330,
+  "label": "door"
+ },
+ {
+  "at": 1345,
+  "label": "door"
+ },
+ {
+  "at": 1360,
+  "label": "door"
+ },
+ {
+  "at": 1375,
+  "label": "door"
+ },
+ {
+  "at": 1390,
+  "label": "door"
+ },
+ {
+  "at": 1400,
+  "label": "end",
+  "stick": "none"
+ }
+]

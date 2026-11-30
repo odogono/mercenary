@@ -1,0 +1,70 @@
+[
+ {
+  "at": 1,
+  "label": "baseline",
+  "teleport": [
+   -30000,
+   -211
+  ],
+  "yaw": 768,
+  "stick": "up"
+ },
+ {
+  "at": 400,
+  "label": "east"
+ },
+ {
+  "at": 800,
+  "label": "east"
+ },
+ {
+  "at": 1200,
+  "label": "clamped",
+  "stick": "none"
+ },
+ {
+  "at": 1300,
+  "label": "before-board",
+  "key": "b"
+ },
+ {
+  "at": 1330,
+  "label": "boarded"
+ },
+ {
+  "at": 1400,
+  "label": "seated",
+  "carry": [
+   101
+  ]
+ },
+ {
+  "at": 1450,
+  "label": "carrying"
+ },
+ {
+  "at": 1500,
+  "label": "before-enter",
+  "key": "enter"
+ },
+ {
+  "at": 1530,
+  "label": "enter"
+ },
+ {
+  "at": 1600,
+  "label": "open"
+ },
+ {
+  "at": 1700,
+  "label": "open"
+ },
+ {
+  "at": 1800,
+  "label": "open"
+ },
+ {
+  "at": 1900,
+  "label": "open"
+ }
+]

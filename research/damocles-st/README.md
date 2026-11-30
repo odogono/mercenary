@@ -765,6 +765,29 @@ is byte-identical to `emutos206.img`, and Hatari restores a machine with no TOS
 when that path is missing. See
 [the transporter section](../../docs/research/damocles-arrival-routes.md#what-the-handlers-do-1005).
 
+## Authors House (#1047)
+
+```sh
+for plan in west-wall take computer front-door locked; do
+  research/damocles-st/.venv/bin/python research/damocles-st/scripts/authors-house-probe.py \
+    --plan research/damocles-st/scenarios/authors-house/$plan.json
+done
+```
+
+Boots the rehosted `dion-2-3` and plays a timeline of events from the plan.
+Each event is a stop `at` VBL counts after the first. The stop saves all of RAM
+and a screenshot, then makes the event's writes: the pose, the yaw `$7AC2`, the
+stick soft-copy `$79C2`, a make code in the key mailbox `$05558C`, or an
+injected Carried Stack. The stops chain through VBL breakpoints and debugger
+script files, as `lift-ride-probe.py live` does. Over a FIFO, Hatari stopped
+reading partway through every longer run.
+
+A written pose does not rebind the cell. A teleport therefore lands outside the
+cell's central half, where no region clamps the eye, and walks in, so the game
+binds Authors House itself. Yaw 0 walks −Z, `$100` −X and `$300` +X. See
+[the location ledger](../../docs/research/damocles-gamma-system-location-ledger.md#authors-house-against-the-working-authority-1047)
+and [the endgame note](../../docs/research/damocles-endgame.md#boarding-the-authors-chair-for-1047).
+
 ## Failures and acceptance
 
 Hard failure on a wrong STX, wrong TOS, missing Hatari, missed title-screen
