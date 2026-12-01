@@ -396,3 +396,53 @@ export const AUTHORS_COMPUTER = {
     target: { body: DION, cell: AUTHORS_HOUSE_CELL }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+/// The BOOK endings (#1050), an Evidence Playthrough: neither ST Format solution names the BOOK or
+/// the MAGIC CRYSTAL, so each step cites the endgame note. Reading a BOOK page with the crystal
+/// carried grants that page's wish and takes the crystal, so each wish is its own chapter.
+const BOOK_ITEM = 'What was found, item 2';
+export const BOOK = {
+  book: {
+    cite: {
+      note: 'damocles-trading-post-prices.md',
+      section: 'What a post offers'
+    },
+    id: '8.2',
+    proves:
+      'the BOOK, WISHFUL THINKING OF A MERCENARY, is the Offered Object of the Trading Post at Eris surface cell 13,15, and taking it buys it for its Price, 16,000.00, with no key',
+    says: 'Buy the BOOK at the Trading Post at Eris 13,15.',
+    target: { body: 'ERIS' }
+  },
+  crystal: {
+    cite: { note: ENDGAME, section: BOOK_ITEM },
+    id: '8.1',
+    proves:
+      'EAGLE NINE S E launches from Gaea, crosses space to MIDAS and lands at THE MIDAS PROJECT’s copy at Body Coordinates 2364,376, where the MAGIC CRYSTAL can be taken, with no key',
+    says: 'Fly to MIDAS and take the MAGIC CRYSTAL.',
+    target: { body: 'MIDAS' }
+  },
+  miracle: {
+    cite: { note: ENDGAME, section: `${BOOK_ITEM}; The endings, $19` },
+    id: '8.5',
+    proves:
+      'with the MAGIC CRYSTAL carried, reading page 8, MERCENARY III NOW, fires $19, WE SAID WE’D GRANT YOU A WISH - NOT A MIRACLE, with no grant line, and the crystal is taken as for every page; nothing is credited and no Body falls',
+    says: 'Read page 8, MERCENARY III NOW.',
+    target: { body: 'ERIS' }
+  },
+  saveBoth: {
+    cite: { note: ENDGAME, section: `${BOOK_ITEM}; The endings, $3C` },
+    id: '8.3',
+    proves:
+      'with the MAGIC CRYSTAL carried, reading page 5, SAVE BOTH ERIS AND DAMOCLES, arms the drift and fires $3C: GRANT YOUR WISH, Lloyds’ lines and its 25,000,000.00 special reward, then the State President’s promised reward; the crystal is taken and no Body falls',
+    says: 'Read page 5, SAVE BOTH ERIS AND DAMOCLES.',
+    target: { body: 'ERIS' }
+  },
+  saveEris: {
+    cite: { note: ENDGAME, section: `${BOOK_ITEM}; The endings, $17` },
+    id: '8.4',
+    proves:
+      'from a fresh start with the MAGIC CRYSTAL carried, reading page 3, SAVE ERIS FROM DAMOCLES, destroys DAMOCLES alone and fires $17: GRANT YOUR WISH, then the State President’s message and promised reward; the crystal is taken',
+    says: 'From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES.',
+    target: { body: 'ERIS' }
+  }
+} as const satisfies Record<string, SolutionStep>;

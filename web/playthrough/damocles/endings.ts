@@ -35,7 +35,7 @@ const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
 
 /// Wait for each of a Script's lines in turn, as the message bar presents them.
-const linesShow = async (
+export const linesShow = async (
   page: Page,
   ids: readonly string[],
   firstTimeout = 180
@@ -51,7 +51,7 @@ const linesShow = async (
 
 /// Wait for a Script's last line to leave the message bar, so anything the Script credits
 /// after its last line has been credited before the balance is read.
-const scriptDone = async (page: Page, lastId: string): Promise<void> => {
+export const scriptDone = async (page: Page, lastId: string): Promise<void> => {
   const last = await message(page, lastId);
   await expect.poll(() => row(page), { timeout: 60_000 }).not.toBe(last);
 };

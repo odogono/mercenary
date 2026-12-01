@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import type { AtlasDestination } from '../../src/damocles/session.ts';
 import type { Setup } from '../core/ledger.ts';
 import { local, structureOrigin } from './steering.ts';
+import { entranceOf } from './travel.ts';
 
 /// A Playthrough Chapter's built start: a fresh session's own snapshot, edited to the state the
 /// earlier chapters would have left, and restored through the browser's ordinary Session Resume.
@@ -446,4 +447,56 @@ export const startBesideAuthorsHouse = async (page: Page): Promise<Setup> => {
     ...AUTHORS_HOUSE_START,
     at: local(await structureOrigin(page, AUTHORS_HOUSE), WEST_OF_AUTHORS_HOUSE)
   });
+};
+
+/// The BOOK endings' places (#1050): the Trading Post at Eris surface cell 13,15 that offers the
+/// BOOK, and THE MIDAS PROJECT's copy at MIDAS 2364,376 that holds the MAGIC CRYSTAL.
+export const BOOK_HOUSE = 'eris-surface-fd';
+export const CRYSTAL_PYRAMID = 'midas-the-midas-project-surface-2364-376';
+
+/// The BOOK is the Offered Object of the Trading Post at Eris `$FD`: its Price, 16,000.00 at
+/// Buy Rate 16, in hundredths (docs/research/damocles-trading-post-prices.md).
+export const BOOK_PRICE = 1_600_000;
+
+/// What every BOOK start shares: the first offer accepted at 20 million, so the State President's
+/// tail pays, and the clock with time to spare.
+const BOOK_START_BASE = {
+  flags: 1,
+  reward: 0x20,
+  secondsLeft: 9000,
+  spentTriggers: [3, 4, 5]
+} as const;
+const BOOK_SHARED_ASSUMPTIONS = [
+  'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+  HAGGLED_LINE,
+  'the impact clock set to 9,000 s left, as a route here from a New Game’s 10,050 s might leave it',
+  'unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on'
+] as const;
+
+/// The wishes' built start: on foot on ERIS outside the building at cell 13,15 that holds the BOOK,
+/// with the MAGIC CRYSTAL carried, as 8.1 leaves it.
+export const BOOK_START = {
+  ...BOOK_START_BASE,
+  assumes: [
+    'on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played',
+    'the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else',
+    'a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played',
+    ...BOOK_SHARED_ASSUMPTIONS
+  ],
+  atlas: { bodyId: 'body-11', x: 77.5, z: 143.5 },
+  balance: BOOK_PRICE,
+  carried: ['object-slot-95'],
+  // The crystal's pickup trigger, `$14`, spent as taking it in 8.1 spends it.
+  spentTriggers: [...BOOK_START_BASE.spentTriggers, 0x14],
+  where: 'ERIS'
+} as const satisfies StartWithoutStand;
+
+/// Open Damocles and build `start` just outside `instance`'s door.
+export const startOutside = async (
+  page: Page,
+  start: StartWithoutStand,
+  instance: string
+): Promise<Setup> => {
+  await page.goto('/damocles');
+  return startFrom(page, { ...start, at: await entranceOf(page, instance) });
 };
