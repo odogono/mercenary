@@ -81,7 +81,7 @@ Dion runs [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fix
 
 Replayed in Dion, the route matches every frame-counted value. At the top of frame 1,247, Dion is at the landing entry's System position exactly, but at tick 9,278 against the original's 7,139. With that phase, Dion's landing point is X `$30C`; with the original's phase, the same formula gives `$998`. That is 1,676 cells apart, about 40% of the way round VESTA; Z is the same.
 
-On ERIS the same difference was 48 cells ([#1076](https://github.com/odogono/mercenary/issues/1076)). So the runtime (#1086) can test Dion's VESTA landing only against Dion's own phase, and must state the shift as #1076's tests do. The playthrough (#1087) has to steer to Politburo City from wherever Dion lands.
+On ERIS the same difference was 48 cells ([#1076](https://github.com/odogono/mercenary/issues/1076)). ADR 0058's fixed cadence stays ([#1083](https://github.com/odogono/mercenary/issues/1083), 2026-12-01). So the runtime (#1086) can test Dion's VESTA landing only against Dion's own phase, and must state the shift as #1076's tests do. The playthrough (#1087) has to steer to Politburo City from wherever Dion lands.
 
 ## Body Entry on VESTA
 
@@ -224,4 +224,3 @@ Run `python3 research/mercenary-iii-st/scripts/vesta-body-landing-evidence.py --
 1. **Flying to Politburo City in the original.** The route lands about 1,400 cells from the city. The registration was witnessed from a stand at the log, not after a flight and walk from the landing.
 2. **Scripts `$0F`'s and `$16`'s later branches.** "Steals the register", the poll after a Drop, and the timed continuations beyond the first were read statically, not witnessed.
 3. **The election result for a registered candidate.** Script `$77`'s branches with flag 10 set, the BALLOT PAPER vote and advertising scripts set flags 0–5. These belong to later chapters.
-4. **Dion's cadence on VESTA.** Whether 1,676 cells is acceptable, or the cadence should follow scene cost, is an ADR 0058 question for #1086, not a research one.
