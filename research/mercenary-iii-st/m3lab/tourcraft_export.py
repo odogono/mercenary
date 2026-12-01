@@ -245,6 +245,12 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
                'bodyPhases': [ram.long(0x575A + 4*i) for i in range(32)],
                'flags': [ram.long(0x7270), ram.long(0x7274)],
                'availability': {str(i): ram.byte(0x7352+i) for i in spec['reachableScriptEntries']['ordinary']},
+               # The REGISTRATION CARD's name `$759A`, its cursor `$6EC2` and the location
+               # trigger's last candidate `$7282` (#1086).
+               'registration': {'name': ram.bytes(0x759A, 0x75A4).decode('ascii'),
+                                'cursor': ram.long(0x6EC2) - 0x759A, 'triggerCandidate': ram.byte(0x7282),
+                                'sources': {'name': ram.slice(0x759A, 0x75A4), 'cursor': ram.slice(0x6EC2, 0x6EC6),
+                                            'triggerCandidate': ram.slice(0x7282, 0x7283)}},
                'vm': {'pc': hexaddr(ram.long(0x6EDA)), 'queue': ram.word(0x711C), 'wait': ram.word(0x7236),
                       'timer': ram.word(0x727E), 'timedTarget': ram.word(0x7280),
                       'busy': ram.word(0x723A), 'continuation': ram.word(0x7230), 'hold': ram.word(0x6FF46)},

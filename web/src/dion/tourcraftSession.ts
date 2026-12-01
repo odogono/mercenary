@@ -249,7 +249,8 @@ export class TourcraftSession extends DionSession {
       list(
         record(promoted.programmes['poll'], 'poll')['bytes'],
         'poll.bytes'
-      ) as [number, number]
+      ) as [number, number],
+      promoted.registrationSeed
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -1262,12 +1263,14 @@ export class TourcraftSession extends DionSession {
   }
   /// `$5B6BE` after a region re-scan or a lift arrival.
   protected override regionRescanned(): void {
-    this.narrative.locationTrigger(this.triggerRows(), {
-      cell: this.state.cell,
-      floor: this.floor,
-      region: this.state.region,
-      regionFlags: this.regionFlags()
-    });
+    this.noteUnported(
+      this.narrative.locationTrigger(this.triggerRows(), {
+        cell: this.state.cell,
+        floor: this.floor,
+        region: this.state.region,
+        regionFlags: this.regionFlags()
+      })
+    );
     this.state = { ...this.state, narrative: this.narrative.state };
   }
   /// `$55FE4` on a surface cell change while the eye's Y high word is zero.
@@ -1275,8 +1278,18 @@ export class TourcraftSession extends DionSession {
     if (this.state.eye[1] >>> 16 !== 0) {
       return;
     }
-    this.narrative.surfaceTrigger(this.triggerRows(), this.state.cell);
+    this.noteUnported(
+      this.narrative.surfaceTrigger(this.triggerRows(), this.state.cell)
+    );
     this.state = { ...this.state, narrative: this.narrative.state };
+  }
+  /// A location trigger's script that is not admitted names itself (ADR 0064), as VESTA's
+  /// banks `$97` and `$98` do until they are ported.
+  private noteUnported(script: number | null): void {
+    if (script !== null) {
+      const id = script.toString(16).toUpperCase().padStart(2, '0');
+      this.notes.push(`location trigger script $${id}`);
+    }
   }
 
   private regionFlags(): number {
@@ -2557,6 +2570,8 @@ export class TourcraftSession extends DionSession {
     const footEye = f.pilot === 'eagle' ? eye : ([c.x, 63, c.z] as const);
     const location = f.mode === 'space' ? 65_535 : f.body;
     const cell = f.mode === 'space' ? this.state.cell : this.cellAt(eye);
+    const crossed =
+      f.pilot === 'eagle' && f.mode === 'surface' && cell !== this.state.cell;
     const residents = e.residents.map(r =>
       f.pilot === 'eagle' && r.slot === 3
         ? f.mode === 'foot'
@@ -2614,6 +2629,11 @@ export class TourcraftSession extends DionSession {
         residents
       }
     };
+    // `$5A762`: the EAGLE crossing into another surface cell runs the cell change, and the
+    // surface reader `$55FE4` with it below the height gate (#1086).
+    if (crossed) {
+      this.cellChanged();
+    }
   }
   private publishTaxi(body: number, playerCell: number): void {
     // Slot 16 is a bus on an island with its own services.
@@ -2973,6 +2993,16 @@ const tourcraftCentre = (
     ...(name === undefined
       ? {}
       : { item: { field: content.head.itemField, name } }),
+    // The REGISTRATION CARD shows the name typed so far (`$4DF82`, #1086).
+    ...(open !== null &&
+    dionHeadTable(content.head, state.narrative.flags).kind(open.slot) === 'log'
+      ? {
+          item: {
+            field: content.head.nameField,
+            name: (state.narrative as TourcraftScriptState).name
+          }
+        }
+      : {}),
     kind: 'panel',
     ...(open?.slot === 103
       ? { lines: content.legacy.panel.strings.card.get('busPass')! }

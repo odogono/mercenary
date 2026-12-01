@@ -92,6 +92,11 @@ test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and s
   const s = atTheLog();
   typeName(s, 'ACAR');
   expect(narrative(s)).toMatchObject({ name: 'ACAR      ', nameCursor: 4 });
+  // The card shows the name typed so far in its field (`$4DF82`).
+  expect(s.panelView().centre).toMatchObject({
+    item: { field: content.head.nameField, name: 'ACAR      ' },
+    kind: 'panel'
+  });
   // A Save while typing keeps the name and where the cursor stands.
   const typing = restore(s);
   expect(typing.snapshot).toEqual(s.snapshot);
@@ -107,6 +112,14 @@ test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and s
   const seen = messages(s, 3000);
   expect(seen).toContain('THANK YOU FOR ENTERING THE ELECTION');
   expect(seen).toContain('NEW ELECTION CANDIDATE - ACAR');
+  expect(restore(s).snapshot).toEqual(s.snapshot);
+  // Dropping the log on VESTA puts it back in the registrar, off the Carried Stack.
+  press(s, 'drop');
+  messages(s, 40);
+  expect(s.snapshot.tourcraft!.carry.stack).not.toContain(89);
+  expect(
+    s.snapshot.tourcraft!.residents.find(r => r.slot === 89)
+  ).toMatchObject({ bodyOffset: 56, state: 0x04 });
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 

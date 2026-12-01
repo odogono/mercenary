@@ -154,4 +154,9 @@ def extract_head(ram: Ram) -> dict:
         # against the inventory and location fields' known cells).
         'itemField': {'writer': '$4E17A', 'layoutTable': '$4E0E8', 'y': 170, 'rows': 5, 'plane': 2,
                       'font': 'panel', 'cells': [136 + 6 * i for i in range(8)], 'box': [[136, 183]]},
+        # The REGISTRATION CARD's name `$759A`, drawn by `$4DF82` over layout `$4DE96` (#1086).
+        # Cells and box measured from the framebuffers of restricted/mercenary-iii-1084/runs/
+        # register (ACAR left-aligned at x 130, 136, 142, 148; colour-4 box x 130..189).
+        'nameField': {'writer': '$4DF82', 'layoutTable': '$4DE96', 'y': 170, 'rows': 5, 'plane': 2,
+                      'font': 'panel', 'cells': [130 + 6 * i for i in range(10)], 'box': [[130, 189]]},
     }

@@ -1363,6 +1363,34 @@
       }
     },
     "playerZone": 4,
+    "registration": {
+      "cursor": 0,
+      "name": "          ",
+      "sources": {
+        "cursor": {
+          "range": [
+            "$06EC2",
+            "$06EC6"
+          ],
+          "sha256": "acd11f1076e1f23e531cb549cf6b9a836cfefa45199ff9a1ca95ec842e62658d"
+        },
+        "name": {
+          "range": [
+            "$0759A",
+            "$075A4"
+          ],
+          "sha256": "e91772ccb5e6ce5f932d6417eacd9a1e031b957101cdb68be76d417defa7fd28"
+        },
+        "triggerCandidate": {
+          "range": [
+            "$07282",
+            "$07283"
+          ],
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      },
+      "triggerCandidate": 0
+    },
     "residents": [
       {
         "association": 6,

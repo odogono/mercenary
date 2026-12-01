@@ -242,6 +242,12 @@ export interface TourcraftContent {
   /// The category-7 panel's keymap `$56AA2`: ST scancode `$00..$39` to a character code,
   /// 0 for none and 8 for Backspace.
   readonly registrationKeymap: readonly number[];
+  /// The New Game's name `$759A`, cursor `$6EC2 − $759A` and trigger candidate `$7282`.
+  readonly registrationSeed: {
+    readonly cursor: number;
+    readonly name: string;
+    readonly triggerCandidate: number;
+  };
   readonly support: Row;
   readonly system: TourcraftSystem;
 }
@@ -1115,6 +1121,31 @@ export const loadTourcraftContent = async (
     0,
     255
   );
+  // The New Game's REGISTRATION CARD name, cursor and trigger candidate (ADR 0073, #1086).
+  const seed = record(initial['registration'], 'gameplay.initial.registration');
+  const seedSources = record(seed['sources'], 'registration.sources');
+  for (const [k, range] of [
+    ['name', [0x75_9a, 0x75_a4]],
+    ['cursor', [0x6e_c2, 0x6e_c6]],
+    ['triggerCandidate', [0x72_82, 0x72_83]]
+  ] as const) {
+    same(
+      provenance(seedSources[k], `registration.sources.${k}`).range,
+      range,
+      `registration.sources.${k}`
+    );
+  }
+  const registrationSeed = {
+    cursor: int(seed['cursor'], 'registration.cursor', 0, 10),
+    name: text(seed['name'], 'registration.name'),
+    triggerCandidate: int(
+      seed['triggerCandidate'],
+      'registration.triggerCandidate',
+      0,
+      255
+    )
+  };
+  same(registrationSeed.name.length, 10, 'registration.name.length');
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1180,6 +1211,7 @@ export const loadTourcraftContent = async (
     programmes,
     promotion,
     registrationKeymap,
+    registrationSeed,
     support,
     system
   };

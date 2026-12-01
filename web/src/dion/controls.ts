@@ -64,6 +64,7 @@ export const dionControlActions = (options: {
 /// keys type a name (`$567AE`, #1086): digits, letters, the punctuation its keymap `$56AA2`
 /// types, Space, Backspace and Return. Undefined for any other key.
 export const ST_SCANCODES: Readonly<Record<string, number>> = {
+  Backslash: 0x2b,
   Backspace: 0x0e,
   Comma: 0x33,
   Digit0: 0x0b,

@@ -1201,11 +1201,11 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/gameplay.json",
-      "sha256": "02113e7854b6e4aef90dbc0560476f32c1b9c125b50933bb0801f9109fd7f2f9"
+      "sha256": "3d57bd72cb796d5be56d3660aa5e6fe8948a770c7a82ebfb3ece324730fb2a6a"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/head.json",
-      "sha256": "23c42b28033815b83d68fd2432796ae776bd2e3b3443bca6bd2dd40db8717aad"
+      "sha256": "3341fffbb58c8721f796bd0a7a486fd2a1c858ca7a8069c0e4d00d6059433719"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/programmes.json",

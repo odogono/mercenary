@@ -388,7 +388,10 @@ export const readTourcraftResume = (
       .filter(c => c !== 0 && c !== 8)
       .map(c => String.fromCharCode(c))
   );
-  const name = String(n['name']);
+  if (typeof n['name'] !== 'string') {
+    throw new Error('Invalid registration name');
+  }
+  const name = n['name'];
   const nameCursor = unsigned(n['nameCursor'], 'nameCursor', 10);
   if (
     name.length !== 10 ||

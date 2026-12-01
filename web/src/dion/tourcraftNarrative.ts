@@ -123,7 +123,12 @@ export class TourcraftNarrative extends DionNarrative {
     content: DionContent,
     restore?: TourcraftScriptState,
     private readonly held: (slot: number) => boolean = () => false,
-    poll: readonly [number, number] = [0x27, 0x73]
+    poll: readonly [number, number] = [0x27, 0x73],
+    registration: {
+      readonly cursor: number;
+      readonly name: string;
+      readonly triggerCandidate: number;
+    } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 }
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -164,14 +169,14 @@ export class TourcraftNarrative extends DionNarrative {
       ],
       flags,
       hold: 150,
-      name: ' '.repeat(10),
-      nameCursor: 0,
+      name: registration.name,
+      nameCursor: registration.cursor,
       pc: 0x6_ff_57,
       poll,
       stack: [0x7_66_d5],
       timedTarget: null,
       timerBits: 65_507,
-      triggerCandidate: 0,
+      triggerCandidate: registration.triggerCandidate,
       wait: 29
     };
   }
@@ -404,7 +409,7 @@ export class TourcraftNarrative extends DionNarrative {
       readonly region: number;
       readonly regionFlags: number;
     }
-  ): void {
+  ): number | null {
     const row = rows.find(
       r =>
         r.cell === at.cell &&
@@ -415,15 +420,22 @@ export class TourcraftNarrative extends DionNarrative {
     );
     if (row === undefined) {
       this.state = { ...this.state, triggerCandidate: 0 };
-      return;
+      return null;
     }
     if (row.script === this.state.triggerCandidate) {
-      return;
+      return null;
     }
     this.state = { ...this.state, triggerCandidate: row.script };
-    if (this.content.scripts.entries.has(row.script)) {
-      this.start(row.script);
+    return this.requestScript(row.script);
+  }
+  /// `$55A1A` for a trigger's script: an admitted one is started, and any other is returned,
+  /// so the session can name it as unported (ADR 0064).
+  private requestScript(script: number): number | null {
+    if (!this.content.scripts.entries.has(script)) {
+      return script;
     }
+    this.start(script);
+    return null;
   }
   /// `$55FE4` on a surface cell change at ground level: each region-`$FF` row for the new
   /// cell requests its script, with no candidate kept.
@@ -434,11 +446,9 @@ export class TourcraftNarrative extends DionNarrative {
       readonly script: number;
     }[],
     cell: number
-  ): void {
+  ): number | null {
     const row = rows.find(r => r.cell === cell && r.region === 0xff);
-    if (row !== undefined && this.content.scripts.entries.has(row.script)) {
-      this.start(row.script);
-    }
+    return row === undefined ? null : this.requestScript(row.script);
   }
   drainEffects(): TourcraftScriptEffect[] {
     const effects = this.effects;

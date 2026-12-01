@@ -39,6 +39,8 @@ export interface DionHead {
       readonly records: ReadonlyMap<number, string>;
     }
   >;
+  /// The REGISTRATION CARD's name field (`$4DF82`, layout `$4DE96`, #1086).
+  readonly nameField: DionPanelTextField;
   readonly pawn: {
     readonly buyMultiplier: number;
     readonly initial: DionPawn;
@@ -207,6 +209,10 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
           }
         ];
       })
+    ),
+    nameField: textField(
+      record(raw['nameField'], 'head.nameField'),
+      'head.nameField'
     ),
     pawn: {
       buyMultiplier: int(

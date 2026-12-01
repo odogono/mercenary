@@ -212,7 +212,7 @@ export const auditTaxiTimedFaceClasses = async ({
   });
   assert.equal(
     expanded.contentSha256,
-    '5d85d027ee5255cdd2f78518bd6c21a26140b39328f66f2a3c5f49f660648470'
+    '03f56e298e0bd0f10234c3dfc31b1e4b8b228e7441da42634961949752ff269d'
   );
   return withTaxiSource(async source => {
     const { DionNarrative: Interpreter } = (await import(

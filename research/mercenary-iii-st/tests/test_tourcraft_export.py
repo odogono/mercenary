@@ -8,7 +8,8 @@ from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
-                                   admit_sky, passenger_rows, service_list, island_services)
+                                   admit_sky, passenger_rows, service_list, island_services,
+                                   location_triggers, KEYMAP)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -246,6 +247,35 @@ class TourcraftExportTests(unittest.TestCase):
         put(0x42A7A, bytes.fromhex('0200313714000501'))
         with self.assertRaisesRegex(ValueError, 'high nibble'):
             service_list(Ram(bytes(data)), 17)
+
+    def test_location_triggers_read_each_group_table_to_its_zero_cell(self):
+        # `[$70FC]` in each group's census capture: cell, region, Floor, script (#1086).
+        census = ROOT / 'restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-05.ram'
+        if not census.is_file():
+            self.skipTest('Restricted Material is not linked')
+        tables = {t['group']: t for t in location_triggers(self.spec, ROOT)}
+        self.assertEqual(sorted(tables), [3, 5, 16, 17, 18, 20, 21, 23])
+        vesta = tables[5]
+        self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in vesta['rows']],
+                         [(0x45, 0, 0, 0x16), (0x45, 0, 1, 0x17), (0x40, 11, 0, 0x1B), (0x64, 10, 2, 0x6F),
+                          (0x64, 8, 2, 0x70), (0x13, 0, 0, 0x97), (0x46, 0, 0, 0x98), (0x52, 255, 0, 0x87),
+                          (0x55, 255, 0, 0x87)])
+        # Four bytes a row, and the zero cell that ends the table.
+        self.assertEqual(vesta['source']['range'], ['$216DD', '$21702'])
+        self.assertEqual(tables[16]['rows'], [])
+        self.assertEqual(len(tables[16]['source']['range']), 2)
+
+    def test_registration_keymap_is_the_st_main_keyboard(self):
+        # `$56AA2..$56ADC`: an ST scancode `$00..$39` to a character, 8 for Backspace (#1086).
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        ram = Ram.load(opening)
+        keymap = ram.bytes(*KEYMAP)
+        self.assertEqual(len(keymap), 0x3A)
+        self.assertEqual(chr(keymap[0x1E]) + chr(keymap[0x2E]) + chr(keymap[0x1E]) + chr(keymap[0x13]), 'ACAR')
+        # Return's 13 is never typed: `$567BC` takes Return before the keymap.
+        self.assertEqual((keymap[0x0E], keymap[0x39], keymap[0x1C], keymap[0x01]), (8, 0x20, 13, 0))
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):
