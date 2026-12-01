@@ -279,6 +279,22 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 
 None in this chapter.
 
+## The AUTHORS COMPUTER destroyed with DION: the unravelling (`ending-unravelling`)
+
+Run 2026-12-01T14:04:22.197Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-46 |
+| 9.8 | [damocles-endgame.md](damocles-endgame.md) What was found, items 3 and 6; The endings, $01 and $1A; Live runs for #626 | Land the NOVABOMB on DION, switch the last NOVA TRIGGER on from space, then wait in space. | DION | passed | 0:11:51 | 02-35-37 |
+
+### Gaps
+
+None in this chapter.
+
 ## New Game to the destruction of ICARUS, unbroken (`unbroken`)
 
 Run 2026-11-30T10:02:04.361Z. Start: a New Game: /damocles with no Session Resume record.

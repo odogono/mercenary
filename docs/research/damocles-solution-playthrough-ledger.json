@@ -119,6 +119,13 @@
       "9.1": "passed"
     }
   },
+  "ending-unravelling": {
+    "started": "2026-12-01T14:04:22.197Z",
+    "steps": {
+      "4.1": "passed",
+      "9.8": "passed"
+    }
+  },
   "unbroken": {
     "started": "2026-11-30T10:02:04.361Z",
     "steps": {

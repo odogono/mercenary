@@ -19,7 +19,7 @@ import {
 } from './starts.ts';
 
 /// The losing Damocles Endings, an Evidence Playthrough (#1048): one Playthrough Chapter per
-/// ending, each from its own built start. The unravelling is #1069.
+/// ending, each from its own built start. The unravelling, #1069, has its own job.
 
 const ENDINGS: readonly {
   readonly id: string;

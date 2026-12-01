@@ -12,7 +12,7 @@ import { CHAPTER_4, ENDINGS } from './route.ts';
 import type { Playing } from './run.ts';
 import { attribute, message, row, rowShows } from './session.ts';
 import { launch } from './space.ts';
-import { MEGA_TRADING } from './starts.ts';
+import { AUTHORS_HOUSE, MEGA_TRADING } from './starts.ts';
 import { takeOffClear } from './travel.ts';
 
 /// The losing Damocles Endings and the carried NOVABOMB's deaths (#1048), an Evidence
@@ -24,7 +24,10 @@ import { takeOffClear } from './travel.ts';
 const ICARUS = 'body-1';
 const GAEA = 'body-8';
 const ERIS = 'body-11';
+const DION = 'body-4';
 const DAMOCLES = 'body-29';
+/// The unravelling's cursor starts at DAMOCLES, Body 29, and steps down to DIALIS, Body 0.
+const BODY_COUNT = 30;
 /// Capital Spaceport on ERIS: the craft arrives over sea, and flies on to land here.
 const CAPITAL_SPACEPORT = 'eris-surface-87';
 
@@ -72,6 +75,31 @@ const clockWhenDestroyed = async (
     { polling: 'raf', timeout }
   );
   return (await handle.jsonValue())!.seconds;
+};
+
+/// What the frame shows on the first frame `text` is on the message bar: the destroyed Bodies, in
+/// the order they fell, the space position, empty off space, and the screen.
+const frameWhenRowShows = async (
+  page: Page,
+  text: string,
+  timeoutSeconds: number
+): Promise<{ destroyed: string[]; screen: string; space: string }> => {
+  const handle = await page.waitForFunction(
+    wanted => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      return frame.dataset['damoclesRow'] === wanted
+        ? {
+            destroyed: frame.dataset['destroyedBodies'] ?? '',
+            screen: frame.dataset['screen'] ?? '',
+            space: frame.dataset['spacePosition'] ?? ''
+          }
+        : null;
+    },
+    text,
+    { polling: 'raf', timeout: timeoutSeconds * 1000 }
+  );
+  const seen = (await handle.jsonValue())!;
+  return { ...seen, destroyed: seen.destroyed.split(' ').filter(Boolean) };
 };
 
 /// Aboard on the ground: climb off it and launch into space.
@@ -252,5 +280,61 @@ export const playCarriedInSpace = async ({
       .poll(() => attribute(page, 'screen'), { timeout: 30_000 })
       .toBe('dead');
     expect(await destroyed(page), 'no Body destroyed').toEqual([]);
+  });
+};
+
+/// 9.8: the NOVABOMB landed on DION, where the AUTHORS COMPUTER still is, and set off from space.
+/// The craft flies on to Authors House to land: below its arrival DION may be sea.
+/// DION and the computer fall, `$01` reports it, and the unravelling destroys every other Body from
+/// DAMOCLES down to DIALIS, DION's turn costing nothing; the 30th fires `$1A`. In space the player
+/// lives, and `$1A`'s second part follows its 4,500-frame wait.
+export const playUnravelling = async ({
+  areas,
+  chapter,
+  page
+}: Playing): Promise<void> => {
+  await chapter.step(CHAPTER_4.novabomb, () =>
+    takeTheNovabomb(page, areas, CHAPTER_4.novabomb.target)
+  );
+  await chapter.step(ENDINGS.unravelling, async () => {
+    const parked = await landTheNovabomb(page, DION, 'DION', AUTHORS_HOUSE);
+    // `$01` can fire in the pass after the blast, so it is watched for from before the switch.
+    const unravelling = await message(page, 'script1-inline-1');
+    await Promise.all([
+      rowShows(page, unravelling, 600),
+      detonate(page, parked, DION, 'DION')
+    ]);
+    await linesShow(page, ['script1-inline-2', 'script1-inline-3'], 60);
+    expect(
+      await attribute(page, 'unravel'),
+      'the unravelling running'
+    ).not.toBe('');
+    const order = [
+      DION,
+      ...Array.from(
+        { length: BODY_COUNT },
+        (_, index) => `body-${BODY_COUNT - 1 - index}`
+      ).filter(body => body !== DION)
+    ];
+    // Read on the frame `$1A` first shows: every Body down to DIALIS already fallen.
+    const congratulations = await frameWhenRowShows(
+      page,
+      await message(page, 'script26-inline-1'),
+      900
+    );
+    expect(
+      congratulations.destroyed,
+      'DION, then DAMOCLES down to DIALIS, before $1A'
+    ).toEqual(order);
+    expect(congratulations.space, 'in space when $1A shows').not.toBe('');
+    expect(congratulations.screen).not.toBe('dead');
+    await linesShow(page, ['script26-inline-2', 'script26-inline-3'], 60);
+    const stillHere = await frameWhenRowShows(
+      page,
+      await message(page, 'script26-inline-4'),
+      150
+    );
+    expect(stillHere.space, 'still in space after the wait').not.toBe('');
+    expect(stillHere.screen).not.toBe('dead');
   });
 };
