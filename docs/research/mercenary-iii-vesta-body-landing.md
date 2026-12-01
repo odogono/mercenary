@@ -12,9 +12,9 @@ It continues [#1065's ERIS landing](mercenary-iii-eris-body-landing.md) with the
 
 - **The route.** Five frame-keyed inputs after #1065's landing on ERIS take the Eagle off ERIS, through space and down on VESTA at frame 1,247, replayed open-loop from a cold boot. Two more replays match the evidence run with no differing game byte.
 - **The landing is ERIS's mechanism.** The same landing entry, rotation subtraction and point formula apply, with VESTA's own accumulator at `$5792`. VESTA turns 12,662 a tick against ERIS's 321.
-- **Dion's fixed cadence lands far from the original on VESTA.** Every frame-counted value matches, but Dion reaches the landing 2,139 ticks later. On VESTA that moves the landing 1,676 cells of X, against ERIS's 48 ([below](#the-spin-and-dions-cadence)).
-- **Body Entry raises no encounter on VESTA.** A script can raise one later, but only once mining has begun.
-- **Politburo City is the only island.** Its group stream has the same format as Damocles's group `$05`, and 13 of its 23 placed cells match.
+- **Dion's fixed cadence lands far from the original on VESTA.** Every frame-counted value matches, but Dion reaches the landing 2,168 ticks later. On VESTA that moves the landing 1,676 cells of X, against ERIS's 48 ([below](#the-spin-and-dions-cadence)).
+- **Body Entry raises no encounter on VESTA.** Script `$87` raises one from two surface cells until flag `$16` is set.
+- **Politburo City is the only island.** Its group stream has the same format as Damocles's group `$05`, and 13 of Mercenary III's 22 placed cells match Damocles's 19.
 - **The receptionist's instruction, witnessed live.** It is to pick up and use the CANDIDATE'S LOG. Using it means:
   1. Open it.
   2. Type a name.
@@ -50,7 +50,7 @@ From #1065's landing on ERIS (frame 1,043), these inputs ([ledger](../../researc
 Two notes on this leg:
 
 - **Timing the brake.** In the Dion planning runs, braking before the craft reaches space cancelled the climb, and the craft stayed on ERIS. Braking much later left LUCAN (offset 64) the nearest Body.
-- **The capture radius.** The arrival scan takes the nearest Body once its range float's high word is 8 below the Body's size word, as Dion's port of the scan in `tourcraftFlight.ts` reads it. For VESTA (size word 16) that is within about 512 units of its centre, and for ERIS (18) about 2,048. VESTA is 2,400 units from ERIS, so the approach comes from VESTA's far side. The landing entry here is at range float `$00081FB6`, 8 below VESTA's size.
+- **The capture radius.** The arrival scan takes the nearest Body once its range float's high word is 8 below the Body's size word, as Dion's port of the scan in `tourcraftFlight.ts` reads it. For VESTA (size word 16) that is within about 512 units of its centre, and for ERIS (18) about 2,048. VESTA is 2,400 units from ERIS, so the two circles overlap on the side between them. This route comes in from the south-east, keeping clear of ERIS's circle. The brake point (238,082, 718,905) is 2,208 units from ERIS's centre and 1,196 from VESTA's. The landing entry (237,767, 719,525) is 2,283 from ERIS and 504 from VESTA: east of VESTA, toward ERIS, but nearer VESTA. Its range float is `$00081FB6`, 8 below VESTA's size.
 
 ## The manual Body Landing
 
@@ -63,6 +63,8 @@ The evidence run sets read-only breakpoints at #1065's sites. Each is the same c
 | `$5A178` after the point  | Longitude 969, latitude 227                                                                                                                           |
 | `$5A246` after Body Entry | Body 56, selector 0, group 5 (Politburo City); space position reset to VESTA's centre (237,600, 64, 720,000)                                          |
 | Frame 1,247 loop top      | Aboard, Body 56, eye X `$09980000`, Y `$1800000`, Z `$0F180000`; KEY181 still held                                                                    |
+
+**The hold and the first frames.** The 50-scan arrival hold set on leaving ERIS had already run out: it is 0 at every traced loop top from frame 1,207 to the landing. From frame 1,248 the Eagle flies on at yaw 434, its speed rising from `$000218FA` to `$000F18FC` by frame 1,251. It loses height slowly, with no ground contact through frame 1,547. This is the pattern ERIS showed. The ledger pins the trace (`landing.surfaceTrace`).
 
 **The point.** R is the high word of VESTA's accumulator, `$563` = 1,379:
 
@@ -79,7 +81,9 @@ The rotation accumulator advances once a tick, and the landing reads its high wo
 
 Dion runs [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md)'s fixed cadence: 11 ticks a frame on foot and 4 flown. The original's frames take their scene's VBLs. On this route, frames 1,043–1,247, all flown, averaged 5.5 ticks.
 
-Replayed in Dion, the route matches every frame-counted value. At the top of frame 1,247, Dion is at the landing entry's System position exactly, but at tick 9,278 against the original's 7,139. With that phase, Dion's landing point is X `$30C`; with the original's phase, the same formula gives `$998`. That is 1,676 cells apart, about 40% of the way round VESTA; Z is the same.
+Replayed in Dion, the route matches every frame-counted value. At the top of frame 1,247, Dion is at the landing entry's System position exactly. Its tick is 9,278, counted from the game's first loop top. The original's tick 7,139 counts from source tick 29, so it has run 7,110 ticks.
+
+**The phase.** Dion's VESTA accumulator there is `$07062CF2`, against the original's `$05634DA2`. The difference is exactly 2,168 × 12,662, so Dion starts VESTA at the original's phase, and the whole shift is timing. R is `$706` = 1,798 against 1,379. Dion's landing point is therefore X `$30C` where the original's is `$998`: 1,676 cells apart, about 40% of the way round VESTA. Z is the same.
 
 On ERIS the same difference was 48 cells ([#1076](https://github.com/odogono/mercenary/issues/1076)). ADR 0058's fixed cadence stays ([#1083](https://github.com/odogono/mercenary/issues/1083), 2026-12-01). So the runtime (#1086) can test Dion's VESTA landing only against Dion's own phase, and must state the shift as #1076's tests do. The playthrough (#1087) has to steer to Politburo City from wherever Dion lands.
 
@@ -94,6 +98,19 @@ From the `$5A246` capture. Dion's payload already holds VESTA's System record, a
 | Environment `$6FDA..$6FDD`     | 255, 24, 23, 12      | `flags` [255, 24, 23, 12]                                                                                                                  |
 | Island list `$70AC`            | `$631BC`, one record | Politburo City, origin (1,083, 307), group 5                                                                                               |
 | Body centre                    | (237,600, 720,000)   | **Differs** from Damocles's (−630,000, 392,400), as ERIS's does. In both Titles VESTA sits 2,400 units from ERIS, along X here and Z there |
+
+**Against Damocles, field by field.** #1065's Body decoder (copied as `restricted/mercenary-iii-1084/scripts/decode-body.py`, output `notes/vesta-body-record.txt`) reads VESTA's Body-entry tables from both images. Every field matches except the centre and the selected long:
+
+- the extent `$00101680`;
+- the colour `$246`;
+- the rotation rate `$3176` = 12,662 a tick;
+- the sky words `$0101` and `$0434`;
+- the environment 255, 24, 23, 12;
+- the one ten-byte island descriptor `043b0133068800050426`.
+
+The selected long is `$78F6` against `$8168`, a pointer relocated by `$872`, as on ERIS.
+
+**The routines.** The landing entry, the rotation guard, the point and Body Entry are the code #1065 compared ([same as Damocles on the landing path](mercenary-iii-eris-body-landing.md#same-as-damocles-on-the-landing-path)); VESTA takes the same path with other table entries.
 
 **Encounter request.** None. `$6FF48` and `$7271` are 0, and the block `$5A208..$5A242` writes nothing: the two captures are identical. VESTA's selector `$38` is not one of the block's four (`$64`, `$68`, `$54`, `$50`).
 
@@ -126,36 +143,50 @@ The export takes cell placements from the builder result, as for ERIS.
 
 VESTA has 16 residents ([object locations](../dion-object-locations.md)), all in Politburo City. Damocles places 10 on VESTA, in other slots. As for ERIS, the residents come from Mercenary III's own census; what is compared with Damocles is the code that reads them.
 
-Readers were found by decoding all 192 Benson scripts with `m3lab.scripts` and keeping the object operands, and by the Open table and the pickup-response table `$555EE`:
+Readers were found in four places:
 
-|    Slot | Name            | Place                      | Readers beyond Take and Drop                                                                                                               |
-| ------: | --------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-|      14 | TOURCRAFT       | Surface 07-03              | none found                                                                                                                                 |
-| 62, 225 | TABLE           | GUM STORE; LAWSON BANK     | none found                                                                                                                                 |
-|      68 | TRANSPORTER a   | VESTA PARLIAMENT Floor 10  | the Transporter rule (#1055)                                                                                                               |
-|      89 | CANDIDATE'S LOG | ELECTION REGISTRAR Floor 1 | Open row mode 7 (log); category-7 key handler `$567AE..$567DE` ([below](#the-election-registration)); scripts `$0F` and `$16` test it held |
-|      93 | RECEPTIONIST    | GAEA BANK                  | none found; the GAEA BANK's script `$97` is a location trigger                                                                             |
-|      95 | ROSETTE         | GUM STORE                  | none found                                                                                                                                 |
-|     100 | NOTICE BOARD    | ELECTION REGISTRAR Floor 1 | Open row mode 2, document 36 (the candidate rules `$0F` points to)                                                                         |
-|     122 | LECTERN         | VESTA PARLIAMENT Floor 3   | none found                                                                                                                                 |
-|     123 | BIL'S BILL      | VESTA PARLIAMENT Floor 3   | Open row mode 2, document 26; scripts `$6F` and `$70` test it held                                                                         |
-|     140 | PAPER DART      | LAWSON BANK                | Open row mode 2, document 38                                                                                                               |
-|     155 | TISSUES         | GAEA BANK                  | none found                                                                                                                                 |
-|     198 | WOMAN RECEPTION | LAWSON BANK                | none found                                                                                                                                 |
-|     215 | WOMAN           | Surface 00-04              | none found; she is ALISON's mother in script `$1B`                                                                                         |
-|     216 | CHILD           | Surface 00-04              | pickup response: taking it starts script `$1C`, which tests it held                                                                        |
-|     243 | PROCESSORS DESK | ELECTION REGISTRAR Floor 1 | none found                                                                                                                                 |
+1. **Scripts.** All 192 Benson scripts, decoded with `m3lab.scripts`, keeping the object operands.
+2. **Tables.** The Open table, the pickup-response table `$555EE` and the service table (`m3lab.catalogue_objects.services`).
+3. **Code operands.** A sweep of every absolute operand in `$40000..$5C000` into the six resident arrays at each VESTA slot. It finds none. Its 17 hits at `$6C1C + 4n` for large n are engine globals, such as the encounter cursor `$6E88`.
+4. **Predicate readers.** The readers in the [world frontier](mercenary-iii-object-interaction-r3-world-frontier.md): the lamps (40, 41), the detector (149), hostile suppression (153, 193) and Take's handling checks. No VESTA resident is one of their slots.
 
-"None found" covers scripts, the Open table and the pickup table. It does not cover every reader in the program.
+State is Association A byte 2: bit 4 fixed, bit 5 heavy, as in #1065. The reader routines' classes against Damocles are #1065's ([reader routines against Damocles](mercenary-iii-eris-body-landing.md#reader-routines-against-damocles)): Take with the handling bypass and the pickup-response lookup are address-only; the script held op, the head-card open and the indoor location trigger differ. The category-7 name handler has no Damocles counterpart: neither its key gate (`cmpi.w #$39,d0`) nor its flag write (`bset #2,$7272`) occurs in the Damocles image.
+
+|    Slot | Name            | Place                      | Readers beyond Take and Drop                                                                                                                                                                                                     |
+| ------: | --------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|      14 | TOURCRAFT       | Surface 07-03              | Fixed. A service: group 5's service table binds it with route `$6713E` (source `$51B1E`); its binding and boarding are the [TOURCRAFT service's](mercenary-iii-services-progression.md#leaving-metis-observed-tourcraft-journey) |
+| 62, 225 | TABLE           | GUM STORE; LAWSON BANK     | generic                                                                                                                                                                                                                          |
+|      68 | TRANSPORTER a   | VESTA PARLIAMENT Floor 10  | Heavy: Take needs the POWERGLOVE (157, Chapter 2). The Transporter rule (#1055)                                                                                                                                                  |
+|      89 | CANDIDATE'S LOG | ELECTION REGISTRAR Floor 1 | Open row mode 7 (log); category-7 key handler `$567AE..$567DE` ([below](#the-election-registration)); scripts `$0F` and `$16` test it held                                                                                       |
+|      93 | RECEPTIONIST    | GAEA BANK                  | Fixed; generic. The GAEA BANK's script `$97` is a location trigger, not a reader of 93                                                                                                                                           |
+|      95 | ROSETTE         | GUM STORE                  | generic                                                                                                                                                                                                                          |
+|     100 | NOTICE BOARD    | ELECTION REGISTRAR Floor 1 | Open row mode 2, document 36 (the candidate rules `$0F` points to)                                                                                                                                                               |
+|     122 | LECTERN         | VESTA PARLIAMENT Floor 3   | generic                                                                                                                                                                                                                          |
+|     123 | BIL'S BILL      | VESTA PARLIAMENT Floor 3   | Open row mode 2, document 26; scripts `$6F` and `$70` test it held                                                                                                                                                               |
+|     140 | PAPER DART      | LAWSON BANK                | Open row mode 2, document 38                                                                                                                                                                                                     |
+|     155 | TISSUES         | GAEA BANK                  | generic                                                                                                                                                                                                                          |
+|     198 | WOMAN RECEPTION | LAWSON BANK                | Fixed; generic                                                                                                                                                                                                                   |
+|     215 | WOMAN           | Surface 00-04              | Fixed; generic. Script `$1B`'s text has her speak, but no script operand reads 215                                                                                                                                               |
+|     216 | CHILD           | Surface 00-04              | Neither fixed nor heavy. Pickup response: taking it starts script `$1C`, which tests it held                                                                                                                                     |
+|     243 | PROCESSORS DESK | ELECTION REGISTRAR Floor 1 | generic                                                                                                                                                                                                                          |
+
+"Generic" means only the readers every resident has, as #1065 lists them.
+
+**Group 5's services.** Beyond the TOURCRAFT, the service table binds three more on Politburo City:
+
+- slot 13, with route `$67044`;
+- the taxis in slots 16, 17 and 18, with heads 261, 259 and 289.
+
+The runtime has to install them on arrival, as #1067 did for ERIS's buses.
 
 ## The election registration
 
 The ELECTION REGISTRAR at 05-04 has two location triggers. Region 0 means any indoor region.
 
-| Script | Where   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$16`  | Floor 0 | Does nothing once flag 9 is set. With flag 10 set, it branches into `$0F`'s tail at `$75166`: unless flag `$26` is set or 89 tests held, NEWSFLASH – ] STEALS ELECTION REGISTER!, setting `$26` and adjusting the poll. With flag 10 clear and 89 held: MESSAGE FROM ELECTION REGISTRAR / PLEASE PUT THE CANDIDATE'S LOG BACK. Otherwise: THE REGISTRAR'S OFFICE IS ON THE FIRST FLOOR. These branches were decoded, not witnessed |
-| `$17`  | Floor 1 | Does nothing once flag 9 or 10 is set. Otherwise it is the receptionist's instruction: DO COME IN – IF YOU ARE A PROSPECTIVE ELECTION CANDIDATE PLEASE PICK UP AND USE THE CANDIDATE'S LOG                                                                                                                                                                                                                                         |
+| Script | Where   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$16`  | Floor 0 | On entry, before any test, it zeroes the availability of scripts `$05` and `$06` (reception and meeting) and clears message flag 13; those changes stand whatever follows. Then it ends if flag 9 is set. With flag 10 set, it branches into `$0F`'s tail at `$75166`: unless flag `$26` is set or 89 tests held, NEWSFLASH – ] STEALS ELECTION REGISTER!, setting `$26` and adjusting the poll. With flag 10 clear and 89 held: MESSAGE FROM ELECTION REGISTRAR / PLEASE PUT THE CANDIDATE'S LOG BACK. Otherwise: THE REGISTRAR'S OFFICE IS ON THE FIRST FLOOR. These branches were decoded, not witnessed |
+| `$17`  | Floor 1 | Does nothing once flag 9 or 10 is set. Otherwise it is the receptionist's instruction: DO COME IN – IF YOU ARE A PROSPECTIVE ELECTION CANDIDATE PLEASE PICK UP AND USE THE CANDIDATE'S LOG                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 "Use" is a typed name. The CANDIDATE'S LOG's Open row is mode 7, which opens the REGISTRATION CARD panel, ENTER NAME. While it is open (`$6F0F` = 7), the key handler `$567AE..$567DE` behaves as follows:
 
@@ -202,16 +233,16 @@ All of these are future-affecting, so a Save must keep them. Flag 10 gates these
 
 ## Location triggers on VESTA
 
-Read from `[$70FC]` in the group-5 capture: cell, region, Floor, script.
+Read from `[$70FC]` in the group-5 capture. The rows stay in `restricted/mercenary-iii-1084/notes/vesta-location-triggers.json`; the ledger pins their range and hash (`triggers`).
 
-| Cell                     | Region / Floor   | Script                                                                                                                                                |
-| ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$45` ELECTION REGISTRAR | 0 / 0; 0 / 1     | `$16`; `$17` ([above](#the-election-registration))                                                                                                    |
-| `$40` GALAXY SPACEPORT   | `$0B` / 0        | `$1B`, once flag 10 is set: meeting a voter and her child ALISON; poll +5 and a timed news item                                                       |
-| `$64` VESTA PARLIAMENT   | `$0A` / 2; 8 / 2 | `$6F` adopts and `$70` vetoes BIL'S BILL. Each needs the bill carried and presidential flag `$12`; otherwise YOU HAVE NO AUTHORITY TO DEAL WITH BILLS |
-| `$13` GAEA BANK          | 0 / 0            | `$97`, the Bank of Gaea's 8-million advance and its later recall                                                                                      |
-| `$46` LAWSON BANK        | 0 / 0            | `$98`, not taking new accounts                                                                                                                        |
-| `$52`, `$55`             | `$FF` surface    | `$87`: only once mining has begun (flag `$16`), encounter request `$FFDB` and NEWSFLASH – OBSERVER CRAFT SIGHTED ON VESTA                             |
+| Cell                     | Region / Floor   | Script                                                                                                                                                                                                                                      |
+| ------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$45` ELECTION REGISTRAR | 0 / 0; 0 / 1     | `$16`; `$17` ([above](#the-election-registration))                                                                                                                                                                                          |
+| `$40` GALAXY SPACEPORT   | `$0B` / 0        | `$1B`, once flag 10 is set: meeting a voter and her child ALISON; poll +5 and a timed news item                                                                                                                                             |
+| `$64` VESTA PARLIAMENT   | `$0A` / 2; 8 / 2 | `$6F` adopts and `$70` vetoes BIL'S BILL. Each needs the bill carried and presidential flag `$12`; otherwise YOU HAVE NO AUTHORITY TO DEAL WITH BILLS                                                                                       |
+| `$13` GAEA BANK          | 0 / 0            | `$97`, the Bank of Gaea's 8-million advance and its later recall                                                                                                                                                                            |
+| `$46` LAWSON BANK        | 0 / 0            | `$98`, not taking new accounts                                                                                                                                                                                                              |
+| `$52`, `$55`             | `$FF` surface    | `$87`: ends if flag `$16` is set. `$0F` reads that flag for its Bil-barred branch, and the mining veto `$70` sets it. Otherwise it writes encounter request `$FFDB`, and once only (flag `$22`) NEWSFLASH – OBSERVER CRAFT SIGHTED ON VESTA |
 
 ## Reproduction
 

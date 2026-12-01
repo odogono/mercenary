@@ -43,6 +43,7 @@ PROBE_FILES = ('seg.py', 'route.py', 'frames.py', 'fplan.py', 'v_leave.py', 'v_h
                'v_repro.py', 'v_register.py')
 CAPTURES = ('pc-5a15e-landing', 'pc-4ef3c-rotation', 'pc-5a178-point', 'pc-5a1e6-posecopy',
             'pc-5a208-encounter', 'pc-5a246-after', f'f{LANDING_FRAME - 1}', f'f{LANDING_FRAME}')
+REGISTRATION_RUN = 'register3-h0-l5uzc7oa'
 REGISTRATION = ('v6890', 'v7000', 'v7350', 'v7420', 'v9900', 'v11400', 'v14700', 'v15300')
 
 
@@ -63,13 +64,24 @@ def registration_fields(r: Ram) -> dict:
     }
 
 
-def triggers(r: Ram) -> list[list[str]]:
-    """The bound group's location-trigger rows at [$70FC]: cell, region, Floor, script."""
-    p, rows = r.long(0x70FC), []
+def triggers(r: Ram) -> dict:
+    """A pin of the bound group's location-trigger table at [$70FC]. The rows themselves stay
+    Restricted (`notes/`); the report gives what each one does."""
+    lo = p = r.long(0x70FC)
     while r.byte(p):
-        rows.append([f'${b:02X}' for b in r.bytes(p, p + 4)])
         p += 4
-    return rows
+    return {'range': [f'${lo:05X}', f'${p + 1:05X}'], 'rows': (p - lo) // 4,
+            'sha256': ERIS.sha(r.bytes(lo, p + 1))}
+
+
+def surface_frames(track: Path) -> dict:
+    """Loop-top states around and after the landing, from the evidence run's trace."""
+    t = json.loads(track.read_text())
+    keep = [f for f in range(LANDING_FRAME - 3, LANDING_FRAME + 6)] + [LANDING_FRAME + 300]
+    return {str(f): {'selector': t[str(f)]['selector'], 'body': t[str(f)]['bodySel'],
+                     'hold': t[str(f)]['hold'], 'eye': [f'${e & 0xFFFFFFFF:08X}' for e in t[str(f)]['eye']],
+                     'contact': t[str(f)]['contact'], 'yaw': t[str(f)]['craftYaw'],
+                     'speed': f'${t[str(f)]["speed"]:08X}'} for f in keep}
 
 
 def build() -> dict:
@@ -113,7 +125,7 @@ def build() -> dict:
                 'eye': [f'${r.long(0x7146):08X}', f'${r.long(0x714E):08X}'],
                 'gameBytesDifferingFromEvidence': len(differing),
             }
-    register = next((ROOT / 'runs' / 'register').glob('register3-h0-*'))
+    register = ROOT / 'runs' / 'register' / REGISTRATION_RUN
     plan = json.loads((register / 'plan.json').read_text())
     regs = {s: Ram.load(register / f'{s}.ram') for s in REGISTRATION}
     group5 = Ram.load(CENSUS / 'group-05.ram')
@@ -123,6 +135,11 @@ def build() -> dict:
         'atLandingEntry': {**ERIS.landing_fields(land), 'vestaRotation': f'${land.long(ROTATION):08X}'},
         'log': {'sha256': ERIS.sha((evidence / 'hatari.log').read_bytes())},
         'atRotationGuard': {**ERIS.guard_registers(evidence / 'hatari.log'), 'playback': rot.word(0x70A2)},
+        'surfaceTrace': {'sha256': ERIS.sha((evidence / 'track.json').read_bytes()),
+                         'firstFrame': min(map(int, json.loads((evidence / 'track.json').read_text()))),
+                         'holdsBeforeLanding': sorted({s['hold'] for f, s in json.loads((evidence / 'track.json').read_text()).items() if int(f) < LANDING_FRAME}),
+                         'contactAfterLanding': max(s['contact'] for f, s in json.loads((evidence / 'track.json').read_text()).items() if int(f) >= LANDING_FRAME),
+                         'frames': surface_frames(evidence / 'track.json')},
         'afterPoint': ERIS.landing_fields(point),
         'afterBodyEntry': {**ERIS.landing_fields(after), **ERIS.entry_fields(after)},
         'rotationHighWord': r_high,
@@ -167,15 +184,19 @@ def build() -> dict:
                      '$13': 'R', '$1C': 'Return'},
             'captures': {s: {'ramSha256': r.sha256, **registration_fields(r)} for s, r in regs.items()},
         },
-        'triggers': {'group': 5, 'rows': triggers(group5)},
+        'triggers': {'group': 5, **triggers(group5)},
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
-    text = json.dumps(build(), indent=1) + '\n'
-    if parser.parse_args().check:
+    args = parser.parse_args()
+    ledger = build()
+    if not all(ledger['landing']['assertions'].values()):
+        raise SystemExit(f'assertion failed: {ledger["landing"]["assertions"]}')
+    text = json.dumps(ledger, indent=1) + '\n'
+    if args.check:
         if LEDGER.read_text() != text:
             raise SystemExit(f'{LEDGER.name} is stale; regenerate it')
         print(f'{LEDGER.name} matches its captures')
