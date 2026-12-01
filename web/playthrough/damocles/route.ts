@@ -371,7 +371,7 @@ export const AUTHORS_COMPUTER = {
     cite: { note: ENDGAME, section: `${CHAIR_RUN}; Live runs for #626` },
     id: '7.2',
     proves:
-      'at the west wall the AUTHORS COMPUTER can be taken, the AUTHOR’S CHAIR boarded with it carried, and the computer opened from the seat with the $2A warning',
+      'at the west wall the AUTHORS COMPUTER can be taken, firing its pickup script (trigger 11), the AUTHOR’S CHAIR boarded with it carried, and, once that script is over, the computer opened from the seat with the $2A warning',
     says: 'Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer.',
     target: { body: DION, cell: AUTHORS_HOUSE_CELL }
   },

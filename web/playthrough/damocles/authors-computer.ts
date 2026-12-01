@@ -9,6 +9,7 @@ import {
   inventoryHead,
   message,
   pressUntil,
+  row,
   rowShows
 } from './session.ts';
 import { AUTHORS_HOUSE } from './starts.ts';
@@ -66,6 +67,12 @@ const seatedAtTheComputer = async ({
 
   await chapter.step(STEP.open, async () => {
     const before = await inventoryHead(page);
+    // Taking the computer fires its pickup script, trigger 11, watched for from before the key.
+    const [pickedUp, watched] = await Promise.all([
+      message(page, 'script11-inline-1'),
+      message(page, 'script11-inline-2')
+    ]);
+    const firstLine = rowShows(page, pickedUp, 30);
     await pressUntil(
       page,
       't',
@@ -79,6 +86,12 @@ const seatedAtTheComputer = async ({
         timeout: 10_000
       })
       .toBe(COMPUTER);
+    await firstLine;
+    // The warning `$2A` is armed `$80`, so it is lost while another script runs: the pickup
+    // script's last line, then its 50-frame clearing line, must be over before Open.
+    await rowShows(page, watched, 30);
+    await expect.poll(() => row(page), { timeout: 30_000 }).not.toBe(watched);
+    await page.waitForTimeout(2000);
     await walkTo(
       page,
       null,
