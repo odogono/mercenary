@@ -373,7 +373,11 @@ export const flyToColonyCraft = async (
       page,
       COLONY_CRAFT_BOX_CENTRE,
       COLONY_CRAFT_BOX_CENTRE,
-      { airborneHop: true, timeoutMs: 240_000, tolerance: 8000 }
+      {
+        airborneHop: true,
+        timeoutMs: Math.max(timeoutMs, 240_000),
+        tolerance: 8000
+      }
     );
   }
 

@@ -8,11 +8,11 @@
     }
   },
   "purchase-2": {
-    "started": "2026-12-01T21:41:54.321Z",
+    "started": "2026-12-01T22:51:50.182Z",
     "steps": {
       "P2.1": "passed",
       "P2.2": "passed",
-      "P2.3": "failed"
+      "P2.3": "passed"
     }
   },
   "purchase-3": {
@@ -52,7 +52,7 @@
     }
   },
   "theft-2": {
-    "started": "2026-12-01T21:19:24.527Z",
+    "started": "2026-12-01T22:57:13.937Z",
     "steps": {
       "T2.1": "passed",
       "T2.2": "passed"
@@ -78,29 +78,29 @@
     }
   },
   "unbroken-purchase": {
-    "started": "2026-12-01T21:54:08.813Z",
+    "started": "2026-12-02T06:49:37.129Z",
     "steps": {
       "P1.1": "passed",
       "P1.2": "passed",
       "P1.3": "passed",
       "P2.1": "passed",
       "P2.2": "passed",
-      "P2.3": "failed",
-      "P3.1": "not reached",
-      "P3.2": "not reached",
-      "P3.3": "not reached",
-      "P3.4": "not reached",
-      "P4.1": "not reached",
-      "P4.2": "not reached",
-      "P4.3": "not reached",
-      "P4.4": "not reached",
-      "P5.1": "not reached",
-      "P5.2": "not reached",
-      "P5.3": "not reached"
+      "P2.3": "passed",
+      "P3.1": "passed",
+      "P3.2": "passed",
+      "P3.3": "passed",
+      "P3.4": "passed",
+      "P4.1": "passed",
+      "P4.2": "passed",
+      "P4.3": "passed",
+      "P4.4": "passed",
+      "P5.1": "passed",
+      "P5.2": "passed",
+      "P5.3": "passed"
     }
   },
   "unbroken-theft": {
-    "started": "2026-12-01T22:03:37.576Z",
+    "started": "2026-12-01T22:37:45.575Z",
     "steps": {
       "T1.1": "passed",
       "T1.2": "passed",

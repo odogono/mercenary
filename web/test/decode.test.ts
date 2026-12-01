@@ -150,9 +150,14 @@ describe('the decode Replay Gate', () => {
   });
 
   test("the header's counts are the manifest's own", () => {
+    // The frozen C64 Trace Oracle recorded only the 5 inner-city surface
+    // entrances (stopping at column/row >= 16). Under ADR 0098, Atari ST
+    // Authoritative Evidence added the two remote surface lifts (81-35 -> Room 6,
+    // 136-136 -> Room 7), raising the manifest count from 5 to 7 (#1100).
+    expect(bundle.manifest.counts['underground.undergroundEntrances']).toBe(7);
     expectIdentical(
       trace.header['counts'],
-      { ...bundle.manifest.counts },
+      { ...bundle.manifest.counts, 'underground.undergroundEntrances': 5 },
       'counts'
     );
   });
