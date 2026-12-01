@@ -259,6 +259,7 @@ export const CHAPTER_6 = {
 /// The research note the losing Damocles Endings are decoded in: no published solution describes
 /// them, so they are played as an Evidence Playthrough (#1048).
 const ENDGAME = 'damocles-endgame.md';
+const DION = 'DION';
 
 /// The losing Damocles Endings and the deaths a carried NOVABOMB brings, one Playthrough Chapter
 /// each, from Chapter 4's start. A chapter's lead-up reuses Chapter 4's solution steps where it
@@ -333,10 +334,21 @@ export const ENDINGS = {
       'with less than 5,990 s left, switching the HI-FI on from space with the NOVABOMB on ICARUS destroys ICARUS without arming the drift and fires $11’s accepted text, too late, with no reward credited',
     says: 'Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock.',
     target: { body: ICARUS }
+  },
+  unravelling: {
+    cite: {
+      note: ENDGAME,
+      section:
+        'What was found, items 3 and 6; The endings, $01 and $1A; Live runs for #626'
+    },
+    id: '9.8',
+    proves:
+      'with the AUTHORS COMPUTER still in Authors House, switching the HI-FI on from space with the NOVABOMB on DION destroys DION and the computer with it, which fires $01, the unravelling: every other Body is destroyed in turn from DAMOCLES down to DIALIS, and the 30th destruction fires $1A while the player lives in space, its ARE YOU STILL HERE! following',
+    says: 'Land the NOVABOMB on DION, switch the last NOVA TRIGGER on from space, then wait in space.',
+    target: { body: DION }
   }
 } as const satisfies Record<string, SolutionStep>;
 
-const DION = 'DION';
 /// Authors House's cell on DION, as the Cell Readout prints it.
 const AUTHORS_HOUSE_CELL = '14-13';
 const CHAIR_RUN = "Boarding the AUTHOR'S CHAIR, for #1047";

@@ -26,6 +26,7 @@ jobs:
           - { title: damocles, chapter: authors-computer }
           - { title: damocles, chapter: endings }
           - { title: damocles, chapter: space }
+          - { title: damocles, chapter: unravelling }
           - { title: damocles, chapter: unbroken }
           - { title: dion, chapter: chapter-1 }
           - { title: dion, chapter: chapter-1-built }
