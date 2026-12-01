@@ -580,6 +580,26 @@ The region is not rebound. While seated, `$7AFC` stays 27 and the structure-loca
 `$79A8`/`$79B0` stays at the wall, (−2022, −131). The selection reads slot 6 at exponent 19, with
 no candidate in reach.
 
+**Seated, only the Body's surface residents are candidates (#1077).** The view seated is the
+surface scene: sky, ground and the house's outer wall, with none of the room drawn (samples
+010–016). The room list at `$B21C` still holds 234, 101 and 14, the desk, the computer and the
+chair, but the selection takes only what is drawn
+([object selection](damocles-object-selection.md#what-the-candidates-are)). That leaves the
+surface list `$7D19`, slots 6 and 3. All seven seated samples read slot 6 at exponent 19, or the
+pass's reset 32767. On foot in selector 27, four of seven samples read the desk, the computer or
+the chair at exponent 8. The other three read slot 6 at exponent 19 mid-pass. Slot 3 is the
+farther surface candidate, about 1,021,242 units from the eye against slot 6's 725,491, so it is
+drawn first. Slot 6 is then the running minimum until the room's objects are drawn.
+
+The seated selection measures from the seated eye. The distance pass at `$053236` reads
+`$7A92`/`$7A30`/`$7A9A`, and seated those words follow the pose to the chair: slot 14 is 63 units
+from them, while the structure-local eye `$79A8`/`$79B0` stays at the wall. The six seated
+samples that are not the reset read slot 6 at exponent 19, mantissa 5670. That decodes to
+725,760 units, and slot 6 is about 725,860 units from the seated eye. From that eye the computer
+is 136 units away and the desk 147, both in reach had they been drawn. So it is what is drawn,
+not where the eye is, that leaves nothing in reach, and the port keeps measuring from the seated
+pose.
+
 **A seated player cannot walk.** Stick up, then stick down, each held for 512 VBLs, leave the
 pose where it is. Stick left turns it: the yaw goes from `$0214` to `$FADE`.
 

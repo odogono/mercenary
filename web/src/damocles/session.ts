@@ -1861,6 +1861,11 @@ export class DamoclesSession implements TitleSession<
       position: { readonly x: number; readonly y: number; readonly z: number };
     }[] = [];
     const seen = new Set<string>();
+    // Aboard, the original draws the surface scene, and selects only what it draws: the Body's
+    // surface residents, never a structure's. Seated on the AUTHOR'S CHAIR it named slot 6, out
+    // of reach, with the house's objects still in the room list (#1077,
+    // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047").
+    const aboard = this.occupancy.kind === 'aboard';
     for (const placement of this.surface.placements) {
       if (placement.kind !== 'object' || seen.has(placement.id)) {
         continue;
@@ -1869,7 +1874,8 @@ export class DamoclesSession implements TitleSession<
       if (
         residence === undefined ||
         residence.kind === 'carried' ||
-        residence.kind === 'occupied'
+        residence.kind === 'occupied' ||
+        (aboard && residence.kind === 'structure')
       ) {
         continue;
       }
@@ -1885,7 +1891,11 @@ export class DamoclesSession implements TitleSession<
       this.poolObjects().map(([slot]) => `object-slot-${slot}`)
     );
     for (const resident of this.visibleResidents()) {
-      if (seen.has(resident.id) || pooled.has(resident.id)) {
+      if (
+        seen.has(resident.id) ||
+        pooled.has(resident.id) ||
+        (aboard && this.residenceFor(resident.id)?.kind === 'structure')
+      ) {
         continue;
       }
       candidates.push({ id: resident.id, position: resident.position });
