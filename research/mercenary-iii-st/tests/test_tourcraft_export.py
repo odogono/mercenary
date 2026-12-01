@@ -8,7 +8,7 @@ from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
-                                   admit_sky, passenger_rows, bus_list, island_services)
+                                   admit_sky, passenger_rows, service_list, island_services)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -218,14 +218,14 @@ class TourcraftExportTests(unittest.TestCase):
         registrar = next(s for s in metadata['structures'] if s['slot'] == 255)
         self.assertEqual([f['floor'] for f in registrar['floors']], list(range(9)))
 
-    def test_island_bus_lists_follow_the_installer(self):
+    def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
         data = bytearray(RAM_SIZE)
         def put(at, value):
             data[at:at+len(value)] = value
         put(0x41802 + 2*17, (0x127A).to_bytes(2, 'big'))
         put(0x42A7A, bytes.fromhex('0200 3137 0400 0501 0522 ffff 0200 3234 0603 0613 ffff 0000'.replace(' ', '')))
-        listed = bus_list(Ram(bytes(data)), 17)
+        listed = service_list(Ram(bytes(data)), 17)
         self.assertEqual(listed['list'], '$42A7A')
         self.assertEqual(listed['pointerSource']['range'], ['$41824', '$41826'])
         self.assertEqual(listed['source']['range'], ['$42A7A', '$42A92'])
@@ -237,7 +237,7 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(listed['taxis'], [])
         # A taxi (rate < 0) has a metadata long and a price long in place of the route number (#1085).
         put(0x42A7A, bytes.fromhex('fc00 272a020a 00011111 0400 0501 0522 ffff 0000'.replace(' ', '')))
-        listed = bus_list(Ram(bytes(data)), 17)
+        listed = service_list(Ram(bytes(data)), 17)
         self.assertEqual(listed['buses'], [])
         self.assertEqual([(t['slot'], t['rate'], t['metadata'], t['price']) for t in listed['taxis']],
                          [(16, -1024, 0x272A020A, 0x11111)])
@@ -245,7 +245,7 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(listed['source']['range'], ['$42A7A', '$42A8E'])
         put(0x42A7A, bytes.fromhex('0200313714000501'))
         with self.assertRaisesRegex(ValueError, 'high nibble'):
-            bus_list(Ram(bytes(data)), 17)
+            service_list(Ram(bytes(data)), 17)
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

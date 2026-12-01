@@ -1227,7 +1227,7 @@ const ISLAND_SERVICE_PINS = [
     'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'
   ]
 ] as const;
-const BUS_SLOT_COUNT = 12;
+const SERVICE_SLOT_COUNT = 12;
 const LONG = 0xff_ff_ff_ff;
 
 /// A source range's length in bytes, after checking it lies inside `within`.
@@ -1368,10 +1368,10 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
     const busRows = rows(g['buses'], `${at}.buses`);
     const taxiRows = rows(g['taxis'], `${at}.taxis`);
     const count = busRows.length + taxiRows.length;
-    if (count > BUS_SLOT_COUNT) {
-      fail(`${at}: more than ${BUS_SLOT_COUNT} service slots`);
+    if (count > SERVICE_SLOT_COUNT) {
+      fail(`${at}: more than ${SERVICE_SLOT_COUNT} service slots`);
     }
-    let bytes = count < BUS_SLOT_COUNT ? 2 : 0;
+    let bytes = count < SERVICE_SLOT_COUNT ? 2 : 0;
     // The records follow one another from the list's start, one per slot from 16; a bus record
     // has a route number word, a taxi record a metadata long and a price long (`$51BEE`).
     let next = listAt;
