@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
-import type { Point } from '../core/planner.ts';
-import { attribute, number } from './session.ts';
+import { planRoute, type Point } from '../core/planner.ts';
+import type { Structure } from './places.ts';
+import { attribute, number, screen } from './session.ts';
 
 /// Walking a Dion session by the player's own keys, from what `#screen` publishes.
 ///
@@ -213,4 +214,62 @@ export const takeOff = async (page: Page): Promise<void> => {
     await page.keyboard.up('ArrowDown');
   }
   expect(await attribute(page, 'pilot')).not.toBe('none');
+};
+
+/// Walk through a structure on the current Floor to a structure-local point, along the region
+/// route the shared planner finds (`core/planner.ts`), crossing each door square on. A door
+/// region opens as the walker comes into its box, so a leg may wait at a doorway.
+export const walkThrough = async (
+  page: Page,
+  structure: Structure,
+  to: Point,
+  name: string,
+  radius = 30
+): Promise<void> => {
+  const here = {
+    x: (await number(page, 'x')) - structure.origin.x,
+    z: (await number(page, 'z')) - structure.origin.z
+  };
+  const route = planRoute(structure.regions, here, to);
+  if (route === null) {
+    throw new SteeringError(
+      `no route through the structure from ${Math.round(here.x)}, ${Math.round(here.z)} to ${name}`
+    );
+  }
+  await walk(
+    page,
+    route.map((point, index) => ({
+      name: index === route.length - 1 ? name : `towards ${name}`,
+      radius,
+      to: { x: structure.origin.x + point.x, z: structure.origin.z + point.z }
+    })),
+    { stallSeconds: 20 }
+  );
+};
+
+/// The Floor key the lift takes: G for Floor 0, B for Floor 10, the digit otherwise
+/// (`shell/input.ts`).
+const floorKey = (floor: number): string =>
+  floor === 0 ? 'KeyG' : floor === 10 ? 'KeyB' : `Digit${floor}`;
+
+/// Standing in a lift car, ride it to `floor` and wait for the ride to end there. A key pressed
+/// while the car's door still moves is not the lift's, so a player presses again.
+export const ride = async (page: Page, floor: number): Promise<void> => {
+  for (let press = 0; press < 3; press += 1) {
+    if ((await number(page, 'floor')) === floor) {
+      return;
+    }
+    await page.keyboard.press(floorKey(floor));
+    try {
+      await expect(screen(page)).toHaveAttribute('data-floor', String(floor), {
+        timeout: 20_000
+      });
+      return;
+    } catch {
+      // Pressed again below.
+    }
+  }
+  throw new SteeringError(
+    `the lift did not reach Floor ${floor}; it stands at ${await attribute(page, 'floor')}`
+  );
 };

@@ -13,11 +13,13 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers only METIS and
-TOLOSA, so each chapter on another Body is listed unplayed, as a missing feature. ACAR does
-not order the explosives it lists; the order here is the harness’s own.
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA and
+ERIS, so each chapter on another Body, or on ERIS after one, is listed unplayed, as a
+missing feature. ACAR does not order the explosives it lists; the order here is the
+harness’s own.
 
-Steps are paraphrased with a citation; no solution text is copied here. Sources:
+Steps are paraphrased with a citation; no solution text is copied here. An Evidence
+Playthrough chapter cites a research note beside this one instead. Sources:
 
 - `acar1`: [Australian Commodore & Amiga Review 10/10 (October 1993), p. 68, Mercenary III – The Ultimate Solution](https://archive.org/details/australian-commodore-and-amiga-review-the-volume-10-issue-10-1993-10-saturday-magazine-au)
 - `acar2`: [Australian Commodore & Amiga Review 10/11 (November 1993), p. 68, Mercenary III Solution, Part 2](https://archive.org/details/australian-commodore-and-amiga-review-the-volume-10-issue-11-1993-11-saturday-magazine-au)
@@ -58,24 +60,27 @@ None in this chapter.
 
 ## Eris: the A–Z computer, the Red Beacon Locator and the Powerglove (`chapter-2`)
 
-Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
+Run 2026-12-01T08:21:42.840Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE taken, as Chapter 1 step 1.2 does; aboard the Eagle 9SE where it stands on METIS, as step 1.3 does; the BUS PASS still carried: step 1.1’s Drop is left out.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 2.1 | acar1 ¶2 | Fly the Eagle to Eris and land at Capital City 08-03. | ERIS · CAPITAL CITY · 08-03 |
-| 2.2 | acar1 ¶2 | Take the lift to the 9th floor and take the A–Z computer. | ERIS · CAPITAL CITY · 08-03 · Floor 9 |
-| 2.3 | acar1 ¶2 | Fly to 09-02 and land. | ERIS · CAPITAL CITY · 09-02 |
-| 2.4 | acar1 ¶2 | Take the lift to the basement, walk to the back of it and take the Red Beacon Locator. | ERIS · CAPITAL CITY · 09-02 · Floor 10 |
-| 2.5 | acar1 ¶2 | Go up to the ground floor and fly to Snow Isle 03-04. | ERIS · SNOW ISLE · 03-04 |
-| 2.6 | acar1 ¶2 | Take the Powerglove, which lifts Transporters and some people. | ERIS · SNOW ISLE · 03-04 |
+6 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | acar1 ¶2 | Fly the Eagle to Eris and land at Capital City 08-03. | ERIS · CAPITAL CITY · 08-03 | passed | 0:02:06 | 00-02-59 |
+| 2.2 | acar1 ¶2 | Take the lift to the 9th floor and take the A–Z computer. | ERIS · CAPITAL CITY · 08-03 · Floor 9 | passed | 0:03:25 | 00-04-18 |
+| 2.3 | acar1 ¶2 | Fly to 09-02 and land. | ERIS · CAPITAL CITY · 09-02 | passed | 0:05:16 | 00-06-09 |
+| 2.4 | acar1 ¶2 | Take the lift to the basement, walk to the back of it and take the Red Beacon Locator. | ERIS · CAPITAL CITY · 09-02 · Floor 10 | passed | 0:06:51 | 00-07-44 |
+| 2.5 | acar1 ¶2 | Go up to the ground floor and fly to Snow Isle 03-04. | ERIS · SNOW ISLE · 03-04 | passed | 0:09:09 | 00-10-02 |
+| 2.6 | acar1 ¶2 | Take the Powerglove, which lifts Transporters and some people. | ERIS · SNOW ISLE · 03-04 | passed | 0:09:51 | 00-10-44 |
 
 ### Gaps
 
-- **chapter-2, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
+None in this chapter.
 
 ## Vesta: standing in the election (`chapter-3`)
 
-Not played: Dion offers no VESTA: its content holds only METIS and TOLOSA.
+Not played: Dion offers no VESTA: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -83,11 +88,11 @@ Not played: Dion offers no VESTA: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-3, missing feature.** Dion offers no VESTA: its content holds only METIS and TOLOSA.
+- **chapter-3, missing feature.** Dion offers no VESTA: its content holds only METIS, TOLOSA and ERIS.
 
 ## Damocles: the Pulvin ore (`chapter-4`)
 
-Not played: Dion offers no DAMOCLES: its content holds only METIS and TOLOSA.
+Not played: Dion offers no DAMOCLES: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -96,11 +101,11 @@ Not played: Dion offers no DAMOCLES: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-4, missing feature.** Dion offers no DAMOCLES: its content holds only METIS and TOLOSA.
+- **chapter-4, missing feature.** Dion offers no DAMOCLES: its content holds only METIS, TOLOSA and ERIS.
 
 ## Eris: Explosive 3 (`chapter-5`)
 
-Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
+Not played: Chapter 4 comes first, on DAMOCLES, which Dion does not offer, and no built start stands in for it yet.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -108,11 +113,11 @@ Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-5, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
+- **chapter-5, missing feature.** Chapter 4 comes first, on DAMOCLES, which Dion does not offer, and no built start stands in for it yet.
 
 ## Clotho: Explosive 4 (`chapter-6`)
 
-Not played: Dion offers no CLOTHO: its content holds only METIS and TOLOSA.
+Not played: Dion offers no CLOTHO: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -120,11 +125,11 @@ Not played: Dion offers no CLOTHO: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-6, missing feature.** Dion offers no CLOTHO: its content holds only METIS and TOLOSA.
+- **chapter-6, missing feature.** Dion offers no CLOTHO: its content holds only METIS, TOLOSA and ERIS.
 
 ## Gaea: Explosives 5 and 6 (`chapter-7`)
 
-Not played: Dion offers no GAEA: its content holds only METIS and TOLOSA.
+Not played: Dion offers no GAEA: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -133,11 +138,11 @@ Not played: Dion offers no GAEA: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS and TOLOSA.
+- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS, TOLOSA and ERIS.
 
 ## Dion: the last two explosives and the trophy (`chapter-8`)
 
-Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -147,11 +152,11 @@ Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS and TOLOSA.
+- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 ## Eris: the timed detonator (`chapter-9`)
 
-Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
+Not played: Chapter 8 comes first, on DION, which Dion does not offer, and no built start stands in for it yet.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -159,11 +164,11 @@ Not played: Dion offers no ERIS: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-9, missing feature.** Dion offers no ERIS: its content holds only METIS and TOLOSA.
+- **chapter-9, missing feature.** Chapter 8 comes first, on DION, which Dion does not offer, and no built start stands in for it yet.
 
 ## Dion North: the six mine sites (`chapter-10`)
 
-Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -175,7 +180,7 @@ Not played: Dion offers no DION: its content holds only METIS and TOLOSA.
 
 ### Gaps
 
-- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS and TOLOSA.
+- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.

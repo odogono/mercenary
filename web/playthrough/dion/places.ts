@@ -1,0 +1,163 @@
+import type { Page } from '@playwright/test';
+
+import type { Point, RegionBox } from '../core/planner.ts';
+
+/// Where things are on a Dion Body, read from the TOURCRAFT content the page itself serves: a
+/// structure's region boxes on a Floor, a Body's centre in the System and a resident's place.
+/// The harness plans with these; nothing here writes play.
+
+/// A cell's structure on one Floor: its origin in world units and its regions, structure-local.
+export interface Structure {
+  readonly origin: Point;
+  readonly regions: readonly RegionBox[];
+}
+
+export interface Place {
+  /// The cell within it, `z * 16 + x`, as `data-cell` publishes it: 08-03 is `0x38`.
+  readonly cell: number;
+  readonly floor: number;
+  /// Workspace group, as `tourcraftIslands.ts` binds it: 18 Capital City, 16 Snow Island.
+  readonly group: number;
+}
+
+/// Load once per page: the content is several files, and every helper reads it.
+const harness = (page: Page) =>
+  page.evaluate(async () => {
+    const scope = window as unknown as {
+      dionPlaythrough?: Promise<{
+        bodies: { centre: number[]; offset: number }[];
+        residents: { position: number[]; slot: number }[];
+        structure: (
+          group: number,
+          cell: number,
+          floor: number
+        ) => {
+          origin: { x: number; z: number };
+          regions: { bounds: number[][]; flags: number }[];
+        } | null;
+      }>;
+    };
+    scope.dionPlaythrough ??= (async () => {
+      const { loadTourcraftContent } =
+        await import('../../src/dion/tourcraftContent.ts');
+      const { tourcraftFrameWorld } =
+        await import('../../src/dion/tourcraftFrame.ts');
+      const { dionCellStructure } = await import('../../src/dion/world.ts');
+      const content = await loadTourcraftContent(async path => {
+        const text = await (await fetch(path)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      const metis = tourcraftFrameWorld(content, 3);
+      return {
+        bodies: content.system.bodies.map(body => ({
+          centre: [...body.centre],
+          offset: body.offset
+        })),
+        residents: metis.residents.map(resident => ({
+          position: [...resident.position],
+          slot: resident.slot
+        })),
+        structure: (group: number, cell: number, floor: number) => {
+          const world = tourcraftFrameWorld(content, group);
+          const entry = world.cells.find(item => item.cell === cell);
+          const built =
+            entry === undefined
+              ? undefined
+              : dionCellStructure(world, entry, floor);
+          if (entry === undefined || built === undefined) {
+            return null;
+          }
+          const [gx, gz] = world.opening.groupOrigin;
+          return {
+            origin: {
+              x: (gx + entry.x) * 0x1_00_00 + entry.origin[0],
+              z: (gz + entry.z) * 0x1_00_00 + entry.origin[1]
+            },
+            regions: built.regions.map(region => ({
+              bounds: [[...region.bounds.x], [...region.bounds.z]],
+              flags: region.flags
+            }))
+          };
+        }
+      };
+    })();
+    await scope.dionPlaythrough;
+  });
+
+/// A cell's structure on a Floor, Floor 0's being the cell's own.
+export const structureAt = async (
+  page: Page,
+  place: Place
+): Promise<Structure> => {
+  await harness(page);
+  const found = await page.evaluate(
+    async ({ cell, floor, group }) =>
+      (
+        await (
+          window as unknown as {
+            dionPlaythrough: Promise<{
+              structure: (
+                group: number,
+                cell: number,
+                floor: number
+              ) => Structure | null;
+            }>;
+          }
+        ).dionPlaythrough
+      ).structure(group, cell, floor),
+    place
+  );
+  if (found === null) {
+    throw new Error(
+      `group ${place.group} cell ${place.cell.toString(16)} binds no structure on Floor ${place.floor}`
+    );
+  }
+  return found;
+};
+
+/// A Body's centre in the System, by its table offset (44 ERIS), and every other Body's.
+export const bodies = async (
+  page: Page
+): Promise<readonly { centre: readonly number[]; offset: number }[]> => {
+  await harness(page);
+  return page.evaluate(
+    async () =>
+      (
+        await (
+          window as unknown as {
+            dionPlaythrough: Promise<{
+              bodies: { centre: number[]; offset: number }[];
+            }>;
+          }
+        ).dionPlaythrough
+      ).bodies
+  );
+};
+
+/// Where a resident lies at a New Game, in world units on its Body.
+export const residentAt = async (page: Page, slot: number): Promise<Point> => {
+  await harness(page);
+  const position = await page.evaluate(
+    async slot =>
+      (
+        await (
+          window as unknown as {
+            dionPlaythrough: Promise<{
+              residents: { position: number[]; slot: number }[];
+            }>;
+          }
+        ).dionPlaythrough
+      ).residents.find(resident => resident.slot === slot)?.position ?? null,
+    slot
+  );
+  if (position === null) {
+    throw new Error(`no resident in slot ${slot}`);
+  }
+  return { x: position[0]!, z: position[2]! };
+};
+
+/// A structure-local point in world units.
+export const world = (structure: Structure, local: Point): Point => ({
+  x: structure.origin.x + local.x,
+  z: structure.origin.z + local.z
+});

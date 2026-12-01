@@ -61,59 +61,70 @@ const step = (
 });
 
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS and TOLOSA`;
+  `Dion offers no ${body}: its content holds only METIS, TOLOSA and ERIS`;
 
-/// Every chapter after METIS: each starts on a Body Dion does not offer yet.
+/// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
+/// state, or for a built start of its own.
+const follows = (chapter: string, body: string): string =>
+  `${chapter} comes first, on ${body}, which Dion does not offer, and no built start stands in for it yet`;
+
+const CAPITAL = (cell: string, floor?: number): SolutionStep['target'] => ({
+  body: ERIS,
+  cell,
+  ...(floor === undefined ? {} : { floor }),
+  island: 'CAPITAL CITY'
+});
+
+/// Chapter 2: from METIS to ERIS, and the A–Z computer, the Red Beacon Locator and the
+/// Powerglove there.
+export const CHAPTER_2 = {
+  azComputer: step(
+    '2.2',
+    '¶2',
+    'Take the lift to the 9th floor and take the A–Z computer.',
+    'the A TO Z COMPUTER is carried',
+    CAPITAL('08-03', 9)
+  ),
+  beacon: step(
+    '2.4',
+    '¶2',
+    'Take the lift to the basement, walk to the back of it and take the Red Beacon Locator.',
+    'the RED BEACON LOCATOR is carried',
+    CAPITAL('09-02', 10)
+  ),
+  capital: step(
+    '2.1',
+    '¶2',
+    'Fly the Eagle to Eris and land at Capital City 08-03.',
+    'the Eagle stands landed on Eris at 08-03',
+    CAPITAL('08-03')
+  ),
+  powerglove: step(
+    '2.6',
+    '¶2',
+    'Take the Powerglove, which lifts Transporters and some people.',
+    'the POWERGLOVE is carried',
+    { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
+  ),
+  snowIsle: step(
+    '2.5',
+    '¶2',
+    'Go up to the ground floor and fly to Snow Isle 03-04.',
+    'the Eagle stands landed on Snow Isle at 03-04',
+    { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
+  ),
+  stores: step(
+    '2.3',
+    '¶2',
+    'Fly to 09-02 and land.',
+    'the Eagle stands landed at 09-02',
+    CAPITAL('09-02')
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 2: each starts on a Body Dion does not offer yet, or follows
+/// one that does.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-2',
-    missing: offers('ERIS'),
-    steps: [
-      step(
-        '2.1',
-        '¶2',
-        'Fly the Eagle to Eris and land at Capital City 08-03.',
-        'the Eagle stands landed on Eris at 08-03',
-        { body: ERIS, cell: '08-03', island: 'CAPITAL CITY' }
-      ),
-      step(
-        '2.2',
-        '¶2',
-        'Take the lift to the 9th floor and take the A–Z computer.',
-        'the A TO Z COMPUTER is carried',
-        { body: ERIS, cell: '08-03', floor: 9, island: 'CAPITAL CITY' }
-      ),
-      step(
-        '2.3',
-        '¶2',
-        'Fly to 09-02 and land.',
-        'the Eagle stands landed at 09-02',
-        { body: ERIS, cell: '09-02', island: 'CAPITAL CITY' }
-      ),
-      step(
-        '2.4',
-        '¶2',
-        'Take the lift to the basement, walk to the back of it and take the Red Beacon Locator.',
-        'the RED BEACON LOCATOR is carried',
-        { body: ERIS, cell: '09-02', floor: 10, island: 'CAPITAL CITY' }
-      ),
-      step(
-        '2.5',
-        '¶2',
-        'Go up to the ground floor and fly to Snow Isle 03-04.',
-        'the Eagle stands landed on Snow Isle at 03-04',
-        { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
-      ),
-      step(
-        '2.6',
-        '¶2',
-        'Take the Powerglove, which lifts Transporters and some people.',
-        'the POWERGLOVE is carried',
-        { body: ERIS, cell: '03-04', island: 'SNOW ISLE' }
-      )
-    ],
-    title: 'Eris: the A–Z computer, the Red Beacon Locator and the Powerglove'
-  },
   {
     id: 'chapter-3',
     missing: offers('VESTA'),
@@ -151,7 +162,7 @@ export const PENDING: readonly PendingChapter[] = [
   },
   {
     id: 'chapter-5',
-    missing: offers('ERIS'),
+    missing: follows('Chapter 4', 'DAMOCLES'),
     steps: [
       step(
         '5.1',
@@ -234,7 +245,7 @@ export const PENDING: readonly PendingChapter[] = [
   },
   {
     id: 'chapter-9',
-    missing: offers('ERIS'),
+    missing: follows('Chapter 8', 'DION'),
     steps: [
       step(
         '9.1',
