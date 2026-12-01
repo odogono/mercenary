@@ -6,6 +6,7 @@ import { DION_STORAGE } from '../src/dion/save.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { encodeTourcraftRecord } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { installDionClock } from './dion-clock.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
@@ -48,31 +49,12 @@ test('EAGLE live throttle, pitch/yaw, airborne Leave and reload Resume', async (
 }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await installDionClock(page);
   await page.addInitScript(
     ({ encoded, key }) => {
       if (localStorage.getItem(key) === null) {
         localStorage.setItem(key, encoded);
       }
-      let time = 0,
-        next = 0;
-      const callbacks = new Map<number, FrameRequestCallback>();
-      window.requestAnimationFrame = callback => {
-        callbacks.set(++next, callback);
-        return next;
-      };
-      window.cancelAnimationFrame = id => {
-        callbacks.delete(id);
-      };
-      window.dionClock = {
-        step: milliseconds => {
-          time += milliseconds;
-          const pending = [...callbacks.values()];
-          callbacks.clear();
-          for (const callback of pending) {
-            callback(time);
-          }
-        }
-      };
     },
     { encoded, key: DION_STORAGE.resume }
   );

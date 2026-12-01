@@ -41,7 +41,8 @@ const checkMessage = (file: string): string[] => {
 const checkPullRequest = (): string[] => {
   const title = process.env.PR_TITLE ?? '';
   const body = process.env.PR_BODY ?? '';
-  const base = process.env.BASE_REF || 'main';
+  // CI passes a bare branch; accept `origin/main` too.
+  const base = (process.env.BASE_REF || 'main').replace(/^origin\//, '');
   const parsed = parseCommitSubject(title);
   if ('errors' in parsed) {
     return parsed.errors.map(error => `PR title: ${error}`);

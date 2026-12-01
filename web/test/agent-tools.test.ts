@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'bun:test';
 
-import { payloadIdentityReport } from '../tools/dion-identity.ts';
+import {
+  payloadIdentityReport,
+  writeIdentityPins
+} from '../tools/dion-identity.ts';
 import { checkDocumentLinks, localMarkdownLinks } from '../tools/doc-links.ts';
 
 const roots: string[] = [];
@@ -19,6 +22,8 @@ const write = (root: string, path: string, text: string): void => {
   mkdirSync(join(target, '..'), { recursive: true });
   writeFileSync(target, text);
 };
+const sha = (text: string): string =>
+  new Bun.CryptoHasher('sha256').update(text).digest('hex');
 afterEach(() => {
   for (const root of roots.splice(0)) {
     rmSync(root, { force: true, recursive: true });
@@ -153,6 +158,11 @@ test('payload reports preserve historical pins and compare current served bytes 
     'historical-pin'
   );
   write(root, 'web/test/expanded.test.ts', before.current);
+  write(
+    root,
+    'research/mercenary-iii-st/face-evidence.json',
+    `{"worldSha256":"${sha(oldText)}"}`
+  );
   execFileSync('git', ['add', '.'], { cwd: root });
   const nextText = '{"value":2}\n';
   write(root, prefix + 'world.json', nextText);
@@ -161,6 +171,12 @@ test('payload reports preserve historical pins and compare current served bytes 
   expect(report.baseline).toBe(before.current);
   expect(report.current).not.toBe(before.current);
   expect(report.pins).toEqual([
+    {
+      document: path,
+      identity: 'baseline',
+      lines: [1],
+      path: 'research/mercenary-iii-st/face-evidence.json'
+    },
     { identity: 'baseline', lines: [1], path: 'web/test/expanded.test.ts' }
   ]);
   expect(report.documents).toBe(2);
@@ -169,6 +185,20 @@ test('payload reports preserve historical pins and compare current served bytes 
       join(root, 'research/mercenary-iii-st/scripts/taxi-source.ts')
     ).text()
   ).toBe('historical-pin');
+  expect(writeIdentityPins(root, report)).toEqual([
+    'web/test/expanded.test.ts'
+  ]);
+  expect(await Bun.file(join(root, 'web/test/expanded.test.ts')).text()).toBe(
+    report.current
+  );
+  expect(
+    await Bun.file(
+      join(root, 'research/mercenary-iii-st/face-evidence.json')
+    ).text()
+  ).toBe(`{"worldSha256":"${sha(oldText)}"}`);
+  expect(
+    (await payloadIdentityReport(root, 'HEAD')).pins.map(pin => pin.identity)
+  ).toEqual(['baseline', 'current']);
   write(root, prefix + 'world.json', '{"corrupt":true}');
   await expect(payloadIdentityReport(root)).rejects.toThrow(
     'world.json: manifest hash differs'

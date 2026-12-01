@@ -9,35 +9,12 @@ import {
   stickCodes,
   type RecordedRoute
 } from '../test/dion-eris-route.ts';
+import { installDionClock } from './dion-clock.ts';
 
 /// #1076: a New Game flown from METIS to ERIS on #1065's recorded inputs alone, pressed as keys
 /// at the top of each input's frame, as `$7180` counts it. Nothing is seeded: no Save, no
 /// position, no arrival. The clock is stepped one tick at a time, so every input lands on its
 /// frame.
-
-const installClock = (page: Page) =>
-  page.addInitScript(() => {
-    let time = 0,
-      next = 0;
-    const callbacks = new Map<number, FrameRequestCallback>();
-    window.requestAnimationFrame = callback => {
-      callbacks.set(++next, callback);
-      return next;
-    };
-    window.cancelAnimationFrame = id => {
-      callbacks.delete(id);
-    };
-    window.dionClock = {
-      step: milliseconds => {
-        time += milliseconds;
-        const pending = [...callbacks.values()];
-        callbacks.clear();
-        for (const callback of pending) {
-          callback(time);
-        }
-      }
-    };
-  });
 
 /// Step a tick at a time until the frame word reads `word`: the top of that frame.
 const toFrame = async (page: Page, word: number): Promise<void> => {
@@ -103,7 +80,7 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await installClock(page);
+  await installDionClock(page);
   await page.goto('/dion');
   const screen = page.locator('#screen');
   await expect(screen).toHaveAttribute('data-state', 'ready', {
@@ -156,7 +133,7 @@ test('the EAGLE flies on from ERIS to VESTA on the recorded route’s keys, land
   test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await installClock(page);
+  await installDionClock(page);
   await page.goto('/dion');
   const screen = page.locator('#screen');
   await expect(screen).toHaveAttribute('data-state', 'ready', {

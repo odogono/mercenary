@@ -8,6 +8,7 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import type { DionControlOperation } from '../test/dion-controls.ts';
 import { boardOpeningTaxi } from '../test/dion-journey.ts';
 import { continueTourcraft } from '../test/tourcraft-journey.ts';
+import { installDionClock } from './dion-clock.ts';
 
 // The witness contains controls and durations only. The production browser
 // receives real keys; no session, pose, time-of-day or admission is injected.
@@ -78,11 +79,6 @@ continueTourcraft(control, op => {
   }
 });
 
-declare global {
-  interface Window {
-    dionClock: { step: (milliseconds: number) => void };
-  }
-}
 const tick = (page: Page) =>
   page.locator('#screen').getAttribute('data-tick').then(Number);
 const advanceTo = async (page: Page, target: number) => {
@@ -117,27 +113,8 @@ test('production keyboard journey, flight Save/Load and reload Resume through au
   // The complete keyboard witness renders thousands of production frames. Software WebGL
   // on the two-core CI runner needs more time than a local GPU for the same tick sequence.
   test.setTimeout(540_000);
+  await installDionClock(page);
   await page.addInitScript(() => {
-    let time = 0,
-      next = 0;
-    const callbacks = new Map<number, FrameRequestCallback>();
-    window.requestAnimationFrame = callback => {
-      callbacks.set(++next, callback);
-      return next;
-    };
-    window.cancelAnimationFrame = id => {
-      callbacks.delete(id);
-    };
-    window.dionClock = {
-      step: milliseconds => {
-        time += milliseconds;
-        const pending = [...callbacks.values()];
-        callbacks.clear();
-        for (const callback of pending) {
-          callback(time);
-        }
-      }
-    };
     localStorage.setItem(
       'mercenary.browser-shell.damocles.session-resume.v1',
       'damocles sentinel'

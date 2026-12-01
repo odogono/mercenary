@@ -19,6 +19,8 @@ The shell is zsh on macOS: there is no `timeout`, and globs such as `--include=*
 
 Port 5173 is usually taken by a running dev server: run `PORT=<free port> bun run test:e2e`.
 
+Long runs (Solution Playthroughs, Hatari probes, the full `bun run check`) go to almere, never this machine: `scripts/remote-run.sh [--pull] -- <command>` runs them there against this worktree's state; its header has the details.
+
 ## Agent skills
 
 ### Issue tracker
