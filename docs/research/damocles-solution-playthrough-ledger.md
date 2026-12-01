@@ -133,6 +133,42 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 
 None in this chapter.
 
+## DAMOCLES destroyed from the AUTHORS COMPUTER (`ending-authors-computer-damocles`)
+
+Run 2026-12-01T10:24:05.448Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047 | Walk east into Authors House’s west wall. | DION · 14-13 | passed | 0:00:08 | 02-29-53 |
+| 7.2 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047; Live runs for #626 | Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer. | DION · 14-13 | passed | 0:00:32 | 02-29-29 |
+| 7.3b | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $12; Live runs for #626 | Choose option 4, set it to 29 and press *. | DION · 14-13 | passed | 0:00:55 | 02-29-05 |
+
+### Gaps
+
+None in this chapter.
+
+## ICARUS destroyed from the AUTHORS COMPUTER (`ending-authors-computer-icarus`)
+
+Run 2026-12-01T10:22:45.570Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+When ICARUS was destroyed the impact clock had 2:29:29 left, 0:49:39 more than the 5,990 s that ICARUS destroyed in time needs.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047 | Walk east into Authors House’s west wall. | DION · 14-13 | passed | 0:00:08 | 02-29-53 |
+| 7.2 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047; Live runs for #626 | Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer. | DION · 14-13 | passed | 0:00:32 | 02-29-29 |
+| 7.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $10; Live runs for #626 | Choose option 4, set it to 1 and press *. | DION · 14-13 | passed | 0:01:18 | 02-28-42 |
+
+### Gaps
+
+None in this chapter.
+
 ## The NOVABOMB set off carried, in space (`ending-bomb-carried-in-space`)
 
 Run 2026-11-30T17:16:56.045Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.

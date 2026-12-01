@@ -412,3 +412,38 @@ export const startInTradingRoom = async (
     at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM)
   });
 };
+
+/// Authors House on DION, cell 14-13, and where its start stands: west of the house's west wall,
+/// on the line the walk takes east into outdoor region 27 (docs/research/damocles-endgame.md,
+/// "Boarding the AUTHOR'S CHAIR, for #1047"). Structure-local.
+export const AUTHORS_HOUSE = 'dion-surface-de';
+export const WEST_OF_AUTHORS_HOUSE = { x: -2400, z: -30 } as const;
+
+/// The AUTHORS COMPUTER endings' built start (#1049): on foot on DION outside Authors House,
+/// carrying nothing, with the first offer accepted at 20 million. Atlas Travel places it.
+export const AUTHORS_HOUSE_START = {
+  assumes: [
+    'on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way',
+    'nothing carried',
+    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+    HAGGLED_LINE,
+    'the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it',
+    'unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on'
+  ],
+  atlas: { bodyId: 'body-4', x: 3266.5, z: 1327.5 },
+  carried: [],
+  flags: 1,
+  reward: 0x20,
+  secondsLeft: 9000,
+  spentTriggers: [3, 4, 5],
+  where: 'DION'
+} as const satisfies StartWithoutStand;
+
+/// Open Damocles and build the AUTHORS COMPUTER endings' start west of Authors House.
+export const startBesideAuthorsHouse = async (page: Page): Promise<Setup> => {
+  await page.goto('/damocles');
+  return startFrom(page, {
+    ...AUTHORS_HOUSE_START,
+    at: local(await structureOrigin(page, AUTHORS_HOUSE), WEST_OF_AUTHORS_HOUSE)
+  });
+};
