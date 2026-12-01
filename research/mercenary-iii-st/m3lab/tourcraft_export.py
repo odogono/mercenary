@@ -527,7 +527,7 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
     # The island binds place these service slots on an admitted Body (#1067), wherever the
     # opening leaves them: each admitted group's passenger rows and bus slots.
     services = {row['slot'] for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS
-                for row in passenger_rows(ram, g) + bus_list(ram, g)['buses']}
+                for row in passenger_rows(ram, g) + bus_list(ram, g)['buses'] + bus_list(ram, g)['taxis']}
     objects = {o['slot']: o for o in catalogue['objects']}
     selected = {g['id'] for g in spec['geometry']}
     rows = []
@@ -689,18 +689,21 @@ def bus_list(ram: Ram, group: int) -> dict:
 
     A record is a rate word (0 ends the list), then for a bus (rate > 0) a route-number word,
     then route byte pairs (x = b0 & 15, z = b1 & 15, control = b1 >> 4) to a negative word.
-    Eris's lists hold only buses; a taxi record (rate < 0, as TOLOSA's) is refused here."""
+    A taxi record (rate < 0) has a metadata long and a price long in place of the route number:
+    Eris's lists hold only buses, VESTA's Politburo City only taxis (#1085)."""
     pointer = GROUP_LISTS + 2 + 2 * group
     start = at = GROUP_LISTS + ram.word(pointer)
-    buses = []
+    buses, taxis = [], []
     for slot in BUS_SLOTS:
         rate = ram.sword(at)
         if rate == 0:
             at += 2
             break
+        record = at
         if rate < 0:
-            raise ValueError(f'{hexaddr(at)}: group {group} lists a taxi record')
-        record, number, at = at, ram.word(at + 2), at + 4
+            metadata, price, at = ram.long(at + 2), ram.long(at + 6), at + 10
+        else:
+            number, at = ram.word(at + 2), at + 4
         route = []
         while ram.sword(at) >= 0:
             if ram.byte(at) >> 4:
@@ -710,10 +713,14 @@ def bus_list(ram: Ram, group: int) -> dict:
         at += 2
         if len(route) < 2:
             raise ValueError(f'{hexaddr(record)}: a route needs two points')
-        buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
-                      'source': ram.slice(record, at)})
+        if rate < 0:
+            taxis.append({'slot': slot, 'rate': rate, 'metadata': metadata, 'price': price, 'route': route,
+                          'source': ram.slice(record, at)})
+        else:
+            buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
+                          'source': ram.slice(record, at)})
     return {'list': hexaddr(start), 'pointerSource': ram.slice(pointer, pointer + 2),
-            'source': ram.slice(start, at), 'buses': buses}
+            'source': ram.slice(start, at), 'buses': buses, 'taxis': taxis}
 
 
 def island_services(spec: dict, ram: Ram) -> dict:

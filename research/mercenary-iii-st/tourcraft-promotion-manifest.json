@@ -61,6 +61,27 @@
           "sha256": "00f502f963ef4f1dc761740b3d21bb26625ba32735d1c1c5883b75186396ad31"
         }
       ]
+    },
+    {
+      "body": "body-14",
+      "evidence": "docs/research/mercenary-iii-vesta-body-landing.md",
+      "issue": 1085,
+      "name": "VESTA",
+      "offset": 56,
+      "recordsSha256": "4eaefbda0a0aeb6fc74afdabdd79a88d8e9711b897c79f4439aca42a9d317f82",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 22,
+          "group": 5,
+          "ramSha256": "b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "37c7f5a6c4167043296eb409163c1b58133ad98df520ffcf29af601430f3a571"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -9381,6 +9402,12 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-03.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "eb324b2b354f70076b5dfe98d14ef09f700e99d323826aeeabb2e400e2dcbde0",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-5": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-05.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "gameplay-opening": {

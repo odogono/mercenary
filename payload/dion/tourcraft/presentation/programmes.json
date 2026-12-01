@@ -428,6 +428,608 @@
     "groups": [
       {
         "buses": [],
+        "group": 5,
+        "list": "$41F5A",
+        "passengers": [
+          {
+            "cell": 4,
+            "descriptor": 570,
+            "fare": 4369,
+            "head": 285,
+            "heading": 10491,
+            "message": 44,
+            "poseSource": {
+              "range": [
+                "$67044",
+                "$6704E"
+              ],
+              "sha256": "cb35f5c43c1a266c6f9e071faa549cdf3ce5c785985f82ac19059865b8ec6b16"
+            },
+            "slot": 13,
+            "source": {
+              "range": [
+                "$51B0E",
+                "$51B1E"
+              ],
+              "sha256": "f055401b0f19603eb600bee670505ed5d900dbf0e8e26d86f19b4a8b185d48c5"
+            },
+            "x": 71273150,
+            "yaw": 62,
+            "z": 20148438,
+            "zone": 2
+          },
+          {
+            "cell": 55,
+            "descriptor": 574,
+            "fare": 4369,
+            "head": 287,
+            "heading": 8188,
+            "message": 45,
+            "poseSource": {
+              "range": [
+                "$6713E",
+                "$67148"
+              ],
+              "sha256": "7f3152098cc28b7cd144d5c82b95b91766bf0295c5595c06901ad8c4ad571fbb"
+            },
+            "slot": 14,
+            "source": {
+              "range": [
+                "$51B1E",
+                "$51B2E"
+              ],
+              "sha256": "c85b81707637fe023d7aabc6314d0f9969c51ca8a60f018bbd605ea523254a1b"
+            },
+            "x": 71471083,
+            "yaw": 255,
+            "z": 20352167,
+            "zone": 8
+          }
+        ],
+        "pointerSource": {
+          "range": [
+            "$4180C",
+            "$4180E"
+          ],
+          "sha256": "eb03bd9c23b61cd0566d14c43818d5b07eeff2ecb16ef5a3273210a7934ce602"
+        },
+        "source": {
+          "range": [
+            "$41F5A",
+            "$42040"
+          ],
+          "sha256": "027b9497820b5a89815fe8a48824f10715eb2ecde5bd9af37267b1181a07589c"
+        },
+        "taxis": [
+          {
+            "metadata": 657064458,
+            "price": 69905,
+            "rate": -1024,
+            "route": [
+              {
+                "control": 0,
+                "x": 0,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 2,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 5,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 6,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 7,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 7,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 6,
+                "z": 3
+              },
+              {
+                "control": 4,
+                "x": 5,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 5
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 6
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 7
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 5
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 2
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 1
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 3,
+                "x": 4,
+                "z": 2
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 2,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 0,
+                "z": 3
+              }
+            ],
+            "slot": 16,
+            "source": {
+              "range": [
+                "$41F5A",
+                "$41FA6"
+              ],
+              "sha256": "d053c0f89284460ffdc0a3baef6c4667955b9139757a66c66f36d218667a7677"
+            }
+          },
+          {
+            "metadata": 791347718,
+            "price": 69905,
+            "rate": -1024,
+            "route": [
+              {
+                "control": 0,
+                "x": 7,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 6,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 5,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 2,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 1,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 0,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 0,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 1,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 2,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 2
+              },
+              {
+                "control": 3,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 1
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 2
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 5
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 7
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 6
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 5
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 5,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 6,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 7,
+                "z": 3
+              }
+            ],
+            "slot": 17,
+            "source": {
+              "range": [
+                "$41FA6",
+                "$41FF2"
+              ],
+              "sha256": "327970961ee3a59f419b778cf54fc89fd061eefa1c51e74afeb12c42d4778aff"
+            }
+          },
+          {
+            "metadata": 439091778,
+            "price": 69905,
+            "rate": -1024,
+            "route": [
+              {
+                "control": 0,
+                "x": 7,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 6,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 5,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 2,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 0,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 0,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 2,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 2
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 1
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 3,
+                "x": 4,
+                "z": 2
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 4,
+                "z": 5
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 6
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 7
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 6
+              },
+              {
+                "control": 3,
+                "x": 3,
+                "z": 5
+              },
+              {
+                "control": 0,
+                "x": 3,
+                "z": 4
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 5,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 6,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 7,
+                "z": 4
+              }
+            ],
+            "slot": 18,
+            "source": {
+              "range": [
+                "$41FF2",
+                "$4203E"
+              ],
+              "sha256": "a082d6b669099377f4de2d86019632a7e26726caa30187c6833ed470322dfa00"
+            }
+          }
+        ]
+      },
+      {
+        "buses": [],
         "group": 16,
         "list": "$41AA6",
         "passengers": [],
@@ -444,7 +1046,8 @@
             "$41AA8"
           ],
           "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
-        }
+        },
+        "taxis": []
       },
       {
         "buses": [
@@ -681,7 +1284,8 @@
             "$42AC8"
           ],
           "sha256": "0ac72e77f7abe421cc26780f91786883ebbd50e5132b51085f66af854b0a8573"
-        }
+        },
+        "taxis": []
       },
       {
         "buses": [
@@ -3205,7 +3809,8 @@
             "$42466"
           ],
           "sha256": "9250875760291823568f56ccffa7eae4e07a7270d2dbc5555f00a8ad9a650c46"
-        }
+        },
+        "taxis": []
       },
       {
         "buses": [
@@ -3482,7 +4087,8 @@
             "$424C6"
           ],
           "sha256": "3fad0ae402cdebbf31a7421d083f89df48af9c102eb61cb530edd27092976ce2"
-        }
+        },
+        "taxis": []
       },
       {
         "buses": [
@@ -3987,7 +4593,8 @@
             "$42580"
           ],
           "sha256": "4bfb635797894cfde232cf003867775c05a406f4336809720980dc3a85c2c5f7"
-        }
+        },
+        "taxis": []
       }
     ],
     "heights": {
