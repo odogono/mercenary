@@ -61,7 +61,7 @@ const step = (
 });
 
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS, TOLOSA and ERIS`;
+  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS and VESTA`;
 
 /// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
 /// state, or for a built start of its own.
@@ -122,23 +122,41 @@ export const CHAPTER_2 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 2: each starts on a Body Dion does not offer yet, or follows
+const POLITBURO = {
+  body: 'VESTA',
+  cell: '05-04',
+  island: 'POLITBURO CITY'
+} as const;
+
+/// Chapter 3: the election on VESTA. ACAR's one sentence is three steps here: the flight, the
+/// receptionist and what she asks.
+export const CHAPTER_3 = {
+  fly: step(
+    '3.1',
+    '¶2',
+    'Fly to Vesta 05-04.',
+    'the Eagle stands landed on VESTA at 05-04, outside the ELECTION REGISTRAR',
+    POLITBURO
+  ),
+  receptionist: step(
+    '3.2',
+    '¶2',
+    'Go to reception.',
+    'the receptionist asks a prospective candidate to pick up and use the CANDIDATE’S LOG',
+    { ...POLITBURO, floor: 1 }
+  ),
+  register: step(
+    '3.3',
+    '¶2',
+    'Do as the receptionist says.',
+    'the player is registered as a candidate for the election',
+    { ...POLITBURO, floor: 1 }
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 3: each starts on a Body Dion does not offer yet, or follows
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-3',
-    missing: offers('VESTA'),
-    steps: [
-      step(
-        '3.1',
-        '¶2',
-        'Fly to Vesta 05-04, go to reception and do as the receptionist says.',
-        'the player is registered as a candidate for the election',
-        { body: 'VESTA', cell: '05-04', island: 'POLITBURO CITY' }
-      )
-    ],
-    title: 'Vesta: standing in the election'
-  },
   {
     id: 'chapter-4',
     missing: offers('DAMOCLES'),

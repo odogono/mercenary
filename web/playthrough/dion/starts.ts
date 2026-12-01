@@ -64,7 +64,8 @@ export const startFrom = async (
     for (const { action, slot } of start.actions) {
       session.facing(slot);
       session.press(action);
-      session.advance(11 / 50);
+      // A Take scrolls the carried label, and the next Take is refused until it settles.
+      session.advance((action === 'take' ? 44 : 1) * (11 / 50));
     }
     session.drainSound();
     const encoded = encodeTourcraftRecord(

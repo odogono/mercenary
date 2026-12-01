@@ -13,8 +13,8 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA and
-ERIS, so each chapter on another Body, or on ERIS after one, is listed unplayed, as a
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS
+and VESTA, so each chapter on another Body, or after one, is listed unplayed, as a
 missing feature. ACAR does not order the explosives it lists; the order here is the
 harness’s own.
 
@@ -80,19 +80,24 @@ None in this chapter.
 
 ## Vesta: standing in the election (`chapter-3`)
 
-Not played: Dion offers no VESTA: its content holds only METIS, TOLOSA and ERIS.
+Run 2026-12-01T21:09:43.155Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; aboard the Eagle 9SE where it stands on METIS, not parked on Snow Isle on ERIS where Chapter 2 ends: a built start cannot yet stand a craft on another Body, so the crossing to VESTA starts from METIS; the BUS PASS still carried: step 1.1’s Drop is left out.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 3.1 | acar1 ¶2 | Fly to Vesta 05-04, go to reception and do as the receptionist says. | VESTA · POLITBURO CITY · 05-04 |
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 | acar1 ¶2 | Fly to Vesta 05-04. | VESTA · POLITBURO CITY · 05-04 | passed | 0:02:18 | 00-03-39 |
+| 3.2 | acar1 ¶2 | Go to reception. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:03:16 | 00-04-38 |
+| 3.3 | acar1 ¶2 | Do as the receptionist says. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:04:06 | 00-05-28 |
 
 ### Gaps
 
-- **chapter-3, missing feature.** Dion offers no VESTA: its content holds only METIS, TOLOSA and ERIS.
+None in this chapter.
 
 ## Damocles: the Pulvin ore (`chapter-4`)
 
-Not played: Dion offers no DAMOCLES: its content holds only METIS, TOLOSA and ERIS.
+Not played: Dion offers no DAMOCLES: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -101,7 +106,7 @@ Not played: Dion offers no DAMOCLES: its content holds only METIS, TOLOSA and ER
 
 ### Gaps
 
-- **chapter-4, missing feature.** Dion offers no DAMOCLES: its content holds only METIS, TOLOSA and ERIS.
+- **chapter-4, missing feature.** Dion offers no DAMOCLES: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 ## Eris: Explosive 3 (`chapter-5`)
 
@@ -117,7 +122,7 @@ Not played: Chapter 4 comes first, on DAMOCLES, which Dion does not offer, and n
 
 ## Clotho: Explosive 4 (`chapter-6`)
 
-Not played: Dion offers no CLOTHO: its content holds only METIS, TOLOSA and ERIS.
+Not played: Dion offers no CLOTHO: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -125,11 +130,11 @@ Not played: Dion offers no CLOTHO: its content holds only METIS, TOLOSA and ERIS
 
 ### Gaps
 
-- **chapter-6, missing feature.** Dion offers no CLOTHO: its content holds only METIS, TOLOSA and ERIS.
+- **chapter-6, missing feature.** Dion offers no CLOTHO: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 ## Gaea: Explosives 5 and 6 (`chapter-7`)
 
-Not played: Dion offers no GAEA: its content holds only METIS, TOLOSA and ERIS.
+Not played: Dion offers no GAEA: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -138,11 +143,11 @@ Not played: Dion offers no GAEA: its content holds only METIS, TOLOSA and ERIS.
 
 ### Gaps
 
-- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS, TOLOSA and ERIS.
+- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 ## Dion: the last two explosives and the trophy (`chapter-8`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -152,7 +157,7 @@ Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 ### Gaps
 
-- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
+- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 ## Eris: the timed detonator (`chapter-9`)
 
@@ -168,7 +173,7 @@ Not played: Chapter 8 comes first, on DION, which Dion does not offer, and no bu
 
 ## Dion North: the six mine sites (`chapter-10`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -180,7 +185,7 @@ Not played: Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
 
 ### Gaps
 
-- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA and ERIS.
+- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS and VESTA.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.
