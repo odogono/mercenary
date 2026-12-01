@@ -2513,6 +2513,10 @@ export class TourcraftSession extends DionSession {
     this.state = {
       ...this.state,
       cell,
+      // A craft crossing into another cell unbinds the last one's doors, as walking and the
+      // taxi do (docs/research/mercenary-iii-prison-door.md); a door kept past its cell would
+      // name a structure the Save no longer binds (#1076).
+      doors: cell === this.state.cell ? this.state.doors : new Map(),
       eye: f.mode === 'foot' ? footEye : eye,
       heading: copied.yaw,
       location,
