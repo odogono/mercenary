@@ -13,7 +13,7 @@ import {
   rowShows,
   takeUntilHead
 } from './session.ts';
-import { BOOK_HOUSE, CRYSTAL_PYRAMID } from './starts.ts';
+import { BOOK_HOUSE, BOOK_PRICE, CRYSTAL_PYRAMID } from './starts.ts';
 import { walkTo } from './steering.ts';
 
 /// The BOOK endings (#1050), an Evidence Playthrough after docs/research/damocles-endgame.md,
@@ -87,11 +87,15 @@ export const playCrystal = async ({
   });
 };
 
-/// 8.2: walk into the building at Eris 13,15 and take the BOOK.
+/// 8.2: walk into the Trading Post at Eris 13,15 and buy the BOOK.
 const fetchBook = async ({ areas, chapter, page }: Playing): Promise<void> => {
   await chapter.step(STEP.book, async () => {
     await expectAt(page, areas, STEP.book.target);
+    const before = await balance(page);
     await fetchResident(page, BOOK_HOUSE, BOOK_SLOT, BOOK);
+    expect(before - (await balance(page)), 'the BOOK’s Price paid').toBe(
+      BOOK_PRICE
+    );
     expect(await carriedNames(page), 'the BOOK and the crystal').toEqual(
       new Set([BOOK, CRYSTAL])
     );

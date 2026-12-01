@@ -454,6 +454,10 @@ export const startBesideAuthorsHouse = async (page: Page): Promise<Setup> => {
 export const BOOK_HOUSE = 'eris-surface-fd';
 export const CRYSTAL_PYRAMID = 'midas-the-midas-project-surface-2364-376';
 
+/// The BOOK is the Offered Object of the Trading Post at Eris `$FD`: its Price, 16,000.00 at
+/// Buy Rate 16, in hundredths (docs/research/damocles-trading-post-prices.md).
+export const BOOK_PRICE = 1_600_000;
+
 /// What every BOOK start shares: the first offer accepted at 20 million, so the State President's
 /// tail pays, and the clock with time to spare.
 const BOOK_START_BASE = {
@@ -490,9 +494,11 @@ export const BOOK_START = {
   assumes: [
     'on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played',
     'the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else',
+    'a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played',
     ...BOOK_SHARED_ASSUMPTIONS
   ],
   atlas: { bodyId: 'body-11', x: 77.5, z: 143.5 },
+  balance: BOOK_PRICE,
   carried: ['object-slot-95'],
   // The crystal's pickup trigger, `$14`, spent as taking it in 8.1 spends it.
   spentTriggers: [...BOOK_START_BASE.spentTriggers, 0x14],

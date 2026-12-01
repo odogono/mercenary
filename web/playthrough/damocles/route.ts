@@ -403,11 +403,14 @@ export const AUTHORS_COMPUTER = {
 const BOOK_ITEM = 'What was found, item 2';
 export const BOOK = {
   book: {
-    cite: { note: ENDGAME, section: BOOK_ITEM },
+    cite: {
+      note: 'damocles-trading-post-prices.md',
+      section: 'What a post offers'
+    },
     id: '8.2',
     proves:
-      'the BOOK, WISHFUL THINKING OF A MERCENARY, can be taken from the building at Eris surface cell 13,15, with no key',
-    says: 'Fetch the BOOK.',
+      'the BOOK, WISHFUL THINKING OF A MERCENARY, is the Offered Object of the Trading Post at Eris surface cell 13,15, and taking it buys it for its Price, 16,000.00, with no key',
+    says: 'Buy the BOOK at the Trading Post at Eris 13,15.',
     target: { body: 'ERIS' }
   },
   crystal: {
