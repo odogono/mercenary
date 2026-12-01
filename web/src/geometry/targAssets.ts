@@ -149,7 +149,7 @@ export const parseAssetFile = async (file: AssetFile): Promise<LoadedAsset> => {
         'an Authored Asset’s ledger records at least one Creative Change'
       );
     }
-    if (ledger.changes.some(change => change.provenance !== 'creative')) {
+    if (ledger.changes.some(change => change?.provenance !== 'creative')) {
       return fail(
         'in an Authored Asset’s ledger every change is a Creative Change'
       );

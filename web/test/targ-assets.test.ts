@@ -256,6 +256,14 @@ test('Authored: every change in an Authored Asset’s ledger is a Creative Chang
   ).rejects.toThrow(/every change is a Creative Change/);
 });
 
+test('Authored: a null change is refused with the file, not a TypeError', async () => {
+  await expect(
+    withAssets([
+      await beacon([instance(freeSlot)], [null as unknown as LedgerChange])
+    ])
+  ).rejects.toThrow(/authored-beacon\.json.*every change is a Creative Change/);
+});
+
 const tower = async (
   cells: readonly number[],
   extra: { distant?: boolean; reach?: 'all' | 'cell' } = {}
