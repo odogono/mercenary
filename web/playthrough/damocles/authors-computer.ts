@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
+import { SteeringError } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import { balance, presidentsReward } from './novabomb.ts';
 import { AUTHORS_COMPUTER as STEP } from './route.ts';
 import type { Playing } from './run.ts';
@@ -13,7 +15,13 @@ import {
   rowShows
 } from './session.ts';
 import { AUTHORS_HOUSE } from './starts.ts';
-import { local, structureOrigin, walkTo } from './steering.ts';
+import {
+  local,
+  steer,
+  structureOrigin,
+  walkTo,
+  wrapSurface
+} from './steering.ts';
 
 /// The AUTHORS COMPUTER endings (#1049), an Evidence Playthrough after
 /// docs/research/damocles-endgame.md: from outside Authors House on DION, walk into its west wall,
@@ -25,6 +33,11 @@ const CHAIR = 'object-slot-14';
 const COMPUTER = 'AUTHORS COMPUTER';
 /// Outdoor region selector 27, where the #1047 walk stopped; the frame publishes its index.
 const WEST_WALL_REGION = '26';
+/// #1047's stop at the wall, local (−2022, −131), and a point inside the house beyond it to walk
+/// at: the walk stalls against the wall within `WALL_TOLERANCE` units of the stop.
+const WALL_STOP = { x: -2022, z: -131 } as const;
+const INSIDE_THE_HOUSE = { x: -1900, z: -131 } as const;
+const WALL_TOLERANCE = 15;
 /// Just west of the wall in region 27, where the computer, raised 38 units on the desk, is the
 /// nearest object: at #1047's own stop the chair is, and the port's Take picks the nearest.
 const BESIDE_THE_COMPUTER = { x: -2060, z: -30 } as const;
@@ -36,6 +49,41 @@ const BESIDE_THE_CHAIR = { x: -2030, z: -130 } as const;
 const ICARUS_LIMIT_SECONDS = 5990;
 const SPECIAL_REWARD = 2_500_000_000;
 const PROMISED_REWARD = 2_000_000_000;
+
+/// Where the player stands, structure-local.
+const localHere = async (page: Page, origin: Point): Promise<Point> => {
+  const at = await page.locator('#frame').evaluate(node => ({
+    x: Number(node.dataset['x']),
+    z: Number(node.dataset['z'])
+  }));
+  return { x: wrapSurface(at.x - origin.x), z: wrapSurface(at.z - origin.z) };
+};
+
+/// Walk at a point inside the house until the walk stalls: true if it did, false if the walk
+/// reached the point.
+const walkIntoTheWall = (page: Page, origin: Point): Promise<boolean> =>
+  steer(
+    page,
+    [
+      {
+        name: 'Authors House’s west wall',
+        radius: 20,
+        to: local(origin, INSIDE_THE_HOUSE)
+      }
+    ],
+    { mode: 'walk', stallSeconds: 3 }
+  ).then(
+    () => false,
+    (error: unknown) => {
+      if (
+        error instanceof SteeringError &&
+        error.message.startsWith('stalled')
+      ) {
+        return true;
+      }
+      throw error;
+    }
+  );
 
 const centreBox = (page: Page) =>
   page.locator('#panel-damocles [data-panel-control=centre]');
@@ -52,13 +100,15 @@ const seatedAtTheComputer = async ({
 }: Playing): Promise<void> => {
   await chapter.step(STEP.westWall, async () => {
     const origin = await structureOrigin(page, AUTHORS_HOUSE);
-    await walkTo(
-      page,
-      null,
-      local(origin, BESIDE_THE_COMPUTER),
-      'Authors House’s west wall',
-      20
-    );
+    expect(
+      await walkIntoTheWall(page, origin),
+      'the west wall stops the walk'
+    ).toBe(true);
+    const stop = await localHere(page, origin);
+    expect(
+      Math.abs(stop.x - WALL_STOP.x),
+      `stopped at the wall, local x ${stop.x.toFixed(0)}`
+    ).toBeLessThan(WALL_TOLERANCE);
     expect(await attribute(page, 'region'), 'outdoor region 27').toBe(
       WEST_WALL_REGION
     );
@@ -66,27 +116,38 @@ const seatedAtTheComputer = async ({
   });
 
   await chapter.step(STEP.open, async () => {
+    // From the wall the chair is nearest; just west of it, the computer.
+    await walkTo(
+      page,
+      null,
+      local(await structureOrigin(page, AUTHORS_HOUSE), BESIDE_THE_COMPUTER),
+      'beside the AUTHORS COMPUTER',
+      20
+    );
     const before = await inventoryHead(page);
     // Taking the computer fires its pickup script, trigger 11, watched for from before the key.
     const [pickedUp, watched] = await Promise.all([
       message(page, 'script11-inline-1'),
       message(page, 'script11-inline-2')
     ]);
-    const firstLine = rowShows(page, pickedUp, 30);
-    await pressUntil(
-      page,
-      't',
-      async () => (await inventoryHead(page)) !== before,
-      `take the ${COMPUTER}`
-    );
-    // The label scrolls in, so the head is read once it has settled.
-    await expect
-      .poll(() => inventoryHead(page), {
-        message: 'the nearest object taken',
-        timeout: 10_000
-      })
-      .toBe(COMPUTER);
-    await firstLine;
+    await Promise.all([
+      rowShows(page, pickedUp, 30),
+      (async () => {
+        await pressUntil(
+          page,
+          't',
+          async () => (await inventoryHead(page)) !== before,
+          `take the ${COMPUTER}`
+        );
+        // The label scrolls in, so the head is read once it has settled.
+        await expect
+          .poll(() => inventoryHead(page), {
+            message: 'the nearest object taken',
+            timeout: 10_000
+          })
+          .toBe(COMPUTER);
+      })()
+    ]);
     // The warning `$2A` is armed `$80`, so it is lost while another script runs: the pickup
     // script's last line, then its 50-frame clearing line, must be over before Open.
     await rowShows(page, watched, 30);
@@ -113,16 +174,16 @@ const seatedAtTheComputer = async ({
       'the region boarded from, kept while seated'
     ).toBe(WEST_WALL_REGION);
     // The warning is watched for from before Enter: it can come and go while its text is fetched.
-    const warning = rowShows(
-      page,
-      await message(page, 'script42-inline-1'),
-      30
-    );
-    await page.keyboard.press('Enter');
-    await expect(centreBox(page)).toHaveAttribute('data-panel', COMPUTER, {
-      timeout: 10_000
-    });
-    await warning;
+    const warning = await message(page, 'script42-inline-1');
+    await Promise.all([
+      rowShows(page, warning, 30),
+      (async () => {
+        await page.keyboard.press('Enter');
+        await expect(centreBox(page)).toHaveAttribute('data-panel', COMPUTER, {
+          timeout: 10_000
+        });
+      })()
+    ]);
     // The panel ignores its keys while the centre box is still opening.
     await expect(page.locator('#frame')).toHaveAttribute(
       'data-centre-box-steps',
@@ -153,16 +214,21 @@ const destroyBody = async (
     'data-computer',
     `4 ${value}`
   );
-  const shown = line === undefined ? undefined : rowShows(page, line, 180);
-  await page.keyboard.press('p');
-  await expect
-    .poll(() => destroyed(page), { message: `${name} destroyed` })
-    .toContain(body);
-  await shown;
+  await Promise.all([
+    line === undefined ? undefined : rowShows(page, line, 180),
+    (async () => {
+      await page.keyboard.press('p');
+      await expect
+        .poll(() => destroyed(page), { message: `${name} destroyed` })
+        .toContain(body);
+    })()
+  ]);
   return before;
 };
 
 /// The AUTHORS COMPUTER sets ICARUS's number: ICARUS destroyed in time, `$10` then `$12`'s body.
+/// Lloyds' special reward is paid before `$10`'s last line, `system-string-50`; the promised
+/// reward after the State President's.
 export const playComputerIcarus = async (playing: Playing): Promise<void> => {
   const { chapter, page } = playing;
   await seatedAtTheComputer(playing);
@@ -180,10 +246,18 @@ export const playComputerIcarus = async (playing: Playing): Promise<void> => {
       left,
       'the drift armed with ICARUS destroyed in time'
     ).toBeGreaterThan(ICARUS_LIMIT_SECONDS);
+    await rowShows(page, await message(page, 'system-string-50'), 60);
+    await expect
+      .poll(async () => (await balance(page)) - before, {
+        message: 'Lloyds’ special reward alone',
+        timeout: 5000
+      })
+      .toBe(SPECIAL_REWARD);
     await presidentsReward(page);
-    expect((await balance(page)) - before).toBe(
-      SPECIAL_REWARD + PROMISED_REWARD
-    );
+    expect(
+      (await balance(page)) - before,
+      'the promised reward after the State President’s line'
+    ).toBe(SPECIAL_REWARD + PROMISED_REWARD);
     expect(await destroyed(page), 'ICARUS alone destroyed').toEqual([ICARUS]);
     expect(await attribute(page, 'screen')).not.toBe('dead');
   });
