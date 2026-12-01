@@ -51,7 +51,7 @@ import {
   type DionConsoleCommand,
   type DionConsoleHost
 } from './console.ts';
-import { CARD_ACTIONS, dionControlActions } from './controls.ts';
+import { CARD_ACTIONS, ST_SCANCODES, dionControlActions } from './controls.ts';
 import {
   dionDoorsBetween,
   dionViewContinues,
@@ -690,6 +690,17 @@ try {
   });
   window.addEventListener('keydown', event => {
     unlock();
+    // While the REGISTRATION CARD is open its keys type a name, as the ST's do (#1086).
+    const scancode = ST_SCANCODES[event.code];
+    if (
+      scancode !== undefined &&
+      routeKey(routerState(), event) === 'game' &&
+      ownership.mayAdvance() &&
+      session.registrationKey(scancode)
+    ) {
+      event.preventDefault();
+      return;
+    }
     switch (routeKey(routerState(), event)) {
       case 'escape': {
         const outcome = escapeFrom(

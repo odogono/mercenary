@@ -495,6 +495,7 @@ export class DionSession implements TitleSession<
     this.moveDoor(next);
     let { cell, region } = this.state;
     const bound = this.bound(cell);
+    let rescanned = false;
     if (bound !== null) {
       const step = clampRegionStep(
         bound.regions,
@@ -508,6 +509,7 @@ export class DionSession implements TitleSession<
         bound.origin[1] + step.point[1]
       ];
       region = step.regionIndex === null ? 0 : step.regionIndex + 1;
+      rescanned = step.reselected;
     }
     // `$56002`: crossing into another cell binds it and walks its regions afresh.
     const reached = this.cellAt(next);
@@ -524,6 +526,7 @@ export class DionSession implements TitleSession<
             ]);
       region = found === null ? 0 : found + 1;
     }
+    const changedCell = cell !== this.state.cell;
     this.state = {
       ...this.state,
       cell,
@@ -531,7 +534,19 @@ export class DionSession implements TitleSession<
       heading: nextHeading,
       region
     };
+    if (changedCell) {
+      this.cellChanged();
+    }
+    if (rescanned) {
+      this.regionRescanned();
+    }
   }
+
+  /// `$5B6BA`: a step left its region's own box, so the regions were walked again, and the
+  /// indoor location-trigger reader `$5B6BE` follows. A Title without triggers ignores it.
+  protected regionRescanned(): void {}
+  /// `$55E48`: the eye entered another surface cell, and the surface reader `$55FE4` follows.
+  protected cellChanged(): void {}
 
   /// The bound structure's regions as the shared clamp sees them, and its origin. A door
   /// region is selectable only while its door's latch is open (`$5B320`).

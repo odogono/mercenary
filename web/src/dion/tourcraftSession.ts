@@ -1164,6 +1164,33 @@ export class TourcraftSession extends DionSession {
     }
     this.firing = firing;
   }
+  /// Whether the REGISTRATION CARD, a category-7 panel, is open: the keys type a name then.
+  get registrationOpen(): boolean {
+    const open = this.expanded.head.open;
+    return (
+      open !== null &&
+      dionHeadTable(this.promoted.head, this.narrative.state.flags).kind(
+        open.slot
+      ) === 'log'
+    );
+  }
+
+  /// `$567AE..$56838`: an ST scancode while the REGISTRATION CARD is open (#1086). Return
+  /// registers the name and closes the panel; other keys type or rub out. Says whether the
+  /// key went to the card.
+  registrationKey(scancode: number): boolean {
+    if (!this.registrationOpen) {
+      return false;
+    }
+    if (
+      this.narrative.registrationKey(scancode, this.promoted.registrationKeymap)
+    ) {
+      this.setHead(closePanel(this.expanded.head));
+    }
+    this.state = { ...this.state, narrative: this.narrative.state };
+    return true;
+  }
+
   /// Whether a panel is open on the centre box, so the keypad acts on it.
   get documentOpen(): boolean {
     return this.expanded.head.open !== null;
@@ -1225,6 +1252,31 @@ export class TourcraftSession extends DionSession {
 
   private setLift(lift: TourcraftState['lift']): void {
     this.state = { ...this.state, tourcraft: { ...this.expanded, lift } };
+  }
+
+  /// The bound group's location-trigger rows (#1086).
+  private triggerRows() {
+    return (
+      this.promoted.locationTriggers.get(this.content.world.metisGroup) ?? []
+    );
+  }
+  /// `$5B6BE` after a region re-scan or a lift arrival.
+  protected override regionRescanned(): void {
+    this.narrative.locationTrigger(this.triggerRows(), {
+      cell: this.state.cell,
+      floor: this.floor,
+      region: this.state.region,
+      regionFlags: this.regionFlags()
+    });
+    this.state = { ...this.state, narrative: this.narrative.state };
+  }
+  /// `$55FE4` on a surface cell change while the eye's Y high word is zero.
+  protected override cellChanged(): void {
+    if (this.state.eye[1] >>> 16 !== 0) {
+      return;
+    }
+    this.narrative.surfaceTrigger(this.triggerRows(), this.state.cell);
+    this.state = { ...this.state, narrative: this.narrative.state };
   }
 
   private regionFlags(): number {
@@ -1330,6 +1382,9 @@ export class TourcraftSession extends DionSession {
     this.state = { ...this.state, pitch: ARRIVAL_PITCH_WORD };
     this.cue('cut');
     this.cue('key_click');
+    // Arriving takes the region afresh, and the trigger reader follows (#1086, VBL 7113 of
+    // restricted/mercenary-iii-1084/runs/registrar).
+    this.regionRescanned();
   }
 
   /// Stand on another Floor of the bound structure, as the development console's `floor N`.
@@ -2418,6 +2473,23 @@ export class TourcraftSession extends DionSession {
                 : r.slot === 218
                   ? { ...r, model: null }
                   : r
+            )
+          }
+        };
+        continue;
+      }
+      if (effect.kind === 'objectBit') {
+        // `$52EF2`: the resident's state byte; the election result gives DOOR KEY A 34 its
+        // held bit this way, with no Carried Stack entry (#1086).
+        const mask = 1 << effect.bit;
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            residents: this.expanded.residents.map(r =>
+              r.slot === effect.slot
+                ? { ...r, state: effect.set ? r.state | mask : r.state & ~mask }
+                : r
             )
           }
         };
