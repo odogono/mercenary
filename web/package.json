@@ -26,7 +26,7 @@
     "test": "bun test --parallel --timings=test-timings.json",
     "test:e2e": "playwright test",
     "test:playthrough": "playwright test -c playwright.playthrough.config.ts",
-    "test:playthrough:unbroken": "PLAYTHROUGH_UNBROKEN=1 playwright test -c playwright.playthrough.config.ts playthrough/damocles/unbroken.playthrough.ts",
+    "test:playthrough:unbroken": "PLAYTHROUGH_UNBROKEN=1 playwright test -c playwright.playthrough.config.ts unbroken",
     "playthrough:ledger": "bun tools/playthrough-ledger.ts",
     "test:site": "playwright test -c playwright.site.config.ts",
     "test:quiet": "bun test --parallel --timings=test-timings.json --only-failures",

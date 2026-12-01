@@ -48,13 +48,15 @@ export class SteeringError extends Error {
   override name = 'SteeringError';
 }
 
-/// Where a step aims, as a solution names it: a Body, an island by the area its workspace
-/// publishes, the Cell Readout, and a Floor where the step needs one.
+/// Where a step aims, as a solution names it: a Body (or the Colony Craft on Targ), an island by
+/// the area its workspace publishes, the Cell Readout, and a Floor or Targ Room where the step
+/// needs one.
 export interface Target {
   readonly body: string;
   readonly cell?: string;
   readonly floor?: number;
   readonly island?: string;
+  readonly room?: number;
 }
 
 export interface SolutionStep {
@@ -70,7 +72,7 @@ export interface SolutionStep {
 /// A step the run could not complete starts as one of two classes: a harness gap when the
 /// steering could not get there, an unconfirmed lead when the session refused what the step
 /// asked. Triage refines a lead into a missing feature, a confirmed divergence or a solution
-/// error after checking it against the Working Authority.
+/// error after checking it against the Title's research authority.
 export type GapClass =
   | 'confirmed divergence'
   | 'harness gap'

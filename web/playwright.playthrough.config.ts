@@ -7,8 +7,8 @@ import { TITLES } from './playthrough/titles.ts';
 /// on Step Regressions: a gap the committed Gap Ledger records stops its own chapter, and a step
 /// it records as passed that a run does not complete fails that chapter's test. It takes minutes,
 /// so it stays out of `test:e2e` and `bun run check`. Run it with `bun run test:playthrough`, or
-/// by hand on CI with the Playthrough workflow. Damocles's Unbroken Run replays every chapter in
-/// one session, so it runs only with `bun run test:playthrough:unbroken`, which sets
+/// by hand on CI with the Playthrough workflow. A Title's Unbroken Runs replay a full route in
+/// one session, so they run only with `bun run test:playthrough:unbroken`, which sets
 /// `PLAYTHROUGH_UNBROKEN`.
 const port = Number(process.env['PORT'] ?? 5173);
 
@@ -28,7 +28,7 @@ export default defineConfig({
   })),
   testIgnore: process.env['PLAYTHROUGH_UNBROKEN']
     ? []
-    : ['**/unbroken.playthrough.ts'],
+    : ['**/unbroken*.playthrough.ts'],
   testMatch: '**/*.playthrough.ts',
   // Chapters play at the game's own speed, so they take minutes.
   timeout: 30 * 60_000,

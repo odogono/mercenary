@@ -16,7 +16,7 @@ bun run test                   # every ported module's Replay Gate and shell uni
 bun run test:timings           # refresh test-timings.json, which balances CI's unit-test shards
 bun run test:e2e               # live localhost walkabout in Chromium
 bun run test:playthrough       # play each Title’s published solutions in Chromium (minutes; fails on a Step Regression)
-bun run test:playthrough:unbroken # Damocles’s Unbroken Run: Chapters 1 to 4 in one session from a New Game (over an hour)
+bun run test:playthrough:unbroken # each Title’s Unbroken Runs from a New Game (pass --project <title> for one Title)
 bun run playthrough:ledger     # write each Title’s Gap Ledger note and baseline from the last playthrough
 bun run typecheck              # strict checks for source, Bun tests and Playwright
 bun run dev                    # http://localhost:5173

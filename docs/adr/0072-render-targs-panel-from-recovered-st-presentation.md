@@ -1,5 +1,7 @@
 # Render Targ's panel from recovered ST presentation
 
+_(Status note, 2026-12-01: [ADR 0098](0098-adopt-the-atari-st-edition-as-targs-reference-build.md) supersedes this ADR's restriction of the Atari ST edition to presentation only; the pinned Atari ST release is now Targ's Reference Build for both presentation and Game Semantics.)_
+
 Targ's Panel Rendition uses the pristine ST Benson G9-ST artwork and recovered instrument and message data, narrowly amending ADR 0027's authored-only account. The ST tool now supplies this presentation as well as ADR 0063's Title Logo; the C64 Reference Build remains the authority for Targ Game Semantics. Extraction uses the pinned STX/FAT reader and records source hashes under ADR 0029. The browser writers are independently implemented from the findings under ADR 0002.
 
 The recovered presentation does not make ST and C64 state interchangeable. An authored adapter retains the existing Session Snapshot's altitude conversion, whole speed units, bounded grid, running and aboard indications, ground warning and #715 attitude contract. It converts displayed degrees into the recovered tapes' own direction and phase; room numbers and overflow receive explicit bounded representations. The [writer investigation](../research/targ-st-panel-writers.md) specifies these mappings and their limits. The selected startup palette and completed message cells are presented without claiming the ST's palette lifecycle or per-character/VBL timing.
