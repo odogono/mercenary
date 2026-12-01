@@ -12,7 +12,7 @@ import { CHAPTER_4, ENDINGS } from './route.ts';
 import type { Playing } from './run.ts';
 import { attribute, message, row, rowShows } from './session.ts';
 import { launch } from './space.ts';
-import { MEGA_TRADING } from './starts.ts';
+import { AUTHORS_HOUSE, MEGA_TRADING } from './starts.ts';
 import { takeOffClear } from './travel.ts';
 
 /// The losing Damocles Endings and the carried NOVABOMB's deaths (#1048), an Evidence
@@ -259,6 +259,7 @@ export const playCarriedInSpace = async ({
 };
 
 /// 9.8: the NOVABOMB landed on DION, where the AUTHORS COMPUTER still is, and set off from space.
+/// The craft flies on to Authors House to land: below its arrival DION may be sea.
 /// DION and the computer fall, `$01` reports it, and the unravelling destroys every other Body from
 /// DAMOCLES down to DIALIS, DION's turn costing nothing; the 30th fires `$1A`. In space the player
 /// lives, and `$1A`'s second part follows its 4,500-frame wait.
@@ -271,7 +272,7 @@ export const playUnravelling = async ({
     takeTheNovabomb(page, areas, CHAPTER_4.novabomb.target)
   );
   await chapter.step(ENDINGS.unravelling, async () => {
-    const parked = await landTheNovabomb(page, DION, 'DION');
+    const parked = await landTheNovabomb(page, DION, 'DION', AUTHORS_HOUSE);
     // `$01` can fire in the pass after the blast, so it is watched for from before the switch.
     const unravelling = await message(page, 'script1-inline-1');
     await Promise.all([
