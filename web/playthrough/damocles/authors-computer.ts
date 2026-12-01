@@ -1,0 +1,165 @@
+import { expect, type Page } from '@playwright/test';
+
+import { balance, presidentsReward } from './novabomb.ts';
+import { AUTHORS_COMPUTER as STEP } from './route.ts';
+import type { Playing } from './run.ts';
+import {
+  attribute,
+  expectAt,
+  inventoryHead,
+  message,
+  pressUntil,
+  rowShows
+} from './session.ts';
+import { AUTHORS_HOUSE } from './starts.ts';
+import { local, structureOrigin, walkTo } from './steering.ts';
+
+/// The AUTHORS COMPUTER endings (#1049), an Evidence Playthrough after
+/// docs/research/damocles-endgame.md: from outside Authors House on DION, walk into its west wall,
+/// take the computer, sit on the AUTHOR'S CHAIR, open the computer and destroy a Body with option 4.
+
+const ICARUS = 'body-1';
+const DAMOCLES = 'body-29';
+const CHAIR = 'object-slot-14';
+const COMPUTER = 'AUTHORS COMPUTER';
+/// Outdoor region selector 27, where the #1047 walk stopped; the frame publishes its index.
+const WEST_WALL_REGION = '26';
+/// Just west of the wall in region 27, where the computer, raised 38 units on the desk, is the
+/// nearest object: at #1047's own stop the chair is, and the port's Take picks the nearest.
+const BESIDE_THE_COMPUTER = { x: -2060, z: -30 } as const;
+/// The ICARUS step's limit, and the rewards, in hundredths: Lloyds' special reward and the 20
+/// million the start's accepted offer promised.
+const ICARUS_LIMIT_SECONDS = 5990;
+const SPECIAL_REWARD = 2_500_000_000;
+const PROMISED_REWARD = 2_000_000_000;
+
+const centreBox = (page: Page) =>
+  page.locator('#panel-damocles [data-panel-control=centre]');
+
+const destroyed = async (page: Page): Promise<string[]> =>
+  (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
+
+/// 7.1 and 7.2: walk into the west wall, take the computer, board the chair and open it.
+const seatedAtTheComputer = async ({
+  areas,
+  chapter,
+  page
+}: Playing): Promise<void> => {
+  await chapter.step(STEP.westWall, async () => {
+    const origin = await structureOrigin(page, AUTHORS_HOUSE);
+    await walkTo(
+      page,
+      null,
+      local(origin, BESIDE_THE_COMPUTER),
+      'Authors House’s west wall',
+      20
+    );
+    expect(await attribute(page, 'region'), 'outdoor region 27').toBe(
+      WEST_WALL_REGION
+    );
+    await expectAt(page, areas, STEP.westWall.target);
+  });
+
+  await chapter.step(STEP.open, async () => {
+    const before = await inventoryHead(page);
+    await pressUntil(
+      page,
+      't',
+      async () => (await inventoryHead(page)) !== before,
+      `take the ${COMPUTER}`
+    );
+    expect(await inventoryHead(page), 'the nearest object taken').toBe(
+      COMPUTER
+    );
+    await pressUntil(
+      page,
+      'b',
+      async () => (await attribute(page, 'occupancy')) === CHAIR,
+      'sit on the AUTHOR’S CHAIR'
+    );
+    expect(
+      await attribute(page, 'region'),
+      'the region boarded from, kept while seated'
+    ).toBe(WEST_WALL_REGION);
+    await page.keyboard.press('Enter');
+    await expect(centreBox(page)).toHaveAttribute('data-panel', COMPUTER, {
+      timeout: 10_000
+    });
+    await rowShows(page, await message(page, 'script42-inline-1'), 30);
+    // The panel ignores its keys while the centre box is still opening.
+    await expect(page.locator('#frame')).toHaveAttribute(
+      'data-centre-box-steps',
+      '0',
+      { timeout: 10_000 }
+    );
+  });
+};
+
+/// 7.3 and 7.3b: option 4, stepped up to `value` with `.` (the keypad `+`), then `P` (`*`).
+const destroyBody = async (
+  page: Page,
+  value: number,
+  body: string,
+  name: string
+): Promise<number> => {
+  const before = await balance(page);
+  await page.keyboard.press('Numpad4');
+  await expect(page.locator('#frame')).toHaveAttribute('data-computer', '4 0');
+  for (let step = 0; step < value; step += 1) {
+    await page.keyboard.press('.');
+  }
+  await expect(page.locator('#frame')).toHaveAttribute(
+    'data-computer',
+    `4 ${value}`
+  );
+  await page.keyboard.press('p');
+  await expect
+    .poll(() => destroyed(page), { message: `${name} destroyed` })
+    .toContain(body);
+  return before;
+};
+
+/// The AUTHORS COMPUTER sets ICARUS's number: ICARUS destroyed in time, `$10` then `$12`'s body.
+export const playComputerIcarus = async (playing: Playing): Promise<void> => {
+  const { chapter, page } = playing;
+  await seatedAtTheComputer(playing);
+  await chapter.step(STEP.icarus, async () => {
+    const before = await destroyBody(page, 1, ICARUS, 'ICARUS');
+    // Arming copies the impact clock, which counts up to zero, into the drift.
+    const left = -Number((await attribute(page, 'drift')) || Number.NaN);
+    expect(
+      left,
+      'the drift armed with ICARUS destroyed in time'
+    ).toBeGreaterThan(ICARUS_LIMIT_SECONDS);
+    await rowShows(page, await message(page, 'script16-inline-2'), 180);
+    await presidentsReward(page);
+    expect((await balance(page)) - before).toBe(
+      SPECIAL_REWARD + PROMISED_REWARD
+    );
+    expect(await destroyed(page), 'ICARUS alone destroyed').toEqual([ICARUS]);
+    expect(await attribute(page, 'screen')).not.toBe('dead');
+  });
+};
+
+/// The AUTHORS COMPUTER sets DAMOCLES's number: DAMOCLES destroyed, `$12`.
+export const playComputerDamocles = async (playing: Playing): Promise<void> => {
+  const { chapter, page } = playing;
+  await seatedAtTheComputer(playing);
+  await chapter.step(STEP.damocles, async () => {
+    const before = await destroyBody(page, 29, DAMOCLES, 'DAMOCLES');
+    expect(
+      await attribute(page, 'drift'),
+      'destroying DAMOCLES arms no drift'
+    ).toBe('');
+    await presidentsReward(page);
+    expect(
+      (await balance(page)) - before,
+      'the promised reward alone, with no Lloyds’ special reward'
+    ).toBe(PROMISED_REWARD);
+    expect(
+      await destroyed(page),
+      'DAMOCLES alone destroyed: ERIS saved'
+    ).toEqual([DAMOCLES]);
+    expect(await attribute(page, 'screen')).not.toBe('dead');
+  });
+};

@@ -335,3 +335,52 @@ export const ENDINGS = {
     target: { body: ICARUS }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+const DION = 'DION';
+/// Authors House's cell on DION, as the Cell Readout prints it.
+const AUTHORS_HOUSE_CELL = '14-13';
+const CHAIR_RUN = "Boarding the AUTHOR'S CHAIR, for #1047";
+
+/// The AUTHORS COMPUTER endings (#1049), an Evidence Playthrough: no published solution sends the
+/// player to Authors House, so each step cites the endgame note. Both chapters share 7.1 and 7.2;
+/// the value set before `*` picks the Body destroyed.
+export const AUTHORS_COMPUTER = {
+  damocles: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 3; The endings, $12; Live runs for #626'
+    },
+    id: '7.3b',
+    proves:
+      'option 4 at value 29, then *, destroys DAMOCLES alone with no drift armed and fires $12: the State President’s promised reward, with no Lloyds’ special reward',
+    says: 'Choose option 4, set it to 29 and press *.',
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL }
+  },
+  icarus: {
+    cite: {
+      note: ENDGAME,
+      section: 'What was found, item 3; The endings, $10; Live runs for #626'
+    },
+    id: '7.3',
+    proves:
+      'option 4 at value 1, then *, destroys ICARUS with more than 5,990 s left, arms the drift and fires $10: Lloyds’ special reward, then the State President’s promised reward',
+    says: 'Choose option 4, set it to 1 and press *.',
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL }
+  },
+  open: {
+    cite: { note: ENDGAME, section: `${CHAIR_RUN}; Live runs for #626` },
+    id: '7.2',
+    proves:
+      'at the west wall the AUTHORS COMPUTER can be taken, the AUTHOR’S CHAIR boarded with it carried, and the computer opened from the seat with the $2A warning',
+    says: 'Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer.',
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL }
+  },
+  westWall: {
+    cite: { note: ENDGAME, section: CHAIR_RUN },
+    id: '7.1',
+    proves:
+      'walking east from outside Authors House reaches its west wall in outdoor region 27, from which the chair, the computer and the desk are in reach, with no key',
+    says: 'Walk east into Authors House’s west wall.',
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL }
+  }
+} as const satisfies Record<string, SolutionStep>;
