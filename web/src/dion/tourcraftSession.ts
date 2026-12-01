@@ -249,7 +249,8 @@ export class TourcraftSession extends DionSession {
       list(
         record(promoted.programmes['poll'], 'poll')['bytes'],
         'poll.bytes'
-      ) as [number, number]
+      ) as [number, number],
+      promoted.registrationSeed
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -1164,6 +1165,33 @@ export class TourcraftSession extends DionSession {
     }
     this.firing = firing;
   }
+  /// Whether the REGISTRATION CARD, a category-7 panel, is open: the keys type a name then.
+  get registrationOpen(): boolean {
+    const open = this.expanded.head.open;
+    return (
+      open !== null &&
+      dionHeadTable(this.promoted.head, this.narrative.state.flags).kind(
+        open.slot
+      ) === 'log'
+    );
+  }
+
+  /// `$567AE..$56838`: an ST scancode while the REGISTRATION CARD is open (#1086). Return
+  /// registers the name and closes the panel; other keys type or rub out. Says whether the
+  /// key went to the card.
+  registrationKey(scancode: number): boolean {
+    if (!this.registrationOpen) {
+      return false;
+    }
+    if (
+      this.narrative.registrationKey(scancode, this.promoted.registrationKeymap)
+    ) {
+      this.setHead(closePanel(this.expanded.head));
+    }
+    this.state = { ...this.state, narrative: this.narrative.state };
+    return true;
+  }
+
   /// Whether a panel is open on the centre box, so the keypad acts on it.
   get documentOpen(): boolean {
     return this.expanded.head.open !== null;
@@ -1225,6 +1253,43 @@ export class TourcraftSession extends DionSession {
 
   private setLift(lift: TourcraftState['lift']): void {
     this.state = { ...this.state, tourcraft: { ...this.expanded, lift } };
+  }
+
+  /// The bound group's location-trigger rows (#1086).
+  private triggerRows() {
+    return (
+      this.promoted.locationTriggers.get(this.content.world.metisGroup) ?? []
+    );
+  }
+  /// `$5B6BE` after a region re-scan or a lift arrival.
+  protected override regionRescanned(): void {
+    this.noteUnported(
+      this.narrative.locationTrigger(this.triggerRows(), {
+        cell: this.state.cell,
+        floor: this.floor,
+        region: this.state.region,
+        regionFlags: this.regionFlags()
+      })
+    );
+    this.state = { ...this.state, narrative: this.narrative.state };
+  }
+  /// `$55FE4` on a surface cell change while the eye's Y high word is zero.
+  protected override cellChanged(): void {
+    if (this.state.eye[1] >>> 16 !== 0) {
+      return;
+    }
+    this.noteUnported(
+      this.narrative.surfaceTrigger(this.triggerRows(), this.state.cell)
+    );
+    this.state = { ...this.state, narrative: this.narrative.state };
+  }
+  /// A location trigger's script that is not admitted names itself (ADR 0064), as VESTA's
+  /// banks `$97` and `$98` do until they are ported.
+  private noteUnported(script: number | null): void {
+    if (script !== null) {
+      const id = script.toString(16).toUpperCase().padStart(2, '0');
+      this.notes.push(`location trigger script $${id}`);
+    }
   }
 
   private regionFlags(): number {
@@ -1330,6 +1395,9 @@ export class TourcraftSession extends DionSession {
     this.state = { ...this.state, pitch: ARRIVAL_PITCH_WORD };
     this.cue('cut');
     this.cue('key_click');
+    // Arriving takes the region afresh, and the trigger reader follows (#1086, VBL 7113 of
+    // restricted/mercenary-iii-1084/runs/registrar).
+    this.regionRescanned();
   }
 
   /// Stand on another Floor of the bound structure, as the development console's `floor N`.
@@ -2423,6 +2491,23 @@ export class TourcraftSession extends DionSession {
         };
         continue;
       }
+      if (effect.kind === 'objectBit') {
+        // `$52EF2`: the resident's state byte; the election result gives DOOR KEY A 34 its
+        // held bit this way, with no Carried Stack entry (#1086).
+        const mask = 1 << effect.bit;
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            residents: this.expanded.residents.map(r =>
+              r.slot === effect.slot
+                ? { ...r, state: effect.set ? r.state | mask : r.state & ~mask }
+                : r
+            )
+          }
+        };
+        continue;
+      }
       this.state =
         effect.kind === 'cash'
           ? { ...this.state, cash: effect.value }
@@ -2485,6 +2570,8 @@ export class TourcraftSession extends DionSession {
     const footEye = f.pilot === 'eagle' ? eye : ([c.x, 63, c.z] as const);
     const location = f.mode === 'space' ? 65_535 : f.body;
     const cell = f.mode === 'space' ? this.state.cell : this.cellAt(eye);
+    const crossed =
+      f.pilot === 'eagle' && f.mode === 'surface' && cell !== this.state.cell;
     const residents = e.residents.map(r =>
       f.pilot === 'eagle' && r.slot === 3
         ? f.mode === 'foot'
@@ -2542,6 +2629,11 @@ export class TourcraftSession extends DionSession {
         residents
       }
     };
+    // `$5A762`: the EAGLE crossing into another surface cell runs the cell change, and the
+    // surface reader `$55FE4` with it below the height gate (#1086).
+    if (crossed) {
+      this.cellChanged();
+    }
   }
   private publishTaxi(body: number, playerCell: number): void {
     // Slot 16 is a bus on an island with its own services.
@@ -2901,6 +2993,16 @@ const tourcraftCentre = (
     ...(name === undefined
       ? {}
       : { item: { field: content.head.itemField, name } }),
+    // The REGISTRATION CARD shows the name typed so far (`$4DF82`, #1086).
+    ...(open !== null &&
+    dionHeadTable(content.head, state.narrative.flags).kind(open.slot) === 'log'
+      ? {
+          item: {
+            field: content.head.nameField,
+            name: (state.narrative as TourcraftScriptState).name
+          }
+        }
+      : {}),
     kind: 'panel',
     ...(open?.slot === 103
       ? { lines: content.legacy.panel.strings.card.get('busPass')! }

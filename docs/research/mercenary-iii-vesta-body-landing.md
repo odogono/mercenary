@@ -244,6 +244,24 @@ Read from `[$70FC]` in the group-5 capture. The rows stay in `restricted/mercena
 | `$46` LAWSON BANK        | 0 / 0            | `$98`, not taking new accounts                                                                                                                                                                                                              |
 | `$52`, `$55`             | `$FF` surface    | `$87`: ends if flag `$16` is set. `$0F` reads that flag for its Bil-barred branch, and the mining veto `$70` sets it. Otherwise it writes encounter request `$FFDB`, and once only (flag `$22`) NEWSFLASH – OBSERVER CRAFT SIGHTED ON VESTA |
 
+## When the indoor trigger reader runs
+
+Added for [#1086](https://github.com/odogono/mercenary/issues/1086). Earlier reports recovered what the indoor reader `$5B6BE..$5B714` does, but not when it runs ([services and progression](mercenary-iii-services-progression.md)).
+
+**Statically.** Nothing calls `$5B6BE` directly. It is the tail of the region scan. When a step leaves the current region's box, the scan branches to `$5B6BA`, which calls the region builder `$5B2F0` and then falls through into the reader. So the reader runs after every region re-scan, and not while the eye stays inside its region.
+
+**Live** (`restricted/mercenary-iii-1084/runs/registrar*`, from `probe/v_registrar.py`, a breakpoint on `$5B6BE` logging the frame, cell, region, Floor and `$7282`). The player is stood in front of the ELECTION REGISTRAR by #1065's pose path, then walks in and rides to Floor 1 by ordinary input:
+
+| VBL | Frame | Region (flags) | Floor | `$7282` at entry | What follows |
+| ---: | ---: | --- | ---: | --- | --- |
+| 6,504 | `$96` | 7 (`$C000`, outdoors) | 0 | 0 | Bit 14 is set, so no region-0 row matches |
+| 6,644 | `$A4` | 6 (`$83F8`, the doorway) | 0 | 0 | No row |
+| 6,653 | `$A5` | 3 (`$8000`, the hall) | 0 | 0 | Row `$45`/0/0 requests `$16` |
+| 6,792 | `$B5` | 2, then 1 (the lift car) | 0 | `$16` | Same row and script: nothing new |
+| 7,113 | `$EB` | 1 | 1 | `$16` | On arrival, row `$45`/0/1 requests `$17`, the receptionist |
+
+The reader ran 62 times in all. Frames with a re-scan in every substep had 6 to 8 calls, and frames spent inside the hall had none. The lift's arrival rebinds the Floor and takes the region afresh, and the reader runs once then.
+
 ## Reproduction
 
 The route was replayed open-loop twice more from a cold boot (`runs/v-repro-a`, `v-repro-b`; ledger `reproduction`). At frames 1,246 and 1,247, no game byte in `$1000..$7FF00` differs from the evidence run, apart from `$3ADB` and `$4145`. The logical tick agrees too: 7,134 and 7,140.

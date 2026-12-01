@@ -245,6 +245,12 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
                'bodyPhases': [ram.long(0x575A + 4*i) for i in range(32)],
                'flags': [ram.long(0x7270), ram.long(0x7274)],
                'availability': {str(i): ram.byte(0x7352+i) for i in spec['reachableScriptEntries']['ordinary']},
+               # The REGISTRATION CARD's name `$759A`, its cursor `$6EC2` and the location
+               # trigger's last candidate `$7282` (#1086).
+               'registration': {'name': ram.bytes(0x759A, 0x75A4).decode('ascii'),
+                                'cursor': ram.long(0x6EC2) - 0x759A, 'triggerCandidate': ram.byte(0x7282),
+                                'sources': {'name': ram.slice(0x759A, 0x75A4), 'cursor': ram.slice(0x6EC2, 0x6EC6),
+                                            'triggerCandidate': ram.slice(0x7282, 0x7283)}},
                'vm': {'pc': hexaddr(ram.long(0x6EDA)), 'queue': ram.word(0x711C), 'wait': ram.word(0x7236),
                       'timer': ram.word(0x727E), 'timedTarget': ram.word(0x7280),
                       'busy': ram.word(0x723A), 'continuation': ram.word(0x7230), 'hold': ram.word(0x6FF46)},
@@ -613,7 +619,19 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
     ORE sets flag22, admitting the previously excluded mining continuation as well.
     Each site is decoded once, including PCB's repeating timed edge.
     """
-    pending = [BASE + ram.word(ENTRY_TABLE + 2*i) for i in (28, 115, 24)] + [0x75C01]
+    return script_graph(ram, statics, (28, 115, 24), (0x75C01,), 'pickup-responses')
+
+
+# The scripts VESTA's location triggers start (#1086; docs/research/mercenary-iii-vesta-body-landing.md):
+# the ELECTION REGISTRAR's two Floors, registration, meeting the voters, the parliament's two
+# bill readers and the observer request. The CHILD's `$1C` is a pickup response already.
+VESTA_SCRIPTS = (0x16, 0x17, 0x0F, 0x1B, 0x6F, 0x70, 0x87)
+
+
+def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:
+    """Close the scripts from `entries` (and `seeds`) over fall-through, calls, both branches
+    and direct timed continuations, decoding each site once."""
+    pending = [BASE + ram.word(ENTRY_TABLE + 2*i) for i in entries] + list(seeds)
     instructions = {}
     while pending:
         at = pending.pop()
@@ -636,8 +654,32 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
     for at, ins in sorted(instructions.items()):
         ins.pop('end')
         ordered.append(ins)
-    return {'id': 'pickup-responses', 'aligned': True, 'unknown_opcodes': [],
+    return {'id': name, 'aligned': True, 'unknown_opcodes': [],
             'instructions': ordered}
+
+
+# The keymap the category-7 panel `$567DE` reads: an ST scancode `$00..$39` to a character,
+# 0 for none and 8 for Backspace (#1086).
+KEYMAP = (0x56AA2, 0x56ADC)
+
+
+def location_triggers(spec: dict, root: Path) -> list[dict]:
+    """Each admitted group's location-trigger table at `[$70FC]` in its census capture (#1086):
+    four-byte rows of cell, region, Floor and script, to a zero cell. `$5B6BE` reads region 0
+    as any indoor region and a negative Floor as any Floor; `$55FE4` reads region `$FF` rows
+    on a surface cell change."""
+    out = []
+    for pin in spec['workspaceSourcePins']:
+        source = spec['sources'][f"catalogue-workspace-group-{pin['group']}"]
+        ram = Ram.load(root / source['path'])
+        lo = p = ram.long(0x70FC)
+        rows = []
+        while ram.byte(p):
+            cell, region, floor, script = ram.bytes(p, p + 4)
+            rows.append({'cell': cell, 'region': region, 'floor': floor, 'script': script})
+            p += 4
+        out.append({'group': pin['group'], 'rows': rows, 'source': ram.slice(lo, p + 1)})
+    return out
 
 
 # The tables an island's services read, and the routines whose rules play reproduces
@@ -754,6 +796,8 @@ def programme_records(spec: dict, ram: Ram) -> dict:
                 raise ValueError(f"{row['id']}: malformed script region")
             scripts.append({'id': row['id'], **routine, 'summary': _summarise(routine)})
     scripts.append(pickup_scripts(ram, statics))
+    # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
+    scripts.append(script_graph(ram, statics, VESTA_SCRIPTS, (0x75BA6,), 'vesta-election'))
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
         low, control = ram.byte(at), ram.byte(at+1)
@@ -773,7 +817,8 @@ def programme_records(spec: dict, ram: Ram) -> dict:
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
-            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24)},
+            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS)},
+            'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
             'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
                          'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),
                                     'systemEye': [ram.slong(a) for a in (0x66D34, 0x66D38, 0x66D3C)], 'eyeY': 63},
@@ -868,7 +913,7 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     geometry = {g['id']: read(f"payload/dion/catalogue/geometry/{g['id']}.json") for g in spec['geometry']}
     metadata, selected, support = select_catalogue(spec, catalogue, geometry, support)
     gameplay = gameplay_records(spec, ram, selected)
-    programmes = programme_records(spec, ram)
+    programmes = {**programme_records(spec, ram), 'locationTriggers': location_triggers(spec, root)}
     prefix = '/payload/dion/tourcraft'
     output = {}
     for row in spec['legacyDocuments']:

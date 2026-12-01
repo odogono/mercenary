@@ -243,10 +243,17 @@
     ]
   },
   "entries": {
+    "111": "$75D25",
+    "112": "$75DF3",
     "115": "$7468B",
     "119": "$759D2",
+    "135": "$76103",
+    "15": "$75082",
     "19": "$75A75",
+    "22": "$74F85",
+    "23": "$74FBD",
     "24": "$76243",
+    "27": "$75335",
     "28": "$75467",
     "41": "$70579"
   },
@@ -4727,6 +4734,355 @@
     ]
   },
   "kind": "dion-play-programmes",
+  "locationTriggers": [
+    {
+      "group": 3,
+      "rows": [
+        {
+          "cell": 96,
+          "floor": 1,
+          "region": 0,
+          "script": 30
+        }
+      ],
+      "source": {
+        "range": [
+          "$2153F",
+          "$21544"
+        ],
+        "sha256": "f1c86b7dc6a06986dd0e815c7e6c2a18851b9bb2c6d84fbf5da99296b0e24986"
+      }
+    },
+    {
+      "group": 5,
+      "rows": [
+        {
+          "cell": 69,
+          "floor": 0,
+          "region": 0,
+          "script": 22
+        },
+        {
+          "cell": 69,
+          "floor": 1,
+          "region": 0,
+          "script": 23
+        },
+        {
+          "cell": 64,
+          "floor": 0,
+          "region": 11,
+          "script": 27
+        },
+        {
+          "cell": 100,
+          "floor": 2,
+          "region": 10,
+          "script": 111
+        },
+        {
+          "cell": 100,
+          "floor": 2,
+          "region": 8,
+          "script": 112
+        },
+        {
+          "cell": 19,
+          "floor": 0,
+          "region": 0,
+          "script": 151
+        },
+        {
+          "cell": 70,
+          "floor": 0,
+          "region": 0,
+          "script": 152
+        },
+        {
+          "cell": 82,
+          "floor": 0,
+          "region": 255,
+          "script": 135
+        },
+        {
+          "cell": 85,
+          "floor": 0,
+          "region": 255,
+          "script": 135
+        }
+      ],
+      "source": {
+        "range": [
+          "$216DD",
+          "$21702"
+        ],
+        "sha256": "66c035bfb96c97bdd5bd1e78dd7f3e27606ec6c7282eb394bfa6343ae8ee2cdf"
+      }
+    },
+    {
+      "group": 16,
+      "rows": [],
+      "source": {
+        "range": [
+          "$22287",
+          "$22288"
+        ],
+        "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+      }
+    },
+    {
+      "group": 17,
+      "rows": [
+        {
+          "cell": 84,
+          "floor": 0,
+          "region": 0,
+          "script": 130
+        },
+        {
+          "cell": 84,
+          "floor": 1,
+          "region": 0,
+          "script": 21
+        },
+        {
+          "cell": 20,
+          "floor": 0,
+          "region": 0,
+          "script": 132
+        },
+        {
+          "cell": 20,
+          "floor": 9,
+          "region": 0,
+          "script": 4
+        }
+      ],
+      "source": {
+        "range": [
+          "$22456",
+          "$22467"
+        ],
+        "sha256": "f39399576fd804bc855cba15b882e92bd147bace085469a36c77b65b8b4ce65a"
+      }
+    },
+    {
+      "group": 18,
+      "rows": [
+        {
+          "cell": 233,
+          "floor": 0,
+          "region": 0,
+          "script": 130
+        },
+        {
+          "cell": 233,
+          "floor": 1,
+          "region": 0,
+          "script": 20
+        },
+        {
+          "cell": 236,
+          "floor": 0,
+          "region": 0,
+          "script": 130
+        },
+        {
+          "cell": 236,
+          "floor": 1,
+          "region": 0,
+          "script": 133
+        },
+        {
+          "cell": 17,
+          "floor": 0,
+          "region": 0,
+          "script": 131
+        },
+        {
+          "cell": 17,
+          "floor": 4,
+          "region": 0,
+          "script": 159
+        },
+        {
+          "cell": 49,
+          "floor": 0,
+          "region": 0,
+          "script": 158
+        },
+        {
+          "cell": 190,
+          "floor": 0,
+          "region": 0,
+          "script": 132
+        },
+        {
+          "cell": 190,
+          "floor": 9,
+          "region": 0,
+          "script": 113
+        },
+        {
+          "cell": 207,
+          "floor": 0,
+          "region": 0,
+          "script": 152
+        },
+        {
+          "cell": 255,
+          "floor": 0,
+          "region": 0,
+          "script": 157
+        },
+        {
+          "cell": 169,
+          "floor": 0,
+          "region": 255,
+          "script": 136
+        },
+        {
+          "cell": 201,
+          "floor": 0,
+          "region": 255,
+          "script": 136
+        },
+        {
+          "cell": 60,
+          "floor": 0,
+          "region": 255,
+          "script": 136
+        },
+        {
+          "cell": 94,
+          "floor": 0,
+          "region": 0,
+          "script": 136
+        }
+      ],
+      "source": {
+        "range": [
+          "$22980",
+          "$229BD"
+        ],
+        "sha256": "53873182c45f03630439c8b03fbb41d6c562e176365986ab64a603ea0c8ffd58"
+      }
+    },
+    {
+      "group": 20,
+      "rows": [
+        {
+          "cell": 54,
+          "floor": 0,
+          "region": 255,
+          "script": 136
+        },
+        {
+          "cell": 70,
+          "floor": 0,
+          "region": 255,
+          "script": 136
+        }
+      ],
+      "source": {
+        "range": [
+          "$22B40",
+          "$22B49"
+        ],
+        "sha256": "7af0635d7d9cd8305a8e9333180306c1b5480cdfce879b70f5a702eaf6e039fd"
+      }
+    },
+    {
+      "group": 21,
+      "rows": [
+        {
+          "cell": 114,
+          "floor": 0,
+          "region": 0,
+          "script": 130
+        },
+        {
+          "cell": 114,
+          "floor": 1,
+          "region": 0,
+          "script": 14
+        },
+        {
+          "cell": 132,
+          "floor": 0,
+          "region": 4,
+          "script": 126
+        },
+        {
+          "cell": 132,
+          "floor": 0,
+          "region": 10,
+          "script": 154
+        },
+        {
+          "cell": 133,
+          "floor": 0,
+          "region": 4,
+          "script": 155
+        },
+        {
+          "cell": 133,
+          "floor": 0,
+          "region": 4,
+          "script": 126
+        },
+        {
+          "cell": 137,
+          "floor": 0,
+          "region": 0,
+          "script": 152
+        }
+      ],
+      "source": {
+        "range": [
+          "$22D80",
+          "$22D9D"
+        ],
+        "sha256": "0624ad5bdad0c1e7bbaf5c24abf4657be9631d89cd1a9003052c873f87ca673c"
+      }
+    },
+    {
+      "group": 23,
+      "rows": [
+        {
+          "cell": 18,
+          "floor": 0,
+          "region": 0,
+          "script": 5
+        },
+        {
+          "cell": 18,
+          "floor": 10,
+          "region": 4,
+          "script": 6
+        },
+        {
+          "cell": 18,
+          "floor": 10,
+          "region": 14,
+          "script": 153
+        },
+        {
+          "cell": 18,
+          "floor": 10,
+          "region": 11,
+          "script": 117
+        }
+      ],
+      "source": {
+        "range": [
+          "$22F0C",
+          "$22F1D"
+        ],
+        "sha256": "b1eaa9fef4014e32b7f19fcc5d8e576bc3f5b31ae12166c2f2c573b15b07847d"
+      }
+    }
+  ],
   "playback": {
     "actions": [
       {
@@ -6369,6 +6725,75 @@
         "$06EAC"
       ],
       "sha256": "edc00d4db80ddc3e91783b63ae5fbcdfd204de983c650e9587785a40271c8f3c"
+    }
+  },
+  "registrationKeymap": {
+    "bytes": [
+      0,
+      0,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      48,
+      45,
+      43,
+      8,
+      9,
+      81,
+      87,
+      69,
+      82,
+      84,
+      89,
+      85,
+      73,
+      79,
+      80,
+      0,
+      0,
+      13,
+      0,
+      65,
+      83,
+      68,
+      70,
+      71,
+      72,
+      74,
+      75,
+      76,
+      58,
+      39,
+      34,
+      0,
+      35,
+      90,
+      88,
+      67,
+      86,
+      66,
+      78,
+      77,
+      44,
+      46,
+      47,
+      0,
+      0,
+      0,
+      32
+    ],
+    "source": {
+      "range": [
+        "$56AA2",
+        "$56ADC"
+      ],
+      "sha256": "d03dfbf680391e65fe80627796870b9c66df781ee643d5ea575505c874eb8922"
     }
   },
   "schemaVersion": 1,
@@ -11193,6 +11618,5148 @@
               "$762C2"
             ],
             "sha256": "bdcce0e9932649a09dc47d17be37d5774031260dc35e904cfc2c21f2946a2051"
+          }
+        },
+        {
+          "address": "$766BF",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$766BF",
+              "$766C1"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$766C1",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 50 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$766C1",
+              "$766C6"
+            ],
+            "sha256": "dc8fca63a3973093d40be941af63e88dfecb58d6f774d3548b983538ef79a0a7"
+          },
+          "value": "$0032"
+        },
+        {
+          "address": "$766C6",
+          "byte": "$14",
+          "messageId": 50,
+          "name": "id_message",
+          "op": "$14",
+          "operands": [
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$766C6",
+              "$766C8"
+            ],
+            "sha256": "7490c982f61926caa55de198d1fcd146a036c86c32e346538a221369b639251c"
+          }
+        },
+        {
+          "address": "$766C8",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 200 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$C8"
+          ],
+          "source": {
+            "range": [
+              "$766C8",
+              "$766CD"
+            ],
+            "sha256": "626acc405a5a78048d9a838e8325f30390de30f3f5dc0f5aea3f87af57a1d135"
+          },
+          "value": "$00C8"
+        },
+        {
+          "address": "$766CD",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$766CD",
+              "$766CF"
+            ],
+            "sha256": "a8bbf6f4735ec9f7f78372dff599cf5d7ff1d7e6d9965b34230a9798ae4dc9a1"
+          }
+        },
+        {
+          "address": "$766CF",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$06"
+          ],
+          "source": {
+            "range": [
+              "$766CF",
+              "$766D1"
+            ],
+            "sha256": "83cc0c779806c41457a9e8768bb6fb774e4beb6d1042bb1471aae8f0e3b3ca9a"
+          }
+        },
+        {
+          "address": "$766D1",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$766D1",
+              "$766D2"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$766E6",
+          "byte": "$02",
+          "name": "reset_wait",
+          "op": "$02",
+          "source": {
+            "range": [
+              "$766E6",
+              "$766E7"
+            ],
+            "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+          }
+        },
+        {
+          "address": "$766E7",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$07",
+          "name": "if_wait_below",
+          "note": "wait until counter >= 100 VBL",
+          "op": "$07",
+          "operands": [
+            "$0064"
+          ],
+          "source": {
+            "range": [
+              "$766E7",
+              "$766EC"
+            ],
+            "sha256": "5470fbe3bd884b235240b68e292715def5bd68376116027fc2c35d634b79f725"
+          },
+          "target": "$766E7"
+        },
+        {
+          "address": "$766EC",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$766EC",
+              "$766ED"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$766ED",
+          "byte": "$02",
+          "name": "reset_wait",
+          "op": "$02",
+          "source": {
+            "range": [
+              "$766ED",
+              "$766EE"
+            ],
+            "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+          }
+        },
+        {
+          "address": "$766EE",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$07",
+          "name": "if_wait_below",
+          "note": "wait until counter >= 150 VBL",
+          "op": "$07",
+          "operands": [
+            "$0096"
+          ],
+          "source": {
+            "range": [
+              "$766EE",
+              "$766F3"
+            ],
+            "sha256": "1e33aa24d8bf7d53af7a7f021cee36be784bc7e36d1b8af615868718abca3e35"
+          },
+          "target": "$766EE"
+        },
+        {
+          "address": "$766F3",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$766F3",
+              "$766F4"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$76702",
+          "byte": "$02",
+          "name": "reset_wait",
+          "op": "$02",
+          "source": {
+            "range": [
+              "$76702",
+              "$76703"
+            ],
+            "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+          }
+        },
+        {
+          "address": "$76703",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$07",
+          "name": "if_wait_below",
+          "note": "wait until counter >= 500 VBL",
+          "op": "$07",
+          "operands": [
+            "$01F4"
+          ],
+          "source": {
+            "range": [
+              "$76703",
+              "$76708"
+            ],
+            "sha256": "d0d17791674f8e36a4fa2423e6fa114ad55daead64813a764d2827a6a5de6468"
+          },
+          "target": "$76703"
+        },
+        {
+          "address": "$76708",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$76708",
+              "$76709"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$76710",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$76710",
+              "$76712"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$76712",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 50 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$76712",
+              "$76717"
+            ],
+            "sha256": "dc8fca63a3973093d40be941af63e88dfecb58d6f774d3548b983538ef79a0a7"
+          },
+          "value": "$0032"
+        },
+        {
+          "address": "$76717",
+          "byte": "$14",
+          "messageId": 50,
+          "name": "id_message",
+          "op": "$14",
+          "operands": [
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$76717",
+              "$76719"
+            ],
+            "sha256": "7490c982f61926caa55de198d1fcd146a036c86c32e346538a221369b639251c"
+          }
+        },
+        {
+          "address": "$76719",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 200 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$C8"
+          ],
+          "source": {
+            "range": [
+              "$76719",
+              "$7671E"
+            ],
+            "sha256": "626acc405a5a78048d9a838e8325f30390de30f3f5dc0f5aea3f87af57a1d135"
+          },
+          "value": "$00C8"
+        },
+        {
+          "address": "$7671E",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7671E",
+              "$76720"
+            ],
+            "sha256": "a8bbf6f4735ec9f7f78372dff599cf5d7ff1d7e6d9965b34230a9798ae4dc9a1"
+          }
+        },
+        {
+          "address": "$76720",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$76720",
+              "$76721"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        }
+      ],
+      "unknownOpcodes": []
+    },
+    {
+      "aligned": true,
+      "id": "vesta-election",
+      "instructions": [
+        {
+          "address": "$701DD",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$06"
+          ],
+          "source": {
+            "range": [
+              "$701DD",
+              "$701DF"
+            ],
+            "sha256": "83cc0c779806c41457a9e8768bb6fb774e4beb6d1042bb1471aae8f0e3b3ca9a"
+          }
+        },
+        {
+          "address": "$701DF",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$701DF",
+              "$701E0"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$74F85",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$05",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$74F85",
+              "$74F88"
+            ],
+            "sha256": "9398dcf986c2525f959289f43c2040af0d43eef726c6efc7f32a935dc3286390"
+          }
+        },
+        {
+          "address": "$74F88",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$06",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$74F88",
+              "$74F8B"
+            ],
+            "sha256": "25e7327bf99e66b254c420e8e21a7e244df4315c6768b5a691253dcc7df5c4bd"
+          }
+        },
+        {
+          "address": "$74F8B",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$74F8B",
+              "$74F8D"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$74F8D",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$09"
+          ],
+          "source": {
+            "range": [
+              "$74F8D",
+              "$74F91"
+            ],
+            "sha256": "f57c5bf028f14f2499cdd05b48b65fabe88dc05ae4e925125cbd5fe26ce70751"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$74F91",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$74F91",
+              "$74F95"
+            ],
+            "sha256": "b6dc81f740234390ee76e2c3c4b5b6478937ac52e22cd351ab188d1defd72bdf"
+          },
+          "target": "$75166"
+        },
+        {
+          "address": "$74F95",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$0C",
+          "name": "if_object_held",
+          "op": "$0C",
+          "operands": [
+            "$59"
+          ],
+          "source": {
+            "range": [
+              "$74F95",
+              "$74F99"
+            ],
+            "sha256": "8c3038357acc0db87549819a3e40c5ee4a797c36d9083e293762f84f38c29d82"
+          },
+          "target": "$7518A"
+        },
+        {
+          "address": "$74F99",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$74F99",
+              "$74FBA"
+            ],
+            "sha256": "30ffd421573f4d85cb5237eafc86352b83f7eb7f0809a4d6ceaf45465824f162"
+          },
+          "text": {
+            "address": "$74F9A",
+            "centrePad": 2,
+            "length": 44,
+            "parts": [
+              {
+                "text": "THE REGISTRAR'S OFFICE IS ON"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " FIRST FLOOR"
+              }
+            ],
+            "raw": "THE REGISTRAR'S OFFICE IS ON\\ FIRST FLOOR",
+            "source": {
+              "range": [
+                "$74F9A",
+                "$74FBA"
+              ],
+              "sha256": "cf157e97c0351901ed57b12ce6c16046d71b1ea892625001d972767369665ce1"
+            },
+            "text": "THE REGISTRAR'S OFFICE IS ON THE FIRST FLOOR"
+          }
+        },
+        {
+          "address": "$74FBA",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$74FBA",
+              "$74FBD"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$74FBD",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$74FBD",
+              "$74FC1"
+            ],
+            "sha256": "eeeda372838b2c5f6308c5621d65bb2562a86d622a25df9b9fbf12778b2c0b3b"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$74FC1",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$09"
+          ],
+          "source": {
+            "range": [
+              "$74FC1",
+              "$74FC5"
+            ],
+            "sha256": "f57c5bf028f14f2499cdd05b48b65fabe88dc05ae4e925125cbd5fe26ce70751"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$74FC5",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$74FC5",
+              "$74FC8"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$74FC8",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$74FC8",
+              "$74FD2"
+            ],
+            "sha256": "3b8539977911f24862b8b646c7a1d2478139f8c230f411d8e2ed210834bed5e1"
+          },
+          "text": {
+            "address": "$74FC9",
+            "centrePad": 19,
+            "length": 10,
+            "parts": [
+              {
+                "text": "DO COME IN"
+              }
+            ],
+            "raw": "DO COME IN",
+            "source": {
+              "range": [
+                "$74FC9",
+                "$74FD2"
+              ],
+              "sha256": "58d6abd965051e5d42853d551ec748a75ae122d226aa4ba28d204b3f972e4776"
+            },
+            "text": "DO COME IN"
+          }
+        },
+        {
+          "address": "$74FD2",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$74FD2",
+              "$74FF0"
+            ],
+            "sha256": "9fd00ad2341a45e9231f71980356a852d992b1e50723833e50049f9d9da42b97"
+          },
+          "text": {
+            "address": "$74FD3",
+            "centrePad": 3,
+            "length": 43,
+            "parts": [
+              {
+                "text": "IF YOU ARE A PROSPECTIVE "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " CANDIDATE"
+              }
+            ],
+            "raw": "IF YOU ARE A PROSPECTIVE ^9 CANDIDATE",
+            "source": {
+              "range": [
+                "$74FD3",
+                "$74FF0"
+              ],
+              "sha256": "20b9a7ca5499fd6485428b5cd45adfa015d3447aa34aa69c6fa03188258ae810"
+            },
+            "text": "IF YOU ARE A PROSPECTIVE ELECTION CANDIDATE"
+          }
+        },
+        {
+          "address": "$74FF0",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$74FF0",
+              "$7500F"
+            ],
+            "sha256": "3250763f4e28df7b757653bc893858fff9467752009418b35c7ca03d686b04b0"
+          },
+          "text": {
+            "address": "$74FF1",
+            "centrePad": 3,
+            "length": 42,
+            "parts": [
+              {
+                "text": "PLEASE PICK UP AND USE"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " CANDIDATE'S LOG"
+              }
+            ],
+            "raw": "PLEASE PICK UP AND USE\\ CANDIDATE'S LOG",
+            "source": {
+              "range": [
+                "$74FF1",
+                "$7500F"
+              ],
+              "sha256": "b153ac551f5dd51f228857879bc622ce7a5cc2e340f347018f29cbf7653b05cf"
+            },
+            "text": "PLEASE PICK UP AND USE THE CANDIDATE'S LOG"
+          }
+        },
+        {
+          "address": "$7500F",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7500F",
+              "$75012"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75012",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75012",
+              "$75029"
+            ],
+            "sha256": "26d53dff82d82f3e3a705297ebc8fd8775330428ca786bd2b630a5dd2ab43e63"
+          },
+          "text": {
+            "address": "$75013",
+            "centrePad": 8,
+            "length": 33,
+            "parts": [
+              {
+                "text": "YOU'VE ALREADY HAD "
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " BARRED"
+              }
+            ],
+            "raw": "YOU'VE ALREADY HAD ^5 BARRED",
+            "source": {
+              "range": [
+                "$75013",
+                "$75029"
+              ],
+              "sha256": "31178c777c3d31ba83890e9b84d7b7c0892a85f86186bf959aabd9d38d2cff0d"
+            },
+            "text": "YOU'VE ALREADY HAD P C BIL BARRED"
+          }
+        },
+        {
+          "address": "$75029",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75029",
+              "$75045"
+            ],
+            "sha256": "a087669e6b008682de08b31d565e66d86d7ee6028943750939a25b1c9a6d0190"
+          },
+          "text": {
+            "address": "$7502A",
+            "centrePad": 3,
+            "length": 42,
+            "parts": [
+              {
+                "text": "BUT IF YOU STILL WANT TO BE "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " - OK"
+              }
+            ],
+            "raw": "BUT IF YOU STILL WANT TO BE ^8 - OK",
+            "source": {
+              "range": [
+                "$7502A",
+                "$75045"
+              ],
+              "sha256": "ef829b92d5b2ddef8b0f522bde24abb033bcaa386cf301700479f11c38be39ae"
+            },
+            "text": "BUT IF YOU STILL WANT TO BE PRESIDENT - OK"
+          }
+        },
+        {
+          "address": "$75045",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75045",
+              "$75063"
+            ],
+            "sha256": "0526972520d4e0be492aac37683fd200872aa05453a88b75bd1ccd1817719f8e"
+          },
+          "text": {
+            "address": "$75046",
+            "centrePad": 6,
+            "length": 37,
+            "parts": [
+              {
+                "text": "WITH NO SERIOUS OPPOSITION - YOU ARE!"
+              }
+            ],
+            "raw": "WITH NO SERIOUS OPPOSITION - YOU ARE!",
+            "source": {
+              "range": [
+                "$75046",
+                "$75063"
+              ],
+              "sha256": "91b890e2230ba330aedcc9d6c76b774d854dc4eaee41cd21ccaf2d710c7ebe7b"
+            },
+            "text": "WITH NO SERIOUS OPPOSITION - YOU ARE!"
+          }
+        },
+        {
+          "address": "$75063",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$12"
+          ],
+          "source": {
+            "range": [
+              "$75063",
+              "$75065"
+            ],
+            "sha256": "4194a5dedabc2c8d12aefadf8afe3d588b9f57909e0a16924e4c0ebd9d8e8bb4"
+          }
+        },
+        {
+          "address": "$75065",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75065",
+              "$75068"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75068",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75068",
+              "$7507F"
+            ],
+            "sha256": "849e56c7d315ea495fefc992c9e6e6d3659f20e3d5eddf387c0fef0a10899312"
+          },
+          "text": {
+            "address": "$75069",
+            "centrePad": 10,
+            "length": 28,
+            "parts": [
+              {
+                "text": "TOO LATE - BIL'S WON ALREADY"
+              }
+            ],
+            "raw": "TOO LATE - BIL'S WON ALREADY",
+            "source": {
+              "range": [
+                "$75069",
+                "$7507F"
+              ],
+              "sha256": "8b4b0003b3497c05778e3ec9269993aac294c806de27005f825d21e939c82149"
+            },
+            "text": "TOO LATE - BIL'S WON ALREADY"
+          }
+        },
+        {
+          "address": "$7507F",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7507F",
+              "$75082"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75082",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$12"
+          ],
+          "source": {
+            "range": [
+              "$75082",
+              "$75086"
+            ],
+            "sha256": "1f8fa617541e73025becf286f96a65f50bdde383efd701f15f2c3e39c22f1bb7"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75086",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75086",
+              "$7508A"
+            ],
+            "sha256": "1e71bf0ee658d425976267f845a4e5e120907a33427ac4cd57347e731cbe0afd"
+          },
+          "target": "$75012"
+        },
+        {
+          "address": "$7508A",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$17"
+          ],
+          "source": {
+            "range": [
+              "$7508A",
+              "$7508E"
+            ],
+            "sha256": "23ae365e39356c2a12642bace009ebdab46c043f5bdaf40775f39de3cd0702ee"
+          },
+          "target": "$75068"
+        },
+        {
+          "address": "$7508E",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7508E",
+              "$750A4"
+            ],
+            "sha256": "7b6fc2056fba2bf624d3161dd39db6f191d604b3619ff38af01f0f0babfe642b"
+          },
+          "text": {
+            "address": "$7508F",
+            "centrePad": 7,
+            "length": 35,
+            "parts": [
+              {
+                "text": "THANK YOU FOR ENTERING"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              }
+            ],
+            "raw": "THANK YOU FOR ENTERING\\ ^9",
+            "source": {
+              "range": [
+                "$7508F",
+                "$750A4"
+              ],
+              "sha256": "8397748201db1be837db50ffb9b796acebb410a78ec4048635408f6380f5e9e9"
+            },
+            "text": "THANK YOU FOR ENTERING THE ELECTION"
+          }
+        },
+        {
+          "address": "$750A4",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$750A4",
+              "$750C4"
+            ],
+            "sha256": "c3c7f27f6d678f523b993ee3b7ad3e38e441fe809737a1ddd59b0d40367ec864"
+          },
+          "text": {
+            "address": "$750A5",
+            "centrePad": 4,
+            "length": 40,
+            "parts": [
+              {
+                "text": "THERE ARE CANDIDATE RULES TO BE FOLLOWED"
+              }
+            ],
+            "raw": "THERE ARE CANDIDATE RULES TO BE FOLLOWED",
+            "source": {
+              "range": [
+                "$750A5",
+                "$750C4"
+              ],
+              "sha256": "669b996f2f952eff95d064d491db0e96e0bd21dd94db58c39a385fc89969df23"
+            },
+            "text": "THERE ARE CANDIDATE RULES TO BE FOLLOWED"
+          }
+        },
+        {
+          "address": "$750C4",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$750C4",
+              "$750E0"
+            ],
+            "sha256": "5651d4b0b3c9076f4cb970bd76d7ab5df58d19dbd9da598013dcee0bb5e4d0d5"
+          },
+          "text": {
+            "address": "$750C5",
+            "centrePad": 5,
+            "length": 38,
+            "parts": [
+              {
+                "text": "PLEASE READ"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " NOTICE BOARD CAREFULLY"
+              }
+            ],
+            "raw": "PLEASE READ\\ NOTICE BOARD CAREFULLY",
+            "source": {
+              "range": [
+                "$750C5",
+                "$750E0"
+              ],
+              "sha256": "f6323a0d16e0e107d6c4e3b9ad80dfa2092051816ea217ed0af63703d54c6e17"
+            },
+            "text": "PLEASE READ THE NOTICE BOARD CAREFULLY"
+          }
+        },
+        {
+          "address": "$750E0",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$750E0",
+              "$750E3"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$750E3",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$750E3",
+              "$750E6"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$750E6",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76702",
+              "offset": "$69BE"
+            }
+          ],
+          "source": {
+            "range": [
+              "$750E6",
+              "$750E9"
+            ],
+            "sha256": "89ba49347ec64dc6900230639e362270b8950821cd7c2fda0e2319ee05f8510b"
+          }
+        },
+        {
+          "address": "$750E9",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$750E9",
+              "$750EB"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$750EB",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$750EB",
+              "$750F8"
+            ],
+            "sha256": "41e66f962f59315bdbea1b5c166c162693564782792bb7ceccdcb89a45f18245"
+          },
+          "text": {
+            "address": "$750EC",
+            "centrePad": 9,
+            "length": 30,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " CHALLENGED"
+              }
+            ],
+            "raw": "^4^5 CHALLENGED",
+            "source": {
+              "range": [
+                "$750EC",
+                "$750F8"
+              ],
+              "sha256": "aab0537ad4c26c6b74a9584e785016515414ab79d70b1cb0c3ae2567638f5cd7"
+            },
+            "text": "NEWSFLASH - P C BIL CHALLENGED"
+          }
+        },
+        {
+          "address": "$750F8",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$750F8",
+              "$75109"
+            ],
+            "sha256": "07254cc3001bbb976c23319b9e3be874135e8b42e1b3f7e38f7810fe1262ba1e"
+          },
+          "text": {
+            "address": "$750F9",
+            "parts": [
+              {
+                "text": "NEW "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " CANDIDATE - "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              }
+            ],
+            "raw": "NEW ^9 CANDIDATE - ]",
+            "source": {
+              "range": [
+                "$750F9",
+                "$75109"
+              ],
+              "sha256": "be110e1b716b9bbb7e455ce3422815a5f1aee663660c768d54ca94f71aab82bd"
+            },
+            "text": "NEW ELECTION CANDIDATE - ]"
+          }
+        },
+        {
+          "address": "$75109",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75109",
+              "$7510C"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$7510C",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$0BB8",
+            "$53D0"
+          ],
+          "source": {
+            "range": [
+              "$7510C",
+              "$75111"
+            ],
+            "sha256": "ffdc44780f69379953623472e717f131501a30b5f835e1f1ad86f36d984135ce"
+          }
+        },
+        {
+          "address": "$75111",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75111",
+              "$75114"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75114",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75114",
+              "$75116"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75116",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75116",
+              "$75132"
+            ],
+            "sha256": "2869d1aab5a6f61db6a826741403218ed8f0dcba1aeb1cf6a8c681a15e91339e"
+          },
+          "text": {
+            "address": "$75117",
+            "centrePad": 2,
+            "length": 44,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "BIL CLAIMS CANDIDATE EX-JAILBIRD"
+              }
+            ],
+            "raw": "^4BIL CLAIMS CANDIDATE EX-JAILBIRD",
+            "source": {
+              "range": [
+                "$75117",
+                "$75132"
+              ],
+              "sha256": "42b7c300ce4fadb267a5a6964f9bf9f95c41ab56a80377d67d0a77c619e19345"
+            },
+            "text": "NEWSFLASH - BIL CLAIMS CANDIDATE EX-JAILBIRD"
+          }
+        },
+        {
+          "address": "$75132",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75132",
+              "$75154"
+            ],
+            "sha256": "6fabba776e88fac3f235e98f03cb62c99beab7acc668082ed79189a9d0d0a3a0"
+          },
+          "text": {
+            "address": "$75133",
+            "centrePad": 3,
+            "length": 42,
+            "parts": [
+              {
+                "text": "OPINION POLL COMMISSIONED - FIRST RESULTS:"
+              }
+            ],
+            "raw": "OPINION POLL COMMISSIONED - FIRST RESULTS:",
+            "source": {
+              "range": [
+                "$75133",
+                "$75154"
+              ],
+              "sha256": "918b8fdc80cd7ad9db6ef0825484168c21d312b4133cfa36bf91f04e34ac4256"
+            },
+            "text": "OPINION POLL COMMISSIONED - FIRST RESULTS:"
+          }
+        },
+        {
+          "address": "$75154",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75154",
+              "$75160"
+            ],
+            "sha256": "966200c04794d6503d3a25d7f18f2b2fb6c15706f1d0329a83093a85ad0144b0"
+          },
+          "text": {
+            "address": "$75155",
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "BCD byte $6EAB, two digits, leading zero suppressed ($529A6)",
+                "token": "^0"
+              },
+              {
+                "text": "% - "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "BCD byte $6EAA, two digits, leading zero suppressed ($529AE)",
+                "token": "["
+              },
+              {
+                "text": "%"
+              }
+            ],
+            "raw": "^5 ^0% - ] [%",
+            "source": {
+              "range": [
+                "$75155",
+                "$75160"
+              ],
+              "sha256": "3e47eb286bc6be5b83788c10082965eada078e3daf1e5b8c7738c10bf3276aa0"
+            },
+            "text": "P C BIL ^0% - ] [%"
+          }
+        },
+        {
+          "address": "$75160",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766E6",
+              "offset": "$69A2"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75160",
+              "$75163"
+            ],
+            "sha256": "b233caa051b1ef849703744a1177cf3fd41fb45c08e35588105943732db185d7"
+          }
+        },
+        {
+          "address": "$75163",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75163",
+              "$75166"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75166",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$26"
+          ],
+          "source": {
+            "range": [
+              "$75166",
+              "$7516A"
+            ],
+            "sha256": "00f9ce2ee9eb5a2a0c6aab186d32e2549f4df397c867946cdacccc4c0bb1c57b"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$7516A",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$8C",
+          "name": "if_object_held",
+          "op": "$0C",
+          "operands": [
+            "$59"
+          ],
+          "source": {
+            "range": [
+              "$7516A",
+              "$7516E"
+            ],
+            "sha256": "0b8af9c2fa9a08257eadab5f91a2c5bfa4ae260b19fb7ba66f39bf3ccce36353"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$7516E",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7516E",
+              "$75170"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75170",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75170",
+              "$75183"
+            ],
+            "sha256": "8651d3ec6955cfefed7cc1bcfa80e1a58ee53a4627de99d6cb0d05003c7b1674"
+          },
+          "text": {
+            "address": "$75171",
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " STEALS "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " REGISTER!"
+              }
+            ],
+            "raw": "^4] STEALS ^9 REGISTER!",
+            "source": {
+              "range": [
+                "$75171",
+                "$75183"
+              ],
+              "sha256": "a124c86274bba22e8eb29afaa0a77eec17b56257840c4a6eee6d3d5ff1e096ae"
+            },
+            "text": "NEWSFLASH - ] STEALS ELECTION REGISTER!"
+          }
+        },
+        {
+          "address": "$75183",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$26"
+          ],
+          "source": {
+            "range": [
+              "$75183",
+              "$75185"
+            ],
+            "sha256": "63e1d4b274af7f33ac20876df53213cf2db0064681e65ff7122bc84490a391b9"
+          }
+        },
+        {
+          "address": "$75185",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$92"
+          ],
+          "source": {
+            "range": [
+              "$75185",
+              "$75187"
+            ],
+            "sha256": "44d974c80487ea9a237f1cac2b456204480961271a2338ec81331fbff575d526"
+          }
+        },
+        {
+          "address": "$75187",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75187",
+              "$7518A"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$7518A",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7518A",
+              "$7519F"
+            ],
+            "sha256": "350e7bd8c26c7c0f18db0fce8fdef7c5d6a248bad6c28cce9e220bfcdb3a8ea3"
+          },
+          "text": {
+            "address": "$7518B",
+            "centrePad": 9,
+            "length": 31,
+            "parts": [
+              {
+                "text": "MESSAGE FROM "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " REGISTRAR"
+              }
+            ],
+            "raw": "MESSAGE FROM ^9 REGISTRAR",
+            "source": {
+              "range": [
+                "$7518B",
+                "$7519F"
+              ],
+              "sha256": "5cd3ba984d6ff163c06b1d79cb5a8687506088748a63c1994b914ec46668d24d"
+            },
+            "text": "MESSAGE FROM ELECTION REGISTRAR"
+          }
+        },
+        {
+          "address": "$7519F",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7519F",
+              "$751B9"
+            ],
+            "sha256": "659a144ae05c2bc7b254f16c210a8a3e88b57b5f25ce11ccbeadf65f688bbbe3"
+          },
+          "text": {
+            "address": "$751A0",
+            "centrePad": 7,
+            "length": 35,
+            "parts": [
+              {
+                "text": "PLEASE PUT"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " CANDIDATE'S LOG BACK"
+              }
+            ],
+            "raw": "PLEASE PUT\\ CANDIDATE'S LOG BACK",
+            "source": {
+              "range": [
+                "$751A0",
+                "$751B9"
+              ],
+              "sha256": "42ec01177e00a4acdad467f84bc6cc85ebb3e64c65c520c3b1554efc13e9e3db"
+            },
+            "text": "PLEASE PUT THE CANDIDATE'S LOG BACK"
+          }
+        },
+        {
+          "address": "$751B9",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$751B9",
+              "$751BC"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75335",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$92",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$75335",
+              "$75339"
+            ],
+            "sha256": "ad56ee3a4b13582530408105afd4a2ef003a5ffd92b1eb3f426d8dc677a65909"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75339",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75339",
+              "$75358"
+            ],
+            "sha256": "db890d51878ec738b397879e3b012baacc1e470b97b2927425f410099d9ffb98"
+          },
+          "text": {
+            "address": "$7533A",
+            "parts": [
+              {
+                "text": "I'M PLEASED TO MEET YOU "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " - I DID WANT"
+              }
+            ],
+            "raw": "I'M PLEASED TO MEET YOU ] - I DID WANT",
+            "source": {
+              "range": [
+                "$7533A",
+                "$75358"
+              ],
+              "sha256": "cb906473b56fa89b7277f9be6c4e495bffd0a77584be170d7a3ae981d589e04a"
+            },
+            "text": "I'M PLEASED TO MEET YOU ] - I DID WANT"
+          }
+        },
+        {
+          "address": "$75358",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75358",
+              "$75366"
+            ],
+            "sha256": "f44cc48dab92b0b18813156288fbd2d36dc82e2f112844b20877cbf44221dc4d"
+          },
+          "text": {
+            "address": "$75359",
+            "centrePad": 16,
+            "length": 16,
+            "parts": [
+              {
+                "text": "BE QUIET ALISON!"
+              }
+            ],
+            "raw": "BE QUIET ALISON!",
+            "source": {
+              "range": [
+                "$75359",
+                "$75366"
+              ],
+              "sha256": "50e1d7f6c4d5d14198753a62783c92e0231cf8d0e47e9543e7f9c9b708847a30"
+            },
+            "text": "BE QUIET ALISON!"
+          }
+        },
+        {
+          "address": "$75366",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75366",
+              "$75383"
+            ],
+            "sha256": "a03497a5f8c2b52fa5f1ecbf20ed06aadd86063da6b9a28150c6e4505fcd384a"
+          },
+          "text": {
+            "address": "$75367",
+            "centrePad": 6,
+            "length": 36,
+            "parts": [
+              {
+                "text": "TO BE SURE THAT WHAT I HEAR IS TRUE:"
+              }
+            ],
+            "raw": "TO BE SURE THAT WHAT I HEAR IS TRUE:",
+            "source": {
+              "range": [
+                "$75367",
+                "$75383"
+              ],
+              "sha256": "df0639643ed7e79e2687ee5843df235a4f16551f50f94ea40a1c4487e1e59a1f"
+            },
+            "text": "TO BE SURE THAT WHAT I HEAR IS TRUE:"
+          }
+        },
+        {
+          "address": "$75383",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75383",
+              "$7539A"
+            ],
+            "sha256": "232ec7efb2aa2786803b60d3145843bf1f629b31fa6495c8e350da9f909e78a9"
+          },
+          "text": {
+            "address": "$75384",
+            "centrePad": 8,
+            "length": 33,
+            "parts": [
+              {
+                "text": "THAT YOU'LL SORT OUT THIS "
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              }
+            ],
+            "raw": "THAT YOU'LL SORT OUT THIS ^5",
+            "source": {
+              "range": [
+                "$75384",
+                "$7539A"
+              ],
+              "sha256": "30a2460ada430665a8c88c7a356ff131a3bc96f9c3c0d3ff9a43553740f07947"
+            },
+            "text": "THAT YOU'LL SORT OUT THIS P C BIL"
+          }
+        },
+        {
+          "address": "$7539A",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7539A",
+              "$7539D"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$7539D",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7539D",
+              "$753BE"
+            ],
+            "sha256": "b453080280d083b43077942be4ef7427dc258582bd0ef3fd70904122efc0a2cf"
+          },
+          "text": {
+            "address": "$7539E",
+            "centrePad": 4,
+            "length": 41,
+            "parts": [
+              {
+                "text": "NOW I'VE MET YOU - I'M SURE YOU INTEND TO"
+              }
+            ],
+            "raw": "NOW I'VE MET YOU - I'M SURE YOU INTEND TO",
+            "source": {
+              "range": [
+                "$7539E",
+                "$753BE"
+              ],
+              "sha256": "68f5cf81be7db5254d7c417aba37dece4401b515b1a6d5624c6ec32ccf08dd80"
+            },
+            "text": "NOW I'VE MET YOU - I'M SURE YOU INTEND TO"
+          }
+        },
+        {
+          "address": "$753BE",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$753BE",
+              "$753D8"
+            ],
+            "sha256": "6bb8c263ebc70c62002068ff5cb9bb1e669fe3d5b39a94ba259d683aad2a1f67"
+          },
+          "text": {
+            "address": "$753BF",
+            "centrePad": 8,
+            "length": 32,
+            "parts": [
+              {
+                "text": "NO ALISON - I WON'T PICK YOU UP!"
+              }
+            ],
+            "raw": "NO ALISON - I WON'T PICK YOU UP!",
+            "source": {
+              "range": [
+                "$753BF",
+                "$753D8"
+              ],
+              "sha256": "4e1ae58f1da7a09a15eddb6d0abe72234a7176745e3eca5365fbc1ab3f673df3"
+            },
+            "text": "NO ALISON - I WON'T PICK YOU UP!"
+          }
+        },
+        {
+          "address": "$753D8",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$753D8",
+              "$753EF"
+            ],
+            "sha256": "23f79571d054e72fe39ff24645b00954c06e4e3c9a091cfdcc1ede565b9bb4e1"
+          },
+          "text": {
+            "address": "$753D9",
+            "centrePad": 10,
+            "length": 28,
+            "parts": [
+              {
+                "text": "YOU'LL CERTAINLY GET MY VOTE"
+              }
+            ],
+            "raw": "YOU'LL CERTAINLY GET MY VOTE",
+            "source": {
+              "range": [
+                "$753D9",
+                "$753EF"
+              ],
+              "sha256": "3940c3738e28fce05c055e7b191220b75ff2d3706f6c231a07ca7a8140faa221"
+            },
+            "text": "YOU'LL CERTAINLY GET MY VOTE"
+          }
+        },
+        {
+          "address": "$753EF",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$753EF",
+              "$753F2"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$753F2",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$753F2",
+              "$7540E"
+            ],
+            "sha256": "f5f29a9bb8725a8686ef8a7fa8c1331c21273d53b0d20b7787d3a7a7bf78b2c2"
+          },
+          "text": {
+            "address": "$753F3",
+            "parts": [
+              {
+                "text": "ALISON - DON'T - NOT IN FRONT OF "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              }
+            ],
+            "raw": "ALISON - DON'T - NOT IN FRONT OF ]",
+            "source": {
+              "range": [
+                "$753F3",
+                "$7540E"
+              ],
+              "sha256": "a64635f856091264579b390b0377f744eeea88280c3528ee18c627656ee13ffb"
+            },
+            "text": "ALISON - DON'T - NOT IN FRONT OF ]"
+          }
+        },
+        {
+          "address": "$7540E",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7540E",
+              "$7542F"
+            ],
+            "sha256": "df36a59e005fb374145bcb02047fec718afa2b2ffe233ef65adac3f70957dab9"
+          },
+          "text": {
+            "address": "$7540F",
+            "centrePad": 4,
+            "length": 41,
+            "parts": [
+              {
+                "text": "OH I'M SORRY - YOU KNOW WHAT CHILDREN ARE"
+              }
+            ],
+            "raw": "OH I'M SORRY - YOU KNOW WHAT CHILDREN ARE",
+            "source": {
+              "range": [
+                "$7540F",
+                "$7542F"
+              ],
+              "sha256": "8ea5f84cc81619c5b838693e080b14e9843cdf2ef21a0f23c90516abe7cf4757"
+            },
+            "text": "OH I'M SORRY - YOU KNOW WHAT CHILDREN ARE"
+          }
+        },
+        {
+          "address": "$7542F",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$0BB8",
+            "$56F3"
+          ],
+          "source": {
+            "range": [
+              "$7542F",
+              "$75434"
+            ],
+            "sha256": "2b35e3a7fd3919379b851d1422cf55bdc5447471d09245b74100f98ac0dc3da5"
+          }
+        },
+        {
+          "address": "$75434",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75434",
+              "$75437"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75437",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75437",
+              "$75439"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75439",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75439",
+              "$75447"
+            ],
+            "sha256": "8a20356df7d303dce6240248e361f2c25786d724814faaf4bc97ce7f993d9c69"
+          },
+          "text": {
+            "address": "$7543A",
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " GAINS GROUND"
+              }
+            ],
+            "raw": "^4] GAINS GROUND",
+            "source": {
+              "range": [
+                "$7543A",
+                "$75447"
+              ],
+              "sha256": "0cb597e221610fe05dfbd3b4d6b03a1e0646d7c5fa6ee6002184bbbcdaa22fcc"
+            },
+            "text": "NEWSFLASH - ] GAINS GROUND"
+          }
+        },
+        {
+          "address": "$75447",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75447",
+              "$75460"
+            ],
+            "sha256": "1c74b0ac717fe0eebfcc9302db2bdbcfd14ccef949f8de017ec3b8e499ee1081"
+          },
+          "text": {
+            "address": "$75448",
+            "centrePad": 8,
+            "length": 33,
+            "parts": [
+              {
+                "text": "MEET"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " PEOPLE CAMPAIGN PAYS OFF"
+              }
+            ],
+            "raw": "MEET\\ PEOPLE CAMPAIGN PAYS OFF",
+            "source": {
+              "range": [
+                "$75448",
+                "$75460"
+              ],
+              "sha256": "56bd4df01f85b095d28a15002787df78f81f5d339162df164f2044a6f205d3cc"
+            },
+            "text": "MEET THE PEOPLE CAMPAIGN PAYS OFF"
+          }
+        },
+        {
+          "address": "$75460",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$05"
+          ],
+          "source": {
+            "range": [
+              "$75460",
+              "$75462"
+            ],
+            "sha256": "ce175b867a1e88f9a579985880bc29adf9f8b07e81dec797d95e0b2e5ee77c38"
+          }
+        },
+        {
+          "address": "$75462",
+          "byte": "$14",
+          "messageId": 7,
+          "name": "id_message",
+          "op": "$14",
+          "operands": [
+            "$07"
+          ],
+          "source": {
+            "range": [
+              "$75462",
+              "$75464"
+            ],
+            "sha256": "f028317dba283095d41cf2111a171d02946ee64d4d0da4521ce348c2f38176f2"
+          }
+        },
+        {
+          "address": "$75464",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75464",
+              "$75467"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75A16",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75A16",
+              "$75A18"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75A18",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75A18",
+              "$75A2C"
+            ],
+            "sha256": "11e86656040133cfb402689f609be9447bf2d0576c655b41b8149bb75c3d2d91"
+          },
+          "text": {
+            "address": "$75A19",
+            "centrePad": 7,
+            "length": 34,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "DION MINING TO PROCEED"
+              }
+            ],
+            "raw": "^4DION MINING TO PROCEED",
+            "source": {
+              "range": [
+                "$75A19",
+                "$75A2C"
+              ],
+              "sha256": "c06549fabb69087c4792b68c8b0cae73f24aaae9c4fd3e6aa485c9eeb1245a60"
+            },
+            "text": "NEWSFLASH - DION MINING TO PROCEED"
+          }
+        },
+        {
+          "address": "$75A2C",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75A2C",
+              "$75A3F"
+            ],
+            "sha256": "512972081ca7dd6b44c6e17fe401bb5f0ff9089f7642ce94cd1b71232d01b8b3"
+          },
+          "text": {
+            "address": "$75A2D",
+            "centrePad": 9,
+            "length": 30,
+            "parts": [
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " BIL ENDORSES CONSENT"
+              }
+            ],
+            "raw": "^8 BIL ENDORSES CONSENT",
+            "source": {
+              "range": [
+                "$75A2D",
+                "$75A3F"
+              ],
+              "sha256": "e2911998f78728fc72066e6ee818258e1367065567e3a500d62151797727d401"
+            },
+            "text": "PRESIDENT BIL ENDORSES CONSENT"
+          }
+        },
+        {
+          "address": "$75A3F",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75A3F",
+              "$75A42"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75A42",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75A42",
+              "$75A67"
+            ],
+            "sha256": "19594d14d010b76e1d1356359c7aec5176ee7b815bce1e0e526de558e2189b2a"
+          },
+          "text": {
+            "address": "$75A43",
+            "centrePad": 1,
+            "length": 46,
+            "parts": [
+              {
+                "text": "OPERATIONS TO MINE DION NORTH BEGIN IN 8 HOURS"
+              }
+            ],
+            "raw": "OPERATIONS TO MINE DION NORTH BEGIN IN 8 HOURS",
+            "source": {
+              "range": [
+                "$75A43",
+                "$75A67"
+              ],
+              "sha256": "02eff0ed73d6558d3ebe28442c544a8d18bc1041f8665d8ee916f6c64cc96346"
+            },
+            "text": "OPERATIONS TO MINE DION NORTH BEGIN IN 8 HOURS"
+          }
+        },
+        {
+          "address": "$75A67",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75A67",
+              "$75A6A"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75A6A",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75A6A",
+              "$75A6D"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75A6D",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$02EE",
+            "$5E18"
+          ],
+          "source": {
+            "range": [
+              "$75A6D",
+              "$75A72"
+            ],
+            "sha256": "9c4a4c5bffea5e2f0902308259fbb2f176c7df7a07dc92f3168e4a82cd9814b7"
+          }
+        },
+        {
+          "address": "$75A72",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75A72",
+              "$75A75"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75B5C",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75B5C",
+              "$75B5E"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75B5E",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75B5E",
+              "$75B74"
+            ],
+            "sha256": "5d42b81109833952cabaf99babe98eff4065db563965fa2a0d013ea178231089"
+          },
+          "text": {
+            "address": "$75B5F",
+            "centrePad": 6,
+            "length": 37,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "DAMOCLES HERO DISCREDITED"
+              }
+            ],
+            "raw": "^4DAMOCLES HERO DISCREDITED",
+            "source": {
+              "range": [
+                "$75B5F",
+                "$75B74"
+              ],
+              "sha256": "7f8fc335cd5185f90a1430783aded36185d532377945bec0043942fd3cbfb7ef"
+            },
+            "text": "NEWSFLASH - DAMOCLES HERO DISCREDITED"
+          }
+        },
+        {
+          "address": "$75B74",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75B74",
+              "$75B87"
+            ],
+            "sha256": "b54d23c208f586987f9e2b9518a07b3de0bcde5985c047ab12f0efa7639a8524"
+          },
+          "text": {
+            "address": "$75B75",
+            "centrePad": 6,
+            "length": 36,
+            "parts": [
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " BIL ISSUES "
+              },
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " EDICT"
+              }
+            ],
+            "raw": "^8 BIL ISSUES ^6 EDICT",
+            "source": {
+              "range": [
+                "$75B75",
+                "$75B87"
+              ],
+              "sha256": "5d9825727d4b727c18dede2ddbcf1eda1ccc95de268cfb03f8842e7234122b2e"
+            },
+            "text": "PRESIDENT BIL ISSUES MERCENARY EDICT"
+          }
+        },
+        {
+          "address": "$75B87",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75B87",
+              "$75B8A"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75B8A",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75B8A",
+              "$75BA1"
+            ],
+            "sha256": "daa1a301cf257d63a80010c3620e1084ab68be6de284ad30d0445d6e49f4e42c"
+          },
+          "text": {
+            "address": "$75B8B",
+            "centrePad": 7,
+            "length": 35,
+            "parts": [
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " DECLARED 'ENEMY OF STATE'"
+              }
+            ],
+            "raw": "^6 DECLARED 'ENEMY OF STATE'",
+            "source": {
+              "range": [
+                "$75B8B",
+                "$75BA1"
+              ],
+              "sha256": "6790df33b64892e9f333920f74f8294f2d071cc63de21b350813f54d4129fe93"
+            },
+            "text": "MERCENARY DECLARED 'ENEMY OF STATE'"
+          }
+        },
+        {
+          "address": "$75BA1",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$DB"
+          ],
+          "source": {
+            "range": [
+              "$75BA1",
+              "$75BA3"
+            ],
+            "sha256": "56e9ca86df8268b2472a9d38afc43cc0e568ba9fb79d3a9e41ba32d2ccd330c9"
+          }
+        },
+        {
+          "address": "$75BA3",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75BA3",
+              "$75BA6"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75BA6",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75BA6",
+              "$75BA8"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75BA8",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$75BA8",
+              "$75BAA"
+            ],
+            "sha256": "3e60aa79a49adc360cb6fd1b43cdeb4991832ab4216b3f2745dccbffa950fd17"
+          }
+        },
+        {
+          "address": "$75BAA",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75BAA",
+              "$75BAE"
+            ],
+            "sha256": "6d8cab2c951b4ece0ee14925ccecd1a411224752c39c6501e91514dc3ffe617c"
+          },
+          "target": "$75C20"
+        },
+        {
+          "address": "$75BAE",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$17",
+          "name": "if_below_6EAA",
+          "op": "$17",
+          "operands": [
+            "$50"
+          ],
+          "source": {
+            "range": [
+              "$75BAE",
+              "$75BB2"
+            ],
+            "sha256": "87d5379300a927e28ebba7813b9c114305ebfbaef99f71e66f012b2d20bdc96c"
+          },
+          "target": "$75C22"
+        },
+        {
+          "address": "$75BB2",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$99"
+          ],
+          "source": {
+            "range": [
+              "$75BB2",
+              "$75BB4"
+            ],
+            "sha256": "9b2b62dc70cd48b1887b328b13e59491ba87e1668f56a25a0b763f85cf64b09c"
+          }
+        },
+        {
+          "address": "$75BB4",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75BB4",
+              "$75BC9"
+            ],
+            "sha256": "3c4c7d5b4b4d220ed2ed938dd46417d2693028d1d3b39cab74f437bd2cbd0000"
+          },
+          "text": {
+            "address": "$75BB5",
+            "centrePad": 12,
+            "length": 25,
+            "parts": [
+              {
+                "text": "CHALLENGE TO BIL DEFEATED"
+              }
+            ],
+            "raw": "CHALLENGE TO BIL DEFEATED",
+            "source": {
+              "range": [
+                "$75BB5",
+                "$75BC9"
+              ],
+              "sha256": "1a6d4614034c65d2aed21ed16584d1a268740ecacdd084a94c3345a8c8bb8590"
+            },
+            "text": "CHALLENGE TO BIL DEFEATED"
+          }
+        },
+        {
+          "address": "$75BC9",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75BC9",
+              "$75BE1"
+            ],
+            "sha256": "5a504a7ef2241816c5808c51e8f4030ec5d41ae9745466dd8ce5caa14a0e1106"
+          },
+          "text": {
+            "address": "$75BCA",
+            "parts": [
+              {
+                "text": "VICTORY FOR BIL WITH "
+              },
+              {
+                "live": "BCD byte $6EAB, two digits, leading zero suppressed ($529A6)",
+                "token": "^0"
+              },
+              {
+                "text": "% POLL"
+              }
+            ],
+            "raw": "VICTORY FOR BIL WITH ^0% POLL",
+            "source": {
+              "range": [
+                "$75BCA",
+                "$75BE1"
+              ],
+              "sha256": "cf9d06bc4bcf131ddfe8124f9e9e4103ac9136bdbea9a6b9618b6846b07c7796"
+            },
+            "text": "VICTORY FOR BIL WITH ^0% POLL"
+          }
+        },
+        {
+          "address": "$75BE1",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75BE1",
+              "$75BE4"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75BE4",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75BE4",
+              "$75BF1"
+            ],
+            "sha256": "937cc12bc1b19153c2f0d569c2409bd20773558ba36c4011e952b5a4e2dc3aff"
+          },
+          "text": {
+            "address": "$75BE5",
+            "centrePad": 11,
+            "length": 27,
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " APPOINTED "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              }
+            ],
+            "raw": "^5 APPOINTED ^8",
+            "source": {
+              "range": [
+                "$75BE5",
+                "$75BF1"
+              ],
+              "sha256": "db9e344e48edc4599e9a4d63cdb36833c6e0d1134e3cc2b9a2012dadf836c0c0"
+            },
+            "text": "P C BIL APPOINTED PRESIDENT"
+          }
+        },
+        {
+          "address": "$75BF1",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75BF1",
+              "$75BF4"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75BF4",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$17"
+          ],
+          "source": {
+            "range": [
+              "$75BF4",
+              "$75BF6"
+            ],
+            "sha256": "835870d4c625c7e60f9122c4b3181b233e5e68d4497b5f8ea4c3a7c2dc5efca9"
+          }
+        },
+        {
+          "address": "$75BF6",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75BF6",
+              "$75BF9"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75BF9",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$03E8",
+            "$5CD2"
+          ],
+          "source": {
+            "range": [
+              "$75BF9",
+              "$75BFE"
+            ],
+            "sha256": "e27746f68c4b1968d15340f9e7fdac9a4d8d599eaf3894124bdda73c95a06ec6"
+          }
+        },
+        {
+          "address": "$75BFE",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75BFE",
+              "$75C01"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75C20",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$49"
+          ],
+          "source": {
+            "range": [
+              "$75C20",
+              "$75C22"
+            ],
+            "sha256": "b651ceb8f59c3af6c490b34dbf2dd50b6f997c0f2cf63896171013a9bbc8e1ed"
+          }
+        },
+        {
+          "address": "$75C22",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$01"
+          ],
+          "source": {
+            "range": [
+              "$75C22",
+              "$75C24"
+            ],
+            "sha256": "eb276f7a3082b165e4ebb96840d0562a280e9918854eef3759b98cdddb461ff3"
+          }
+        },
+        {
+          "address": "$75C24",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75C24",
+              "$75C26"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75C26",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$12"
+          ],
+          "source": {
+            "range": [
+              "$75C26",
+              "$75C28"
+            ],
+            "sha256": "4194a5dedabc2c8d12aefadf8afe3d588b9f57909e0a16924e4c0ebd9d8e8bb4"
+          }
+        },
+        {
+          "address": "$75C28",
+          "byte": "$20",
+          "name": "object_bit",
+          "note": "set bit 7 of $64A6",
+          "op": "$20",
+          "operands": [
+            "$22",
+            "$87"
+          ],
+          "source": {
+            "range": [
+              "$75C28",
+              "$75C2B"
+            ],
+            "sha256": "75c1fa1c14fc4390c12ae22419278b6023fca5ee89278cefc6d248ff02fe7e7f"
+          }
+        },
+        {
+          "address": "$75C2B",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75C2B",
+              "$75C35"
+            ],
+            "sha256": "22e53e3f728a4015cbb2816d2b37ba5459689a8f09a144b81fa0c091b1a47886"
+          },
+          "text": {
+            "address": "$75C2C",
+            "centrePad": 16,
+            "length": 16,
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " DEFEATED"
+              }
+            ],
+            "raw": "^5 DEFEATED",
+            "source": {
+              "range": [
+                "$75C2C",
+                "$75C35"
+              ],
+              "sha256": "32d08f0ef5493157903f6a0f05f2c35beb0d439d553c6d1662776ff64fa0fc61"
+            },
+            "text": "P C BIL DEFEATED"
+          }
+        },
+        {
+          "address": "$75C35",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75C35",
+              "$75C4A"
+            ],
+            "sha256": "716024ebb9bf7277319b38082fbf411b574afc75ad42aa591b778f94ee199056"
+          },
+          "text": {
+            "address": "$75C36",
+            "parts": [
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " POLLS "
+              },
+              {
+                "live": "BCD byte $6EAA, two digits, leading zero suppressed ($529AE)",
+                "token": "["
+              },
+              {
+                "text": "% - APPOINTED "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              }
+            ],
+            "raw": "] POLLS [% - APPOINTED ^8",
+            "source": {
+              "range": [
+                "$75C36",
+                "$75C4A"
+              ],
+              "sha256": "8180afc2ea57c6a6a2e8ac6be61337611e493def0b574c3334fcb481da1920b7"
+            },
+            "text": "] POLLS [% - APPOINTED PRESIDENT"
+          }
+        },
+        {
+          "address": "$75C4A",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75C4A",
+              "$75C4D"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75C4D",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75C4D",
+              "$75C50"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75C50",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76702",
+              "offset": "$69BE"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75C50",
+              "$75C53"
+            ],
+            "sha256": "89ba49347ec64dc6900230639e362270b8950821cd7c2fda0e2319ee05f8510b"
+          }
+        },
+        {
+          "address": "$75C53",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75C53",
+              "$75C71"
+            ],
+            "sha256": "1bc42d8ac32d93002cd8278170dbd5e23efd4aada294a23c2c408dadfb804c01"
+          },
+          "text": {
+            "address": "$75C54",
+            "centrePad": 2,
+            "length": 44,
+            "parts": [
+              {
+                "text": "MESSAGE RECEIVED FROM EX "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " MARGARET:"
+              }
+            ],
+            "raw": "MESSAGE RECEIVED FROM EX ^8 MARGARET:",
+            "source": {
+              "range": [
+                "$75C54",
+                "$75C71"
+              ],
+              "sha256": "2ea9dcffb8e529d3ac1a5820df50bce7178b66390850b53fa38168572a1f5db7"
+            },
+            "text": "MESSAGE RECEIVED FROM EX PRESIDENT MARGARET:"
+          }
+        },
+        {
+          "address": "$75C71",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75C71",
+              "$75C74"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75C74",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75C74",
+              "$75C8B"
+            ],
+            "sha256": "f46ef400e57a90e41914bf1dbc5aac82bfa03ec2dfc8f5c8e4ad40b299e897d7"
+          },
+          "text": {
+            "address": "$75C75",
+            "centrePad": 7,
+            "length": 35,
+            "parts": [
+              {
+                "text": "MY DEAR "
+              },
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " - CONGRATULATIONS"
+              }
+            ],
+            "raw": "MY DEAR ^6 - CONGRATULATIONS",
+            "source": {
+              "range": [
+                "$75C75",
+                "$75C8B"
+              ],
+              "sha256": "4d4c8a837843d04417f94f2417cdf512c7a745163f8b700c1a1e71fcb35cdd61"
+            },
+            "text": "MY DEAR MERCENARY - CONGRATULATIONS"
+          }
+        },
+        {
+          "address": "$75C8B",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75C8B",
+              "$75C9F"
+            ],
+            "sha256": "07fd58804987061affdd3fd25bb45c18a6edbd03eb8ac03b40d29c27e73563c2"
+          },
+          "text": {
+            "address": "$75C8C",
+            "centrePad": 12,
+            "length": 24,
+            "parts": [
+              {
+                "text": "WE KNEW YOU COULD DO IT!"
+              }
+            ],
+            "raw": "WE KNEW YOU COULD DO IT!",
+            "source": {
+              "range": [
+                "$75C8C",
+                "$75C9F"
+              ],
+              "sha256": "5db0624e0e96defbd1f03de28523ce75e16f41503a773ce55368e6e2f670a842"
+            },
+            "text": "WE KNEW YOU COULD DO IT!"
+          }
+        },
+        {
+          "address": "$75C9F",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$92",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75C9F",
+              "$75CA3"
+            ],
+            "sha256": "f44ab75830e1d8aa09a88972ddb9c03bdd06c04bbc0daf29e97617af4107c43b"
+          },
+          "target": "$75CE2"
+        },
+        {
+          "address": "$75CA3",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75CA3",
+              "$75CC5"
+            ],
+            "sha256": "51106348ddfd2bcda46f82cb58786fbcdb2c371eed1358611c2e130ec052f8d7"
+          },
+          "text": {
+            "address": "$75CA4",
+            "centrePad": 3,
+            "length": 43,
+            "parts": [
+              {
+                "text": "DO REMEMBER - WE SHALL BE KEENLY INTERESTED"
+              }
+            ],
+            "raw": "DO REMEMBER - WE SHALL BE KEENLY INTERESTED",
+            "source": {
+              "range": [
+                "$75CA4",
+                "$75CC5"
+              ],
+              "sha256": "b1799ae626c742c1cce922a22a284ef4883a6682cfe63b5f1c8b72483af14882"
+            },
+            "text": "DO REMEMBER - WE SHALL BE KEENLY INTERESTED"
+          }
+        },
+        {
+          "address": "$75CC5",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75CC5",
+              "$75CDF"
+            ],
+            "sha256": "b589c960e493773e9ceca9d45022b90d2afb8bfe9ba0a273d0b5543bf4e3803b"
+          },
+          "text": {
+            "address": "$75CC6",
+            "centrePad": 8,
+            "length": 32,
+            "parts": [
+              {
+                "text": "IN EVERYTHING YOU DO FROM NOW ON"
+              }
+            ],
+            "raw": "IN EVERYTHING YOU DO FROM NOW ON",
+            "source": {
+              "range": [
+                "$75CC6",
+                "$75CDF"
+              ],
+              "sha256": "52781a418dddb8b556ddf3b0e05927c1647ec2b82c7335c588ff8203b0484b00"
+            },
+            "text": "IN EVERYTHING YOU DO FROM NOW ON"
+          }
+        },
+        {
+          "address": "$75CDF",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75CDF",
+              "$75CE2"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75CE2",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75CE2",
+              "$75CE5"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75CE5",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75CE5",
+              "$75D01"
+            ],
+            "sha256": "74ed9a32a2038b5badc3b8ccb853fec5404174379a3ff15fbb716d41cb500e48"
+          },
+          "text": {
+            "address": "$75CE6",
+            "centrePad": 3,
+            "length": 42,
+            "parts": [
+              {
+                "text": "NOW YOU HAVE TO FOIL"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " PLANS OF "
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": ":"
+              }
+            ],
+            "raw": "NOW YOU HAVE TO FOIL\\ PLANS OF ^5:",
+            "source": {
+              "range": [
+                "$75CE6",
+                "$75D01"
+              ],
+              "sha256": "a210d21bff56441ef4b755f59f0e5477304ccdc91578fd4c73a3cada98cd9f77"
+            },
+            "text": "NOW YOU HAVE TO FOIL THE PLANS OF P C BIL:"
+          }
+        },
+        {
+          "address": "$75D01",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75D01",
+              "$75D04"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75D04",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75D04",
+              "$75D22"
+            ],
+            "sha256": "6cffee69be0d2f44bbeb88fccc75e63b9134e7a003c89605fea6f2f75cff58db"
+          },
+          "text": {
+            "address": "$75D05",
+            "centrePad": 6,
+            "length": 37,
+            "parts": [
+              {
+                "text": "THAT AWFUL OUTSIDER - SUCH A BOUNDER!"
+              }
+            ],
+            "raw": "THAT AWFUL OUTSIDER - SUCH A BOUNDER!",
+            "source": {
+              "range": [
+                "$75D05",
+                "$75D22"
+              ],
+              "sha256": "6926187352427a62e3f72528f4180ed9628dbe023e963e36af16793dea0c0ac9"
+            },
+            "text": "THAT AWFUL OUTSIDER - SUCH A BOUNDER!"
+          }
+        },
+        {
+          "address": "$75D22",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$75CA3",
+              "offset": "$5F5F"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75D22",
+              "$75D25"
+            ],
+            "sha256": "99d6e7d2b1fb58abe8772c6e35268e26401b8b084cc75281ae95db892922fba4"
+          }
+        },
+        {
+          "address": "$75D25",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75D25",
+              "$75D29"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75D29",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$27"
+          ],
+          "source": {
+            "range": [
+              "$75D29",
+              "$75D2D"
+            ],
+            "sha256": "43e59c0f1b0659f0505291e182e3e84fda4d943a12c2f4e79690a46e20bf68a6"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75D2D",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$8C",
+          "name": "if_object_held",
+          "op": "$0C",
+          "operands": [
+            "$7B"
+          ],
+          "source": {
+            "range": [
+              "$75D2D",
+              "$75D31"
+            ],
+            "sha256": "2b0dd608127645bde71262360f2b8a822176f7b8617b82160d4537780518e06e"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75D31",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$92",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$12"
+          ],
+          "source": {
+            "range": [
+              "$75D31",
+              "$75D35"
+            ],
+            "sha256": "d8bbdadc1f28db994e334427b2aa8e3108b9f29d73c8591ef88d52a31c9f0c4c"
+          },
+          "target": "$75DD0"
+        },
+        {
+          "address": "$75D35",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$27"
+          ],
+          "source": {
+            "range": [
+              "$75D35",
+              "$75D37"
+            ],
+            "sha256": "68df2a4ef366e1ab463246d151397840c34e3e02471ca3179b31a9f270dc4d54"
+          }
+        },
+        {
+          "address": "$75D37",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75D37",
+              "$75D51"
+            ],
+            "sha256": "810100fb57287a038f7e9d6a1d76619791bb0a8bcb99586c14fa6e9080490c31"
+          },
+          "text": {
+            "address": "$75D38",
+            "parts": [
+              {
+                "text": "WE RECOGNISE YOUR AUTHORITY "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              }
+            ],
+            "raw": "WE RECOGNISE YOUR AUTHORITY ^8 ]",
+            "source": {
+              "range": [
+                "$75D38",
+                "$75D51"
+              ],
+              "sha256": "a6a04e4774f580b1f97361f1b37e9657e816ed05788cc39d32e771466f12cb76"
+            },
+            "text": "WE RECOGNISE YOUR AUTHORITY PRESIDENT ]"
+          }
+        },
+        {
+          "address": "$75D51",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75D51",
+              "$75D72"
+            ],
+            "sha256": "17ac3eda54015cd2da8729c8c57402ae6e8ed245f9a525f72fd000cf4190ddcc"
+          },
+          "text": {
+            "address": "$75D52",
+            "centrePad": 2,
+            "length": 44,
+            "parts": [
+              {
+                "text": "AND THAT"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " BILL YOU HOLD IS ADOPTED AS LAW"
+              }
+            ],
+            "raw": "AND THAT\\ BILL YOU HOLD IS ADOPTED AS LAW",
+            "source": {
+              "range": [
+                "$75D52",
+                "$75D72"
+              ],
+              "sha256": "ac3294acc1c98ae4a035028afcd986b15f81600096b0339270a41a66366a020c"
+            },
+            "text": "AND THAT THE BILL YOU HOLD IS ADOPTED AS LAW"
+          }
+        },
+        {
+          "address": "$75D72",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$02EE",
+            "$6036"
+          ],
+          "source": {
+            "range": [
+              "$75D72",
+              "$75D77"
+            ],
+            "sha256": "b0378ecad92d32ba5c323ac55d0e2b583969ef2040cc377d5563560072f55cc4"
+          }
+        },
+        {
+          "address": "$75D77",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75D77",
+              "$75D7A"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75D7A",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75D7A",
+              "$75D7C"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75D7C",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75D7C",
+              "$75D8B"
+            ],
+            "sha256": "f37155089da0f47527f2881cc40c861133d85ced0d5b70f26ed72f4ed532daad"
+          },
+          "text": {
+            "address": "$75D7D",
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "SHOCK FROM "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              }
+            ],
+            "raw": "^4SHOCK FROM ^8 ]",
+            "source": {
+              "range": [
+                "$75D7D",
+                "$75D8B"
+              ],
+              "sha256": "35d53fe162151a7e0d745d822434f8a4d324e67fc98ed9e914463297678850f0"
+            },
+            "text": "NEWSFLASH - SHOCK FROM PRESIDENT ]"
+          }
+        },
+        {
+          "address": "$75D8B",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75D8B",
+              "$75D9F"
+            ],
+            "sha256": "f34c419853bf16cc54e86b4b6f260f8b6332c374d7e96b2800b5d108ff49ac12"
+          },
+          "text": {
+            "address": "$75D8C",
+            "centrePad": 12,
+            "length": 24,
+            "parts": [
+              {
+                "text": "PASSES BIL'S MINING BILL"
+              }
+            ],
+            "raw": "PASSES BIL'S MINING BILL",
+            "source": {
+              "range": [
+                "$75D8C",
+                "$75D9F"
+              ],
+              "sha256": "ef08fd553ff56b6b5319a1d4496852dd4a869187b4c869f94ad153a3cacec37b"
+            },
+            "text": "PASSES BIL'S MINING BILL"
+          }
+        },
+        {
+          "address": "$75D9F",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75D9F",
+              "$75DA2"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75DA2",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75DA2",
+              "$75DAE"
+            ],
+            "sha256": "008b2f125dd0b06e3f5ed6f431cecb243e7dee094106f6769d298a59f6f3ea54"
+          },
+          "text": {
+            "address": "$75DA3",
+            "centrePad": 12,
+            "length": 25,
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " PRAISES "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              }
+            ],
+            "raw": "^5 PRAISES ^8",
+            "source": {
+              "range": [
+                "$75DA3",
+                "$75DAE"
+              ],
+              "sha256": "0309019e2063bf7970282e167e9da08cf9bc1ea62a0a41c531a6e1d2a29eac71"
+            },
+            "text": "P C BIL PRAISES PRESIDENT"
+          }
+        },
+        {
+          "address": "$75DAE",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75DAE",
+              "$75DCD"
+            ],
+            "sha256": "552d4aaa2683ebdd8b657c5b7906149cc7f174a9e813b1c5b8eca33617f46bf0"
+          },
+          "text": {
+            "address": "$75DAF",
+            "centrePad": 5,
+            "length": 39,
+            "parts": [
+              {
+                "text": "SAY'S MINING WILL BEGIN IN 8 HOURS TIME"
+              }
+            ],
+            "raw": "SAY'S MINING WILL BEGIN IN 8 HOURS TIME",
+            "source": {
+              "range": [
+                "$75DAF",
+                "$75DCD"
+              ],
+              "sha256": "ba61836f4049bd1d818c8bd01aa085b2b9acab44a46fbaf8b157ce30144988c2"
+            },
+            "text": "SAY'S MINING WILL BEGIN IN 8 HOURS TIME"
+          }
+        },
+        {
+          "address": "$75DCD",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75DCD",
+              "$75DD0"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75DD0",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75DD0",
+              "$75DF0"
+            ],
+            "sha256": "b95acd1d11783680630e93c01eeb4a942a67eebec8caf2eaaea3bcf470d02200"
+          },
+          "text": {
+            "address": "$75DD1",
+            "centrePad": 4,
+            "length": 40,
+            "parts": [
+              {
+                "text": "YOU HAVE NO AUTHORITY TO DEAL WITH BILLS"
+              }
+            ],
+            "raw": "YOU HAVE NO AUTHORITY TO DEAL WITH BILLS",
+            "source": {
+              "range": [
+                "$75DD1",
+                "$75DF0"
+              ],
+              "sha256": "ea6db2c9895626281ff4052c36642f3a12b7154a9a86f83c62182e57ea07bece"
+            },
+            "text": "YOU HAVE NO AUTHORITY TO DEAL WITH BILLS"
+          }
+        },
+        {
+          "address": "$75DF0",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75DF0",
+              "$75DF3"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75DF3",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75DF3",
+              "$75DF7"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75DF7",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$27"
+          ],
+          "source": {
+            "range": [
+              "$75DF7",
+              "$75DFB"
+            ],
+            "sha256": "43e59c0f1b0659f0505291e182e3e84fda4d943a12c2f4e79690a46e20bf68a6"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75DFB",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$8C",
+          "name": "if_object_held",
+          "op": "$0C",
+          "operands": [
+            "$7B"
+          ],
+          "source": {
+            "range": [
+              "$75DFB",
+              "$75DFF"
+            ],
+            "sha256": "2b0dd608127645bde71262360f2b8a822176f7b8617b82160d4537780518e06e"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$75DFF",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$92",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$12"
+          ],
+          "source": {
+            "range": [
+              "$75DFF",
+              "$75E03"
+            ],
+            "sha256": "d8bbdadc1f28db994e334427b2aa8e3108b9f29d73c8591ef88d52a31c9f0c4c"
+          },
+          "target": "$75DD0"
+        },
+        {
+          "address": "$75E03",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$27"
+          ],
+          "source": {
+            "range": [
+              "$75E03",
+              "$75E05"
+            ],
+            "sha256": "68df2a4ef366e1ab463246d151397840c34e3e02471ca3179b31a9f270dc4d54"
+          }
+        },
+        {
+          "address": "$75E05",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75E05",
+              "$75E07"
+            ],
+            "sha256": "f62e12b82c17828ae60d1f4560ec21b478eddf0b9e4bfa7b1b7b1d68a3ab6f55"
+          }
+        },
+        {
+          "address": "$75E07",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75E07",
+              "$75E21"
+            ],
+            "sha256": "810100fb57287a038f7e9d6a1d76619791bb0a8bcb99586c14fa6e9080490c31"
+          },
+          "text": {
+            "address": "$75E08",
+            "parts": [
+              {
+                "text": "WE RECOGNISE YOUR AUTHORITY "
+              },
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              }
+            ],
+            "raw": "WE RECOGNISE YOUR AUTHORITY ^8 ]",
+            "source": {
+              "range": [
+                "$75E08",
+                "$75E21"
+              ],
+              "sha256": "a6a04e4774f580b1f97361f1b37e9657e816ed05788cc39d32e771466f12cb76"
+            },
+            "text": "WE RECOGNISE YOUR AUTHORITY PRESIDENT ]"
+          }
+        },
+        {
+          "address": "$75E21",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75E21",
+              "$75E3D"
+            ],
+            "sha256": "be4f7994ef2ed0a3a7c52929063db02f828678676e9b56aa00f25fc6e247fb09"
+          },
+          "text": {
+            "address": "$75E22",
+            "centrePad": 6,
+            "length": 37,
+            "parts": [
+              {
+                "text": "AND THAT YOU REJECT"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " BILL YOU HOLD"
+              }
+            ],
+            "raw": "AND THAT YOU REJECT\\ BILL YOU HOLD",
+            "source": {
+              "range": [
+                "$75E22",
+                "$75E3D"
+              ],
+              "sha256": "ade09098c9a2ca3248975c4658fbebf684f1a656c055e7efe539cdb1ad9e54a1"
+            },
+            "text": "AND THAT YOU REJECT THE BILL YOU HOLD"
+          }
+        },
+        {
+          "address": "$75E3D",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$02EE",
+            "$6101"
+          ],
+          "source": {
+            "range": [
+              "$75E3D",
+              "$75E42"
+            ],
+            "sha256": "922c4eb90172b3f4d3a74479d13e160c5890c2cbef1db314ef5c7b5ccf52d38c"
+          }
+        },
+        {
+          "address": "$75E42",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75E42",
+              "$75E45"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75E45",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75E45",
+              "$75E47"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75E47",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75E47",
+              "$75E57"
+            ],
+            "sha256": "8ed8682a5d63769964da895eff4a821bb48a8cc97378ecff430a021b45214876"
+          },
+          "text": {
+            "address": "$75E48",
+            "centrePad": 10,
+            "length": 29,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "DION NORTH SAVED!"
+              }
+            ],
+            "raw": "^4DION NORTH SAVED!",
+            "source": {
+              "range": [
+                "$75E48",
+                "$75E57"
+              ],
+              "sha256": "1f213a5c50c79eae3135c4795a3134b31dd8689c6c58b309d2a947cf11cc63f4"
+            },
+            "text": "NEWSFLASH - DION NORTH SAVED!"
+          }
+        },
+        {
+          "address": "$75E57",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75E57",
+              "$75E6F"
+            ],
+            "sha256": "0e9b12259088b93962c92fcd6aac54015a44ae431213debdeb805d84ab2e746b"
+          },
+          "text": {
+            "address": "$75E58",
+            "parts": [
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " VETO'S BIL'S MINING BILL"
+              }
+            ],
+            "raw": "^8 ] VETO'S BIL'S MINING BILL",
+            "source": {
+              "range": [
+                "$75E58",
+                "$75E6F"
+              ],
+              "sha256": "a46e966763b70425fbc2531ca4f80284c757b191c3a4bc754df64b7bd70b41c8"
+            },
+            "text": "PRESIDENT ] VETO'S BIL'S MINING BILL"
+          }
+        },
+        {
+          "address": "$75E6F",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$02EE",
+            "$61C6"
+          ],
+          "source": {
+            "range": [
+              "$75E6F",
+              "$75E74"
+            ],
+            "sha256": "56a06af52eef9ec327678f1e01ad4366049db9363feee00568a3011a5b92e772"
+          }
+        },
+        {
+          "address": "$75E74",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75E74",
+              "$75E77"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75EE8",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75EE8",
+              "$75F03"
+            ],
+            "sha256": "12332815371bd6bc5af1e777b4d536055ff355221a3bfce0ef54ffa77c6640e3"
+          },
+          "text": {
+            "address": "$75EE9",
+            "centrePad": 4,
+            "length": 40,
+            "parts": [
+              {
+                "expansion": "PRESIDENT",
+                "token": "^8"
+              },
+              {
+                "text": " BIL FLEES AS CREDITORS MOVE IN"
+              }
+            ],
+            "raw": "^8 BIL FLEES AS CREDITORS MOVE IN",
+            "source": {
+              "range": [
+                "$75EE9",
+                "$75F03"
+              ],
+              "sha256": "23f24675155e53b86c4db3226e383f32d8f9d27dbb36cab7ec6c9475252ffbd8"
+            },
+            "text": "PRESIDENT BIL FLEES AS CREDITORS MOVE IN"
+          }
+        },
+        {
+          "address": "$75F03",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F03",
+              "$75F06"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75F06",
+          "byte": "$28",
+          "name": "model_swap_b",
+          "op": "$28",
+          "source": {
+            "range": [
+              "$75F06",
+              "$75F07"
+            ],
+            "sha256": "32ebb1abcc1c601ceb9c4e3c4faba0caa5b85bb98c4f1e6612c40faa528a91c9"
+          }
+        },
+        {
+          "address": "$75F07",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$75F32",
+              "offset": "$61EE"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F07",
+              "$75F0A"
+            ],
+            "sha256": "83b7bde2b60a9e3858c352dc6b1001d33854c0a71323982c957f508942c70862"
+          }
+        },
+        {
+          "address": "$75F0A",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$05",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$75F0A",
+              "$75F0D"
+            ],
+            "sha256": "9398dcf986c2525f959289f43c2040af0d43eef726c6efc7f32a935dc3286390"
+          }
+        },
+        {
+          "address": "$75F0D",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$06",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$75F0D",
+              "$75F10"
+            ],
+            "sha256": "25e7327bf99e66b254c420e8e21a7e244df4315c6768b5a691253dcc7df5c4bd"
+          }
+        },
+        {
+          "address": "$75F10",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$75F10",
+              "$75F12"
+            ],
+            "sha256": "f62e12b82c17828ae60d1f4560ec21b478eddf0b9e4bfa7b1b7b1d68a3ab6f55"
+          }
+        },
+        {
+          "address": "$75F12",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$17"
+          ],
+          "source": {
+            "range": [
+              "$75F12",
+              "$75F16"
+            ],
+            "sha256": "cf3fd11795a5928e30da8241b6fe8a62b67d71311eed2a4d019bfbf74be66b1e"
+          },
+          "target": "$75EE8"
+        },
+        {
+          "address": "$75F16",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75F16",
+              "$75F2E"
+            ],
+            "sha256": "b4987cc31ec7b1a68de0285627dd08d2773de9dd4370faad4465648e8e589ed2"
+          },
+          "text": {
+            "address": "$75F17",
+            "centrePad": 7,
+            "length": 34,
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " FLEES AS CREDITORS MOVE IN"
+              }
+            ],
+            "raw": "^5 FLEES AS CREDITORS MOVE IN",
+            "source": {
+              "range": [
+                "$75F17",
+                "$75F2E"
+              ],
+              "sha256": "0099c0736ed389d2e63f7d0626a612fb49732ceea2fe500882b5e7de712429ad"
+            },
+            "text": "P C BIL FLEES AS CREDITORS MOVE IN"
+          }
+        },
+        {
+          "address": "$75F2E",
+          "byte": "$28",
+          "name": "model_swap_b",
+          "op": "$28",
+          "source": {
+            "range": [
+              "$75F2E",
+              "$75F2F"
+            ],
+            "sha256": "32ebb1abcc1c601ceb9c4e3c4faba0caa5b85bb98c4f1e6612c40faa528a91c9"
+          }
+        },
+        {
+          "address": "$75F2F",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F2F",
+              "$75F32"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$75F32",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$05",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$75F32",
+              "$75F35"
+            ],
+            "sha256": "9398dcf986c2525f959289f43c2040af0d43eef726c6efc7f32a935dc3286390"
+          }
+        },
+        {
+          "address": "$75F35",
+          "byte": "$24",
+          "name": "set_availability",
+          "op": "$24",
+          "operands": [
+            "$06",
+            "$00"
+          ],
+          "source": {
+            "range": [
+              "$75F35",
+              "$75F38"
+            ],
+            "sha256": "25e7327bf99e66b254c420e8e21a7e244df4315c6768b5a691253dcc7df5c4bd"
+          }
+        },
+        {
+          "address": "$75F38",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$75F38",
+              "$75F3A"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$75F3A",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75F3A",
+              "$75F4B"
+            ],
+            "sha256": "e82f224bbca4434ce5992580949abbbf98b475e01aa670c355fe7a42ffd5bbc6"
+          },
+          "text": {
+            "address": "$75F3B",
+            "centrePad": 14,
+            "length": 20,
+            "parts": [
+              {
+                "text": "NEWSFLASH CONTINUES:"
+              }
+            ],
+            "raw": "NEWSFLASH CONTINUES:",
+            "source": {
+              "range": [
+                "$75F3B",
+                "$75F4B"
+              ],
+              "sha256": "b35dac7a760a74e1dd5386021c5dd0d87fb51236ed856d8eced17f6d3376de20"
+            },
+            "text": "NEWSFLASH CONTINUES:"
+          }
+        },
+        {
+          "address": "$75F4B",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$75F4B",
+              "$75F4F"
+            ],
+            "sha256": "dbfb555b0deca0709bd38243cab6aecfcb3a76e537223b0bf97864f0b383a65f"
+          },
+          "target": "$75F84"
+        },
+        {
+          "address": "$75F4F",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75F4F",
+              "$75F62"
+            ],
+            "sha256": "991e0d0dbc8aeac133c3853336418b372be8c750c4f5eb920feaf5d1f888caa1"
+          },
+          "text": {
+            "address": "$75F50",
+            "centrePad": 10,
+            "length": 29,
+            "parts": [
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " DECLARED STATE HERO"
+              }
+            ],
+            "raw": "^6 DECLARED STATE HERO",
+            "source": {
+              "range": [
+                "$75F50",
+                "$75F62"
+              ],
+              "sha256": "958a7a20bfdbc2cb75974397408cb490ed7973ad69b22874cf2b0dd7cc3d14e5"
+            },
+            "text": "MERCENARY DECLARED STATE HERO"
+          }
+        },
+        {
+          "address": "$75F62",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766E6",
+              "offset": "$69A2"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F62",
+              "$75F65"
+            ],
+            "sha256": "b233caa051b1ef849703744a1177cf3fd41fb45c08e35588105943732db185d7"
+          }
+        },
+        {
+          "address": "$75F65",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75F65",
+              "$75F7E"
+            ],
+            "sha256": "bad4588300cae6d35bd86e1b94fa482eec9ca8bc5cb4d55ed70ce82d19e127c0"
+          },
+          "text": {
+            "address": "$75F66",
+            "centrePad": 5,
+            "length": 38,
+            "parts": [
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " WINS FREEDOM OF GAMMA SYSTEM"
+              }
+            ],
+            "raw": "^6 WINS FREEDOM OF GAMMA SYSTEM",
+            "source": {
+              "range": [
+                "$75F66",
+                "$75F7E"
+              ],
+              "sha256": "f3ca7bdee8ec61272ddf4640b1b80d4d7c373bbd03b54ec8cd60e5480656ab57"
+            },
+            "text": "MERCENARY WINS FREEDOM OF GAMMA SYSTEM"
+          }
+        },
+        {
+          "address": "$75F7E",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F7E",
+              "$75F81"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75F81",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F81",
+              "$75F84"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75F84",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75F84",
+              "$75F9A"
+            ],
+            "sha256": "cd94ab4df0b858404eaeead06b8554f093d1d7c8d18db022a5478f40eb1fe6cb"
+          },
+          "text": {
+            "address": "$75F85",
+            "parts": [
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " WINS "
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " ON BIL'S DEFAULT"
+              }
+            ],
+            "raw": "] WINS ^9 ON BIL'S DEFAULT",
+            "source": {
+              "range": [
+                "$75F85",
+                "$75F9A"
+              ],
+              "sha256": "df9a5a8e750dc32070e834afb9799879b38ac36d380c7f3e55b69e3d7210adc5"
+            },
+            "text": "] WINS ELECTION ON BIL'S DEFAULT"
+          }
+        },
+        {
+          "address": "$75F9A",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$75F9A",
+              "$75F9C"
+            ],
+            "sha256": "3e60aa79a49adc360cb6fd1b43cdeb4991832ab4216b3f2745dccbffa950fd17"
+          }
+        },
+        {
+          "address": "$75F9C",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$09"
+          ],
+          "source": {
+            "range": [
+              "$75F9C",
+              "$75F9E"
+            ],
+            "sha256": "7d773ae93d86b415303e01dd4c5dca00febc5c74a6e497237405668df89f7c5b"
+          }
+        },
+        {
+          "address": "$75F9E",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$75C53",
+              "offset": "$5F0F"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75F9E",
+              "$75FA1"
+            ],
+            "sha256": "62e17da801277aaff78abf19b4f8dfd8865add91c9bb71d198924322c26f4a47"
+          }
+        },
+        {
+          "address": "$76103",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$76103",
+              "$76107"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$76107",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$DB"
+          ],
+          "source": {
+            "range": [
+              "$76107",
+              "$76109"
+            ],
+            "sha256": "56e9ca86df8268b2472a9d38afc43cc0e568ba9fb79d3a9e41ba32d2ccd330c9"
+          }
+        },
+        {
+          "address": "$76109",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$22"
+          ],
+          "source": {
+            "range": [
+              "$76109",
+              "$7610D"
+            ],
+            "sha256": "fb8fc85872247825525d20f5816db1101f3d9e648f89621a7050d77886fde45c"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$7610D",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7610D",
+              "$7610F"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$7610F",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7610F",
+              "$7612A"
+            ],
+            "sha256": "babb76a51210261fa82839ce398cc4b0dc398a2d00a3a4114d0c4f8b1ee38dd2"
+          },
+          "text": {
+            "address": "$76110",
+            "centrePad": 3,
+            "length": 43,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "OBSERVER CRAFT SIGHTED ON VESTA"
+              }
+            ],
+            "raw": "^4OBSERVER CRAFT SIGHTED ON VESTA",
+            "source": {
+              "range": [
+                "$76110",
+                "$7612A"
+              ],
+              "sha256": "8e7bfe2035ad428bf8841e8ed9d8a3fc3398a33fcdc55d94e673bc5a145f5581"
+            },
+            "text": "NEWSFLASH - OBSERVER CRAFT SIGHTED ON VESTA"
+          }
+        },
+        {
+          "address": "$7612A",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$22"
+          ],
+          "source": {
+            "range": [
+              "$7612A",
+              "$7612C"
+            ],
+            "sha256": "872a2533027ee09719ebc5f2121807102a6663afb5ebb62c47b2c60afe4b4be6"
+          }
+        },
+        {
+          "address": "$7612C",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7612C",
+              "$7612F"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
           }
         },
         {

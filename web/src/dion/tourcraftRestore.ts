@@ -254,7 +254,10 @@ export const readTourcraftResume = (
       'availabilityBytes',
       'poll',
       'timerBits',
-      'timedTarget'
+      'timedTarget',
+      'name',
+      'nameCursor',
+      'triggerCandidate'
     ],
     'narrative'
   );
@@ -304,7 +307,10 @@ export const readTourcraftResume = (
     }
   }
   const availability = list(n['availabilityBytes'], 'availability');
-  const ids = [5, 6, 19, 24, 25, 28, 41, 51, 52, 115, 119];
+  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135.
+  const ids = [
+    5, 6, 15, 19, 22, 23, 24, 25, 27, 28, 41, 51, 52, 111, 112, 115, 119, 135
+  ];
   if (availability.length !== ids.length) {
     throw new Error('Incomplete availability table');
   }
@@ -335,9 +341,7 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Availability views disagree');
   }
-  if (base.snapshot.narrative.flags[10]) {
-    throw new Error('Excluded campaign flags');
-  }
+  // Flag 10, a registered candidate, is reachable since registration is admitted (#1086).
   for (const id of [base.snapshot.narrative.queued]) {
     if (id !== null && !admitted.scripts.entries.has(id)) {
       throw new Error('Unknown queued script');
@@ -367,15 +371,40 @@ export const readTourcraftResume = (
     n['timedTarget'] === null
       ? null
       : unsigned(n['timedTarget'], 'timedTarget');
-  if (
-    timedTarget !== null &&
-    ![
-      0x7_5a_16, 0x7_5b_24, 0x7_5b_5c, 0x7_54_9e, 0x7_54_c9, 0x7_46_ab,
-      0x7_46_d5, 0x7_47_01
-    ].includes(timedTarget)
-  ) {
+  // Every continuation an admitted script's timed op `$26` names, from bank `$6FD44`.
+  const continuations = new Set(
+    tourcraftNarrativeContent(content).scripts.routines.flatMap(r =>
+      r.instructions
+        .filter(i => i.op === 0x26)
+        .map(i => 0x6_fd_44 + i.operands[1]!)
+    )
+  );
+  if (timedTarget !== null && !continuations.has(timedTarget)) {
     throw new Error('Unknown timed continuation');
   }
+  // The REGISTRATION CARD's name: ten characters the keymap can type, the cursor within it.
+  const typeable = new Set(
+    content.registrationKeymap
+      .filter(c => c !== 0 && c !== 8)
+      .map(c => String.fromCharCode(c))
+  );
+  if (typeof n['name'] !== 'string') {
+    throw new Error('Invalid registration name');
+  }
+  const name = n['name'];
+  const nameCursor = unsigned(n['nameCursor'], 'nameCursor', 10);
+  if (
+    name.length !== 10 ||
+    [...name].some(c => c !== ' ' && !typeable.has(c)) ||
+    name.slice(nameCursor).trim() !== ''
+  ) {
+    throw new Error('Invalid registration name');
+  }
+  const triggerCandidate = unsigned(
+    n['triggerCandidate'],
+    'triggerCandidate',
+    255
+  );
   if (n['timed'] !== null) {
     throw new Error('Prototype timer is excluded');
   }
@@ -390,9 +419,12 @@ export const readTourcraftResume = (
   const narrative: TourcraftScriptState = {
     ...base.snapshot.narrative,
     availabilityBytes: bytes,
+    name,
+    nameCursor,
     poll: poll as [number, number],
     timedTarget,
-    timerBits: unsigned(n['timerBits'], 'timerBits', 65_535)
+    timerBits: unsigned(n['timerBits'], 'timerBits', 65_535),
+    triggerCandidate
   };
   // A copy: the restored phase is written into it below.
   const e = {
@@ -918,7 +950,14 @@ export const readTourcraftResume = (
     if ((state & 0x7f) !== (seedResident.state & 0x7f)) {
       throw new Error('Wrong resident.state binding');
     }
-    if (state >= 0x80 !== carried.has(seedResident.slot)) {
+    // The election result's op `$20` gives DOOR KEY A 34 its held bit with no Carried Stack
+    // entry, right after setting presidential flag `$12` (#1086).
+    const scriptHeld =
+      seedResident.slot === 34 && narrative.flags[0x12] === true;
+    if (
+      state >= 0x80 !== carried.has(seedResident.slot) &&
+      !(scriptHeld && state >= 0x80)
+    ) {
       throw new Error('Held bit disagrees with the Carried Stack');
     }
     if (stack.includes(seedResident.slot) && a['bodyOffset'] !== 0x78) {

@@ -235,8 +235,19 @@ export interface TourcraftContent {
   readonly head: DionHead;
   readonly islandServices: TourcraftIslandServices;
   readonly legacy: DionContent;
+  /// Each admitted group's location-trigger rows (#1086), by group.
+  readonly locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>;
   readonly programmes: Row;
   readonly promotion: TourcraftPromotion;
+  /// The category-7 panel's keymap `$56AA2`: ST scancode `$00..$39` to a character code,
+  /// 0 for none and 8 for Backspace.
+  readonly registrationKeymap: readonly number[];
+  /// The New Game's name `$759A`, cursor `$6EC2 − $759A` and trigger candidate `$7282`.
+  readonly registrationSeed: {
+    readonly cursor: number;
+    readonly name: string;
+    readonly triggerCandidate: number;
+  };
   readonly support: Row;
   readonly system: TourcraftSystem;
 }
@@ -1093,6 +1104,48 @@ export const loadTourcraftContent = async (
     get(`${TOURCRAFT_ROOT}/scripts.json`)
   );
   const islandServices = readIslandServices(programmes['islandServices']);
+  const locationTriggers = readLocationTriggers(programmes['locationTriggers']);
+  const keymap = record(
+    programmes['registrationKeymap'],
+    'programmes.registrationKeymap'
+  );
+  same(
+    provenance(keymap['source'], 'programmes.registrationKeymap.source').range,
+    [0x5_6a_a2, 0x5_6a_dc],
+    'programmes.registrationKeymap.source'
+  );
+  const registrationKeymap = ints(
+    keymap['bytes'],
+    'programmes.registrationKeymap.bytes',
+    0x3a,
+    0,
+    255
+  );
+  // The New Game's REGISTRATION CARD name, cursor and trigger candidate (ADR 0073, #1086).
+  const seed = record(initial['registration'], 'gameplay.initial.registration');
+  const seedSources = record(seed['sources'], 'registration.sources');
+  for (const [k, range] of [
+    ['name', [0x75_9a, 0x75_a4]],
+    ['cursor', [0x6e_c2, 0x6e_c6]],
+    ['triggerCandidate', [0x72_82, 0x72_83]]
+  ] as const) {
+    same(
+      provenance(seedSources[k], `registration.sources.${k}`).range,
+      range,
+      `registration.sources.${k}`
+    );
+  }
+  const registrationSeed = {
+    cursor: int(seed['cursor'], 'registration.cursor', 0, 10),
+    name: text(seed['name'], 'registration.name'),
+    triggerCandidate: int(
+      seed['triggerCandidate'],
+      'registration.triggerCandidate',
+      0,
+      255
+    )
+  };
+  same(registrationSeed.name.length, 10, 'registration.name.length');
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1154,8 +1207,11 @@ export const loadTourcraftContent = async (
     head: readDionHead(headRaw),
     islandServices,
     legacy,
+    locationTriggers,
     programmes,
     promotion,
+    registrationKeymap,
+    registrationSeed,
     support,
     system
   };
@@ -1285,6 +1341,45 @@ const readRoute = (
     `${at}.source.start`
   );
   return { length, points };
+};
+
+/// A row of a group's location-trigger table `[$70FC]`: cell, region, Floor, script. The
+/// indoor reader `$5B6BE` reads region 0 as any indoor region and a negative Floor as any
+/// Floor; the surface reader `$55FE4` reads region `$FF` rows on a surface cell change.
+export interface LocationTrigger {
+  readonly cell: number;
+  readonly floor: number;
+  readonly region: number;
+  readonly script: number;
+}
+
+const readLocationTriggers = (
+  v: unknown
+): ReadonlyMap<number, readonly LocationTrigger[]> => {
+  const groups = rows(v, 'programmes.locationTriggers');
+  same(
+    groups.map(g => g['group']),
+    WORKSPACE_GROUPS,
+    'programmes.locationTriggers.group'
+  );
+  return new Map(
+    groups.map(g => {
+      const group = int(g['group'], 'locationTriggers.group', 0, 255);
+      const at = `locationTriggers.${group}`;
+      const triggers = rows(g['rows'], `${at}.rows`).map(
+        (r, i): LocationTrigger => ({
+          cell: int(r['cell'], `${at}.rows[${i}].cell`, 1, 255),
+          floor: int(r['floor'], `${at}.rows[${i}].floor`, 0, 255),
+          region: int(r['region'], `${at}.rows[${i}].region`, 0, 255),
+          script: int(r['script'], `${at}.rows[${i}].script`, 0, 255)
+        })
+      );
+      const source = provenance(g['source'], `${at}.source`).range;
+      // Four bytes a row and the zero cell that ends the table.
+      same(source[1] - source[0], 4 * triggers.length + 1, `${at}.source`);
+      return [group, triggers] as const;
+    })
+  );
 };
 
 const readIslandServices = (v: unknown): TourcraftIslandServices => {
@@ -1503,7 +1598,7 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat('pickup-responses'),
+      .concat('pickup-responses', 'vesta-election'),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1532,14 +1627,15 @@ const validateProgrammes = (
     promotion['reachableScriptEntries'],
     'reachableScriptEntries'
   );
+  // Registration (#1086) sets flag 10, so the election result's candidate branch is admitted.
   same(
     excluded['defaultFlag10MustRemainUnreachable'],
-    true,
+    false,
     'reachableScriptEntries.defaultFlag10MustRemainUnreachable'
   );
   same(
     excluded['excludedBranchTargets'],
-    ['$75BA6'],
+    [],
     'reachableScriptEntries.excludedBranchTargets'
   );
   for (const ins of instructions) {
@@ -1558,20 +1654,27 @@ const validateProgrammes = (
       }
       const target = address(t, 'programmes.target');
       if (!boundaries.has(target)) {
-        const flag = list(ins['operands'] ?? [], 'operands')[0];
-        if (
-          ins['name'] !== 'if_flag' ||
-          flag !== '$0A' ||
-          !['$75BA6'].includes(String(t))
-        ) {
-          fail(`programmes.${ins['address']}.target: missing dependency ${t}`);
-        }
+        fail(`programmes.${ins['address']}.target: missing dependency ${t}`);
       }
     }
   }
   same(
     Object.keys(record(raw['entries'], 'programmes.entries')).sort(),
-    ['115', '119', '19', '24', '28', '41'],
+    [
+      '111',
+      '112',
+      '115',
+      '119',
+      '135',
+      '15',
+      '19',
+      '22',
+      '23',
+      '24',
+      '27',
+      '28',
+      '41'
+    ],
     'programmes.entries.closure'
   );
   for (const [entry, target] of Object.entries(
