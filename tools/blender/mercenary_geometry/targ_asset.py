@@ -98,6 +98,13 @@ def check_file(relative, value):
             error("asset", "an Authored Asset has no Recovered Baseline")
         if not sidecar.get("placements"):
             warning("sidecar.placements", "an Authored Asset is placed through its sidecar placements; write them by hand")
+        changes = ledger.get("changes") if isinstance(ledger, dict) else None
+        if isinstance(changes, list):
+            # Everything in an Authored Asset is a Creative Change (CONTEXT.md, Authored Asset).
+            if not changes:
+                warning("ledger.changes", "an Authored Asset's ledger records its Creative Changes; write them by hand")
+            elif any(not isinstance(c, dict) or c.get("provenance") != "creative" for c in changes):
+                error("ledger.changes", "in an Authored Asset's ledger every change is a Creative Change")
     else:
         if not identity.startswith("targ:"):
             error("asset", "an identity is targ:… for an edit or authored:… for new")

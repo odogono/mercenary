@@ -139,7 +139,15 @@ describe('edited Targ assets', () => {
   });
 });
 
-const beacon = (placements: readonly unknown[]) => {
+/// An Authored Asset's ledger: everything in it is a Creative Change.
+const CREATED: readonly LedgerChange[] = [
+  { element: 'wireframe', note: 'made', provenance: 'creative' }
+];
+
+const beacon = (
+  placements: readonly unknown[],
+  changes: readonly LedgerChange[] = CREATED
+) => {
   const sidecar: Sidecar = {
     asset: 'authored:beacon',
     family: 'targ-object-model',
@@ -174,7 +182,9 @@ const beacon = (placements: readonly unknown[]) => {
         }
       ]
     },
-    sidecar
+    sidecar,
+    undefined,
+    changes
   );
 };
 const instance = (slot: number) => ({
@@ -208,6 +218,42 @@ test('Authored: an Authored Asset needs a placement and no baseline', async () =
   await expect(withAssets([await beacon([])])).rejects.toThrow(
     /placed through its sidecar/
   );
+});
+
+test('Authored: an Authored Asset needs a Change Ledger', async () => {
+  const placed = await beacon([instance(freeSlot)]);
+  const { ledger: _, ...rest } = JSON.parse(placed.body) as Record<
+    string,
+    unknown
+  >;
+  await expect(
+    withAssets([{ ...placed, body: canonicalJson(rest) }])
+  ).rejects.toThrow(/needs a ledger/);
+});
+
+test('Authored: an Authored Asset’s ledger records a Creative Change', async () => {
+  await expect(
+    withAssets([await beacon([instance(freeSlot)], [])])
+  ).rejects.toThrow(/records at least one Creative Change/);
+});
+
+test('Authored: every change in an Authored Asset’s ledger is a Creative Change', async () => {
+  await expect(
+    withAssets([
+      await beacon(
+        [instance(freeSlot)],
+        [
+          ...CREATED,
+          {
+            element: 'wireframe',
+            evidence: 'a capture',
+            note: 'fixed',
+            provenance: 'correction'
+          }
+        ]
+      )
+    ])
+  ).rejects.toThrow(/every change is a Creative Change/);
 });
 
 const tower = async (
@@ -259,7 +305,9 @@ const tower = async (
           : [])
       ]
     },
-    sidecar
+    sidecar,
+    undefined,
+    CREATED
   );
 };
 

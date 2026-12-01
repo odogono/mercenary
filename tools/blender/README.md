@@ -75,6 +75,9 @@ refuse to move:
      An instance may add `"region": { "name": "<name>", "script": "<talk script>", "approach": <units> }` to make the building a Surface Region its Talk Script answers for (ADR 0084).
    - A structure's placements are the Surface Cells it occupies: `{ "cell": <index> }`.
    - A structure's Structure Reach is the Sidecar's `reach`, either `all` or `cell`.
+4. Record what you made in the Change Ledger by hand: at least one change, each with
+   `"provenance": "creative"`, since everything in an Authored Asset is a Creative Change. Until
+   you do, `bun run check` refuses the asset.
 
 ## Distant Structures
 

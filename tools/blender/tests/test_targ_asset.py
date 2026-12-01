@@ -33,11 +33,24 @@ class TargAssetFiles(unittest.TestCase):
         value["asset"]["sidecarSha256"] = C.sidecar_sha256(value["sidecar"])
         return value
 
-    def test_a_new_authored_asset_needs_only_its_placements(self):
+    def test_a_new_authored_asset_needs_only_its_placements_and_ledger(self):
         self.assertEqual(self.object, "objects/authored-beacon.json")
         for relative in (self.object, self.structure):
             diagnostics = T.check_file(relative, self.read(relative))
-            self.assertEqual([(d.severity, d.site) for d in diagnostics], [("warning", "sidecar.placements")])
+            self.assertEqual(
+                [(d.severity, d.site) for d in diagnostics],
+                [("warning", "sidecar.placements"), ("warning", "ledger.changes")],
+            )
+
+    def test_an_authored_assets_changes_are_all_creative(self):
+        value = self.read(self.object)
+        value["ledger"]["changes"] = [
+            {"element": "wireframe", "note": "drawn", "provenance": "creative"},
+            {"element": "wireframe", "evidence": "a capture", "note": "fixed", "provenance": "correction"},
+        ]
+        self.assertIn("in an Authored Asset's ledger every change is a Creative Change", errors(self.object, value))
+        value["ledger"]["changes"] = value["ledger"]["changes"][:1]
+        self.assertEqual(errors(self.object, value), [])
 
     def test_a_new_authored_asset_never_overwrites(self):
         with self.assertRaises(C.Rejected):

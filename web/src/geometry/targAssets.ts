@@ -143,6 +143,17 @@ export const parseAssetFile = async (file: AssetFile): Promise<LoadedAsset> => {
     if (!Array.isArray(sidecar.placements) || sidecar.placements.length === 0) {
       return fail('an Authored Asset is placed through its sidecar placements');
     }
+    // Everything in an Authored Asset is a Creative Change (CONTEXT.md, Authored Asset).
+    if (ledger.changes.length === 0) {
+      return fail(
+        'an Authored Asset’s ledger records at least one Creative Change'
+      );
+    }
+    if (ledger.changes.some(change => change.provenance !== 'creative')) {
+      return fail(
+        'in an Authored Asset’s ledger every change is a Creative Change'
+      );
+    }
   } else {
     if (!asset.asset.startsWith('targ:')) {
       return fail('an identity is targ:… for an edit or authored:… for new');
