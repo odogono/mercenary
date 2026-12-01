@@ -68,6 +68,12 @@ export const ERIS_ROUTE = {
   )
 };
 
+/// Eris has turned 48 cells' worth further when Dion lands. Body rotation counts ticks, and
+/// Dion runs ADR 0058's fixed cadence, eleven ticks a frame on foot and four flown: it reaches
+/// the landing at tick 8,462, where the original's run, whose frames took their scene's VBLs,
+/// was at 6,012 from source tick 29. Every frame-counted value matches.
+export const CADENCE_SHIFT = 0x30_00_00;
+
 /// The browser key each scancode the route writes stands for, by Dion's Control Profile: Take
 /// `T`, Board `B`, the throttle digits, Space to brake, and `Backspace` for the ST's Escape.
 export const KEY_CODES: Readonly<Record<number, string>> = {

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { ERIS_ROUTE, replayRoute } from './dion-eris-route.ts';
+import { CADENCE_SHIFT, ERIS_ROUTE, replayRoute } from './dion-eris-route.ts';
 
 /// #1076: Dion replays #1065's recorded METIS-to-ERIS route from a New Game on the route's own
 /// inputs, with no seeded position or arrival
@@ -19,12 +19,6 @@ const before = (word: number) => (w: number, given: number) =>
   given < boarded && w === word;
 const aboard = (word: number) => (w: number, given: number) =>
   given >= boarded && w === word;
-
-/// Eris has turned 48 cells' worth further when Dion lands. Body rotation counts ticks, and
-/// Dion runs ADR 0058's fixed cadence, eleven ticks a frame on foot and four flown: it reaches
-/// the landing at tick 8,462, where the original's run, whose frames took their scene's VBLs,
-/// was at 6,012 from source tick 29. Every frame-counted value matches.
-const CADENCE_SHIFT = 0x30_00_00;
 
 test('the recorded route takes KEY181, boards the EAGLE and leaves METIS on the original’s frames', () => {
   const s = new TourcraftSession(content);

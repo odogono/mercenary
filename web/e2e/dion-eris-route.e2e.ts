@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { ERIS_ROUTE, KEY_CODES, stickCodes } from '../test/dion-eris-route.ts';
+import {
+  CADENCE_SHIFT,
+  ERIS_ROUTE,
+  KEY_CODES,
+  stickCodes
+} from '../test/dion-eris-route.ts';
 
 /// #1076: a New Game flown from METIS to ERIS on #1065's recorded inputs alone, pressed as keys
 /// at the top of each input's frame, as `$7180` counts it. Nothing is seeded: no Save, no
 /// position, no arrival. The clock is stepped one tick at a time, so every input lands on its
 /// frame.
-
-/// Eris has turned 48 cells further when Dion lands, by ADR 0058's fixed cadence; see
-/// test/dion-eris-route.test.ts.
-const CADENCE_SHIFT = 0x30_00_00;
 
 const installClock = (page: Page) =>
   page.addInitScript(() => {
@@ -60,7 +61,7 @@ const replay = async (
 ): Promise<number> => {
   let given = from;
   for (const input of ERIS_ROUTE.inputs.slice(from)) {
-    if (until !== null && given >= until.given && input.frame > until.word) {
+    if (until !== null && given >= until.given && input.frame >= until.word) {
       break;
     }
     await toFrame(page, input.frame);
@@ -117,6 +118,8 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
   );
   await expect(screen).toHaveAttribute('data-playback', 'space');
   const inSpace = await readouts(page);
+  // A reload lets go of every key; the route holds none at either point.
+  expect([...held]).toEqual([]);
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await page.evaluate(() => window.dionClock.step(0));
@@ -134,6 +137,8 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
     x: String(x - CADENCE_SHIFT),
     z: String(z)
   });
+  // A reload lets go of every key; the route holds none at either point.
+  expect([...held]).toEqual([]);
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await page.evaluate(() => window.dionClock.step(0));
