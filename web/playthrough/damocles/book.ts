@@ -1,9 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 
+import { SteeringError } from '../core/ledger.ts';
 import { linesShow, scriptDone } from './endings.ts';
 import { flyTo } from './flight.ts';
 import { balance, presidentsReward } from './novabomb.ts';
-import { boardFromCarried, placement, rotateTo } from './objects.ts';
+import {
+  boardFromCarried,
+  placement,
+  rotateTo,
+  takeTheEagle
+} from './objects.ts';
 import { BOOK as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import {
@@ -11,6 +17,7 @@ import {
   expectAt,
   inventoryHead,
   message,
+  pressUntil,
   rowShows,
   takeUntilHead
 } from './session.ts';
@@ -22,7 +29,7 @@ import {
   MEGA_TRADING
 } from './starts.ts';
 import { walkTo } from './steering.ts';
-import { entranceOf, takeOffClear } from './travel.ts';
+import { entranceOf, flyToEntrance, takeOffClear } from './travel.ts';
 
 /// The BOOK endings (#1050), an Evidence Playthrough after docs/research/damocles-endgame.md,
 /// "What was found", item 2: a Read of a BOOK page with the MAGIC CRYSTAL carried grants that
@@ -34,6 +41,15 @@ const BOOK_SLOT = 131;
 const CRYSTAL = 'MAGIC CRYSTAL';
 const BOOK = 'BOOK';
 const DAMOCLES = 'body-29';
+const ERIS = 'body-11';
+const EAGLE = 'object-slot-3';
+const HI_FI = 'HI-FI';
+/// The HI-FI sold back where Chapter 3 bought it: still the post's Last Offered Object, it quotes
+/// at Buy Rate 16, its whole Price, 2,500.00 × 16, in hundredths.
+const HI_FI_REFUND = 4_000_000;
+/// What the played route carries to the BOOK besides the crystal: the HI-FI is sold, and the Eagle
+/// is parked outside.
+const ROUTE_ALSO_CARRIED = ['KEY - EAGLE 9SE', 'ANTIGRAV'] as const;
 /// Lloyds' special reward and the 20 million the start's accepted offer promised, in hundredths.
 const SPECIAL_REWARD = 2_500_000_000;
 const PROMISED_REWARD = 2_000_000_000;
@@ -61,7 +77,15 @@ const carriedNames = async (page: Page, turns = 3): Promise<Set<string>> => {
       })
       .toBe(true);
     names.add(head);
-    await page.keyboard.press('[');
+    // A rotation pressed while the label still scrolls moves nothing, so press until the head
+    // changes. A stack of one never changes its head.
+    await pressUntil(
+      page,
+      '[',
+      async () => (await inventoryHead(page)) !== head,
+      'rotate the Carried Stack',
+      3000
+    ).catch(() => {});
   }
   return names;
 };
@@ -83,10 +107,40 @@ const fetchResident = async (
   await takeUntilHead(page, name);
 };
 
+/// 8.0: in MEGA TRADING's trading room, where Chapter 4's start stands with the HI-FI just bought,
+/// sell it back for its whole Price: the BOOK route has no use for it, and Chapter 4's balance,
+/// 14,000.00, is short of the BOOK's. The ANTIGRAV is kept, so the Eagle can be carried.
+const sellTheHiFi = async ({
+  areas,
+  chapter,
+  page
+}: Playing): Promise<void> => {
+  await chapter.step(STEP.sale, async () => {
+    await expectAt(page, areas, STEP.sale.target);
+    // The frame publishes the region's index: the trading room, region 9, is index 8.
+    expect(await attribute(page, 'region'), 'in the trading room').toBe('8');
+    const before = await balance(page);
+    await rotateTo(page, HI_FI);
+    await pressUntil(
+      page,
+      'd',
+      async () => (await inventoryHead(page)) !== HI_FI,
+      'sell the HI-FI back'
+    );
+    await expect
+      .poll(() => balance(page), { timeout: 5000 })
+      .toBe(before + HI_FI_REFUND);
+    expect(await balance(page), 'enough for the BOOK').toBeGreaterThanOrEqual(
+      BOOK_PRICE
+    );
+  });
+};
+
 /// 8.1: from Chapter 4's start in MEGA TRADING, board the carried Eagle, cross space to MIDAS,
 /// land at THE MIDAS PROJECT's copy at 2364,376, walk in and take the MAGIC CRYSTAL. MIDAS is one
-/// field of that structure, so the craft lands wherever it touches down near the door.
-export const playCrystal = async ({
+/// field of that structure, so the craft lands wherever it touches down near the door. The Eagle is
+/// taken where it lands and carried in, so there is no walk back to it.
+const fetchCrystal = async ({
   areas,
   chapter,
   page
@@ -103,14 +157,73 @@ export const playCrystal = async ({
       { landAnywhere: true, timeoutSeconds: 600 }
     );
     expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
+    await takeTheEagle(page, {
+      at: {
+        x: Number(await attribute(page, 'x')),
+        z: Number(await attribute(page, 'z'))
+      },
+      craft: EAGLE
+    });
     await expectAt(page, areas, STEP.crystal.target);
     await fetchResident(page, CRYSTAL_PYRAMID, CRYSTAL_SLOT, CRYSTAL);
     expect(await inventoryHead(page)).toBe(CRYSTAL);
   });
 };
 
-/// 8.2: walk into the Trading Post at Eris 13,15 and buy the BOOK.
-const fetchBook = async ({ areas, chapter, page }: Playing): Promise<void> => {
+/// Over ERIS from space, fly to the door of the Trading Post that sells the BOOK and land. The
+/// descent from space can still touch down short of it; the player then boards again where the
+/// craft stands and flies the rest, a short hop, as a player would.
+const landAtTheBook = async (page: Page): Promise<void> => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await flyToEntrance(page, BOOK_HOUSE, { timeoutSeconds: 600 });
+      return;
+    } catch (error) {
+      if (
+        attempt === 3 ||
+        !(error instanceof SteeringError) ||
+        !error.message.startsWith('touched down')
+      ) {
+        throw error;
+      }
+    }
+    await pressUntil(
+      page,
+      'b',
+      async () => (await attribute(page, 'occupancy')) === EAGLE,
+      'board the Eagle again'
+    );
+  }
+};
+
+/// 8.1b: out of THE MIDAS PROJECT's copy, drop the carried Eagle and board it, launch, cross space
+/// to ERIS and land at the door of the Trading Post that sells the BOOK.
+const crystalToEris = async ({ chapter, page }: Playing): Promise<void> => {
+  await chapter.step(STEP.toEris, async () => {
+    await boardFromCarried(page, CRYSTAL_PYRAMID);
+    await takeOffClear(page);
+    await launch(page);
+    await crossTo(page, ERIS);
+    expect(await attribute(page, 'body')).toBe(ERIS);
+    await landAtTheBook(page);
+    expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
+    await walkTo(
+      page,
+      null,
+      await entranceOf(page, BOOK_HOUSE),
+      'outside the Trading Post',
+      150
+    );
+    expect(await carriedNames(page), 'the crystal carried').toContain(CRYSTAL);
+  });
+};
+
+/// 8.2: walk into the Trading Post at Eris 13,15 and buy the BOOK. `alsoCarried` is what the
+/// player brought besides the crystal.
+const fetchBook = async (
+  { areas, chapter, page }: Playing,
+  alsoCarried: readonly string[] = []
+): Promise<void> => {
   await chapter.step(STEP.book, async () => {
     await expectAt(page, areas, STEP.book.target);
     const before = await balance(page);
@@ -118,9 +231,11 @@ const fetchBook = async ({ areas, chapter, page }: Playing): Promise<void> => {
     expect(before - (await balance(page)), 'the BOOK’s Price paid').toBe(
       BOOK_PRICE
     );
-    expect(await carriedNames(page), 'the BOOK and the crystal').toEqual(
-      new Set([BOOK, CRYSTAL])
-    );
+    const carried = new Set([BOOK, CRYSTAL, ...alsoCarried]);
+    expect(
+      await carriedNames(page, Math.max(3, carried.size)),
+      'the BOOK, the crystal and what else was brought'
+    ).toEqual(carried);
   });
 };
 
@@ -159,9 +274,14 @@ const crystalGone = async (page: Page): Promise<void> => {
 
 /// 8.2 and 8.3: page 5 saves both. `$3C` grants the wish, Lloyds pays its special reward before
 /// `system-string-50`, and `$12`'s tail pays the promised reward after the State President's.
+/// The played route then reaches it from Chapter 4's start (#1094): sell the HI-FI back, fetch the
+/// MAGIC CRYSTAL from MIDAS, fly it to ERIS and buy the BOOK.
 export const playSaveBoth = async (playing: Playing): Promise<void> => {
   const { chapter, page } = playing;
-  await fetchBook(playing);
+  await sellTheHiFi(playing);
+  await fetchCrystal(playing);
+  await crystalToEris(playing);
+  await fetchBook(playing, ROUTE_ALSO_CARRIED);
   await chapter.step(STEP.saveBoth, async () => {
     const before = await balance(page);
     await readPage(page, 5, 'script21-inline-1');

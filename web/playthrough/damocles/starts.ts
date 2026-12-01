@@ -21,6 +21,10 @@ interface StartBase {
   /// The balance, record `$00F8`, in hundredths, as an earlier chapter's trades left it. A fresh
   /// session's by default.
   readonly balance?: number;
+  /// The slot of an Offered Object an earlier chapter bought at the post the start stands in: the
+  /// Trading Post words a Purchase leaves, nothing offered and that slot the Last Offered Object.
+  /// The place's bind has offered it, since it stood in the trading room when the start was placed.
+  readonly bought?: number;
   /// Objects carried, head first.
   readonly carried: readonly string[];
   /// Script flags set, as `$7BD8` bits (bit 0: the first offer accepted).
@@ -215,7 +219,15 @@ export const startFrom = async (
         saved.stackBytes!,
         start.carried.map(instance => residentSlot(instance)!)
       ),
-      switches: (saved.switches ?? 0) | (start.switches ?? 0)
+      switches: (saved.switches ?? 0) | (start.switches ?? 0),
+      ...(start.bought !== undefined &&
+        saved.tradingPost !== undefined && {
+          tradingPost: {
+            ...saved.tradingPost,
+            lastOffered: start.bought,
+            offered: 0
+          }
+        })
     };
     const identity = damoclesSaveIdentity(
       content.catalogue,
@@ -328,6 +340,7 @@ export const MEGA_TRADING_START = {
   ],
   atlas: { bodyId: 'body-8', x: 261.5, z: 774.5 },
   balance: 1_400_000,
+  bought: 86,
   carried: [
     'object-slot-3',
     'object-slot-157',
@@ -478,9 +491,9 @@ const BOOK_SHARED_ASSUMPTIONS = [
 export const BOOK_START = {
   ...BOOK_START_BASE,
   assumes: [
-    'on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played',
+    'on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played here, though page 5’s chapter plays it',
     'the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else',
-    'a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played',
+    'a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played here, though page 5’s chapter sells the HI-FI back for it',
     ...BOOK_SHARED_ASSUMPTIONS
   ],
   atlas: { bodyId: 'body-11', x: 77.5, z: 143.5 },
