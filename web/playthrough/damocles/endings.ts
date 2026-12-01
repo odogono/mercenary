@@ -77,6 +77,31 @@ const clockWhenDestroyed = async (
   return (await handle.jsonValue())!.seconds;
 };
 
+/// What the frame shows on the first frame `text` is on the message bar: the destroyed Bodies, in
+/// the order they fell, the space position, empty off space, and the screen.
+const frameWhenRowShows = async (
+  page: Page,
+  text: string,
+  timeoutSeconds: number
+): Promise<{ destroyed: string[]; screen: string; space: string }> => {
+  const handle = await page.waitForFunction(
+    wanted => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      return frame.dataset['damoclesRow'] === wanted
+        ? {
+            destroyed: frame.dataset['destroyedBodies'] ?? '',
+            screen: frame.dataset['screen'] ?? '',
+            space: frame.dataset['spacePosition'] ?? ''
+          }
+        : null;
+    },
+    text,
+    { polling: 'raf', timeout: timeoutSeconds * 1000 }
+  );
+  const seen = (await handle.jsonValue())!;
+  return { ...seen, destroyed: seen.destroyed.split(' ').filter(Boolean) };
+};
+
 /// Aboard on the ground: climb off it and launch into space.
 const intoSpace = async (page: Page): Promise<void> => {
   await takeOffClear(page);
@@ -284,11 +309,6 @@ export const playUnravelling = async ({
       await attribute(page, 'unravel'),
       'the unravelling running'
     ).not.toBe('');
-    await linesShow(
-      page,
-      [1, 2, 3].map(line => `script26-inline-${line}`),
-      900
-    );
     const order = [
       DION,
       ...Array.from(
@@ -296,11 +316,25 @@ export const playUnravelling = async ({
         (_, index) => `body-${BODY_COUNT - 1 - index}`
       ).filter(body => body !== DION)
     ];
-    expect(await destroyed(page), 'DION, then DAMOCLES down to DIALIS').toEqual(
-      order
+    // Read on the frame `$1A` first shows: every Body down to DIALIS already fallen.
+    const congratulations = await frameWhenRowShows(
+      page,
+      await message(page, 'script26-inline-1'),
+      900
     );
-    expect(await attribute(page, 'screen')).not.toBe('dead');
-    await linesShow(page, ['script26-inline-4'], 150);
-    expect(await attribute(page, 'screen')).not.toBe('dead');
+    expect(
+      congratulations.destroyed,
+      'DION, then DAMOCLES down to DIALIS, before $1A'
+    ).toEqual(order);
+    expect(congratulations.space, 'in space when $1A shows').not.toBe('');
+    expect(congratulations.screen).not.toBe('dead');
+    await linesShow(page, ['script26-inline-2', 'script26-inline-3'], 60);
+    const stillHere = await frameWhenRowShows(
+      page,
+      await message(page, 'script26-inline-4'),
+      150
+    );
+    expect(stillHere.space, 'still in space after the wait').not.toBe('');
+    expect(stillHere.screen).not.toBe('dead');
   });
 };

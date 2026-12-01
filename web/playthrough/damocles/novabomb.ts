@@ -20,7 +20,7 @@ import {
   rowShows,
   takeUntilHead
 } from './session.ts';
-import { descend, flyToBody, launch } from './space.ts';
+import { crossTo, descend, launch } from './space.ts';
 import { MEGA_TRADING } from './starts.ts';
 import { walkTo } from './steering.ts';
 import {
@@ -96,7 +96,7 @@ export const landTheNovabomb = async (
 ): Promise<Parked> => {
   await boardFromCarried(page, UR_CITY_09_02);
   await intoSpace(page);
-  await flyToBody(page, body);
+  await crossTo(page, body);
   expect(await attribute(page, 'body')).toBe(body);
   // From space the descent can drift a long way short of the door, so a landing on the way
   // counts: the bomb needs only solid ground on the Body.

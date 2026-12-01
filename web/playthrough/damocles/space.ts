@@ -312,6 +312,30 @@ export const flyToBody = async (
 /// Over a Body after a crossing, aboard: stop, nose down and fly down wherever the craft is,
 /// landing there. Resolves on foot, or throws where the ground is sea, which keeps the player
 /// aboard (`flyTo` would time out).
+/// `flyToBody`, launching again whenever the craft leaves space over another Body: among close
+/// neighbours, such as DION's, the arrival can now and then carry past the Body to the next one.
+export const crossTo = async (
+  page: Page,
+  bodyId: string,
+  attempts = 3
+): Promise<void> => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await flyToBody(page, bodyId);
+      return;
+    } catch (error) {
+      if (
+        attempt >= attempts ||
+        !(error instanceof SteeringError) ||
+        !error.message.startsWith('left space over body-')
+      ) {
+        throw error;
+      }
+      await launch(page);
+    }
+  }
+};
+
 export const descend = async (page: Page, name = 'the Body'): Promise<void> => {
   const here = {
     x: Number(await attribute(page, 'x')),
