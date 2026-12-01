@@ -1,0 +1,875 @@
+{
+ "issue": 1084,
+ "kind": "dion-vesta-manual-body-landing",
+ "limits": [
+  "Debugger-fed original mailboxes ($56726 key, $7056 stick), not physical IKBD",
+  "Route inputs are written at the main-loop top $5A41A of a numbered game frame ($7180); only the boot Enter is VBL-timed",
+  "Hatari seeds the IKBD clock from the host, so the logical tick can differ between replays; the pose and landing point do not",
+  "Hatari 2.6.1 is a Homebrew rebuild, not the pinned build (the #835 deviation)",
+  "The registration starts from a stand at the CANDIDATE'S LOG through the game object-destination path (interior_scenes.destination_commands), as the Catalogue interior scenes do; Take, Open, the name, and Return are ordinary VBL-timed keys"
+ ],
+ "pins": {
+  "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+  "tosSha256": "154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5",
+  "hatariPinnedSha256": "05723606c75a1f0642395974abdce2cbbe48b0a09a747f65cdfca7ef9201e11a",
+  "hatariUsedSha256": "47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331",
+  "probe": {
+   "seg.py": "e4f53369877e80c5624cb616fba41027caab7f311c223f8eac6076cd648737e5",
+   "route.py": "f4913271d38bc327fb0b0a79584767a7c38c2b4f0b16f8bad9f71640626c314e",
+   "frames.py": "402dbafd3a4691253c0c3befdc225e455be07b6651f070487f5b96bda425caa8",
+   "fplan.py": "1f9f38c802db117343b22811287811640c4e30eb8b18172f58abf6f12d2e73de",
+   "v_leave.py": "14f915fcfcf45519f4d1b808cf8960e2ca26e0f21d4566923005fad10e098061",
+   "v_hop.py": "9ef82acface2e39f09b69023cae1de03ef8405a4abc2da9a26490373eaec97dc",
+   "v_evidence.py": "eb6dd03d7548d23fd548ee96248d8d1017a3a316b5451ebeb493ae235f4d5a93",
+   "v_repro.py": "ce53e711b44576760b87fe1e628777b16e20bf48d3489a4d231dee86e6980591",
+   "v_register.py": "b831e6c72f31c6d3026f8e6f13b7d686f241428f049e4f959a6aa3844f375aaa"
+  },
+  "censusGroup5Sha256": "b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836"
+ },
+ "route": {
+  "source": "restricted/mercenary-iii-1084/runs/v-land-evidence/route.json",
+  "boot": [
+   [
+    5204,
+    "key",
+    114
+   ]
+  ],
+  "inputs": [
+   [
+    60,
+    "stick",
+    2
+   ],
+   [
+    75,
+    "stick",
+    0
+   ],
+   [
+    77,
+    "key",
+    72
+   ],
+   [
+    83,
+    "stick",
+    1
+   ],
+   [
+    150,
+    "stick",
+    0
+   ],
+   [
+    150,
+    "stick",
+    4
+   ],
+   [
+    167,
+    "stick",
+    0
+   ],
+   [
+    167,
+    "stick",
+    1
+   ],
+   [
+    215,
+    "stick",
+    0
+   ],
+   [
+    215,
+    "stick",
+    4
+   ],
+   [
+    234,
+    "stick",
+    0
+   ],
+   [
+    234,
+    "stick",
+    1
+   ],
+   [
+    330,
+    "stick",
+    0
+   ],
+   [
+    330,
+    "stick",
+    4
+   ],
+   [
+    349,
+    "stick",
+    0
+   ],
+   [
+    349,
+    "stick",
+    1
+   ],
+   [
+    388,
+    "stick",
+    0
+   ],
+   [
+    390,
+    "key",
+    48
+   ],
+   [
+    394,
+    "key",
+    5
+   ],
+   [
+    397,
+    "stick",
+    2
+   ],
+   [
+    399,
+    "stick",
+    0
+   ],
+   [
+    412,
+    "key",
+    1
+   ],
+   [
+    561,
+    "key",
+    57
+   ],
+   [
+    564,
+    "key",
+    10
+   ],
+   [
+    670,
+    "key",
+    57
+   ],
+   [
+    673,
+    "stick",
+    8
+   ],
+   [
+    675,
+    "stick",
+    0
+   ],
+   [
+    695,
+    "stick",
+    4
+   ],
+   [
+    696,
+    "stick",
+    0
+   ],
+   [
+    696,
+    "key",
+    10
+   ],
+   [
+    774,
+    "key",
+    57
+   ],
+   [
+    777,
+    "stick",
+    4
+   ],
+   [
+    780,
+    "stick",
+    0
+   ],
+   [
+    806,
+    "key",
+    8
+   ],
+   [
+    1044,
+    "key",
+    1
+   ],
+   [
+    1070,
+    "key",
+    57
+   ],
+   [
+    1120,
+    "stick",
+    4
+   ],
+   [
+    1136,
+    "stick",
+    0
+   ],
+   [
+    1176,
+    "key",
+    8
+   ]
+  ],
+  "erisLandingFrame": 1043,
+  "landingFrame": 1247,
+  "keys": {
+   "$72": "Enter",
+   "$48": "Take",
+   "$30": "Board",
+   "$05": "throttle 4",
+   "$01": "Escape",
+   "$39": "Space (brake)",
+   "$0A": "throttle 9",
+   "$08": "throttle 7"
+  },
+  "stick": {
+   "1": "forward",
+   "2": "back",
+   "4": "left",
+   "8": "right"
+  }
+ },
+ "landing": {
+  "evidenceRun": "restricted/mercenary-iii-1084/runs/v-land-evidence",
+  "captures": {
+   "pc-5a15e-landing": "65ab9095f9aea08f4c459b4cd310ee2422f1cd852614e61f57bdf4a42bcf03d1",
+   "pc-4ef3c-rotation": "95a461f566efc003f131ba87245abbe1cc1844652259b6797bbc857b85ff2232",
+   "pc-5a178-point": "8680680915868f8eda8cd8b17b42d8fe6a8ed6da1b0f85fafca3f9b6a0e13a22",
+   "pc-5a1e6-posecopy": "8a9adee0c1b872ab6b371aad483e978f0977e7dd06d87a81c57e9d167596d781",
+   "pc-5a208-encounter": "4cdd5a90456a663f0828d12a9f7b2184cebf5bdc8bbbf2c0391f9259114cb7a5",
+   "pc-5a246-after": "4cdd5a90456a663f0828d12a9f7b2184cebf5bdc8bbbf2c0391f9259114cb7a5",
+   "f1246": "280f469e4118378f3d3bfd24621e19162e7c0c7c969c91a39874b9cd6600c6ac",
+   "f1247": "5962e9afa7c0e6e9531015c91756bab7be94bafc1d79e54004480d85226c8b4e"
+  },
+  "atLandingEntry": {
+   "tick": 7139,
+   "playback": 0,
+   "selector": 2,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 56,
+   "rangeFloat": "$00081FB6",
+   "arrivalFlag": 65535,
+   "arrivalHold": 0,
+   "system": [
+    237767,
+    63,
+    719525
+   ],
+   "longitude": 94,
+   "latitude": 218,
+   "eye": [
+    "$0003A0C7",
+    "$0000003F",
+    "$000AFAA5"
+   ],
+   "yaw": 434,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "vestaRotation": "$05634DA2"
+  },
+  "log": {
+   "sha256": "d93d9c27eefca22b8feca7eafe366661ccbf1bbeaba06337863965fba77ff99c"
+  },
+  "atRotationGuard": {
+   "pc": "$4EF3C",
+   "d0": 969,
+   "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "91eeca74b4a3fea206fc9689f6ecd85ab4ee76e6a364f4aebf76857bfbc2676d",
+   "firstFrame": 1207,
+   "holdsBeforeLanding": [
+    0
+   ],
+   "contactAfterLanding": 0,
+   "frames": {
+    "1244": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$0003A0D0",
+      "$0000003F",
+      "$000AFA93"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000219F4"
+    },
+    "1245": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$0003A0CD",
+      "$0000003F",
+      "$000AFA99"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$0002199C"
+    },
+    "1246": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$0003A0CA",
+      "$0000003F",
+      "$000AFA9F"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$0002194A"
+    },
+    "1247": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$09980000",
+      "$01800000",
+      "$0F180000"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000218FA"
+    },
+    "1248": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$0997D248",
+      "$017FFFB2",
+      "$0F1858D8"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000E18FC"
+    },
+    "1249": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$09978DB0",
+      "$017FFF3C",
+      "$0F18DE18"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000F12BE"
+    },
+    "1250": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$09973DA8",
+      "$017FFEB3",
+      "$0F197998"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000F15DE"
+    },
+    "1251": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$0996E7E8",
+      "$017FFE20",
+      "$0F1A2038"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000F176E"
+    },
+    "1252": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$09968F50",
+      "$017FFD88",
+      "$0F1ACC68"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000F1836"
+    },
+    "1547": {
+     "selector": 0,
+     "body": 56,
+     "hold": 0,
+     "eye": [
+      "$092D3410",
+      "$017F48A1",
+      "$0FE78898"
+     ],
+     "contact": 0,
+     "yaw": 434,
+     "speed": "$000F18FC"
+    }
+   }
+  },
+  "afterPoint": {
+   "tick": 7139,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 56,
+   "rangeFloat": "$00081FB6",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    237767,
+    63,
+    719525
+   ],
+   "longitude": 969,
+   "latitude": 227,
+   "eye": [
+    "$F9980000",
+    "$01800000",
+    "$FF180000"
+   ],
+   "yaw": 434,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterBodyEntry": {
+   "tick": 7140,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 56,
+   "nearest": 56,
+   "rangeFloat": "$00081FB6",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    237600,
+    64,
+    720000
+   ],
+   "longitude": 969,
+   "latitude": 227,
+   "eye": [
+    "$09980000",
+    "$01800000",
+    "$0F180000"
+   ],
+   "yaw": 434,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "selectedLong": "$000078F6",
+   "colour": "$246",
+   "groundColour": "$0426",
+   "skyNight": "$0101",
+   "skyDay": "$0434",
+   "environment": [
+    255,
+    24,
+    23,
+    12
+   ],
+   "islandList": "$631BC",
+   "midasFlag": 0,
+   "islandDescriptor": "$631BC",
+   "islandCentre": [
+    1083,
+    307
+   ],
+   "group": 5,
+   "terminator": "$0234",
+   "landBits": "$FFFF",
+   "landLatch": "$0000"
+  },
+  "rotationHighWord": 1379,
+  "cell": [
+   "$998",
+   "$F18"
+  ],
+  "assertions": {
+   "manual (playback $70A2 = 0) at the landing": true,
+   "landing entered from space (selector 2, Body $FFFF)": true,
+   "nearest Body is VESTA (offset 56)": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
+   "X cell = 4 * (longitude - R) mod 4096": true,
+   "Z cell = 8 * (latitude - 256) mod 4096": true,
+   "Y = $1800000 after the landing": true,
+   "bound to VESTA, aboard (selector 0), group 5": true,
+   "space position reset to the Body centre": true,
+   "no encounter request ($6FF48 = 0, $7271 = 0)": true,
+   "encounter block writes nothing ($5A208 = $5A246 capture)": true,
+   "VESTA turns 12,662 a tick": true,
+   "KEY181 still held": true
+  }
+ },
+ "reproduction": {
+  "v-repro-a/f1246": {
+   "ramSha256": "d76ce3b54659280d5ff6303733390ba0088a249e8c2ba0f2242ecc09d181a654",
+   "tick": 7134,
+   "vestaRotation": "$05625654",
+   "eye": [
+    "$0003A0CA",
+    "$000AFA9F"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  },
+  "v-repro-a/f1247": {
+   "ramSha256": "284f022591257e6d703ce175f6eadaa7b8d5341b1cf51a15a22a4ab449bd124b",
+   "tick": 7140,
+   "vestaRotation": "$05637F18",
+   "eye": [
+    "$09980000",
+    "$0F180000"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  },
+  "v-repro-b/f1246": {
+   "ramSha256": "1c682bb6301220e2c0f5934c1e3a910e21505a15f0a359539b7f2c7c260060ce",
+   "tick": 7134,
+   "vestaRotation": "$05625654",
+   "eye": [
+    "$0003A0CA",
+    "$000AFA9F"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  },
+  "v-repro-b/f1247": {
+   "ramSha256": "4c144106a139f8149a6a645053c0a051557e4fe51c936f9d4c862367303dc153",
+   "tick": 7140,
+   "vestaRotation": "$05637F18",
+   "eye": [
+    "$09980000",
+    "$0F180000"
+   ],
+   "gameBytesDifferingFromEvidence": 0
+  }
+ },
+ "registration": {
+  "run": "restricted/mercenary-iii-1084/runs/register/register3-h0-l5uzc7oa",
+  "inputs": [
+   [
+    6000,
+    [
+     "key",
+     114
+    ]
+   ],
+   [
+    6700,
+    [
+     "key",
+     72
+    ]
+   ],
+   [
+    6900,
+    [
+     "key",
+     114
+    ]
+   ],
+   [
+    7100,
+    [
+     "key",
+     30
+    ]
+   ],
+   [
+    7150,
+    [
+     "key",
+     46
+    ]
+   ],
+   [
+    7200,
+    [
+     "key",
+     30
+    ]
+   ],
+   [
+    7250,
+    [
+     "key",
+     19
+    ]
+   ],
+   [
+    7400,
+    [
+     "key",
+     28
+    ]
+   ]
+  ],
+  "keys": {
+   "$72": "Enter (start, then Open on the log)",
+   "$48": "Take",
+   "$1E": "A",
+   "$2E": "C",
+   "$13": "R",
+   "$1C": "Return"
+  },
+  "captures": {
+   "v6890": {
+    "ramSha256": "d3dfae51247b3d8c164486f906ec71b6cdc247f0a408176ac7cf4c8cb649d9b3",
+    "flags": {
+     "9": 0,
+     "10": 0,
+     "13": 1
+    },
+    "logState": "$84",
+    "openPanel": "$6805",
+    "scriptPc": "$70040",
+    "availability0F": "$A0",
+    "timed": [
+     "$F795",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "          ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 43
+   },
+   "v7000": {
+    "ramSha256": "e1416a8e59b1f9569fa7fe4a109f0f0ee3f2de67270a7ccefe0f5b22ae17ca34",
+    "flags": {
+     "9": 0,
+     "10": 0,
+     "13": 1
+    },
+    "logState": "$84",
+    "openPanel": "$5907",
+    "scriptPc": "$766E7",
+    "availability0F": "$A0",
+    "timed": [
+     "$F725",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "          ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 45
+   },
+   "v7350": {
+    "ramSha256": "37fb1f9075c5ae9322e76c91fe3e78598780b9b9885de98b131b6ee6fdd5fc8f",
+    "flags": {
+     "9": 0,
+     "10": 0,
+     "13": 1
+    },
+    "logState": "$84",
+    "openPanel": "$5907",
+    "scriptPc": "$70062",
+    "availability0F": "$A0",
+    "timed": [
+     "$F5C8",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 52
+   },
+   "v7420": {
+    "ramSha256": "f685df1f2d63e383f082c34a0c990b302f602786500da405d884e031cef6273d",
+    "flags": {
+     "9": 0,
+     "10": 1,
+     "13": 1
+    },
+    "logState": "$84",
+    "openPanel": "$0000",
+    "scriptPc": "$70081",
+    "availability0F": "$A0",
+    "timed": [
+     "$F586",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 53
+   },
+   "v9900": {
+    "ramSha256": "2ed289947a33c45e6a2bebec714c4a87020136bb9a595af654a13daf47efbdc8",
+    "flags": {
+     "9": 0,
+     "10": 1,
+     "13": 1
+    },
+    "logState": "$84",
+    "openPanel": "$0000",
+    "scriptPc": "$750A4",
+    "availability0F": "$20",
+    "timed": [
+     "$EBD2",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 103
+   },
+   "v11400": {
+    "ramSha256": "9e7f53577e9756be399fa69bd701396031294e9e36553058936be456d0076f5e",
+    "flags": {
+     "9": 0,
+     "10": 1,
+     "13": 0
+    },
+    "logState": "$84",
+    "openPanel": "$0000",
+    "scriptPc": "$75109",
+    "availability0F": "$20",
+    "timed": [
+     "$E5F3",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 133
+   },
+   "v14700": {
+    "ramSha256": "d2b09a0b600b6195fdfe0625816ea62d372257642541a1cefa8fa71abee4d62e",
+    "flags": {
+     "9": 0,
+     "10": 1,
+     "13": 0
+    },
+    "logState": "$84",
+    "openPanel": "$0000",
+    "scriptPc": "$75132",
+    "availability0F": "$20",
+    "timed": [
+     "$FFE0",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 199
+   },
+   "v15300": {
+    "ramSha256": "51d29266a7fb820f1ada351c0272d47612e68b25cd5cad0ee0102f3977e2967d",
+    "flags": {
+     "9": 0,
+     "10": 1,
+     "13": 0
+    },
+    "logState": "$84",
+    "openPanel": "$0000",
+    "scriptPc": "$75160",
+    "availability0F": "$20",
+    "timed": [
+     "$FD86",
+     "$0000"
+    ],
+    "poll": "2773",
+    "name": "ACAR      ",
+    "body": 56,
+    "group": 5,
+    "floor": 1,
+    "cell": "$45",
+    "clock": 211
+   }
+  }
+ },
+ "triggers": {
+  "group": 5,
+  "range": [
+   "$216DD",
+   "$21702"
+  ],
+  "rows": 9,
+  "sha256": "66c035bfb96c97bdd5bd1e78dd7f3e27606ec6c7282eb394bfa6343ae8ee2cdf"
+ }
+}
