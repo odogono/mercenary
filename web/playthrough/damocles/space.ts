@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
-import { systemBodies, systemBody } from './catalogue.ts';
+import { arrivalDistance, systemBodies, systemBody } from './catalogue.ts';
 import { flyTo } from './flight.ts';
 import { attribute } from './session.ts';
 
@@ -86,10 +86,21 @@ export interface CrossingOptions {
   readonly timeoutSeconds?: number;
 }
 
-/// How close, in System units, the craft may pass a Body it is not flying to. A craft arrives
-/// within a radius or two of a Body's centre (docs/research/damocles-space-flight.md), a few
-/// hundred units at most; this keeps the crossing well clear of that.
+/// How close, in System units, the craft may pass a Body it is not flying to: `CLEARANCE`, or
+/// `CLEARANCE_ARRIVALS` times the Body's arrival distance where that is wider, as ERIS's 2,048
+/// is. DIALIS, which no craft arrives at, keeps `CLEARANCE`: twice its arrival distance would
+/// reach ICARUS.
 const CLEARANCE = 1500;
+const CLEARANCE_ARRIVALS = 2;
+const DIALIS = 'body-0';
+
+/// Within this many System units of the aim the craft slows from full reverse, F10, to `SLOW`.
+/// The craft turns at a fixed rate, and near any Body its speed scales with the range, so at F10
+/// its turning circle is wider than that range: a pass that missed DION's arrival circled some
+/// 6,000 units out and swept over LACHESIS or body-6 (#1093). Each notch halves the speed and
+/// the circle with it; F7's is an eighth of F10's.
+const SLOW_WITHIN = 20_000;
+const SLOW = 'F7';
 
 /// DAMOCLES, the comet, the one Body that moves.
 const COMET = 'body-29';
@@ -101,9 +112,11 @@ const SHIFT = 600;
 
 /// In space, fly at `bodyId`'s centre until the craft arrives over it. Each frame turns the
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
-/// Right otherwise, as the e2e crossing does. Within `CLEARANCE` of any other Body, which
+/// Right otherwise, as the e2e crossing does. Within the clearance of any other Body, which
 /// includes the one launched from, the craft instead flies straight while it moves away from it
-/// and turns away while it closes, so no launch heading or frame rate lands it short.
+/// and turns away while it closes, so no launch heading or frame rate lands it short. Within
+/// `SLOW_WITHIN` of the aim it slows to `SLOW`, so a missed pass turns back inside its
+/// neighbours. Arrived over another Body, the error carries the crossing's trace.
 /// DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read every
 /// frame from `data-comet`, where the range scan that decides the arrival also has it.
 /// Resolves aboard, over the Body.
@@ -119,7 +132,20 @@ export const flyToBody = async (
   if ((await attribute(page, 'space-nearest')) === '') {
     throw new SteeringError(`not in space to fly to ${bodyId}`);
   }
-  const others = (await systemBodies(page)).filter(body => body.id !== bodyId);
+  const others = await Promise.all(
+    (await systemBodies(page))
+      .filter(body => body.id !== bodyId)
+      .map(async body => ({
+        ...body,
+        clearance:
+          body.id === DIALIS
+            ? CLEARANCE
+            : Math.max(
+                CLEARANCE,
+                CLEARANCE_ARRIVALS * (await arrivalDistance(page, body))
+              )
+      }))
+  );
   const aim = { ...target };
   for (const other of others) {
     const dx = target.x - other.x;
@@ -131,7 +157,15 @@ export const flyToBody = async (
     }
   }
   const outcome = await page.evaluate(
-    async ({ bodyId, clearance, fixed, follow, others, timeoutSeconds }) => {
+    async ({
+      bodyId,
+      fixed,
+      follow,
+      others,
+      slow,
+      slowWithin,
+      timeoutSeconds
+    }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
       const target = { ...fixed };
       // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
@@ -176,6 +210,9 @@ export const flyToBody = async (
       const deadline = started + timeoutSeconds * 1000;
       const trace: string[] = [];
       let sampledAt = 0;
+      /// The last frames before the craft leaves space, where an arrival is decided.
+      const recent: string[] = [];
+      let slowed = false;
       // Which pitch key climbs: learned from the craft's own motion, flipped when holding it
       // drives the craft the wrong way.
       let climb = 'ArrowDown';
@@ -206,7 +243,8 @@ export const flyToBody = async (
           release();
           return {
             arrived: frame.dataset['body'] ?? '',
-            occupancy: frame.dataset['occupancy'] ?? ''
+            occupancy: frame.dataset['occupancy'] ?? '',
+            trace: [...trace, ...recent].join(' | ')
           };
         }
         const now = performance.now();
@@ -236,14 +274,14 @@ export const flyToBody = async (
         };
         // The closest other Body, if the craft is within the clearance of it.
         let near: { id: string; x: number; y: number; z: number } | null = null;
-        let nearDistance = clearance;
+        let nearDistance = Infinity;
         for (const body of others) {
           const distance = Math.hypot(
             body.x - at.x,
             body.y - at.y,
             body.z - at.z
           );
-          if (distance < nearDistance) {
+          if (distance < body.clearance && distance < nearDistance) {
             near = body;
             nearDistance = distance;
           }
@@ -266,6 +304,11 @@ export const flyToBody = async (
         // Onto the Body's Y: the arrival is within a radius or two of its centre, in all three
         // axes.
         const across = Math.hypot(wanted.x, wanted.z);
+        if (!slowed && across < slowWithin) {
+          slowed = true;
+          key(slow, true);
+          key(slow, false);
+        }
         const tolerance = Math.max(20, across / 50);
         if (Math.abs(wanted.y) < tolerance) {
           hold('pitch', null);
@@ -279,20 +322,24 @@ export const flyToBody = async (
             wrongWay = 0;
           }
         }
+        const sample = `${Math.round(at.x)}, ${Math.round(at.y)}, ${Math.round(at.z)}: ${Math.round(across)} across, ${Math.round(wanted.y)} up${near === null ? '' : `, clearing ${near.id} at ${Math.round(nearDistance)}`}, nearest ${frame.dataset['spaceNearest']}, range ${frame.dataset['spaceRange']}`;
+        recent.push(sample);
+        if (recent.length > 8) {
+          recent.shift();
+        }
         if (now - sampledAt > 5000) {
           sampledAt = now;
-          trace.push(
-            `${Math.round(across)} across, ${Math.round(wanted.y)} up${near === null ? '' : `, clearing ${near.id} at ${Math.round(nearDistance)}`}, nearest ${frame.dataset['spaceNearest']}, range ${frame.dataset['spaceRange']}`
-          );
+          trace.push(sample);
         }
       }
     },
     {
       bodyId,
-      clearance: CLEARANCE,
       fixed: aim,
       follow: bodyId === COMET,
       others,
+      slow: SLOW,
+      slowWithin: SLOW_WITHIN,
       timeoutSeconds: options.timeoutSeconds ?? 600
     }
   );
@@ -301,7 +348,7 @@ export const flyToBody = async (
   }
   if (outcome.arrived !== bodyId) {
     throw new SteeringError(
-      `left space over ${outcome.arrived || 'nothing'}, not ${bodyId}`
+      `left space over ${outcome.arrived || 'nothing'}, not ${bodyId}; trace: ${outcome.trace}`
     );
   }
   if (outcome.occupancy === '') {

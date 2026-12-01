@@ -23,6 +23,7 @@ export interface CatalogueBody {
 export interface HarnessCatalogue {
   readonly craft: {
     readonly bodies: { readonly entries: readonly CatalogueBody[] };
+    readonly constants: { readonly arrivalGap: { readonly operand: number } };
   } | null;
   readonly instances: readonly CatalogueInstance[];
   readonly islands: readonly {
@@ -69,3 +70,15 @@ export const systemBodies = async (
     ...entry,
     id: `body-${index}`
   }));
+
+/// How close, in System units, the craft must come to a Body's centre for the range scan to
+/// arrive over it (`$052FDA`, docs/research/damocles-space-flight.md): the range's exponent word
+/// must fall `arrivalGap` short of the extent's, and a distance's exponent is its bit length, so
+/// the arrival is within 2^(extent exponent + gap). DION's is 1,024, LACHESIS's 512.
+export const arrivalDistance = async (
+  page: Page,
+  body: CatalogueBody
+): Promise<number> => {
+  const gap = (await catalogue(page)).craft?.constants.arrivalGap.operand ?? 0;
+  return 2 ** ((body.extent >>> 16) + gap);
+};
