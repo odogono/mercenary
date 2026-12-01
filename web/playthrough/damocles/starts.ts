@@ -489,11 +489,13 @@ export const BOOK_START = {
   ...BOOK_START_BASE,
   assumes: [
     'on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played',
-    'the MAGIC CRYSTAL carried, as 8.1 takes it, and nothing else',
+    'the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else',
     ...BOOK_SHARED_ASSUMPTIONS
   ],
   atlas: { bodyId: 'body-11', x: 77.5, z: 143.5 },
   carried: ['object-slot-95'],
+  // The crystal's pickup trigger, `$14`, spent as taking it in 8.1 spends it.
+  spentTriggers: [...BOOK_START_BASE.spentTriggers, 0x14],
   where: 'ERIS'
 } as const satisfies StartWithoutStand;
 
