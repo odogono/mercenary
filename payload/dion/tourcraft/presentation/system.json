@@ -718,6 +718,18 @@
         26
       ],
       "pointer": "$793A"
+    },
+    "vesta": {
+      "bodyIndices": [
+        0,
+        29,
+        11,
+        12,
+        13,
+        15,
+        16
+      ],
+      "pointer": "$78F6"
     }
   },
   "kind": "dion-play-system",

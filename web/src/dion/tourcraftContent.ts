@@ -60,13 +60,16 @@ const CAPTURES: Readonly<Record<string, string>> = {
     '7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2',
   'catalogue-workspace-group-3':
     'eb324b2b354f70076b5dfe98d14ef09f700e99d323826aeeabb2e400e2dcbde0',
+  'catalogue-workspace-group-5':
+    'b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836',
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (ERIS, METIS, TOLOSA) and their islands' workspace groups.
+/// The admitted Bodies (ERIS, VESTA, METIS, TOLOSA) and their islands' workspace groups.
 /// Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [44, [18, 16, 17, 20, 21]],
+  [56, [5]],
   [60, [3]],
   [100, [23]]
 ]);
@@ -192,11 +195,24 @@ export interface IslandBusRecord {
   readonly routeNumber: number;
   readonly slot: number;
 }
+/// One taxi record of a group's `$41800` list, installed in `slot` by `$51BEE`: VESTA's
+/// Politburo City lists three (#1085). Its metadata goes to `$6D60+o` and its price to `$6DA0+o`.
+export interface IslandTaxiRecord {
+  readonly metadata: number;
+  readonly price: number;
+  /// Negative: a taxi's rate word.
+  readonly rate: number;
+  /// A closed loop of 4-adjacent island cells.
+  readonly route: readonly IslandRoutePoint[];
+  readonly slot: number;
+}
 export interface IslandServiceGroup {
-  /// Slots 16.. in order; empty for Snow Island (16).
+  /// The bus records among slots 16.., in order; empty for Snow Island (16) and Politburo City (5).
   readonly buses: readonly IslandBusRecord[];
   readonly group: number;
   readonly passengers: readonly IslandPassengerRow[];
+  /// The taxi records among slots 16.., in order; only Politburo City (5) has any.
+  readonly taxis: readonly IslandTaxiRecord[];
 }
 /// The island services of every admitted workspace group but METIS's (3) and TOLOSA's
 /// (23), which keep their reviewed taxi data, and the bus step's shared heights.
@@ -366,13 +382,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 260, `${PROMOTION}.placements.length`);
+  same(placements.length, 282, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 77, `${PROMOTION}.structures.length`);
+  same(structures.size, 84, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   for (const [slot, s] of structures) {
     const at = `${PROMOTION}.structures.${slot}.floors`;
@@ -688,7 +704,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 269, `${PROMOTION}.geometry.length`);
+  same(selected.length, 290, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -816,7 +832,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 270, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 291, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1211,7 +1227,7 @@ const ISLAND_SERVICE_PINS = [
     'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'
   ]
 ] as const;
-const BUS_SLOT_COUNT = 12;
+const SERVICE_SLOT_COUNT = 12;
 const LONG = 0xff_ff_ff_ff;
 
 /// A source range's length in bytes, after checking it lies inside `within`.
@@ -1229,6 +1245,47 @@ const span = (
   return hi - lo;
 };
 
+const ISLAND_LISTS = [0x4_18_00, 0x4_2a_f2] as const;
+
+/// One service record's route in a group's `$41800` list: a closed loop of 4-adjacent cells,
+/// whose record starts at `start` and spans `head` bytes, the route pairs and a terminator.
+const readRoute = (
+  raw: Row,
+  at: string,
+  head: number,
+  start: number
+): {
+  readonly length: number;
+  readonly points: readonly IslandRoutePoint[];
+} => {
+  const points = rows(raw['route'], `${at}.route`).map(
+    (p, j): IslandRoutePoint => ({
+      control: int(p['control'], `${at}.route[${j}].control`, 0, 15),
+      x: int(p['x'], `${at}.route[${j}].x`, 0, 15),
+      z: int(p['z'], `${at}.route[${j}].z`, 0, 15)
+    })
+  );
+  if (points.length < 2) {
+    fail(`${at}.route: fewer than two points`);
+  }
+  // `$51F40` moves one cell per segment and never snaps the high words, so a
+  // route that is not a closed loop of 4-adjacent cells would leave its island.
+  for (const [j, p] of points.entries()) {
+    const q = points[(j + 1) % points.length]!;
+    if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) !== 1) {
+      fail(`${at}.route[${j}]: next point is not a 4-adjacent cell`);
+    }
+  }
+  const length = span(raw['source'], `${at}.source`, ISLAND_LISTS);
+  same(length, head + 2 + 2 * points.length, `${at}.source.length`);
+  same(
+    provenance(raw['source'], `${at}.source`).range[0],
+    start,
+    `${at}.source.start`
+  );
+  return { length, points };
+};
+
 const readIslandServices = (v: unknown): TourcraftIslandServices => {
   const raw = record(v, 'islandServices');
   same(
@@ -1241,7 +1298,7 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
     'islandServices.pins'
   );
   const rowsTable = [0x5_1a_4e, 0x5_1b_7e] as const;
-  const listsTable = [0x4_18_00, 0x4_2a_f2] as const;
+  const listsTable = ISLAND_LISTS;
   const groupRows = rows(raw['groups'], 'islandServices.groups');
   same(
     groupRows.map(g => g['group']),
@@ -1309,49 +1366,52 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
       fail(`${at}.passengers.slot: duplicate slot`);
     }
     const busRows = rows(g['buses'], `${at}.buses`);
-    if (busRows.length > BUS_SLOT_COUNT) {
-      fail(`${at}.buses: more than ${BUS_SLOT_COUNT} slots`);
+    const taxiRows = rows(g['taxis'], `${at}.taxis`);
+    const count = busRows.length + taxiRows.length;
+    if (count > SERVICE_SLOT_COUNT) {
+      fail(`${at}: more than ${SERVICE_SLOT_COUNT} service slots`);
     }
-    let bytes = busRows.length < BUS_SLOT_COUNT ? 2 : 0;
-    // The records follow one another from the list's start, one per slot.
+    let bytes = count < SERVICE_SLOT_COUNT ? 2 : 0;
+    // The records follow one another from the list's start, one per slot from 16; a bus record
+    // has a route number word, a taxi record a metadata long and a price long (`$51BEE`).
     let next = listAt;
-    const buses = busRows.map((b, i): IslandBusRecord => {
-      const bat = `${at}.buses[${i}]`;
-      same(b['slot'], 16 + i, `${bat}.slot`);
-      const route = rows(b['route'], `${bat}.route`).map(
-        (p, j): IslandRoutePoint => ({
-          control: int(p['control'], `${bat}.route[${j}].control`, 0, 15),
-          x: int(p['x'], `${bat}.route[${j}].x`, 0, 15),
-          z: int(p['z'], `${bat}.route[${j}].z`, 0, 15)
-        })
-      );
-      if (route.length < 2) {
-        fail(`${bat}.route: fewer than two points`);
+    const buses: IslandBusRecord[] = [];
+    const taxis: IslandTaxiRecord[] = [];
+    const ordered = [
+      ...busRows.map(b => ({ kind: 'bus' as const, row: b })),
+      ...taxiRows.map(t => ({ kind: 'taxi' as const, row: t }))
+    ].sort((a, b) => Number(a.row['slot']) - Number(b.row['slot']));
+    for (const [i, { kind, row }] of ordered.entries()) {
+      const rat =
+        kind === 'bus'
+          ? `${at}.buses[${buses.length}]`
+          : `${at}.taxis[${taxis.length}]`;
+      same(row['slot'], 16 + i, `${rat}.slot`);
+      const read = readRoute(row, rat, kind === 'bus' ? 4 : 10, next);
+      next += read.length;
+      bytes += read.length;
+      if (kind === 'bus') {
+        buses.push({
+          rate: int(row['rate'], `${rat}.rate`, 1, 0x7f_ff),
+          route: read.points,
+          routeNumber: int(
+            row['routeNumber'],
+            `${rat}.routeNumber`,
+            0,
+            0xff_ff
+          ),
+          slot: 16 + i
+        });
+      } else {
+        taxis.push({
+          metadata: int(row['metadata'], `${rat}.metadata`, 0, LONG),
+          price: int(row['price'], `${rat}.price`, 0, LONG),
+          rate: int(row['rate'], `${rat}.rate`, -0x80_00, -1),
+          route: read.points,
+          slot: 16 + i
+        });
       }
-      // `$51F40` moves one cell per segment and never snaps the high words, so a
-      // route that is not a closed loop of 4-adjacent cells would leave its island.
-      for (const [j, p] of route.entries()) {
-        const q = route[(j + 1) % route.length]!;
-        if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) !== 1) {
-          fail(`${bat}.route[${j}]: next point is not a 4-adjacent cell`);
-        }
-      }
-      const length = span(b['source'], `${bat}.source`, listsTable);
-      same(length, 6 + 2 * route.length, `${bat}.source.length`);
-      same(
-        provenance(b['source'], `${bat}.source`).range[0],
-        next,
-        `${bat}.source.start`
-      );
-      next += length;
-      bytes += length;
-      return {
-        rate: int(b['rate'], `${bat}.rate`, 1, 0x7f_ff),
-        route,
-        routeNumber: int(b['routeNumber'], `${bat}.routeNumber`, 0, 0xff_ff),
-        slot: 16 + i
-      };
-    });
+    }
     const source = provenance(g['source'], `${at}.source`);
     same(source.range[0], listAt, `${at}.source.start`);
     same(
@@ -1359,7 +1419,7 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
       bytes,
       `${at}.source.length`
     );
-    groups.set(group, { buses, group, passengers });
+    groups.set(group, { buses, group, passengers, taxis });
   }
   const heights = record(raw['heights'], 'islandServices.heights');
   const descent = ints(

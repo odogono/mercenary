@@ -8,7 +8,7 @@ from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
-                                   admit_sky, passenger_rows, bus_list, island_services)
+                                   admit_sky, passenger_rows, service_list, island_services)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -59,12 +59,12 @@ class TourcraftExportTests(unittest.TestCase):
     def test_exact_reviewed_forms_and_complete_workspaces(self):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
-        self.assertEqual(len(geometry), 207)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 319)
-        self.assertEqual(len(metadata['surfaceCells']), 1792)
-        self.assertEqual(len(metadata['placements']), 260)
+        self.assertEqual(len(geometry), 218)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 336)
+        self.assertEqual(len(metadata['surfaceCells']), 2048)
+        self.assertEqual(len(metadata['placements']), 282)
         self.assertEqual(len(support['glyphs']), 385)
-        self.assertEqual(len(support['palettes']), 57)
+        self.assertEqual(len(support['palettes']), 66)
         self.assertNotIn('ledgerSha256', metadata['sources']['catalogue-immutable'])
         self.assertNotIn('catalogueFileSha256', metadata['geometry'][0])
         self.assertNotIn('surfaceYaw', support)
@@ -118,8 +118,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
         groups = [i['group'] for i in eris['islands']]
         self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
-        self.assertEqual(self.spec['scope']['workspaceGroups'], [3, 16, 17, 18, 20, 21, 23])
-        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [3, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [3, 5, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [3, 5, 16, 17, 18, 20, 21, 23])
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
         self.assertEqual(len(placements), 221)
@@ -203,14 +203,29 @@ class TourcraftExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'slots 12..15'):
             passenger_rows(Ram(bytes(data)), 18)
 
-    def test_island_bus_lists_follow_the_installer(self):
+    def test_vesta_is_admitted_whole(self):
+        # One island, POLITBURO CITY (group 5), pinned to #1084's census capture (#1085).
+        vesta = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-14')
+        self.assertEqual((vesta['name'], vesta['offset']), ('VESTA', 56))
+        self.assertEqual([i['group'] for i in vesta['islands']], [5])
+        self.assertEqual(sum(c['group'] == 5 for c in self.spec['surfaceCells']), 256)
+        placements = [p for p in self.spec['placements'] if p['body'] == 'body-14']
+        self.assertEqual(len(placements), 22)
+        # The ELECTION REGISTRAR (255) at 05-04 and VESTA PARLIAMENT (70) at 04-06.
+        slots = {p['slot'] for p in placements}
+        self.assertTrue({70, 255} <= slots)
+        metadata, _, _ = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
+        registrar = next(s for s in metadata['structures'] if s['slot'] == 255)
+        self.assertEqual([f['floor'] for f in registrar['floors']], list(range(9)))
+
+    def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
         data = bytearray(RAM_SIZE)
         def put(at, value):
             data[at:at+len(value)] = value
         put(0x41802 + 2*17, (0x127A).to_bytes(2, 'big'))
         put(0x42A7A, bytes.fromhex('0200 3137 0400 0501 0522 ffff 0200 3234 0603 0613 ffff 0000'.replace(' ', '')))
-        listed = bus_list(Ram(bytes(data)), 17)
+        listed = service_list(Ram(bytes(data)), 17)
         self.assertEqual(listed['list'], '$42A7A')
         self.assertEqual(listed['pointerSource']['range'], ['$41824', '$41826'])
         self.assertEqual(listed['source']['range'], ['$42A7A', '$42A92'])
@@ -219,12 +234,18 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(listed['buses'][0]['route'], [{'x': 4, 'z': 0, 'control': 0}, {'x': 5, 'z': 1, 'control': 0},
                                                        {'x': 5, 'z': 2, 'control': 2}])
         self.assertEqual(listed['buses'][1]['source']['range'], ['$42A86', '$42A90'])
-        put(0x42A7A, bytes.fromhex('fc00'))
-        with self.assertRaisesRegex(ValueError, 'taxi record'):
-            bus_list(Ram(bytes(data)), 17)
+        self.assertEqual(listed['taxis'], [])
+        # A taxi (rate < 0) has a metadata long and a price long in place of the route number (#1085).
+        put(0x42A7A, bytes.fromhex('fc00 272a020a 00011111 0400 0501 0522 ffff 0000'.replace(' ', '')))
+        listed = service_list(Ram(bytes(data)), 17)
+        self.assertEqual(listed['buses'], [])
+        self.assertEqual([(t['slot'], t['rate'], t['metadata'], t['price']) for t in listed['taxis']],
+                         [(16, -1024, 0x272A020A, 0x11111)])
+        self.assertEqual(listed['taxis'][0]['source']['range'], ['$42A7A', '$42A8C'])
+        self.assertEqual(listed['source']['range'], ['$42A7A', '$42A8E'])
         put(0x42A7A, bytes.fromhex('0200313714000501'))
         with self.assertRaisesRegex(ValueError, 'high nibble'):
-            bus_list(Ram(bytes(data)), 17)
+            service_list(Ram(bytes(data)), 17)
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):
@@ -233,9 +254,10 @@ class TourcraftExportTests(unittest.TestCase):
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [16, 17, 18, 20, 21])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 2, 12, 2, 4])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 1, 2, 1, 1])
+        self.assertEqual([g['group'] for g in services['groups']], [5, 16, 17, 18, 20, 21])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 0, 2, 12, 2, 4])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [3, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [2, 0, 1, 2, 1, 1])
         self.assertEqual(services['heights']['descent'], [25, 20, 16, 13, 10, 7, 5, 3, 2, 1] + [0] * 10)
         self.assertEqual(services['heights']['rise'], [5, 10, 20, 35, 45, 45, 40, 30, 20, 20, 22, 26, 25])
         self.assertEqual(len(services['pins']), 10)

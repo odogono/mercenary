@@ -526,8 +526,11 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
     bound = {r['slot'] for r in spec['residents'] if r['geometry'] is not None}
     # The island binds place these service slots on an admitted Body (#1067), wherever the
     # opening leaves them: each admitted group's passenger rows and bus slots.
-    services = {row['slot'] for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS
-                for row in passenger_rows(ram, g) + bus_list(ram, g)['buses']}
+    services = set()
+    for g in spec['scope']['workspaceGroups']:
+        if g not in REVIEWED_SERVICE_GROUPS:
+            listed = service_list(ram, g)
+            services |= {row['slot'] for row in passenger_rows(ram, g) + listed['buses'] + listed['taxis']}
     objects = {o['slot']: o for o in catalogue['objects']}
     selected = {g['id'] for g in spec['geometry']}
     rows = []
@@ -652,7 +655,7 @@ ISLAND_SERVICE_PINS = (
     ('cell and zone', 0x59E90, 0x59EF0, 'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'))
 PASSENGER_ROWS, POSE_RECORDS, GROUP_LISTS = 0x51A4E, 0x663B2, 0x41800
 DESCENT, RISE, HEIGHTS_END = 0x51CA2, 0x51CB7, 0x51CC5
-BUS_SLOTS = range(16, 28)
+SERVICE_SLOTS = range(16, 28)
 # METIS and TOLOSA keep their reviewed taxi data (`ambientTaxi`, `web/dion/metis.json`).
 REVIEWED_SERVICE_GROUPS = (3, 23)
 BUS_MODEL = 'model-02f5d0'
@@ -684,23 +687,26 @@ def passenger_rows(ram: Ram, group: int) -> list[dict]:
     return out
 
 
-def bus_list(ram: Ram, group: int) -> dict:
+def service_list(ram: Ram, group: int) -> dict:
     """`$51BEE`: the group's list at `$41800 + word[$41802 + 2·group]`, one record per slot from 16.
 
     A record is a rate word (0 ends the list), then for a bus (rate > 0) a route-number word,
     then route byte pairs (x = b0 & 15, z = b1 & 15, control = b1 >> 4) to a negative word.
-    Eris's lists hold only buses; a taxi record (rate < 0, as TOLOSA's) is refused here."""
+    A taxi record (rate < 0) has a metadata long and a price long in place of the route number:
+    Eris's lists hold only buses, VESTA's Politburo City only taxis (#1085)."""
     pointer = GROUP_LISTS + 2 + 2 * group
     start = at = GROUP_LISTS + ram.word(pointer)
-    buses = []
-    for slot in BUS_SLOTS:
+    buses, taxis = [], []
+    for slot in SERVICE_SLOTS:
         rate = ram.sword(at)
         if rate == 0:
             at += 2
             break
+        record = at
         if rate < 0:
-            raise ValueError(f'{hexaddr(at)}: group {group} lists a taxi record')
-        record, number, at = at, ram.word(at + 2), at + 4
+            metadata, price, at = ram.long(at + 2), ram.long(at + 6), at + 10
+        else:
+            number, at = ram.word(at + 2), at + 4
         route = []
         while ram.sword(at) >= 0:
             if ram.byte(at) >> 4:
@@ -710,10 +716,14 @@ def bus_list(ram: Ram, group: int) -> dict:
         at += 2
         if len(route) < 2:
             raise ValueError(f'{hexaddr(record)}: a route needs two points')
-        buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
-                      'source': ram.slice(record, at)})
+        if rate < 0:
+            taxis.append({'slot': slot, 'rate': rate, 'metadata': metadata, 'price': price, 'route': route,
+                          'source': ram.slice(record, at)})
+        else:
+            buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
+                          'source': ram.slice(record, at)})
     return {'list': hexaddr(start), 'pointerSource': ram.slice(pointer, pointer + 2),
-            'source': ram.slice(start, at), 'buses': buses}
+            'source': ram.slice(start, at), 'buses': buses, 'taxis': taxis}
 
 
 def island_services(spec: dict, ram: Ram) -> dict:
@@ -722,7 +732,7 @@ def island_services(spec: dict, ram: Ram) -> dict:
     the shared height sequences the bus step `$51DA8` writes: descent `$51CA2` and rise
     `$51CB7`, each ending at `$FF`."""
     pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in ISLAND_SERVICE_PINS]
-    groups = [{'group': g, 'passengers': passenger_rows(ram, g), **bus_list(ram, g)}
+    groups = [{'group': g, 'passengers': passenger_rows(ram, g), **service_list(ram, g)}
               for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS]
     descent, rise = list(ram.bytes(DESCENT, RISE)), list(ram.bytes(RISE, HEIGHTS_END))
     require_equal((descent[-1], rise[-1]), (0xFF, 0xFF), 'islandServices.heights.terminators')
