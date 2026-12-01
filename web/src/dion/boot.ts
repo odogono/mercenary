@@ -495,6 +495,15 @@ try {
       flight === null || flight.mode === 'foot' ? 'none' : flight.pilot;
     // The craft's ground contact, 63 standing and 0 once airborne, or empty with no craft.
     root['contact'] = flight === null ? '' : String(flight.craft.contact);
+    // The craft's roll word, empty with no craft; and in space its System position, signed, as
+    // `x y z`, empty elsewhere. Read by the Solution Playthrough's flight (#1068).
+    root['roll'] = flight === null ? '' : String(flight.craft.roll);
+    root['space'] =
+      flight?.mode === 'space'
+        ? [flight.space.x, flight.space.y, flight.space.z]
+            .map(value => String(value | 0))
+            .join(' ')
+        : '';
     root['passenger'] = String(snapshot.taxi.passenger);
     root['counter'] = String(snapshot.taxi.counter);
     root['destination'] = String(snapshot.taxi.destination);
