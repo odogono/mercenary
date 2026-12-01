@@ -15,6 +15,7 @@ import {
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
 import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { activeGroup } from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
   type TourcraftScriptState
@@ -137,10 +138,100 @@ export const scriptAddress = (
 };
 
 /// No scan, VM launch, tick or presentation work is performed during admission.
+/// The Body whose island a group's services belong to.
+const servicesBody = (content: TourcraftContent, group: number) =>
+  content.promotion.bodyPlacements.find(b =>
+    b.islands.some(i => i.group === group)
+  )?.offset;
+
+/// The bound Eris island's bus state: null, or one bus per record of that group's list in
+/// slot order from 16, with each field within its original width. On a Body the group is
+/// the island bound at the saved eye; in space it is the last one bound, frozen until the
+/// next Body entry (`$51BEE` has no caller there).
+const readBuses = (
+  value: unknown,
+  content: TourcraftContent,
+  location: number,
+  eye: readonly number[]
+): void => {
+  if (value === null) {
+    return;
+  }
+  const b = keys(
+    value,
+    ['buses', 'counter', 'group', 'height', 'inCell'],
+    'buses'
+  );
+  const saved = unsigned(b['group'], 'buses.group', 56);
+  const group = content.islandServices.groups.get(saved);
+  if (
+    group === undefined ||
+    (location === 65_535
+      ? servicesBody(content, saved) === undefined
+      : activeGroup(content, location, eye) !== saved)
+  ) {
+    throw new Error('buses.group: no island services bound here');
+  }
+  unsigned(b['counter'], 'buses.counter', 65_535);
+  unsigned(b['height'], 'buses.height', 34);
+  if (
+    ![0, 1, 0xff_ff].includes(unsigned(b['inCell'], 'buses.inCell', 65_535))
+  ) {
+    throw new Error('buses.inCell: not 0, 1 or $FFFF');
+  }
+  const buses = list(b['buses'], 'buses.buses');
+  if (buses.length !== group.buses.length) {
+    throw new Error('buses.buses: not the bound list');
+  }
+  buses.forEach((v, i) => {
+    const bus = keys(
+      v,
+      [
+        'cell',
+        'control',
+        'heading',
+        'incX',
+        'incZ',
+        'position',
+        'progress',
+        'rate',
+        'routeIndex',
+        'slot',
+        'yaw',
+        'zone'
+      ],
+      `buses.${i}`
+    );
+    const record = group.buses[i]!;
+    if (bus['slot'] !== record.slot || bus['rate'] !== record.rate) {
+      throw new Error(`buses.${i}: not slot ${record.slot}'s record`);
+    }
+    unsigned(
+      bus['routeIndex'],
+      `buses.${i}.routeIndex`,
+      record.route.length - 1
+    );
+    unsigned(bus['progress'], `buses.${i}.progress`, 65_535);
+    unsigned(bus['heading'], `buses.${i}.heading`, 0x3_00);
+    unsigned(bus['control'], `buses.${i}.control`, 65_535);
+    unsigned(bus['yaw'], `buses.${i}.yaw`, 255);
+    unsigned(bus['cell'], `buses.${i}.cell`, 255);
+    unsigned(bus['zone'], `buses.${i}.zone`, 255);
+    int(bus['incX'], `buses.${i}.incX`, -65_536, 65_535);
+    int(bus['incZ'], `buses.${i}.incZ`, -65_536, 65_535);
+    const position = list(bus['position'], `buses.${i}.position`);
+    if (position.length !== 3) {
+      throw new Error(`buses.${i}.position: not X/Y/Z`);
+    }
+    position.forEach(p => unsigned(p, `buses.${i}.position`));
+  });
+};
+
 export const readTourcraftResume = (
   value: unknown,
   content: TourcraftContent
 ): DionResumeRecord => {
+  const bodies = content.promotion.bodyPlacements.map(b => b.offset);
   const envelope = keys(value, ['remainder', 'snapshot'], 'snapshot');
   const raw = record(envelope['snapshot'], 'state');
   const n = keys(
@@ -309,6 +400,7 @@ export const readTourcraftResume = (
           ? ['frameTicks']
           : []),
         'armed',
+        'buses',
         'carry',
         'devices',
         'head',
@@ -367,6 +459,7 @@ export const readTourcraftResume = (
     throw new Error('pawn.price: not twelve BCD digits');
   }
   bool(e['armed'], 'armed');
+  readBuses(e['buses'], content, base.snapshot.location, base.snapshot.eye);
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
     e['collision'],
@@ -427,10 +520,10 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Unknown face selection');
   }
-  if (
-    invocations < base.snapshot.frame ||
-    invocations > base.snapshot.frame + 1
-  ) {
+  // One face writer call a frame, plus one more at each surface-to-space entry (the extra
+  // interpreter top there). An EAGLE can leave a Body for space more than once (#1067),
+  // and the Save keeps no count of those entries, so only the lower bound is checked.
+  if (invocations < base.snapshot.frame) {
     throw new Error('Face writer phase disagrees');
   }
   if (e['faceSelection'] === 'initial') {
@@ -803,6 +896,13 @@ export const readTourcraftResume = (
           narrative.flags[22] &&
           ((a['slot'] === 97 && a['model'] === 316) ||
             (a['slot'] === 218 && a['model'] === null))
+        ) &&
+        // An Eris island's bind gives each bus slot 16.. the BUS model word (#1067).
+        !(
+          Number(a['slot']) >= 16 &&
+          Number(a['slot']) <= 27 &&
+          a['model'] === 319 &&
+          e['buses'] !== null
         ))
     ) {
       throw new Error('Wrong resident binding');
@@ -823,6 +923,25 @@ export const readTourcraftResume = (
     list(a['position'], 'resident.position').forEach(v =>
       unsigned(v, 'resident.position')
     );
+    // An installed bus is its resident: the same pose, cell and zone, on the bound Body.
+    const bus =
+      e['buses'] === null
+        ? undefined
+        : list(record(e['buses'], 'buses')['buses'], 'buses.buses')
+            .map(v => record(v, 'bus'))
+            .find(b => b['slot'] === a['slot']);
+    if (
+      bus !== undefined &&
+      (a['bodyOffset'] !==
+        servicesBody(content, Number(record(e['buses'], 'buses')['group'])) ||
+        a['model'] !== 319 ||
+        JSON.stringify(a['position']) !== JSON.stringify(bus['position']) ||
+        a['yaw'] !== bus['yaw'] ||
+        a['cell'] !== bus['cell'] ||
+        a['zone'] !== bus['zone'])
+    ) {
+      throw new Error('Wrong bus residence');
+    }
     if (a['slot'] === 13 || a['slot'] === 16) {
       for (const name of ['association', 'body', 'group'] as const) {
         if (a[name] !== seedResident[name]) {
@@ -830,14 +949,20 @@ export const readTourcraftResume = (
         }
       }
     }
-    if (a['slot'] === 13 && !manual) {
+    // The TOURCRAFT resident follows the player between METIS and TOLOSA only.
+    if (
+      a['slot'] === 13 &&
+      !manual &&
+      [60, 100, 65_535].includes(base.snapshot.location)
+    ) {
       if (a['bodyOffset'] !== (base.snapshot.location & 255)) {
         throw new Error('Wrong TOURCRAFT Body');
       }
-    } else if (a['slot'] === 16) {
+    } else if (a['slot'] === 16 && e['buses'] === null) {
       const taxi = base.snapshot.taxi;
       if (
-        a['bodyOffset'] !== (base.snapshot.location === 100 ? 100 : 60) ||
+        a['bodyOffset'] !==
+          (base.snapshot.location === 65_535 ? 60 : base.snapshot.location) ||
         a['cell'] !== taxi.cell ||
         a['yaw'] !== ((taxi.heading >>> 2) & 255) ||
         JSON.stringify(a['position']) !== JSON.stringify(taxi.position)
@@ -899,7 +1024,7 @@ export const readTourcraftResume = (
     if (
       typeof f['mode'] !== 'string' ||
       !['surface', 'space', 'foot'].includes(f['mode']) ||
-      ![60, 100, -1].includes(int(f['body'], 'flight.body', -1, 100))
+      ![...bodies, -1].includes(int(f['body'], 'flight.body', -1, 124))
     ) {
       throw new Error('Unknown flight Location');
     }
@@ -960,7 +1085,11 @@ export const readTourcraftResume = (
     if (Number(f['cabinOffset']) % 16 !== 0) {
       throw new Error('Invalid cabin step');
     }
-  } else if (base.snapshot.location !== 60) {
+  } else if (
+    base.snapshot.location === 100 ||
+    !bodies.includes(base.snapshot.location)
+  ) {
+    // TOLOSA is reached on foot only through the completed playback.
     throw new Error('Missing flight for Location');
   }
   if (e['armed'] && (e['flight'] !== null || base.snapshot.taxi.passenger)) {
@@ -968,7 +1097,9 @@ export const readTourcraftResume = (
   }
   const world = tourcraftFrameWorld(
     content,
-    base.snapshot.location === 100 ? 23 : 3
+    base.snapshot.location === 65_535
+      ? 3
+      : activeGroup(content, base.snapshot.location, base.snapshot.eye)
   );
   const cell = world.cells.find(c => c.cell === base.snapshot.cell);
   const lift = keys(e['lift'], ['doorway', 'floor', 'ride'], 'lift');
@@ -1272,7 +1403,13 @@ export const readTourcraftResume = (
         ? dionFlightView(
             tourcraftFrameWorld(
               content,
-              candidateState.location === 100 ? 23 : 3
+              candidateState.location === 65_535
+                ? 3
+                : activeGroup(
+                    content,
+                    candidateState.location,
+                    candidateState.eye
+                  )
             ).rotationTable,
             flight
           )

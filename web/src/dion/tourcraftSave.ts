@@ -12,6 +12,7 @@ import {
 } from './save.ts';
 import type { DionResumeRecord } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { bodyName } from './tourcraftIslands.ts';
 import {
   readTourcraftResume,
   scriptAddress,
@@ -19,7 +20,7 @@ import {
 } from './tourcraftRestore.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
 
-export const TOURCRAFT_SAVE_SCHEMA_VERSION = 8;
+export const TOURCRAFT_SAVE_SCHEMA_VERSION = 9;
 const MAX_BYTES = 262_144;
 const limit = (encoded: string) => {
   if (new TextEncoder().encode(encoded).length > MAX_BYTES) {
@@ -29,7 +30,7 @@ const limit = (encoded: string) => {
 export const tourcraftWhere = (session: TourcraftSession) => {
   const s = session.snapshot;
   const name =
-    s.location === 65_535 ? 'SPACE' : s.location === 100 ? 'TOLOSA' : 'METIS';
+    s.location === 65_535 ? 'SPACE' : bodyName(session.promoted, s.location);
   return `${name} ${s.cell & 15}-${s.cell >> 4}${s.tourcraft?.flight?.mode !== 'foot' && s.tourcraft?.flight ? (s.tourcraft.flight.pilot === 'eagle' ? ' · EAGLE' : ' · TOURCRAFT') : s.taxi.passenger ? ' · TAXI' : ''}`;
 };
 export const encodeTourcraftRecord = (
