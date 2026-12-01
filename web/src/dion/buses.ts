@@ -1,8 +1,4 @@
-import type {
-  IslandBusRecord,
-  IslandRoutePoint,
-  TourcraftContent
-} from './tourcraftContent.ts';
+import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 
 /// The buses and passenger rows an island's bind installs on ERIS (#1067), as pure
 /// functions over plain data. The rules are the original's, read from the METIS opening
@@ -15,9 +11,13 @@ import type {
 ///   in the player's cell;
 /// - `$51F40` turns a bus at each route point; `$59E90` updates its cell.
 ///
-/// Only the empty-bus branch (`$51DB2`, slot 16's rate positive, no passenger) is ported:
-/// every ERIS list holds only buses, and boarding (`$6EAE` batching, control bit 3, the
-/// next-stop panel `$4DC3E`) is out of scope, so a pass is always the 16-call form.
+/// The branch is chosen by slot 16's rate sign alone. The empty-bus branch (`$51DB2`, rate
+/// positive, no passenger) serves ERIS's lists, which hold only buses. The taxi branch
+/// (`$51EC6`, rate negative) serves VESTA's Politburo City, which lists three taxis
+/// (#1086): with no passenger and no call it writes Y = 25 to every slot, clears C and moves
+/// all, so its taxis never stop. A taxi moves at the negated rate, as `service.ts` moves
+/// TOLOSA's. Boarding (`$6EAE` batching, control bit 3, the next-stop panel `$4DC3E`, a
+/// taxi's call and arrival test) is out of scope, so a pass is always the 16-call form.
 
 /// One installed bus (slot 16..27). Positions are unsigned 32-bit longs (high word the
 /// cell coordinate); `progress` is the 16-bit word `$6C7E+o` whose carry reaches a point.
@@ -163,10 +163,47 @@ const cellUpdate = (
   return { bus: { ...bus, cell, zone: 0 }, hit: cell === playerCell };
 };
 
-const routes = (
+/// A group's service records in slot order, from slot 16: buses and taxis alike, each with
+/// the movement word its step adds (a bus's rate, a taxi's negated rate).
+export const serviceRecords = (
   content: TourcraftContent,
-  service: DionBusService
-): readonly IslandBusRecord[] => groupOf(content, service.group).buses;
+  group: number
+): readonly {
+  readonly route: readonly IslandRoutePoint[];
+  readonly slot: number;
+  readonly speed: number;
+  readonly taxi: boolean;
+}[] => {
+  const services = groupOf(content, group);
+  return [
+    ...services.buses.map(b => ({
+      route: b.route,
+      slot: b.slot,
+      speed: b.rate,
+      taxi: false
+    })),
+    ...services.taxis.map(t => ({
+      route: t.route,
+      slot: t.slot,
+      speed: -t.rate,
+      taxi: true
+    }))
+  ].sort((a, b) => a.slot - b.slot);
+};
+
+/// Whether the bound group's list takes the taxi branch: slot 16 holds a taxi.
+export const taxiBranch = (content: TourcraftContent, group: number): boolean =>
+  groupOf(content, group).taxis.some(t => t.slot === FIRST_BUS_SLOT);
+
+/// The slots of the bound group's list that hold taxis, which draw the TAXI model.
+export const taxiSlots = (
+  content: TourcraftContent,
+  group: number
+): ReadonlySet<number> =>
+  new Set(groupOf(content, group).taxis.map(t => t.slot));
+
+const routes = (content: TourcraftContent, service: DionBusService) =>
+  serviceRecords(content, service.group);
 
 /// `$51DE4`: move every bus one step; a carry turns it at its next point.
 const moveAll = (
@@ -221,6 +258,15 @@ const step = (
   playerCell: number,
   origin: readonly [number, number]
 ): DionBusService => {
+  if (taxiBranch(content, previous.group)) {
+    // `$51EC6`: no passenger, no call.
+    return moveAll(
+      content,
+      withY({ ...previous, counter: 0 }, CRUISE_Y),
+      playerCell,
+      origin
+    );
+  }
   const service =
     previous.inCell === 0 ? { ...previous, counter: 0 } : previous;
   if (service.counter === 0) {
@@ -259,7 +305,7 @@ export const installBuses = (
   group: number,
   origin: readonly [number, number]
 ): DionBusService => {
-  const records = groupOf(content, group).buses;
+  const records = serviceRecords(content, group);
   const buses = records.map(record => {
     const first = record.route[0]!;
     const start: DionBus = {
@@ -274,7 +320,7 @@ export const installBuses = (
         ((first.z + origin[1]) * 0x1_00_00 + 0x80_00) >>> 0
       ],
       progress: 0,
-      rate: record.rate,
+      rate: record.speed,
       routeIndex: 0,
       slot: record.slot,
       yaw: 0,

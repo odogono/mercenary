@@ -20,7 +20,8 @@ import {
   busPass,
   emptyBusSlots,
   installBuses,
-  passengerRows
+  passengerRows,
+  taxiSlots
 } from './buses.ts';
 import {
   drop,
@@ -156,11 +157,17 @@ const signed12 = (v: number) => (v << 20) >> 20;
 
 /// The BUS model entry `$51BEE` gives every bus it installs: `($4BD10)+$27E`.
 const BUS_MODEL = 319;
+/// The TAXI model entry it gives every taxi: `($4BD10)+$27C` (#1086).
+const TAXI_MODEL = 318;
 
 const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
-> = new Map([[44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }]]);
+> = new Map([
+  [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
+  // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
+  [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }]
+]);
 
 /// A Body switch's outcome, as Damocles's `switchToPose` reports one.
 export type TourcraftSwitchOutcome =
@@ -378,7 +385,9 @@ export class TourcraftSession extends DionSession {
             ...this.expanded,
             buses: null,
             residents: this.expanded.residents.map(r =>
-              r.model === BUS_MODEL ? { ...r, model: seed.get(r.slot)! } : r
+              r.model === BUS_MODEL || r.model === TAXI_MODEL
+                ? { ...r, model: seed.get(r.slot)! }
+                : r
             )
           }
         };
@@ -425,13 +434,15 @@ export class TourcraftSession extends DionSession {
     };
     this.publishBuses();
   }
-  /// Each installed bus as its resident: the BUS model word `$51BEE` writes (entry 319).
+  /// Each installed bus or taxi as its resident, with the model word `$51BEE` writes: BUS
+  /// (entry 319) or TAXI (318).
   private publishBuses(): void {
     const service = this.expanded.buses;
     if (service === null) {
       return;
     }
     const buses = new Map(service.buses.map(b => [b.slot, b]));
+    const taxis = taxiSlots(this.promoted, service.group);
     const body = this.state.location & 255;
     this.state = {
       ...this.state,
@@ -447,7 +458,7 @@ export class TourcraftSession extends DionSession {
                 body: 0,
                 bodyOffset: body,
                 cell: bus.cell,
-                model: BUS_MODEL,
+                model: taxis.has(r.slot) ? TAXI_MODEL : BUS_MODEL,
                 position: bus.position,
                 yaw: bus.yaw,
                 zone: bus.zone
