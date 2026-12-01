@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
 import { linesShow, scriptDone } from './endings.ts';
+import { flyTo } from './flight.ts';
 import { balance, presidentsReward } from './novabomb.ts';
-import { placement, rotateTo } from './objects.ts';
+import { boardFromCarried, placement, rotateTo } from './objects.ts';
 import { BOOK as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import {
@@ -13,13 +14,21 @@ import {
   rowShows,
   takeUntilHead
 } from './session.ts';
-import { BOOK_HOUSE, BOOK_PRICE, CRYSTAL_PYRAMID } from './starts.ts';
+import { crossTo, launch } from './space.ts';
+import {
+  BOOK_HOUSE,
+  BOOK_PRICE,
+  CRYSTAL_PYRAMID,
+  MEGA_TRADING
+} from './starts.ts';
 import { walkTo } from './steering.ts';
+import { entranceOf, takeOffClear } from './travel.ts';
 
 /// The BOOK endings (#1050), an Evidence Playthrough after docs/research/damocles-endgame.md,
 /// "What was found", item 2: a Read of a BOOK page with the MAGIC CRYSTAL carried grants that
 /// page's wish, and every wish takes the crystal.
 
+const MIDAS = 'body-2';
 const CRYSTAL_SLOT = 95;
 const BOOK_SLOT = 131;
 const CRYSTAL = 'MAGIC CRYSTAL';
@@ -74,13 +83,26 @@ const fetchResident = async (
   await takeUntilHead(page, name);
 };
 
-/// 8.1: walk into THE MIDAS PROJECT and take the MAGIC CRYSTAL.
+/// 8.1: from Chapter 4's start in MEGA TRADING, board the carried Eagle, cross space to MIDAS,
+/// land at THE MIDAS PROJECT's copy at 2364,376, walk in and take the MAGIC CRYSTAL. MIDAS is one
+/// field of that structure, so the craft lands wherever it touches down near the door.
 export const playCrystal = async ({
   areas,
   chapter,
   page
 }: Playing): Promise<void> => {
   await chapter.step(STEP.crystal, async () => {
+    await boardFromCarried(page, MEGA_TRADING);
+    await takeOffClear(page);
+    await launch(page);
+    await crossTo(page, MIDAS);
+    await flyTo(
+      page,
+      await entranceOf(page, CRYSTAL_PYRAMID),
+      CRYSTAL_PYRAMID,
+      { landAnywhere: true, timeoutSeconds: 600 }
+    );
+    expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
     await expectAt(page, areas, STEP.crystal.target);
     await fetchResident(page, CRYSTAL_PYRAMID, CRYSTAL_SLOT, CRYSTAL);
     expect(await inventoryHead(page)).toBe(CRYSTAL);

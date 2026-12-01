@@ -417,7 +417,7 @@ export const BOOK = {
     cite: { note: ENDGAME, section: BOOK_ITEM },
     id: '8.1',
     proves:
-      'the MAGIC CRYSTAL can be taken from THE MIDAS PROJECT at MIDAS Body Coordinates 2364,376, with no key',
+      'EAGLE NINE S E launches from Gaea, crosses space to MIDAS and lands at THE MIDAS PROJECT’s copy at Body Coordinates 2364,376, where the MAGIC CRYSTAL can be taken, with no key',
     says: 'Fly to MIDAS and take the MAGIC CRYSTAL.',
     target: { body: 'MIDAS' }
   },

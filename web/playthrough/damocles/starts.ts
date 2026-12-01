@@ -449,8 +449,8 @@ export const startBesideAuthorsHouse = async (page: Page): Promise<Setup> => {
   });
 };
 
-/// The BOOK endings' places (#1050): the building at Eris surface cell 13,15 that holds the BOOK,
-/// and THE MIDAS PROJECT's copy at MIDAS 2364,376 that holds the MAGIC CRYSTAL.
+/// The BOOK endings' places (#1050): the Trading Post at Eris surface cell 13,15 that offers the
+/// BOOK, and THE MIDAS PROJECT's copy at MIDAS 2364,376 that holds the MAGIC CRYSTAL.
 export const BOOK_HOUSE = 'eris-surface-fd';
 export const CRYSTAL_PYRAMID = 'midas-the-midas-project-surface-2364-376';
 
@@ -472,20 +472,6 @@ const BOOK_SHARED_ASSUMPTIONS = [
   'the impact clock set to 9,000 s left, as a route here from a New Game’s 10,050 s might leave it',
   'unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on'
 ] as const;
-
-/// The MAGIC CRYSTAL's built start: on foot on MIDAS outside THE MIDAS PROJECT's copy at 2364,376,
-/// carrying nothing. Atlas Travel places it.
-export const CRYSTAL_START = {
-  ...BOOK_START_BASE,
-  assumes: [
-    'on foot on MIDAS outside THE MIDAS PROJECT at Body Coordinates 2364,376: no flight to MIDAS is played, since the harness has no route there yet',
-    'nothing carried',
-    ...BOOK_SHARED_ASSUMPTIONS
-  ],
-  atlas: { bodyId: 'body-2', x: 2364.5, z: 376.5 },
-  carried: [],
-  where: 'MIDAS'
-} as const satisfies StartWithoutStand;
 
 /// The wishes' built start: on foot on ERIS outside the building at cell 13,15 that holds the BOOK,
 /// with the MAGIC CRYSTAL carried, as 8.1 leaves it.
