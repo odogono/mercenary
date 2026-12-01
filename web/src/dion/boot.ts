@@ -489,6 +489,8 @@ try {
     root['location'] = String(snapshot.location);
     root['playback'] = String(snapshot.tourcraft!.flight?.mode ?? 'inactive');
     root['playbackFrame'] = String(snapshot.tourcraft!.flight?.frameWord ?? 0);
+    // `$7180`, the frame word the original's recorded routes key their inputs to (#1076).
+    root['frameWord'] = String(snapshot.frameCounter);
     // The craft the player is aboard, or `none` on foot: read by the Solution Playthrough.
     const flight = snapshot.tourcraft!.flight;
     root['pilot'] =

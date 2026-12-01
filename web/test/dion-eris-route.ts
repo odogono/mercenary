@@ -1,0 +1,165 @@
+import { readFileSync } from 'node:fs';
+
+import type { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { IDLE } from '../src/gameCore/index.ts';
+
+/// #1065's recorded METIS-to-ERIS route, as its tracked ledger holds it
+/// (research/mercenary-iii-st/eris-body-landing-evidence.json, `route`): the original's key
+/// mailbox `$56726` scancodes and stick copy `$7056` bytes, each written at the loop top of a
+/// numbered game frame `$7180`, from the opening to the Body Landing on ERIS (#1076).
+///
+/// Boarding the EAGLE starts its flight as playback start `$52742` does, with `$7180` at 0, so
+/// the frame numbers after the Board count from there again.
+
+const LEDGER = new URL(
+  '../../research/mercenary-iii-st/eris-body-landing-evidence.json',
+  import.meta.url
+);
+
+interface Ledger {
+  readonly landing: {
+    readonly atLandingEntry: { readonly system: readonly number[] };
+    readonly surfaceTrace: {
+      readonly frames: Readonly<
+        Record<string, { readonly eye: readonly string[] }>
+      >;
+    };
+  };
+  readonly route: {
+    readonly inputs: readonly (readonly [number, 'key' | 'stick', number])[];
+    readonly landingFrame: number;
+  };
+}
+
+const ledger = JSON.parse(readFileSync(LEDGER, 'utf8')) as Ledger;
+
+/// A traced eye, `$`-prefixed hex words, as unsigned numbers.
+const eyeOf = (eye: readonly string[]): readonly [number, number, number] => {
+  const [x, y, z] = eye.map(word => Number.parseInt(word.slice(1), 16));
+  return [x!, y!, z!];
+};
+
+export interface RouteInput {
+  readonly frame: number;
+  readonly kind: 'key' | 'stick';
+  readonly value: number;
+}
+
+export const ERIS_ROUTE = {
+  inputs: ledger.route.inputs.map(([frame, kind, value]): RouteInput => ({
+    frame,
+    kind,
+    value
+  })),
+  /// How many inputs come before and with the Board: the frame word counts from 0 after it.
+  boarded:
+    ledger.route.inputs.findIndex(
+      ([, kind, value]) => kind === 'key' && value === 0x30
+    ) + 1,
+  landingFrame: ledger.route.landingFrame,
+  /// The System position at the original's landing entry `$5A15E`.
+  landingSystem: ledger.landing.atLandingEntry.system,
+  /// The original's eye at each traced loop top, as unsigned words.
+  trace: new Map(
+    Object.entries(ledger.landing.surfaceTrace.frames).map(([frame, f]) => [
+      Number(frame),
+      eyeOf(f.eye)
+    ])
+  )
+};
+
+/// The browser key each scancode the route writes stands for, by Dion's Control Profile: Take
+/// `T`, Board `B`, the throttle digits, Space to brake, and `Backspace` for the ST's Escape.
+export const KEY_CODES: Readonly<Record<number, string>> = {
+  0x01: 'Backspace',
+  0x0a: 'Digit9',
+  0x30: 'KeyB',
+  0x05: 'Digit4',
+  0x39: 'Space',
+  0x48: 'KeyT',
+  0x08: 'Digit7'
+};
+
+/// The arrows a stick byte holds: forward, back, left and right.
+export const stickCodes = (value: number): readonly string[] =>
+  (
+    [
+      [1, 'ArrowUp'],
+      [2, 'ArrowDown'],
+      [4, 'ArrowLeft'],
+      [8, 'ArrowRight']
+    ] as const
+  )
+    .filter(([bit]) => value & bit)
+    .map(([, code]) => code);
+
+/// Press one key in the session as the Control Profile's binding for it does.
+const pressCode = (session: TourcraftSession, code: string): void => {
+  if (code === 'KeyT') {
+    session.press('take');
+  } else if (code === 'KeyB') {
+    session.press('board');
+  } else if (code === 'Backspace') {
+    session.launchCraft();
+  } else if (code === 'Space') {
+    session.throttleKey(57);
+  } else {
+    const digit = Number(/^Digit(\d)$/.exec(code)![1]);
+    session.throttleKey((digit === 0 ? 10 : digit) + 1);
+  }
+};
+
+/// Hold a stick byte's arrows as the Control Profile reads them: on foot the vertical walks,
+/// aboard it pitches, with forward nose-down.
+const holdStick = (session: TourcraftSession, value: number): void => {
+  const flight = session.snapshot.tourcraft?.flight;
+  const onFoot =
+    flight === null || flight === undefined || flight.mode === 'foot';
+  const held = stickCodes(value);
+  const vertical =
+    Number(held.includes('ArrowUp')) - Number(held.includes('ArrowDown'));
+  session.intent = {
+    ...IDLE,
+    pitch: onFoot || vertical === 0 ? 0 : -vertical,
+    turn:
+      Number(held.includes('ArrowRight')) - Number(held.includes('ArrowLeft')),
+    walk: vertical
+  };
+};
+
+/// Run the session tick by tick, giving each route input at the top of its frame, until `done`
+/// says to stop at a frame top, before that frame's inputs. `done` reads the frame word and how
+/// many inputs have been given, since the word counts again from the Board. Returns that count.
+export const replayRoute = (
+  session: TourcraftSession,
+  done: (word: number, given: number) => boolean,
+  from = 0
+): number => {
+  let next = from;
+  let top = -1;
+  for (let tick = 0; tick < 20_000; tick += 1) {
+    const word = session.snapshot.frameCounter;
+    if (word !== top) {
+      top = word;
+      if (done(word, next)) {
+        return next;
+      }
+      for (
+        let input = ERIS_ROUTE.inputs[next];
+        input !== undefined && input.frame === word;
+        input = ERIS_ROUTE.inputs[++next]
+      ) {
+        if (input.kind === 'stick') {
+          holdStick(session, input.value);
+        } else {
+          pressCode(session, KEY_CODES[input.value]!);
+        }
+      }
+    }
+    session.advance(1 / 50);
+    session.drainSound();
+  }
+  throw new Error(
+    `the route stopped short, at frame ${session.snapshot.frameCounter}`
+  );
+};

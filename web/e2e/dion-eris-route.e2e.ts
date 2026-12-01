@@ -1,0 +1,142 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { ERIS_ROUTE, KEY_CODES, stickCodes } from '../test/dion-eris-route.ts';
+
+/// #1076: a New Game flown from METIS to ERIS on #1065's recorded inputs alone, pressed as keys
+/// at the top of each input's frame, as `$7180` counts it. Nothing is seeded: no Save, no
+/// position, no arrival. The clock is stepped one tick at a time, so every input lands on its
+/// frame.
+
+/// Eris has turned 48 cells further when Dion lands, by ADR 0058's fixed cadence; see
+/// test/dion-eris-route.test.ts.
+const CADENCE_SHIFT = 0x30_00_00;
+
+const installClock = (page: Page) =>
+  page.addInitScript(() => {
+    let time = 0,
+      next = 0;
+    const callbacks = new Map<number, FrameRequestCallback>();
+    window.requestAnimationFrame = callback => {
+      callbacks.set(++next, callback);
+      return next;
+    };
+    window.cancelAnimationFrame = id => {
+      callbacks.delete(id);
+    };
+    window.dionClock = {
+      step: milliseconds => {
+        time += milliseconds;
+        const pending = [...callbacks.values()];
+        callbacks.clear();
+        for (const callback of pending) {
+          callback(time);
+        }
+      }
+    };
+  });
+
+/// Step a tick at a time until the frame word reads `word`: the top of that frame.
+const toFrame = async (page: Page, word: number): Promise<void> => {
+  const reached = await page.evaluate(word => {
+    const screen = document.getElementById('screen')!;
+    for (let tick = 0; tick < 12_000; tick += 1) {
+      if (screen.dataset['frameWord'] === String(word)) {
+        return true;
+      }
+      window.dionClock.step(20);
+    }
+    return false;
+  }, word);
+  expect(reached, `frame ${word} reached`).toBe(true);
+};
+
+/// Give the route's inputs from `from`, stopping at the top of `until` with its inputs not yet
+/// given; returns how many have been given.
+const replay = async (
+  page: Page,
+  held: Set<string>,
+  until: { readonly given: number; readonly word: number } | null,
+  from: number
+): Promise<number> => {
+  let given = from;
+  for (const input of ERIS_ROUTE.inputs.slice(from)) {
+    if (until !== null && given >= until.given && input.frame > until.word) {
+      break;
+    }
+    await toFrame(page, input.frame);
+    if (input.kind === 'stick') {
+      const codes = stickCodes(input.value);
+      for (const code of [...held].filter(code => !codes.includes(code))) {
+        await page.keyboard.up(code);
+        held.delete(code);
+      }
+      for (const code of codes.filter(code => !held.has(code))) {
+        await page.keyboard.down(code);
+        held.add(code);
+      }
+    } else {
+      await page.keyboard.press(KEY_CODES[input.value]!);
+    }
+    given += 1;
+  }
+  if (until !== null) {
+    await toFrame(page, until.word);
+  }
+  return given;
+};
+
+const readouts = (page: Page) =>
+  page.evaluate(() => {
+    const { frameWord, location, playback, tick, x, z } =
+      document.getElementById('screen')!.dataset;
+    return { frameWord, location, playback, tick, x, z };
+  });
+
+test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Resumes on the way and on landing', async ({
+  page
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installClock(page);
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000
+  });
+  await expect(screen).toHaveAttribute('data-location', '60');
+  await page.evaluate(() => window.dionClock.step(0));
+  const held = new Set<string>();
+
+  // Halfway across, under throttle 9: a reload Resumes in space and the route goes on.
+  const given = await replay(
+    page,
+    held,
+    { given: ERIS_ROUTE.boarded, word: 720 },
+    0
+  );
+  await expect(screen).toHaveAttribute('data-playback', 'space');
+  const inSpace = await readouts(page);
+  await page.reload();
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(inSpace);
+
+  await replay(page, held, null, given);
+  await toFrame(page, ERIS_ROUTE.landingFrame + 1);
+  const [x, , z] = ERIS_ROUTE.trace.get(ERIS_ROUTE.landingFrame + 1)!;
+  const landed = await readouts(page);
+  expect(landed).toEqual({
+    frameWord: String(ERIS_ROUTE.landingFrame + 1),
+    location: '44',
+    playback: 'surface',
+    tick: '8466',
+    x: String(x - CADENCE_SHIFT),
+    z: String(z)
+  });
+  await page.reload();
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+  expect(errors).toEqual([]);
+});
