@@ -99,11 +99,17 @@ const seatedAtTheComputer = async ({
       await attribute(page, 'region'),
       'the region boarded from, kept while seated'
     ).toBe(WEST_WALL_REGION);
+    // The warning is watched for from before Enter: it can come and go while its text is fetched.
+    const warning = rowShows(
+      page,
+      await message(page, 'script42-inline-1'),
+      30
+    );
     await page.keyboard.press('Enter');
     await expect(centreBox(page)).toHaveAttribute('data-panel', COMPUTER, {
       timeout: 10_000
     });
-    await rowShows(page, await message(page, 'script42-inline-1'), 30);
+    await warning;
     // The panel ignores its keys while the centre box is still opening.
     await expect(page.locator('#frame')).toHaveAttribute(
       'data-centre-box-steps',
@@ -114,12 +120,16 @@ const seatedAtTheComputer = async ({
 };
 
 /// 7.3 and 7.3b: option 4, stepped up to `value` with `.` (the keypad `+`), then `P` (`*`).
+/// `firstLine`, when given, is the id of the ending's first line, watched for from before `*`.
 const destroyBody = async (
   page: Page,
   value: number,
   body: string,
-  name: string
+  name: string,
+  firstLine?: string
 ): Promise<number> => {
+  const line =
+    firstLine === undefined ? undefined : await message(page, firstLine);
   const before = await balance(page);
   await page.keyboard.press('Numpad4');
   await expect(page.locator('#frame')).toHaveAttribute('data-computer', '4 0');
@@ -130,10 +140,12 @@ const destroyBody = async (
     'data-computer',
     `4 ${value}`
   );
+  const shown = line === undefined ? undefined : rowShows(page, line, 180);
   await page.keyboard.press('p');
   await expect
     .poll(() => destroyed(page), { message: `${name} destroyed` })
     .toContain(body);
+  await shown;
   return before;
 };
 
@@ -142,14 +154,19 @@ export const playComputerIcarus = async (playing: Playing): Promise<void> => {
   const { chapter, page } = playing;
   await seatedAtTheComputer(playing);
   await chapter.step(STEP.icarus, async () => {
-    const before = await destroyBody(page, 1, ICARUS, 'ICARUS');
+    const before = await destroyBody(
+      page,
+      1,
+      ICARUS,
+      'ICARUS',
+      'script16-inline-2'
+    );
     // Arming copies the impact clock, which counts up to zero, into the drift.
     const left = -Number((await attribute(page, 'drift')) || Number.NaN);
     expect(
       left,
       'the drift armed with ICARUS destroyed in time'
     ).toBeGreaterThan(ICARUS_LIMIT_SECONDS);
-    await rowShows(page, await message(page, 'script16-inline-2'), 180);
     await presidentsReward(page);
     expect((await balance(page)) - before).toBe(
       SPECIAL_REWARD + PROMISED_REWARD
