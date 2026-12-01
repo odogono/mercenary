@@ -4,7 +4,10 @@ import {
   CADENCE_SHIFT,
   ERIS_ROUTE,
   KEY_CODES,
-  stickCodes
+  VESTA_CADENCE_SHIFT,
+  VESTA_ROUTE,
+  stickCodes,
+  type RecordedRoute
 } from '../test/dion-eris-route.ts';
 
 /// #1076: a New Game flown from METIS to ERIS on #1065's recorded inputs alone, pressed as keys
@@ -57,10 +60,11 @@ const replay = async (
   page: Page,
   held: Set<string>,
   until: { readonly given: number; readonly word: number } | null,
-  from: number
+  from: number,
+  route: RecordedRoute = ERIS_ROUTE
 ): Promise<number> => {
   let given = from;
-  for (const input of ERIS_ROUTE.inputs.slice(from)) {
+  for (const input of route.inputs.slice(from)) {
     if (until !== null && given >= until.given && input.frame >= until.word) {
       break;
     }
@@ -138,6 +142,40 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
     z: String(z)
   });
   // A reload lets go of every key; the route holds none at either point.
+  expect([...held]).toEqual([]);
+  await page.reload();
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+  expect(errors).toEqual([]);
+});
+
+test('the EAGLE flies on from ERIS to VESTA on the recorded route’s keys, lands among Politburo City’s taxis, and Resumes there (#1086)', async ({
+  page
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installClock(page);
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000
+  });
+  await page.evaluate(() => window.dionClock.step(0));
+  const held = new Set<string>();
+  await replay(page, held, null, 0, VESTA_ROUTE);
+  await toFrame(page, VESTA_ROUTE.landingFrame + 1);
+  const [x, , z] = VESTA_ROUTE.trace.get(VESTA_ROUTE.landingFrame + 1)!;
+  const landed = await readouts(page);
+  expect(landed).toEqual({
+    frameWord: String(VESTA_ROUTE.landingFrame + 1),
+    location: '56',
+    playback: 'surface',
+    tick: '9282',
+    x: String((x - VESTA_CADENCE_SHIFT) >>> 0),
+    z: String(z)
+  });
   expect([...held]).toEqual([]);
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');

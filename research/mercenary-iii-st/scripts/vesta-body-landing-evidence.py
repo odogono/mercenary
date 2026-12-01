@@ -64,6 +64,21 @@ def registration_fields(r: Ram) -> dict:
     }
 
 
+def taxi_trace(register: Path) -> list[dict]:
+    """Politburo City's taxis (slots 16..18) at every capture of the registration run made on
+    VESTA: X and Z longs and yaw, with the frame word and the player's cell (#1086)."""
+    out = []
+    for f in sorted(register.glob('v*.ram'), key=lambda p: int(p.stem[1:])):
+        r = Ram.load(f)
+        if r.word(0x715C) != VESTA:
+            continue
+        out.append({'vbl': int(f.stem[1:]), 'ramSha256': r.sha256, 'frame': r.word(0x7180),
+                    'playerCell': f'${r.byte(0x71F5):02X}', 'inCell': f'${r.word(0x71F6):04X}',
+                    'taxis': [{'slot': s, 'x': r.long(0x581C + 4 * s), 'z': r.long(0x601C + 4 * s),
+                               'yaw': r.byte(0x6C1C + 4 * s)} for s in (16, 17, 18)]})
+    return out
+
+
 def triggers(r: Ram) -> dict:
     """A pin of the bound group's location-trigger table at [$70FC]. The rows themselves stay
     Restricted (`notes/`); the report gives what each one does."""
@@ -183,6 +198,7 @@ def build() -> dict:
             'keys': {'$72': 'Enter (start, then Open on the log)', '$48': 'Take', '$1E': 'A', '$2E': 'C',
                      '$13': 'R', '$1C': 'Return'},
             'captures': {s: {'ramSha256': r.sha256, **registration_fields(r)} for s, r in regs.items()},
+            'taxiTrace': taxi_trace(register),
         },
         'triggers': {'group': 5, **triggers(group5)},
     }

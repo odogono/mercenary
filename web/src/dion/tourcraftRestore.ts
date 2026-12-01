@@ -3,6 +3,7 @@ import {
   LIFT_REGION,
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
+import { serviceRecords } from './buses.ts';
 import { dionDoorTravel } from './frame.ts';
 import { documentItems, openRow } from './head.ts';
 import { bool, int, list, record } from './read.ts';
@@ -144,8 +145,9 @@ const servicesBody = (content: TourcraftContent, group: number) =>
     b.islands.some(i => i.group === group)
   )?.offset;
 
-/// The bound Eris island's bus state: null, or one bus per record of that group's list in
-/// slot order from 16, with each field within its original width. On a Body the group is
+/// The bound island's service state: null, or one bus or taxi per record of that group's list
+/// in slot order from 16, each moving by its record's word, with each field within its
+/// original width. On a Body the group is
 /// the island bound at the saved eye; in space it is the last one bound, frozen until the
 /// next Body entry (`$51BEE` has no caller there).
 const readBuses = (
@@ -179,8 +181,9 @@ const readBuses = (
   ) {
     throw new Error('buses.inCell: not 0, 1 or $FFFF');
   }
+  const records = serviceRecords(content, saved);
   const buses = list(b['buses'], 'buses.buses');
-  if (buses.length !== group.buses.length) {
+  if (buses.length !== records.length) {
     throw new Error('buses.buses: not the bound list');
   }
   buses.forEach((v, i) => {
@@ -202,8 +205,8 @@ const readBuses = (
       ],
       `buses.${i}`
     );
-    const record = group.buses[i]!;
-    if (bus['slot'] !== record.slot || bus['rate'] !== record.rate) {
+    const record = records[i]!;
+    if (bus['slot'] !== record.slot || bus['rate'] !== record.speed) {
       throw new Error(`buses.${i}: not slot ${record.slot}'s record`);
     }
     unsigned(
@@ -897,11 +900,12 @@ export const readTourcraftResume = (
           ((a['slot'] === 97 && a['model'] === 316) ||
             (a['slot'] === 218 && a['model'] === null))
         ) &&
-        // An Eris island's bind gives each bus slot 16.. the BUS model word (#1067).
+        // An island's bind gives each bus slot 16.. the BUS model word (#1067), and each taxi
+        // slot the TAXI model word (#1086).
         !(
           Number(a['slot']) >= 16 &&
           Number(a['slot']) <= 27 &&
-          a['model'] === 319 &&
+          (a['model'] === 319 || a['model'] === 318) &&
           e['buses'] !== null
         ))
     ) {
@@ -923,18 +927,25 @@ export const readTourcraftResume = (
     list(a['position'], 'resident.position').forEach(v =>
       unsigned(v, 'resident.position')
     );
-    // An installed bus is its resident: the same pose, cell and zone, on the bound Body.
-    const bus =
-      e['buses'] === null
-        ? undefined
-        : list(record(e['buses'], 'buses')['buses'], 'buses.buses')
-            .map(v => record(v, 'bus'))
-            .find(b => b['slot'] === a['slot']);
+    // An installed bus or taxi is its resident: the same pose, cell and zone, on the bound
+    // Body, with the BUS or TAXI model word.
+    const services =
+      e['buses'] === null ? undefined : record(e['buses'], 'buses');
+    const bus = services
+      ? list(services['buses'], 'buses.buses')
+          .map(v => record(v, 'bus'))
+          .find(b => b['slot'] === a['slot'])
+      : undefined;
+    const taxi =
+      services !== undefined &&
+      Number(services['group']) >= 0 &&
+      serviceRecords(content, Number(services['group'])).some(
+        r => r.slot === a['slot'] && r.taxi
+      );
     if (
       bus !== undefined &&
-      (a['bodyOffset'] !==
-        servicesBody(content, Number(record(e['buses'], 'buses')['group'])) ||
-        a['model'] !== 319 ||
+      (a['bodyOffset'] !== servicesBody(content, Number(services!['group'])) ||
+        a['model'] !== (taxi ? 318 : 319) ||
         JSON.stringify(a['position']) !== JSON.stringify(bus['position']) ||
         a['yaw'] !== bus['yaw'] ||
         a['cell'] !== bus['cell'] ||

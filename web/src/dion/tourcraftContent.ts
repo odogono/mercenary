@@ -587,6 +587,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
     ['eris', 44],
+    ['vesta', 56],
     ['metis', 60],
     ['tolosa', 100]
   ] as const) {

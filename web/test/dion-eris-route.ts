@@ -3,18 +3,13 @@ import { readFileSync } from 'node:fs';
 import type { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 
-/// #1065's recorded METIS-to-ERIS route, as its tracked ledger holds it
-/// (research/mercenary-iii-st/eris-body-landing-evidence.json, `route`): the original's key
+/// The original's recorded routes, as their tracked ledgers hold them (`route`): the key
 /// mailbox `$56726` scancodes and stick copy `$7056` bytes, each written at the loop top of a
-/// numbered game frame `$7180`, from the opening to the Body Landing on ERIS (#1076).
+/// numbered game frame `$7180`. #1065's runs from the opening to the Body Landing on ERIS
+/// (#1076); #1084's continues it to the Body Landing on VESTA (#1086).
 ///
 /// Boarding the EAGLE starts its flight as playback start `$52742` does, with `$7180` at 0, so
 /// the frame numbers after the Board count from there again.
-
-const LEDGER = new URL(
-  '../../research/mercenary-iii-st/eris-body-landing-evidence.json',
-  import.meta.url
-);
 
 interface Ledger {
   readonly landing: {
@@ -31,8 +26,6 @@ interface Ledger {
   };
 }
 
-const ledger = JSON.parse(readFileSync(LEDGER, 'utf8')) as Ledger;
-
 /// A traced eye, `$`-prefixed hex words, as unsigned numbers.
 const eyeOf = (eye: readonly string[]): readonly [number, number, number] => {
   const [x, y, z] = eye.map(word => Number.parseInt(word.slice(1), 16));
@@ -45,28 +38,44 @@ export interface RouteInput {
   readonly value: number;
 }
 
-export const ERIS_ROUTE = {
-  inputs: ledger.route.inputs.map(([frame, kind, value]): RouteInput => ({
-    frame,
-    kind,
-    value
-  })),
-  /// How many inputs come before and with the Board: the frame word counts from 0 after it.
-  boarded:
-    ledger.route.inputs.findIndex(
-      ([, kind, value]) => kind === 'key' && value === 0x30
-    ) + 1,
-  landingFrame: ledger.route.landingFrame,
-  /// The System position at the original's landing entry `$5A15E`.
-  landingSystem: ledger.landing.atLandingEntry.system,
-  /// The original's eye at each traced loop top, as unsigned words.
-  trace: new Map(
-    Object.entries(ledger.landing.surfaceTrace.frames).map(([frame, f]) => [
-      Number(frame),
-      eyeOf(f.eye)
-    ])
-  )
+const recordedRoute = (file: string) => {
+  const ledger = JSON.parse(
+    readFileSync(
+      new URL(`../../research/mercenary-iii-st/${file}`, import.meta.url),
+      'utf8'
+    )
+  ) as Ledger;
+  return {
+    inputs: ledger.route.inputs.map(([frame, kind, value]): RouteInput => ({
+      frame,
+      kind,
+      value
+    })),
+    /// How many inputs come before and with the Board: the frame word counts from 0 after it.
+    boarded:
+      ledger.route.inputs.findIndex(
+        ([, kind, value]) => kind === 'key' && value === 0x30
+      ) + 1,
+    landingFrame: ledger.route.landingFrame,
+    /// The System position at the original's landing entry `$5A15E`.
+    landingSystem: ledger.landing.atLandingEntry.system,
+    /// The original's eye at each traced loop top, as unsigned words.
+    trace: new Map(
+      Object.entries(ledger.landing.surfaceTrace.frames).map(([frame, f]) => [
+        Number(frame),
+        eyeOf(f.eye)
+      ])
+    )
+  };
 };
+
+export type RecordedRoute = ReturnType<typeof recordedRoute>;
+export const ERIS_ROUTE = recordedRoute('eris-body-landing-evidence.json');
+export const VESTA_ROUTE = recordedRoute('vesta-body-landing-evidence.json');
+
+/// VESTA, which turns 12,662 a tick, has turned 1,676 cells' worth further: Dion reaches its
+/// landing 2,168 ticks after the original (docs/research/mercenary-iii-vesta-body-landing.md).
+export const VESTA_CADENCE_SHIFT = 0x6_8c_00_00;
 
 /// Eris has turned 48 cells' worth further when Dion lands. Body rotation counts ticks, and
 /// Dion runs ADR 0058's fixed cadence, eleven ticks a frame on foot and four flown: it reaches
@@ -139,7 +148,8 @@ const holdStick = (session: TourcraftSession, value: number): void => {
 export const replayRoute = (
   session: TourcraftSession,
   done: (word: number, given: number) => boolean,
-  from = 0
+  from = 0,
+  route: RecordedRoute = ERIS_ROUTE
 ): number => {
   let next = from;
   let top = -1;
@@ -151,9 +161,9 @@ export const replayRoute = (
         return next;
       }
       for (
-        let input = ERIS_ROUTE.inputs[next];
+        let input = route.inputs[next];
         input !== undefined && input.frame === word;
-        input = ERIS_ROUTE.inputs[++next]
+        input = route.inputs[++next]
       ) {
         if (input.kind === 'stick') {
           holdStick(session, input.value);
