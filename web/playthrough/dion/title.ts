@@ -52,6 +52,10 @@ export const DION: PlaythroughTitle = {
   ],
   name: 'Mercenary III',
   pending: PENDING,
+  /// Local copies and a coverage summary: `restricted/dion-solutions/README.md`. `acar1` is one
+  /// route to the "Blow it up" ending; `acar2` is a location table with no route (objects by
+  /// Body, keys, vehicles, Transporters, explosives); `guyart` covers all six endings and a
+  /// per-island location list.
   solutions: {
     acar1: {
       title:

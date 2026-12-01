@@ -16,6 +16,8 @@ Runtime paths are relative to `web/src/`; lab modules to `research/mercenary-iii
 | Pawn transactions | `dion/pawn.ts`, `dion/carry.ts` | `m3lab/head.py`, `presentation/head.json` | `dion-pawn.test.ts` |
 | Lifts and Floors | `structure/lift.ts` (shared, ADR 0079), `dion/tourcraftSession.ts`, `dion/frame.ts` (`bind`) | `m3lab/tourcraft_export.py` (`floor_tables`), `promotion.json` `structures[].floors`; probe `m3lab/lift.py` | `dion-lift.test.ts`, `structure-lift.test.ts`, `damocles-lift.test.ts` |
 | EAGLE and TOURCRAFT flight | `dion/tourcraftFlight.ts`, `dion/tourcraftSession.ts`, `craft/` | `m3lab/tourcraft_export.py`, `presentation/craft.json` | `dion-eagle.test.ts`, `dion-tourcraft-flight.test.ts` |
+| EAGLE manual flight: takeoff, throttle, contact | `dion/tourcraftFlight.ts`, keys in `dion/controls.ts` | `presentation/craft.json` | `dion-eagle.test.ts`, `dion-eagle.e2e.ts` (the key sequence) |
+| Harness-readable state (e2e, Solution Playthrough) | the `canvas.dataset` block in `dion/boot.ts` `draw`; keys in `dion/controls.ts` `dionControlActions` and `shell/input.ts` | — | the e2e or playthrough that reads it |
 | Enhanced scene and viewer | `dion/enhancedScene.ts`, `dion/tourcraftPresentation.ts`, `enhanced/`, `rendering/` | playable geometry and presentation documents | `dion-enhanced-scene.test.ts`, `dion-authentic-preservation.test.ts` |
 | Authentic frame and panel | `dion/frame.ts`, `dion/tourcraftFrame.ts`, `dion/panel.ts` | `m3lab/tourcraft_export.py`, `m3lab/head.py` | `dion-tourcraft-frame.test.ts`, `dion-carry-session.test.ts` |
 | Bodies, islands and workspaces (ERIS's five) | `dion/tourcraftIslands.ts` (`activeIsland`, shared `coast/islands.ts` `nearestIsland`), `dion/tourcraftSession.ts` (`contentFor`, `placeOnFoot`, `rebindOutside`) | `m3lab/tourcraft_export.py` (`body_records`, `bodyAdmissions`) | `dion-eris.test.ts`, `dion-eris.e2e.ts` |
@@ -61,9 +63,21 @@ For recovered facts, search `docs/research/` by mechanic or original address, th
    ```
 
    Inspect the payload diff; rerun into a temporary `--out` directory and compare the bytes. Use the relevant lab test module, for example `PYTHONPATH=.:tests python3 -m unittest tests.test_tourcraft_export` from the lab directory.
-3. From `web/`, run `bun run dion:identity --ref HEAD` before committing. It prints current and baseline identity and the tracked files containing either pin. It reports dependencies without rewriting them. A changed manifest hash must agree with its document’s exact bytes. Adding or removing geometry also changes the closure count pinned in `tourcraftContent.ts` (`geometry.closure`) and `dion-tourcraft-content.test.ts`.
-4. Expanded taxi audits still consume current opening/programme fields: `research/mercenary-iii-st/scripts/taxi-early-audit.ts`, `taxi-early-cursor-audit.ts`, `taxi-eligibility-audit.ts`, `taxi-request-count-audit.ts` and `taxi-timed-face-audit.ts`. Their committed ledgers and `dion-request-counts.test.ts` may pin the expanded identity. Regenerate/compare affected audits and review their observed outcomes; a changed hash alone does not justify changing those outcomes. `taxi-source.ts` separately archives historical D1 code/content; its pins remain fixed.
+3. From `web/`, run `bun run dion:identity --ref HEAD` before committing. It prints current and baseline identity, each served document whose hash changed, and every tracked file pinning either the identity or a changed document’s own hash (for example `programmesSha256` in `research/mercenary-iii-st/taxi-face-rebuild-evidence.json`, read by `dion-face-rebuild.test.ts`). Add `--write` to rewrite every baseline pin to current; it leaves `taxi-source.ts` alone. A changed manifest hash must agree with its document’s exact bytes. Adding or removing geometry, placements or structures also changes the counts `tourcraftContent.ts` pins (see [Admit a Body](#admit-a-body)).
+4. Expanded taxi audits still consume current opening/programme fields: `research/mercenary-iii-st/scripts/taxi-early-audit.ts`, `taxi-early-cursor-audit.ts`, `taxi-eligibility-audit.ts`, `taxi-request-count-audit.ts` and `taxi-timed-face-audit.ts`. Their committed ledgers, `taxi-face-rebuild-evidence.json` and `dion-request-counts.test.ts` pin the expanded identity or the `programmes.json` hash. After `--write`, regenerate/compare affected audits and review their observed outcomes; a changed hash alone does not justify changing those outcomes. `taxi-source.ts` separately archives historical D1 code/content; its pins remain fixed.
 5. Run the feature tests and affected audit tests before the full `bun run check`. For mutable fields, inspect `TOURCRAFT_SAVE_SCHEMA_VERSION` in `tourcraftSave.ts` and the browser Save expectations. Run browser checks on a free port as described in `AGENTS.md`.
+
+### Admit a Body
+
+ERIS (#1066, `6fcac16c`) and VESTA (#1085, `f3a244c0`) are the worked examples; diff either commit to see a whole admission. Paths as in [Find the owner](#find-the-owner).
+
+1. Add the Body to `bodyAdmissions` in `research/mercenary-iii-st/tourcraft-promotion-manifest.json`, with its islands’ workspace groups and their census source pins. `admit_bodies` in `m3lab/tourcraft_export.py` admits it whole by `body_records`’ rule; `admit_sky` checks its sky draw list from `$782A + offset`. If its islands run services, `island_services` exports them.
+2. Export (step 2 above), then update the lab test totals in `tests/test_tourcraft_export.py`: `len(geometry)`, the variant sum, `surfaceCells`, `placements`, `palettes`, `scope.workspaceGroups`, the island service group lists, and a `test_<body>_is_admitted_whole`.
+3. In `tourcraftContent.ts`, add the Body to `BODY_GROUPS` and its groups’ census hashes to `CAPTURES`. Update every literal count `same(...)` pins: `placements.length`, `structures.length`, `geometry.length`, `geometry.closure`, and, when the opening changes, `system.bodies.length`, `gameplay.initial.residents.length` and `programmes.playback.actions.length`. Structure slots run past 255 (`slot` accepts 0..511).
+4. `dion-tourcraft-content.test.ts` counts geometry and reaches island service groups by array index (`groups[3]`); a new lower group number shifts every index.
+5. Repin with `bun run dion:identity --ref HEAD --write` (step 3 above) and review the taxi audits (step 4).
+
+Done when the lab tests, `dion-tourcraft-content.test.ts`, `dion-face-rebuild.test.ts`, `dion-request-counts.test.ts` and the Body’s own tests pass, and `dion:identity --ref HEAD` lists no baseline pins.
 
 ## Documentation checks
 

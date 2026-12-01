@@ -71,6 +71,10 @@ export const DAMOCLES: PlaythroughTitle = {
     'step. Triage turns a lead into a missing feature, a confirmed divergence or a solution error.'
   ],
   name: 'Damocles',
+  /// Local copies and a coverage summary: `restricted/damocles-solutions/README.md`. All three
+  /// win by bombing the threat: `stf14` and `stf15` drop the NOVABOMB on DAMOCLES, `stf20` on
+  /// ICARUS. None covers a losing ending, the AUTHOR'S COMPUTER, the MAGIC CRYSTAL or the BOOK's
+  /// ending (`stf20` only suggests reading the BOOK), so those chapters are Evidence Playthroughs.
   solutions: {
     stf14: {
       title: 'ST Format 14 (September 1990), p. 71, Leisure cheating: Damocles',

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  chapterSummary,
   committedSections,
   compareToBaseline,
   mergeBaseline,
@@ -128,5 +129,25 @@ test('the committed note splits into its chapter sections without the closing pa
   expect(sections.get('chapter-1')).toBe('## One (`chapter-1`)\n\nBody one.');
   expect(sections.get('chapter-2')).toBe(
     '## Two (`chapter-2`)\n\n### Gaps\n\nNone in this chapter.'
+  );
+});
+
+test('the summary says when a chapter has no baseline to fail against', () => {
+  const played = ledger('chapter-9', [
+    step('9.1', 'failed', lead),
+    step('9.2', 'not reached')
+  ]);
+  expect(chapterSummary(committed, played)).toBe(
+    'chapter-9: 0/2 passed; 1 failed; 1 not reached; 0 regressed; no baseline yet, so gaps cannot fail the run; first gap 9.1 (unconfirmed lead): the session stopped'
+  );
+});
+
+test('the summary counts regressions against the baseline', () => {
+  const played = ledger('chapter-1', [
+    step('1.1', 'passed'),
+    step('1.2', 'failed', lead)
+  ]);
+  expect(chapterSummary(committed, played)).toBe(
+    'chapter-1: 1/2 passed; 1 failed; 0 not reached; 1 regressed; first gap 1.2 (unconfirmed lead): the session stopped'
   );
 });

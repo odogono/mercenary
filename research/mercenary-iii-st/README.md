@@ -26,6 +26,8 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | `scripts/eris-body-landing-evidence.py` | writes and checks `eris-body-landing-evidence.json`: the manual Body Landing on ERIS and the two Eris lift rides, read from the Restricted captures of [#1065](../../docs/research/mercenary-iii-eris-body-landing.md) |
 | `scripts/vesta-body-landing-evidence.py` | writes and checks `vesta-body-landing-evidence.json`: the manual Body Landing on VESTA and the election registration, read from the Restricted captures of [#1084](../../docs/research/mercenary-iii-vesta-body-landing.md); reuses the ERIS ledger's readers |
 | `scripts/m68dis.py` | 68000 disassembly of RAM windows, for comparing a Mercenary III routine with its Damocles counterpart; needs capstone (recipe in its docstring) |
+| `scripts/compare-slices.py` | the counterpart comparison of [the Transporter report](../../docs/research/mercenary-iii-transporter.md): `compare` classifies each instruction of paired windows (identical / address-only / differs, optionally `--align`ed) and hashes both slices; `find` locates a window's Damocles counterpart; needs capstone |
+| `m3lab/route.py` | driving a played route through the original under Hatari, inputs keyed by game frame, with a closed-loop `Planner`; from the ERIS and VESTA Body Landing probes (#1065, #1084); see [Live runs](#live-runs) |
 | `scripts/taxi-*.ts` | R8 taxi Save audits, pinned by `taxi-source.ts` and run under `bun test` in `web/` |
 | `scripts/taxi-source-eligibility.ts`, `scripts/taxi-eligibility-audit.ts` | R8a necessary source checks and 11 additional ordinary input witnesses; [source eligibility/reference rule](../../docs/research/mercenary-iii-tourcraft-source-eligibility.md), with universal proof gaps retained |
 | `scripts/taxi-early-cursor-audit.ts` | R8a ordinary early full-record collision with different retained face cursors; [accepted early canonical policy and witness](../../docs/research/mercenary-iii-tourcraft-source-eligibility.md#ordinary-early-cursor-collision-returned-to-d2), `taxi-early-cursor-evidence.json` and `web/test/dion-early-cursor-ambiguity.test.ts` |
@@ -37,6 +39,31 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | (removed) | The #756 R1–R4 evidence ledgers, scripts and tests, about 51 MB, removed when #756 was rescoped; in git history at `ab0d6ddf` |
 | `tests/` | unit tests: `PYTHONPATH=.:tests python3 -m unittest discover -s tests` |
 | `*.json` here | checked-in evidence ledgers; [the TOURCRAFT milestone index](../../docs/research/mercenary-iii-tourcraft-milestone-review.md#where-each-tickets-work-lives) says which ticket owns each |
+
+## Pinned RAM images
+
+Static comparisons start from two Restricted RAM images, in the main checkout's `restricted/`:
+
+| Image | Path | SHA-256 |
+| --- | --- | --- |
+| Mercenary III coherent first top | `restricted/mercenary-iii-708/presentation/exact2/start.ram` | `71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170` |
+| Damocles first world | `restricted/mercenary-iii-1006/damocles-first-world.ram` | `b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967` |
+
+```sh
+python3 -m venv /tmp/m68 && /tmp/m68/bin/pip install capstone
+/tmp/m68/bin/python research/mercenary-iii-st/scripts/compare-slices.py compare \
+  restricted/mercenary-iii-708/presentation/exact2/start.ram \
+  restricted/mercenary-iii-1006/damocles-first-world.ram 5684C:5688C=555DC:5561C
+```
+
+## Live runs
+
+`m3lab.route` replays inputs through the pinned Hatari and reads the pose at every main-loop top. Two Hatari behaviours decide how a route is written:
+
+- **Key inputs by game frame.** Hatari seeds the IKBD clock from the host, so a write at a fixed VBL can land a frame early or late from run to run. `route.run` writes each input at the loop top `$5A41A` of a numbered frame (`$7180`); only the title's Enter is VBL-timed.
+- **`statesave` writes the live breakpoints beside the checkpoint** (`<memstate>.debug`), and a restore re-arms them. `route.segment` deletes that file, and a continuation arms its own first breakpoint there.
+
+Long runs go to another machine when this one is loaded; `M3_HATARI` names that machine's Hatari and `M3_HATARI_SHA256` accepts its hash. A probe's route scripts and runs stay in `restricted/mercenary-iii-<issue>/`.
 
 ## Quick start
 

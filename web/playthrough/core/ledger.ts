@@ -5,6 +5,7 @@ import type { Page, TestInfo } from '@playwright/test';
 
 import {
   baselinePath,
+  chapterSummary,
   compareToBaseline,
   readBaseline,
   regressionMessage
@@ -293,10 +294,9 @@ export class Chapter {
     });
     // A gap the committed Gap Ledger already records stops only its chapter; a step it records
     // as passed that this run did not complete is a Step Regression, and fails the run.
-    const { improvements, regressions } = compareToBaseline(
-      await readBaseline(baselinePath(this.playthrough.id)),
-      ledger
-    );
+    const committed = await readBaseline(baselinePath(this.playthrough.id));
+    const { improvements, regressions } = compareToBaseline(committed, ledger);
+    process.stdout.write(`${chapterSummary(committed, ledger)}\n`);
     for (const step of improvements) {
       process.stdout.write(
         `${this.id}: ${step.id} now passes; regenerate the ledger to record it\n`

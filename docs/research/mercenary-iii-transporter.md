@@ -14,7 +14,7 @@ What differs is around the hop, not in it. Mercenary III's Body entry, which the
 | --- | --- |
 | Mercenary III | coherent first-top `restricted/mercenary-iii-708/presentation/exact2/start.ram`, `71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170` |
 | Damocles | first-world RAM `restricted/mercenary-iii-1006/damocles-first-world.ram`, retained from the lab capture `observe-first-world-20260818T101013Z-c5a32b7d`, `b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967` |
-| Disassembler | Capstone 5, M68K 68000, big-endian; the comparison is `restricted/mercenary-iii-1006/compare-slices.py` |
+| Disassembler | Capstone 5, M68K 68000, big-endian; the comparison is [`compare-slices.py compare`](../../research/mercenary-iii-st/scripts/compare-slices.py), tracked since the report (first kept as `restricted/mercenary-iii-1006/compare-slices.py`) |
 
 Each slice was disassembled from both images and compared instruction by instruction. An instruction is **identical** when its bytes match, and **address-only** when its mnemonic matches and its operands differ only in absolute addresses. Slice hashes are SHA-256 of the RAM bytes.
 

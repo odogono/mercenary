@@ -24,6 +24,8 @@ bun run export:site            # the Published Site, into dist/, for /mercenary/
 bun run test:site              # load every exported page under /mercenary/ (export first)
 ```
 
+Run playthroughs and other long runs on another machine with `../scripts/remote-run.sh [--pull] -- bun run test:playthrough …`; `--pull` copies the ledgers back for `playthrough:ledger`.
+
 The dev server serves the page and strips the types from each `.ts` module as it hands it
 over, so the browser runs the same files the tests import. That is not a build step and it is
 not bundling: import specifiers keep their `.ts` extensions and each module is fetched from

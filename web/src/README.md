@@ -27,7 +27,8 @@ One directory per concern. Pages load a `boot.ts` (`web/*.html` names which). Ea
 
 ## Data and tooling
 
-- `payload/`: loading and validating the Data Payload. `server/`: what `serve.ts` serves.
+- `payload/`: loading and validating the Data Payload; [`payload/README.md`](../../payload/README.md) maps each document to its reader. `server/`: what `serve.ts` serves.
+- `../playthrough/`: the Solution Playthrough harness, outside `src/`; [its README](../playthrough/README.md) maps it.
 - `trace/`: reading Golden Traces, used by Replay Gates and the trace tooling.
 - `atlas/`, `catalogue/`, `dionCatalogue/`, `flyover/`, `soundboard/`, `targAssetBrowser/`: inspection pages (`atlas.html`, `catalogue.html`, `dion-catalogue.html`, `flyover.html`, `sounds.html`, `targ-assets.html`). The Targ Asset Browser lists every Targ model to find what to edit in Blender.
 - `geometry/`: the shared Geometry Asset and Asset Sidecar contract, recovery and composition (ADR 0081). Targ loads its object models and Surface Cells as Recovered Baselines, lays the edited and Authored Assets in `assets/targ/` over them (`targAssets.ts`; `tools/targ-assets.ts` adopts, reviews and freshness-checks them), and the World composes them through the payload readers.

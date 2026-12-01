@@ -7,6 +7,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { encodeTourcraftRecord } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
+import { installDionClock } from './dion-clock.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
@@ -52,31 +53,12 @@ test('a lift key rides to its Floor, the label steps, and a reload keeps the Flo
   expect(seed.inLift).toBe(true);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await installDionClock(page);
   await page.addInitScript(
     ({ encoded, key }) => {
       if (localStorage.getItem(key) === null) {
         localStorage.setItem(key, encoded);
       }
-      let time = 0,
-        next = 0;
-      const callbacks = new Map<number, FrameRequestCallback>();
-      window.requestAnimationFrame = callback => {
-        callbacks.set(++next, callback);
-        return next;
-      };
-      window.cancelAnimationFrame = id => {
-        callbacks.delete(id);
-      };
-      window.dionClock = {
-        step: milliseconds => {
-          time += milliseconds;
-          const pending = [...callbacks.values()];
-          callbacks.clear();
-          for (const callback of pending) {
-            callback(time);
-          }
-        }
-      };
     },
     { encoded, key: DION_STORAGE.resume }
   );

@@ -108,6 +108,33 @@ export const regressionMessage = (
     'Fix the regression, or regenerate the ledger with `bun run playthrough:ledger` if it is intended.'
   ].join('\n');
 
+/// One line per chapter at the end of its run, so a chapter that "passed" with nothing done shows:
+/// a chapter the baseline does not hold yet cannot regress, so its failed steps are Gaps and its
+/// test passes however few steps it played.
+export const chapterSummary = (
+  committed: Baseline,
+  ledger: ChapterLedger
+): string => {
+  const count = (outcome: Outcome): number =>
+    ledger.steps.filter(step => step.outcome === outcome).length;
+  const { regressions } = compareToBaseline(committed, ledger);
+  const gap = ledger.steps.find(step => step.gap !== null);
+  return [
+    `${ledger.chapter}: ${count('passed')}/${ledger.steps.length} passed`,
+    `${count('failed')} failed`,
+    `${count('not reached')} not reached`,
+    `${regressions.length} regressed`,
+    ...(committed[ledger.chapter] === undefined
+      ? ['no baseline yet, so gaps cannot fail the run']
+      : []),
+    ...(gap === undefined || gap.gap === null
+      ? []
+      : [
+          `first gap ${gap.id} (${gap.gap.class}): ${gap.gap.detail.split('\n')[0]!}`
+        ])
+  ].join('; ');
+};
+
 /// The committed note's chapter sections, by chapter id, each as the text this tool wrote.
 export const committedSections = (note: string): Map<string, string> => {
   const sections = new Map<string, string>();

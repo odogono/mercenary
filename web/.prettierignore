@@ -10,3 +10,6 @@ playthrough-results
 
 # Frozen extraction evidence: preserve the original bytes.
 test/oracle/benson.json
+
+# Research notes keep their authored layout.
+../docs

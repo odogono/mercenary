@@ -35,6 +35,13 @@ const lost = new Set([
   'mercenary-iii-778'
 ]);
 
+// A host holding only part of the Restricted Material (scripts/remote-run.sh sets this)
+// cannot judge citations; check them in the main checkout's machine instead.
+if (process.env['SKIP_RESTRICTED_CITATIONS']) {
+  process.stdout.write('skipped: SKIP_RESTRICTED_CITATIONS is set\n');
+  process.exit(0);
+}
+
 if (!existsSync(restricted)) {
   process.stdout.write(`skipped: no Restricted Material at ${restricted}\n`);
   process.exit(0);

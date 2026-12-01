@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
+import type { DamoclesStrings } from '../../src/damocles/strings.ts';
 import type { Target } from '../core/ledger.ts';
 import { catalogue } from './catalogue.ts';
 
@@ -27,18 +28,7 @@ export const row = (page: Page): Promise<string> =>
 export const message = async (page: Page, id: string): Promise<string> => {
   const strings = (await (
     await page.request.get('/payload/damocles/strings.json')
-  ).json()) as {
-    readonly inlineMessages: readonly {
-      readonly id: string;
-      readonly text: string;
-    }[];
-    readonly systemStrings: {
-      readonly entries: readonly {
-        readonly id: string;
-        readonly text: string;
-      }[];
-    };
-  };
+  ).json()) as Pick<DamoclesStrings, 'inlineMessages' | 'systemStrings'>;
   // A Script's lines are inline messages; the system's own, such as a death's, system strings.
   const found = [
     ...strings.inlineMessages,
