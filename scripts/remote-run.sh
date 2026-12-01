@@ -13,7 +13,7 @@
 # --port  the PORT the command sees; defaults to a free port in 5200..5299 on the host.
 # --pull  afterwards, copy the host's web/playthrough-results/ledger/ back here.
 #
-# The host keeps one worktree per branch, ~/work/odgn/mercenary-<branch>, made from its
+# The host keeps one worktree per branch, ~/work/odgn/mercenary-<branch>-<hash>, made from its
 # main checkout ~/work/odgn/mercenary. Each run pushes HEAD to that checkout as
 # refs/remote-run/<branch>, resets the worktree to it, then applies this worktree's
 # uncommitted tracked changes and copies its untracked files. Ignored files on the host
@@ -41,24 +41,39 @@ top=$(git rev-parse --show-toplevel)
 cd "$top"
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" = HEAD ] && branch=detached-$(git rev-parse --short HEAD)
-slug=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._-' '-')
+# The hash keeps branches whose slugs collide (feature/a-b, feature-a/b) apart.
+slug=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._-' '-')-$(printf '%s' "$branch" | git hash-object --stdin | cut -c1-8)
 main='work/odgn/mercenary'
 tree="work/odgn/mercenary-$slug"
 ref="refs/remote-run/$slug"
 
 say() { echo "remote-run: $*" >&2; }
 
+# Run a script on the host under a login zsh. It travels base64-encoded, so no
+# character in it, or in the command, needs quoting for either shell.
+remote() {
+  ssh "$host" "zsh -lc \"\$(printf %s $(printf '%s' "$1" | base64 | tr -d '\n') | base64 -d)\""
+}
+
+# One run per remote worktree at a time: hold the lock through sync, run and pull.
+lock="$tree.lock"
+if ! ssh "$host" "mkdir ~/$lock" 2>/dev/null; then
+  say "$host:~/$tree is busy with another run (remove ~/$lock there if that run is gone)"
+  exit 75
+fi
+trap 'ssh "$host" "rmdir ~/$lock" 2>/dev/null || true' EXIT
+
 say "pushing $(git rev-parse --short HEAD) to $host:$main as $ref"
 git push -q --force "$host:$main" "HEAD:$ref"
 
 say "syncing $host:~/$tree"
-ssh "$host" "zsh -lc 'set -e
+remote "set -e
   cd ~/$main
   [ -d ~/$tree ] || git worktree add -q --detach ~/$tree $ref
   cd ~/$tree
   git checkout -q --detach -f $ref
   git reset -q --hard
-  git clean -qfd'"
+  git clean -qfd"
 
 # Uncommitted tracked changes (staged or not), then untracked files.
 git diff --binary HEAD | ssh "$host" "cd ~/$tree && git apply --allow-empty --whitespace=nowarn"
@@ -67,21 +82,29 @@ if [ -n "$untracked" ]; then
   printf '%s\n' "$untracked" | tar -cf - -T - | ssh "$host" "cd ~/$tree && tar -xf -"
 fi
 
-quoted=$(printf '%q ' "$@")
 status=0
-ssh "$host" "zsh -lc 'export PATH=/opt/homebrew/bin:\$PATH SKIP_RESTRICTED_CITATIONS=1
+remote "export PATH=/opt/homebrew/bin:\$PATH SKIP_RESTRICTED_CITATIONS=1
   cd ~/$tree
   [ -d web/node_modules ] || scripts/worktree-setup.sh
-  port=$port
+  port=$(printf '%q' "$port")
   if [ -z \"\$port\" ]; then
     for p in {5200..5299}; do lsof -iTCP:\$p -sTCP:LISTEN >/dev/null 2>&1 || { port=\$p; break; }; done
   fi
   echo \"remote-run: \$(hostname -s):~/$tree/web PORT=\$port\" >&2
-  cd web && PORT=\$port exec $quoted'" || status=$?
+  cd web && PORT=\$port exec $(printf '%q ' "$@")" || status=$?
 
 if [ "$pull" = 1 ]; then
+  # Replace the ledger whole, so chapters from an earlier run never mix with this one.
   say "pulling playthrough-results/ledger/"
-  mkdir -p web/playthrough-results/ledger
-  rsync -a "$host:$tree/web/playthrough-results/ledger/" web/playthrough-results/ledger/ || say "no ledger to pull"
+  stage=web/playthrough-results/ledger.pulling
+  rm -rf "$stage"
+  mkdir -p "$stage"
+  if rsync -a "$host:$tree/web/playthrough-results/ledger/" "$stage/"; then
+    rm -rf web/playthrough-results/ledger
+    mv "$stage" web/playthrough-results/ledger
+  else
+    rm -rf "$stage"
+    say "no ledger to pull; the local ledger is unchanged"
+  fi
 fi
 exit "$status"

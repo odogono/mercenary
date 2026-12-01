@@ -186,7 +186,6 @@ test('payload reports preserve historical pins and compare current served bytes 
     ).text()
   ).toBe('historical-pin');
   expect(writeIdentityPins(root, report)).toEqual([
-    'research/mercenary-iii-st/face-evidence.json',
     'web/test/expanded.test.ts'
   ]);
   expect(await Bun.file(join(root, 'web/test/expanded.test.ts')).text()).toBe(
@@ -196,10 +195,10 @@ test('payload reports preserve historical pins and compare current served bytes 
     await Bun.file(
       join(root, 'research/mercenary-iii-st/face-evidence.json')
     ).text()
-  ).toBe(`{"worldSha256":"${sha(nextText)}"}`);
+  ).toBe(`{"worldSha256":"${sha(oldText)}"}`);
   expect(
     (await payloadIdentityReport(root, 'HEAD')).pins.map(pin => pin.identity)
-  ).toEqual(['current', 'current']);
+  ).toEqual(['baseline', 'current']);
   write(root, prefix + 'world.json', '{"corrupt":true}');
   await expect(payloadIdentityReport(root)).rejects.toThrow(
     'world.json: manifest hash differs'

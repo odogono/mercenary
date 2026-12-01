@@ -67,7 +67,7 @@ Long runs go to another machine when this one is loaded; `M3_HATARI` names that 
 
 ## Quick start
 
-Supply the pinned media under a directory named by `M3_ROM_ROOT`, containing `atarist/Mercenary III.STX` and `atarist/tos/emutos206.img`. The pinned Hatari 2.6.1 binary is checked by hash. Where that build is unavailable, `M3_HATARI` names another binary, and `m3lab.lift live --hatari-sha256` accepts its hash ([the deviation](../../docs/research/mercenary-iii-lift.md)). Every module except `scripts/m68dis.py` uses only the Python standard library.
+Supply the pinned media under a directory named by `M3_ROM_ROOT`, containing `atarist/Mercenary III.STX` and `atarist/tos/emutos206.img`. The pinned Hatari 2.6.1 binary is checked by hash. Where that build is unavailable, `M3_HATARI` names another binary, and `m3lab.lift live --hatari-sha256` accepts its hash ([the deviation](../../docs/research/mercenary-iii-lift.md)). Every module except `scripts/m68dis.py` and `scripts/compare-slices.py` (its `compare` and `find` commands) uses only the Python standard library; those two need Capstone.
 
 ```sh
 cd research/mercenary-iii-st

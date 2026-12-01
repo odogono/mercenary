@@ -75,6 +75,12 @@ def _pins() -> dict:
     return boot.pinned_inputs()
 
 
+def _clear_end(out: Path) -> None:
+    """Remove a previous run's final capture, so `end.ram` can only come from this run."""
+    for name in ('end.ram', 'end.png'):
+        (out / name).unlink(missing_ok=True)
+
+
 def _hatari(args: list[str], out: Path, timeout: int) -> None:
     (out / 'command.json').write_text(json.dumps(args, indent=1) + '\n')
     with (out / 'hatari.log').open('w') as log:
@@ -146,6 +152,7 @@ def run(out: Path, spec: dict, end_frame: int, track_from: int | None = None,
     """
     pins = _pins()
     out.mkdir(parents=True, exist_ok=True)
+    _clear_end(out)
     vsteps: dict[int, list[str]] = {}
     for vbl, kind, value in spec.get('boot', []):
         vsteps.setdefault(vbl, []).append(_write(kind, value))
@@ -204,6 +211,7 @@ def segment(out: Path, end: int, inputs: Iterable[Input] = (), memstate: Path | 
     """
     pins = _pins()
     out.mkdir(parents=True, exist_ok=True)
+    _clear_end(out)
     steps: dict[int, list[str]] = {}
     for vbl, kind, value in inputs:
         steps.setdefault(vbl, []).append(_write(kind, value))

@@ -180,8 +180,10 @@ export const payloadIdentityReport = async (
   };
 };
 
-/// Rewrite every baseline pin the report found to its current hash, except the historical
-/// D1 archive. Returns the rewritten paths.
+/// Rewrite each baseline pin of the content identity to the current identity, except in the
+/// historical D1 archive. A pin of one document's own hash is reported, never written: some
+/// are immutable inputs (`legacyDocuments`) or recorded runs, which are regenerated, not
+/// relabelled. Returns the rewritten paths.
 export const writeIdentityPins = (
   root: string,
   report: IdentityReport
@@ -189,14 +191,19 @@ export const writeIdentityPins = (
   const paths = [
     ...new Set(
       report.pins
-        .filter(pin => pin.identity === 'baseline' && pin.path !== HISTORICAL)
+        .filter(
+          pin =>
+            pin.identity === 'baseline' &&
+            !pin.document &&
+            pin.path !== HISTORICAL
+        )
         .map(pin => pin.path)
     )
   ];
   for (const path of paths) {
     const file = resolve(root, path);
     let text = readFileSync(file, 'utf8');
-    for (const change of report.changes) {
+    for (const change of report.changes.filter(change => !change.document)) {
       text = text.replaceAll(change.baseline, change.current);
     }
     writeFileSync(file, text);
@@ -231,7 +238,7 @@ if (import.meta.main) {
       );
     }
     process.stdout.write(
-      `Tracked pins (${write ? 'rewriting baseline pins' : 'report only; --write rewrites baseline pins'}):\n`
+      `Tracked pins (${write ? 'rewriting baseline identity pins' : 'report only; --write rewrites baseline identity pins'}):\n`
     );
     for (const pin of report.pins) {
       process.stdout.write(

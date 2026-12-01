@@ -1,6 +1,7 @@
 """m3lab.route's pure parts; running the route itself needs the pinned media and Hatari."""
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from m3lab import route
@@ -33,6 +34,17 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(p.spec([[70, 'stick', 2]])['inputs'],
                          [[60, 'key', 0x72], [70, 'stick', 2], [90, 'key', 1]])
         self.assertEqual(p.cursor, 63)
+
+
+    def test_run_refuses_a_previous_runs_end_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / 'end.ram').write_bytes(bytes(0x100000))
+            with mock.patch.object(route, '_pins', return_value={}), \
+                    mock.patch.object(route, 'hatari_args', return_value=[]), \
+                    mock.patch.object(route, '_hatari'):
+                with self.assertRaises(SystemExit):
+                    route.run(out, {'inputs': []}, end_frame=456)
 
 
 if __name__ == '__main__':
