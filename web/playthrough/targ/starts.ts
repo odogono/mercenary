@@ -61,7 +61,7 @@ export const startFrom = async (
   });
 
   const built = await page.evaluate(
-    async ({ padOf, start }) => {
+    async ({ padOf, parkedPads, start }) => {
       const { fetchAssets, fetchReader, load } =
         await import('../../src/payload/load.ts');
       const { decodeSave, encodeSave, SAVE_SCHEMA_VERSION } =
@@ -173,7 +173,7 @@ export const startFrom = async (
 
       // Park any auxiliary craft on the surface by temporarily moving it via board/leave if not
       // already aboard.
-      for (const parked of start.parkOnSurface ?? []) {
+      for (const parked of parkedPads) {
         const savedLoc = session.location;
         const savedGame = session.game;
         const savedCraft =
@@ -193,9 +193,9 @@ export const startFrom = async (
           player: {
             ...session.game.player,
             position: {
-              x: parked.cellX * 65_536 + 29_184,
+              x: parked.x,
               y: 63,
-              z: parked.cellZ * 65_536 + 29_184
+              z: parked.z
             }
           }
         };
@@ -233,6 +233,10 @@ export const startFrom = async (
         start.place.kind === 'surface'
           ? liftPadPosition(start.place.cellX, start.place.cellZ)
           : { x: 0, z: 0 },
+      parkedPads: (start.parkOnSurface ?? []).map(parked => ({
+        ...liftPadPosition(parked.cellX, parked.cellZ),
+        slot: parked.slot
+      })),
       start
     }
   );

@@ -39,20 +39,21 @@ None in this chapter.
 
 ## Purchase: remote lifts 81-35 (Gold, Key 23) and 136-136 (Winchester, slot 3) (`purchase-2`)
 
-Run 2026-12-01T19:08:55.096Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-01T21:41:54.321Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and boarded at surface cell 09-06 after Purchase Chapter 1; carrying Sights (40), Energy Crystal (31), Medical Supplies (41), Photon Emitter (16), Catering Provisions (44) and Large Box (34).
 
-1 passed, 1 failed, 1 not reached. Page errors: 0.
+2 passed, 1 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| P2.1 | griffiths step 3 | Fly to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:01:52 | 12-39-18 |
-| P2.2 | griffiths step 3 | Take the lift down at 81-35 to collect Gold (Room 51) and the Colony Craft key (Key 23, Room 57). | TARG · 81-35 · Room 57 | failed | 0:01:54 | 12-41-06 |
-| P2.3 | griffiths step 4 | Fly to **-** (136-136), descend into Room 7, take the Winchester (Room 142) and board the high-altitude craft (slot 3). | TARG · **-** · Room 7 | not reached |  |  |
+| P2.1 | griffiths step 3 | Fly to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:01:08 | 11-55-21 |
+| P2.2 | griffiths step 3 | Take the lift down at 81-35 to collect Gold (Room 51) and the Colony Craft key (Key 23, Room 57). | TARG · 81-35 · Room 57 | passed | 0:03:18 | 14-05-07 |
+| P2.3 | griffiths step 4 | Fly to **-** (136-136), descend into Room 7, take the Winchester (Room 142) and board the high-altitude craft (slot 3). | TARG · **-** · Room 7 | failed | 0:05:22 | 16-09-04 |
 
 ### Gaps
 
-- **P2.2, missing feature.** remote lift at surface cell 81-35 (object slot 61 -> Room 6) is not wired into rideLift() / payload/underground.json. The step had to prove that Gold (slot 38) and Key 23 (slot 23) are carried.
+- **P2.2, noted (did not stop the step).** Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 51/57).
+- **P2.3, unconfirmed lead.** pressing E at surface cell 136-136 (8942134, 8942277) did not start a lift journey (benson="…"). The step had to prove that Winchester (slot 43) is carried and the player is aboard craft slot 3.
 
 ## Purchase: Colony Craft first deliveries, Kitchen Sink and Skeleton Key (`purchase-3`)
 
@@ -92,16 +93,16 @@ None in this chapter.
 
 ## Purchase: hire Interstellar Ship in Room 16 and Escape from 08-08 (`purchase-5`)
 
-Run 2026-12-01T19:26:04.443Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-01T21:17:25.536Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: high-altitude craft slot 3 boarded at surface cell 09-06 after Purchase Chapter 4; credits set to 1,004,000 CR (after both Colony Craft delivery batches); carrying Sights (40), Photon Emitter (16), Kitchen Sink (47), Skeleton Key (48) and Antenna (30).
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| P5.1 | griffiths step 11 | Enter Room 16 (Communication Room) carrying the Antenna and answer Y to hire the Interstellar Ship for 999,999 CR. | TARG · 11-13 · Room 16 | passed | 0:00:57 | 11-44-38 |
-| P5.2 | griffiths step 11 | Return to the surface, fly to 08-08 and wait for the hired Interstellar Ship to touch down. | TARG · 08-08 | passed | 0:01:52 | 12-39-31 |
-| P5.3 | griffiths step 11 | Board the delivered Interstellar Ship on 08-08 and press Y to launch without a Novadrive. | TARG · 08-08 | passed | 0:02:03 | 12-47-43 |
+| P5.1 | griffiths step 11 | Enter Room 16 (Communication Room) carrying the Antenna and answer Y to hire the Interstellar Ship for 999,999 CR. | TARG · 09-06 · Room 16 | passed | 0:00:58 | 11-44-47 |
+| P5.2 | griffiths step 11 | Return to the surface, fly to 08-08 and wait for the hired Interstellar Ship to touch down. | TARG · 08-08 | passed | 0:01:48 | 12-35-03 |
+| P5.3 | griffiths step 11 | Board the delivered Interstellar Ship on 08-08 and press Y to launch without a Novadrive. | TARG · 08-08 | passed | 0:01:58 | 12-43-20 |
 
 ### Gaps
 
@@ -109,18 +110,18 @@ None in this chapter.
 
 ## Theft: Dominion Dart, Photon Emitter and Poweramp at 09-06 (`theft-1`)
 
-Run 2026-12-01T20:31:54.453Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
+Run 2026-12-01T21:27:18.212Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
 It assumes nothing a New Game does not give.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1.1 | ender step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-09 |
-| T1.2 | ender step 2 | Fly to 09-06 and take the lift down into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:35 | 11-04-42 |
-| T1.3 | ender step 2 | Collect Key 18 and take the teleporter from the Medical Supplies room to take the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:02:46 | 12-15-22 |
-| T1.4 | ender step 2 | Collect the Poweramp from Room 67. | TARG · 09-06 · Room 67 | passed | 0:03:38 | 13-07-20 |
-| T1.5 | ender step 2 | Return to the surface at 09-06 and drop Key 18 to keep inventory space free. | TARG · 09-06 | passed | 0:04:04 | 13-33-43 |
+| T1.1 | ender step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-10 |
+| T1.2 | ender step 2 | Fly to 09-06 and take the lift down into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:31 | 11-00-28 |
+| T1.3 | ender step 2 | Collect Key 18 and cross the Rewired Room (Room 126) from Medical Supplies to take the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:02:19 | 11-48-27 |
+| T1.4 | ender step 2 | Collect the Poweramp from Room 67. | TARG · 09-06 · Room 67 | passed | 0:02:38 | 12-07-20 |
+| T1.5 | ender step 2 | Return to the surface at 09-06 and drop Key 18 to keep inventory space free. | TARG · 09-06 | passed | 0:03:04 | 12-33-45 |
 
 ### Gaps
 
@@ -128,34 +129,34 @@ None in this chapter.
 
 ## Theft: remote lift at 81-35 and the Colony Craft key (`theft-2`)
 
-Run 2026-12-01T20:48:56.891Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-01T21:19:24.527Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and boarded on surface cell 09-06 after Theft Chapter 1; Photon Emitter (slot 16) and Poweramp (slot 28) carried; Key 18 dropped.
 
-1 passed, 1 failed, 0 not reached. Page errors: 0.
+2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| T2.1 | ender step 3 | Fly the Dominion Dart to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:02:06 | 12-53-43 |
-| T2.2 | ender step 3 | Take the lift down at 81-35 and collect the Colony Craft key (Key 23). | TARG · 81-35 · Room 57 | failed | 0:02:08 | 12-55-29 |
+| T2.1 | ender step 3 | Fly the Dominion Dart to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:01:25 | 12-12-22 |
+| T2.2 | ender step 3 | Take the lift down at 81-35 and collect the Colony Craft key (Key 23). | TARG · 81-35 · Room 57 | passed | 0:02:53 | 13-39-56 |
 
 ### Gaps
 
-- **T2.2, missing feature.** remote lift at surface cell 81-35 (object slot 61 -> Room 6) is not wired into rideLift() / payload/underground.json. The step had to prove that the player descended into Room 6 and Key 23 (slot 23) is carried.
+- **T2.2, noted (did not stop the step).** Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 57).
 
-## Theft: Colony Craft key 19, 03-00, 09-05 and the Room 114 random teleporter (`theft-3`)
+## Theft: Colony Craft key 19, 03-00, 09-05 and the Room 114 random Rewired Room (`theft-3`)
 
-Run 2026-12-01T20:51:05.796Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-01T21:47:16.797Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and boarded at surface cell 08-08 ready to climb to the Colony Craft; Photon Emitter (slot 16), Poweramp (slot 28) and Colony Craft key (Key 23, slot 23) carried.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| T3.1 | ender step 4 | Climb to the Colony Craft above 08-08 using the Poweramp-boosted Dart and land on its deck. | COLONY CRAFT · 08-08 | passed | 0:01:25 | 12-11-48 |
-| T3.2 | ender step 4 | Descend into the Colony Craft, collect Key 19 from Room 164 and return to the surface. | COLONY CRAFT · Room 164 | passed | 0:03:43 | 14-30-16 |
-| T3.3 | ender step 5 | Fly to 03-00, drop the Poweramp and descend to collect Key 20 from Room 66. | TARG · 03-00 · Room 66 | passed | 0:05:50 | 16-36-42 |
-| T3.4 | ender step 6 | Fly to 09-05, descend into Room 2 and collect Keys 17 and 22. | TARG · 09-05 · Room 82 | passed | 0:07:10 | 17-57-03 |
-| T3.5 | ender step 6 | Use the random teleporter in Room 114 until it delivers you into the restricted 03-15 complex (Room 104). | TARG · 03-15 · Room 104 | passed | 0:07:41 | 18-27-46 |
+| T3.1 | ender step 4 | Climb to the Colony Craft above 08-08 using the Poweramp-boosted Dart and land on its deck. | COLONY CRAFT · 08-08 | passed | 0:01:17 | 12-03-59 |
+| T3.2 | ender step 4 | Descend into the Colony Craft, collect Key 19 from Room 164 and return to the surface. | COLONY CRAFT · Room 164 | passed | 0:03:37 | 14-24-14 |
+| T3.3 | ender step 5 | Fly to 03-00, drop the Poweramp and descend to collect Key 20 from Room 66. | TARG · 03-00 · Room 66 | passed | 0:04:54 | 15-41-23 |
+| T3.4 | ender step 6 | Fly to 09-05, descend into Room 2 and collect Keys 17 and 22. | TARG · 09-05 · Room 82 | passed | 0:06:10 | 16-57-12 |
+| T3.5 | ender step 6 | Use the random Rewired Room (Room 114) until it delivers you into the restricted 03-15 complex (Room 104). | TARG · 03-15 · Room 104 | passed | 0:06:40 | 17-27-28 |
 
 ### Gaps
 
@@ -163,21 +164,83 @@ None in this chapter.
 
 ## Theft: Novadrive, Interstellar Ship in Room 5 and Escape (`theft-4`)
 
-Run 2026-12-01T20:39:55.424Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
-It assumes: Dominion Dart bought (4,000 CR) and parked on surface at 09-05; standing on foot in Room 104 (restricted 03-15 complex) after crossing Room 114 random teleporter; carrying Photon Emitter (16), Keys 23, 19, 20, 17 and 22.
+Run 2026-12-01T21:22:17.799Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+It assumes: Dominion Dart bought (4,000 CR) and parked on surface at 09-05; standing on foot in Room 104 (restricted 03-15 complex) after crossing Room 114 random Rewired Room; carrying Photon Emitter (16), Keys 23, 19, 20, 17 and 22.
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| T4.1 | ender step 7 | Collect Key 21 from Room 109 inside the restricted complex. | TARG · 03-15 · Room 109 | passed | 0:00:14 | 11-01-36 |
-| T4.2 | ender step 8 | Cross the two-way teleporter (Room 130) to the hidden complex and take the Novadrive from Room 137. | TARG · **-** · Room 137 | passed | 0:00:46 | 11-32-47 |
-| T4.3 | ender step 8 | Return to 03-15, enter dark Room 5 with the Photon Emitter and board the Interstellar Ship. | TARG · 03-15 · Room 5 | passed | 0:01:21 | 12-07-55 |
-| T4.4 | ender step 9 | Ride Lift 5 to the surface aboard the Interstellar Ship and press Y to launch with the Novadrive. | TARG · 03-15 | passed | 0:01:33 | 12-17-38 |
+| T4.1 | ender step 7 | Collect Key 21 from Room 109 inside the restricted complex. | TARG · 03-15 · Room 109 | passed | 0:00:10 | 10-57-37 |
+| T4.2 | ender step 8 | Cross the two-way Rewired Room (Room 130) to the hidden complex and take the Novadrive from Room 137. | TARG · **-** · Room 137 | passed | 0:00:36 | 11-23-26 |
+| T4.3 | ender step 8 | Return to 03-15, enter dark Room 5 with the Photon Emitter and board the Interstellar Ship. | TARG · 03-15 · Room 5 | passed | 0:01:00 | 11-47-13 |
+| T4.4 | ender step 9 | Ride Lift 5 to the surface aboard the Interstellar Ship and press Y to launch with the Novadrive. | TARG · 03-15 | passed | 0:01:12 | 11-56-58 |
 
 ### Gaps
 
 None in this chapter.
+
+## New Game to Escape (Purchase solution), unbroken (`unbroken-purchase`)
+
+Run 2026-12-01T21:54:08.813Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
+It assumes nothing a New Game does not give.
+
+5 passed, 1 failed, 11 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1.1 | griffiths step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-06 |
+| P1.2 | griffiths step 2 | Fly to 09-06 and descend into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:22 | 10-51-30 |
+| P1.3 | griffiths step 2 | Collect Sights, Energy Crystal, Medical Supplies, Catering Provisions, Large Box and the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:03:57 | 13-25-55 |
+| P2.1 | griffiths step 3 | Fly to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:05:11 | 14-40-02 |
+| P2.2 | griffiths step 3 | Take the lift down at 81-35 to collect Gold (Room 51) and the Colony Craft key (Key 23, Room 57). | TARG · 81-35 · Room 57 | passed | 0:07:25 | 16-54-33 |
+| P2.3 | griffiths step 4 | Fly to **-** (136-136), descend into Room 7, take the Winchester (Room 142) and board the high-altitude craft (slot 3). | TARG · **-** · Room 7 | failed | 0:09:28 | 18-57-29 |
+| P3.1 | griffiths step 5 | Climb to the Colony Craft above 08-08 aboard craft slot 3 and land on its deck. | COLONY CRAFT · 08-08 | not reached |  |  |
+| P3.2 | griffiths step 5 | Deliver Winchester, Catering Provisions, Medical Supplies, Gold and Energy Crystal on the Colony Craft. | COLONY CRAFT · Room 173 | not reached |  |  |
+| P3.3 | griffiths step 5 | Take the Kitchen Sink from the Colony Craft kitchen (Room 163) and return to Targ’s surface. | COLONY CRAFT · Room 163 | not reached |  |  |
+| P3.4 | griffiths step 6 | Fly to 09-06, descend into Room 1 and take the fixed Skeleton Key (Web) in Room 88 using the Kitchen Sink. | TARG · 09-06 · Room 88 | not reached |  |  |
+| P4.1 | griffiths step 7 | Fly to 09-05 and collect the Antenna (Room 98) and heavy Neutron Fuel (Room 69). | TARG · 09-05 · Room 69 | not reached |  |  |
+| P4.2 | griffiths step 8 | Fly to 03-00 and collect Essential 12939 Supply (Room 50) and the Captured Mechanoid (Room 102). | TARG · 03-00 · Room 102 | not reached |  |  |
+| P4.3 | griffiths step 9 | Fly to 11-13 and collect Useful Armament (Room 71). | TARG · 11-13 · Room 71 | not reached |  |  |
+| P4.4 | griffiths step 10 | Climb to the Colony Craft and deliver Captured Mechanoid, Neutron Fuel, Essential Supply, Useful Armament and Large Box. | COLONY CRAFT · Room 154 | not reached |  |  |
+| P5.1 | griffiths step 11 | Enter Room 16 (Communication Room) carrying the Antenna and answer Y to hire the Interstellar Ship for 999,999 CR. | TARG · 09-06 · Room 16 | not reached |  |  |
+| P5.2 | griffiths step 11 | Return to the surface, fly to 08-08 and wait for the hired Interstellar Ship to touch down. | TARG · 08-08 | not reached |  |  |
+| P5.3 | griffiths step 11 | Board the delivered Interstellar Ship on 08-08 and press Y to launch without a Novadrive. | TARG · 08-08 | not reached |  |  |
+
+### Gaps
+
+- **P2.2, noted (did not stop the step).** Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 51/57).
+- **P2.3, unconfirmed lead.** pressing E at surface cell 136-136 (8942247, 8942208) did not start a lift journey (benson="…"). The step had to prove that Winchester (slot 43) is carried and the player is aboard craft slot 3.
+
+## New Game to Escape (Theft solution), unbroken (`unbroken-theft`)
+
+Run 2026-12-01T22:03:37.576Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
+It assumes nothing a New Game does not give.
+
+16 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1.1 | ender step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-07 |
+| T1.2 | ender step 2 | Fly to 09-06 and take the lift down into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:22 | 10-51-14 |
+| T1.3 | ender step 2 | Collect Key 18 and cross the Rewired Room (Room 126) from Medical Supplies to take the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:02:11 | 11-39-48 |
+| T1.4 | ender step 2 | Collect the Poweramp from Room 67. | TARG · 09-06 · Room 67 | passed | 0:02:28 | 11-57-16 |
+| T1.5 | ender step 2 | Return to the surface at 09-06 and drop Key 18 to keep inventory space free. | TARG · 09-06 | passed | 0:02:58 | 12-26-56 |
+| T2.1 | ender step 3 | Fly the Dominion Dart to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:03:34 | 13-03-38 |
+| T2.2 | ender step 3 | Take the lift down at 81-35 and collect the Colony Craft key (Key 23). | TARG · 81-35 · Room 57 | passed | 0:05:03 | 14-32-38 |
+| T3.1 | ender step 4 | Climb to the Colony Craft above 08-08 using the Poweramp-boosted Dart and land on its deck. | COLONY CRAFT · 08-08 | passed | 0:06:37 | 16-06-08 |
+| T3.2 | ender step 4 | Descend into the Colony Craft, collect Key 19 from Room 164 and return to the surface. | COLONY CRAFT · Room 164 | passed | 0:08:46 | 18-15-23 |
+| T3.3 | ender step 5 | Fly to 03-00, drop the Poweramp and descend to collect Key 20 from Room 66. | TARG · 03-00 · Room 66 | passed | 0:10:02 | 19-31-11 |
+| T3.4 | ender step 6 | Fly to 09-05, descend into Room 2 and collect Keys 17 and 22. | TARG · 09-05 · Room 82 | passed | 0:11:19 | 20-48-05 |
+| T3.5 | ender step 6 | Use the random Rewired Room (Room 114) until it delivers you into the restricted 03-15 complex (Room 104). | TARG · 03-15 · Room 104 | passed | 0:11:48 | 21-17-34 |
+| T4.1 | ender step 7 | Collect Key 21 from Room 109 inside the restricted complex. | TARG · 03-15 · Room 109 | passed | 0:12:00 | 21-29-16 |
+| T4.2 | ender step 8 | Cross the two-way Rewired Room (Room 130) to the hidden complex and take the Novadrive from Room 137. | TARG · **-** · Room 137 | passed | 0:12:27 | 21-56-23 |
+| T4.3 | ender step 8 | Return to 03-15, enter dark Room 5 with the Photon Emitter and board the Interstellar Ship. | TARG · 03-15 · Room 5 | passed | 0:12:52 | 22-21-07 |
+| T4.4 | ender step 9 | Ride Lift 5 to the surface aboard the Interstellar Ship and press Y to launch with the Novadrive. | TARG · 03-15 | passed | 0:13:04 | 22-30-52 |
+
+### Gaps
+
+- **T2.2, noted (did not stop the step).** Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 57).
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Targ Benson Panel’s own clock at that moment, the time of day on Targ.

@@ -158,7 +158,7 @@ const canOpen = (
   carried.has(doorway.lock.requiresObject);
 
 /// Find the shortest legal sequence of doorways from `fromRoom` to `toRoom` using the currently
-/// carried keys. Avoids Room 127 (World Flip) and Room 114 (random teleporter) as intermediate
+/// carried keys. Avoids Room 127 (World Flip) and Room 114 (random Rewired Room) as intermediate
 /// hops unless `toRoom` is one of them.
 export const findRoomPath = (
   world: TargWorldData,

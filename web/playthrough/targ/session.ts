@@ -15,7 +15,7 @@ export interface TargState {
   readonly colonyCraft: boolean;
   readonly craft: number | null;
   readonly credits: number;
-  readonly doorwayWipe: string;
+  readonly doorwayTransition: string;
   readonly elapsed: number;
   readonly ending: string;
   readonly heading: number;
@@ -49,7 +49,7 @@ export const readState = async (page: Page): Promise<TargState> =>
       colonyCraft: d['colonyCraft'] === 'true',
       craft: craftText === '' ? null : Number(craftText),
       credits: Number(d['credits'] ?? '0'),
-      doorwayWipe: d['doorwayWipe'] ?? '',
+      doorwayTransition: d['doorwayTransition'] ?? '',
       elapsed: Number(d['elapsed'] ?? '0'),
       ending: d['ending'] ?? 'activePlay',
       heading: Number(d['heading'] ?? '0'),
@@ -91,7 +91,7 @@ export const nextFrame = async (page: Page): Promise<void> => {
   );
 };
 
-/// Wait for any in-progress Lift Journey or ST Doorway Transition wipe to finish.
+/// Wait for any in-progress Lift Journey or Doorway Transition to finish.
 export const waitForSettled = async (
   page: Page,
   timeout = 15_000
@@ -100,7 +100,7 @@ export const waitForSettled = async (
     .poll(
       async () => {
         const state = await readState(page);
-        return state.lift === '' && state.doorwayWipe === '';
+        return state.lift === '' && state.doorwayTransition === '';
       },
       { intervals: [50], timeout }
     )
@@ -202,7 +202,7 @@ export const pressUntil = async (
   }
 };
 
-/// Fail fast if a hostile attacker spawned or the player was unexpectedly ejected from their craft.
+/// Fail fast if a hostile attacking craft spawned or Room 127 flipped world controls.
 export const assertNoHostile = async (page: Page): Promise<void> => {
   const state = await readState(page);
   if (state.attacker) {

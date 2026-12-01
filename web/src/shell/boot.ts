@@ -1088,13 +1088,15 @@ try {
     canvas.dataset['ending'] = endingKey(snapshot.ending);
     canvas.dataset['lift'] =
       snapshot.liftJourney === undefined ? '' : snapshot.liftJourney.direction;
-    canvas.dataset['doorwayWipe'] =
+    const INTERSTELLAR_SHIP_SLOT = 7;
+    const HOSTILE_CRAFT_SLOT = 15;
+    canvas.dataset['doorwayTransition'] =
       snapshot.doorwayTransition === undefined
         ? ''
         : snapshot.doorwayTransition.direction;
     canvas.dataset['colonyCraft'] = String(session.game.colonyCraftFlag !== 0);
     canvas.dataset['attacker'] = String(
-      snapshot.residence.get(15)?.kind === 'surface'
+      snapshot.residence.get(HOSTILE_CRAFT_SLOT)?.kind === 'surface'
     );
     canvas.dataset['worldFlipped'] = String(snapshot.worldFlipped);
     canvas.dataset['poweramp'] = String(snapshot.core.poweramp);
@@ -1104,7 +1106,7 @@ try {
       snapshot.bensonMessage?.displayText ??
       ''
     ).trim();
-    const shipResidence = snapshot.residence.get(7);
+    const shipResidence = snapshot.residence.get(INTERSTELLAR_SHIP_SLOT);
     canvas.dataset['ship'] =
       shipResidence === undefined
         ? ''

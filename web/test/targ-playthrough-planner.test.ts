@@ -56,19 +56,27 @@ describe('Targ playthrough room-graph planner', () => {
     expect(checked).toBeGreaterThan(450);
   });
 
-  test('routes through previousRoom teleporters and respects keys and Skeleton Key', async () => {
+  test('routes through previousRoom Rewired Rooms and respects keys and Skeleton Key', async () => {
     const world = await loadPayload();
-    // Room 1 -> Room 74 (Photon Emitter) crosses two-way teleporter Room 126 without keys.
+    // Room 1 -> Room 74 (Photon Emitter) crosses two-way Rewired Room 126 without keys.
     const toPhoton = findRoomPath(world, 1, 74, []);
     expect(toPhoton?.map(h => h.to)).toContain(126);
     expect(toPhoton?.at(-1)?.to).toBe(74);
+
+    // Room 2 (09-05) -> Room 51 (Gold) and Room 57 (Key 23) reach Room 6 without keys.
+    const toGold = findRoomPath(world, 2, 51, []);
+    expect(toGold?.map(h => h.to)).toContain(6);
+    expect(toGold?.at(-1)?.to).toBe(51);
+    const toKey23 = findRoomPath(world, 2, 57, []);
+    expect(toKey23?.map(h => h.to)).toContain(6);
+    expect(toKey23?.at(-1)?.to).toBe(57);
 
     // Room 68 (Large Box) is unreachable without Key 18 or Skeleton Key 48.
     expect(findRoomPath(world, 1, 68, [])).toBeNull();
     expect(findRoomPath(world, 1, 68, [18])?.at(-1)?.to).toBe(68);
     expect(findRoomPath(world, 1, 68, [48])?.at(-1)?.to).toBe(68);
 
-    // Never uses Room 127 (World Flip) or Room 114 (random teleporter) as an intermediate hop.
+    // Never uses Room 127 (World Flip) or Room 114 (random Rewired Room) as an intermediate hop.
     const toShip = findRoomPath(world, 104, 5, [16, 23, 19, 20, 17, 22, 21]);
     expect(toShip).not.toBeNull();
     for (const hop of toShip!) {

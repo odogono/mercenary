@@ -788,7 +788,7 @@ _Avoid_: Sun direction, daylight (the terminator's answer), moonlight, lighting
 _Avoid_: Shading, ambient occlusion, lighting toggle
 
 **Working Authority**:
-The Damocles Atari ST program image, together with its pinned laboratory machine and TOS configuration, used as the authority for Damocles research; distinct from the C64 Reference Build.
+The Damocles Atari ST program image, together with its pinned laboratory machine and TOS configuration, used as the authority for Damocles research; distinct from Targ's Reference Build.
 _Avoid_: Reference Build (for Damocles), canonical ST ROM
 
 **Working-Authority Evidence**:

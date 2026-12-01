@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { KnownGapError, SteeringError } from '../core/ledger.ts';
+import { SteeringError } from '../core/ledger.ts';
 import {
   CELL_SIZE,
   doorwayApproach,
@@ -162,6 +162,26 @@ export const walkTo = async (
         continue;
       }
 
+      // Close to a tight target (e.g. a doorway approach): tap single 80-unit walk steps rather
+      // than holding ArrowUp across polling intervals, avoiding 160-240 unit overshoot.
+      if (!onSurface && dist < 180 && !state.running) {
+        if (forwardHeld) {
+          await page.keyboard.up('ArrowUp');
+          forwardHeld = false;
+        }
+        if (turnHeld !== null) {
+          await page.keyboard.up(turnHeld);
+          turnHeld = null;
+        }
+        if (Math.abs(diff) > 0.12) {
+          await turnTo(page, desired, 0.08);
+          continue;
+        }
+        await page.keyboard.press('ArrowUp', { delay: 18 });
+        await page.waitForTimeout(20);
+        continue;
+      }
+
       const wantTurn: 'ArrowLeft' | 'ArrowRight' | null =
         Math.abs(diff) > 0.08 ? (diff > 0 ? 'ArrowLeft' : 'ArrowRight') : null;
       if (turnHeld !== wantTurn) {
@@ -194,7 +214,7 @@ export const walkTo = async (
 };
 
 /// Walk through a specific doorway out of the current Room until the session enters `expectedRoom`
-/// (or any other Room when `expectedRoom` is undefined, e.g. Room 114's random teleporter).
+/// (or any other Room when `expectedRoom` is undefined, e.g. Room 114's random Rewired Room).
 export const crossDoorway = async (
   page: Page,
   world: TargWorldData,
@@ -216,8 +236,8 @@ export const crossDoorway = async (
   const approach = doorwayApproach(room, doorway, world.doorwayRules);
 
   // Approach just inside the wall centred on the doorway trigger window, then face squarely into
-  // the wall and push forward until the Room changes. Retry once if momentum drifted off centre.
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  // the wall and push forward until the Room changes. Retry if momentum drifted off centre.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     await walkTo(page, approach.approachX, approach.approachZ, {
       run: attempt === 0,
       tolerance: 42
@@ -255,7 +275,7 @@ export const crossDoorway = async (
           doorway.plane === 'xy'
             ? Math.abs(now.x - approach.wallX)
             : Math.abs(now.z - approach.wallZ);
-        if (offAxis > 50) {
+        if (offAxis > 56) {
           // Slid off the doorway window along the wall; break to re-centre cleanly.
           break;
         }
@@ -316,11 +336,11 @@ export const navigateRooms = async (
   }
 };
 
-/// Retry Room 114's random teleporter until `dw[0]` sends us into `targetRoom` (e.g. Room 104).
+/// Retry Room 114's random Rewired Room until `dw[0]` sends us into `targetRoom` (e.g. Room 104).
 ///
 /// Every possible destination of Room 114 (`[4, 6, 20, 33, 46, 61, 104, 112]`) has a direct
 /// doorway right back into Room 114, so each retry is a single hop back into 114 and out `dw[0]`.
-export const useRandomTeleporterTo = async (
+export const useRandomRewiredRoomTo = async (
   page: Page,
   world: TargWorldData,
   targetRoom: number,
@@ -340,7 +360,7 @@ export const useRandomTeleporterTo = async (
     }
   }
   throw new SteeringError(
-    `Room 114 random teleporter did not reach Room ${targetRoom} within ${maxAttempts} attempts`
+    `Room 114 random Rewired Room did not reach Room ${targetRoom} within ${maxAttempts} attempts`
   );
 };
 
@@ -408,18 +428,15 @@ export const leaveCraft = async (page: Page): Promise<void> => {
   );
 };
 
-/// Press `KeyE` to ride a lift and wait until the destination is reached.
-///
-/// If `knownMissing` is supplied and pressing `KeyE` does not start a lift journey, throws a
-/// `KnownGapError('missing feature', ...)` so already-triaged missing lifts (such as remote lifts
-/// 81-35 and 136-136) keep their exact gap class in the Gap Ledger.
-export const rideLift = async (
+/// Try pressing `KeyE` to ride a lift. Returns `true` once the destination is reached, or `false`
+/// if the session did not start a lift journey (so a chapter with a legal player workaround can
+/// record a note via `chapter.note` and continue).
+export const tryRideLift = async (
   page: Page,
   expected:
     | { readonly kind: 'room'; readonly room: number }
-    | { readonly kind: 'surface' },
-  knownMissing?: string
-): Promise<void> => {
+    | { readonly kind: 'surface' }
+): Promise<boolean> => {
   await waitForSettled(page);
   const before = await readState(page);
   await page.keyboard.press('KeyE');
@@ -435,17 +452,7 @@ export const rideLift = async (
     await page.waitForTimeout(50);
   }
   if (!started) {
-    const now = await readState(page);
-    const cellInfo =
-      now.room === null
-        ? `surface cell ${Math.trunc(now.x / CELL_SIZE)}-${Math.trunc(now.z / CELL_SIZE)} (${Math.round(now.x)}, ${Math.round(now.z)})`
-        : `Room ${now.room}`;
-    if (knownMissing !== undefined) {
-      throw new KnownGapError('missing feature', knownMissing);
-    }
-    throw new Error(
-      `pressing E at ${cellInfo} did not start a lift journey (benson="${now.benson}")`
-    );
+    return false;
   }
   await waitForSettled(page, 25_000);
   const after = await readState(page);
@@ -454,6 +461,28 @@ export const rideLift = async (
   } else {
     expect(after.room).toBeNull();
   }
+  return true;
+};
+
+/// Press `KeyE` to ride a lift and wait until the destination is reached. Throws a plain `Error`
+/// (`unconfirmed lead` in the Gap Ledger) if pressing `KeyE` does not start a lift journey.
+export const rideLift = async (
+  page: Page,
+  expected:
+    | { readonly kind: 'room'; readonly room: number }
+    | { readonly kind: 'surface' }
+): Promise<void> => {
+  if (await tryRideLift(page, expected)) {
+    return;
+  }
+  const now = await readState(page);
+  const cellInfo =
+    now.room === null
+      ? `surface cell ${Math.trunc(now.x / CELL_SIZE)}-${Math.trunc(now.z / CELL_SIZE)} (${Math.round(now.x)}, ${Math.round(now.z)})`
+      : `Room ${now.room}`;
+  throw new Error(
+    `pressing E at ${cellInfo} did not start a lift journey (benson="${now.benson}")`
+  );
 };
 
 /// Drop a specific carried slot using authentic LIFO unstacking (`D`) and re-taking (`T`),
@@ -537,7 +566,7 @@ export const dropSlot = async (
     for (const [i, upper] of above.entries()) {
       const sx = alongX ? near + i * step : midX;
       const sz = alongX ? midZ : near + i * step;
-      await walkTo(page, sx, sz, { run: true, tolerance: 40 });
+      await walkTo(page, sx, sz, { run: true, tolerance: 45 });
       const here = await readState(page);
       await pressUntil(
         page,

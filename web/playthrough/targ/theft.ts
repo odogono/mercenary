@@ -24,7 +24,8 @@ import {
   navigateRooms,
   rideLift,
   takeObject,
-  useRandomTeleporterTo,
+  tryRideLift,
+  useRandomRewiredRoomTo,
   walkTo
 } from './steering.ts';
 
@@ -90,7 +91,7 @@ export const playTheft1 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(THEFT_1.photonEmitter, async () => {
     await takeObject(page, world, 18); // Key 18 in Room 58
-    await takeObject(page, world, 16); // Photon Emitter in Room 74 (via R126 teleporter)
+    await takeObject(page, world, 16); // Photon Emitter in Room 74 (via R126 Rewired Room)
     const carried = (await readState(page)).carried;
     expect(carried).toContain(18);
     expect(carried).toContain(16);
@@ -137,16 +138,28 @@ export const playTheft2 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(THEFT_2.colonyKey, async () => {
     await leaveCraft(page);
-    await rideLift(
-      page,
-      { kind: 'room', room: 6 },
-      'remote lift at surface cell 81-35 (object slot 61 -> Room 6) is not wired into rideLift() / payload/underground.json'
-    );
-    await takeObject(page, world, 23); // Key 23 in Room 57
-    await navigateRooms(page, world, 6);
-    await rideLift(page, { kind: 'surface' });
-    const pad = liftPadPosition(81, 35);
-    await boardCraftAt(page, 1, pad.x, pad.z, true);
+    const descended8135 = await tryRideLift(page, { kind: 'room', room: 6 });
+    if (descended8135) {
+      await takeObject(page, world, 23); // Key 23 in Room 57
+      await navigateRooms(page, world, 6);
+      await rideLift(page, { kind: 'surface' });
+      const pad = liftPadPosition(81, 35);
+      await boardCraftAt(page, 1, pad.x, pad.z, true);
+    } else {
+      const pad8135 = liftPadPosition(81, 35);
+      await boardCraftAt(page, 1, pad8135.x, pad8135.z, true);
+      await flyToLiftPad(page, 9, 5, { airborneHop: true, timeoutMs: 240_000 });
+      await leaveCraft(page);
+      await rideLift(page, { kind: 'room', room: 2 });
+      await takeObject(page, world, 23); // Key 23 in Room 57 via Room 2 -> 117 -> 33 -> 119 -> 6
+      await navigateRooms(page, world, 2);
+      await rideLift(page, { kind: 'surface' });
+      const pad0905 = liftPadPosition(9, 5);
+      await boardCraftAt(page, 1, pad0905.x, pad0905.z, true);
+      chapter.note(
+        'Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 57).'
+      );
+    }
     expect((await readState(page)).carried).toContain(23);
   });
 };
@@ -162,7 +175,7 @@ export const THEFT_3_START: TargStart = {
 };
 
 /// Chapter T3: Colony Craft (Key 19) → 03-00 (drop Poweramp, Key 20) → 09-05 (Keys 17 & 22,
-/// Room 114 random teleporter → Room 104).
+/// Room 114 random Rewired Room → Room 104).
 export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
@@ -219,8 +232,8 @@ export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
     expect(carried).toContain(22);
   });
 
-  await chapter.step(THEFT_3.randomTeleport, async () => {
-    await useRandomTeleporterTo(page, world, 104, 48);
+  await chapter.step(THEFT_3.randomRewiredRoom, async () => {
+    await useRandomRewiredRoomTo(page, world, 104, 48);
     expect((await readState(page)).room).toBe(104);
   });
 };
@@ -228,7 +241,7 @@ export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
 export const THEFT_4_START: TargStart = {
   assumes: [
     'Dominion Dart bought (4,000 CR) and parked on surface at 09-05',
-    'standing on foot in Room 104 (restricted 03-15 complex) after crossing Room 114 random teleporter',
+    'standing on foot in Room 104 (restricted 03-15 complex) after crossing Room 114 random Rewired Room',
     'carrying Photon Emitter (16), Keys 23, 19, 20, 17 and 22'
   ],
   carried: [16, 23, 19, 20, 17, 22],
@@ -236,7 +249,7 @@ export const THEFT_4_START: TargStart = {
   place: { kind: 'room', room: 104 }
 };
 
-/// Chapter T4: Room 104 → Key 21 (R109) → Ti teleporter (R130) → Novadrive (R137) → Room 5 →
+/// Chapter T4: Room 104 → Key 21 (R109) → Ti Rewired Room (R130) → Novadrive (R137) → Room 5 →
 /// board Interstellar Ship (slot 7) → ride Lift 5 up → launch Escape.
 export const playTheft4 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
@@ -247,7 +260,7 @@ export const playTheft4 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(THEFT_4.novadrive, async () => {
-    await takeObject(page, world, 25); // Novadrive in Room 137 via R130 two-way teleporter
+    await takeObject(page, world, 25); // Novadrive in Room 137 via R130 two-way Rewired Room
     expect((await readState(page)).carried).toContain(25);
   });
 

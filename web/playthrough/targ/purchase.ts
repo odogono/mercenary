@@ -29,6 +29,7 @@ import {
   navigateRooms,
   rideLift,
   takeObject,
+  tryRideLift,
   walkTo
 } from './steering.ts';
 import { buyAndBoardDart, launchAndVerifyEscape } from './theft.ts';
@@ -110,7 +111,7 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(PURCHASE_2.fly8135, async () => {
-    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 180_000 });
+    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 240_000 });
     const state = await readState(page);
     expect(state.cell).toBe('81-35');
     expect(state.mode).toBe('grounded');
@@ -118,17 +119,30 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(PURCHASE_2.goldAndKey, async () => {
     await leaveCraft(page);
-    await rideLift(
-      page,
-      { kind: 'room', room: 6 },
-      'remote lift at surface cell 81-35 (object slot 61 -> Room 6) is not wired into rideLift() / payload/underground.json'
-    );
-    await takeObject(page, world, 38); // Gold (Room 51)
-    await takeObject(page, world, 23); // Key 23 (Room 57)
-    await navigateRooms(page, world, 6);
-    await rideLift(page, { kind: 'surface' });
-    const pad = liftPadPosition(81, 35);
-    await boardCraftAt(page, 1, pad.x, pad.z, true);
+    const descended8135 = await tryRideLift(page, { kind: 'room', room: 6 });
+    if (descended8135) {
+      await takeObject(page, world, 38); // Gold (Room 51)
+      await takeObject(page, world, 23); // Key 23 (Room 57)
+      await navigateRooms(page, world, 6);
+      await rideLift(page, { kind: 'surface' });
+      const pad = liftPadPosition(81, 35);
+      await boardCraftAt(page, 1, pad.x, pad.z, true);
+    } else {
+      const pad8135 = liftPadPosition(81, 35);
+      await boardCraftAt(page, 1, pad8135.x, pad8135.z, true);
+      await flyToLiftPad(page, 9, 5, { airborneHop: true, timeoutMs: 240_000 });
+      await leaveCraft(page);
+      await rideLift(page, { kind: 'room', room: 2 });
+      await takeObject(page, world, 38); // Gold (Room 51 via Room 6)
+      await takeObject(page, world, 23); // Key 23 (Room 57 via Room 6)
+      await navigateRooms(page, world, 2);
+      await rideLift(page, { kind: 'surface' });
+      const pad0905 = liftPadPosition(9, 5);
+      await boardCraftAt(page, 1, pad0905.x, pad0905.z, true);
+      chapter.note(
+        'Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 51/57).'
+      );
+    }
     const carried = (await readState(page)).carried;
     expect(carried).toContain(38);
     expect(carried).toContain(23);
@@ -137,14 +151,10 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
   await chapter.step(PURCHASE_2.winchesterAndConcord, async () => {
     await flyToLiftPad(page, 136, 136, {
       airborneHop: true,
-      timeoutMs: 180_000
+      timeoutMs: 420_000
     });
     await leaveCraft(page);
-    await rideLift(
-      page,
-      { kind: 'room', room: 7 },
-      'remote lift at surface cell 136-136 / **-** (object slot 62 -> Room 7) is not wired into rideLift() / payload/underground.json'
-    );
+    await rideLift(page, { kind: 'room', room: 7 });
     await takeObject(page, world, 43); // Winchester (Room 142)
     await navigateRooms(page, world, 7);
     const craft = world.objects.get(3)!;

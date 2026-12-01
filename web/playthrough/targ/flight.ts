@@ -236,9 +236,9 @@ export const flyToSurfacePoint = async (
           heldTurn,
           0.05
         );
-        // Climb to a safe cruise altitude, then fly level — never pitch nose-down at cruise speed
-        // (high-lift craft like slot 3 can exceed crashDescentRate in under a second).
-        const wantPitch = state.y < 3500 ? 0.16 : 0;
+        // Hold cruise altitude inside [2500, 4500] so slight residual positive pitch never climbs
+        // to tens of thousands of units over multi-minute cross-map flights.
+        const wantPitch = state.y < 2500 ? 0.14 : state.y > 4500 ? -0.1 : 0;
         heldPitch = await nudgePitch(page, state.pitch, wantPitch, heldPitch);
         await page.waitForTimeout(50);
         continue;
@@ -253,35 +253,39 @@ export const flyToSurfacePoint = async (
           }
           continue;
         }
-        // Bleed cruise speed before nosing down so high-lift craft (slot 3, liftFactor=1.0)
-        // never touch down above crashDescentRate (256/frame). Keep notch >= 4 while airborne
-        // so speed stays above takeoffSpeed (128).
-        if (Math.abs(state.speed) > 400) {
-          await setThrottle(page, 4);
-          heldTurn = await nudgeTurn(
-            page,
-            state.heading,
-            desiredHeading,
-            heldTurn,
-            0.08
-          );
-          heldPitch = await nudgePitch(page, state.pitch, 0, heldPitch);
+        // Descend briskly while high up, then bleed cruise speed below 550 before final touchdown
+        // so high-lift craft (slot 3, liftFactor=1.0) never exceed crashDescentRate (256/frame)
+        // while slower craft (Dart without Poweramp: notch 4 = 100 < takeoffSpeed 128) stay
+        // above takeoffSpeed using notch 5.
+        let desiredThrottle: number;
+        let desiredPitch: number;
+        if (state.y > 12_000) {
+          desiredThrottle = 8;
+          desiredPitch = -0.6;
+        } else if (state.y > 4000) {
+          desiredThrottle = 6;
+          desiredPitch = -0.35;
+        } else if (Math.abs(state.speed) > 550) {
+          desiredThrottle = 4;
+          desiredPitch = 0;
         } else {
-          await setThrottle(page, state.y > 6000 ? 5 : 4);
-          heldTurn = await nudgeTurn(
-            page,
-            state.heading,
-            desiredHeading,
-            heldTurn,
-            0.08
-          );
-          heldPitch = await nudgePitch(
-            page,
-            state.pitch,
-            state.y > 6000 ? -0.25 : -0.2,
-            heldPitch
-          );
+          desiredThrottle = Math.abs(state.speed) < 150 ? 5 : 4;
+          desiredPitch = -0.22;
         }
+        await setThrottle(page, desiredThrottle);
+        heldTurn = await nudgeTurn(
+          page,
+          state.heading,
+          desiredHeading,
+          heldTurn,
+          0.08
+        );
+        heldPitch = await nudgePitch(
+          page,
+          state.pitch,
+          desiredPitch,
+          heldPitch
+        );
         await page.waitForTimeout(50);
         continue;
       }
@@ -369,7 +373,7 @@ export const flyToColonyCraft = async (
       page,
       COLONY_CRAFT_BOX_CENTRE,
       COLONY_CRAFT_BOX_CENTRE,
-      { airborneHop: true, tolerance: 8000 }
+      { airborneHop: true, timeoutMs: 240_000, tolerance: 8000 }
     );
   }
 

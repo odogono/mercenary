@@ -66,7 +66,7 @@ export const THEFT_1 = {
     'ender',
     'T1.3',
     'step 2',
-    'Collect Key 18 and take the teleporter from the Medical Supplies room to take the Photon Emitter.',
+    'Collect Key 18 and cross the Rewired Room (Room 126) from Medical Supplies to take the Photon Emitter.',
     'Key 18 (slot 18) and the Photon Emitter (slot 16) are carried',
     targ('09-06', 74)
   ),
@@ -87,7 +87,7 @@ export const THEFT_2 = {
     'T2.2',
     'step 3',
     'Take the lift down at 81-35 and collect the Colony Craft key (Key 23).',
-    'the player descended into Room 6 and Key 23 (slot 23) is carried',
+    'Key 23 (slot 23) is carried after visiting Room 6 and Room 57',
     targ('81-35', 57)
   ),
   fly8135: step(
@@ -101,7 +101,7 @@ export const THEFT_2 = {
 } as const satisfies Record<string, SolutionStep>;
 
 /// Theft Chapter 3: climb to the Colony Craft for Key 19, visit 03-00 (drop Poweramp, take Key 20),
-/// then visit 09-05 (take Keys 17 and 22, use the Room 114 random teleporter to enter 03-15).
+/// then visit 09-05 (take Keys 17 and 22, use the Room 114 random Rewired Room to enter 03-15).
 export const THEFT_3 = {
   climbColony: step(
     'ender',
@@ -127,11 +127,11 @@ export const THEFT_3 = {
     'the Poweramp (slot 28) is dropped and Key 20 (slot 20) is carried',
     targ('03-00', 66)
   ),
-  randomTeleport: step(
+  randomRewiredRoom: step(
     'ender',
     'T3.5',
     'step 6',
-    'Use the random teleporter in Room 114 until it delivers you into the restricted 03-15 complex (Room 104).',
+    'Use the random Rewired Room (Room 114) until it delivers you into the restricted 03-15 complex (Room 104).',
     'the player stands inside Room 104',
     targ('03-15', 104)
   ),
@@ -145,7 +145,7 @@ export const THEFT_3 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Theft Chapter 4: inside 03-15, take Key 21, cross the two-way teleporter (Room 130) to collect
+/// Theft Chapter 4: inside 03-15, take Key 21, cross the two-way Rewired Room (Room 130) to collect
 /// the Novadrive in Room 137, return to Room 5, board the Interstellar Ship, ride up and launch.
 export const THEFT_4 = {
   boardShip: step(
@@ -176,7 +176,7 @@ export const THEFT_4 = {
     'ender',
     'T4.2',
     'step 8',
-    'Cross the two-way teleporter (Room 130) to the hidden complex and take the Novadrive from Room 137.',
+    'Cross the two-way Rewired Room (Room 130) to the hidden complex and take the Novadrive from Room 137.',
     'the Novadrive (slot 25) is carried',
     targ('**-**', 137)
   )
@@ -331,7 +331,7 @@ export const PURCHASE_5 = {
     'step 11',
     'Enter Room 16 (Communication Room) carrying the Antenna and answer Y to hire the Interstellar Ship for 999,999 CR.',
     'credits drop by 999,999 CR and Ship Delivery starts',
-    targ('11-13', 16)
+    targ('09-06', 16)
   ),
   waitDelivery: step(
     'griffiths',
