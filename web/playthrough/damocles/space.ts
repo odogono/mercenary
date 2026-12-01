@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
-import { arrivalDistance, systemBodies, systemBody } from './catalogue.ts';
+import { bodyLandingDistance, systemBodies, systemBody } from './catalogue.ts';
 import { flyTo } from './flight.ts';
 import { attribute } from './session.ts';
 
@@ -87,11 +87,11 @@ export interface CrossingOptions {
 }
 
 /// How close, in System units, the craft may pass a Body it is not flying to: `CLEARANCE`, or
-/// `CLEARANCE_ARRIVALS` times the Body's arrival distance where that is wider, as ERIS's 2,048
-/// is. DIALIS, which no craft arrives at, keeps `CLEARANCE`: twice its arrival distance would
+/// `CLEARANCE_LANDINGS` times its Body Landing distance where that is wider, as ERIS's 2,048
+/// is. DIALIS, which no craft arrives at, keeps `CLEARANCE`: twice its Body Landing distance would
 /// reach ICARUS.
 const CLEARANCE = 1500;
-const CLEARANCE_ARRIVALS = 2;
+const CLEARANCE_LANDINGS = 2;
 const DIALIS = 'body-0';
 
 /// Within this many System units of the aim the craft slows from full reverse, F10, to `SLOW`.
@@ -142,7 +142,7 @@ export const flyToBody = async (
             ? CLEARANCE
             : Math.max(
                 CLEARANCE,
-                CLEARANCE_ARRIVALS * (await arrivalDistance(page, body))
+                CLEARANCE_LANDINGS * (await bodyLandingDistance(page, body))
               )
       }))
   );
@@ -208,6 +208,18 @@ export const flyToBody = async (
       };
       const started = performance.now();
       const deadline = started + timeoutSeconds * 1000;
+      /// `data-space-range` is the range scan's craft float, the exponent in the high word and a
+      /// 4.12 mantissa in the low: in System units, beside the packed value.
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const systemRange = (packed: string) => {
+        if (packed === '') {
+          return 'none';
+        }
+        const float = Number(packed);
+        const exponent = ((float >>> 16) << 16) >> 16;
+        const mantissa = ((float & 0xff_ff) << 16) >> 16;
+        return `${Math.round((mantissa / 0x10_00) * 2 ** exponent)} (packed ${packed})`;
+      };
       const trace: string[] = [];
       let sampledAt = 0;
       /// The last frames before the craft leaves space, where an arrival is decided.
@@ -322,7 +334,7 @@ export const flyToBody = async (
             wrongWay = 0;
           }
         }
-        const sample = `${Math.round(at.x)}, ${Math.round(at.y)}, ${Math.round(at.z)}: ${Math.round(across)} across, ${Math.round(wanted.y)} up${near === null ? '' : `, clearing ${near.id} at ${Math.round(nearDistance)}`}, nearest ${frame.dataset['spaceNearest']}, range ${frame.dataset['spaceRange']}`;
+        const sample = `${Math.round(at.x)}, ${Math.round(at.y)}, ${Math.round(at.z)}: ${Math.round(across)} across, ${Math.round(wanted.y)} up${near === null ? '' : `, clearing ${near.id} at ${Math.round(nearDistance)}`}, nearest ${frame.dataset['spaceNearest']}, range ${systemRange(frame.dataset['spaceRange'] ?? '')}`;
         recent.push(sample);
         if (recent.length > 8) {
           recent.shift();
@@ -361,6 +373,7 @@ export const flyToBody = async (
 /// aboard (`flyTo` would time out).
 /// `flyToBody`, launching again whenever the craft leaves space over another Body: among close
 /// neighbours, such as DION's, the arrival can now and then carry past the Body to the next one.
+/// Each wrong Body's trace is attached to the test report before the relaunch.
 export const crossTo = async (
   page: Page,
   bodyId: string,
@@ -378,6 +391,11 @@ export const crossTo = async (
       ) {
         throw error;
       }
+      // The relaunch discards this crossing, so its trace goes to the report first.
+      await test.info().attach(`wrong Body, crossing ${attempt} to ${bodyId}`, {
+        body: error.message,
+        contentType: 'text/plain'
+      });
       await launch(page);
     }
   }

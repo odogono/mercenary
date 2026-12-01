@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { boardFromCarried } from './objects.ts';
 import { attribute } from './session.ts';
@@ -6,16 +6,18 @@ import { descend, faceHeading, flyToBody, launch } from './space.ts';
 import { startFrom } from './starts.ts';
 import { local, structureOrigin } from './steering.ts';
 
-/// The space steering's own check (#1038), not a Playthrough Chapter: from MEGA TRADING on Gaea
-/// out of its door, aboard EAGLE NINE S E, into space, across to ICARUS by keys alone, and down
-/// onto TAKOUSHI BASE, which covers the Body, so any touchdown there is on land.
+/// The space steering's own checks (#1038), not Playthrough Chapters: from MEGA TRADING on Gaea
+/// out of its door, aboard EAGLE NINE S E, into space, and across to another Body by keys alone.
 
 const GAEA = 'body-8';
 const ICARUS = 'body-1';
+const DION = 'body-4';
 const MEGA_TRADING = 'gaea-chaldea-metropolis-surface-65';
 const TRADING_ROOM = { x: 2690, z: -1395 };
 
-test('Space steering: Gaea to ICARUS by keys alone', async ({ page }) => {
+/// On foot in MEGA TRADING with the Eagle carried: board it out of the door and launch, so every
+/// crossing starts from the same place in space.
+const launchFromGaea = async (page: Page): Promise<void> => {
   await page.goto('/damocles');
   await startFrom(page, {
     assumes: ['on foot in MEGA TRADING, carrying EAGLE NINE S E and its key'],
@@ -32,6 +34,11 @@ test('Space steering: Gaea to ICARUS by keys alone', async ({ page }) => {
   // Out of the door the Eagle faces the building; the climb flies forward.
   await faceHeading(page, 0);
   await launch(page);
+};
+
+/// Down onto TAKOUSHI BASE, which covers ICARUS, so any touchdown there is on land.
+test('Space steering: Gaea to ICARUS by keys alone', async ({ page }) => {
+  await launchFromGaea(page);
   await flyToBody(page, ICARUS);
   expect(await attribute(page, 'body')).toBe(ICARUS);
   await descend(page, 'ICARUS');
@@ -43,22 +50,8 @@ test('Space steering: Gaea to ICARUS by keys alone', async ({ page }) => {
 /// DION, among close neighbours: LACHESIS 11,600 units off and body-6 12,900, each of which a
 /// crossing at full reverse used to circle onto after a missed pass (#1093). By `flyToBody`
 /// alone, which `crossTo` would retry.
-const DION = 'body-4';
-
 test('Space steering: Gaea to DION by keys alone', async ({ page }) => {
-  await page.goto('/damocles');
-  await startFrom(page, {
-    assumes: ['on foot in MEGA TRADING, carrying EAGLE NINE S E and its key'],
-    at: local(await structureOrigin(page, MEGA_TRADING), TRADING_ROOM),
-    atlas: { bodyId: GAEA, x: 261.5, z: 774.5 },
-    carried: ['object-slot-3', 'object-slot-181'],
-    flags: 1,
-    spentTriggers: [3, 4, 5],
-    where: 'GAEA'
-  });
-  await boardFromCarried(page, MEGA_TRADING);
-  await faceHeading(page, 0);
-  await launch(page);
+  await launchFromGaea(page);
   await flyToBody(page, DION);
   expect(await attribute(page, 'body')).toBe(DION);
   expect(await attribute(page, 'occupancy')).not.toBe('');
