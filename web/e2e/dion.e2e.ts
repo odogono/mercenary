@@ -79,6 +79,7 @@ test('/dion shares the System Menu settings page and Controls Page, under its Ti
     'SHADOWS',
     'SHADOW DEPTH',
     'AMBIENT LIGHT',
+    'HAZE',
     'EXTENDED CONTROLS',
     'AUDIO'
   ]);
