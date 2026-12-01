@@ -68,9 +68,13 @@ const seatedAtTheComputer = async ({
       async () => (await inventoryHead(page)) !== before,
       `take the ${COMPUTER}`
     );
-    expect(await inventoryHead(page), 'the nearest object taken').toBe(
-      COMPUTER
-    );
+    // The label scrolls in, so the head is read once it has settled.
+    await expect
+      .poll(() => inventoryHead(page), {
+        message: 'the nearest object taken',
+        timeout: 10_000
+      })
+      .toBe(COMPUTER);
     await pressUntil(
       page,
       'b',
