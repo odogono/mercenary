@@ -27,6 +27,9 @@ const WEST_WALL_REGION = '26';
 /// Just west of the wall in region 27, where the computer, raised 38 units on the desk, is the
 /// nearest object: at #1047's own stop the chair is, and the port's Take picks the nearest.
 const BESIDE_THE_COMPUTER = { x: -2060, z: -30 } as const;
+/// #1047's own stop at the wall, (−2022, −131), where the chair is nearer than the desk once the
+/// computer is carried: Board takes the nearest object, as Take does.
+const BESIDE_THE_CHAIR = { x: -2030, z: -130 } as const;
 /// The ICARUS step's limit, and the rewards, in hundredths: Lloyds' special reward and the 20
 /// million the start's accepted offer promised.
 const ICARUS_LIMIT_SECONDS = 5990;
@@ -39,7 +42,8 @@ const centreBox = (page: Page) =>
 const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
 
-/// 7.1 and 7.2: walk into the west wall, take the computer, board the chair and open it.
+/// 7.1 and 7.2: walk into the west wall, take the computer, step along to the chair, board it and
+/// open the computer.
 const seatedAtTheComputer = async ({
   areas,
   chapter,
@@ -75,6 +79,16 @@ const seatedAtTheComputer = async ({
         timeout: 10_000
       })
       .toBe(COMPUTER);
+    await walkTo(
+      page,
+      null,
+      local(await structureOrigin(page, AUTHORS_HOUSE), BESIDE_THE_CHAIR),
+      'beside the AUTHOR’S CHAIR',
+      20
+    );
+    expect(await attribute(page, 'region'), 'still outdoor region 27').toBe(
+      WEST_WALL_REGION
+    );
     await pressUntil(
       page,
       'b',
