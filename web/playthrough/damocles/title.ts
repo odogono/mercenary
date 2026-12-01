@@ -1,17 +1,17 @@
 import { clock, type ChapterLedger } from '../core/ledger.ts';
 import type { PlaythroughTitle } from '../core/title.ts';
 
-/// The step that destroys ICARUS, and the time it must leave on the impact clock for the drift to
-/// be armed (docs/research/damocles-endgame.md). Arming copies `$793C`, which counts up to zero,
+/// The steps that destroy ICARUS in time, Chapter 4's NOVABOMB and the AUTHORS COMPUTER's, and the
+/// time one must leave on the impact clock for the drift to be armed (docs/research/damocles-endgame.md). Arming copies `$793C`, which counts up to zero,
 /// into the drift, so the frame's drift is the clock at the moment ICARUS was destroyed, and the
 /// time left then is its negation. The step's own end comes after the ending's messages.
-const ICARUS_STEP = '4.3';
+const ICARUS_STEPS: readonly string[] = ['4.3', '7.3'];
 const ICARUS_LIMIT_SECONDS = 5990;
 
-/// How long was left when ICARUS was destroyed, for a chapter whose 4.3 passed.
+/// How long was left when ICARUS was destroyed, for a chapter whose ICARUS step passed.
 const icarusMargin = (ledger: ChapterLedger): readonly string[] => {
   const frame = ledger.steps.find(
-    step => step.id === ICARUS_STEP && step.outcome === 'passed'
+    step => ICARUS_STEPS.includes(step.id) && step.outcome === 'passed'
   )?.evidence?.frame;
   const left = -Number(frame?.['drift'] || Number.NaN);
   return Number.isNaN(left)

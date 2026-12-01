@@ -56,6 +56,22 @@
       "6.3": "passed"
     }
   },
+  "ending-authors-computer-damocles": {
+    "started": "2026-12-01T08:29:10.021Z",
+    "steps": {
+      "7.1": "passed",
+      "7.2": "passed",
+      "7.3b": "passed"
+    }
+  },
+  "ending-authors-computer-icarus": {
+    "started": "2026-12-01T08:28:01.117Z",
+    "steps": {
+      "7.1": "passed",
+      "7.2": "passed",
+      "7.3": "passed"
+    }
+  },
   "ending-bomb-carried-in-space": {
     "started": "2026-11-30T17:16:56.045Z",
     "steps": {
