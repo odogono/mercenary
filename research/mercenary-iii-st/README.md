@@ -24,6 +24,7 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | `m3lab/head.py` | the Open table, document bank and centre art the Head Commands read, into `presentation/head.json` (ADR 0076) |
 | `m3lab/lift.py` | the lift's code checks and a live METIS ride traced under Hatari ([#835](../../docs/research/mercenary-iii-lift.md)) |
 | `scripts/eris-body-landing-evidence.py` | writes and checks `eris-body-landing-evidence.json`: the manual Body Landing on ERIS and the two Eris lift rides, read from the Restricted captures of [#1065](../../docs/research/mercenary-iii-eris-body-landing.md) |
+| `scripts/vesta-body-landing-evidence.py` | writes and checks `vesta-body-landing-evidence.json`: the manual Body Landing on VESTA and the election registration, read from the Restricted captures of [#1084](../../docs/research/mercenary-iii-vesta-body-landing.md); reuses the ERIS ledger's readers |
 | `scripts/m68dis.py` | 68000 disassembly of RAM windows, for comparing a Mercenary III routine with its Damocles counterpart; needs capstone (recipe in its docstring) |
 | `scripts/taxi-*.ts` | R8 taxi Save audits, pinned by `taxi-source.ts` and run under `bun test` in `web/` |
 | `scripts/taxi-source-eligibility.ts`, `scripts/taxi-eligibility-audit.ts` | R8a necessary source checks and 11 additional ordinary input witnesses; [source eligibility/reference rule](../../docs/research/mercenary-iii-tourcraft-source-eligibility.md), with universal proof gaps retained |
