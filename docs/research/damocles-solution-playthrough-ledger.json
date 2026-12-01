@@ -57,7 +57,7 @@
     }
   },
   "ending-authors-computer-damocles": {
-    "started": "2026-12-01T08:29:10.021Z",
+    "started": "2026-12-01T10:24:05.448Z",
     "steps": {
       "7.1": "passed",
       "7.2": "passed",
@@ -65,7 +65,7 @@
     }
   },
   "ending-authors-computer-icarus": {
-    "started": "2026-12-01T08:28:01.117Z",
+    "started": "2026-12-01T10:22:45.570Z",
     "steps": {
       "7.1": "passed",
       "7.2": "passed",
