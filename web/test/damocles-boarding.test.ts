@@ -467,6 +467,24 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.structure?.regionIndex).toBe(31);
   });
 
+  test('selects nothing while seated, as the #1047 run did from selector 27', () => {
+    // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047": seated, the
+    // original draws the surface scene, so the selection is over the Body's surface residents
+    // alone, and its nearest, slot 6, is out of reach at exponent 19. On foot at the same stop
+    // the house's objects are in reach.
+    const session = inRegion(27);
+    expect(session.snapshot.selection).toMatchObject({
+      inRange: true,
+      kind: 'object'
+    });
+    expect(session.board()).toEqual({ kind: 'boarded' });
+    expect(session.snapshot.selection).toEqual({ kind: 'none' });
+    session.advance(1);
+    expect(session.snapshot.selection).toEqual({ kind: 'none' });
+    expect(session.leave()).toEqual({ kind: 'left' });
+    expect(session.snapshot.selection).toMatchObject({ kind: 'object' });
+  });
+
   test('leaving returns the player on foot and the chair to Object Residence', () => {
     const session = inRegion(26);
     session.board();

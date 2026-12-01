@@ -580,6 +580,16 @@ The region is not rebound. While seated, `$7AFC` stays 27 and the structure-loca
 `$79A8`/`$79B0` stays at the wall, (−2022, −131). The selection reads slot 6 at exponent 19, with
 no candidate in reach.
 
+**Seated, only the Body's surface residents are candidates (#1077).** The view seated is the
+surface scene: sky, ground and the house's outer wall, with none of the room drawn (samples
+010–016). The room list at `$B21C` still holds 234, 101 and 14, the desk, the computer and the
+chair, but the selection takes only what is drawn
+([object selection](damocles-object-selection.md#what-the-candidates-are)). That leaves the
+surface list `$7D19`, slots 6 and 3. All seven seated samples read slot 6 at exponent 19, or the
+pass's reset 32767. On foot in selector 27, four of seven samples read the desk, the computer or
+the chair at exponent 8. The other three read slot 6 at exponent 19 mid-pass: slot 6 is the
+farthest candidate, so it is drawn first.
+
 **A seated player cannot walk.** Stick up, then stick down, each held for 512 VBLs, leave the
 pose where it is. Stick left turns it: the yaw goes from `$0214` to `$FADE`.
 
