@@ -455,11 +455,13 @@ export const BINDINGS: readonly Binding[] = [
   {
     // Only the keypad's own digits: the main row's are the throttle aboard, and the AUTHOR'S
     // CHAIR the computer opens from is aboard. A laptop picks the parameter by pointer (#628).
-    action: 'PARAMETER 0-4',
+    // Every digit reaches the session: the AUTHORS COMPUTER takes 0 to 4 as its options, and the
+    // TIMED DETONATOR any digit as its charge (`$04D69C`).
+    action: 'PARAMETER 0-4, CHARGE 0-9',
     group: 'always',
-    keys: ['NUMPAD 0-4'],
+    keys: ['NUMPAD 0-9'],
     press: (code, { actions }) => {
-      const match = /^Numpad([0-4])$/.exec(code);
+      const match = /^Numpad(\d)$/.exec(code);
       if (match === null || actions.keypadDigit === undefined) {
         return false;
       }

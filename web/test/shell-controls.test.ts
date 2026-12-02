@@ -173,3 +173,28 @@ describe('the Controls Page', () => {
     }
   });
 });
+
+/// The digits the keypad Binding hands the session for `code`, or none if it leaves the key.
+const keypadDigits = (code: string): number[] => {
+  const digits: number[] = [];
+  const binding = BINDINGS.find(item => item.keys[0] === 'NUMPAD 0-9')!;
+  const taken = binding.press(code, {
+    actions: { ...damocles(ON_FOOT), keypadDigit: digit => digits.push(digit) },
+    hold: none,
+    holdAndPress: none,
+    toggleRunning: none
+  });
+  return taken ? digits : [];
+};
+
+describe('the keypad digits', () => {
+  test('pass every keypad digit on, so the TIMED DETONATOR takes charge 9', () => {
+    expect(keypadDigits('Numpad0')).toEqual([0]);
+    expect(keypadDigits('Numpad4')).toEqual([4]);
+    expect(keypadDigits('Numpad9')).toEqual([9]);
+  });
+
+  test('leave the main row’s digits to the throttle', () => {
+    expect(keypadDigits('Digit9')).toEqual([]);
+  });
+});
