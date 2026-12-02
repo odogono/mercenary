@@ -72,10 +72,19 @@ const recordedRoute = (file: string) => {
 export type RecordedRoute = ReturnType<typeof recordedRoute>;
 export const ERIS_ROUTE = recordedRoute('eris-body-landing-evidence.json');
 export const VESTA_ROUTE = recordedRoute('vesta-body-landing-evidence.json');
+/// #1110's, on from VESTA's landing to DAMOCLES's (#1113).
+export const DAMOCLES_ROUTE = recordedRoute(
+  'damocles-body-landing-evidence.json'
+);
 
 /// VESTA, which turns 12,662 a tick, has turned 1,676 cells' worth further: Dion reaches its
 /// landing 2,168 ticks after the original (docs/research/mercenary-iii-vesta-body-landing.md).
 export const VESTA_CADENCE_SHIFT = 0x6_8c_00_00;
+
+/// DAMOCLES, which turns 186 a tick, has turned 64 cells' worth further: Dion reaches its
+/// landing at tick 33,466, about 5,391 ticks after the original
+/// (docs/research/mercenary-iii-damocles-body-landing.md).
+export const DAMOCLES_CADENCE_SHIFT = 0x40_00_00;
 
 /// Eris has turned 48 cells' worth further when Dion lands. Body rotation counts ticks, and
 /// Dion runs ADR 0058's fixed cadence, eleven ticks a frame on foot and four flown: it reaches
@@ -88,9 +97,14 @@ export const CADENCE_SHIFT = 0x30_00_00;
 export const KEY_CODES: Readonly<Record<number, string>> = {
   0x01: 'Backspace',
   0x0a: 'Digit9',
+  0x0b: 'Digit0',
+  0x03: 'Digit2',
+  0x04: 'Digit3',
   0x30: 'KeyB',
   0x05: 'Digit4',
   0x39: 'Space',
+  0x06: 'Digit5',
+  0x07: 'Digit6',
   0x48: 'KeyT',
   0x08: 'Digit7'
 };
@@ -153,7 +167,7 @@ export const replayRoute = (
 ): number => {
   let next = from;
   let top = -1;
-  for (let tick = 0; tick < 20_000; tick += 1) {
+  for (let tick = 0; tick < 60_000; tick += 1) {
     const word = session.snapshot.frameCounter;
     if (word !== top) {
       top = word;
