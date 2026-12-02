@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
-import { balance, presidentsReward } from './novabomb.ts';
+import { balance, lloydsReward, presidentsReward } from './novabomb.ts';
 import { AUTHORS_COMPUTER as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import {
@@ -236,13 +236,7 @@ export const playComputerIcarus = async (playing: Playing): Promise<void> => {
       left,
       'the drift armed with ICARUS destroyed in time'
     ).toBeGreaterThan(ICARUS_LIMIT_SECONDS);
-    await rowShows(page, await message(page, 'system-string-50'), 60);
-    await expect
-      .poll(async () => (await balance(page)) - before, {
-        message: 'Lloyds’ special reward alone',
-        timeout: 5000
-      })
-      .toBe(SPECIAL_REWARD);
+    await lloydsReward(page, before, SPECIAL_REWARD);
     await presidentsReward(page);
     expect(
       (await balance(page)) - before,

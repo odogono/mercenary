@@ -157,6 +157,24 @@ export const detonate = async (
   return before;
 };
 
+/// Lloyds' special reward, `$10`'s: wait for `system-string-50` and for the balance to have
+/// risen by `amount` alone since `before`, before the State President's message pays the promised
+/// reward. The credit can lag the line by more than a few seconds where the game runs slowly, as
+/// on a CI runner, so the wait is a minute.
+export const lloydsReward = async (
+  page: Page,
+  before: number,
+  amount: number
+): Promise<void> => {
+  await rowShows(page, await message(page, 'system-string-50'), 60);
+  await expect
+    .poll(async () => (await balance(page)) - before, {
+      message: 'Lloyds’ special reward alone',
+      timeout: 60_000
+    })
+    .toBe(amount);
+};
+
 /// The State President's message and promised reward (`$12`'s body, which `$10` runs after
 /// Lloyds' lines): wait for its last line to clear, so the reward is credited.
 export const presidentsReward = async (page: Page): Promise<void> => {

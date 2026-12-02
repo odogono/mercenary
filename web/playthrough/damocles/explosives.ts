@@ -1,7 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
 import type { SolutionStep } from '../core/ledger.ts';
-import { HAGGLED_REWARD, balance, presidentsReward } from './novabomb.ts';
+import {
+  HAGGLED_REWARD,
+  balance,
+  lloydsReward,
+  presidentsReward
+} from './novabomb.ts';
 import { rotateTo } from './objects.ts';
 import { EXPLOSIVES, EXPLOSIVES_DAMOCLES } from './route.ts';
 import type { Playing } from './run.ts';
@@ -9,10 +14,8 @@ import {
   attribute,
   centreBox,
   inventoryHead,
-  message,
   panelReady,
-  pressUntil,
-  rowShows
+  pressUntil
 } from './session.ts';
 import { crossTo, descend, launch } from './space.ts';
 import { walkTo } from './steering.ts';
@@ -241,13 +244,7 @@ const playStackedExplosives = async (
     if (target.special > 0) {
       // Lloyds' special reward is paid before `$10`'s last line, `system-string-50`; the promised
       // reward after the State President's, so the balance is read once his last line has cleared.
-      await rowShows(page, await message(page, 'system-string-50'), 60);
-      await expect
-        .poll(async () => (await balance(page)) - before, {
-          message: 'Lloyds’ special reward alone',
-          timeout: 5000
-        })
-        .toBe(target.special);
+      await lloydsReward(page, before, target.special);
     }
     await presidentsReward(page);
     expect((await balance(page)) - before, 'what the ending credits').toBe(
