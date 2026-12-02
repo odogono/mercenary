@@ -631,6 +631,8 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
 VESTA_SCRIPTS = (0x16, 0x17, 0x0F, 0x1B, 0x6F, 0x70, 0x87)
 # The GAEA BANK's `$97` and LAWSON BANK's `$98`, VESTA's location-trigger banks (#1099).
 BANK_SCRIPTS = (0x97, 0x98)
+# MINERAL TRADING's `$9D` at ERIS Capital City `18:FF` (#1130).
+MINERAL_TRADING_SCRIPTS = (0x9D,)
 
 
 def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:
@@ -804,6 +806,7 @@ def programme_records(spec: dict, ram: Ram) -> dict:
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
     scripts.append(script_graph(ram, statics, VESTA_SCRIPTS, (0x75BA6,), 'vesta-election'))
     scripts.append(script_graph(ram, statics, BANK_SCRIPTS, (), 'vesta-banks'))
+    scripts.append(script_graph(ram, statics, MINERAL_TRADING_SCRIPTS, (), 'eris-mineral-trading'))
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
         low, control = ram.byte(at), ram.byte(at+1)
@@ -823,7 +826,8 @@ def programme_records(spec: dict, ram: Ram) -> dict:
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
-            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS)},
+            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i))
+                        for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS, *MINERAL_TRADING_SCRIPTS)},
             'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
             'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
                          'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),

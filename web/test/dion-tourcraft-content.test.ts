@@ -513,6 +513,20 @@ test.each([
       add['operands'] = ['$F8', '0008000000'];
     },
     'malformed add_account'
+  ],
+  // ERIS MINERAL TRADING (#1130): `add_account` amount must be twelve BCD digits on `$F8`.
+  [
+    'malformed mineral trading amount',
+    (v: Record<string, unknown>) => {
+      const trading = (v['scripts'] as Record<string, unknown>[]).find(
+        r => r['id'] === 'eris-mineral-trading'
+      )!;
+      const add = (trading['instructions'] as Record<string, unknown>[]).find(
+        i => i['name'] === 'add_account'
+      )!;
+      add['operands'] = ['$F8', '0250000000'];
+    },
+    'malformed add_account'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

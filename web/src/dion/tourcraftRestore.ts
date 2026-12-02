@@ -308,11 +308,11 @@ export const readTourcraftResume = (
     }
   }
   const availability = list(n['availabilityBytes'], 'availability');
-  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135, and its banks
-  // (#1099): 151, 152.
+  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135; its banks
+  // (#1099): 151, 152; and ERIS MINERAL TRADING (#1130): 157.
   const ids = [
     5, 6, 15, 19, 22, 23, 24, 25, 27, 28, 41, 51, 52, 111, 112, 115, 119, 135,
-    151, 152
+    151, 152, 157
   ];
   if (availability.length !== ids.length) {
     throw new Error('Incomplete availability table');

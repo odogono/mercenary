@@ -128,6 +128,14 @@ export const tourcraftFrameWorld = (
     content.promotion.raw['structures'],
     'promotion.structures'
   ).map(v => record(v, 'structure'));
+  // `$5613C`: an alias resolves `$7188` to its target geometry slot, so aliased Trading Posts
+  // (such as ERIS MINERAL TRADING, slot 274 -> `structure-013d42` slot 82 / `$52`) match `$52`.
+  const baseSlots = new Map<string, number>();
+  for (const s of slots) {
+    if (s['alias'] === false) {
+      baseSlots.set(String(s['geometry']), Number(s['slot']));
+    }
+  }
   for (const c of content.promotion.surfaceCells.filter(
     c => c.group === group
   )) {
@@ -141,14 +149,17 @@ export const tourcraftFrameWorld = (
         )
       : ([1, 1] as const);
     const detailId = placement?.slot ?? 0;
+    const structureId = placement
+      ? (baseSlots.get(placement.geometry) ?? placement.slot)
+      : 0;
     if (placement) {
       const g = content.geometry.get(placement.geometry)!;
-      structures.set(
-        placement.slot,
-        new Map([
-          [scale.join(','), readStructure(g.variants[placement.variant], g.id)]
-        ])
+      const byScale = new Map(structures.get(structureId));
+      byScale.set(
+        scale.join(','),
+        readStructure(g.variants[placement.variant], g.id)
       );
+      structures.set(structureId, byScale);
       const d = content.geometry.get(placement.detail)!;
       details.set(detailId, readDetail(d.variants['base'], d.id));
     }
@@ -173,7 +184,8 @@ export const tourcraftFrameWorld = (
       }
     }
     cells.push({
-      alias: null,
+      alias:
+        placement && structureId !== placement.slot ? placement.slot : null,
       cell: c.cell,
       detail: detailId,
       ...(floors.size === 0 ? {} : { floors }),
@@ -192,7 +204,7 @@ export const tourcraftFrameWorld = (
       ),
       scale,
       slot: placement?.slot ?? 0,
-      structure: placement?.slot ?? 0,
+      structure: structureId,
       tokenSet: key >= 160 ? (key - 160) / 2 : null,
       x: c.cell & 15,
       z: c.cell >> 4

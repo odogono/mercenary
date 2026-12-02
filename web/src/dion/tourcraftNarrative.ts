@@ -164,9 +164,10 @@ export class TourcraftNarrative extends DionNarrative {
     } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 },
     keyLatch = 0,
     private readonly cash: () => string = () => '000000000000',
-    banks: readonly (readonly [number, number])[] = [
+    seededAvailability: readonly (readonly [number, number])[] = [
       [0x97, 160],
-      [0x98, 160]
+      [0x98, 160],
+      [0x9d, 160]
     ]
   ) {
     super(content);
@@ -201,8 +202,8 @@ export class TourcraftNarrative extends DionNarrative {
         [111, 224],
         [112, 224],
         [135, 224],
-        // VESTA's banks (#1099), as the opening seeds them.
-        ...banks
+        // VESTA's banks (#1099) and ERIS MINERAL TRADING (#1130), as the opening seeds them.
+        ...seededAvailability
       ],
       available: [
         5,
@@ -223,7 +224,7 @@ export class TourcraftNarrative extends DionNarrative {
         0x6f,
         0x70,
         0x87,
-        ...banks.filter(([, v]) => v & 128).map(([id]) => id)
+        ...seededAvailability.filter(([, v]) => v & 128).map(([id]) => id)
       ],
       flags,
       hold: 150,

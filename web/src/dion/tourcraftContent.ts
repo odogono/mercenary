@@ -232,15 +232,13 @@ export interface TourcraftIslandServices {
 /// I4 constructs its own mutable session from `gameplay.initial`, never `legacy`'s opening.
 export interface TourcraftContent {
   readonly arithmetic: CraftArithmetic;
-  /// The New Game's last-key latch `$71FB` (#1099).
-  /// The New Game's availability bytes `$7352+n` for VESTA's banks `$97` and `$98` (#1099).
-  readonly bankAvailabilitySeed: readonly (readonly [number, number])[];
   readonly contentSha256: string;
   readonly craft: Row;
   readonly gameplay: TourcraftGameplay;
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
   readonly islandServices: TourcraftIslandServices;
+  /// The New Game's last-key latch `$71FB` (#1099).
   readonly keyLatchSeed: number;
   readonly legacy: DionContent;
   /// Each admitted group's location-trigger rows (#1086), by group.
@@ -256,6 +254,9 @@ export interface TourcraftContent {
     readonly name: string;
     readonly triggerCandidate: number;
   };
+  /// The New Game's availability bytes `$7352+n` for VESTA's banks `$97`/`$98` (#1099)
+  /// and ERIS MINERAL TRADING `$9D` (#1130).
+  readonly scriptAvailabilitySeed: readonly (readonly [number, number])[];
   readonly support: Row;
   readonly system: TourcraftSystem;
 }
@@ -1191,7 +1192,7 @@ export const loadTourcraftContent = async (
     initial['availability'],
     'gameplay.initial.availability'
   );
-  const bankAvailabilitySeed = [0x97, 0x98].map(
+  const scriptAvailabilitySeed = [0x97, 0x98, 0x9d].map(
     id =>
       [
         id,
@@ -1249,7 +1250,6 @@ export const loadTourcraftContent = async (
   }
   const content: TourcraftContent = {
     arithmetic,
-    bankAvailabilitySeed,
     contentSha256: await tourcraftContentIdentity([
       ...expectedPaths.map(path => ({ path, text: loaded.get(path)!.text })),
       { path: TOURCRAFT_MANIFEST, text: manifestDocument.text }
@@ -1271,6 +1271,7 @@ export const loadTourcraftContent = async (
     promotion,
     registrationKeymap,
     registrationSeed,
+    scriptAvailabilitySeed,
     support,
     system
   };
@@ -1657,7 +1658,12 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat('pickup-responses', 'vesta-election', 'vesta-banks'),
+      .concat(
+        'pickup-responses',
+        'vesta-election',
+        'vesta-banks',
+        'eris-mineral-trading'
+      ),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1729,6 +1735,7 @@ const validateProgrammes = (
       '15',
       '151',
       '152',
+      '157',
       '19',
       '22',
       '23',
