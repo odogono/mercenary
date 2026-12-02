@@ -98,7 +98,9 @@ const DIALIS = 'body-0';
 /// The craft turns at a fixed rate, and near any Body its speed scales with the range, so at F10
 /// its turning circle is wider than that range: a pass that missed DION's arrival circled some
 /// 6,000 units out and swept over LACHESIS or body-6 (#1093). Each notch halves the speed and
-/// the circle with it; F7's is an eighth of F10's.
+/// the circle with it; F7's is an eighth of F10's. Not for DAMOCLES: the comet moves, and at F7
+/// the craft only keeps pace with it, holding about 1,060 units off until the crossing times out
+/// (Chapter 6's 6.2 after #1093), so it is chased at full speed as before.
 const SLOW_WITHIN = 20_000;
 const SLOW = 'F7';
 
@@ -351,7 +353,7 @@ export const flyToBody = async (
       follow: bodyId === COMET,
       others,
       slow: SLOW,
-      slowWithin: SLOW_WITHIN,
+      slowWithin: bodyId === COMET ? 0 : SLOW_WITHIN,
       timeoutSeconds: options.timeoutSeconds ?? 600
     }
   );
