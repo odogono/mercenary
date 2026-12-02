@@ -156,6 +156,14 @@
       "9.8": "passed"
     }
   },
+  "explosives-damocles": {
+    "started": "2026-12-02T10:07:01.835Z",
+    "steps": {
+      "8.7": "passed",
+      "8.7b": "passed",
+      "8.7c": "passed"
+    }
+  },
   "explosives-icarus": {
     "started": "2026-12-02T10:55:41.037Z",
     "steps": {
