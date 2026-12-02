@@ -61,7 +61,7 @@ const step = (
 });
 
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS and VESTA`;
+  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS, VESTA and DAMOCLES`;
 
 /// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
 /// state, or for a built start of its own.
@@ -154,33 +154,31 @@ export const CHAPTER_3 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 3: each starts on a Body Dion does not offer yet, or follows
+/// Chapter 4: DAMOCLES, the flashing light and the Pulvin ore.
+export const CHAPTER_4 = {
+  light: step(
+    '4.1',
+    '¶2',
+    'Fly to Damocles, find the flashing light and land beside it.',
+    'the Eagle stands landed beside the light on Damocles',
+    { body: 'DAMOCLES' }
+  ),
+  ore: step(
+    '4.2',
+    '¶2',
+    'Take the Pulvin ore; PC Bil leaves the election.',
+    'the PULVIN ORE is carried and PC Bil stands no longer',
+    { body: 'DAMOCLES' }
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 4: each starts on a Body Dion does not offer yet, or follows
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
   {
-    id: 'chapter-4',
-    missing: offers('DAMOCLES'),
-    steps: [
-      step(
-        '4.1',
-        '¶2',
-        'Fly to Damocles, find the flashing light and land beside it.',
-        'the Eagle stands landed beside the light on Damocles',
-        { body: 'DAMOCLES' }
-      ),
-      step(
-        '4.2',
-        '¶2',
-        'Take the Pulvin ore; PC Bil leaves the election.',
-        'the PULVIN ORE is carried and PC Bil stands no longer',
-        { body: 'DAMOCLES' }
-      )
-    ],
-    title: 'Damocles: the Pulvin ore'
-  },
-  {
     id: 'chapter-5',
-    missing: follows('Chapter 4', 'DAMOCLES'),
+    missing:
+      'Dion offers ERIS, and Chapter 4 before it is played, but no chapter plays this one yet',
     steps: [
       step(
         '5.1',
