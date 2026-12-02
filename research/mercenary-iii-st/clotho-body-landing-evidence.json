@@ -1,0 +1,1743 @@
+{
+ "issue": 1134,
+ "kind": "dion-clotho-manual-body-landing",
+ "limits": [
+  "Debugger-fed original mailboxes ($56726 key, $7056 stick), not physical IKBD",
+  "Route inputs are written at the main-loop top $5A41A of a numbered game frame ($7180); only the boot Enter is VBL-timed",
+  "Hatari seeds the IKBD clock from the host, so the logical tick can differ by one between replays; the pose and landing point do not",
+  "Hatari 2.6.1 is a Homebrew rebuild, not the pinned build (the #835 deviation)",
+  "The EXPLOSIVE 76 Take and PCB POWERGEN door runs stand the player on CLOTHO through the game object-destination path (interior_scenes.destination_commands and scene.pose_pokes), as #1084 and #1110 did; Take and walk stick are ordinary VBL-timed inputs"
+ ],
+ "pins": {
+  "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+  "tosSha256": "154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5",
+  "hatariPinnedSha256": "05723606c75a1f0642395974abdce2cbbe48b0a09a747f65cdfca7ef9201e11a",
+  "hatariUsedSha256": "47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331",
+  "probe": {
+   "c_route.json": "e1e8c819ec4d219fc4b7b9fd0f447397dc9b812a3361ce1925f5ddb5799cebe7",
+   "c_evidence.py": "712c2e3f86c1b4c405df5c8112726306aa4b08836419190900ae7fbd5679e538",
+   "c_repro.py": "e2c02bd21276db3324343364362b0434d1e63bc16f33c9a963cf0a4d9226d833",
+   "c_cross.py": "065b142facc854c384a1a942f59f513864dd3cc5fa79c73b4dd2ba4e80aafb55",
+   "c_explosive.py": "69810a7ae5ef4d0326ff78c7d9d210ac52832edc681efbd383ac463fceea7755"
+  },
+  "censusGroup50Sha256": "88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a"
+ },
+ "route": {
+  "source": "restricted/mercenary-iii-1134/runs/c-land-evidence/route.json",
+  "boot": [
+   [
+    5204,
+    "key",
+    114
+   ]
+  ],
+  "inputs": [
+   [
+    60,
+    "stick",
+    2
+   ],
+   [
+    75,
+    "stick",
+    0
+   ],
+   [
+    77,
+    "key",
+    72
+   ],
+   [
+    83,
+    "stick",
+    1
+   ],
+   [
+    150,
+    "stick",
+    0
+   ],
+   [
+    150,
+    "stick",
+    4
+   ],
+   [
+    167,
+    "stick",
+    0
+   ],
+   [
+    167,
+    "stick",
+    1
+   ],
+   [
+    215,
+    "stick",
+    0
+   ],
+   [
+    215,
+    "stick",
+    4
+   ],
+   [
+    234,
+    "stick",
+    0
+   ],
+   [
+    234,
+    "stick",
+    1
+   ],
+   [
+    330,
+    "stick",
+    0
+   ],
+   [
+    330,
+    "stick",
+    4
+   ],
+   [
+    349,
+    "stick",
+    0
+   ],
+   [
+    349,
+    "stick",
+    1
+   ],
+   [
+    388,
+    "stick",
+    0
+   ],
+   [
+    390,
+    "key",
+    48
+   ],
+   [
+    394,
+    "key",
+    5
+   ],
+   [
+    397,
+    "stick",
+    2
+   ],
+   [
+    399,
+    "stick",
+    0
+   ],
+   [
+    412,
+    "key",
+    1
+   ],
+   [
+    561,
+    "key",
+    57
+   ],
+   [
+    564,
+    "key",
+    10
+   ],
+   [
+    670,
+    "key",
+    57
+   ],
+   [
+    673,
+    "stick",
+    8
+   ],
+   [
+    675,
+    "stick",
+    0
+   ],
+   [
+    695,
+    "stick",
+    4
+   ],
+   [
+    696,
+    "stick",
+    0
+   ],
+   [
+    696,
+    "key",
+    10
+   ],
+   [
+    774,
+    "key",
+    57
+   ],
+   [
+    777,
+    "stick",
+    4
+   ],
+   [
+    780,
+    "stick",
+    0
+   ],
+   [
+    806,
+    "key",
+    8
+   ],
+   [
+    1044,
+    "key",
+    1
+   ],
+   [
+    1070,
+    "key",
+    57
+   ],
+   [
+    1078,
+    "stick",
+    8
+   ],
+   [
+    1101,
+    "stick",
+    0
+   ],
+   [
+    1154,
+    "key",
+    11
+   ],
+   [
+    1396,
+    "key",
+    57
+   ],
+   [
+    1407,
+    "stick",
+    8
+   ],
+   [
+    1412,
+    "stick",
+    0
+   ],
+   [
+    1449,
+    "key",
+    8
+   ],
+   [
+    1449,
+    "stick",
+    2
+   ],
+   [
+    1470,
+    "stick",
+    0
+   ],
+   [
+    1470,
+    "key",
+    57
+   ],
+   [
+    1479,
+    "stick",
+    4
+   ],
+   [
+    1480,
+    "stick",
+    0
+   ],
+   [
+    1493,
+    "key",
+    8
+   ],
+   [
+    1771,
+    "key",
+    57
+   ],
+   [
+    1779,
+    "stick",
+    8
+   ],
+   [
+    1783,
+    "stick",
+    0
+   ],
+   [
+    1817,
+    "key",
+    8
+   ]
+  ],
+  "erisLandingFrame": 1043,
+  "landingFrame": 2012,
+  "keys": {
+   "$72": "Enter",
+   "$48": "Take",
+   "$30": "Board",
+   "$01": "Escape",
+   "$39": "Space (brake)",
+   "$05": "throttle 4",
+   "$08": "throttle 7",
+   "$0A": "throttle 9",
+   "$0B": "throttle 0"
+  },
+  "stick": {
+   "1": "forward",
+   "2": "back",
+   "4": "left",
+   "8": "right"
+  }
+ },
+ "landing": {
+  "evidenceRun": "restricted/mercenary-iii-1134/runs/c-land-evidence",
+  "captures": {
+   "pc-5a15e-landing": "31cd9973dc69b62dd0c2113c074005b59ef599af6d2921867515f93a4fe3ee47",
+   "pc-4ef3c-rotation": "c1fd6474a3de15877a99998904be2a3b4a478bd9232a7c22f926b38b6427a617",
+   "pc-5a178-point": "c063c11439ed76846693add89f09000e211116bf9c14997de44c17a38cb2c250",
+   "pc-5a1e6-posecopy": "5fa623df97a64ddd5a9273637688838785951311d947cfc550d45d2a3f4c7ff4",
+   "pc-5a208-encounter": "9bfc014415192a1fbec2f18e6f617a65c9e730ffdb33d291022ac3eef2499ac3",
+   "pc-5a246-after": "9bfc014415192a1fbec2f18e6f617a65c9e730ffdb33d291022ac3eef2499ac3",
+   "f2011": "4802bb55127d564bc10fc7105e357a455fb0eeade53824bdf72b95afb101bf6d",
+   "f2012": "50b6dea283a8fca5523064083316560d14abfff38e115ec00e655417526d9a6c"
+  },
+  "atLandingEntry": {
+   "tick": 9310,
+   "playback": 0,
+   "selector": 2,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 24,
+   "rangeFloat": "$00081FC8",
+   "arrivalFlag": 65535,
+   "arrivalHold": 0,
+   "system": [
+    65810,
+    -159,
+    -288365
+   ],
+   "longitude": 94,
+   "latitude": 218,
+   "eye": [
+    "$00010112",
+    "$FFFFFF61",
+    "$FFFB9993"
+   ],
+   "yaw": 1167,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "clothoRotation": "$0313DC6C"
+  },
+  "log": {
+   "sha256": "ac2e2c7f5bda7bb482097f09a3210ae39775b6d3da65f40d8c5e85c28fb76f2a"
+  },
+  "atRotationGuard": {
+   "pc": "$4EF3C",
+   "d0": 586,
+   "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "c35f90e98b01e8459a6c136d16c612730e3665dae3eb524128d6bcd36c1d6deb",
+   "firstFrame": 1972,
+   "lastFrame": 2312,
+   "holdsBeforeLanding": [
+    0
+   ],
+   "contactAfterLanding": 0,
+   "frames": {
+    "2009": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$00010121",
+      "$FFFFFF61",
+      "$FFFB999F"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000219CC"
+    },
+    "2010": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$0001011C",
+      "$FFFFFF61",
+      "$FFFB999B"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$00021986"
+    },
+    "2011": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$00010117",
+      "$FFFFFF61",
+      "$FFFB9997"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$00021942"
+    },
+    "2012": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CDC0000",
+      "$01800000",
+      "$02580000"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000218FA"
+    },
+    "2013": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CDBB2F8",
+      "$017FFFB2",
+      "$0257C064"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000E18FC"
+    },
+    "2014": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CDB3F68",
+      "$017FFF3C",
+      "$025760FC"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000F12BE"
+    },
+    "2015": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CDAB898",
+      "$017FFEB3",
+      "$0256F1A4"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000F15DE"
+    },
+    "2016": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CDA2828",
+      "$017FFE20",
+      "$02567A54"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000F176E"
+    },
+    "2017": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0CD992E8",
+      "$017FFD88",
+      "$0255FF0C"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000F1836"
+    },
+    "2312": {
+     "selector": 0,
+     "body": 24,
+     "hold": 0,
+     "eye": [
+      "$0C280F58",
+      "$017F48A1",
+      "$01C3697C"
+     ],
+     "contact": 0,
+     "yaw": 1167,
+     "speed": "$000F18FC"
+    }
+   }
+  },
+  "afterPoint": {
+   "tick": 9310,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 24,
+   "rangeFloat": "$00081FC8",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    65810,
+    -159,
+    -288365
+   ],
+   "longitude": 586,
+   "latitude": 331,
+   "eye": [
+    "$FCDC0000",
+    "$01800000",
+    "$02580000"
+   ],
+   "yaw": 1167,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterBodyEntry": {
+   "tick": 9311,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 24,
+   "nearest": 24,
+   "rangeFloat": "$00081FC8",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    65600,
+    64,
+    -288800
+   ],
+   "longitude": 586,
+   "latitude": 331,
+   "eye": [
+    "$0CDC0000",
+    "$01800000",
+    "$02580000"
+   ],
+   "yaw": 1167,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000218FA",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "selectedLong": "$000078C3",
+   "colour": "$322",
+   "groundColour": "$0555",
+   "skyNight": "$0001",
+   "skyDay": "$0001",
+   "environment": [
+    0,
+    31,
+    27,
+    0
+   ],
+   "islandList": "$6309E",
+   "midasFlag": 0,
+   "islandDescriptor": "$6309E",
+   "islandCentre": [
+    2421,
+    300
+   ],
+   "group": 50,
+   "terminator": "$03DC",
+   "landBits": "$FFFF",
+   "landLatch": "$0000"
+  },
+  "rotationHighWord": 787,
+  "cell": [
+   "$CDC",
+   "$258"
+  ],
+  "assertions": {
+   "manual (playback $70A2 = 0) at the landing": true,
+   "landing entered from space (selector 2, Body $FFFF)": true,
+   "nearest Body is CLOTHO (offset 24)": true,
+   "range float high word 8, the arrival limit for size word 16": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
+   "X cell = 4 * (longitude - R) mod 4096": true,
+   "Z cell = 8 * (latitude - 256) mod 4096": true,
+   "Y = $1800000 after the landing": true,
+   "bound to CLOTHO, aboard (selector 0), group 50": true,
+   "space position reset to the Body centre": true,
+   "sky draw-list pointer $6FAA = $000078C3 (DIALIS, DAMOCLES, LACHESIS, ATROPOS, DION)": true,
+   "no encounter request ($6FF48 = 0, $7271 = 0)": true,
+   "encounter block writes nothing ($5A208 = $5A246 capture)": true,
+   "CLOTHO turns 5,546 a tick": true,
+   "no ground contact in the 300 frames after the landing": true,
+   "KEY181 still held": true
+  }
+ },
+ "reproduction": {
+  "c-repro-a/f2011": {
+   "ramSha256": "c6e2b1f9f470311e0b1cbcbfc2c4a109286cf3ce3e49fc701a6beb66ff80f020",
+   "tick": 9304,
+   "clothoRotation": "$03135A70",
+   "eye": [
+    "$00010117",
+    "$FFFB9997"
+   ],
+   "frame": 2011,
+   "rawBytesDifferingFromEvidence": 140,
+   "gameBytesDifferingFromEvidence": 71,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 65,
+    "other below $8000": 4,
+    "$8000 and above": 1
+   }
+  },
+  "c-repro-a/f2012": {
+   "ramSha256": "aa52b69e675128615e165c579e86ee4ae418e2926134bb35820ac0a8911f3a3b",
+   "tick": 9310,
+   "clothoRotation": "$0313DC6C",
+   "eye": [
+    "$0CDC0000",
+    "$02580000"
+   ],
+   "frame": 2012,
+   "rawBytesDifferingFromEvidence": 138,
+   "gameBytesDifferingFromEvidence": 70,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 64,
+    "other below $8000": 4,
+    "$8000 and above": 1
+   }
+  },
+  "c-repro-b/f2011": {
+   "ramSha256": "75d2daf9cfd03622cc285ce4382f83196d8c43f97006c06979b5cc1fee85f572",
+   "tick": 9305,
+   "clothoRotation": "$0313701A",
+   "eye": [
+    "$00010117",
+    "$FFFB9997"
+   ],
+   "frame": 2011,
+   "rawBytesDifferingFromEvidence": 29,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
+  },
+  "c-repro-b/f2012": {
+   "ramSha256": "6b6c662c31bad3a96a6f4ce91b426de0c46e2a96b5c2c7900573258eb5a60bbe",
+   "tick": 9311,
+   "clothoRotation": "$0313F216",
+   "eye": [
+    "$0CDC0000",
+    "$02580000"
+   ],
+   "frame": 2012,
+   "rawBytesDifferingFromEvidence": 29,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
+  }
+ },
+ "crossing": {
+  "run": "restricted/mercenary-iii-1134/runs/c-cross",
+  "traceSha256": "3ddfbbfa338da4eb577c556409713e202df6b47d051b56bd810fae04f3fac546",
+  "frames": [
+   1040,
+   2014
+  ],
+  "holdFrames": [
+   1066,
+   1115
+  ],
+  "holdAtLeaving": 50,
+  "nearest": [
+   {
+    "frame": 1040,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1043,
+    "selector": 0,
+    "nearest": 44,
+    "hold": 0
+   },
+   {
+    "frame": 1066,
+    "selector": 2,
+    "nearest": 44,
+    "hold": 50
+   },
+   {
+    "frame": 1067,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 49
+   },
+   {
+    "frame": 1169,
+    "selector": 2,
+    "nearest": 64,
+    "hold": 0
+   },
+   {
+    "frame": 1257,
+    "selector": 2,
+    "nearest": 12,
+    "hold": 0
+   },
+   {
+    "frame": 1333,
+    "selector": 2,
+    "nearest": 8,
+    "hold": 0
+   },
+   {
+    "frame": 1368,
+    "selector": 2,
+    "nearest": 0,
+    "hold": 0
+   },
+   {
+    "frame": 1384,
+    "selector": 2,
+    "nearest": 24,
+    "hold": 0
+   },
+   {
+    "frame": 1396,
+    "selector": 2,
+    "nearest": 28,
+    "hold": 0
+   },
+   {
+    "frame": 1470,
+    "selector": 2,
+    "nearest": 24,
+    "hold": 0
+   },
+   {
+    "frame": 2012,
+    "selector": 0,
+    "nearest": 24,
+    "hold": 0
+   }
+  ],
+  "samples": [
+   {
+    "frame": 1100,
+    "ramSha256": "792ab3fbe2089bf08a3cbfe016896bced3c08ab6e80068a4167dd3a7bfc92305",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 16,
+    "nearest": 56
+   },
+   {
+    "frame": 1200,
+    "ramSha256": "e09a63f279e325f6cac6fdd1c9e60f3af11d0dfb9b2d3087bccd09cec794c29e",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 64
+   },
+   {
+    "frame": 1300,
+    "ramSha256": "b8264f4f38f848d0fc68b9b5bf95602552bc58a68c098457861b219914c7601b",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 12
+   },
+   {
+    "frame": 1400,
+    "ramSha256": "0035e84f890936d19bda1c674597567e56048132a6eaba2fe8f4463db50feb86",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 28
+   },
+   {
+    "frame": 1500,
+    "ramSha256": "8c2e0807a2cb1a649c70bde750453c2e67f65be11712cc6b119346b58f03a269",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 1600,
+    "ramSha256": "e14b83aeca26ae53ac55f418e499ba8ec076bd3055086895e00737fdaac229af",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 1700,
+    "ramSha256": "f0071f96d606417c13541e0a6ed74332202978b1fa9a34364e65ce0e82ef4018",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 1800,
+    "ramSha256": "aa9e83f9f0771b18a7a15d5bc195c28c2d2cacad661b7fb65b5af7dae34f145f",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 1900,
+    "ramSha256": "d6aa1f9557ece03a46c8a47222ce5c94744e01cb1945baa86b5676507784bc26",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 2000,
+    "ramSha256": "9c39b19ba7c3698786ae3ce62044a8575ca20621c9e6af921aac9c416343e023",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   }
+  ],
+  "assertions": {
+   "leaving ERIS arms the 50-scan arrival hold, which runs out": true,
+   "no encounter request at any sample": true,
+   "no arrival before CLOTHO, no playback": true,
+   "the scan clears DION, ATROPOS and LACHESIS and locks on CLOTHO (24)": true
+  }
+ },
+ "bodyRecord": {
+  "images": {
+   "mercenaryIII": {
+    "path": "restricted/mercenary-iii-708/presentation/exact2/start.ram",
+    "sha256": "71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170"
+   },
+   "damocles": {
+    "path": "restricted/mercenary-iii-1006/damocles-first-world.ram",
+    "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
+   }
+  },
+  "decoder": "restricted/mercenary-iii-1084/scripts/decode-body.py, these rows",
+  "fields": {
+   "centreX": {
+    "mercenaryIII": {
+     "address": "$05368",
+     "value": "$00010040"
+    },
+    "damocles": {
+     "address": "$05F58",
+     "value": "$FFFB8520"
+    },
+    "same": false
+   },
+   "centreY": {
+    "mercenaryIII": {
+     "address": "$056F2",
+     "value": "$00000000"
+    },
+    "damocles": {
+     "address": "$06282",
+     "value": "$00000000"
+    },
+    "same": true
+   },
+   "centreZ": {
+    "mercenaryIII": {
+     "address": "$053E8",
+     "value": "$FFFB97E0"
+    },
+    "damocles": {
+     "address": "$05FD8",
+     "value": "$FFFEBB00"
+    },
+    "same": false
+   },
+   "extent": {
+    "mercenaryIII": {
+     "address": "$05468",
+     "value": "$00101680"
+    },
+    "damocles": {
+     "address": "$06058",
+     "value": "$00101680"
+    },
+    "same": true
+   },
+   "colour": {
+    "mercenaryIII": {
+     "address": "$054EA",
+     "value": "$00000322"
+    },
+    "damocles": {
+     "address": "$060DA",
+     "value": "$00000322"
+    },
+    "same": true
+   },
+   "rotationRate": {
+    "mercenaryIII": {
+     "address": "$07B02",
+     "value": "$000015AA"
+    },
+    "damocles": {
+     "address": "$08374",
+     "value": "$000015AA"
+    },
+    "same": true
+   },
+   "selectedLong": {
+    "mercenaryIII": {
+     "address": "$07842",
+     "value": "$000078C3"
+    },
+    "damocles": {
+     "address": "$080B4",
+     "value": "$00008135"
+    },
+    "same": false
+   },
+   "skyNight": {
+    "mercenaryIII": {
+     "address": "$07B82",
+     "value": "$00000001"
+    },
+    "damocles": {
+     "address": "$085F4",
+     "value": "$00000001"
+    },
+    "same": true
+   },
+   "skyDay": {
+    "mercenaryIII": {
+     "address": "$07B84",
+     "value": "$00000001"
+    },
+    "damocles": {
+     "address": "$085F6",
+     "value": "$00000001"
+    },
+    "same": true
+   },
+   "environment": {
+    "mercenaryIII": {
+     "address": "$07C02",
+     "value": "$001F1B00"
+    },
+    "damocles": {
+     "address": "$08674",
+     "value": "$001F1B00"
+    },
+    "same": true
+   }
+  },
+  "skyDrawList": {
+   "mercenaryIII": {
+    "pointer": "$078C3",
+    "bodyOffsets": [
+     0,
+     116,
+     28,
+     20,
+     16
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     7,
+     5,
+     4
+    ]
+   },
+   "damocles": {
+    "pointer": "$08135",
+    "bodyOffsets": [
+     0,
+     116,
+     28,
+     20,
+     16
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     7,
+     5,
+     4
+    ]
+   },
+   "same": true
+  },
+  "islands": {
+   "mercenaryIII": [
+    "0975012c060e00320555"
+   ],
+   "damocles": [
+    "0975012c060e00320555"
+   ],
+   "same": true
+  }
+ },
+ "workspace": {
+  "group": 50,
+  "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-50.ram",
+  "censusRamSha256": "88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a",
+  "workspaceRange": [
+   "$04CF0",
+   "$050F0"
+  ],
+  "workspaceSha256": "c8d0b5c95a58752a226d35a7b6a1a9145e16649ccd8ac48e5b3eaac81ba8f497",
+  "placements": 22,
+  "residents": 13,
+  "residentSlots": [
+   31,
+   40,
+   42,
+   43,
+   71,
+   76,
+   83,
+   87,
+   105,
+   106,
+   131,
+   217,
+   244
+  ],
+  "damoclesDiffNote": "restricted/mercenary-iii-1134/notes/clotho-cells-diff.json",
+  "damoclesDiffSha256": "65347dcf096754a5d7b28084281b48231d280afe983b7d31cfb77ad206f43fcf",
+  "damoclesStream": {
+   "m3": [
+    "0x23767",
+    "0x238b7",
+    "1efaf68bd27e39b98a7f396e6cd1333d85d2e7969ba094e6a58f88180e5c5184"
+   ],
+   "damocles": [
+    "0x25b82",
+    "0x25c69",
+    "6cb5dfdb45e4829ae7fc9b715eaac34cdbfd992dacde16df0dc8e90be5926cbf"
+   ]
+  },
+  "damoclesDiffCounts": {
+   "different-structure": 1,
+   "same": 20,
+   "same-placement-slot-record-differs": 1
+  },
+  "m3StaticEqualsBuilder": true,
+  "services": {
+   "list": "$42B98",
+   "pointerSource": {
+    "range": [
+     "$41866",
+     "$41868"
+    ],
+    "sha256": "0f64821253504bcaae258a6f772e9705a141695429febf145c5950c5f0824858"
+   },
+   "source": {
+    "range": [
+     "$42B98",
+     "$42BD8"
+    ],
+    "sha256": "394ff93db494dd564f22e2f62bd31c032efd35b4f09e204025decf909d2125df"
+   },
+   "buses": [
+    {
+     "slot": 16,
+     "rate": 512,
+     "routeNumber": 13616,
+     "waypoints": 28,
+     "source": {
+      "range": [
+       "$42B98",
+       "$42BD6"
+      ],
+      "sha256": "a2619e052091ff9b3cf195817a29cfe631a5ac8444ed78b21f690bc94e7ecd90"
+     }
+    }
+   ],
+   "taxis": 0,
+   "passengers": 0
+  },
+  "triggers": {
+   "group": 50,
+   "range": [
+    "$238B7",
+    "$238BC"
+   ],
+   "rows": 1,
+   "sha256": "a20e605235f9ddf3bea52178632916007ead73c02e5ce18773a40b052d2003bf",
+   "note": "restricted/mercenary-iii-1134/notes/clotho-location-triggers.json",
+   "damoclesRowsAt25C69": 0
+  },
+  "assertions": {
+   "group 50 holds 22 placements and 13 residents": true,
+   "static stream matches built $4CF0 workspace": true,
+   "bus 16 at $42B98 has 28 waypoints, 0 taxis, 0 passenger rows": true,
+   "group 50 has one location trigger ($01 / 0 / 0 -> script 140), Damocles has 0": true
+  }
+ },
+ "explosive": {
+  "pickupResponseTable": {
+   "range": [
+    "$555EE",
+    "$555F5"
+   ],
+   "sha256": "62b230e87746a4f53cb431e25c1579eb4f559f24be5e48113f086f8ab3c25353",
+   "entries": [
+    {
+     "script": 28,
+     "slot": 216
+    },
+    {
+     "script": 115,
+     "slot": 218
+    },
+    {
+     "script": 24,
+     "slot": 127
+    }
+   ]
+  },
+  "take": {
+   "run": "restricted/mercenary-iii-1134/runs/explosive/explosive-take-4gbeiape",
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     6700,
+     [
+      "key",
+      72
+     ]
+    ]
+   ],
+   "captures": {
+    "v6650": {
+     "ramSha256": "37c28f7191f7000eefdfc4bd8b29c56396d60b9913b4891ba6edd988c0901bc7",
+     "frame": 186,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "explosiveState": "$05",
+     "explosiveResidence": [
+      24,
+      1,
+      0,
+      17
+     ],
+     "carriedStack": [
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$7001B",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    },
+    "v6800": {
+     "ramSha256": "f40b383ce1c7dfbfefc1209c8deb54b029318e6ed3696c82a28cde33e308d57e",
+     "frame": 221,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "explosiveState": "$85",
+     "explosiveResidence": [
+      120,
+      1,
+      0,
+      16
+     ],
+     "carriedStack": [
+      76,
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$70040",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    },
+    "v9200": {
+     "ramSha256": "6013e2f92c4191775c93fec8985a73afe901e342541eabd11abb2428827b292a",
+     "frame": 821,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "explosiveState": "$85",
+     "explosiveResidence": [
+      120,
+      1,
+      0,
+      16
+     ],
+     "carriedStack": [
+      76,
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$766EE",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    }
+   },
+   "busTrace": [
+    {
+     "vbl": 6650,
+     "ramSha256": "37c28f7191f7000eefdfc4bd8b29c56396d60b9913b4891ba6edd988c0901bc7",
+     "frame": 186,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 159129600,
+      "y": 25,
+      "z": 20086912,
+      "yaw": 192,
+      "cell": "$67"
+     }
+    },
+    {
+     "vbl": 6800,
+     "ramSha256": "f40b383ce1c7dfbfefc1209c8deb54b029318e6ed3696c82a28cde33e308d57e",
+     "frame": 221,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 159088768,
+      "y": 25,
+      "z": 20021248,
+      "yaw": 0,
+      "cell": "$56"
+     }
+    },
+    {
+     "vbl": 6950,
+     "ramSha256": "92c9ac3af8e53cef03c843f470329a7d116488a7b75ab8028b34b0d8609ac48e",
+     "frame": 259,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 158908320,
+      "y": 25,
+      "z": 19890048,
+      "yaw": 64,
+      "cell": "$33"
+     }
+    },
+    {
+     "vbl": 7100,
+     "ramSha256": "5f4ea80674a4df5ba9325a680d76ac7389589473b0fafd97c3176905e1e3dc11",
+     "frame": 296,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158790073,
+      "y": 25,
+      "z": 19758976,
+      "yaw": 64,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 7250,
+     "ramSha256": "82d470765fa9089f2a799bdd1febef820cc15db76df23e28e0e1e716f3ecb169",
+     "frame": 334,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158770579,
+      "y": 25,
+      "z": 19758976,
+      "yaw": 64,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 7400,
+     "ramSha256": "e2eea016ad454a0ff8316ec02ccb058e72f27719097973495cec265d60f4036f",
+     "frame": 371,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158761088,
+      "y": 0,
+      "z": 19757052,
+      "yaw": 0,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 7550,
+     "ramSha256": "c77e4e20daac10226b74eb6d7779d2e1dc17687b6d8c7c40861943b3c4d55197",
+     "frame": 409,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158761088,
+      "y": 10,
+      "z": 19757052,
+      "yaw": 0,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 7700,
+     "ramSha256": "e94c542ebb542c5ec2e59fe60aa8eddb60299d264a3eb9b1e1c39eb69a94bff5",
+     "frame": 446,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158761088,
+      "y": 25,
+      "z": 19744227,
+      "yaw": 0,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 7850,
+     "ramSha256": "5c1c87e3c5a67e384e901eee2b875c229fa12e4f0720a0985bf8dfe301e285ad",
+     "frame": 484,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 158761088,
+      "y": 25,
+      "z": 19693953,
+      "yaw": 0,
+      "cell": "$01"
+     }
+    },
+    {
+     "vbl": 8000,
+     "ramSha256": "e461ec445243bd01d6a5e2fd82ef0bba50c40938ace34f333b695a0d84693b6d",
+     "frame": 521,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158760832,
+      "y": 25,
+      "z": 19742720,
+      "yaw": 128,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 8150,
+     "ramSha256": "6d43258d6b05e591d0493f346ddb76a38161720fa8b236255fb04d8b38c478df",
+     "frame": 559,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158763008,
+      "y": 20,
+      "z": 19759232,
+      "yaw": 192,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 8300,
+     "ramSha256": "73de4b015ac34b9d305691544d3c9d67f37fd340dc0f72e3564ee768c07e0e52",
+     "frame": 596,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158763008,
+      "y": 0,
+      "z": 19759232,
+      "yaw": 192,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 8450,
+     "ramSha256": "277f76d4a46a1190b5744ff4aff043e231debcdf82d30fba3ae01adbe1e90946",
+     "frame": 634,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158769664,
+      "y": 25,
+      "z": 19759232,
+      "yaw": 192,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 8600,
+     "ramSha256": "30c7af96268d7426d8dd82f92a55cb6439f0e5eddf22bcec57796a534b3a5b51",
+     "frame": 671,
+     "playerCell": "$11",
+     "inCell": "$FFFF",
+     "bus16": {
+      "slot": 16,
+      "x": 158788608,
+      "y": 25,
+      "z": 19759232,
+      "yaw": 192,
+      "cell": "$11"
+     }
+    },
+    {
+     "vbl": 8750,
+     "ramSha256": "db9b3a95c72719e2ae44c389aeb1d0b1e02be81313f2fd81e495dc9c366e1b0b",
+     "frame": 709,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 158891904,
+      "y": 25,
+      "z": 19897856,
+      "yaw": 128,
+      "cell": "$33"
+     }
+    },
+    {
+     "vbl": 8900,
+     "ramSha256": "1e09192b4a95128e2e71a21608f9987eeca99f46cb96d85db2442e66d97a90d1",
+     "frame": 746,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 158892160,
+      "y": 25,
+      "z": 20103585,
+      "yaw": 0,
+      "cell": "$63"
+     }
+    },
+    {
+     "vbl": 9050,
+     "ramSha256": "7ea33785d3f6fe25b6531bf8ceda63748602b77ca548ca8181a950f6371dd9f1",
+     "frame": 784,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 159154304,
+      "y": 25,
+      "z": 20054465,
+      "yaw": 0,
+      "cell": "$67"
+     }
+    },
+    {
+     "vbl": 9200,
+     "ramSha256": "6013e2f92c4191775c93fec8985a73afe901e342541eabd11abb2428827b292a",
+     "frame": 821,
+     "playerCell": "$11",
+     "inCell": "$0000",
+     "bus16": {
+      "slot": 16,
+      "x": 159088768,
+      "y": 25,
+      "z": 19948017,
+      "yaw": 0,
+      "cell": "$46"
+     }
+    }
+   ]
+  },
+  "door": {
+   "run": "restricted/mercenary-iii-1134/runs/explosive/pcb-door-mgpm3pck",
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     6600,
+     [
+      "stick",
+      1
+     ]
+    ],
+    [
+     6950,
+     [
+      "stick",
+      0
+     ]
+    ]
+   ],
+   "captures": {
+    "v6590": {
+     "ramSha256": "76725ab97e620c1f9e5fec61a2c5ed428ccc75cae5e7db5052e5f1506c8010d1",
+     "frame": 161,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 7,
+     "regionFlags": "$D000",
+     "doorway": "$000",
+     "local": [
+      -2295,
+      750
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6700": {
+     "ramSha256": "506d3bfece1dec3689465cb4db812f56163ce70bc28054f38925904898320cd1",
+     "frame": 179,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 22,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      -2295,
+      120
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6780": {
+     "ramSha256": "6b8aae4da5a0ae40c79dc6584b0661378b62a738ff1f64fbc6c8b5092e0b8df6",
+     "frame": 195,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 22,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      -2295,
+      11
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6860": {
+     "ramSha256": "c481892fdd4eaec9e7de0a3f7d9ad72c228d09673af695f0fd96ac8d1fa9413c",
+     "frame": 211,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 22,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      -2295,
+      11
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6960": {
+     "ramSha256": "17f135393f6e3da076c0dcd2574eba8345cf18bb7a61c8f0bc202b312fc30b76",
+     "frame": 231,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 22,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      -2295,
+      11
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v7100": {
+     "ramSha256": "ae5175fce708418b726ed3098e445b578d203446e1b86637cb7e2faca310613e",
+     "frame": 259,
+     "body": 24,
+     "group": 50,
+     "cell": "$11",
+     "floor": 0,
+     "structure": 77,
+     "region": 22,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      -2295,
+      11
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    }
+   }
+  },
+  "assertions": {
+   "EXPLOSIVE 76 starts on CLOTHO 50:11 Floor 0 with association 1, state $05": true,
+   "Take sets held ($85), moves 76 to VOID and pushes it onto the Carried Stack": true,
+   "free Take leaves cash $72DE unchanged": true,
+   "no pickup-response row matches slot 76 and response availability stays $A0": true,
+   "bus 16 circulates through CLOTHO NEW TOWN, descends to Y=0 and rises back to Y=25": true,
+   "PCB POWERGEN ground door (attachment $254 = 596) admits the player with no keys held": true
+  }
+ }
+}
