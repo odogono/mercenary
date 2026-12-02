@@ -544,7 +544,7 @@ export const dropSlot = async (
     // drops (> 2 * 140), so re-taking within 140 is always strictly closer to the intended item.
     const surfaceDropTolerance = 140;
     const surfaceDropSpacing = 600;
-    const pileBaseX = before.x - 900;
+    const pileBaseX = before.x - 1400;
     for (const [i, upper] of above.entries()) {
       const sx = pileBaseX - i * surfaceDropSpacing;
       const sz = before.z;
