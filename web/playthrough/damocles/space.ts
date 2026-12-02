@@ -116,11 +116,12 @@ const SHIFT = 600;
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
 /// Right otherwise, as the e2e crossing does. Within the clearance of any other Body, which
 /// includes the one launched from, the craft instead flies straight while it moves away from it
-/// and turns away while it closes, so no launch heading or frame rate lands it short. Within
-/// `SLOW_WITHIN` of the aim it slows to `SLOW`, so a missed pass turns back inside its
-/// neighbours. Arrived over another Body, the error carries the crossing's trace.
-/// DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read every
-/// frame from `data-comet`, where the range scan that decides the arrival also has it.
+/// and turns away while it closes, so no launch heading or frame rate lands it short. Flying to
+/// a Body that stands still, within `SLOW_WITHIN` of the aim it slows to `SLOW`, so a missed pass
+/// turns back inside its neighbours. Arrived over another Body, the error carries the crossing's
+/// trace. DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read
+/// every frame from `data-comet`, where the range scan that decides the arrival also has it, and
+/// the craft keeps full speed, F10, to catch it.
 /// Resolves aboard, over the Body.
 export const flyToBody = async (
   page: Page,
