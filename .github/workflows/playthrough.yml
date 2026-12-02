@@ -20,45 +20,59 @@ on:
           - targ
 
 jobs:
+  # Filter the matrix before GitHub expands it: a job-level `if` runs before
+  # `strategy.matrix`, so `matrix.title` cannot be referenced there.
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.filter.outputs.matrix }}
+    steps:
+      - id: filter
+        env:
+          TITLE: ${{ inputs.title || 'all' }}
+        run: |
+          all='[
+            {"title":"damocles","chapter":"chapter-1"},
+            {"title":"damocles","chapter":"chapter-2"},
+            {"title":"damocles","chapter":"chapter-2-seam"},
+            {"title":"damocles","chapter":"chapter-3"},
+            {"title":"damocles","chapter":"chapter-4"},
+            {"title":"damocles","chapter":"chapter-6"},
+            {"title":"damocles","chapter":"authors-computer"},
+            {"title":"damocles","chapter":"book","page":5,"minutes":140},
+            {"title":"damocles","chapter":"book","page":3,"minutes":140},
+            {"title":"damocles","chapter":"book","page":8,"minutes":140},
+            {"title":"damocles","chapter":"endings"},
+            {"title":"damocles","chapter":"space"},
+            {"title":"damocles","chapter":"unravelling"},
+            {"title":"damocles","chapter":"unbroken"},
+            {"title":"dion","chapter":"chapter-1"},
+            {"title":"dion","chapter":"chapter-1-built"},
+            {"title":"dion","chapter":"chapter-2"},
+            {"title":"dion","chapter":"chapter-3"},
+            {"title":"targ","chapter":"theft-1"},
+            {"title":"targ","chapter":"theft-2"},
+            {"title":"targ","chapter":"theft-3"},
+            {"title":"targ","chapter":"theft-4"},
+            {"title":"targ","chapter":"unbroken-theft"},
+            {"title":"targ","chapter":"purchase-1"},
+            {"title":"targ","chapter":"purchase-2"},
+            {"title":"targ","chapter":"purchase-3"},
+            {"title":"targ","chapter":"purchase-4"},
+            {"title":"targ","chapter":"purchase-5"},
+            {"title":"targ","chapter":"unbroken-purchase"}
+          ]'
+          filtered=$(printf '%s\n' "$all" | jq -c --arg t "$TITLE" 'if $t == "all" then . else map(select(.title == $t)) end')
+          echo "matrix={\"include\":$filtered}" >> "$GITHUB_OUTPUT"
+
   # A chapter starts from its own declared Save, so each runs in its own job.
   playthrough:
-    if: ${{ (inputs.title || 'all') == 'all' || inputs.title == matrix.title }}
+    needs: select
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.minutes || 100 }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { title: damocles, chapter: chapter-1 }
-          - { title: damocles, chapter: chapter-2 }
-          - { title: damocles, chapter: chapter-2-seam }
-          - { title: damocles, chapter: chapter-3 }
-          - { title: damocles, chapter: chapter-4 }
-          - { title: damocles, chapter: chapter-6 }
-          - { title: damocles, chapter: authors-computer }
-          # One job per BOOK wish: each plays the whole route, with a 120-minute chapter cap.
-          - { title: damocles, chapter: book, page: 5, minutes: 140 }
-          - { title: damocles, chapter: book, page: 3, minutes: 140 }
-          - { title: damocles, chapter: book, page: 8, minutes: 140 }
-          - { title: damocles, chapter: endings }
-          - { title: damocles, chapter: space }
-          - { title: damocles, chapter: unravelling }
-          - { title: damocles, chapter: unbroken }
-          - { title: dion, chapter: chapter-1 }
-          - { title: dion, chapter: chapter-1-built }
-          - { title: dion, chapter: chapter-2 }
-          - { title: dion, chapter: chapter-3 }
-          - { title: targ, chapter: theft-1 }
-          - { title: targ, chapter: theft-2 }
-          - { title: targ, chapter: theft-3 }
-          - { title: targ, chapter: theft-4 }
-          - { title: targ, chapter: unbroken-theft }
-          - { title: targ, chapter: purchase-1 }
-          - { title: targ, chapter: purchase-2 }
-          - { title: targ, chapter: purchase-3 }
-          - { title: targ, chapter: purchase-4 }
-          - { title: targ, chapter: purchase-5 }
-          - { title: targ, chapter: unbroken-purchase }
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     defaults:
       run:
         working-directory: web
