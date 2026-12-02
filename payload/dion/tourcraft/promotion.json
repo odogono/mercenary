@@ -29955,6 +29955,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 1,
           "provenance": [
             {
@@ -29990,6 +29991,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 3,
           "provenance": [
             {
@@ -30025,6 +30027,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d7fe",
+          "geometrySlot": 6,
           "palette": 64,
           "provenance": [
             {
@@ -30060,6 +30063,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 43,
           "provenance": [
             {
@@ -30095,6 +30099,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 2,
           "provenance": [
             {
@@ -30130,6 +30135,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 4,
           "provenance": [
             {
@@ -30165,6 +30171,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 1,
           "provenance": [
             {
@@ -30200,6 +30207,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011194",
+          "geometrySlot": 54,
           "palette": 29,
           "provenance": [
             {
@@ -30216,6 +30224,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30232,6 +30241,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30248,6 +30258,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30264,6 +30275,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30280,6 +30292,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30296,6 +30309,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30312,6 +30326,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30328,6 +30343,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30344,6 +30360,7 @@
           "baseY": 1350,
           "floor": 9,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 29,
           "provenance": [
             {
@@ -30360,6 +30377,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00de6a",
+          "geometrySlot": 13,
           "palette": 29,
           "provenance": [
             {
@@ -30395,6 +30413,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00fe88",
+          "geometrySlot": 41,
           "palette": 6,
           "provenance": [
             {
@@ -30411,6 +30430,7 @@
           "baseY": 1100,
           "floor": 10,
           "geometry": "structure-00e012",
+          "geometrySlot": 16,
           "palette": 6,
           "provenance": [
             {
@@ -30446,6 +30466,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e298",
+          "geometrySlot": 21,
           "palette": 9,
           "provenance": [
             {
@@ -30481,6 +30502,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e298",
+          "geometrySlot": 21,
           "palette": 8,
           "provenance": [
             {
@@ -30516,6 +30538,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e542",
+          "geometrySlot": 28,
           "palette": 15,
           "provenance": [
             {
@@ -30539,6 +30562,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 16,
           "provenance": [
             {
@@ -30562,6 +30586,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 16,
           "provenance": [
             {
@@ -30585,6 +30610,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00ec9c",
+          "geometrySlot": 30,
           "palette": 17,
           "provenance": [
             {
@@ -30627,6 +30653,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-016186",
+          "geometrySlot": 94,
           "palette": 20,
           "provenance": [
             {
@@ -30662,6 +30689,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00fe88",
+          "geometrySlot": 41,
           "palette": 38,
           "provenance": [
             {
@@ -30678,6 +30706,7 @@
           "baseY": 1100,
           "floor": 10,
           "geometry": "structure-00e012",
+          "geometrySlot": 16,
           "palette": 38,
           "provenance": [
             {
@@ -30713,6 +30742,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00ffe6",
+          "geometrySlot": 43,
           "palette": 42,
           "provenance": [
             {
@@ -30729,6 +30759,7 @@
           "baseY": 2000,
           "floor": 10,
           "geometry": "structure-01032a",
+          "geometrySlot": 44,
           "palette": 42,
           "provenance": [
             {
@@ -30764,6 +30795,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e298",
+          "geometrySlot": 21,
           "palette": 9,
           "provenance": [
             {
@@ -30799,6 +30831,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-010c46",
+          "geometrySlot": 51,
           "palette": 50,
           "provenance": [
             {
@@ -30815,6 +30848,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30831,6 +30865,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30847,6 +30882,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30863,6 +30899,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30879,6 +30916,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30895,6 +30933,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30911,6 +30950,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30927,6 +30967,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 50,
           "provenance": [
             {
@@ -30943,6 +30984,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-0106b0",
+          "geometrySlot": 48,
           "palette": 50,
           "provenance": [
             {
@@ -30978,6 +31020,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011194",
+          "geometrySlot": 54,
           "palette": 25,
           "provenance": [
             {
@@ -30994,6 +31037,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31010,6 +31054,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31026,6 +31071,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31042,6 +31088,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31058,6 +31105,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00de6a",
+          "geometrySlot": 13,
           "palette": 25,
           "provenance": [
             {
@@ -31093,6 +31141,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019d6a",
+          "geometrySlot": 150,
           "palette": 155,
           "provenance": [
             {
@@ -31128,6 +31177,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-015166",
+          "geometrySlot": 90,
           "palette": 30,
           "provenance": [
             {
@@ -31151,6 +31201,7 @@
           "baseY": 317,
           "floor": 1,
           "geometry": "structure-0159e4",
+          "geometrySlot": 92,
           "palette": 30,
           "provenance": [
             {
@@ -31174,6 +31225,7 @@
           "baseY": 634,
           "floor": 2,
           "geometry": "structure-0159e4",
+          "geometrySlot": 92,
           "palette": 71,
           "provenance": [
             {
@@ -31197,6 +31249,7 @@
           "baseY": 951,
           "floor": 3,
           "geometry": "structure-015efa",
+          "geometrySlot": 93,
           "palette": 30,
           "provenance": [
             {
@@ -31220,6 +31273,7 @@
           "baseY": 3170,
           "floor": 10,
           "geometry": "structure-015726",
+          "geometrySlot": 91,
           "palette": 30,
           "provenance": [
             {
@@ -31262,6 +31316,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0131d8",
+          "geometrySlot": 74,
           "palette": 21,
           "provenance": [
             {
@@ -31297,6 +31352,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-013464",
+          "geometrySlot": 77,
           "palette": 37,
           "provenance": [
             {
@@ -31332,6 +31388,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-013d42",
+          "geometrySlot": 82,
           "palette": 31,
           "provenance": [
             {
@@ -31367,6 +31424,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0170f2",
+          "geometrySlot": 96,
           "palette": 47,
           "provenance": [
             {
@@ -31383,6 +31441,7 @@
           "baseY": 180,
           "floor": 1,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 47,
           "provenance": [
             {
@@ -31399,6 +31458,7 @@
           "baseY": 360,
           "floor": 2,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 47,
           "provenance": [
             {
@@ -31434,6 +31494,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-016186",
+          "geometrySlot": 94,
           "palette": 40,
           "provenance": [
             {
@@ -31469,6 +31530,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01672a",
+          "geometrySlot": 95,
           "palette": 41,
           "provenance": [
             {
@@ -31504,6 +31566,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01672a",
+          "geometrySlot": 95,
           "palette": 41,
           "provenance": [
             {
@@ -31539,6 +31602,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018470",
+          "geometrySlot": 100,
           "palette": 62,
           "provenance": [
             {
@@ -31574,6 +31638,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00fe88",
+          "geometrySlot": 41,
           "palette": 38,
           "provenance": [
             {
@@ -31590,6 +31655,7 @@
           "baseY": 1100,
           "floor": 10,
           "geometry": "structure-00e012",
+          "geometrySlot": 16,
           "palette": 38,
           "provenance": [
             {
@@ -31625,6 +31691,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01672a",
+          "geometrySlot": 95,
           "palette": 41,
           "provenance": [
             {
@@ -31660,6 +31727,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011194",
+          "geometrySlot": 54,
           "palette": 25,
           "provenance": [
             {
@@ -31676,6 +31744,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31692,6 +31761,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31708,6 +31778,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31724,6 +31795,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 25,
           "provenance": [
             {
@@ -31740,6 +31812,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00de6a",
+          "geometrySlot": 13,
           "palette": 25,
           "provenance": [
             {
@@ -31775,6 +31848,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 2,
           "provenance": [
             {
@@ -31810,6 +31884,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 2,
           "provenance": [
             {
@@ -31845,6 +31920,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00fe88",
+          "geometrySlot": 41,
           "palette": 37,
           "provenance": [
             {
@@ -31868,6 +31944,7 @@
           "baseY": 1100,
           "floor": 10,
           "geometry": "structure-00e012",
+          "geometrySlot": 16,
           "palette": 33,
           "provenance": [
             {
@@ -31910,6 +31987,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011194",
+          "geometrySlot": 54,
           "palette": 70,
           "provenance": [
             {
@@ -31926,6 +32004,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -31942,6 +32021,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -31958,6 +32038,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -31974,6 +32055,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -31990,6 +32072,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -32006,6 +32089,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -32022,6 +32106,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -32038,6 +32123,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -32054,6 +32140,7 @@
           "baseY": 1350,
           "floor": 9,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 70,
           "provenance": [
             {
@@ -32070,6 +32157,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00de6a",
+          "geometrySlot": 13,
           "palette": 70,
           "provenance": [
             {
@@ -32105,6 +32193,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 21,
           "provenance": [
             {
@@ -32140,6 +32229,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 19,
           "provenance": [
             {
@@ -32175,6 +32265,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 2,
           "provenance": [
             {
@@ -32210,6 +32301,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 43,
           "provenance": [
             {
@@ -32245,6 +32337,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00dc22",
+          "geometrySlot": 12,
           "palette": 43,
           "provenance": [
             {
@@ -32280,6 +32373,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 3,
           "provenance": [
             {
@@ -32315,6 +32409,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011194",
+          "geometrySlot": 54,
           "palette": 91,
           "provenance": [
             {
@@ -32331,6 +32426,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 91,
           "provenance": [
             {
@@ -32347,6 +32443,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 91,
           "provenance": [
             {
@@ -32363,6 +32460,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 91,
           "provenance": [
             {
@@ -32379,6 +32477,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-011348",
+          "geometrySlot": 55,
           "palette": 91,
           "provenance": [
             {
@@ -32395,6 +32494,7 @@
           "baseY": 1500,
           "floor": 10,
           "geometry": "structure-00de6a",
+          "geometrySlot": 13,
           "palette": 91,
           "provenance": [
             {
@@ -32430,6 +32530,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011504",
+          "geometrySlot": 57,
           "palette": 92,
           "provenance": [
             {
@@ -32446,6 +32547,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32462,6 +32564,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32478,6 +32581,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32494,6 +32598,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32510,6 +32615,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32526,6 +32632,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32542,6 +32649,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32558,6 +32666,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32574,6 +32683,7 @@
           "baseY": 1350,
           "floor": 9,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 92,
           "provenance": [
             {
@@ -32609,6 +32719,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00fe88",
+          "geometrySlot": 41,
           "palette": 38,
           "provenance": [
             {
@@ -32625,6 +32736,7 @@
           "baseY": 1100,
           "floor": 10,
           "geometry": "structure-00e012",
+          "geometrySlot": 16,
           "palette": 38,
           "provenance": [
             {
@@ -32660,6 +32772,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0185f8",
+          "geometrySlot": 121,
           "palette": 49,
           "provenance": [
             {
@@ -32695,6 +32808,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0185f8",
+          "geometrySlot": 121,
           "palette": 49,
           "provenance": [
             {
@@ -32730,6 +32844,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018dda",
+          "geometrySlot": 132,
           "palette": 58,
           "provenance": [
             {
@@ -32765,6 +32880,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018a2a",
+          "geometrySlot": 133,
           "palette": 51,
           "provenance": [
             {
@@ -32800,6 +32916,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018aca",
+          "geometrySlot": 134,
           "palette": 58,
           "provenance": [
             {
@@ -32835,6 +32952,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018c1e",
+          "geometrySlot": 135,
           "palette": 57,
           "provenance": [
             {
@@ -32870,6 +32988,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018f48",
+          "geometrySlot": 137,
           "palette": 56,
           "provenance": [
             {
@@ -32905,6 +33024,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019610",
+          "geometrySlot": 141,
           "palette": 55,
           "provenance": [
             {
@@ -32921,6 +33041,7 @@
           "baseY": 160,
           "floor": 1,
           "geometry": "structure-019ad4",
+          "geometrySlot": 142,
           "palette": 55,
           "provenance": [
             {
@@ -32956,6 +33077,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01908e",
+          "geometrySlot": 139,
           "palette": 64,
           "provenance": [
             {
@@ -32991,6 +33113,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019610",
+          "geometrySlot": 141,
           "palette": 55,
           "provenance": [
             {
@@ -33007,6 +33130,7 @@
           "baseY": 160,
           "floor": 1,
           "geometry": "structure-019ad4",
+          "geometrySlot": 142,
           "palette": 55,
           "provenance": [
             {
@@ -33042,6 +33166,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00d38e",
+          "geometrySlot": 1,
           "palette": 93,
           "provenance": [
             {
@@ -33077,6 +33202,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01190e",
+          "geometrySlot": 60,
           "palette": 44,
           "provenance": [
             {
@@ -33093,6 +33219,7 @@
           "baseY": 200,
           "floor": 1,
           "geometry": "structure-011bd8",
+          "geometrySlot": 61,
           "palette": 44,
           "provenance": [
             {
@@ -33109,6 +33236,7 @@
           "baseY": 400,
           "floor": 2,
           "geometry": "structure-011bd8",
+          "geometrySlot": 61,
           "palette": 44,
           "provenance": [
             {
@@ -33125,6 +33253,7 @@
           "baseY": 600,
           "floor": 3,
           "geometry": "structure-011bd8",
+          "geometrySlot": 61,
           "palette": 44,
           "provenance": [
             {
@@ -33141,6 +33270,7 @@
           "baseY": 800,
           "floor": 4,
           "geometry": "structure-011bd8",
+          "geometrySlot": 61,
           "palette": 44,
           "provenance": [
             {
@@ -33157,6 +33287,7 @@
           "baseY": 1000,
           "floor": 5,
           "geometry": "structure-011bd8",
+          "geometrySlot": 61,
           "palette": 44,
           "provenance": [
             {
@@ -33173,6 +33304,7 @@
           "baseY": 2000,
           "floor": 10,
           "geometry": "structure-011da8",
+          "geometrySlot": 63,
           "palette": 44,
           "provenance": [
             {
@@ -33208,6 +33340,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019d0e",
+          "geometrySlot": 146,
           "palette": 94,
           "provenance": [
             {
@@ -33243,6 +33376,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e3a8",
+          "geometrySlot": 22,
           "palette": 14,
           "provenance": [
             {
@@ -33278,6 +33412,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01672a",
+          "geometrySlot": 95,
           "palette": 95,
           "provenance": [
             {
@@ -33313,6 +33448,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011f60",
+          "geometrySlot": 65,
           "palette": 46,
           "provenance": [
             {
@@ -33329,6 +33465,7 @@
           "baseY": 160,
           "floor": 1,
           "geometry": "structure-01246a",
+          "geometrySlot": 66,
           "palette": 46,
           "provenance": [
             {
@@ -33345,6 +33482,7 @@
           "baseY": 320,
           "floor": 2,
           "geometry": "structure-01246a",
+          "geometrySlot": 66,
           "palette": 46,
           "provenance": [
             {
@@ -33361,6 +33499,7 @@
           "baseY": 480,
           "floor": 3,
           "geometry": "structure-01246a",
+          "geometrySlot": 66,
           "palette": 46,
           "provenance": [
             {
@@ -33377,6 +33516,7 @@
           "baseY": 640,
           "floor": 4,
           "geometry": "structure-0127b8",
+          "geometrySlot": 67,
           "palette": 46,
           "provenance": [
             {
@@ -33412,6 +33552,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019d6a",
+          "geometrySlot": 150,
           "palette": 53,
           "provenance": [
             {
@@ -33447,6 +33588,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019d6a",
+          "geometrySlot": 150,
           "palette": 54,
           "provenance": [
             {
@@ -33482,6 +33624,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011504",
+          "geometrySlot": 57,
           "palette": 66,
           "provenance": [
             {
@@ -33498,6 +33641,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33514,6 +33658,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33530,6 +33675,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33546,6 +33692,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33562,6 +33709,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33578,6 +33726,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33594,6 +33743,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33610,6 +33760,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33626,6 +33777,7 @@
           "baseY": 1350,
           "floor": 9,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33661,6 +33813,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-011504",
+          "geometrySlot": 57,
           "palette": 66,
           "provenance": [
             {
@@ -33677,6 +33830,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33693,6 +33847,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33709,6 +33864,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33725,6 +33881,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33741,6 +33898,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33757,6 +33915,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33773,6 +33932,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33789,6 +33949,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33805,6 +33966,7 @@
           "baseY": 1350,
           "floor": 9,
           "geometry": "structure-0116b8",
+          "geometrySlot": 58,
           "palette": 66,
           "provenance": [
             {
@@ -33840,6 +34002,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-012c96",
+          "geometrySlot": 68,
           "palette": 76,
           "provenance": [
             {
@@ -33875,6 +34038,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-012c96",
+          "geometrySlot": 68,
           "palette": 76,
           "provenance": [
             {
@@ -33910,6 +34074,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0170f2",
+          "geometrySlot": 96,
           "palette": 48,
           "provenance": [
             {
@@ -33926,6 +34091,7 @@
           "baseY": 180,
           "floor": 1,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 48,
           "provenance": [
             {
@@ -33942,6 +34108,7 @@
           "baseY": 360,
           "floor": 2,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 48,
           "provenance": [
             {
@@ -33977,6 +34144,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019d6a",
+          "geometrySlot": 150,
           "palette": 79,
           "provenance": [
             {
@@ -34012,6 +34180,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-012c96",
+          "geometrySlot": 68,
           "palette": 97,
           "provenance": [
             {
@@ -34047,6 +34216,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-013d42",
+          "geometrySlot": 82,
           "palette": 98,
           "provenance": [
             {
@@ -34082,6 +34252,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-016186",
+          "geometrySlot": 94,
           "palette": 119,
           "provenance": [
             {
@@ -34117,6 +34288,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01a450",
+          "geometrySlot": 207,
           "palette": 129,
           "provenance": [
             {
@@ -34152,6 +34324,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-018f48",
+          "geometrySlot": 137,
           "palette": 56,
           "provenance": [
             {
@@ -34187,6 +34360,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e542",
+          "geometrySlot": 28,
           "palette": 136,
           "provenance": [
             {
@@ -34210,6 +34384,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 137,
           "provenance": [
             {
@@ -34233,6 +34408,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 137,
           "provenance": [
             {
@@ -34275,6 +34451,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0170f2",
+          "geometrySlot": 96,
           "palette": 138,
           "provenance": [
             {
@@ -34291,6 +34468,7 @@
           "baseY": 180,
           "floor": 1,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34307,6 +34485,7 @@
           "baseY": 360,
           "floor": 2,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34342,6 +34521,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0170f2",
+          "geometrySlot": 96,
           "palette": 138,
           "provenance": [
             {
@@ -34358,6 +34538,7 @@
           "baseY": 180,
           "floor": 1,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34374,6 +34555,7 @@
           "baseY": 360,
           "floor": 2,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34409,6 +34591,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-0170f2",
+          "geometrySlot": 96,
           "palette": 138,
           "provenance": [
             {
@@ -34425,6 +34608,7 @@
           "baseY": 180,
           "floor": 1,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34441,6 +34625,7 @@
           "baseY": 360,
           "floor": 2,
           "geometry": "structure-017b32",
+          "geometrySlot": 97,
           "palette": 138,
           "provenance": [
             {
@@ -34476,6 +34661,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e542",
+          "geometrySlot": 28,
           "palette": 139,
           "provenance": [
             {
@@ -34499,6 +34685,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 140,
           "provenance": [
             {
@@ -34522,6 +34709,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 140,
           "provenance": [
             {
@@ -34564,6 +34752,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-019610",
+          "geometrySlot": 141,
           "palette": 141,
           "provenance": [
             {
@@ -34580,6 +34769,7 @@
           "baseY": 160,
           "floor": 1,
           "geometry": "structure-019ad4",
+          "geometrySlot": 142,
           "palette": 141,
           "provenance": [
             {
@@ -34615,6 +34805,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-01a450",
+          "geometrySlot": 207,
           "palette": 142,
           "provenance": [
             {
@@ -34650,6 +34841,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-010c46",
+          "geometrySlot": 51,
           "palette": 143,
           "provenance": [
             {
@@ -34666,6 +34858,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34682,6 +34875,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34698,6 +34892,7 @@
           "baseY": 450,
           "floor": 3,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34714,6 +34909,7 @@
           "baseY": 600,
           "floor": 4,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34730,6 +34926,7 @@
           "baseY": 750,
           "floor": 5,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34746,6 +34943,7 @@
           "baseY": 900,
           "floor": 6,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34762,6 +34960,7 @@
           "baseY": 1050,
           "floor": 7,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34778,6 +34977,7 @@
           "baseY": 1200,
           "floor": 8,
           "geometry": "structure-010fb0",
+          "geometrySlot": 52,
           "palette": 143,
           "provenance": [
             {
@@ -34813,6 +35013,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-00e542",
+          "geometrySlot": 28,
           "palette": 18,
           "provenance": [
             {
@@ -34836,6 +35037,7 @@
           "baseY": 150,
           "floor": 1,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 144,
           "provenance": [
             {
@@ -34859,6 +35061,7 @@
           "baseY": 300,
           "floor": 2,
           "geometry": "structure-00eb3a",
+          "geometrySlot": 29,
           "palette": 144,
           "provenance": [
             {
@@ -34901,6 +35104,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-013d42",
+          "geometrySlot": 82,
           "palette": 152,
           "provenance": [
             {
@@ -34936,6 +35140,7 @@
           "baseY": 0,
           "floor": 0,
           "geometry": "structure-013d42",
+          "geometrySlot": 82,
           "palette": 152,
           "provenance": [
             {

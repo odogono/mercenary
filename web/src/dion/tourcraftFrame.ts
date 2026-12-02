@@ -128,30 +128,25 @@ export const tourcraftFrameWorld = (
     content.promotion.raw['structures'],
     'promotion.structures'
   ).map(v => record(v, 'structure'));
-  // `$5613C`: an alias resolves `$7188` to its target geometry slot, so aliased Trading Posts
-  // (such as ERIS MINERAL TRADING, slot 274 -> `structure-013d42` slot 82 / `$52`) match `$52`.
-  const baseSlots = new Map<string, number>();
-  for (const s of slots) {
-    if (s['alias'] === false) {
-      baseSlots.set(String(s['geometry']), Number(s['slot']));
-    }
-  }
   for (const c of content.promotion.surfaceCells.filter(
     c => c.group === group
   )) {
     const placement = content.promotion.placements.find(
       p => p.group === group && p.cell === c.cell
     );
-    const scale = placement
-      ? pair(
-          slots.find(s => s['slot'] === placement.slot)!['scale'],
-          'structure.scale'
-        )
+    const slotRecord = placement
+      ? slots.find(s => s['slot'] === placement.slot)!
+      : undefined;
+    const scale = slotRecord
+      ? pair(slotRecord['scale'], 'structure.scale')
       : ([1, 1] as const);
     const detailId = placement?.slot ?? 0;
-    const structureId = placement
-      ? (baseSlots.get(placement.geometry) ?? placement.slot)
-      : 0;
+    const slotFloors = placement
+      ? (content.promotion.floors.get(placement.slot) ?? [])
+      : [];
+    // `$5613C`: Floor 0's recovered `geometrySlot` is the target structure ID in `$7188`,
+    // whether or not that target slot is promoted on its own (ADR 0065).
+    const structureId = placement ? slotFloors[0]!.geometrySlot : 0;
     if (placement) {
       const g = content.geometry.get(placement.geometry)!;
       const byScale = new Map(structures.get(structureId));
@@ -171,9 +166,7 @@ export const tourcraftFrameWorld = (
     );
     const key = placement?.key ?? 0;
     const floors = new Map<number, DionFloor>();
-    for (const f of placement
-      ? (content.promotion.floors.get(placement.slot) ?? [])
-      : []) {
+    for (const f of slotFloors) {
       if (f.floor !== 0) {
         const g = content.geometry.get(f.geometry)!;
         floors.set(f.floor, {
@@ -184,8 +177,7 @@ export const tourcraftFrameWorld = (
       }
     }
     cells.push({
-      alias:
-        placement && structureId !== placement.slot ? placement.slot : null,
+      alias: placement && slotRecord!['alias'] === true ? placement.slot : null,
       cell: c.cell,
       detail: detailId,
       ...(floors.size === 0 ? {} : { floors }),

@@ -166,13 +166,22 @@ def select_catalogue(spec: dict, catalogue: dict, geometry: dict, support: dict)
     for slot in metadata['structures']:
         original = structures[slot['slot']]
         binding = next(b for b in original['floorBindings'] if b['floor'] == 0)
+        floor_rows = {f['floor']: f for f in original['floors']}
+        require_equal(len(floor_rows), len(original['floorBindings']),
+                      f"structures.{slot['slot']}.floors.length")
+        floors = []
+        for b in original['floorBindings']:
+            f = floor_rows[b['floor']]
+            require_equal(f['geometry'], b['geometry'],
+                          f"structures.{slot['slot']}.floors.{b['floor']}.geometry")
+            floors.append({**{k: copy.deepcopy(b[k]) for k in
+                              ('floor', 'geometry', 'variant', 'palette', 'baseY', 'provenance')},
+                           'geometrySlot': f['geometrySlot']})
         slot.update({'geometry': binding['geometry'], 'variant': binding['variant'],
                      'resolvedRecord': exported[binding['geometry']]['geometry']['record'],
                      'sourceRecordSha256': digest(original),
                      # `$560F4..$5614C`: the Floor Table the lift steps through, by Floor.
-                     'floors': [{k: copy.deepcopy(b[k]) for k in
-                                 ('floor', 'geometry', 'variant', 'palette', 'baseY', 'provenance')}
-                                for b in original['floorBindings']]})
+                     'floors': floors})
         for b in original['floorBindings']:
             if b['variant'] not in exported[b['geometry']]['geometry']['variants']:
                 raise ValueError(f"slot {slot['slot']} Floor {b['floor']}: missing required form")
@@ -184,7 +193,7 @@ def require_range(ram: Ram, row: dict, label: str):
     ram.require(lo, hi, row['sha256'], label)
 
 
-def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
+def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: list[dict] | None = None) -> dict:
     require_equal(ram.sha256, spec['sources']['gameplay-opening']['ramSha256'], 'gameplay-opening.ramSha256')
     for g in spec['geometry']:
         for r in g['sourceRanges']:
@@ -197,10 +206,14 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
             require_range(ram, row['sourceRange'], row['role'])
     for r in spec['initialStateRequirements']['ranges']:
         require_range(ram, r, 'initialStateRequirements')
+    promoted_by_slot = {s['slot']: s for s in promoted_structures} if promoted_structures is not None else {}
     for s in spec['structures']:
         actual = resolve_structure(ram, s['slot'])
         for k in ('scale', 'palette', 'detail'):
             require_equal(actual[k], s['detailIndex'] if k == 'detail' else s[k], f"structures.{s['slot']}.{k}")
+        if s['slot'] in promoted_by_slot:
+            floor0 = next(f for f in promoted_by_slot[s['slot']]['floors'] if f['floor'] == 0)
+            require_equal(actual['geometrySlot'], floor0['geometrySlot'], f"structures.{s['slot']}.geometrySlot")
         for p in spec['placements']:
             if p['slot'] == s['slot']:
                 require_equal(hexaddr(actual['record']), selected[p['geometry']]['geometry']['record'],
@@ -922,7 +935,7 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     admit_sky(spec, ram)
     geometry = {g['id']: read(f"payload/dion/catalogue/geometry/{g['id']}.json") for g in spec['geometry']}
     metadata, selected, support = select_catalogue(spec, catalogue, geometry, support)
-    gameplay = gameplay_records(spec, ram, selected)
+    gameplay = gameplay_records(spec, ram, selected, metadata['structures'])
     programmes = {**programme_records(spec, ram), 'locationTriggers': location_triggers(spec, root)}
     prefix = '/payload/dion/tourcraft'
     output = {}

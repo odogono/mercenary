@@ -6,7 +6,7 @@
     "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
     "title": "dion"
   },
-  "expandedContentSha256": "0a58252aa75eebd55f83ec0ea4e95e225d2a15147b60732db517e5f32fccb95a",
+  "expandedContentSha256": "cc5cb63e85301ca10f2b7214888bea61f2faa4b3268c2eb94b7e8e58a92f3a1f",
   "programmesSha256": "024a30bee85c8b8b19c19ebfe2854e181f847f1e1ed718a018d7e9b0776f593a",
   "disposition": "D2 accepted shared initial/base/alternate faceSelection; derived outputs rebuild before first reader",
   "taggedRestore": {

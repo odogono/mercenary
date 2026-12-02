@@ -12,6 +12,7 @@ from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, 
                                    location_triggers, KEYMAP, BANK_SCRIPTS, MINERAL_TRADING_SCRIPTS,
                                    script_graph, static_strings)
 
+from m3lab.geometry import resolve_structure
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
 
@@ -78,10 +79,26 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual([f['floor'] for f in slot['floors']], list(range(10)))
         self.assertEqual([f['baseY'] for f in slot['floors']], [150 * n for n in range(10)])
         self.assertEqual({f['geometry'] for f in slot['floors'][1:]}, {'structure-0116b8'})
+        slot14 = next(s for s in metadata['structures'] if s['slot'] == 14)
+        self.assertEqual(slot14['floors'][0]['geometrySlot'], 54)
+        self.assertEqual({f['geometrySlot'] for f in slot14['floors'][1:10]}, {55})
+        self.assertEqual(slot14['floors'][10]['geometrySlot'], 13)
+        slot274 = next(s for s in metadata['structures'] if s['slot'] == 274)
+        self.assertEqual(slot274['floors'][0]['geometrySlot'], 82)
         for s in metadata['structures']:
             for f in s['floors']:
                 self.assertIn(f['variant'], geometry[f['geometry']]['geometry']['variants'])
                 self.assertIn(str(f['palette']), support['palettes'])
+                self.assertTrue(1 <= f['geometrySlot'] <= 255)
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if opening.is_file():
+            ram = Ram.load(opening)
+            mismatches = [
+                (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
+                for s in metadata['structures']
+                if resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
+            ]
+            self.assertEqual(mismatches, [])
         spec = copy.deepcopy(self.spec)
         spec['geometry'] = [g for g in spec['geometry'] if g['id'] != 'structure-0116b8']
         with self.assertRaises(KeyError):

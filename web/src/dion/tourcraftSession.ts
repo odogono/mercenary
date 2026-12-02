@@ -1457,7 +1457,7 @@ export class TourcraftSession extends DionSession {
     if (baseY === undefined) {
       return {
         kind: 'refused',
-        reason: `structure ${entry.structure} binds no Floor ${floor}`
+        reason: `structure ${entry.slot} binds no Floor ${floor}`
       };
     }
     if (this.lookPitch !== 0) {

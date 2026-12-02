@@ -9,19 +9,22 @@ import {
   tourcraftWhere
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { IDLE } from '../src/gameCore/index.ts';
 import { frames } from './dion-journey.ts';
 
 /// #1130: ERIS Capital City MINERAL TRADING (`18:FF`, cell 15-15, Location Trigger script
 /// `$9D` / 157). Trading Post geometry `0x52` (alias slot 274 -> `structure-013d42` slot 82),
-/// offering `EXPLOSIVE` 77 (`association: 9`, price `337,500` BCD units). Entering with
-/// `PULVIN ORE` (127 / `$7F`) held offers 250 million (`add_account $F8 '025000000000'`)
-/// through the Key Latch (`Y` `$15` / `O` `$18` / `N` `$31`), once (`$A0`).
+/// offering `EXPLOSIVE` 77 (`association: 9`, displayed price `3,375.00` credits — debit
+/// `'000000337500'`, as the last two BCD digits are hundredths). Entering with `PULVIN ORE`
+/// (127 / `$7F`) held offers 250 million (`add_account $F8 '025000000000'`, 250,000,000.00
+/// credits) through the Key Latch (`Y` `$15` / `O` `$18` / `N` `$31`), once (`$A0`).
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
 });
 
+const DOOR = 596;
 const EXPLOSIVE = 77;
 const MAN = 117;
 const PULVIN_ORE = 127;
@@ -30,22 +33,14 @@ const Y = 0x15;
 const O = 0x18;
 const N = 0x31;
 const QUESTION = "IF IT'S A DEAL - JUST SAY YES? - (OK?)";
+// 12-digit BCD amounts are stored in hundredths of a credit (`025000000000` = 250,000,000.00,
+// `000000337500` = 3,375.00).
 const RIGHTS_PROCEEDS = 25_000_000_000n;
 const EXPLOSIVE_PRICE = 337_500n;
 
 class TradingSession extends TourcraftSession {
-  /// `$5B6BE` where the player stands, as walking into MINERAL TRADING runs it.
-  rescan(): void {
-    this.regionRescanned();
-  }
   setCash(cash: string): void {
     this.state = { ...this.state, cash };
-  }
-  target(slot: number): void {
-    this.state = {
-      ...this.state,
-      candidate: { distance: 0, exponent: 5, slot }
-    };
   }
 }
 
@@ -87,6 +82,7 @@ const until = (s: TourcraftSession, text: string, limit = 1200): string[] => {
 const settleScript = (s: TourcraftSession, limit = 1200): void => {
   for (let i = 0; i < limit; i += 1) {
     if (
+      s.snapshot.narrative.queued === null &&
       !s.snapshot.narrative.flags[6] &&
       !s.snapshot.narrative.message.busy &&
       s.snapshot.tourcraft!.carry.scroll === 0
@@ -100,14 +96,72 @@ const settleScript = (s: TourcraftSession, limit = 1200): void => {
   throw new Error('script did not settle');
 };
 
+const turnTo = (s: TourcraftSession, target: number): void => {
+  s.intent = { ...IDLE, turn: 1 };
+  for (let i = 0; i < 80; i += 1) {
+    const diff = ((s.snapshot.heading - target + 512) & 1023) - 512;
+    if (Math.abs(diff) <= 8) {
+      break;
+    }
+    frames(s);
+  }
+  s.intent = IDLE;
+};
+
+/// Walk north from exterior region 17 through door 596 into MINERAL TRADING's hall (region 2)
+/// so the real foot step opens door 596 and dispatches Location Trigger `$9D`.
+const walkIntoMineralTrading = (s: TourcraftSession): void => {
+  expect(s.gotoRegion(17)).toEqual({ kind: 'moved' });
+  expect(s.snapshot.region).toBe(17);
+  turnTo(s, 0);
+  s.intent = { ...IDLE, walk: 1 };
+  let doorOpened = false;
+  for (let i = 0; i < 40; i += 1) {
+    frames(s);
+    s.drainSound();
+    s.deliverEvents(() => true);
+    const door = s.expandedFrameState().doors.get(DOOR);
+    if (door !== undefined && door.openUnits > 0) {
+      doorOpened = true;
+    }
+    if (s.snapshot.region === 2) {
+      break;
+    }
+  }
+  s.intent = IDLE;
+  expect(doorOpened).toBe(true);
+  expect(s.snapshot.region).toBe(2);
+};
+
+/// Walk south from the center of trading room region 9 so EXPLOSIVE 77 becomes the natural
+/// Take candidate without injecting it.
+const approachExplosive = (s: TourcraftSession): void => {
+  expect(s.gotoRegion(9)).toEqual({ kind: 'moved' });
+  expect(s.snapshot.region).toBe(9);
+  turnTo(s, 512);
+  s.intent = { ...IDLE, walk: 1 };
+  for (let i = 0; i < 20; i += 1) {
+    frames(s);
+    if (
+      s.snapshot.candidate?.slot === EXPLOSIVE &&
+      s.snapshot.candidate.exponent <= 7
+    ) {
+      break;
+    }
+  }
+  s.intent = IDLE;
+  expect(s.snapshot.region).toBe(9);
+  expect(s.snapshot.candidate?.slot).toBe(EXPLOSIVE);
+};
+
 const availability = (s: TourcraftSession, id: number) =>
   new Map((s.snapshot.narrative as TourcraftScriptState).availabilityBytes).get(
     id
   );
 
-/// Stand inside MINERAL TRADING (`18:FF`), optionally carrying PULVIN ORE (127), with 0 cash
-/// as a player arriving from DAMOCLES Chapter 4 holds, and trigger `$5B6BE`.
-const inMineralTrading = (withPulvin: boolean) => {
+/// Arrive at MINERAL TRADING (`18:FF`), optionally carrying PULVIN ORE (127), with 0 cash
+/// as a player arriving from DAMOCLES Chapter 4 holds, before triggering `$5B6BE`.
+const atMineralTrading = (withPulvin: boolean) => {
   const s = new TradingSession(content);
   frames(s);
   if (withPulvin) {
@@ -128,7 +182,13 @@ const inMineralTrading = (withPulvin: boolean) => {
   });
   expect(s.snapshot.cell).toBe(0xff);
   expect(availability(s, SCRIPT_ID)).toBe(0xa0);
-  s.rescan();
+  return s;
+};
+
+/// Walk north from exterior region 17 through door 596 into MINERAL TRADING to trigger `$5B6BE`.
+const inMineralTrading = (withPulvin: boolean) => {
+  const s = atMineralTrading(withPulvin);
+  walkIntoMineralTrading(s);
   return s;
 };
 
@@ -193,41 +253,42 @@ test('MINERAL TRADING speaks once: availability $A0 clears bit 7 on first entry'
   s.latchKey(N);
   messages(s, 900);
   expect(availability(s, SCRIPT_ID)).toBe(0x20);
-  s.rescan();
+  walkIntoMineralTrading(s);
   expect(messages(s, 600)).not.toContain(
     'HELLO - MINERAL TRADING AT YOUR SERVICE'
   );
   // Leaving and re-entering the cell still respects the cleared availability byte.
   expect(s.teleportToCell(14, 15)).toEqual({ kind: 'moved' });
-  s.rescan();
   expect(s.placeAtObject(MAN).kind).toBe('placed');
-  s.rescan();
+  walkIntoMineralTrading(s);
   expect(messages(s, 600)).not.toContain(
     'HELLO - MINERAL TRADING AT YOUR SERVICE'
   );
 });
 
-test('EXPLOSIVE 77 at MINERAL TRADING costs 337,500 credits, refuses short cash, and buys from proceeds', () => {
-  const s = inMineralTrading(true);
+test('EXPLOSIVE 77 at MINERAL TRADING costs 3,375.00 credits, refuses short cash, and buys from proceeds', () => {
+  const s = atMineralTrading(true);
   // Entering MINERAL TRADING (`18:FF`, alias slot 274 -> Trading Post `0x52`) loads
-  // EXPLOSIVE 77 (`association: 9`) as its Offered Object at Base Price 22,500 * Buy Rate 15.
+  // EXPLOSIVE 77 (`association: 9`) as its Offered Object at Base Price 22,500 * Buy Rate 15
+  // = 337,500 hundredths (`'000000337500'`, displayed as 3,375.00 credits).
   expect(s.snapshot.tourcraft!.pawn).toEqual({
     previous: EXPLOSIVE,
     price: '000000337500',
     slot: EXPLOSIVE
   });
-  // Before accepting the rights offer (0 cash), buying EXPLOSIVE 77 in region 9 is refused.
-  until(s, QUESTION);
-  expect(s.gotoRegion(9)).toEqual({ kind: 'moved' });
-  expect(s.snapshot.region).toBe(9);
-  s.target(EXPLOSIVE);
+  // Before accepting the rights offer (0 cash), walking south in region 9 selects EXPLOSIVE 77
+  // and Take is refused for insufficient funds.
+  approachExplosive(s);
   s.press('take');
   frames(s);
   expect(s.snapshot.cash).toBe('000000000000');
   expect(s.snapshot.tourcraft!.pawn.slot).toBe(EXPLOSIVE);
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(EXPLOSIVE);
+  settleScript(s);
 
-  // Accept the 250M offer via Key Latch, then purchase EXPLOSIVE 77 from the proceeds.
+  // Walk north from exterior region 17 through door 596 to start `$9D`, then accept with Y.
+  walkIntoMineralTrading(s);
+  until(s, QUESTION);
   s.latchKey(Y);
   messages(s, 900);
   expect(s.snapshot.cash).toBe('025000000000');
@@ -237,11 +298,12 @@ test('EXPLOSIVE 77 at MINERAL TRADING costs 337,500 credits, refuses short cash,
     slot: EXPLOSIVE
   });
 
-  // Save before the purchase; both live and restored sessions buy EXPLOSIVE 77 identically.
+  // Walk south from the center of region 9 to select EXPLOSIVE 77 naturally, then Save/Resume
+  // and buy it from the proceeds.
+  approachExplosive(s);
   const loaded = restore(s);
   expect(loaded.snapshot).toEqual(s.snapshot);
   for (const session of [s, loaded]) {
-    session.target(EXPLOSIVE);
     session.press('take');
     frames(session, 3);
     session.drainSound();
@@ -266,8 +328,7 @@ test('declining the offer leaves 0 cash and trying to buy EXPLOSIVE 77 reports i
   s.latchKey(N);
   messages(s, 900);
   settleScript(s);
-  expect(s.gotoRegion(9)).toEqual({ kind: 'moved' });
-  s.target(EXPLOSIVE);
+  approachExplosive(s);
   s.press('take');
   frames(s);
   expect(s.snapshot.cash).toBe('000000000000');
