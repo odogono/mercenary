@@ -1,16 +1,24 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test } from '@playwright/test';
 
 import { Chapter, SteeringError } from '../core/ledger.ts';
 import { liftCar, type Point } from '../core/planner.ts';
-import { crossTo, flyTo, launch, standsIn } from './flight.ts';
+import { crossTo, flyTo, launch, reboard, standsIn } from './flight.ts';
 import { residentAt, structureAt, world, type Place } from './places.ts';
 import { CHAPTER_3 as STEP } from './route.ts';
-import { attribute, head, number, pressUntil } from './session.ts';
+import {
+  attribute,
+  awaitMessage,
+  head,
+  listenToMessages,
+  number,
+  pressUntil
+} from './session.ts';
 import { startFrom } from './starts.ts';
-import { face, ride, walk, walkThrough } from './steering.ts';
+import { face, ride, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
-/// Chapter 3 of ACAR's solution: from METIS to VESTA by keys alone, and the election
+/// Chapter 3 of ACAR's solution: from Snow Isle on ERIS, where Chapter 2 ends, to VESTA by keys
+/// alone, and the election
 /// registration at the ELECTION REGISTRAR, Politburo City 05-04.
 ///
 /// The VESTA Body Landing report (docs/research/mercenary-iii-vesta-body-landing.md) gives the
@@ -40,64 +48,22 @@ const REACH = 90;
 /// The name typed on the REGISTRATION CARD, on the ST keyboard's letters.
 const NAME = ['KeyA', 'KeyC', 'KeyA', 'KeyR'];
 
-/// Every message the bar shows from now on, read from `#screen` as it publishes them: a message
-/// can be replaced before a poll would see it.
-const listen = (page: Page) =>
-  page.evaluate(() => {
-    const scope = window as unknown as { dionMessages?: string[] };
-    if (scope.dionMessages !== undefined) {
-      return;
-    }
-    const seen: string[] = [];
-    scope.dionMessages = seen;
-    const node = document.querySelector<HTMLElement>('#screen')!;
-    new MutationObserver(() => {
-      const text = node.dataset['message'] ?? '';
-      if (text !== '' && seen.at(-1) !== text) {
-        seen.push(text);
-      }
-    }).observe(node, { attributeFilter: ['data-message'] });
-  });
-
-const heard = (page: Page): Promise<readonly string[]> =>
-  page.evaluate(
-    () => (window as unknown as { dionMessages?: string[] }).dionMessages ?? []
-  );
-
-/// Wait for a message beginning `text`, read as the player reads the bar.
-const awaitMessage = async (
-  page: Page,
-  text: string,
-  timeout: number
-): Promise<void> => {
-  try {
-    await expect
-      .poll(async () => (await heard(page)).some(m => m.startsWith(text)), {
-        intervals: [250],
-        timeout
-      })
-      .toBe(true);
-  } catch {
-    throw new Error(
-      `the message "${text}" never showed; heard: ${(await heard(page)).slice(-6).join(' | ')}`
-    );
-  }
-};
-
-test('Chapter 3: METIS to VESTA, and standing in the election', async ({
+test('Chapter 3: ERIS to VESTA, and standing in the election', async ({
   page
 }, testInfo) => {
   const setup = await startFrom(page, {
     actions: [
+      { action: 'place', slot: POWERGLOVE },
       { action: 'take', slot: KEY_EAGLE },
       { action: 'take', slot: A_TO_Z },
       { action: 'take', slot: RED_BEACON },
       { action: 'take', slot: POWERGLOVE },
-      { action: 'board', slot: EAGLE }
+      { action: 'fetch', slot: EAGLE }
     ],
     assumes: [
+      'standing on Snow Isle on ERIS, where the POWERGLOVE lay, as Chapter 2 step 2.6 leaves the player (the console’s goto object)',
       'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
-      'aboard the Eagle 9SE where it stands on METIS, not parked on Snow Isle on ERIS where Chapter 2 ends: a built start cannot yet stand a craft on another Body, so the crossing to VESTA starts from METIS',
+      'the Eagle 9SE parked where the player stands, as Chapter 2 step 2.5 lands it nearby (the console’s fetch object)',
       'the BUS PASS still carried: step 1.1’s Drop is left out'
     ]
   });
@@ -111,6 +77,7 @@ test('Chapter 3: METIS to VESTA, and standing in the election', async ({
   );
 
   await chapter.step(STEP.fly, async () => {
+    await reboard(page, setup.fetched[EAGLE]!);
     await launch(page);
     await crossTo(page, VESTA);
     const registrar = await structureAt(page, REGISTRAR);
@@ -128,15 +95,17 @@ test('Chapter 3: METIS to VESTA, and standing in the election', async ({
   });
 
   await chapter.step(STEP.receptionist, async () => {
-    await listen(page);
+    await listenToMessages(page);
     const registrar = await structureAt(page, REGISTRAR);
-    await walk(page, [
-      {
-        name: 'outside the ELECTION REGISTRAR',
-        radius: 60,
-        to: world(registrar, OUTSIDE)
-      }
-    ]);
+    // The landing can come down anywhere in the cell, so the way to the doorway is planned
+    // through the cell's outdoor regions, round the building.
+    await walkThrough(
+      page,
+      registrar,
+      OUTSIDE,
+      'outside the ELECTION REGISTRAR',
+      60
+    );
     const car = liftCar(registrar.regions);
     if (car === null) {
       throw new SteeringError(
@@ -145,8 +114,9 @@ test('Chapter 3: METIS to VESTA, and standing in the election', async ({
     }
     await walkThrough(page, registrar, car, 'the lift car');
     await ride(page, 1);
-    // `$17`, on the lift's arrival at Floor 1.
+    // `$17`, on the lift's arrival at Floor 1: the greeting, then the instruction.
     await awaitMessage(page, 'DO COME IN', 30_000);
+    await awaitMessage(page, 'PICK UP AND USE', 30_000);
   });
 
   await chapter.step(STEP.register, async () => {

@@ -80,16 +80,16 @@ None in this chapter.
 
 ## Vesta: standing in the election (`chapter-3`)
 
-Run 2026-12-01T21:09:43.155Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
-It assumes: KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; aboard the Eagle 9SE where it stands on METIS, not parked on Snow Isle on ERIS where Chapter 2 ends: a built start cannot yet stand a craft on another Body, so the crossing to VESTA starts from METIS; the BUS PASS still carried: step 1.1’s Drop is left out.
+Run 2026-12-02T05:31:20.961Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: standing on Snow Isle on ERIS, where the POWERGLOVE lay, as Chapter 2 step 2.6 leaves the player (the console’s goto object); KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; the Eagle 9SE parked where the player stands, as Chapter 2 step 2.5 lands it nearby (the console’s fetch object); the BUS PASS still carried: step 1.1’s Drop is left out.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3.1 | acar1 ¶2 | Fly to Vesta 05-04. | VESTA · POLITBURO CITY · 05-04 | passed | 0:02:18 | 00-03-39 |
-| 3.2 | acar1 ¶2 | Go to reception. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:03:16 | 00-04-38 |
-| 3.3 | acar1 ¶2 | Do as the receptionist says. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:04:06 | 00-05-28 |
+| 3.1 | acar1 ¶2 | Fly to Vesta 05-04. | VESTA · POLITBURO CITY · 05-04 | passed | 0:02:50 | 00-04-10 |
+| 3.2 | acar1 ¶2 | Go to reception. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:05:30 | 00-06-51 |
+| 3.3 | acar1 ¶2 | Do as the receptionist says. | VESTA · POLITBURO CITY · 05-04 · Floor 1 | passed | 0:06:21 | 00-07-42 |
 
 ### Gaps
 
