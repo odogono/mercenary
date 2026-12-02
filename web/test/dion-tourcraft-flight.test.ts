@@ -14,9 +14,13 @@ const content = await loadTourcraftContent(async path => {
 test('replays the supported craft journey without steering or phase deadlines', () => {
   const flight = new TourcraftFlight(content);
   const transitions: [number, string][] = [];
+  const keys: number[] = [];
   for (let frame = 0; frame <= 928; frame += 1) {
     const before = flight.state.mode;
     flight.frame(0);
+    if (flight.consumedKey !== null) {
+      keys.push(flight.consumedKey);
+    }
     if (flight.state.mode !== before) {
       transitions.push([frame, flight.state.mode]);
     }
@@ -33,5 +37,8 @@ test('replays the supported craft journey without steering or phase deadlines', 
     z: 0x06_23_8b_ef
   });
   expect(flight.state.nextAction).toBe(134);
+  // The recorded keys reach the last-key latch as consumed (`$56610`), ending with Leave `$26`
+  // (#1099).
+  expect(keys.at(-1)).toBe(0x26);
   expect(flight.state.body).toBe(100);
 });

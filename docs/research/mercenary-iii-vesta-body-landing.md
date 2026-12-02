@@ -262,6 +262,18 @@ Added for [#1086](https://github.com/odogono/mercenary/issues/1086). Earlier rep
 
 The reader ran 62 times in all. Frames with a re-scan in every substep had 6 to 8 calls, and frames spent inside the hall had none. The lift's arrival rebinds the Floor and takes the region afresh, and the reader runs once then.
 
+## The banks
+
+Added for [#1099](https://github.com/odogono/mercenary/issues/1099). Read statically from the pinned opening (`restricted/mercenary-iii-708/presentation/exact2/start.ram`) with `script_graph` and `scripts/m68dis.py`; none of it was witnessed.
+
+**`$97`, the GAEA BANK.** On entry it ends if flag `$0E` is set (the recall paid). With flag `$1F` set (the advance taken) it recalls: if flag `$0E` is clear it asks for 5 million, and `if_account_at_least $F8, 5,000,000` either takes it (`add_account $F8, 999,500,000,000`, BCD with the top digit's carry dropped, so a subtraction) and sets `$0E`, or jumps to `$75679`. That zeroes the cash and arms `timed_script` 3,000 steps on to `$756AC`, which for a registered candidate (flag 10) shows the GOES BROKE newsflash, bars the candidate under rule 7 and clears flag 10. Without `$1F` it offers an advance of 8 million and waits up to 500 wait steps on `if_key`: Y (`$15`) or O (`$18`) sets `$1F` and adds 8 million to the cash; N (`$31`), or the wait running out, declines. Flag `$1E` (B.I.C.C has gone bust) diverts both banks to the B.I.C.C debt collection at `$74322`, which takes 15 million the same way and sets flag 7.
+
+**`$98`, LAWSON BANK.** Unless flag `$1E` is set, it says it is not taking new accounts.
+
+**The banks speak once.** Both availability bytes are 160 in the opening: available, queued while another script runs, but not repeatable, so `$55A1A` clears bit 7 when the script starts. No `set_availability` in the script bank names `$97` or `$98`, so a bank runs on the first entry of a game only, and `$97`'s recall is reached only when `$1F` was set before that entry.
+
+**The key latch `$71FB`.** `if_key` (`$52C0E`) compares its operand with the byte `$71FB` and, on a match, clicks (`$55B6A`). The input routine writes it: at `$56844` the scancode taken from the mailbox `$56726` is stored as a word at `$71F8` and `$71FA`, so `$71FB` holds the last key's ST scancode until another replaces it. Three paths skip the store: Return (`$56828` branches to `$56656` first), a key the REGISTRATION CARD takes (`$567AE`), and TOURCRAFT playback (`$70A2` set, `$56840`). `$56630` resets only `$71F8` to `$00FF` each call, and `set_71FA` (`$1C`, not in these scripts) resets `$71FA`. The latch is 0 in the opening. A key pressed long before the bank asks still answers its question: the original reads the last key, not a fresh one.
+
 ## Reproduction
 
 The route was replayed open-loop twice more from a cold boot (`runs/v-repro-a`, `v-repro-b`; ledger `reproduction`). At frames 1,246 and 1,247, no game byte in `$1000..$7FF00` differs from the evidence run, apart from `$3ADB` and `$4145`. The logical tick agrees too: 7,134 and 7,140.

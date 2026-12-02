@@ -1,12 +1,12 @@
-import type { DionContent } from '../../../web/src/dion/content.ts';
-import type { DionInstruction } from '../../../web/src/dion/narrative.ts';
+import type { DionContent } from "../../../web/src/dion/content.ts";
+import type { DionInstruction } from "../../../web/src/dion/narrative.ts";
 import {
   address,
   int,
   list,
   record,
-  text
-} from '../../../web/src/dion/read.ts';
+  text,
+} from "../../../web/src/dion/read.ts";
 
 // Research-only scheduler witness for R8. Independently applies the documented
 // R6 rules to admitted decoded facts. It models neither a playable expanded
@@ -38,7 +38,7 @@ export class TaxiHistoryModel {
   constructor(
     private readonly content: DionContent,
     programmes: unknown,
-    initial: unknown
+    initial: unknown,
   ) {
     for (const routine of content.scripts.routines) {
       for (const ins of routine.instructions) {
@@ -48,80 +48,90 @@ export class TaxiHistoryModel {
     for (const [id, entry] of content.scripts.entries) {
       this.entries.set(id, entry);
     }
-    const p = record(programmes, 'programmes');
-    for (const [id, entry] of Object.entries(record(p['entries'], 'entries'))) {
+    const p = record(programmes, "programmes");
+    for (const [id, entry] of Object.entries(record(p["entries"], "entries"))) {
       this.entries.set(Number(id), address(entry, `entry.${id}`));
     }
     for (const routine of [
-      ...list(p['scripts'], 'scripts'),
-      p['sharedReturn']
+      ...list(p["scripts"], "scripts"),
+      p["sharedReturn"],
     ]) {
-      const r = record(routine, 'routine');
-      for (const value of list(r['instructions'], 'instructions')) {
-        const i = record(value, 'instruction');
-        const op = address(i['op'], 'instruction.op');
-        const operands = list(i['operands'] ?? [], 'instruction.operands').map(
-          v => {
-            if (typeof v === 'object' && v !== null) {
+      const r = record(routine, "routine");
+      for (const value of list(r["instructions"], "instructions")) {
+        const i = record(value, "instruction");
+        const op = address(i["op"], "instruction.op");
+        const operands = list(i["operands"] ?? [], "instruction.operands").map(
+          (v) => {
+            if (typeof v === "object" && v !== null) {
               return address(
-                record(v, 'operand')['address'],
-                'operand.address'
+                record(v, "operand")["address"],
+                "operand.address",
               );
             }
-            if (op === 0x0d && typeof v === 'string' && !v.startsWith('$')) {
-              if (v !== '000000000000') {
-                throw new Error('Unadmitted account value');
+            // An account's six BCD bytes: `set_account`, and VESTA's banks' `add_account`
+            // (#1099).
+            if (
+              (op === 0x0d || op === 0x0e) &&
+              typeof v === "string" &&
+              !v.startsWith("$")
+            ) {
+              if (!/^\d{12}$/.test(v)) {
+                throw new Error("Unadmitted account value");
               }
-              return 0;
+              return Number(v);
             }
-            return address(v, 'operand');
-          }
+            // `if_account_at_least`'s BCD long, wider than an address (#1099).
+            if (op === 0x23 && typeof v === "string" && /^\$\d{8}$/.test(v)) {
+              return Number.parseInt(v.slice(1), 16);
+            }
+            return address(v, "operand");
+          },
         );
-        const range = list(record(i['source'], 'source')['range'], 'range');
-        this.instructions.set(address(i['address'], 'instruction.address'), {
-          address: address(i['address'], 'instruction.address'),
-          name: text(i['name'], 'instruction.name'),
-          next: address(range[1], 'instruction.next'),
+        const range = list(record(i["source"], "source")["range"], "range");
+        this.instructions.set(address(i["address"], "instruction.address"), {
+          address: address(i["address"], "instruction.address"),
+          name: text(i["name"], "instruction.name"),
+          next: address(range[1], "instruction.next"),
           op,
           operands,
-          ...(i['target'] === undefined
+          ...(i["target"] === undefined
             ? {}
-            : { target: address(i['target'], 'target') }),
+            : { target: address(i["target"], "target") }),
           text:
-            i['text'] === undefined
+            i["text"] === undefined
               ? undefined
-              : text(record(i['text'], 'text')['text'], 'text.text')
+              : text(record(i["text"], "text")["text"], "text.text"),
         });
       }
     }
-    const source = record(initial, 'initial');
-    const vm = record(source['vm'], 'initial.vm');
-    const bits = list(source['flags'], 'initial.flags').map((v, i) =>
-      int(v, `flags.${i}`)
+    const source = record(initial, "initial");
+    const vm = record(source["vm"], "initial.vm");
+    const bits = list(source["flags"], "initial.flags").map((v, i) =>
+      int(v, `flags.${i}`),
     );
     this.state = {
       availability: Object.fromEntries(
-        Object.entries(record(source['availability'], 'availability')).map(
-          ([k, v]) => [Number(k), int(v, `availability.${k}`)]
-        )
+        Object.entries(record(source["availability"], "availability")).map(
+          ([k, v]) => [Number(k), int(v, `availability.${k}`)],
+        ),
       ),
-      cash: text(record(source['opening'], 'opening')['cash'], 'cash'),
+      cash: text(record(source["opening"], "opening")["cash"], "cash"),
       flags: Array.from(
         { length: 64 },
-        (_, i) => (bits[Math.floor(i / 32)]! & (1 << (i % 32))) !== 0
+        (_, i) => (bits[Math.floor(i / 32)]! & (1 << (i % 32))) !== 0,
       ),
-      hold: int(vm['hold'], 'hold'),
+      hold: int(vm["hold"], "hold"),
       lastEncounterRequest: 0,
       messageRemaining: 0,
-      pc: address(vm['pc'], 'pc'),
-      queue: int(vm['queue'], 'queue'),
+      pc: address(vm["pc"], "pc"),
+      queue: int(vm["queue"], "queue"),
       stack: [],
-      target: int(vm['timedTarget'], 'target'),
-      timer: int(vm['timer'], 'timer'),
-      wait: int(vm['wait'], 'wait')
+      target: int(vm["timedTarget"], "target"),
+      timer: int(vm["timer"], "timer"),
+      wait: int(vm["wait"], "wait"),
     };
-    if (vm['continuation'] !== 0 || vm['busy'] !== 0) {
-      throw new Error('Unsupported opening continuation');
+    if (vm["continuation"] !== 0 || vm["busy"] !== 0) {
+      throw new Error("Unsupported opening continuation");
     }
   }
 
@@ -165,7 +175,7 @@ export class TaxiHistoryModel {
 
   beforeInput(seconds: number): void {
     if (this.state.flags[10] || this.state.flags[22]) {
-      throw new Error('Excluded campaign flags');
+      throw new Error("Excluded campaign flags");
     }
     if (!this.state.flags[9]) {
       if (seconds >= 32_400) {
@@ -234,9 +244,9 @@ export class TaxiHistoryModel {
         break;
       case 0x0d:
         if (i.operands[0] !== 0xf8 || i.operands[1] !== 0) {
-          throw new Error('Unadmitted account assignment');
+          throw new Error("Unadmitted account assignment");
         }
-        s.cash = '000000000000';
+        s.cash = "000000000000";
         break;
       case 0x10:
         s.flags[i.operands[0]!] = true;
@@ -259,7 +269,7 @@ export class TaxiHistoryModel {
         if (i.operands[0] === 0x6_ff_46) {
           s.hold = value;
         } else if (i.operands[0] !== 0x6_ff_4a) {
-          throw new Error('Unadmitted store');
+          throw new Error("Unadmitted store");
         }
         break;
       }

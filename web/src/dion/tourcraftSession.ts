@@ -250,7 +250,10 @@ export class TourcraftSession extends DionSession {
         record(promoted.programmes['poll'], 'poll')['bytes'],
         'poll.bytes'
       ) as [number, number],
-      promoted.registrationSeed
+      promoted.registrationSeed,
+      promoted.keyLatchSeed,
+      () => this.state.cash,
+      promoted.bankAvailabilitySeed
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -1192,6 +1195,23 @@ export class TourcraftSession extends DionSession {
     return true;
   }
 
+  /// `$56844`: a live key the input routine takes from the mailbox leaves its ST make code in
+  /// `$71FB`, for `if_key` (#1099). Return goes to `$56656` first, a key the REGISTRATION
+  /// CARD types (`$567AE`, up to `$39`) is its own, and while TOURCRAFT playback runs
+  /// (`$70A2`, cleared when the player steps off) the mailbox is not read; none latches.
+  latchKey(scancode: number): void {
+    const flight = this.expanded.flight;
+    if (
+      scancode === 0x1c ||
+      (this.registrationOpen && scancode <= 0x39) ||
+      (flight?.pilot === 'tourcraft' && flight.mode !== 'foot')
+    ) {
+      return;
+    }
+    this.narrative.latchKey(scancode);
+    this.state = { ...this.state, narrative: this.narrative.state };
+  }
+
   /// Whether a panel is open on the centre box, so the keypad acts on it.
   get documentOpen(): boolean {
     return this.expanded.head.open !== null;
@@ -1283,8 +1303,7 @@ export class TourcraftSession extends DionSession {
     );
     this.state = { ...this.state, narrative: this.narrative.state };
   }
-  /// A location trigger's script that is not admitted names itself (ADR 0064), as VESTA's
-  /// banks `$97` and `$98` do until they are ported.
+  /// A location trigger's script that is not admitted names itself (ADR 0064).
   private noteUnported(script: number | null): void {
     if (script !== null) {
       const id = script.toString(16).toUpperCase().padStart(2, '0');
@@ -2382,6 +2401,9 @@ export class TourcraftSession extends DionSession {
         () => this.cue('collision'),
         enteringBody ? this.expanded.phases[flight.state.arrival! / 4]! : 0
       );
+      if (flight.consumedKey !== null) {
+        this.narrative.latchKey(flight.consumedKey);
+      }
       if (enteringBody) {
         this.state = {
           ...this.state,
@@ -2508,19 +2530,31 @@ export class TourcraftSession extends DionSession {
         };
         continue;
       }
+      if (effect.kind === 'click') {
+        this.cue('key_click');
+        continue;
+      }
       this.state =
         effect.kind === 'cash'
           ? { ...this.state, cash: effect.value }
-          : {
-              ...this.state,
-              tourcraft: {
-                ...this.expanded,
-                encounter: {
-                  ...this.expanded.encounter,
-                  request: effect.request
-                }
+          : effect.kind === 'cashAdd'
+            ? {
+                ...this.state,
+                cash: String(
+                  (BigInt(this.state.cash) + BigInt(effect.value)) %
+                    1_000_000_000_000n
+                ).padStart(12, '0')
               }
-            };
+            : {
+                ...this.state,
+                tourcraft: {
+                  ...this.expanded,
+                  encounter: {
+                    ...this.expanded.encounter,
+                    request: effect.request
+                  }
+                }
+              };
     }
     this.state = { ...this.state, narrative: this.narrative.state };
   }

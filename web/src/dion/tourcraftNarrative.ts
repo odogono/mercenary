@@ -10,8 +10,32 @@ import type { TourcraftContent } from './tourcraftContent.ts';
 
 const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
 
+const digits = (v: unknown, at: string): string => {
+  if (typeof v !== 'string' || !/^\d{12}$/.test(v)) {
+    throw new Error(`${at}: expected twelve BCD digits`);
+  }
+  return v;
+};
+
+/// `if_account_at_least`'s long and word operands: BCD digits, kept as their hex value.
+const bcdOperand = (v: unknown, width: number): number => {
+  if (
+    typeof v !== 'string' ||
+    !new RegExp(String.raw`^\$\d{${width}}$`).test(v)
+  ) {
+    throw new Error(`account operand: expected ${width} BCD digits`);
+  }
+  return Number.parseInt(v.slice(1), 16);
+};
+
+const CASH = 0xf8;
+const CASH_MODULUS = 1_000_000_000_000n;
+
 export interface TourcraftScriptState extends DionScriptState {
   readonly availabilityBytes: readonly (readonly [number, number])[];
+  /// `$71FB`: the ST scancode of the last key the input routine took from the mailbox
+  /// (`$56844`), which `if_key` reads (#1099).
+  readonly lastKey: number;
   /// `$759A..$75A3`: the name typed on the REGISTRATION CARD, space-padded, which `]` inserts;
   /// `nameCursor` is `$6EC2` less `$759A` (#1086).
   readonly name: string;
@@ -24,7 +48,12 @@ export interface TourcraftScriptState extends DionScriptState {
   readonly triggerCandidate: number;
 }
 export type TourcraftScriptEffect =
+  /// `set_account` and `add_account` on account `$F8`, the cash `$72DE` (#1099): twelve BCD
+  /// digits, set or added with the carry out of the top digit dropped.
   | { readonly kind: 'cash'; readonly value: string }
+  | { readonly kind: 'cashAdd'; readonly value: string }
+  /// `$55B6A`, as a matching `if_key` plays it.
+  | { readonly kind: 'click' }
   | { readonly kind: 'encounter'; readonly request: number }
   | { readonly kind: 'modelSwapB' }
   /// `$52EF2`: set (or clear) bit `bit` of slot `slot`'s state byte `$641E+4n` (#1086).
@@ -49,11 +78,15 @@ export const tourcraftNarrativeContent = (
       instructions: list(r['instructions'], 'instructions').map(v => {
         const i = record(v, 'instruction');
         const operands = list(i['operands'] ?? [], 'operands').map((v, n) =>
-          i['name'] === 'set_account' && n === 1
-            ? 0
-            : typeof v === 'string'
-              ? address(v, 'operand')
-              : address(record(v, 'operand')['address'], 'operand.address')
+          // An account's six BCD bytes, as twelve decimal digits.
+          (i['name'] === 'set_account' || i['name'] === 'add_account') &&
+          n === 1
+            ? Number(digits(v, 'account digits'))
+            : i['name'] === 'if_account_at_least' && n > 0
+              ? bcdOperand(v, n === 1 ? 8 : 4)
+              : typeof v === 'string'
+                ? address(v, 'operand')
+                : address(record(v, 'operand')['address'], 'operand.address')
         );
         const next = address(
           list(record(i['source'], 'source')['range'], 'range')[1],
@@ -128,7 +161,13 @@ export class TourcraftNarrative extends DionNarrative {
       readonly cursor: number;
       readonly name: string;
       readonly triggerCandidate: number;
-    } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 }
+    } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 },
+    keyLatch = 0,
+    private readonly cash: () => string = () => '000000000000',
+    banks: readonly (readonly [number, number])[] = [
+      [0x97, 160],
+      [0x98, 160]
+    ]
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -161,14 +200,34 @@ export class TourcraftNarrative extends DionNarrative {
         [27, 160],
         [111, 224],
         [112, 224],
-        [135, 224]
+        [135, 224],
+        // VESTA's banks (#1099), as the opening seeds them.
+        ...banks
       ],
       available: [
-        5, 6, 0x19, 0x29, 0x33, 0x34, 0x13, 0x77, 0x18, 0x1c, 0x73, 0x16, 0x17,
-        0x0f, 0x1b, 0x6f, 0x70, 0x87
+        5,
+        6,
+        0x19,
+        0x29,
+        0x33,
+        0x34,
+        0x13,
+        0x77,
+        0x18,
+        0x1c,
+        0x73,
+        0x16,
+        0x17,
+        0x0f,
+        0x1b,
+        0x6f,
+        0x70,
+        0x87,
+        ...banks.filter(([, v]) => v & 128).map(([id]) => id)
       ],
       flags,
       hold: 150,
+      lastKey: keyLatch,
       name: registration.name,
       nameCursor: registration.cursor,
       pc: 0x6_ff_57,
@@ -278,21 +337,45 @@ export class TourcraftNarrative extends DionNarrative {
     const op = i.operands;
     switch (i.op) {
       case 0x0d:
-        if (op[0] !== 0xf8) {
+      case 0x0e: {
+        if (op[0] !== CASH) {
           throw new Error('Unsupported account');
         }
-        this.effects.push({ kind: 'cash', value: '000000000000' });
+        const value = String(op[1]!).padStart(12, '0');
+        // `$52C8A`: adding to the cash clicks first; setting it does not.
+        if (i.op === 0x0e) {
+          this.effects.push({ kind: 'click' });
+        }
+        this.effects.push({ kind: i.op === 0x0d ? 'cash' : 'cashAdd', value });
         break;
+      }
+      case 0x0b:
       case 0x0c:
       case 0x12:
-      case 0x17: {
-        // `$17`: the operand below the poll byte `$6EAA`, compared as BCD bytes.
+      case 0x17:
+      case 0x23: {
+        if (i.op === 0x23 && op[0] !== CASH) {
+          throw new Error('Unsupported account');
+        }
+        // `$17`: the operand below the poll byte `$6EAA`, compared as BCD bytes. `$23`: the
+        // 48-bit account at least the long and word operands, as BCD digits.
         const condition =
-          i.op === 0x0c
-            ? this.held(op[0]!)
-            : i.op === 0x17
-              ? op[0]! < this.state.poll[0]
-              : Boolean(this.state.flags[op[0]!]);
+          i.op === 0x0b
+            ? op[0] === this.state.lastKey
+            : i.op === 0x0c
+              ? this.held(op[0]!)
+              : i.op === 0x17
+                ? op[0]! < this.state.poll[0]
+                : i.op === 0x23
+                  ? BigInt(this.pendingCash()) >=
+                    BigInt(
+                      op[1]!.toString(16).padStart(8, '0') +
+                        op[2]!.toString(16).padStart(4, '0')
+                    )
+                  : Boolean(this.state.flags[op[0]!]);
+        if (i.op === 0x0b && condition) {
+          this.effects.push({ kind: 'click' });
+        }
         if (condition !== Boolean(i.branch?.invert)) {
           if (!this.expandedInstructions.has(i.target!)) {
             throw new Error('Excluded Dion campaign branch');
@@ -354,6 +437,22 @@ export class TourcraftNarrative extends DionNarrative {
         return;
     }
     this.state = { ...this.state, pc: next };
+  }
+  /// The cash as this frame's undrained account effects leave it.
+  private pendingCash(): string {
+    let cash = BigInt(this.cash());
+    for (const e of this.effects) {
+      if (e.kind === 'cash') {
+        cash = BigInt(e.value);
+      } else if (e.kind === 'cashAdd') {
+        cash = (cash + BigInt(e.value)) % CASH_MODULUS;
+      }
+    }
+    return String(cash).padStart(12, '0');
+  }
+  /// `$56844`: a key the input routine takes from the mailbox is latched in `$71FB`.
+  latchKey(scancode: number): void {
+    this.state = { ...this.state, lastKey: scancode };
   }
   /// `$567AE`: a key while the REGISTRATION CARD (a category-7 panel) is open. Return sets
   /// flag 10 and requests registration `$0F`, and the caller closes the panel; another key's

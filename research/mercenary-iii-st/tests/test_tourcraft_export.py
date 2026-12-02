@@ -9,7 +9,8 @@ from pathlib import Path
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
                                    admit_sky, passenger_rows, service_list, island_services,
-                                   location_triggers, KEYMAP)
+                                   location_triggers, KEYMAP, BANK_SCRIPTS, script_graph,
+                                   static_strings)
 
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
@@ -276,6 +277,25 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(chr(keymap[0x1E]) + chr(keymap[0x2E]) + chr(keymap[0x1E]) + chr(keymap[0x13]), 'ACAR')
         # Return's 13 is never typed: `$567BC` takes Return before the keymap.
         self.assertEqual((keymap[0x0E], keymap[0x39], keymap[0x1C], keymap[0x01]), (8, 0x20, 13, 0))
+
+    def test_bank_scripts_close_over_the_key_and_account_ops(self):
+        # VESTA's banks `$97` and `$98` (#1099): the advance waits on `if_key` (Y, O or N) and
+        # the recall reads and sets the cash, account `$F8`.
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        ram = Ram.load(opening)
+        graph = script_graph(ram, static_strings(ram), BANK_SCRIPTS, (), 'vesta-banks')
+        ops = {i['name'] for i in graph['instructions']}
+        self.assertLessEqual({'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script'}, ops)
+        keys = sorted(int(i['operands'][0][1:], 16) for i in graph['instructions'] if i['name'] == 'if_key')
+        self.assertEqual(keys, [0x15, 0x18, 0x31])
+        accounts = {i['operands'][0] for i in graph['instructions']
+                    if i['name'] in ('add_account', 'set_account', 'if_account_at_least')}
+        self.assertEqual(accounts, {'$F8'})
+        # The New Game's latch `$71FB` is clear, and the banks start available but not repeatable.
+        self.assertEqual(ram.byte(0x71FB), 0)
+        self.assertEqual([ram.byte(0x7352 + s) for s in BANK_SCRIPTS], [160, 160])
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

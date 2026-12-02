@@ -325,6 +325,10 @@ export class TourcraftFlight {
     this.state = { ...this.state, craft: result.state };
   }
 
+  /// The recorded key this frame consumed, if any: the playback reader `$56610` stores it in
+  /// the last-key latch `$71FB` as a live key would be (#1099).
+  consumedKey: number | null = null;
+
   private consume(kind: string): number | null {
     if (this.state.pilot === 'eagle') {
       return null;
@@ -338,6 +342,9 @@ export class TourcraftFlight {
       return null;
     }
     this.state = { ...this.state, nextAction: this.state.nextAction + 1 };
+    if (kind === 'key') {
+      this.consumedKey = a.value;
+    }
     return a.value;
   }
 
@@ -349,6 +356,7 @@ export class TourcraftFlight {
     collision: () => void = () => {},
     bodyRotation = 0
   ): void {
+    this.consumedKey = null;
     if (this.state.mode === 'foot') {
       return;
     }

@@ -219,6 +219,7 @@ try {
     dionControlActions({
       act,
       extendedControls: () => preferences.current().extendedControls,
+      keyMake: code => session.latchKey(code),
       launch: () => {
         session.launchCraft();
         checkpoint();
