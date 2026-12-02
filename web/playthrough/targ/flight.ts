@@ -455,7 +455,7 @@ export const flyToLiftPad = async (
   const pad = liftPadPosition(cellX, cellZ);
   await flyToSurfacePoint(page, pad.x, pad.z, {
     ...options,
-    tolerance: 220
+    tolerance: 160
   });
 };
 
@@ -530,8 +530,8 @@ export const flyToColonyCraft = async (
           desiredHeading,
           heldTurn,
           {
-            deadband: 0.08,
-            pulseBelow: 0.5,
+            deadband: 0.15,
+            pulseBelow: 0.6,
             settleMs: headingErr > 0.5 ? 60 : 0
           }
         );
@@ -562,11 +562,13 @@ export const flyToColonyCraft = async (
         notch =
           headingErr > 0.5
             ? 4
-            : horizDist > 40_000
-              ? 7
-              : horizDist > 4000
-                ? 5
-                : 4;
+            : horizDist > 80_000
+              ? 9
+              : horizDist > 20_000
+                ? 7
+                : horizDist > 4000
+                  ? 5
+                  : 4;
         desiredPitch = Math.max(-0.18, Math.min(0.18, dy / 10_000));
       }
       await setThrottle(page, notch);
