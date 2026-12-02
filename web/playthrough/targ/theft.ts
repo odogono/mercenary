@@ -83,7 +83,7 @@ export const playTheft1 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(THEFT_1.enter0906, async () => {
-    await flyToLiftPad(page, 9, 6, { airborneHop: true });
+    await flyToLiftPad(page, 9, 6);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 1 });
   });
@@ -129,7 +129,7 @@ export const playTheft2 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(THEFT_2.fly8135, async () => {
-    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 360_000 });
+    await flyToLiftPad(page, 81, 35, { timeoutMs: 360_000 });
     const state = await readState(page);
     expect(state.cell).toBe('81-35');
     expect(state.mode).toBe('grounded');
@@ -185,7 +185,7 @@ export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(THEFT_3.mechanoidKey20, async () => {
-    await flyToLiftPad(page, 3, 0, { airborneHop: true });
+    await flyToLiftPad(page, 3, 0);
     await leaveCraft(page);
     await dropSlot(page, world, 28); // Leave Poweramp outside 03-00
     const pad = liftPadPosition(3, 0);
@@ -205,7 +205,7 @@ export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(THEFT_3.twoKeys0905, async () => {
-    await flyToLiftPad(page, 9, 5, { airborneHop: true });
+    await flyToLiftPad(page, 9, 5);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 2 });
     await takeObject(page, world, 17); // Key 17 in Room 62

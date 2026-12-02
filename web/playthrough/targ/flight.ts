@@ -283,11 +283,7 @@ export const flyToSurfacePoint = async (
   const craftSlot = start.craft;
   const tolerance = options?.tolerance ?? 220;
   const timeoutMs = options?.timeoutMs ?? 180_000;
-  const initialDist = Math.hypot(
-    surfaceDelta(start.x, targetX),
-    surfaceDelta(start.z, targetZ)
-  );
-  const wantAirborne = options?.airborneHop ?? initialDist > 20_000;
+  const wantAirborne = options?.airborneHop ?? false;
 
   let heldTurn: 'ArrowLeft' | 'ArrowRight' | null = null;
   let heldPitch: 'ArrowDown' | 'ArrowUp' | null = null;
@@ -417,7 +413,18 @@ export const flyToSurfacePoint = async (
         await page.waitForTimeout(35);
         continue;
       }
-      const notch = dist > 15_000 ? 7 : dist > 6000 ? 5 : dist > 3000 ? 2 : 1;
+      const notch =
+        dist > 400_000
+          ? 10
+          : dist > 120_000
+            ? 9
+            : dist > 30_000
+              ? 7
+              : dist > 8000
+                ? 5
+                : dist > 3000
+                  ? 2
+                  : 1;
       await setThrottle(page, notch);
       heldTurn = await adjustTurn(
         page,
@@ -475,7 +482,6 @@ export const flyToColonyCraft = async (
       COLONY_CRAFT_BOX_CENTRE,
       COLONY_CRAFT_BOX_CENTRE,
       {
-        airborneHop: true,
         timeoutMs: Math.max(timeoutMs, 240_000),
         tolerance: 8000
       }
