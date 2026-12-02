@@ -48,7 +48,8 @@ const where = (step: Pick<StepRecord, 'target'>): string => {
     target.body,
     target.island,
     target.cell,
-    target.floor === undefined ? undefined : `Floor ${target.floor}`
+    target.floor === undefined ? undefined : `Floor ${target.floor}`,
+    target.room === undefined ? undefined : `Room ${target.room}`
   ]
     .filter(part => part !== undefined)
     .join(' · ');

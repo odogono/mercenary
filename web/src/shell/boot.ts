@@ -1066,7 +1066,55 @@ try {
     canvas.dataset['lines'] = String(drawn.lines);
     canvas.dataset['points'] = String(drawn.points);
     canvas.dataset['x'] = String(player.position.x);
+    canvas.dataset['y'] = String(player.position.y);
     canvas.dataset['z'] = String(player.position.z);
+    canvas.dataset['heading'] = String(player.heading);
+    canvas.dataset['pitch'] = String(player.pitch);
+    canvas.dataset['speed'] = String(player.speed);
+    canvas.dataset['throttle'] = String(snapshot.throttleNotch);
+    canvas.dataset['mode'] = snapshot.mode;
+    canvas.dataset['room'] =
+      snapshot.location.kind === 'room' ? String(snapshot.location.id) : '';
+    canvas.dataset['cell'] =
+      snapshot.location.kind === 'surface' ? panelModel.locationLabel : '';
+    canvas.dataset['craft'] =
+      snapshot.occupancy.kind === 'aboard'
+        ? String(snapshot.occupancy.slot)
+        : '';
+    canvas.dataset['carried'] = snapshot.carriedStack.join(' ');
+    canvas.dataset['credits'] = String(snapshot.credits);
+    canvas.dataset['elapsed'] = String(snapshot.elapsed);
+    canvas.dataset['clock'] = panelModel.clock;
+    canvas.dataset['ending'] = endingKey(snapshot.ending);
+    canvas.dataset['lift'] =
+      snapshot.liftJourney === undefined ? '' : snapshot.liftJourney.direction;
+    const INTERSTELLAR_SHIP_SLOT = 7;
+    const HOSTILE_CRAFT_SLOT = 15;
+    canvas.dataset['doorwayTransition'] =
+      snapshot.doorwayTransition === undefined
+        ? ''
+        : snapshot.doorwayTransition.direction;
+    canvas.dataset['colonyCraft'] = String(session.game.colonyCraftFlag !== 0);
+    canvas.dataset['attacker'] = String(
+      snapshot.residence.get(HOSTILE_CRAFT_SLOT)?.kind === 'surface'
+    );
+    canvas.dataset['worldFlipped'] = String(snapshot.worldFlipped);
+    canvas.dataset['poweramp'] = String(snapshot.core.poweramp);
+    canvas.dataset['running'] = String(controls.intent.running);
+    canvas.dataset['benson'] = (
+      snapshot.bensonMessage?.completedText ??
+      snapshot.bensonMessage?.displayText ??
+      ''
+    ).trim();
+    const shipResidence = snapshot.residence.get(INTERSTELLAR_SHIP_SLOT);
+    canvas.dataset['ship'] =
+      shipResidence === undefined
+        ? ''
+        : shipResidence.kind === 'room'
+          ? `room ${shipResidence.id}`
+          : shipResidence.kind === 'surface' && shipResidence.at !== undefined
+            ? `surface ${shipResidence.at.x} ${shipResidence.at.y} ${shipResidence.at.z}`
+            : shipResidence.kind;
   };
 
   publish();

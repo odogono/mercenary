@@ -1,5 +1,7 @@
 # One settings page across Titles, with recovered Title Logos
 
+_(Status note, 2026-12-01: [ADR 0098](0098-adopt-the-atari-st-edition-as-targs-reference-build.md) adopts the pinned Atari ST release as Targ's Reference Build, superseding this ADR's C64 Reference Build framing.)_
+
 Accepted, 2026-10-01.
 
 Mercenary III's `/dion` mounted the same System Menu markup as Targ and Damocles but looked like none of them. It defined none of the chrome's tokens, deleted the settings rows it could not honour after mounting them, relabelled the sky row as its presentation choice, and wired audio by hand without keeping it. Each Title now declares the settings rows it offers, and one settings view builds those and no others. The presentation row is labelled PRESENTATION in every Title, and offers AS TUNED only to a Title with a tuning document. Each Title's document supplies its own chrome tokens; Mercenary III's start from Damocles's values.

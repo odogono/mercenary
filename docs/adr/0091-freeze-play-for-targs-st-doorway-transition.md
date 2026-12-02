@@ -1,5 +1,7 @@
 # Freeze play for Targ's ST Doorway Transition
 
+_(Status note, 2026-12-01: [ADR 0098](0098-adopt-the-atari-st-edition-as-targs-reference-build.md) supersedes this ADR's clause keeping C64 as the authority for Targ Game Semantics; the pinned Atari ST release is now Targ's Reference Build.)_
+
 Accepted, 2026-11-05, for [#976](https://github.com/odogono/mercenary/issues/976). Narrowly amends [ADR 0072](0072-render-targs-panel-from-recovered-st-presentation.md), which admits ST presentation while the C64 Reference Build stays the authority for Targ Game Semantics.
 
 The Atari ST wipes the 3D view with a palette raster split when the player takes a Doorway ([the recovered wipe](../research/targ-st-doorway-wipe.md)). It runs inside the frame flip, so the main loop stops for 54 VBLs (upward) or 58 (downward) while the VBL handler keeps the panel and sound going. Drawing the wipe without that stop would show a player walking through a frame that is not redrawn. The stop is a change of timing, so it is a Game Semantics question.

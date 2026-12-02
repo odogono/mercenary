@@ -223,11 +223,11 @@ The named operations through which a Talk Script reads and changes the world —
 _Avoid_: world API, Host Callout (for Talk Scripts), bridge
 
 **Reference Disassembly**:
-The community-maintained annotated disassembly of the Reference Build, consumed as unlicensed reference documentation only — read for structure and locations, never copied into code or the Data Payload.
+The community-maintained annotated disassembly of the deprecated Commodore 64 edition of _Mercenary: Escape from Targ_, consumed as unlicensed reference documentation only — read for structure and locations, never copied into code or the Data Payload.
 _Avoid_: Source code, upstream, dependency
 
 **Reference Build**:
-The Commodore 64 edition of _Mercenary: Escape from Targ_, used as the authority for the original world's data and game behaviour.
+The pinned Atari ST edition of _Mercenary: Escape from Targ_, used as the authority for Targ's original world data, presentation, and game behaviour (ADR 0098). The earlier Commodore 64 edition is deprecated and retained only as historical provenance for existing C64-derived payloads and Golden Traces until superseded.
 _Avoid_: Canonical ROM, original version
 
 **Faithful Remake**:
@@ -751,7 +751,7 @@ One of the Damocles Scripts that settles the comet's threat, with ERIS saved, bo
 _Avoid_: Ending, game over, win, losing screen
 
 **Solution Playthrough**:
-An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never evidence about the original by its Title's research standard (Working-Authority Evidence for Damocles), so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
+An automated browser run of one published solution to a Title against that Title's Gameplay Session, played by player inputs alone, to find where the session cannot follow it. The solution is a hypothesis checklist, never evidence about the original by its Title's research standard (Authoritative Evidence from the Atari ST Reference Build for Targ, Working-Authority Evidence for Damocles, the Mercenary III research baseline for Dion), so a step the session refuses is a lead rather than a verdict. Each Title's Solution Playthroughs keep their own Gap Ledger.
 _Avoid_: Walkthrough test, MIII walkthrough test, autoplay, bot, Golden Trace
 
 **Playthrough Chapter**:
@@ -771,7 +771,7 @@ The generated account, one per Title, of every step of that Title's solutions an
 _Avoid_: Bug list, coverage report, Coverage Ledger
 
 **Step Regression**:
-A solution step that the committed Gap Ledger records as passed and a later Solution Playthrough run does not complete. It is not a class of gap: its cause is still classed as one of the five.
+A step from a Solution or Evidence Playthrough that the committed Gap Ledger records as passed and a later playthrough run does not complete. It is not a class of gap: its cause is still classed as one of the five.
 _Avoid_: Broken step, new gap
 
 **Filled Presentation**:
@@ -788,7 +788,7 @@ _Avoid_: Sun direction, daylight (the terminator's answer), moonlight, lighting
 _Avoid_: Shading, ambient occlusion, lighting toggle
 
 **Working Authority**:
-The Damocles Atari ST program image, together with its pinned laboratory machine and TOS configuration, used as the authority for Damocles research; distinct from the C64 Reference Build.
+The Damocles Atari ST program image, together with its pinned laboratory machine and TOS configuration, used as the authority for Damocles research; distinct from Targ's Reference Build.
 _Avoid_: Reference Build (for Damocles), canonical ST ROM
 
 **Working-Authority Evidence**:
