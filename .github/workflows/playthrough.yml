@@ -29,6 +29,7 @@ jobs:
           - { title: damocles, chapter: book, page: 3, minutes: 140 }
           - { title: damocles, chapter: book, page: 8, minutes: 140 }
           - { title: damocles, chapter: endings }
+          - { title: damocles, chapter: explosives }
           - { title: damocles, chapter: space }
           - { title: damocles, chapter: unravelling }
           - { title: damocles, chapter: unbroken }

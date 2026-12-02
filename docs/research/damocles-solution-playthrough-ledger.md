@@ -352,6 +352,23 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 
 None in this chapter.
 
+## ICARUS destroyed by stacked EXPLOSIVEs (`explosives-icarus`)
+
+Run 2026-12-02T07:56:37.965Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:28 | 02-44-00 |
+| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:03:47 | 02-43-41 |
+| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:25 | 02-40-03 |
+
+### Gaps
+
+None in this chapter.
+
 ## New Game to the destruction of ICARUS, unbroken (`unbroken`)
 
 Run 2026-11-30T10:02:04.361Z. Start: a New Game: /damocles with no Session Resume record.
