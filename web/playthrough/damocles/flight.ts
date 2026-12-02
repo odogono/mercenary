@@ -110,6 +110,9 @@ export const flyTo = async (
       let descendProgressAt = 0;
       let climbTargetY = 0;
       let prevPitchError = 0;
+      let prevPitch: number | null = null;
+      let pitchKeyHeld = false;
+      let pitchStep = 0.05;
       const throttle = (digit: number) => {
         if (digit !== setting) {
           tap(digit === 0 ? 'Space' : `Digit${digit}`);
@@ -122,6 +125,13 @@ export const flyTo = async (
       for (;;) {
         await nextFrame();
         const now = read();
+        if (pitchKeyHeld && prevPitch !== null) {
+          const moved = Math.abs(wrapAngle(now.pitch - prevPitch));
+          if (moved > 0.01) {
+            pitchStep = Math.min(0.35, Math.max(0.05, pitchStep * 0.8, moved));
+          }
+        }
+        prevPitch = now.pitch;
         if (!now.aboard) {
           releaseAll();
           return {
@@ -152,6 +162,7 @@ export const flyTo = async (
             key('ArrowRight', false);
             key('ArrowDown', false);
             key('ArrowUp', false);
+            pitchKeyHeld = false;
             prevPitchError = 0;
             phase = 'nose-down';
             continue;
@@ -164,24 +175,38 @@ export const flyTo = async (
                 ? 40_000
                 : cruise;
           // Level to climb or sink towards the height, gentler near the ground so a slow runner's
-          // multi-step frame never dives into the surface short of the target.
+          // multi-step frame never dives into the surface short of the target. Scale the deadband
+          // above half the measured per-frame pitch step (2 * tol > step) so pitch never oscillates
+          // across the target on low-fps runners.
           const desiredPitch = clamp((height - now.y) / 200_000, 0.5);
+          const pitchTolerance = Math.max(0.05, pitchStep * 0.65);
           towards(
             now.pitch,
             now.y < 80_000 ? Math.max(-0.25, desiredPitch) : desiredPitch,
-            0.05,
+            pitchTolerance,
             'ArrowDown',
             'ArrowUp'
           );
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
+          // Keep throttle at zero until the nose rises out of a vertical dive (e.g. right after
+          // re-entering cruise from descend) so forward thrust never drives the craft into the
+          // ground while still pitched nose-down.
+          const pullingOut =
+            now.pitch < -0.6 || (now.y < 80_000 && now.pitch < -0.35);
           // Bank to turn: the turn rate follows the bank, so the bank is asked of the error.
           const error = wrapAngle(Math.atan2(dx, dz) - now.heading);
-          towards(
-            now.roll,
-            clamp(error * 0.2, 0.12),
-            0.01,
-            'ArrowRight',
-            'ArrowLeft'
-          );
+          if (pullingOut) {
+            key('ArrowRight', false);
+            key('ArrowLeft', false);
+          } else {
+            towards(
+              now.roll,
+              clamp(error * 0.2, 0.12),
+              0.01,
+              'ArrowRight',
+              'ArrowLeft'
+            );
+          }
           // Slower as it closes, and hover to turn on the spot when badly misaligned so a tight
           // approach never circles the point. Below 65,536 there is no altitude speed multiplier,
           // so low-altitude approaches use higher throttle notches to close at the same pace.
@@ -207,7 +232,7 @@ export const flyTo = async (
                       ? 3
                       : 2;
           throttle(
-            off > 1 || (distance < 20_000 && off > 0.4)
+            pullingOut || off > 1 || (distance < 20_000 && off > 0.4)
               ? 0
               : off > 0.3
                 ? Math.min(bySpeed, 4)
@@ -232,12 +257,14 @@ export const flyTo = async (
           if (Math.abs(pitchError) <= 0.06 || crossed) {
             key('ArrowUp', false);
             key('ArrowDown', false);
+            pitchKeyHeld = false;
             descendLowY = now.y;
             descendProgressAt = performance.now();
             phase = 'descend';
           } else {
             prevPitchError = pitchError;
             towards(pitchError, 0, 0.06, 'ArrowUp', 'ArrowDown');
+            pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
           }
         } else if (phase === 'descend') {
           key('ArrowRight', false);
@@ -253,6 +280,7 @@ export const flyTo = async (
             throttle(0);
             key('ArrowUp', false);
             key('ArrowDown', false);
+            pitchKeyHeld = false;
             phase = 'cruise';
             continue;
           }
@@ -265,12 +293,14 @@ export const flyTo = async (
             throttle(0);
             key('ArrowUp', false);
             key('ArrowDown', false);
+            pitchKeyHeld = false;
             climbTargetY = now.y + 5000;
             phase = 'climb-out';
             continue;
           }
           const pitchError = wrapAngle(-Math.PI / 2 - now.pitch);
           towards(pitchError, 0, 0.25, 'ArrowUp', 'ArrowDown');
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
           throttle(now.y > 5000 ? 6 : 3);
           if (performance.now() - sampledAt > 2000) {
             sampledAt = performance.now();
@@ -283,12 +313,20 @@ export const flyTo = async (
           // until speed passes takeOff, so throttle must be applied while raising the nose.
           key('ArrowRight', false);
           key('ArrowLeft', false);
-          towards(now.pitch, 0.5, 0.08, 'ArrowDown', 'ArrowUp');
+          towards(
+            now.pitch,
+            0.5,
+            Math.max(0.08, pitchStep * 0.65),
+            'ArrowDown',
+            'ArrowUp'
+          );
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
           throttle(6);
           if (now.y >= climbTargetY) {
             throttle(0);
             key('ArrowUp', false);
             key('ArrowDown', false);
+            pitchKeyHeld = false;
             phase = 'cruise';
           }
         }
