@@ -154,7 +154,7 @@ const descentControl = (
   if (y > 250_000) {
     return { allowHold: true, deadband: 0.15, pitch: -1.3, throttle: 10 };
   }
-  if (y > 30_000) {
+  if (y > 60_000) {
     return { allowHold: true, deadband: 0.15, pitch: -0.65, throttle: 8 };
   }
   if (y > 10_000) {
