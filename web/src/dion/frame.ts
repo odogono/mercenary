@@ -116,6 +116,9 @@ export interface DionFrameState {
 export interface DionFrameStats {
   readonly gaps: readonly string[];
   readonly lines: number;
+  /// Each beacon slot drawn in its lit form this frame (`$8003`), for the Solution Playthrough
+  /// to see a light flash (#1114).
+  readonly lit: readonly number[];
   readonly models: readonly number[];
   readonly polygons: number;
 }
@@ -211,6 +214,7 @@ interface Paint {
   /// `$B300`: the two characters the last `$8008` header wrote, which token `$8B` reads.
   labelCode: number | null;
   lines: number;
+  readonly lit: number[];
   readonly models: number[];
   readonly palette: FramePalette;
   polygons: number;
@@ -737,13 +741,15 @@ const drawModel = (
         (view.state.beaconGates ?? view.world.tourcraft!.beaconGates).get(
           beacon.gate
         ) === true;
-      model =
+      const lit =
         enabled &&
         ((view.state.frameCounter + (view.world.blinkPhase.get(slot) ?? 0)) &
           4) ===
-          0
-          ? beacon.lit
-          : beacon.dark;
+          0;
+      model = lit ? beacon.lit : beacon.dark;
+      if (lit) {
+        view.paint.lit.push(slot);
+      }
     }
     const header = model.header;
     const op = header?.op;
@@ -1815,6 +1821,7 @@ export const planDionFrame = (
     ),
     labelCode: null,
     lines: 0,
+    lit: [],
     models: [],
     palette,
     polygons: 0,
@@ -1935,6 +1942,7 @@ export const planDionFrame = (
     stats: {
       gaps: [...paint.gaps],
       lines: paint.lines,
+      lit: paint.lit,
       models: paint.models,
       polygons: paint.polygons
     }
@@ -2055,6 +2063,7 @@ export const captureDionParts = (
     gaps: new Set(),
     labelCode: null,
     lines: 0,
+    lit: [],
     models: [],
     palette: new FramePalette(world.framePalette.template),
     polygons: 0,

@@ -176,9 +176,11 @@ export const CHAPTER_4 = {
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
   {
+    // The session can begin it; what is missing is a Playthrough Chapter that plays it.
+    gapClass: 'harness gap',
     id: 'chapter-5',
     missing:
-      'Dion offers ERIS, and Chapter 4 before it is played, but no chapter plays this one yet',
+      'Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet',
     steps: [
       step(
         '5.1',

@@ -27,6 +27,9 @@ export interface PageState {
 /// A Playthrough Chapter the Title cannot begin yet, such as one on a Body it does not offer: the
 /// note lists its steps as a missing feature, unplayed, and the baseline holds nothing for it.
 export interface PendingChapter {
+  /// How the note classes the chapter's gap: a missing feature (the default) when the Gameplay
+  /// Session cannot begin it, a harness gap when it could but no Playthrough Chapter plays it yet.
+  readonly gapClass?: 'harness gap' | 'missing feature';
   readonly id: string;
   /// What the Title lacks for the chapter to start, as the note's gap.
   readonly missing: string;

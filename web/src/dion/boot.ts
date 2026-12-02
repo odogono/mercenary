@@ -485,6 +485,7 @@ try {
     root['polygons'] = String(planned.stats.polygons);
     root['lines'] = String(planned.stats.lines);
     root['models'] = planned.stats.models.join(' ');
+    root['lit'] = planned.stats.lit.join(' ');
     root['gaps'] = planned.stats.gaps.join('; ');
     root['content'] = promoted.contentSha256;
     root['location'] = String(snapshot.location);

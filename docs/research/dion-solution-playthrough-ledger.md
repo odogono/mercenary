@@ -97,15 +97,15 @@ None in this chapter.
 
 ## Damocles: the Pulvin ore (`chapter-4`)
 
-Run 2026-12-02T11:21:50.159Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
-It assumes: KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR at the ELECTION REGISTRAR on VESTA, the CANDIDATE’S LOG carried, as Chapter 3 does (the console’s goto object to the log, then Take, Open, the name and Return); standing outside the ELECTION REGISTRAR, at the centre of cell 05-04 (the console’s goto 5 4), with the Eagle 9SE parked there (the console’s fetch object), as Chapter 3 lands it nearby; the BUS PASS still carried: step 1.1’s Drop is left out.
+Run 2026-12-02T11:45:46.313Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; the Eagle 9SE parked outside the ELECTION REGISTRAR, at the centre of cell 05-04, as Chapter 3 lands it nearby (the console’s goto 5 4 and fetch object); standing at the CANDIDATE’S LOG on the registrar’s Floor 1, registered as candidate ACAR with the log carried, where Chapter 3 ends (the console’s goto object to the log, then Take, Open, the name and Return); the BUS PASS still carried: step 1.1’s Drop is left out.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | acar1 ¶2 | Fly to Damocles, find the flashing light and land beside it. | DAMOCLES | passed | 0:04:57 | 03-15-22 |
-| 4.2 | acar1 ¶2 | Take the Pulvin ore; PC Bil leaves the election. | DAMOCLES | passed | 0:06:39 | 03-17-05 |
+| 4.1 | acar1 ¶2 | Fly to Damocles, find the flashing light and land beside it. | DAMOCLES | passed | 0:06:01 | 03-16-28 |
+| 4.2 | acar1 ¶2 | Take the Pulvin ore; PC Bil leaves the election. | DAMOCLES | passed | 0:06:45 | 03-17-11 |
 
 ### Gaps
 
@@ -113,7 +113,7 @@ None in this chapter.
 
 ## Eris: Explosive 3 (`chapter-5`)
 
-Not played: Dion offers ERIS, and Chapter 4 before it is played, but no chapter plays this one yet.
+Not played: Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Not played: Dion offers ERIS, and Chapter 4 before it is played, but no chapter 
 
 ### Gaps
 
-- **chapter-5, missing feature.** Dion offers ERIS, and Chapter 4 before it is played, but no chapter plays this one yet.
+- **chapter-5, harness gap.** Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet.
 
 ## Clotho: Explosive 4 (`chapter-6`)
 
