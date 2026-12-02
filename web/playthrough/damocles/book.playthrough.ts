@@ -1,23 +1,20 @@
 import { test, type Page } from '@playwright/test';
 
 import type { Setup } from '../core/ledger.ts';
-import {
-  playCrystal,
-  playMiracle,
-  playSaveBoth,
-  playSaveEris
-} from './book.ts';
+import { playMiracle, playSaveBoth, playSaveEris } from './book.ts';
 import { recordRun, type Playing } from './run.ts';
 import {
   BOOK_HOUSE,
   BOOK_START,
-  MEGA_TRADING_START,
+  MEGA_TRADING_HAGGLED_START,
   startInTradingRoom,
   startOutside
 } from './starts.ts';
 
-/// The BOOK endings, an Evidence Playthrough (#1050): the MAGIC CRYSTAL fetched from MIDAS from
-/// Chapter 4's start, then one Playthrough Chapter per wish, since every wish takes the crystal.
+/// The BOOK endings, an Evidence Playthrough (#1050): one Playthrough Chapter per wish, since every
+/// wish takes the crystal. Page 5's plays the whole route from Chapter 4's start (#1094): a Sale for
+/// the BOOK's Price, the MAGIC CRYSTAL fetched from MIDAS and flown to ERIS. The other two start
+/// outside the BOOK's post with the crystal carried.
 
 const atTheBook = (page: Page): Promise<Setup> =>
   startOutside(page, BOOK_START, BOOK_HOUSE);
@@ -30,17 +27,12 @@ const CHAPTERS: readonly {
   readonly title: string;
 }[] = [
   {
-    id: 'book-crystal',
-    minutes: 20,
-    play: playCrystal,
-    setup: page => startInTradingRoom(page, MEGA_TRADING_START),
-    title: 'The MAGIC CRYSTAL fetched from MIDAS'
-  },
-  {
     id: 'book-save-both',
-    minutes: 10,
+    // Two space crossings and two landings, each with retries of up to ten minutes: the cap stays
+    // above a slow run's step deadlines, so a stalled step is classified and the ledger written.
+    minutes: 75,
     play: playSaveBoth,
-    setup: atTheBook,
+    setup: page => startInTradingRoom(page, MEGA_TRADING_HAGGLED_START),
     title: 'The BOOK’s page 5: SAVE BOTH ERIS AND DAMOCLES'
   },
   {

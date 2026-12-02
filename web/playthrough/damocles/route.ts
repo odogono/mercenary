@@ -429,6 +429,17 @@ export const BOOK = {
     says: 'Read page 8, MERCENARY III NOW.',
     target: { body: 'ERIS' }
   },
+  sale: {
+    cite: {
+      note: 'damocles-trading-post-prices.md',
+      section: 'Sale, Purchase and the trading-room door'
+    },
+    id: '8.0',
+    proves:
+      'in MEGA TRADING’s trading room, with the HI-FI just bought and so still the Last Offered Object, dropping it is a Sale that credits its whole Price, 40,000.00 (2,500.00 × Buy Rate 16), enough for the BOOK’s',
+    says: 'Sell the HI-FI back at MEGA TRADING, to pay for the BOOK.',
+    target: { body: 'GAEA', cell: '05-06', island: 'CHALDEA METROPOLIS' }
+  },
   saveBoth: {
     cite: { note: ENDGAME, section: `${BOOK_ITEM}; The endings, $3C` },
     id: '8.3',
@@ -443,6 +454,18 @@ export const BOOK = {
     proves:
       'from a fresh start with the MAGIC CRYSTAL carried, reading page 3, SAVE ERIS FROM DAMOCLES, destroys DAMOCLES alone and fires $17: GRANT YOUR WISH, then the State President’s message and promised reward; the crystal is taken',
     says: 'From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES.',
+    target: { body: 'ERIS' }
+  },
+  toEris: {
+    cite: {
+      note: 'damocles-space-flight.md',
+      section:
+        'Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD)'
+    },
+    id: '8.1b',
+    proves:
+      'with EAGLE NINE S E carried out of THE MIDAS PROJECT’s copy, dropped and boarded at its door, the craft launches, crosses space to ERIS and lands at the door of the Trading Post at Eris surface cell 13,15, with the MAGIC CRYSTAL carried',
+    says: 'Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one.',
     target: { body: 'ERIS' }
   }
 } as const satisfies Record<string, SolutionStep>;

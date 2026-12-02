@@ -1,26 +1,23 @@
 {
-  "book-crystal": {
-    "started": "2026-12-01T16:34:47.079Z",
-    "steps": {
-      "8.1": "passed"
-    }
-  },
   "book-miracle": {
-    "started": "2026-12-01T15:56:16.498Z",
+    "started": "2026-12-02T05:57:25.510Z",
     "steps": {
       "8.2": "passed",
       "8.5": "passed"
     }
   },
   "book-save-both": {
-    "started": "2026-12-01T15:53:30.148Z",
+    "started": "2026-12-02T05:46:13.728Z",
     "steps": {
+      "8.0": "passed",
+      "8.1": "passed",
+      "8.1b": "passed",
       "8.2": "passed",
       "8.3": "passed"
     }
   },
   "book-save-eris": {
-    "started": "2026-12-01T15:55:04.149Z",
+    "started": "2026-12-02T05:56:09.597Z",
     "steps": {
       "8.2": "passed",
       "8.4": "passed"
