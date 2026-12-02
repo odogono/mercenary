@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { SteeringError } from '../core/ledger.ts';
 import { linesShow, scriptDone } from './endings.ts';
 import { flyTo } from './flight.ts';
-import { balance, presidentsReward } from './novabomb.ts';
+import { balance, lloydsReward, presidentsReward } from './novabomb.ts';
 import {
   boardFromCarried,
   placement,
@@ -291,13 +291,7 @@ export const playSaveBoth = async (playing: Playing): Promise<void> => {
       [1, 2, 3, 4, 5].map(line => `script60-inline-${line}`),
       120
     );
-    await rowShows(page, await message(page, 'system-string-50'), 60);
-    await expect
-      .poll(async () => (await balance(page)) - before, {
-        message: 'Lloyds’ special reward alone',
-        timeout: 5000
-      })
-      .toBe(SPECIAL_REWARD);
+    await lloydsReward(page, before, SPECIAL_REWARD);
     await presidentsReward(page);
     expect(
       (await balance(page)) - before,
