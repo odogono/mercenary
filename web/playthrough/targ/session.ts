@@ -173,13 +173,12 @@ export const ensureRunning = async (
 };
 
 /// Hold `key` until the session's `elapsed` clock advances by one rendered `requestAnimationFrame`
-/// tick, then release immediately. On 60 FPS machines this applies a single fixed step; on slow
-/// software-rendered runners it guarantees the key is neither missed between rAF callbacks nor
-/// left held across multiple rAF callbacks while Playwright IPC completes.
+/// tick, then release immediately. Reading `elapsed` *after* `keyboard.down` ensures an rAF tick
+/// arriving between the read and keydown can never turn the pulse into a 0-step no-op.
 export const pulseKey = async (page: Page, key: string): Promise<void> => {
-  const before = (await readState(page)).elapsed;
   await page.keyboard.down(key);
   try {
+    const before = (await readState(page)).elapsed;
     await page.waitForFunction(
       prev => {
         const el = document.querySelector<HTMLElement>('#frame');

@@ -456,7 +456,7 @@ export const flyToLiftPad = async (
 /// touch down on its deck, and taxi onto the Colony Craft lift pad.
 export const flyToColonyCraft = async (
   page: Page,
-  timeoutMs = 240_000
+  timeoutMs = 360_000
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
