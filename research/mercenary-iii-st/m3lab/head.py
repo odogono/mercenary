@@ -39,10 +39,10 @@ def pawn_prices(ram: Ram) -> dict:
     """`$4E61E/$562C8`: the four BCD bytes before each named model's label.
 
     Interior/driver-only model entries have no label/price header. They are
-    not price records. Include BIL'S CHAIR's model-swap entry as well.
+    not price records. Include BIL'S CHAIR and standing P C BIL model-swap entries as well.
     """
     prices = {}
-    for entry in [*range(247), 316]:
+    for entry in [*range(247), 316, 317]:
         if model_name(ram, entry) is None:
             continue
         address = model_record(ram, entry) - 20

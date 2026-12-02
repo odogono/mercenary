@@ -50,6 +50,8 @@ PINS = [
     (0x766BF, 0x76721, 'f8f3910c3f570f74030c6da3cf6fd44ab472139e41535c89b4601e7e457a0086', 'shared waits and epilogues'),
     (0x55A0E, 0x55B9E, '1e2943d03ce0c8a95b15fe97aa8f7b46ee3b72d1995f18184c809004b1de584a', 'script start and ID-message helpers'),
     (0x52EF2, 0x52F14, '5c94b152991064df9993b8159d6759d89f8423a52ea424f8c5ca58bb2cdd6b04', 'op $20'),
+    (0x52EB4, 0x52EC0, '3850b01403db23a08655268cc47eae168825b624f0a60dc39180bd02951cca35', 'op $1C'),
+    (0x52F6A, 0x52F9A, '1ec130996e316ff6ebe72b5ec8b0fa817189015f0a5d0f858debea7882992ed7', 'op $27'),
 ]
 # The idle loop sits between the documented table slice and the opening
 # script. Its hash was taken from the same capture as the other derived pins.

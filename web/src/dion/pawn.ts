@@ -21,9 +21,11 @@ export const repricePawn = (
     const entry =
       slot === 97 && resident?.model === 316
         ? 316
-        : slot === 218 && resident?.model === null
-          ? 0
-          : slot;
+        : slot === 218 && resident?.model === 317
+          ? 317
+          : slot === 218 && resident?.model === null
+            ? 0
+            : slot;
     const base = prices.prices.get(entry);
     if (base === undefined) {
       throw new Error(`pawn: model ${entry} has no price header`);

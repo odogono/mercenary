@@ -9,7 +9,8 @@ from pathlib import Path
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
                                    admit_sky, passenger_rows, service_list, island_services,
-                                   location_triggers, KEYMAP, BANK_SCRIPTS, MINERAL_TRADING_SCRIPTS,
+                                   location_triggers, location_trigger_scripts, KEYMAP,
+                                   ADMITTED_ENCOUNTER_PROGRAMMES, LOCATION_TRIGGER_HANDLER_PINS,
                                    script_graph, static_strings)
 
 from m3lab.geometry import resolve_structure
@@ -330,43 +331,43 @@ class TourcraftExportTests(unittest.TestCase):
         # Return's 13 is never typed: `$567BC` takes Return before the keymap.
         self.assertEqual((keymap[0x0E], keymap[0x39], keymap[0x1C], keymap[0x01]), (8, 0x20, 13, 0))
 
-    def test_bank_scripts_close_over_the_key_and_account_ops(self):
-        # VESTA's banks `$97` and `$98` (#1099): the advance waits on `if_key` (Y, O or N) and
-        # the recall reads and sets the cash, account `$F8`.
+    def test_location_trigger_scripts_export_by_rule_and_gate_hostile_encounters(self):
+        # All non-hostile Location Trigger scripts across admitted groups are exported by rule
+        # (ADR 0075, #1131), while hostile `$2A` encounters (`136` -> `$FFD7`, `140` -> `$FFE3`)
+        # stay gated until hostile encounter programmes are ported.
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         ram = Ram.load(opening)
-        graph = script_graph(ram, static_strings(ram), BANK_SCRIPTS, (), 'vesta-banks')
+        for role, lo, hi, sha in LOCATION_TRIGGER_HANDLER_PINS:
+            ram.require(lo, hi, sha, role)
+        spec = copy.deepcopy(self.spec)
+        from m3lab.tourcraft_export import workspace_pins
+        workspace_pins(spec, ROOT)
+        triggers = location_triggers(spec, ROOT)
+        admitted, gated, graph = location_trigger_scripts(ram, static_strings(ram), triggers)
+        self.assertEqual(admitted, [
+            4, 5, 6, 14, 20, 21, 22, 23, 27, 30, 111, 112, 113, 117, 126, 130, 131, 132, 133,
+            135, 151, 152, 153, 154, 155, 157, 158, 159
+        ])
+        self.assertEqual(gated, [136, 140])
         ops = {i['name'] for i in graph['instructions']}
-        self.assertLessEqual({'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script'}, ops)
-        keys = sorted(int(i['operands'][0][1:], 16) for i in graph['instructions'] if i['name'] == 'if_key')
-        self.assertEqual(keys, [0x15, 0x18, 0x31])
+        self.assertLessEqual({
+            'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script',
+            'set_71FA', 'model_swap_a', 'model_swap_b', 'set_6FF48'
+        }, ops)
+        # Only passive encounter programmes (`0`, `36`) appear in the admitted graph.
+        encounters = {0xFF ^ int(i['operands'][0][1:], 16)
+                      for i in graph['instructions'] if i['op'] == '$2A'}
+        self.assertLessEqual(encounters, set(ADMITTED_ENCOUNTER_PROGRAMMES))
+        # Every account op in the admitted Location Trigger closure targets cash `$F8`.
         accounts = {i['operands'][0] for i in graph['instructions']
                     if i['name'] in ('add_account', 'set_account', 'if_account_at_least')}
         self.assertEqual(accounts, {'$F8'})
-        # The New Game's latch `$71FB` is clear, and the banks start available but not repeatable.
-        self.assertEqual(ram.byte(0x71FB), 0)
-        self.assertEqual([ram.byte(0x7352 + s) for s in BANK_SCRIPTS], [160, 160])
-
-    def test_mineral_trading_script_closes_over_pulvin_key_and_account_ops(self):
-        # MINERAL TRADING's `$9D` at ERIS Capital City `18:FF` (#1130): checks PULVIN ORE `$7F`,
-        # waits on `if_key` (Y, O or N), and credits `$F8` by 250 million (`025000000000`).
-        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
-        if not opening.is_file():
-            self.skipTest('Restricted Material is not linked')
-        ram = Ram.load(opening)
         self.assertEqual(BASE + ram.word(ENTRY_TABLE + 2 * 0x9D), 0x762C2)
-        graph = script_graph(ram, static_strings(ram), MINERAL_TRADING_SCRIPTS, (), 'eris-mineral-trading')
-        ops = {i['name'] for i in graph['instructions']}
-        self.assertLessEqual({'if_object_held', 'if_key', 'add_account', 'packed_text', 'id_message'}, ops)
-        held = [i['operands'][0] for i in graph['instructions'] if i['name'] == 'if_object_held']
-        self.assertEqual(held, ['$7F'])
-        keys = sorted(int(i['operands'][0][1:], 16) for i in graph['instructions'] if i['name'] == 'if_key')
-        self.assertEqual(keys, [0x15, 0x18, 0x31])
-        adds = [i['operands'] for i in graph['instructions'] if i['name'] == 'add_account']
-        self.assertEqual(adds, [['$F8', '025000000000']])
-        self.assertEqual([ram.byte(0x7352 + s) for s in MINERAL_TRADING_SCRIPTS], [160])
+        self.assertEqual(ram.byte(0x71FB), 0)
+        self.assertEqual([ram.byte(0x7352 + s) for s in (0x97, 0x98, 0x9D, 0x75, 0x04)],
+                         [160, 160, 160, 160, 224])
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

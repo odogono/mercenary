@@ -57,7 +57,7 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(313);
+    expect(content.geometry.size).toBe(314);
     expect(content.promotion.placements).toHaveLength(304);
     expect(content.promotion.surfaceCells).toHaveLength(2560);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
@@ -549,33 +549,34 @@ test.each([
     },
     'faceSequences'
   ],
-  // VESTA's banks (#1099): an account op's amount must be twelve BCD digits on the cash.
+  // Location Triggers (#1099, #1130, #1131): an account op's amount must be twelve BCD digits
+  // on the cash (`$F8`), and gated/availability tables must agree with the exported entries.
   [
-    'malformed bank amount',
+    'malformed location-trigger account amount',
     (v: Record<string, unknown>) => {
-      const banks = (v['scripts'] as Record<string, unknown>[]).find(
-        r => r['id'] === 'vesta-banks'
+      const triggers = (v['scripts'] as Record<string, unknown>[]).find(
+        r => r['id'] === 'location-triggers'
       )!;
-      const add = (banks['instructions'] as Record<string, unknown>[]).find(
+      const add = (triggers['instructions'] as Record<string, unknown>[]).find(
         i => i['name'] === 'add_account'
       )!;
       add['operands'] = ['$F8', '0008000000'];
     },
     'malformed add_account'
   ],
-  // ERIS MINERAL TRADING (#1130): `add_account` amount must be twelve BCD digits on `$F8`.
   [
-    'malformed mineral trading amount',
+    'non-trigger script in gatedLocationTriggers',
     (v: Record<string, unknown>) => {
-      const trading = (v['scripts'] as Record<string, unknown>[]).find(
-        r => r['id'] === 'eris-mineral-trading'
-      )!;
-      const add = (trading['instructions'] as Record<string, unknown>[]).find(
-        i => i['name'] === 'add_account'
-      )!;
-      add['operands'] = ['$F8', '0250000000'];
+      v['gatedLocationTriggers'] = [136, 140, 250];
     },
-    'malformed add_account'
+    'gatedLocationTriggers'
+  ],
+  [
+    'missing availability entry',
+    (v: Record<string, unknown>) => {
+      delete (v['availability'] as Record<string, unknown>)['30'];
+    },
+    'programmes.availability.closure'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

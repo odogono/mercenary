@@ -19,7 +19,7 @@ from .geometry import model_record, resolve_structure
 from .world import TOKEN_TABLE, extract_world, log_float
 from .census_objects import extract_objects
 from .head import extract_head
-from .scripts import decode_range, decode_instruction, BASE, ENTRY_TABLE, _summarise
+from .scripts import AVAILABILITY, decode_range, decode_instruction, BASE, ENTRY_TABLE, _summarise
 from .text import static_strings
 from .snapshot_owners import observe, FIELDS
 from .__main__ import camel
@@ -241,6 +241,7 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
                 raise ValueError(f'template entry {entry}: missing or ambiguous Geometry Identity')
             bindings[entry] = matching[0]
     bindings[316] = 'model-032822'
+    bindings[317] = 'model-036e00'
     if spec.get('busModel'):
         bindings[319] = spec['busModel']
     bindings.update({279: 'model-0381de', 280: 'model-038282', 320: 'model-03108a'})
@@ -581,14 +582,17 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
         if BUS_MODEL not in selected:
             raise ValueError(f'{BUS_MODEL}: the bus model is not selected by a bus slot')
     spec['busModel'] = BUS_MODEL if services else None
-    key = 'model-032822'
-    if key not in selected:
-        row = load(key)['geometry']
-        spec['geometry'].append({
-            'catalogueRecordSha256': row['sha256'], 'disposition': 'recovered', 'family': row['family'],
-            'id': key, 'record': row['record'], 'selectedVariantsSha256': digest(row['variants']),
-            'selectionReasons': ['pickup model-swap-B replacement 316'], 'source': 'catalogue-immutable',
-            'sourceRanges': copy.deepcopy(row['provenance']), 'variants': sorted(row['variants'])})
+    for key, reason in (
+        ('model-032822', 'pickup model-swap-B replacement 316'),
+        ('model-036e00', 'location-trigger model-swap-A replacement 317'),
+    ):
+        if key not in selected:
+            row = load(key)['geometry']
+            spec['geometry'].append({
+                'catalogueRecordSha256': row['sha256'], 'disposition': 'recovered', 'family': row['family'],
+                'id': key, 'record': row['record'], 'selectedVariantsSha256': digest(row['variants']),
+                'selectionReasons': [reason], 'source': 'catalogue-immutable',
+                'sourceRanges': copy.deepcopy(row['provenance']), 'variants': sorted(row['variants'])})
     spec['residentModels'] = rows
 
 
@@ -638,14 +642,37 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
     return script_graph(ram, statics, (28, 115, 24), (0x75C01,), 'pickup-responses')
 
 
-# The scripts VESTA's location triggers start (#1086; docs/research/mercenary-iii-vesta-body-landing.md):
-# the ELECTION REGISTRAR's two Floors, registration, meeting the voters, the parliament's two
-# bill readers and the observer request. The CHILD's `$1C` is a pickup response already.
-VESTA_SCRIPTS = (0x16, 0x17, 0x0F, 0x1B, 0x6F, 0x70, 0x87)
-# The GAEA BANK's `$97` and LAWSON BANK's `$98`, VESTA's location-trigger banks (#1099).
-BANK_SCRIPTS = (0x97, 0x98)
-# MINERAL TRADING's `$9D` at ERIS Capital City `18:FF` (#1130).
-MINERAL_TRADING_SCRIPTS = (0x9D,)
+# Registration (`$0F`) is started by the REGISTRATION CARD (`$567AE`), not a location-trigger row;
+# its flag 10 makes the election result's candidate branch `$75BA6` reachable (#1086).
+VESTA_REGISTRATION_SCRIPTS = (0x0F,)
+# Encounter programmes currently implemented by `tourcraftEncounter.ts`: passive `0` and `36` (`$DB`).
+# Hostile `$2A` requests (e.g. ERIS ATC Alert `$88` -> `$FFD7` / 40, CLOTHO Bil Industries `$8C` ->
+# `$FFE3` / 28) stay gated until hostile ATTACK SHIP encounters are ported (#1131).
+ADMITTED_ENCOUNTER_PROGRAMMES = (0, 36)
+# Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
+BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS)
+# 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
+LOCATION_TRIGGER_HANDLER_PINS = (
+    ('op $1C (set_71FA)', 0x52EB4, 0x52EC0, '3850b01403db23a08655268cc47eae168825b624f0a60dc39180bd02951cca35'),
+    ('op $27 (model_swap_a)', 0x52F6A, 0x52F9A, '1ec130996e316ff6ebe72b5ec8b0fa817189015f0a5d0f858debea7882992ed7'),
+)
+
+
+def location_trigger_scripts(ram: Ram, statics: dict, triggers: list[dict]) -> tuple[list[int], list[int], dict]:
+    """Export all Location Trigger scripts referenced by admitted groups by rule (#1131, ADR 0075).
+
+    Any script whose closure executes `$2A` (`set_6FF48`) with an encounter programme outside
+    `ADMITTED_ENCOUNTER_PROGRAMMES` is gated out so entering its cell stays inert instead of
+    throwing `'Excluded encounter programme'`."""
+    admitted, gated = [], []
+    for script in sorted({r['script'] for g in triggers for r in g['rows']}):
+        graph = script_graph(ram, statics, (script,), (), f'trigger-{script}')
+        hostile = any(
+            ins['op'] == '$2A' and (0xFF ^ int(ins['operands'][0][1:], 16)) not in ADMITTED_ENCOUNTER_PROGRAMMES
+            for ins in graph['instructions']
+        )
+        (gated if hostile else admitted).append(script)
+    return admitted, gated, script_graph(ram, statics, admitted, (), 'location-triggers')
 
 
 def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:
@@ -806,7 +833,9 @@ def island_services(spec: dict, ram: Ram) -> dict:
             'heights': {'descent': descent[:-1], 'rise': rise[:-1], 'source': ram.slice(DESCENT, HEIGHTS_END)}}
 
 
-def programme_records(spec: dict, ram: Ram) -> dict:
+def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
+    for role, lo, hi, sha in LOCATION_TRIGGER_HANDLER_PINS:
+        ram.require(lo, hi, sha, role)
     statics = static_strings(ram)
     scripts = []
     for row in spec['nonGeometryClosure']:
@@ -819,9 +848,11 @@ def programme_records(spec: dict, ram: Ram) -> dict:
             scripts.append({'id': row['id'], **routine, 'summary': _summarise(routine)})
     scripts.append(pickup_scripts(ram, statics))
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
-    scripts.append(script_graph(ram, statics, VESTA_SCRIPTS, (0x75BA6,), 'vesta-election'))
-    scripts.append(script_graph(ram, statics, BANK_SCRIPTS, (), 'vesta-banks'))
-    scripts.append(script_graph(ram, statics, MINERAL_TRADING_SCRIPTS, (), 'eris-mineral-trading'))
+    scripts.append(script_graph(ram, statics, VESTA_REGISTRATION_SCRIPTS, (0x75BA6,), 'vesta-election'))
+    admitted_triggers, gated_triggers, trigger_graph = location_trigger_scripts(ram, statics, triggers)
+    scripts.append(trigger_graph)
+    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *admitted_triggers})
+    availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers})
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
         low, control = ram.byte(at), ram.byte(at+1)
@@ -838,11 +869,12 @@ def programme_records(spec: dict, ram: Ram) -> dict:
                             'price': ram.long(0x42ACE),
                             'route': [{'x': ram.byte(a)&15, 'z': ram.byte(a+1)&15,
                                        'control': ram.byte(a+1)>>4} for a in range(0x42AD2, 0x42AEE, 2)]},
+            'availability': {str(i): ram.byte(AVAILABILITY + i) for i in availability_ids},
+            'gatedLocationTriggers': gated_triggers,
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
-            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i))
-                        for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS, *MINERAL_TRADING_SCRIPTS)},
+            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in entry_ids},
             'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
             'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
                          'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),
@@ -938,7 +970,8 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     geometry = {g['id']: read(f"payload/dion/catalogue/geometry/{g['id']}.json") for g in spec['geometry']}
     metadata, selected, support = select_catalogue(spec, catalogue, geometry, support)
     gameplay = gameplay_records(spec, ram, selected, metadata['structures'])
-    programmes = {**programme_records(spec, ram), 'locationTriggers': location_triggers(spec, root)}
+    triggers = location_triggers(spec, root)
+    programmes = {**programme_records(spec, ram, triggers), 'locationTriggers': triggers}
     prefix = '/payload/dion/tourcraft'
     output = {}
     for row in spec['legacyDocuments']:

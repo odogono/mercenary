@@ -55,6 +55,7 @@ export type TourcraftScriptEffect =
   /// `$55B6A`, as a matching `if_key` plays it.
   | { readonly kind: 'click' }
   | { readonly kind: 'encounter'; readonly request: number }
+  | { readonly kind: 'modelSwapA' }
   | { readonly kind: 'modelSwapB' }
   /// `$52EF2`: set (or clear) bit `bit` of slot `slot`'s state byte `$641E+4n` (#1086).
   | {
@@ -164,11 +165,7 @@ export class TourcraftNarrative extends DionNarrative {
     } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 },
     keyLatch = 0,
     private readonly cash: () => string = () => '000000000000',
-    seededAvailability: readonly (readonly [number, number])[] = [
-      [0x97, 160],
-      [0x98, 160],
-      [0x9d, 160]
-    ]
+    seededAvailability: readonly (readonly [number, number])[] = []
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -179,53 +176,33 @@ export class TourcraftNarrative extends DionNarrative {
     const flags = Array<boolean>(64).fill(false);
     flags[6] = true;
     flags[15] = true;
+    const availabilityBytes: readonly (readonly [number, number])[] =
+      seededAvailability.length > 0
+        ? seededAvailability.map(([id, v]) => [id, v] as const)
+        : [
+            [5, 160],
+            [6, 160],
+            [15, 160],
+            [19, 160],
+            [22, 224],
+            [23, 224],
+            [24, 160],
+            [25, 224],
+            [27, 160],
+            [28, 160],
+            [41, 192],
+            [51, 128],
+            [52, 128],
+            [111, 224],
+            [112, 224],
+            [115, 160],
+            [119, 160],
+            [135, 224]
+          ];
     this.state = restore ?? {
       ...emptyNarrative(),
-      availabilityBytes: [
-        [5, 160],
-        [6, 160],
-        [19, 160],
-        [24, 160],
-        [28, 160],
-        [115, 160],
-        [25, 224],
-        [41, 192],
-        [51, 128],
-        [52, 128],
-        [119, 160],
-        // VESTA's (#1086): the ELECTION REGISTRAR's Floors, registration, meeting the voters,
-        // the two bill readers and the observer request, as the opening holds them.
-        [22, 224],
-        [23, 224],
-        [15, 160],
-        [27, 160],
-        [111, 224],
-        [112, 224],
-        [135, 224],
-        // VESTA's banks (#1099) and ERIS MINERAL TRADING (#1130), as the opening seeds them.
-        ...seededAvailability
-      ],
-      available: [
-        5,
-        6,
-        0x19,
-        0x29,
-        0x33,
-        0x34,
-        0x13,
-        0x77,
-        0x18,
-        0x1c,
-        0x73,
-        0x16,
-        0x17,
-        0x0f,
-        0x1b,
-        0x6f,
-        0x70,
-        0x87,
-        ...seededAvailability.filter(([, v]) => v & 128).map(([id]) => id)
-      ],
+      availabilityBytes,
+      available: availabilityBytes.filter(([, v]) => v & 128).map(([id]) => id),
       flags,
       hold: 150,
       lastKey: keyLatch,
@@ -397,6 +374,14 @@ export class TourcraftNarrative extends DionNarrative {
         this.state = { ...this.state, poll: [bcd(value), bcd(100 - value)] };
         break;
       }
+      case 0x1c:
+        // `$52EB4`: `move.w #$00FF, ($71FA).w` clears the key-latch byte `$71FB` to `$FF`,
+        // so an earlier key press does not immediately answer a following `if_key`.
+        this.state = { ...this.state, lastKey: 0xff };
+        break;
+      case 0x27:
+        this.effects.push({ kind: 'modelSwapA' });
+        break;
       case 0x28:
         this.effects.push({ kind: 'modelSwapB' });
         break;
