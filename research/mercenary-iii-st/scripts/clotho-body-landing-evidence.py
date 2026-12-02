@@ -26,6 +26,7 @@ from pathlib import Path
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
 from m3lab import snapshot_owners, tourcraft_export  # noqa: E402
+from m3lab.body_records import D_IMAGE, M_IMAGE, compare_body_records, sky_list_bytes  # noqa: E402
 from m3lab.ram import Ram  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('eris_ledger', Path(__file__).with_name('eris-body-landing-evidence.py'))
@@ -48,59 +49,27 @@ PROBE_FILES = ('c_route.json', 'c_evidence.py', 'c_repro.py', 'c_cross.py', 'c_e
 CAPTURES = ('pc-5a15e-landing', 'pc-4ef3c-rotation', 'pc-5a178-point', 'pc-5a1e6-posecopy',
             'pc-5a208-encounter', 'pc-5a246-after', f'f{LANDING_FRAME - 1}', f'f{LANDING_FRAME}')
 
-M_IMAGE = REPOSITORY / 'restricted' / 'mercenary-iii-708' / 'presentation' / 'exact2' / 'start.ram'
-D_IMAGE = REPOSITORY / 'restricted' / 'mercenary-iii-1006' / 'damocles-first-world.ram'
-BODY_ROWS = (
-    ('centreX', 0x5350, 0x5F40, 4), ('centreY', 0x56DA, 0x626A, 4), ('centreZ', 0x53D0, 0x5FC0, 4),
-    ('extent', 0x5450, 0x6040, 4), ('colour', 0x54D2, 0x60C2, 2), ('rotationRate', 0x7AEA, 0x835C, 4),
-    ('selectedLong', 0x782A, 0x809C, 4), ('skyNight', 0x7B6A, 0x85DC, 2), ('skyDay', 0x7B6C, 0x85DE, 2),
-    ('environment', 0x7BEA, 0x865C, 4),
-)
+DAMOCLES_ARRIVAL_POSES = REPOSITORY / 'payload' / 'damocles' / 'arrival-poses.json'
 
 
-def island_records(r: Ram) -> list[str]:
-    """The Body's island list: [$4BD1E] plus the signed word at offset / 2, ten-byte records to a
-    negative first word."""
-    base = r.long(0x4BD1E)
-    entry = r.word(base + CLOTHO // 2)
-    p, out = base + (entry - 0x10000 if entry & 0x8000 else entry), []
-    while not r.word(p) & 0x8000 and len(out) < 12:
-        out.append(r.bytes(p, p + 10).hex())
-        p += 10
-    return out
-
-
-def sky_list_bytes(r: Ram, pointer: int) -> list[int]:
-    end = r.data.index(0xFF, pointer)
-    return list(r.bytes(pointer, end))
-
-
-def body_records() -> dict:
-    m, d = Ram.load(M_IMAGE), Ram.load(D_IMAGE)
-    fields = {}
-    for name, ma, da, width in BODY_ROWS:
-        read = (lambda r, a: r.long(a)) if width == 4 else (lambda r, a: r.word(a))
-        mv, dv = read(m, ma + CLOTHO), read(d, da + CLOTHO)
-        if name == 'colour':
-            mv, dv = mv & 0xFFF, dv & 0xFFF
-        fields[name] = {'mercenaryIII': {'address': f'${ma + CLOTHO:05X}', 'value': f'${mv:08X}'},
-                        'damocles': {'address': f'${da + CLOTHO:05X}', 'value': f'${dv:08X}'},
-                        'same': mv == dv}
-    m_sky = sky_list_bytes(m, m.long(0x782A + CLOTHO))
-    d_sky = sky_list_bytes(d, d.long(0x809C + CLOTHO))
-    islands = {'mercenaryIII': island_records(m), 'damocles': island_records(d)}
-    return {
-        'images': {'mercenaryIII': {'path': str(M_IMAGE.relative_to(REPOSITORY)), 'sha256': m.sha256},
-                   'damocles': {'path': str(D_IMAGE.relative_to(REPOSITORY)), 'sha256': d.sha256}},
-        'decoder': 'restricted/mercenary-iii-1084/scripts/decode-body.py, these rows',
-        'fields': fields,
-        'skyDrawList': {'mercenaryIII': {'pointer': f'${m.long(0x782A + CLOTHO):05X}', 'bodyOffsets': m_sky,
-                                         'bodyIndices': [b // 4 for b in m_sky]},
-                        'damocles': {'pointer': f'${d.long(0x809C + CLOTHO):05X}', 'bodyOffsets': d_sky,
-                                     'bodyIndices': [b // 4 for b in d_sky]},
-                        'same': m_sky == d_sky},
-        'islands': {**islands, 'same': islands['mercenaryIII'] == islands['damocles']},
+def body_records(m: Ram, d: Ram, after: Ram) -> dict:
+    record = compare_body_records(CLOTHO, m, d, include_sky_draw_list=True)
+    poses = json.loads(DAMOCLES_ARRIVAL_POSES.read_text())['poses']
+    d_clotho = next(p for p in poses if p['id'] == 'clotho')
+    m_term = after.word(0x7052)
+    d_term = d_clotho['subStellarLongitude']
+    record['terminator'] = {
+        'mercenaryIII': {'address': '$07052', 'source': 'pc-5a246-after', 'value': f'${m_term:04X}', 'decimal': m_term},
+        'damocles': {
+            'address': '$079BE',
+            'source': f'{DAMOCLES_ARRIVAL_POSES.relative_to(REPOSITORY)}#clotho',
+            'ramSha256': d_clotho['evidence']['ramSha256'],
+            'value': f'${d_term:04X}',
+            'decimal': d_term,
+        },
+        'same': m_term == d_term,
     }
+    return record
 
 
 def classify(addresses: list[int]) -> dict:
@@ -397,6 +366,12 @@ def build() -> dict:
 
     m, d = Ram.load(M_IMAGE), Ram.load(D_IMAGE)
     g50 = Ram.load(CENSUS / 'group-50.ram')
+    body_record = body_records(m, d, after)
+    assertions['terminator $7052 = $03DC differs from Damocles clotho $79BE = $00D3'] = (
+        body_record['terminator']['mercenaryIII']['value'] == '$03DC'
+        and body_record['terminator']['damocles']['value'] == '$00D3'
+        and body_record['terminator']['same'] is False
+    )
     return {
         'issue': 1134,
         'kind': 'dion-clotho-manual-body-landing',
@@ -426,7 +401,7 @@ def build() -> dict:
         'landing': landing,
         'reproduction': repro,
         'crossing': crossing(),
-        'bodyRecord': body_records(),
+        'bodyRecord': body_record,
         'workspace': workspace_info(m, d, g50),
         'explosive': explosive_and_door(m),
     }

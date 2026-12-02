@@ -13,10 +13,10 @@ It continues [#1065's ERIS landing](mercenary-iii-eris-body-landing.md), [#1084'
 
 - **The route.** Continuing from #1065's ERIS landing (frame 1,043), 19 frame-keyed inputs (53 from a cold boot) leave ERIS, cross 1.02 million units and land the Eagle on CLOTHO at frame 2,012. One repeat replay matches the evidence run in every game byte of `$1000..$7FEFF` (bar two known scratch bytes); the other runs one logical tick short and lands on the exact same cell ([below](#reproduction)).
 - **The crossing clears DION, ATROPOS and LACHESIS.** Leaving ERIS arms the 50-scan arrival hold (frames 1,066–1,115), no encounter is requested across the crossing, and the nearest-Body scanner locks onto CLOTHO (24) from frame 1,470 ([below](#on-the-crossing)).
-- **The landing is ERIS's mechanism, with a `1,036`-cell cadence shift.** CLOTHO turns `5,546` a tick (`$15AA`, accumulator `$5772`), stepping `R` once every 11.82 ticks (4 cells of X a step). Replayed in Dion, the route reaches `$5A15E` at the exact System position, `3,057` ticks ahead of the original, moving the landing `1,036` cells west (`$8D0` against `$CDC`; Z unchanged) — smaller than VESTA's `1,676` cells ([below](#the-spin-and-dions-cadence)).
+- **The landing is ERIS's mechanism, with an expected `1,036`-cell cadence shift.** CLOTHO turns `5,546` a tick (`$15AA`, accumulator `$5772`), stepping `R` once every 11.82 ticks (4 cells of X a step). Under [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md)'s fixed cadence, Dion is expected to reach `$5A15E` `3,057` ticks ahead of the original, moving the landing `1,036` cells west (`$8D0` against `$CDC`; Z unchanged) — smaller than VESTA's `1,676` cells, to be verified in #1136 and #1137 once #1135 admits CLOTHO ([below](#the-spin-and-dions-cadence)).
 - **Sky draw list is a 5-Body list, not empty.** Body Entry copies the 32-bit pointer `$000078C3` from `$782A + 24` (`$7842`) into `$6FAA` (only the high 16-bit word at `$7842` is `0x0000`). That list names `[0, 116, 28, 20, 16]` — DIALIS, DAMOCLES, LACHESIS, ATROPOS and DION — matching Damocles's `$00008135` (relocated by `$872`). Environment is `(0, 31, 27, 0)`, sea/body colour `$322`, land colour `$0555`, sky night/day `$0001`/`$0001`, and Body Entry writes no encounter request ([below](#body-entry-and-sky)).
 - **`CLOTHO NEW TOWN` (group 50), bus 16 and trigger `140`.** Group 50 (origin `2421, 300`) holds 22 placements and 13 residents; 20 of 22 cells match Damocles's group 50 verbatim. Bus 16 (`$42B98`, route `13616`, 28 waypoints, 0 taxis, 0 passenger rows) circulates across the town and is witnessed live across 18 captures (`busTrace`). Group 50's sole Location Trigger (`$238B7`: `BIL INDUSTRIES` `50:01` Floor 0 → script `140` / `$8C`) launches hostile ATTACK SHIP programme 28 (`$FFE3`) while flag 22 is clear and stays unexported under #1133 ([below](#workspace-clotho-new-town-and-bus-16)).
-- **`PCB POWERGEN` (`50:11`) and `EXPLOSIVE` 76 (`$4C`), witnessed.** `PCB POWERGEN` (`structure-013464`) has one keyless ground-floor door (`slot 596` / `$254`, `key: null`); walking south through it with no keys held enters indoor region 22. `EXPLOSIVE` 76 has `association: 1` (free Take, not a Trading Post Purchase), `state: $05`, and no match in the pickup-response table `$555EE`. Ordinary Take sets state `$85`, moves it to VOID, pushes it onto the Carried Stack, leaves cash `$72DE` unchanged and triggers no script ([below](#pcb-powergen-and-explosive-76)).
+- **`PCB POWERGEN` (`50:11`) and `EXPLOSIVE` 76 (`$4C`), witnessed.** `PCB POWERGEN` (`structure-013464`, matching Damocles's slot 242) has one keyless ground-floor door (`slot 596` / `$254`, `key: null`); walking south through it with no keys held enters indoor region 22. Resident placement differs from Damocles (which places slots 96, 116 and 245 at `50:11` Floor 0 and its `EXPLOSIVE` on GAEA in slot 83). `EXPLOSIVE` 76 has `association: 1` (free Take, not a Trading Post Purchase), `state: $05`, and no match in the pickup-response table `$555EE`. Ordinary Take sets state `$85`, moves it to VOID, pushes it onto the Carried Stack, leaves cash `$72DE` unchanged and triggers no script ([below](#pcb-powergen-and-explosive-76)).
 - **Supersedes the historical R3 CLOTHO arrival captures.** Replaces the deleted R3 checkpoint-chained arrival evidence (`mercenary-iii-clotho-key31-source.md`, `mercenary-iii-clotho-key31-route.md`) with a reproducible cold-boot route, live Body-Entry/sky/cadence measurements, Damocles diff and Chapter 6 (`PCB POWERGEN` / `EXPLOSIVE` 76) witnesses ([below](#relation-to-historical-r3-clotho-reports)).
 
 ## Baseline and method
@@ -83,14 +83,14 @@ CLOTHO's rotation rate at `$7B02` (`$7AEA + 24`) is `5,546` (`$000015AA`) a tick
 
 Because `R` is the high word of `$5772`, `R` increments once every `65,536 / 5,546 = 11.82` ticks, and each step moves the landing 4 cells of X — an average shift of **`0.3385` cells per tick** (~1 cell per 2.95 ticks).
 
-**Measured in Dion.** Replaying the 53-input route in `TourcraftSession` matches every frame-counted value and reaches `$5A15E` at frame 2,012 at the exact System position `(65810, -159, -288365)` and range `$00081FC8`. Under [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md)'s fixed cadence (11 ticks a frame on foot, 4 flown):
+**Expected shift in Dion (#1136, #1137).** At this head, `TourcraftSession` cancels arrivals for Bodies without promoted content, and CLOTHO is still waiting on #1135; the CLOTHO landing test and playthrough are follow-up work in #1136 and #1137. Assuming `TourcraftSession` replays the 53-input route frame for frame to CLOTHO's capture sphere — as it already does to ERIS, VESTA and DAMOCLES — it will reach frame 2,012 at System position `(65810, -159, -288365)` and range `$00081FC8`. Under [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md)'s fixed cadence (11 ticks a frame on foot, 4 flown):
 
 - From ERIS landing (frame 1,043, tick 6,012) to CLOTHO landing entry (frame 2,012, tick 9,310), the original ran `3,298` ticks across 969 flown frames (averaging `3.40` ticks/frame). Counting from source tick 29, the original has elapsed `9,281` ticks.
-- Dion reaches frame 2,012 at tick `12,338` (`8,462` at ERIS landing + `969 × 4 = 3,876`), **`3,057` ticks ahead** of the original.
-- Dion's CLOTHO accumulator is `$04168F76` (`R = $416 = 1,046`) against the original's `$0313DC6C` (`R = $313 = 787`). The difference is `16,954,122 = 3,057 × 5,546` bit-exactly, confirming Dion seeds CLOTHO at the original's opening phase (`$00027442`) and the entire shift comes from ADR 0058's cadence.
-- With the same longitude (`586`), Dion lands at X cell `4 · (586 - 1,046) mod 4096 = 2,256 = $8D0` against the original's `3,292 = $CDC`: **`1,036` cells west** (`$40C0000`), about a quarter of the way round CLOTHO, with Z (`600 = $258`) unchanged.
+- Dion will reach frame 2,012 at tick `12,338` (`8,462` at ERIS landing + `969 × 4 = 3,876`), **`3,057` ticks ahead** of the original.
+- Seeded from the original's opening CLOTHO phase (`$00027442` in `tourcraft-snapshot-owner-seeds.json`, body index 6), Dion's CLOTHO accumulator at tick `12,338` will be `$04168F76` (`R = $416 = 1,046`) against the original's `$0313DC6C` (`R = $313 = 787`) — a difference of `16,954,122 = 3,057 × 5,546` coming entirely from ADR 0058's cadence.
+- With the same longitude (`586`), Dion is expected to land at X cell `4 · (586 - 1,046) mod 4096 = 2,256 = $8D0` against the original's `3,292 = $CDC`: **`1,036` cells west** (`$40C0000`), about a quarter of the way round CLOTHO, with Z (`600 = $258`) unchanged.
 
-As on ERIS (`48` cells), VESTA (`1,676` cells) and DAMOCLES (`64` cells), ADR 0058's fixed cadence stands: Dion's CLOTHO landing test asserts the exact `1,036`-cell (`$40C0000`) cadence shift against the recorded route, and the playthrough steers to `CLOTHO NEW TOWN` from wherever Dion lands.
+As on ERIS (`48` cells), VESTA (`1,676` cells) and DAMOCLES (`64` cells), ADR 0058's fixed cadence stands: once #1135 promotes CLOTHO, #1136's landing test is expected to assert this `1,036`-cell (`$40C0000`) cadence shift against the recorded route, and #1137's playthrough will steer to `CLOTHO NEW TOWN` from wherever Dion lands.
 
 ## Body Entry and sky
 
@@ -106,8 +106,8 @@ From the `$5A246` capture, verified against Mercenary III's opening image (`rest
 | Sky draw-list pointer (`$6FAA` ← `$7842`) | `$000078C3` → `[0, 116, 28, 20, 16]` (`$FF`-terminated) | `$00008135` → `[0, 116, 28, 20, 16]` | **Relocated by `$872`.** Same 5-Body sky list: DIALIS (0), DAMOCLES (29), LACHESIS (7), ATROPOS (5), DION (4) |
 | Sky night (`$6FD8`) / day (`$6FD6`) | `$0001` / `$0001` | `$0001` / `$0001` | Same |
 | Environment (`$6FDA..$6FDD`) | `(0, 31, 27, 0)` | `(0, 31, 27, 0)` | Same |
-| Island list (`$70AC`) | `$6309E`: one 10-byte record `0975012c060e00320555` (origin `2421, 300`, outline `$60E`, group 50, land `$0555`) | `$631A0`: identical 10 bytes | Same |
-| Terminator (`$7052`) | `$03DC` | `$03DC` (from CLOTHO's own centre in Damocles, differs by centre) | Computed from centre |
+| Island list (`$70AC`) | `$6309E`: one 10-byte record (origin `(2421, 300)`, outline `$060E`, group `50`, land `$0555`; SHA-256 `267f8e75…cfde382f`) | `$631A0`: one 10-byte record with identical SHA-256 and decoded fields | Same |
+| Terminator (`$7052` / Damocles `$79BE`) | `$03DC` (`988`, live `$5A246`) | `$00D3` (`211`, [`arrival-poses.json`](../../payload/damocles/arrival-poses.json) `clotho` / `clotho.sav`) | **Differs.** Both Titles compute the sub-stellar longitude from CLOTHO's own centre, which differs between Mercenary III and Damocles |
 
 **Sky draw list clarification.** Issue #1134 noted `$782A + 24` as `0x0`, which reflects reading only the 16-bit high word at `$7842` (`00 00`). Body Entry reads the full 32-bit longword `$000078C3` into `$6FAA` (confirmed live at `$5A246`), matching `m3lab.tourcraft_export.sky_draw_list` and yielding the 5-Body sky list `[0, 29, 7, 5, 4]`.
 
@@ -121,10 +121,10 @@ CLOTHO has one island: `CLOTHO NEW TOWN`, group 50, origin `(2421, 300)`. Its bu
 
 **Diff against Damocles's group 50 (`$25B82..$25C69`).** Decoded with #1065's parser (full cell table in `restricted/mercenary-iii-1134/notes/clotho-cells-diff.json`):
 
-- **Identical frame.** Area name (`CLOTHO NEW TOWN`), header (`0808`), all 8 extent runs, and the 9-byte tail (`000055009798999a9b`) are identical.
+- **Identical frame.** Area name (`CLOTHO NEW TOWN`), 2-byte header, all 8 extent runs, and the 9-byte tail are byte-for-byte identical (raw streams retained under `restricted/mercenary-iii-1134/notes/clotho-cells-diff.json`).
 - **22 placements on the exact same cells and structure slots:**
   - **20 cells identical** (same structure geometry hash, key byte and `(dx, dz)`), including `PCB POWERGEN` at `01-01` (`$11`, slot 242, byte-for-byte identical to Damocles's slot 242).
-  - **`01-00` (`$01`, `BIL INDUSTRIES` vs Damocles's `LLOYDS GP4 INVESTMENT`):** slot 244 (alias header `8096fefe1633`, Floors 0–8 using slots `51` and `52×8` in both), but `dx` shifted from `-2` to `-5` and floor geometries 51/52 differ.
+  - **`01-00` (`$01`, `BIL INDUSTRIES` vs Damocles's `LLOYDS GP4 INVESTMENT`):** slot 244 (identical alias header, Floors 0–8 using slots `51` and `52×8` in both), but `dx` shifted from `-2` to `-5` and floor geometries 51/52 differ.
   - **`03-07` (`$73`, `CLOTHO SPACEPORT`):** slot 239 (same placement `key=0, dx=63, dz=5`, Floor 0 slot `74`), floor geometry 74 differs.
 - **Place labels differ.** Damocles names only two cells (`01-00` `LLOYDS GP4 INVESTMENT`, `02-01` `ACTIVE MARKETING`). Mercenary III names seven: `01-00` `BIL INDUSTRIES`, `01-01` `PCB POWERGEN`, `02-01` `ACTIVE MARKETING`, `03-03` `BUSINESS PARK WEST`, `06-05` `AMPLIN ELECTONICS`, `07-06` `BUSINESS PARK EAST` and `03-07` `CLOTHO SPACEPORT`.
 
@@ -168,6 +168,8 @@ No Benson script in the 192-script bank carries an `if_object_held` (`$0C`) or `
 
 Witnessed live: stood at exterior region 7 (`v6590`: `rflags = $D000`, `doorway = $000`, local `(-2295, 750)`) with no keys held (`DOOR KEY A` 31 = `$05`, key 32 = `$05`, Carried Stack `[104, 103, 135]`), walking south (`heading 0`, `stick 1` at VBLs 6,600–6,950) passes straight through attachment `$254` into indoor region 22 (`v6700`: `rflags = $8000`, `doorway = $254`, local `(-2295, 120)`, settling at `(-2295, 11)` by `v6780`).
 
+**Damocles counterpart (door — same geometry, inferred).** Damocles places the same structure alias 242 (`structure-013464`, identical geometry hash `7ca322c25421` and placement `key = 0`, `dx = 108`, `dz = -58`) at cell `$11` (`01-01`). The keyless door behavior in Damocles is therefore inferred from that matching geometry (`structure-013464`), not confirmed directly in `clotho.sav` (which stands outdoors at cell `$01` under the 10-second `NO AIR` countdown).
+
 **Free Take of `EXPLOSIVE` 76 (`runs/explosive/explosive-take-*`; ledger `explosive.take`).** `EXPLOSIVE` 76 (`$4C`) resides at `[24, 1, 0, 17]` (`CLOTHO`, `association: 1`, Floor 0, cell `$11`, local `[-1639, 0, 163]`, model `$3180C`) with opening state `$05` (fixed, heavy and held all clear). Because its association is `1` (not `9`), Take does not invoke Trading Post Purchase. The pickup-response table at `$555EE..$555F4` holds only three `(script, slot)` pairs — `(28, 216)`, `(115, 218)`, `(24, 127)` — so slot 76 matches none.
 
 Witnessed live, stood at slot 76 via `destination_commands(76, 0)` and pressing ordinary Take (`$48`) at VBL 6,700:
@@ -180,6 +182,8 @@ Witnessed live, stood at slot 76 via `destination_commands(76, 0)` and pressing 
 | Cash BCD (`$72DE..$72E4`) | `005100900000` | `005100900000` (unchanged) | `005100900000` (unchanged) |
 | Pickup-response availability (24, 28, 115) | `160, 160, 160` (`$A0`) | `160, 160, 160` (`$A0`) | `160, 160, 160` (`$A0`) |
 
+**Damocles counterpart (`50:11` residents and `EXPLOSIVE` — differs).** Resident placement differs from Damocles: Mercenary III places `EXPLOSIVE` (slot 76) and `CHAIR` (slot 244) at `50:11` Floor 0, whereas the [Damocles location ledger](damocles-gamma-system-location-ledger.md) lists slots 96 (`FIREPLACE`), 116 (`CHAIR`) and 245 (`TABLE`) at `50:11` (`$32:$11`) Floor 0, and [Damocles resident objects](damocles-resident-objects.md) places Damocles's `EXPLOSIVE` on `GAEA` in slot 83 instead.
+
 Taking `EXPLOSIVE` 76 therefore follows the standard rule ([ADR 0075](../adr/0075-port-dion-object-interaction-by-rule-not-by-admitted-object.md)) with no special-case code.
 
 ## Relation to historical R3 CLOTHO reports
@@ -189,7 +193,7 @@ The earlier R3 reports ([CLOTHO key31 source](mercenary-iii-clotho-key31-source.
 This report supersedes them for active CLOTHO admission under #1133:
 
 - **Manual arrival and crossing provenance:** replaces the deleted checkpoint-chained `clotho-entry2` branch with a reproducible 53-input cold-boot route (`clotho-body-landing-evidence.json`), live `$5A15E..$5A246` captures, two repeat replays and a full crossing trace retained in `restricted/mercenary-iii-1134/`.
-- **Body Entry, sky, cadence and Damocles diff:** establishes the live `$6FAA = $000078C3` 5-Body sky draw list, the exact ADR 0058 phase shift (`3,057` ticks / `1,036` cells west), and the complete ADR 0097 Body-record and group-50 diff against Damocles.
+- **Body Entry, sky, cadence and Damocles diff:** establishes the live `$6FAA = $000078C3` 5-Body sky draw list, the expected ADR 0058 phase shift (`3,057` ticks / `1,036` cells west) for #1136/#1137, and the complete ADR 0097 Body-record and group-50 diff against Damocles.
 - **Whole-island content and Chapter 6 target:** adds the full 13-resident reader audit, bus 16's decoded route and live `busTrace`, and the live `PCB POWERGEN` keyless-door and `EXPLOSIVE` 76 free-Take witnesses (none of which the R3 reports covered).
 
 What remains documented only in the historical R3 route report (not re-witnessed here, and out of scope for #1133) is live execution of `BIL INDUSTRIES` Location Trigger script `140` spawning ATTACK SHIP actors 56/57, taking `DOOR KEY A` 31 from inside and outside `BIL INDUSTRIES`, and opening the first TOLOSA HQ basement throat with key 31.

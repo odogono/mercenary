@@ -863,7 +863,7 @@
     "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
    }
   },
-  "decoder": "restricted/mercenary-iii-1084/scripts/decode-body.py, these rows",
+  "decoder": "m3lab.body_records.compare_body_records",
   "fields": {
    "centreX": {
     "mercenaryIII": {
@@ -977,12 +977,44 @@
    }
   },
   "islands": {
-   "mercenaryIII": [
-    "0f970835002c00000000"
-   ],
-   "damocles": [
-    "0f970835002c00000000"
-   ],
+   "mercenaryIII": {
+    "listAddress": "$632DE",
+    "count": 1,
+    "sha256": "45253e6f230bc1bd75ee0994a7ba2a0a62eef71a000c920d998924e3715fb9d4",
+    "records": [
+     {
+      "address": "$632DE",
+      "length": 10,
+      "sha256": "45253e6f230bc1bd75ee0994a7ba2a0a62eef71a000c920d998924e3715fb9d4",
+      "origin": [
+       3991,
+       2101
+      ],
+      "outline": "$002C",
+      "group": 0,
+      "landColour": "$0000"
+     }
+    ]
+   },
+   "damocles": {
+    "listAddress": "$633E0",
+    "count": 1,
+    "sha256": "45253e6f230bc1bd75ee0994a7ba2a0a62eef71a000c920d998924e3715fb9d4",
+    "records": [
+     {
+      "address": "$633E0",
+      "length": 10,
+      "sha256": "45253e6f230bc1bd75ee0994a7ba2a0a62eef71a000c920d998924e3715fb9d4",
+      "origin": [
+       3991,
+       2101
+      ],
+      "outline": "$002C",
+      "group": 0,
+      "landColour": "$0000"
+     }
+    ]
+   },
    "same": true
   }
  },

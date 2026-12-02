@@ -634,7 +634,8 @@
    "encounter block writes nothing ($5A208 = $5A246 capture)": true,
    "CLOTHO turns 5,546 a tick": true,
    "no ground contact in the 300 frames after the landing": true,
-   "KEY181 still held": true
+   "KEY181 still held": true,
+   "terminator $7052 = $03DC differs from Damocles clotho $79BE = $00D3": true
   }
  },
  "reproduction": {
@@ -897,7 +898,7 @@
     "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
    }
   },
-  "decoder": "restricted/mercenary-iii-1084/scripts/decode-body.py, these rows",
+  "decoder": "m3lab.body_records.compare_body_records",
   "fields": {
    "centreX": {
     "mercenaryIII": {
@@ -1048,13 +1049,61 @@
    "same": true
   },
   "islands": {
-   "mercenaryIII": [
-    "0975012c060e00320555"
-   ],
-   "damocles": [
-    "0975012c060e00320555"
-   ],
+   "mercenaryIII": {
+    "listAddress": "$6309E",
+    "count": 1,
+    "sha256": "267f8e750f16f815fb9890608fb805e9b4199b5cbb316ed93ccb8dfcdfde382f",
+    "records": [
+     {
+      "address": "$6309E",
+      "length": 10,
+      "sha256": "267f8e750f16f815fb9890608fb805e9b4199b5cbb316ed93ccb8dfcdfde382f",
+      "origin": [
+       2421,
+       300
+      ],
+      "outline": "$060E",
+      "group": 50,
+      "landColour": "$0555"
+     }
+    ]
+   },
+   "damocles": {
+    "listAddress": "$631A0",
+    "count": 1,
+    "sha256": "267f8e750f16f815fb9890608fb805e9b4199b5cbb316ed93ccb8dfcdfde382f",
+    "records": [
+     {
+      "address": "$631A0",
+      "length": 10,
+      "sha256": "267f8e750f16f815fb9890608fb805e9b4199b5cbb316ed93ccb8dfcdfde382f",
+      "origin": [
+       2421,
+       300
+      ],
+      "outline": "$060E",
+      "group": 50,
+      "landColour": "$0555"
+     }
+    ]
+   },
    "same": true
+  },
+  "terminator": {
+   "mercenaryIII": {
+    "address": "$07052",
+    "source": "pc-5a246-after",
+    "value": "$03DC",
+    "decimal": 988
+   },
+   "damocles": {
+    "address": "$079BE",
+    "source": "payload/damocles/arrival-poses.json#clotho",
+    "ramSha256": "a47bcef562a5f2299eda998ccf4ad27a57da3f2ee51a1cc319c17aeca471299f",
+    "value": "$00D3",
+    "decimal": 211
+   },
+   "same": false
   }
  },
  "workspace": {
