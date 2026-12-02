@@ -74,8 +74,9 @@ ERIS (#1066, `6fcac16c`) and VESTA (#1085, `f3a244c0`) are the worked examples; 
 1. Add the Body to `bodyAdmissions` in `research/mercenary-iii-st/tourcraft-promotion-manifest.json`, with its islands’ workspace groups and their census source pins. `admit_bodies` in `m3lab/tourcraft_export.py` admits it whole by `body_records`’ rule; `admit_sky` checks its sky draw list from `$782A + offset`. If its islands run services, `island_services` exports them.
 2. Export (step 2 above), then update the lab test totals in `tests/test_tourcraft_export.py`: `len(geometry)`, the variant sum, `surfaceCells`, `placements`, `palettes`, `scope.workspaceGroups`, the island service group lists, and a `test_<body>_is_admitted_whole`.
 3. In `tourcraftContent.ts`, add the Body to `BODY_GROUPS` and its groups’ census hashes to `CAPTURES`. Update every literal count `same(...)` pins: `placements.length`, `structures.length`, `geometry.length`, `geometry.closure`, and, when the opening changes, `system.bodies.length`, `gameplay.initial.residents.length` and `programmes.playback.actions.length`. Structure slots run past 255 (`slot` accepts 0..511).
-4. `dion-tourcraft-content.test.ts` counts geometry and reaches island service groups by array index (`groups[3]`); a new lower group number shifts every index.
-5. Repin with `bun run dion:identity --ref HEAD --write` (step 3 above) and review the taxi audits (step 4).
+4. Two per-Body tables outside the export need the Body too: `readSystem`'s sky draw-list names in `tourcraftContent.ts` (`system.drawLists`, by offset), and `ARRIVALS` in `tourcraftSession.ts`, where the console's `goto object` stands the player after a Body switch (the original's recorded manual landing). DAMOCLES (#1113) is the example of a Body with no workspace: its island is in the bare group 0.
+5. `dion-tourcraft-content.test.ts` counts geometry and reaches island service groups by array index (`groups[3]`); a new lower group number shifts every index.
+6. Repin with `bun run dion:identity --ref HEAD --write` (step 3 above) and review the taxi audits (step 4).
 
 Done when the lab tests, `dion-tourcraft-content.test.ts`, `dion-face-rebuild.test.ts`, `dion-request-counts.test.ts` and the Body’s own tests pass, and `dion:identity --ref HEAD` lists no baseline pins.
 

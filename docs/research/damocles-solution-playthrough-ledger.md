@@ -22,18 +22,18 @@ Playthrough chapter cites a research note beside this one instead. Sources:
 
 ## The BOOK’s page 8: MERCENARY III NOW (`book-miracle`)
 
-Run 2026-12-02T06:57:42.981Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:38:19.044Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:41 | 02-42-48 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:42 | 02-38-46 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:17 | 02-38-12 |
-| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:09:31 | 02-37-57 |
+| 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:04 | 02-47-24 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:42 | 02-42-46 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:23 | 02-39-05 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:05 | 02-38-23 |
+| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:09:19 | 02-38-08 |
 
 ### Gaps
 
@@ -41,7 +41,7 @@ None in this chapter.
 
 ## The BOOK’s page 5: SAVE BOTH ERIS AND DAMOCLES (`book-save-both`)
 
-Run 2026-12-02T06:37:29.067Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:18:00.219Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -49,10 +49,10 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:42 | 02-42-46 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:18 | 02-39-10 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:00 | 02-38-28 |
-| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:09:58 | 02-37-30 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:40 | 02-42-49 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:42 | 02-38-46 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:16 | 02-38-12 |
+| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:10:13 | 02-37-15 |
 
 ### Gaps
 
@@ -60,7 +60,7 @@ None in this chapter.
 
 ## The BOOK’s page 3: SAVE ERIS FROM DAMOCLES (`book-save-eris`)
 
-Run 2026-12-02T06:47:29.593Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:28:15.211Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -68,10 +68,10 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:05:02 | 02-42-26 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:09:02 | 02-38-27 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:35 | 02-37-54 |
-| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:10:11 | 02-37-17 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:46 | 02-42-42 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:49 | 02-38-39 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:23 | 02-38-05 |
+| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:10:00 | 02-37-29 |
 
 ### Gaps
 
@@ -156,18 +156,18 @@ None in this chapter.
 
 ## Chaldea to the destruction of ICARUS (`chapter-4`)
 
-Run 2026-11-30T16:36:50.658Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:47:40.053Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
-When ICARUS was destroyed the impact clock had 2:40:33 left, 1:00:43 more than the 5,990 s that ICARUS destroyed in time needs.
+When ICARUS was destroyed the impact clock had 2:40:07 left, 1:00:17 more than the 5,990 s that ICARUS destroyed in time needs.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:06:39 | 02-40-49 |
-| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:34 | 02-39-54 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:39 | 02-43-50 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:05 | 02-40-24 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:59 | 02-39-29 |
 
 ### Gaps
 
@@ -175,16 +175,16 @@ None in this chapter.
 
 ## Chaldea to the destruction of DAMOCLES (`chapter-6`)
 
-Run 2026-11-30T16:44:25.936Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T09:52:44.899Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6.1 | stf14 ¶10; stf15 step 10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
-| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:07:05 | 02-40-24 |
-| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:36 | 02-39-52 |
+| 6.1 | stf14 ¶10; stf15 step 10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:46 | 02-43-42 |
+| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:06:50 | 02-40-38 |
+| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:22 | 02-40-06 |
 
 ### Gaps
 
@@ -192,7 +192,7 @@ None in this chapter.
 
 ## DAMOCLES destroyed from the AUTHORS COMPUTER (`ending-authors-computer-damocles`)
 
-Run 2026-12-01T10:24:05.448Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:17:03.236Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -209,7 +209,7 @@ None in this chapter.
 
 ## ICARUS destroyed from the AUTHORS COMPUTER (`ending-authors-computer-icarus`)
 
-Run 2026-12-01T10:22:45.570Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T10:15:43.289Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -220,7 +220,7 @@ When ICARUS was destroyed the impact clock had 2:29:29 left, 0:49:39 more than t
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047 | Walk east into Authors House’s west wall. | DION · 14-13 | passed | 0:00:08 | 02-29-53 |
 | 7.2 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047; Live runs for #626 | Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer. | DION · 14-13 | passed | 0:00:32 | 02-29-29 |
-| 7.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $10; Live runs for #626 | Choose option 4, set it to 1 and press *. | DION · 14-13 | passed | 0:01:18 | 02-28-42 |
+| 7.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $10; Live runs for #626 | Choose option 4, set it to 1 and press *. | DION · 14-13 | passed | 0:01:19 | 02-28-42 |
 
 ### Gaps
 
@@ -347,6 +347,23 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 | --- | --- | --- | --- | --- | --- | --- |
 | 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-46 |
 | 9.8 | [damocles-endgame.md](damocles-endgame.md) What was found, items 3 and 6; The endings, $01 and $1A; Live runs for #626 | Land the NOVABOMB on DION, switch the last NOVA TRIGGER on from space, then wait in space. | DION | passed | 0:11:51 | 02-35-37 |
+
+### Gaps
+
+None in this chapter.
+
+## ICARUS destroyed by stacked EXPLOSIVEs (`explosives-icarus`)
+
+Run 2026-12-02T10:55:41.037Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:28 | 02-44-01 |
+| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:03:43 | 02-43-45 |
+| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:21 | 02-40-07 |
 
 ### Gaps
 

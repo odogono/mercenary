@@ -633,7 +633,8 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['eris', 44],
     ['vesta', 56],
     ['metis', 60],
-    ['tolosa', 100]
+    ['tolosa', 100],
+    ['damocles', 116]
   ] as const) {
     const row = record(rawLists[name], `system.drawLists.${name}`);
     drawLists.set(

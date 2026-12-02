@@ -59,8 +59,7 @@ const HELP = [
   'get [<object-slot>] · drop [<object-slot|name>] · fetch <object-slot>',
   'set <name> <value>',
   `set names: ${Object.keys(SETTING_VALUES).join(', ')}`,
-  'save <slot> [confirm] · load <slot>',
-  'switch <metis|tolosa> · floor <n>'
+  'save <slot> [confirm] · load <slot>'
 ];
 
 /// The transcript line for one message the message bar has started to show, as Damocles's and
@@ -136,7 +135,13 @@ export const executeDionConsoleCommand = (
   const session = host.session();
   switch (command.kind) {
     case 'help':
-      return HELP;
+      // The Bodies `switchToBody` accepts: every admitted one, by name.
+      return [
+        ...HELP,
+        `switch <${session.promoted.promotion.bodyPlacements
+          .map(b => b.name.toLowerCase())
+          .join('|')}> · floor <n>`
+      ];
     case 'pads':
       return describePads(host.pads?.() ?? []);
     case 'where': {
