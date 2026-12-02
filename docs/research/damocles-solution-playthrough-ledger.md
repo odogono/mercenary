@@ -352,18 +352,35 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 
 None in this chapter.
 
-## ICARUS destroyed by stacked EXPLOSIVEs (`explosives-icarus`)
+## DAMOCLES destroyed by stacked EXPLOSIVEs (`explosives-damocles`)
 
-Run 2026-12-02T10:55:41.037Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T11:52:38.668Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:28 | 02-44-01 |
-| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:03:43 | 02-43-45 |
-| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:21 | 02-40-07 |
+| 8.7 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to DAMOCLES and land on it. | DAMOCLES | passed | 0:03:00 | 02-44-29 |
+| 8.7b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | DAMOCLES | passed | 0:03:15 | 02-44-13 |
+| 8.7c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $12 | Take off into space and wait for the fuse. | DAMOCLES | passed | 0:06:30 | 02-40-58 |
+
+### Gaps
+
+None in this chapter.
+
+## ICARUS destroyed by stacked EXPLOSIVEs (`explosives-icarus`)
+
+Run 2026-12-02T11:59:10.435Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:31 | 02-43-57 |
+| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:03:46 | 02-43-42 |
+| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:23 | 02-40-05 |
 
 ### Gaps
 

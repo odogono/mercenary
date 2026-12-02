@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+import type { SolutionStep } from '../core/ledger.ts';
 import { HAGGLED_REWARD, balance, presidentsReward } from './novabomb.ts';
 import { rotateTo } from './objects.ts';
-import { EXPLOSIVES as STEP } from './route.ts';
+import { EXPLOSIVES, EXPLOSIVES_DAMOCLES } from './route.ts';
 import type { Playing } from './run.ts';
 import {
   attribute,
@@ -17,11 +18,11 @@ import { crossTo, descend, launch } from './space.ts';
 import { walkTo } from './steering.ts';
 import { reboard, takeOffClear, type Parked } from './travel.ts';
 
-/// The stacked EXPLOSIVEs (#1112), an Evidence Playthrough after docs/research/damocles-endgame.md,
-/// "The TIMED DETONATOR decoded": eight EXPLOSIVEs together on ICARUS, the last armed at charge 9,
-/// destroy ICARUS when it goes off, which with time to spare saves both ERIS and DAMOCLES.
+/// The stacked EXPLOSIVEs (#1112, #1119), an Evidence Playthrough after
+/// docs/research/damocles-endgame.md, "The TIMED DETONATOR decoded": eight EXPLOSIVEs together on
+/// a Body, the last armed at charge 9, destroy that Body when it goes off. On ICARUS with time to
+/// spare that saves both ERIS and DAMOCLES (`$10`); on DAMOCLES it saves ERIS (`$12`).
 
-const ICARUS = 'body-1';
 const EAGLE = 'object-slot-3';
 const EXPLOSIVE = 'EXPLOSIVE';
 const DETONATOR = 'TIMED DETONATOR';
@@ -40,6 +41,50 @@ const CLEAR_OF_THE_EAGLE = 500;
 const APART = 300;
 /// Lloyds' special reward for ICARUS destroyed in time, in hundredths.
 const SPECIAL_REWARD = 2_500_000_000;
+
+/// The Body the EXPLOSIVEs go off on, and the ending its destruction should fire.
+interface StackTarget {
+  readonly body: string;
+  /// Whether the destruction arms the drift: ICARUS in time does, DAMOCLES does not.
+  readonly drift: boolean;
+  readonly name: string;
+  /// What the ending credits after the switch, in hundredths: Lloyds' special reward and the
+  /// promised one for `$10`, the promised one alone for `$12`.
+  readonly reward: number;
+  /// Lloyds' special reward, paid alone before `$10`'s last line, or 0 where none is paid.
+  readonly special: number;
+  readonly steps: {
+    readonly detonate: SolutionStep;
+    readonly land: SolutionStep;
+    readonly stack: SolutionStep;
+  };
+}
+
+const ICARUS_TARGET: StackTarget = {
+  body: 'body-1',
+  drift: true,
+  name: 'ICARUS',
+  reward: SPECIAL_REWARD + HAGGLED_REWARD,
+  special: SPECIAL_REWARD,
+  steps: {
+    detonate: EXPLOSIVES.detonate,
+    land: EXPLOSIVES.icarus,
+    stack: EXPLOSIVES.stack
+  }
+};
+
+const DAMOCLES_TARGET: StackTarget = {
+  body: 'body-29',
+  drift: false,
+  name: 'DAMOCLES',
+  reward: HAGGLED_REWARD,
+  special: 0,
+  steps: {
+    detonate: EXPLOSIVES_DAMOCLES.detonate,
+    land: EXPLOSIVES_DAMOCLES.damocles,
+    stack: EXPLOSIVES_DAMOCLES.stack
+  }
+};
 
 const carried = async (page: Page): Promise<number> =>
   Number(await attribute(page, 'carried'));
@@ -95,14 +140,15 @@ const armAnExplosive = async (page: Page): Promise<void> => {
   );
 };
 
-export const playExplosivesOnIcarus = async ({
-  chapter,
-  page
-}: Playing): Promise<void> => {
-  /// Where the Eagle lands on ICARUS, to walk back to.
+const playStackedExplosives = async (
+  { chapter, page }: Playing,
+  target: StackTarget
+): Promise<void> => {
+  const { body, name, steps } = target;
+  /// Where the Eagle lands on the target, to walk back to.
   let parked: Parked | undefined;
 
-  await chapter.step(STEP.icarus, async () => {
+  await chapter.step(steps.land, async () => {
     await pressUntil(
       page,
       'b',
@@ -111,10 +157,10 @@ export const playExplosivesOnIcarus = async ({
     );
     await takeOffClear(page);
     await launch(page);
-    await crossTo(page, ICARUS);
-    expect(await attribute(page, 'body')).toBe(ICARUS);
-    await descend(page, 'ICARUS');
-    expect(await attribute(page, 'body'), 'landed on ICARUS').toBe(ICARUS);
+    await crossTo(page, body);
+    expect(await attribute(page, 'body')).toBe(body);
+    await descend(page, name);
+    expect(await attribute(page, 'body'), `landed on ${name}`).toBe(body);
     expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
     parked = {
       at: {
@@ -128,9 +174,9 @@ export const playExplosivesOnIcarus = async ({
     );
   });
 
-  await chapter.step(STEP.stack, async () => {
+  await chapter.step(steps.stack, async () => {
     if (parked === undefined) {
-      throw new Error('the Eagle was not left on ICARUS');
+      throw new Error(`the Eagle was not left on ${name}`);
     }
     const spot = async (index: number, name: string): Promise<void> => {
       await walkTo(
@@ -155,45 +201,70 @@ export const playExplosivesOnIcarus = async ({
     expect(await inventoryHead(page)).not.toBe(EXPLOSIVE);
   });
 
-  await chapter.step(STEP.detonate, async () => {
+  await chapter.step(steps.detonate, async () => {
     if (parked === undefined) {
-      throw new Error('the Eagle was not left on ICARUS');
+      throw new Error(`the Eagle was not left on ${name}`);
     }
     await reboard(page, parked);
     await takeOffClear(page);
     await launch(page);
     const before = await balance(page);
-    await expect
-      .poll(
-        async () => (await attribute(page, 'destroyed-bodies')).split(' '),
-        {
-          message: 'ICARUS destroyed when the fuse runs out',
-          timeout: (FUSE_SECONDS + 60) * 1000
-        }
-      )
-      .toContain(ICARUS);
-    if ((await attribute(page, 'drift')) === '') {
+    // Read in the frame that first shows the target destroyed, so the player is known to be in
+    // space at the blast rather than arrived over another Body by then: `data-space-nearest` is
+    // empty off space.
+    const atTheBlast = await page.waitForFunction(
+      wanted => {
+        const frame = document.querySelector<HTMLElement>('#frame')!;
+        const gone = (frame.dataset['destroyedBodies'] ?? '').split(' ');
+        return gone.includes(wanted)
+          ? { nearest: frame.dataset['spaceNearest'] ?? '' }
+          : null;
+      },
+      body,
+      { polling: 'raf', timeout: (FUSE_SECONDS + 60) * 1000 }
+    );
+    expect(
+      (await atTheBlast.jsonValue())!.nearest,
+      `in space when ${name} is destroyed`
+    ).not.toBe('');
+    if (target.drift && (await attribute(page, 'drift')) === '') {
       throw new Error(
-        'ICARUS was destroyed but the drift was not armed: too late on the impact clock?'
+        `${name} was destroyed but the drift was not armed: too late on the impact clock?`
       );
     }
-    // Lloyds' special reward is paid before `$10`'s last line, `system-string-50`; the promised
-    // reward after the State President's, so the balance is read once his last line has cleared.
-    await rowShows(page, await message(page, 'system-string-50'), 60);
-    await expect
-      .poll(async () => (await balance(page)) - before, {
-        message: 'Lloyds’ special reward alone',
-        timeout: 5000
-      })
-      .toBe(SPECIAL_REWARD);
+    if (!target.drift) {
+      expect(
+        await attribute(page, 'drift'),
+        `destroying ${name} arms no drift`
+      ).toBe('');
+    }
+    if (target.special > 0) {
+      // Lloyds' special reward is paid before `$10`'s last line, `system-string-50`; the promised
+      // reward after the State President's, so the balance is read once his last line has cleared.
+      await rowShows(page, await message(page, 'system-string-50'), 60);
+      await expect
+        .poll(async () => (await balance(page)) - before, {
+          message: 'Lloyds’ special reward alone',
+          timeout: 5000
+        })
+        .toBe(target.special);
+    }
     await presidentsReward(page);
-    expect((await balance(page)) - before).toBe(
-      SPECIAL_REWARD + HAGGLED_REWARD
+    expect((await balance(page)) - before, 'what the ending credits').toBe(
+      target.reward
     );
     expect(
       (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean),
-      'ICARUS alone destroyed'
-    ).toEqual([ICARUS]);
+      `${name} alone destroyed`
+    ).toEqual([body]);
     expect(await attribute(page, 'screen')).not.toBe('dead');
   });
 };
+
+/// 8.6 to 8.6c: ICARUS destroyed in time, `$10`.
+export const playExplosivesOnIcarus = (playing: Playing): Promise<void> =>
+  playStackedExplosives(playing, ICARUS_TARGET);
+
+/// 8.7 to 8.7c: DAMOCLES destroyed, `$12`.
+export const playExplosivesOnDamocles = (playing: Playing): Promise<void> =>
+  playStackedExplosives(playing, DAMOCLES_TARGET);

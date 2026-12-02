@@ -506,3 +506,35 @@ export const EXPLOSIVES = {
     target: { body: ICARUS }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+/// The same stacked EXPLOSIVEs with DAMOCLES as the target (#1119): the endgame note's "one more
+/// way into `$12`". The comet moves along its waypoints, so the crossing re-aims at it, as Chapter 6's.
+export const EXPLOSIVES_DAMOCLES = {
+  damocles: {
+    cite: {
+      note: 'damocles-space-flight.md',
+      section: 'Range, nearest Body and arrival; Landing'
+    },
+    id: '8.7',
+    proves:
+      'EAGLE NINE S E, parked outside MEGA TRADING, is boarded with its key carried, launches from Gaea, crosses space by keys to DAMOCLES while it moves and lands on the comet, with the TIMED DETONATOR and eight EXPLOSIVEs carried',
+    says: 'Fly the EXPLOSIVEs and the TIMED DETONATOR to DAMOCLES and land on it.',
+    target: { body: DAMOCLES }
+  },
+  detonate: {
+    cite: {
+      note: ENDGAME,
+      section: `${DETONATOR_NOTE}; What was found, items 3 and 5; The endings, $12`
+    },
+    id: '8.7c',
+    proves:
+      'with the player in space, the armed EXPLOSIVE goes off on DAMOCLES among seven others, which destroys DAMOCLES alone without arming the drift and fires $12: the State President’s message and the promised reward, with no Lloyds’ special reward; the player lives',
+    says: 'Take off into space and wait for the fuse.',
+    target: { body: DAMOCLES }
+  },
+  stack: {
+    ...EXPLOSIVES.stack,
+    id: '8.7b',
+    target: { body: DAMOCLES }
+  }
+} as const satisfies Record<string, SolutionStep>;
