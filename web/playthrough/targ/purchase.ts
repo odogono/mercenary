@@ -29,7 +29,6 @@ import {
   navigateRooms,
   rideLift,
   takeObject,
-  tryRideLift,
   walkTo
 } from './steering.ts';
 import { buyAndBoardDart, launchAndVerifyEscape } from './theft.ts';
@@ -119,30 +118,13 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(PURCHASE_2.goldAndKey, async () => {
     await leaveCraft(page);
-    const descended8135 = await tryRideLift(page, { kind: 'room', room: 6 });
-    if (descended8135) {
-      await takeObject(page, world, 38); // Gold (Room 51)
-      await takeObject(page, world, 23); // Key 23 (Room 57)
-      await navigateRooms(page, world, 6);
-      await rideLift(page, { kind: 'surface' });
-      const pad = liftPadPosition(81, 35);
-      await boardCraftAt(page, 1, pad.x, pad.z, true);
-    } else {
-      const pad8135 = liftPadPosition(81, 35);
-      await boardCraftAt(page, 1, pad8135.x, pad8135.z, true);
-      await flyToLiftPad(page, 9, 5, { airborneHop: true, timeoutMs: 240_000 });
-      await leaveCraft(page);
-      await rideLift(page, { kind: 'room', room: 2 });
-      await takeObject(page, world, 38); // Gold (Room 51 via Room 6)
-      await takeObject(page, world, 23); // Key 23 (Room 57 via Room 6)
-      await navigateRooms(page, world, 2);
-      await rideLift(page, { kind: 'surface' });
-      const pad0905 = liftPadPosition(9, 5);
-      await boardCraftAt(page, 1, pad0905.x, pad0905.z, true);
-      chapter.note(
-        'Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 51/57).'
-      );
-    }
+    await rideLift(page, { kind: 'room', room: 6 });
+    await takeObject(page, world, 38); // Gold (Room 51)
+    await takeObject(page, world, 23); // Key 23 (Room 57)
+    await navigateRooms(page, world, 6);
+    await rideLift(page, { kind: 'surface' });
+    const pad = liftPadPosition(81, 35);
+    await boardCraftAt(page, 1, pad.x, pad.z, true);
     const carried = (await readState(page)).carried;
     expect(carried).toContain(38);
     expect(carried).toContain(23);
@@ -182,7 +164,7 @@ export const playPurchase3 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(PURCHASE_3.climbColony, async () => {
-    await flyToColonyCraft(page);
+    await flyToColonyCraft(page, 360_000);
     const state = await readState(page);
     expect(state.colonyCraft).toBe(true);
     expect(state.mode).toBe('grounded');
@@ -355,10 +337,11 @@ export const playPurchase5 = async (playing: TargPlaying): Promise<void> => {
     await rideLift(page, { kind: 'surface' });
     const pad = liftPadPosition(9, 6);
     await boardCraftAt(page, 3, pad.x, pad.z, true);
-    // Fly near the Ship Delivery landing spot on 08-08 (563456, 559872) and wait for y === 0.
-    await flyToSurfacePoint(page, 563_456, 559_872, {
+    // Park craft slot 3 well clear of the Ship Delivery landing spot on 08-08 (563456, 559872)
+    // so KeyB at slot 7 never re-boards slot 3 (lower slot index), then wait for y === 0.
+    await flyToSurfacePoint(page, 560_956, 559_872, {
       airborneHop: true,
-      tolerance: 1200
+      tolerance: 800
     });
     await expect
       .poll(

@@ -714,6 +714,7 @@ export interface UndergroundEntrance {
   readonly cell: readonly number[];
   readonly room: number;
   readonly site: number;
+  readonly surfaceMiddle?: number;
 }
 
 export interface UndergroundPad {

@@ -262,10 +262,10 @@ export const flyToSurfacePoint = async (
         if (state.y > 12_000) {
           desiredThrottle = 8;
           desiredPitch = -0.6;
-        } else if (state.y > 4000) {
+        } else if (state.y > 8000) {
           desiredThrottle = 6;
           desiredPitch = -0.35;
-        } else if (Math.abs(state.speed) > 550) {
+        } else if (Math.abs(state.speed) > 450) {
           desiredThrottle = 4;
           desiredPitch = 0;
         } else {
@@ -373,7 +373,11 @@ export const flyToColonyCraft = async (
       page,
       COLONY_CRAFT_BOX_CENTRE,
       COLONY_CRAFT_BOX_CENTRE,
-      { airborneHop: true, timeoutMs: 240_000, tolerance: 8000 }
+      {
+        airborneHop: true,
+        timeoutMs: Math.max(timeoutMs, 240_000),
+        tolerance: 8000
+      }
     );
   }
 

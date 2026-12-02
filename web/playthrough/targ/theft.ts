@@ -24,7 +24,6 @@ import {
   navigateRooms,
   rideLift,
   takeObject,
-  tryRideLift,
   useRandomRewiredRoomTo,
   walkTo
 } from './steering.ts';
@@ -138,28 +137,12 @@ export const playTheft2 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(THEFT_2.colonyKey, async () => {
     await leaveCraft(page);
-    const descended8135 = await tryRideLift(page, { kind: 'room', room: 6 });
-    if (descended8135) {
-      await takeObject(page, world, 23); // Key 23 in Room 57
-      await navigateRooms(page, world, 6);
-      await rideLift(page, { kind: 'surface' });
-      const pad = liftPadPosition(81, 35);
-      await boardCraftAt(page, 1, pad.x, pad.z, true);
-    } else {
-      const pad8135 = liftPadPosition(81, 35);
-      await boardCraftAt(page, 1, pad8135.x, pad8135.z, true);
-      await flyToLiftPad(page, 9, 5, { airborneHop: true, timeoutMs: 240_000 });
-      await leaveCraft(page);
-      await rideLift(page, { kind: 'room', room: 2 });
-      await takeObject(page, world, 23); // Key 23 in Room 57 via Room 2 -> 117 -> 33 -> 119 -> 6
-      await navigateRooms(page, world, 2);
-      await rideLift(page, { kind: 'surface' });
-      const pad0905 = liftPadPosition(9, 5);
-      await boardCraftAt(page, 1, pad0905.x, pad0905.z, true);
-      chapter.note(
-        'Pressing E on the remote lift pad at 81-35 (Room 6) did not start a lift journey (#1100); worked around via 09-05 (Room 2 -> 117 -> 33 -> 119 -> 6 -> 57).'
-      );
-    }
+    await rideLift(page, { kind: 'room', room: 6 });
+    await takeObject(page, world, 23); // Key 23 in Room 57
+    await navigateRooms(page, world, 6);
+    await rideLift(page, { kind: 'surface' });
+    const pad = liftPadPosition(81, 35);
+    await boardCraftAt(page, 1, pad.x, pad.z, true);
     expect((await readState(page)).carried).toContain(23);
   });
 };

@@ -276,6 +276,61 @@ describe('Lift Journeys in a Gameplay Session', () => {
     }
   });
 
+  test('operates remote lifts 81-35 (Room 6) and 136-136 (Room 7) across signed and wrapped coordinates', () => {
+    // 81-35 (slot 61) -> Room 6, with off-pad refusal.
+    const at8135 = newSession();
+    at8135.place({
+      x: 81 * 0x1_00_00 + 0x6f_00,
+      y: 128,
+      z: 35 * 0x1_00_00 + 0x72_00
+    });
+    expect(at8135.rideLift()).toBeUndefined();
+
+    at8135.place({
+      x: 81 * 0x1_00_00 + 0x72_00,
+      y: 128,
+      z: 35 * 0x1_00_00 + 0x72_00
+    });
+    expect(at8135.rideLift()).toEqual([{ lift: 'down' }]);
+    at8135.advance(1);
+    const resumed6 = GameplaySession.restore(
+      content,
+      at8135.benson,
+      at8135.captureSaveSnapshot()
+    );
+    resumed6.advance(6);
+    expect(resumed6.snapshot.location).toEqual({ id: 6, kind: 'room' });
+    expect(resumed6.rideLift()).toEqual([{ lift: 'up' }]);
+    resumed6.advance(7);
+    expect(resumed6.snapshot.location).toEqual({ kind: 'surface' });
+    expect(Math.floor(resumed6.game.player.position.x / 0x1_00_00)).toBe(81);
+    expect(Math.floor(resumed6.game.player.position.z / 0x1_00_00)).toBe(35);
+    expect(resumed6.game.player.position.x % 0x1_00_00).toBe(0x72_00);
+    expect(resumed6.game.player.position.z % 0x1_00_00).toBe(0x72_00);
+
+    // 136-136 / **-** (slot 62) -> Room 7 from both wrapped unsigned and raw signed coordinates.
+    for (const coord of [136 * 0x1_00_00 + 0x72_00, -7_835_136]) {
+      const at136 = newSession();
+      at136.place({ x: coord, y: 128, z: coord });
+      expect(at136.rideLift()).toEqual([{ lift: 'down' }]);
+      at136.advance(1);
+      const resumed7 = GameplaySession.restore(
+        content,
+        at136.benson,
+        at136.captureSaveSnapshot()
+      );
+      resumed7.advance(6);
+      expect(resumed7.snapshot.location).toEqual({ id: 7, kind: 'room' });
+      expect(resumed7.rideLift()).toEqual([{ lift: 'up' }]);
+      resumed7.advance(7);
+      expect(resumed7.snapshot.location).toEqual({ kind: 'surface' });
+      expect(Math.floor(resumed7.game.player.position.x / 0x1_00_00)).toBe(136);
+      expect(Math.floor(resumed7.game.player.position.z / 0x1_00_00)).toBe(136);
+      expect(resumed7.game.player.position.x % 0x1_00_00).toBe(0x72_00);
+      expect(resumed7.game.player.position.z % 0x1_00_00).toBe(0x72_00);
+    }
+  });
+
   test('starts with a carried Pass, changes scene mid-journey, and arrives', () => {
     const session = newSession();
     session.carry(46);

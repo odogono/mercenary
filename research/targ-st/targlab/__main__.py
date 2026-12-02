@@ -11,6 +11,9 @@
     python3 -m targlab confirm-door          drive the Doorway wipe in Hatari (#976)
     python3 -m targlab confirm-door-crossing cross real Doorways underground in Hatari
     python3 -m targlab confirm-door-sound    log YM writes across a real crossing (#978)
+    python3 -m targlab lift-facts            check the lift table and trigger bytes in E1 (#1100)
+    python3 -m targlab export-lifts          apply ST-verified lifts to payload/underground.json & manifest.json
+    python3 -m targlab confirm-lifts         ride the ST surface lifts in Hatari (#1100)
 
 `export` reads only the pinned STX. It writes the mark as a PNG and its
 provenance as JSON; the rest of the picture never leaves the disk image.
@@ -22,11 +25,12 @@ import argparse
 import json
 from pathlib import Path
 
-from . import door, m68k
+from . import door, lift, m68k
 from .confirm import TITLE_VBL, confirm
 from .door_confirm import confirm_door
 from .door_sound import confirm_door_sound
 from .door_crossing import CASES as CROSSINGS, confirm_door_crossing
+from .lift_confirm import CASES as LIFT_CASES, confirm_lifts
 from .disk import REPOSITORY, pinned_floppy
 from .panel import extract as extract_panel
 from .panel_confirm import confirm_panel, writer_proofs
@@ -45,6 +49,11 @@ def main() -> None:
     commands.add_parser('confirm-door-sound')
     crossing = commands.add_parser('confirm-door-crossing')
     crossing.add_argument('cases', nargs='*', help='default: all of ' + ' '.join(CROSSINGS))
+    commands.add_parser('lift-facts')
+    lift_export = commands.add_parser('export-lifts')
+    lift_export.add_argument('--out', type=Path, default=REPOSITORY / 'payload')
+    lifts = commands.add_parser('confirm-lifts')
+    lifts.add_argument('cases', nargs='*', help='default: all of ' + ' '.join(LIFT_CASES))
     disasm = commands.add_parser('disasm')
     disasm.add_argument('windows', nargs='+', help='LO:HI in hex, HI exclusive')
     disasm.add_argument('--ram', type=Path, help='a RAM dump based at 0 instead of E1')
@@ -66,6 +75,17 @@ def main() -> None:
         return
     if args.command == 'confirm-door':
         print(confirm_door())
+        return
+    if args.command == 'lift-facts':
+        print(json.dumps(lift.check_code(pinned_floppy().read('E1')), indent=2))
+        return
+    if args.command == 'export-lifts':
+        ug_path, manifest_path = lift.export_lifts(pinned_floppy().read('E1'), args.out)
+        print(ug_path)
+        print(manifest_path)
+        return
+    if args.command == 'confirm-lifts':
+        print(confirm_lifts(args.cases or None))
         return
     if args.command in ('disasm', 'door-facts'):
         if args.command == 'door-facts':

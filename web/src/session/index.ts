@@ -81,7 +81,10 @@ import {
   type Room,
   type World
 } from '../world/index.ts';
-import { wrapSurfaceAxis } from '../world/surfaceCoordinates.ts';
+import {
+  surfaceCellCoordinate,
+  wrapSurfaceAxis
+} from '../world/surfaceCoordinates.ts';
 import {
   advanceDoorwayTransition,
   doorwayTransitionSecondsLeft,
@@ -440,12 +443,13 @@ export const sessionContent = (
 
 const padCovers = (
   pad: UndergroundDocument['pad'],
+  axis: 'x' | 'z',
   position: number,
   cellSize: number
 ): boolean => {
-  const within = position % cellSize;
+  const within = wrapSurfaceAxis(position) % cellSize;
   const middle = Math.trunc(within) >> 8;
-  return middle >> pad.shift === pad.x;
+  return middle >> pad.shift === (axis === 'x' ? pad.x : pad.z);
 };
 
 const rewriteDoorway = (doorway: Doorway, alternate: Alternate): Doorway => {
@@ -1493,20 +1497,24 @@ export class GameplaySession {
           return undefined;
         }
       } else {
-        const column = Math.trunc(
-          this.game.player.position.x / this.content.cellSize
+        const column = surfaceCellCoordinate(
+          this.game.player.position.x,
+          this.content.cellSize
         );
-        const row = Math.trunc(
-          this.game.player.position.z / this.content.cellSize
+        const row = surfaceCellCoordinate(
+          this.game.player.position.z,
+          this.content.cellSize
         );
         if (
           !padCovers(
             underground.pad,
+            'x',
             this.game.player.position.x,
             this.content.cellSize
           ) ||
           !padCovers(
             underground.pad,
+            'z',
             this.game.player.position.z,
             this.content.cellSize
           )
