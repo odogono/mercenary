@@ -8353,6 +8353,30 @@
       ]
     },
     {
+      "catalogueRecordSha256": "f9a5ec17068f13402254fc541f626739fe1309962c2893370a7f34a5d3d13dd5",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-036e00",
+      "record": "$36E00",
+      "selectedVariantsSha256": "86a1d2bb087c40f2fe5e26f85f83c30be90c083468211527449bb327a56d40c2",
+      "selectionReasons": [
+        "location-trigger model-swap-A replacement 317"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$36E00",
+            "$36FB8"
+          ],
+          "sha256": "d30d8c9a44442c6b5cac9ad14a50d0ca25b042d18cd47ba27deb15a0bf915b85"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
       "catalogueRecordSha256": "2fd15a8ec5456709c787726163387c914391dbf6c3e06daf371b03be6c35f0cf",
       "disposition": "recovered",
       "family": "structure",

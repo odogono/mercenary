@@ -239,9 +239,11 @@ export class TourcraftSession extends DionSession {
       );
       return slot === 97 && resident?.model === 316
         ? 316
-        : slot === 218 && resident?.model === null
-          ? null
-          : slot;
+        : slot === 218 && resident?.model === 317
+          ? 317
+          : slot === 218 && resident?.model === null
+            ? null
+            : slot;
     });
     this.metisContent = content;
     this.contents.set(3, content);
@@ -2508,6 +2510,26 @@ export class TourcraftSession extends DionSession {
       this.animateFaces();
     }
     for (const effect of this.narrative.drainEffects()) {
+      if (effect.kind === 'modelSwapA') {
+        // `$52F6A`: bind chair 97 to entry 316 (BIL'S CHAIR), PCB 218 to entry 317 (P C BIL),
+        // and clear fixed bit 4 on chair 97 (`$65A2`) and table 224 (`$679E`).
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            residents: this.expanded.residents.map(r =>
+              r.slot === 97
+                ? { ...r, model: 316, state: r.state & ~0x10 }
+                : r.slot === 218
+                  ? { ...r, model: 317 }
+                  : r.slot === 224
+                    ? { ...r, state: r.state & ~0x10 }
+                    : r
+            )
+          }
+        };
+        continue;
+      }
       if (effect.kind === 'modelSwapB') {
         this.state = {
           ...this.state,

@@ -308,12 +308,9 @@ export const readTourcraftResume = (
     }
   }
   const availability = list(n['availabilityBytes'], 'availability');
-  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135; its banks
-  // (#1099): 151, 152; and ERIS MINERAL TRADING (#1130): 157.
-  const ids = [
-    5, 6, 15, 19, 22, 23, 24, 25, 27, 28, 41, 51, 52, 111, 112, 115, 119, 135,
-    151, 152, 157
-  ];
+  // Exported availability table by rule (#1131): opening, trips, timed/pickup, registration,
+  // and every admitted Location Trigger script across admitted Bodies.
+  const ids = content.scriptAvailabilitySeed.map(([id]) => id);
   if (availability.length !== ids.length) {
     throw new Error('Incomplete availability table');
   }
@@ -908,6 +905,62 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Wrong inventory gauge');
   }
+  const canSwapA = ((new Map(bytes).get(117) ?? 0) & 0x80) === 0;
+  const canSwapB = narrative.flags[22] === true;
+  const residentBySlot = new Map(
+    residents.map(r => {
+      const rec = record(r, 'resident');
+      return [Number(rec['slot']), rec] as const;
+    })
+  );
+  const seedBySlot = new Map(seedResidents.map(r => [r.slot, r] as const));
+  const r97 = residentBySlot.get(97);
+  const r218 = residentBySlot.get(218);
+  const r224 = residentBySlot.get(224);
+  const s97 = seedBySlot.get(97);
+  const s218 = seedBySlot.get(218);
+  const s224 = seedBySlot.get(224);
+  if (!r97 || !r218 || !r224 || !s97 || !s218 || !s224) {
+    throw new Error('Missing HQ model-swap residents');
+  }
+  const unfixed97 =
+    (Number(r97['state']) & 0x7f) === (s97.state & 0x7f & ~0x10);
+  const fixed97 = (Number(r97['state']) & 0x7f) === (s97.state & 0x7f);
+  const unfixed224 =
+    (Number(r224['state']) & 0x7f) === (s224.state & 0x7f & ~0x10);
+  const fixed224 = (Number(r224['state']) & 0x7f) === (s224.state & 0x7f);
+  // `$27` (`$52F6A`) mutates chair 97, PCB 218, and table 224 atomically; `$28` (`$52FC8`)
+  // binds 97 -> 316 and 218 -> null without changing fixed bits. Script 117's no-key path
+  // consumes availability bit 7 without executing `$27`, leaving all three at seed state.
+  const hqPreSwap =
+    r97['model'] === s97.model &&
+    fixed97 &&
+    r218['model'] === s218.model &&
+    fixed224;
+  const hqModelA =
+    canSwapA &&
+    r97['model'] === 316 &&
+    unfixed97 &&
+    r218['model'] === 317 &&
+    unfixed224;
+  const hqModelB =
+    canSwapB &&
+    r97['model'] === 316 &&
+    fixed97 &&
+    r218['model'] === null &&
+    fixed224;
+  const hqModelAB =
+    canSwapA &&
+    canSwapB &&
+    r97['model'] === 316 &&
+    unfixed97 &&
+    r218['model'] === null &&
+    unfixed224;
+  if (!hqPreSwap && !hqModelA && !hqModelB && !hqModelAB) {
+    throw new Error('Wrong HQ model-swap resident state');
+  }
+  const swapAApplied = hqModelA || hqModelAB;
+  const swapBApplied = hqModelB || hqModelAB;
   residents.forEach((r, i) => {
     const a = record(r, 'resident');
     shape(
@@ -932,9 +985,11 @@ export const readTourcraftResume = (
       a['slot'] !== seedResidents[i]!.slot ||
       (a['model'] !== seedResidents[i]!.model &&
         !(
-          narrative.flags[22] &&
-          ((a['slot'] === 97 && a['model'] === 316) ||
-            (a['slot'] === 218 && a['model'] === null))
+          (a['slot'] === 97 &&
+            a['model'] === 316 &&
+            (swapAApplied || swapBApplied)) ||
+          (a['slot'] === 218 && a['model'] === 317 && hqModelA) ||
+          (a['slot'] === 218 && a['model'] === null && swapBApplied)
         ) &&
         // An island's bind gives each bus slot 16.. the BUS model word (#1067), and each taxi
         // slot the TAXI model word (#1086).
@@ -948,10 +1003,15 @@ export const readTourcraftResume = (
       throw new Error('Wrong resident binding');
     }
     const seedResident = seedResidents[i]!;
-    // Take and Drop move any other object (#756). Only its held bit changes its state, and
-    // an object is held exactly while it is carried or in the BRIEFCASE.
+    // Take and Drop move any other object (#756). Only its held bit changes its state, except
+    // `$27` (`model_swap_a`) clearing fixed bit 4 on chair 97 and table 224 (#1131).
     const state = Number(a['state']);
-    if ((state & 0x7f) !== (seedResident.state & 0x7f)) {
+    const seedLow = seedResident.state & 0x7f;
+    const swapACleared =
+      swapAApplied &&
+      (seedResident.slot === 97 || seedResident.slot === 224) &&
+      (state & 0x7f) === (seedLow & ~0x10);
+    if ((state & 0x7f) !== seedLow && !swapACleared) {
       throw new Error('Wrong resident.state binding');
     }
     // The election result's op `$20` gives DOOR KEY A 34 its held bit with no Carried Stack

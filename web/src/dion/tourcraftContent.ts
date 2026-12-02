@@ -781,7 +781,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 312, `${PROMOTION}.geometry.length`);
+  same(selected.length, 313, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -909,7 +909,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 313, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 314, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1018,7 +1018,8 @@ export const loadTourcraftContent = async (
   }
   const models = new Map<number, DionModel>();
   // 319: the BUS model word `$51BEE` gives every bus an Eris island installs (#1067).
-  const expectedEntries = new Set([13, 279, 280, 316, 319, 320]);
+  // 316/317: BIL'S CHAIR and standing P C BIL model-swap entries (#1131).
+  const expectedEntries = new Set([13, 279, 280, 316, 317, 319, 320]);
   const colours = ints(
     record(support['modelColours'], 'support.modelColours')['words'],
     'support.modelColours.words',
@@ -1051,6 +1052,7 @@ export const loadTourcraftContent = async (
     [280, 'model-038282'],
     [320, 'model-03108a'],
     [316, 'model-032822'],
+    [317, 'model-036e00'],
     [319, 'model-02f5d0']
   ] as const) {
     same(modelBindings.get(e), id, `gameplay.modelBindings.${e}`);
@@ -1162,14 +1164,15 @@ export const loadTourcraftContent = async (
   );
   const programmes = get(`${TOURCRAFT_ROOT}/presentation/programmes.json`);
   header(programmes, 'programmes', 'dion-play-programmes', 'gameplay-opening');
+  const locationTriggers = readLocationTriggers(programmes['locationTriggers']);
   validateProgrammes(
     programmes,
     promotionRaw,
     legacy,
-    get(`${TOURCRAFT_ROOT}/scripts.json`)
+    get(`${TOURCRAFT_ROOT}/scripts.json`),
+    locationTriggers
   );
   const islandServices = readIslandServices(programmes['islandServices']);
-  const locationTriggers = readLocationTriggers(programmes['locationTriggers']);
   const keymap = record(
     programmes['registrationKeymap'],
     'programmes.registrationKeymap'
@@ -1219,21 +1222,24 @@ export const loadTourcraftContent = async (
   );
   const keyLatchSeed = int(latch['value'], 'keyLatch.value', 0, 255);
   const seededAvailability = record(
-    initial['availability'],
-    'gameplay.initial.availability'
+    programmes['availability'],
+    'programmes.availability'
   );
-  const scriptAvailabilitySeed = [0x97, 0x98, 0x9d].map(
-    id =>
-      [
-        id,
-        int(
-          seededAvailability[String(id)],
-          `gameplay.initial.availability.${id}`,
-          0,
-          255
-        )
-      ] as const
-  );
+  const scriptAvailabilitySeed = Object.keys(seededAvailability)
+    .map(k => int(Number(k), 'programmes.availability.id', 0, 255))
+    .sort((a, b) => a - b)
+    .map(
+      id =>
+        [
+          id,
+          int(
+            seededAvailability[String(id)],
+            `programmes.availability.${id}`,
+            0,
+            255
+          )
+        ] as const
+    );
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1635,7 +1641,8 @@ const validateProgrammes = (
   raw: Row,
   promotion: Row,
   legacy: DionContent,
-  scripts: Row
+  scripts: Row,
+  locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>
 ): void => {
   const arrival = record(raw['arrivalResidence'], 'arrivalResidence');
   same(arrival['heading'], 0xfd_7a, 'arrivalResidence.heading');
@@ -1688,12 +1695,7 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat(
-        'pickup-responses',
-        'vesta-election',
-        'vesta-banks',
-        'eris-mineral-trading'
-      ),
+      .concat('pickup-responses', 'vesta-election', 'location-triggers'),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1709,6 +1711,7 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
+  const admittedEncounterProgrammes = new Set([0, 36]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -1718,6 +1721,22 @@ const validateProgrammes = (
     );
     provenance(ins['source'], 'programmes.instruction.source');
     accountOperands(ins);
+    if (ins['op'] === '$2A') {
+      const operands = list(
+        ins['operands'],
+        `programmes.${ins['address']}.operands`
+      );
+      const operand = address(
+        operands[0],
+        `programmes.${ins['address']}.operand`
+      );
+      const programme = 0xff ^ operand;
+      if (operand > 0xff || !admittedEncounterProgrammes.has(programme)) {
+        fail(
+          `programmes.${ins['address']}.encounter: unsupported programme ${programme}`
+        );
+      }
+    }
   }
   const excluded = record(
     promotion['reachableScriptEntries'],
@@ -1754,27 +1773,60 @@ const validateProgrammes = (
       }
     }
   }
+  const gated = ints(
+    raw['gatedLocationTriggers'],
+    'programmes.gatedLocationTriggers',
+    undefined,
+    0,
+    255
+  );
+  const gatedSet = new Set(gated);
+  const triggerScripts = new Set(
+    [...locationTriggers.values()].flatMap(rows => rows.map(r => r.script))
+  );
+  for (const id of gated) {
+    if (!triggerScripts.has(id)) {
+      fail(`programmes.gatedLocationTriggers: ${id} is not a location trigger`);
+    }
+  }
+  const setsAdvertisingFlag = instructions.some(
+    ins =>
+      ins['op'] === '$10' &&
+      address(
+        list(ins['operands'], `programmes.${ins['address']}.operands`)[0],
+        `programmes.${ins['address']}.flag`
+      ) < 6
+  );
+  const expectedEntries = [
+    ...new Set(
+      [
+        15,
+        ...(setsAdvertisingFlag ? [16] : []),
+        19,
+        24,
+        28,
+        41,
+        115,
+        119,
+        ...triggerScripts
+      ].filter(id => !gatedSet.has(id))
+    )
+  ]
+    .map(String)
+    .sort();
+  const entries = record(raw['entries'], 'programmes.entries');
   same(
-    Object.keys(record(raw['entries'], 'programmes.entries')).sort(),
-    [
-      '111',
-      '112',
-      '115',
-      '119',
-      '135',
-      '15',
-      '151',
-      '152',
-      '157',
-      '19',
-      '22',
-      '23',
-      '24',
-      '27',
-      '28',
-      '41'
-    ],
+    Object.keys(entries).sort(),
+    expectedEntries,
     'programmes.entries.closure'
+  );
+  const availability = record(raw['availability'], 'programmes.availability');
+  same(
+    Object.keys(availability).sort(),
+    [...new Set([25, 51, 52, ...Object.keys(entries).map(Number)])]
+      .map(String)
+      .sort(),
+    'programmes.availability.closure'
   );
   for (const [entry, target] of Object.entries(
     record(raw['entries'], 'programmes.entries')
