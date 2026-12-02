@@ -647,7 +647,7 @@ export const surface = (
   cellSize: number,
   colonyCraft: ColonyCraftRules | undefined
 ): GameState => {
-  const middle = lift.surfaceMiddle << 8;
+  const middle = (entrance.surfaceMiddle ?? lift.surfaceMiddle) << 8;
   const column = entrance.cell[0] ?? 0;
   const row = entrance.cell.length === 2 ? entrance.cell[1]! : 0;
   return {

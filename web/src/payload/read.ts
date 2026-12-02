@@ -1550,10 +1550,14 @@ const underground = (r: Reader, value: unknown): Doc.UndergroundDocument => {
     entrances: asArray(r, o['entrances'], 'entrances').map((raw, i) => {
       const at = `entrances[${i}]`;
       const e = asObject(r, raw, at);
+      const surfaceMiddle = optional(e['surfaceMiddle'], v =>
+        asInt(r, v, `${at}.surfaceMiddle`)
+      );
       return {
         cell: intArray(r, e['cell'], `${at}.cell`),
         room: asInt(r, e['room'], `${at}.room`),
-        site: asInt(r, e['site'], `${at}.site`)
+        site: asInt(r, e['site'], `${at}.site`),
+        ...(surfaceMiddle === undefined ? {} : { surfaceMiddle })
       };
     }),
     lift: {

@@ -262,10 +262,10 @@ export const flyToSurfacePoint = async (
         if (state.y > 12_000) {
           desiredThrottle = 8;
           desiredPitch = -0.6;
-        } else if (state.y > 4000) {
+        } else if (state.y > 8000) {
           desiredThrottle = 6;
           desiredPitch = -0.35;
-        } else if (Math.abs(state.speed) > 550) {
+        } else if (Math.abs(state.speed) > 450) {
           desiredThrottle = 4;
           desiredPitch = 0;
         } else {

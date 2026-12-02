@@ -7,7 +7,7 @@
     "diskSha256": "4d9e48d79433d3e1ede888a5dbc94097d569a9014357838807d0de1d3cff2cdd",
     "diskSize": 383108,
     "recipe": "research/targ-st/targlab/title.py",
-    "qualification": "Facts from this tool belong to the ST release of Escape from Targ, not the C64 Reference Build. They supply presentation only (ADR 0063) and carry no Game Semantics."
+    "qualification": "Pinned Atari ST Reference Build for Escape from Targ (ADR 0098). Supplies Authoritative Evidence for presentation and Game Semantics."
   },
   "picture": {
     "file": "E0",

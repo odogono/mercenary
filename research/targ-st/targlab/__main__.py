@@ -12,6 +12,7 @@
     python3 -m targlab confirm-door-crossing cross real Doorways underground in Hatari
     python3 -m targlab confirm-door-sound    log YM writes across a real crossing (#978)
     python3 -m targlab lift-facts            check the lift table and trigger bytes in E1 (#1100)
+    python3 -m targlab export-lifts          apply ST-verified lifts to payload/underground.json & manifest.json
     python3 -m targlab confirm-lifts         ride the ST surface lifts in Hatari (#1100)
 
 `export` reads only the pinned STX. It writes the mark as a PNG and its
@@ -49,6 +50,8 @@ def main() -> None:
     crossing = commands.add_parser('confirm-door-crossing')
     crossing.add_argument('cases', nargs='*', help='default: all of ' + ' '.join(CROSSINGS))
     commands.add_parser('lift-facts')
+    lift_export = commands.add_parser('export-lifts')
+    lift_export.add_argument('--out', type=Path, default=REPOSITORY / 'payload')
     lifts = commands.add_parser('confirm-lifts')
     lifts.add_argument('cases', nargs='*', help='default: all of ' + ' '.join(LIFT_CASES))
     disasm = commands.add_parser('disasm')
@@ -75,6 +78,11 @@ def main() -> None:
         return
     if args.command == 'lift-facts':
         print(json.dumps(lift.check_code(pinned_floppy().read('E1')), indent=2))
+        return
+    if args.command == 'export-lifts':
+        ug_path, manifest_path = lift.export_lifts(pinned_floppy().read('E1'), args.out)
+        print(ug_path)
+        print(manifest_path)
         return
     if args.command == 'confirm-lifts':
         print(confirm_lifts(args.cases or None))

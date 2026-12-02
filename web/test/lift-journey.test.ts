@@ -305,6 +305,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(resumed6.snapshot.location).toEqual({ kind: 'surface' });
     expect(Math.floor(resumed6.game.player.position.x / 0x1_00_00)).toBe(81);
     expect(Math.floor(resumed6.game.player.position.z / 0x1_00_00)).toBe(35);
+    expect(resumed6.game.player.position.x % 0x1_00_00).toBe(0x72_00);
+    expect(resumed6.game.player.position.z % 0x1_00_00).toBe(0x72_00);
 
     // 136-136 / **-** (slot 62) -> Room 7 from both wrapped unsigned and raw signed coordinates.
     for (const coord of [136 * 0x1_00_00 + 0x72_00, -7_835_136]) {
@@ -324,6 +326,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
       expect(resumed7.snapshot.location).toEqual({ kind: 'surface' });
       expect(Math.floor(resumed7.game.player.position.x / 0x1_00_00)).toBe(136);
       expect(Math.floor(resumed7.game.player.position.z / 0x1_00_00)).toBe(136);
+      expect(resumed7.game.player.position.x % 0x1_00_00).toBe(0x72_00);
+      expect(resumed7.game.player.position.z % 0x1_00_00).toBe(0x72_00);
     }
   });
 

@@ -6,12 +6,18 @@ of being misread. See docs/research/targ-st-remote-lifts.md.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
 from typing import Any
 
 from .door import E1_BASE
 
 ENTRANCE_TABLE_OFFSET = 0x7FFA
 COLONY_CRAFT_ROOM = 8
+REMOTE_ROOMS = frozenset({6, 7})
+ORDINARY_TIMING_DOWN = {'sceneAt': 193, 'stopAt': 340}
+ORDINARY_TIMING_UP = {'sceneAt': 206, 'stopAt': 338}
 
 FACTS = {
     # Lift trigger entry ($47EC6): ignore if lift active ($6244C != 0); if on
@@ -116,3 +122,56 @@ def check_code(e1: bytes) -> dict[str, Any]:
             'refusalMessage': e1[0x7F8D],
         },
     }
+
+
+def export_lifts(e1: bytes, payload_dir: Path) -> tuple[Path, Path]:
+    """Deterministically apply ST-verified remote lifts to underground.json and manifest.json."""
+    decoded = check_code(e1)
+    underground_path = payload_dir / 'underground.json'
+    manifest_path = payload_dir / 'manifest.json'
+
+    underground = json.loads(underground_path.read_text())
+    entrances: list[dict[str, Any]] = []
+    for entry in decoded['entrances']:
+        item: dict[str, Any] = {
+            'cell': list(entry['cell']),
+            'room': entry['room'],
+            'site': entry['site'],
+        }
+        if entry['room'] in REMOTE_ROOMS:
+            item['surfaceMiddle'] = decoded['surfaceMiddle']
+        entrances.append(item)
+
+    underground['entrances'] = entrances
+    underground['counts']['undergroundEntrances'] = len(entrances)
+
+    timing = [t for t in underground['lift']['timing'] if t['room'] not in REMOTE_ROOMS]
+    for room in sorted(REMOTE_ROOMS):
+        timing.append({
+            'down': dict(ORDINARY_TIMING_DOWN),
+            'room': room,
+            'up': dict(ORDINARY_TIMING_UP),
+        })
+    timing.sort(key=lambda t: t['room'])
+    underground['lift']['timing'] = timing
+
+    underground_bytes = (
+        json.dumps(underground, separators=(',', ':'), sort_keys=True) + '\n'
+    ).encode()
+    underground_path.write_bytes(underground_bytes)
+
+    manifest = json.loads(manifest_path.read_text())
+    manifest['counts']['underground.undergroundEntrances'] = len(entrances)
+    updated_file = False
+    for entry in manifest['files']:
+        if entry.get('path') == 'underground.json':
+            entry['sha256'] = hashlib.sha256(underground_bytes).hexdigest()
+            entry['size'] = len(underground_bytes)
+            updated_file = True
+    if not updated_file:
+        raise ValueError('manifest.json has no entry for underground.json')
+    manifest_bytes = (
+        json.dumps(manifest, separators=(',', ':'), sort_keys=True) + '\n'
+    ).encode()
+    manifest_path.write_bytes(manifest_bytes)
+    return underground_path, manifest_path

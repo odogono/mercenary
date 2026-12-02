@@ -212,29 +212,29 @@ None in this chapter.
 
 ## New Game to Escape (Theft solution), unbroken (`unbroken-theft`)
 
-Run 2026-12-01T22:37:45.575Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
+Run 2026-12-02T08:17:32.161Z. Start: a New Game: / with no Session Resume record, Departure and Arrival skipped via #departure-skip.
 It assumes nothing a New Game does not give.
 
 16 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1.1 | ender step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-12 |
-| T1.2 | ender step 2 | Fly to 09-06 and take the lift down into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:31 | 11-00-42 |
-| T1.3 | ender step 2 | Collect Key 18 and take the teleporter from the Medical Supplies room to take the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:02:21 | 11-49-49 |
-| T1.4 | ender step 2 | Collect the Poweramp from Room 67. | TARG · 09-06 · Room 67 | passed | 0:02:39 | 12-08-42 |
-| T1.5 | ender step 2 | Return to the surface at 09-06 and drop Key 18 to keep inventory space free. | TARG · 09-06 | passed | 0:03:06 | 12-35-23 |
-| T2.1 | ender step 3 | Fly the Dominion Dart to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:03:51 | 13-20-12 |
-| T2.2 | ender step 3 | Take the lift down at 81-35 and collect the Colony Craft key (Key 23). | TARG · 81-35 · Room 57 | passed | 0:04:14 | 13-43-25 |
-| T3.1 | ender step 4 | Climb to the Colony Craft above 08-08 using the Poweramp-boosted Dart and land on its deck. | COLONY CRAFT · 08-08 | passed | 0:06:22 | 15-51-28 |
-| T3.2 | ender step 4 | Descend into the Colony Craft, collect Key 19 from Room 164 and return to the surface. | COLONY CRAFT · Room 164 | passed | 0:08:31 | 18-00-15 |
-| T3.3 | ender step 5 | Fly to 03-00, drop the Poweramp and descend to collect Key 20 from Room 66. | TARG · 03-00 · Room 66 | passed | 0:09:47 | 19-16-39 |
-| T3.4 | ender step 6 | Fly to 09-05, descend into Room 2 and collect Keys 17 and 22. | TARG · 09-05 · Room 82 | passed | 0:11:30 | 20-59-28 |
-| T3.5 | ender step 6 | Use the random teleporter in Room 114 until it delivers you into the restricted 03-15 complex (Room 104). | TARG · 03-15 · Room 104 | passed | 0:12:01 | 21-30-06 |
-| T4.1 | ender step 7 | Collect Key 21 from Room 109 inside the restricted complex. | TARG · 03-15 · Room 109 | passed | 0:12:13 | 21-42-41 |
-| T4.2 | ender step 8 | Cross the two-way teleporter (Room 130) to the hidden complex and take the Novadrive from Room 137. | TARG · **-** · Room 137 | passed | 0:12:45 | 22-14-37 |
-| T4.3 | ender step 8 | Return to 03-15, enter dark Room 5 with the Photon Emitter and board the Interstellar Ship. | TARG · 03-15 · Room 5 | passed | 0:13:10 | 22-39-30 |
-| T4.4 | ender step 9 | Ride Lift 5 to the surface aboard the Interstellar Ship and press Y to launch with the Novadrive. | TARG · 03-15 | passed | 0:13:22 | 22-49-10 |
+| T1.1 | ender step 1 | Buy the Dominion Dart at the crash site and board it. | TARG · 08-08 | passed | 0:00:52 | 10-21-04 |
+| T1.2 | ender step 2 | Fly to 09-06 and take the lift down into the Palyar complex. | TARG · 09-06 · Room 1 | passed | 0:01:22 | 10-51-28 |
+| T1.3 | ender step 2 | Collect Key 18 and cross the Rewired Room (Room 126) from Medical Supplies to take the Photon Emitter. | TARG · 09-06 · Room 74 | passed | 0:02:10 | 11-39-00 |
+| T1.4 | ender step 2 | Collect the Poweramp from Room 67. | TARG · 09-06 · Room 67 | passed | 0:02:30 | 11-58-50 |
+| T1.5 | ender step 2 | Return to the surface at 09-06 and drop Key 18 to keep inventory space free. | TARG · 09-06 | passed | 0:02:56 | 12-25-27 |
+| T2.1 | ender step 3 | Fly the Dominion Dart to the remote lift at 81-35 and land on its pad. | TARG · 81-35 | passed | 0:03:33 | 13-02-28 |
+| T2.2 | ender step 3 | Take the lift down at 81-35 and collect the Colony Craft key (Key 23). | TARG · 81-35 · Room 57 | passed | 0:03:55 | 13-24-27 |
+| T3.1 | ender step 4 | Climb to the Colony Craft above 08-08 using the Poweramp-boosted Dart and land on its deck. | COLONY CRAFT · 08-08 | passed | 0:05:53 | 15-21-59 |
+| T3.2 | ender step 4 | Descend into the Colony Craft, collect Key 19 from Room 164 and return to the surface. | COLONY CRAFT · Room 164 | passed | 0:08:04 | 17-33-32 |
+| T3.3 | ender step 5 | Fly to 03-00, drop the Poweramp and descend to collect Key 20 from Room 66. | TARG · 03-00 · Room 66 | passed | 0:09:25 | 18-53-52 |
+| T3.4 | ender step 6 | Fly to 09-05, descend into Room 2 and collect Keys 17 and 22. | TARG · 09-05 · Room 82 | passed | 0:10:38 | 20-07-13 |
+| T3.5 | ender step 6 | Use the random Rewired Room (Room 114) until it delivers you into the restricted 03-15 complex (Room 104). | TARG · 03-15 · Room 104 | passed | 0:11:09 | 20-37-52 |
+| T4.1 | ender step 7 | Collect Key 21 from Room 109 inside the restricted complex. | TARG · 03-15 · Room 109 | passed | 0:11:18 | 20-47-18 |
+| T4.2 | ender step 8 | Cross the two-way Rewired Room (Room 130) to the hidden complex and take the Novadrive from Room 137. | TARG · **-** · Room 137 | passed | 0:11:44 | 21-12-53 |
+| T4.3 | ender step 8 | Return to 03-15, enter dark Room 5 with the Photon Emitter and board the Interstellar Ship. | TARG · 03-15 · Room 5 | passed | 0:12:11 | 21-40-22 |
+| T4.4 | ender step 9 | Ride Lift 5 to the surface aboard the Interstellar Ship and press Y to launch with the Novadrive. | TARG · 03-15 | passed | 0:12:23 | 21-50-05 |
 
 ### Gaps
 

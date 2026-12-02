@@ -1,5 +1,8 @@
 """Targ ST lift table and trigger facts (#1100)."""
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 from targlab import disk, lift
 from test_title import PRESENT
@@ -38,6 +41,18 @@ class LiftFacts(unittest.TestCase):
         e1[lift.ENTRANCE_TABLE_OFFSET + 32] ^= 0xFF
         with self.assertRaises(ValueError):
             lift.check_code(bytes(e1))
+
+    @unittest.skipUnless(PRESENT, 'pinned STX disk not present')
+    def test_export_lifts_reproduces_tracked_payload_and_manifest(self):
+        e1 = disk.pinned_floppy().read('E1')
+        tracked_payload = disk.REPOSITORY / 'payload'
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            shutil.copy2(tracked_payload / 'underground.json', tmp_dir / 'underground.json')
+            shutil.copy2(tracked_payload / 'manifest.json', tmp_dir / 'manifest.json')
+            ug_path, manifest_path = lift.export_lifts(e1, tmp_dir)
+            self.assertEqual(ug_path.read_bytes(), (tracked_payload / 'underground.json').read_bytes())
+            self.assertEqual(manifest_path.read_bytes(), (tracked_payload / 'manifest.json').read_bytes())
 
 
 if __name__ == '__main__':
