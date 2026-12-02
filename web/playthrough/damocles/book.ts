@@ -227,12 +227,8 @@ const crystalToEris = async ({ chapter, page }: Playing): Promise<void> => {
   });
 };
 
-/// 8.2: walk into the Trading Post at Eris 13,15 and buy the BOOK. `alsoCarried` is what the
-/// player brought besides the crystal.
-const fetchBook = async (
-  { areas, chapter, page }: Playing,
-  alsoCarried: readonly string[] = []
-): Promise<void> => {
+/// 8.2: walk into the Trading Post at Eris 13,15 and buy the BOOK.
+const fetchBook = async ({ areas, chapter, page }: Playing): Promise<void> => {
   await chapter.step(STEP.book, async () => {
     await expectAt(page, areas, STEP.book.target);
     const before = await balance(page);
@@ -240,7 +236,7 @@ const fetchBook = async (
     expect(before - (await balance(page)), 'the BOOK’s Price paid').toBe(
       BOOK_PRICE
     );
-    const carried = new Set([BOOK, CRYSTAL, ...alsoCarried]);
+    const carried = new Set([BOOK, CRYSTAL, ...ROUTE_ALSO_CARRIED]);
     expect(
       await carriedNames(page, Math.max(3, carried.size)),
       'the BOOK, the crystal and what else was brought'
@@ -281,16 +277,21 @@ const crystalGone = async (page: Page): Promise<void> => {
   expect(await carriedNames(page), 'the crystal taken').not.toContain(CRYSTAL);
 };
 
-/// 8.2 and 8.3: page 5 saves both. `$3C` grants the wish, Lloyds pays its special reward before
-/// `system-string-50`, and `$12`'s tail pays the promised reward after the State President's.
-/// The played route then reaches it from Chapter 4's start (#1094): sell the HI-FI back, fetch the
-/// MAGIC CRYSTAL from MIDAS, fly it to ERIS and buy the BOOK.
-export const playSaveBoth = async (playing: Playing): Promise<void> => {
-  const { chapter, page } = playing;
+/// 8.0 to 8.2, the route every wish is read at the end of, from Chapter 4's start (#1094, #1105):
+/// sell the HI-FI back, fetch the MAGIC CRYSTAL from MIDAS, fly it to ERIS and buy the BOOK. Each
+/// wish takes the crystal, so each chapter plays the route again.
+const playRoute = async (playing: Playing): Promise<void> => {
   await sellTheHiFi(playing);
   await fetchCrystal(playing);
   await crystalToEris(playing);
-  await fetchBook(playing, ROUTE_ALSO_CARRIED);
+  await fetchBook(playing);
+};
+
+/// 8.3: page 5 saves both. `$3C` grants the wish, Lloyds pays its special reward before
+/// `system-string-50`, and `$12`'s tail pays the promised reward after the State President's.
+export const playSaveBoth = async (playing: Playing): Promise<void> => {
+  const { chapter, page } = playing;
+  await playRoute(playing);
   await chapter.step(STEP.saveBoth, async () => {
     const before = await balance(page);
     await readPage(page, 5, 'script21-inline-1');
@@ -318,11 +319,11 @@ export const playSaveBoth = async (playing: Playing): Promise<void> => {
   });
 };
 
-/// 8.2 and 8.4: page 3 saves ERIS. DAMOCLES falls, and `$17` grants the wish, then the State
+/// 8.4: page 3 saves ERIS. DAMOCLES falls, and `$17` grants the wish, then the State
 /// President's lines and `$12`'s tail from its reward line.
 export const playSaveEris = async (playing: Playing): Promise<void> => {
   const { chapter, page } = playing;
-  await fetchBook(playing);
+  await playRoute(playing);
   await chapter.step(STEP.saveEris, async () => {
     const before = await balance(page);
     await readPage(page, 3, 'script21-inline-1');
@@ -350,11 +351,11 @@ export const playSaveEris = async (playing: Playing): Promise<void> => {
   });
 };
 
-/// 8.2 and 8.5: page 8 asks for MERCENARY III. `$19` refuses with no grant line, and the crystal
+/// 8.5: page 8 asks for MERCENARY III. `$19` refuses with no grant line, and the crystal
 /// goes all the same.
 export const playMiracle = async (playing: Playing): Promise<void> => {
   const { chapter, page } = playing;
-  await fetchBook(playing);
+  await playRoute(playing);
   await chapter.step(STEP.miracle, async () => {
     const before = await balance(page);
     await readPage(page, 8, 'script25-inline-1');
