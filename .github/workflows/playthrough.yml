@@ -7,10 +7,22 @@ name: Playthrough
 # 1 to 4 in one session from a New Game, so its job takes over an hour.
 on:
   workflow_dispatch:
+    inputs:
+      title:
+        description: Title to run (all, damocles, dion, targ)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - damocles
+          - dion
+          - targ
 
 jobs:
   # A chapter starts from its own declared Save, so each runs in its own job.
   playthrough:
+    if: ${{ (inputs.title || 'all') == 'all' || inputs.title == matrix.title }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.minutes || 100 }}
     strategy:
