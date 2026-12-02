@@ -113,15 +113,18 @@ None in this chapter.
 
 ## Eris: Explosive 3 (`chapter-5`)
 
-Not played: Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet.
+Run 2026-12-02T16:13:02.159Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; standing on DAMOCLES with the Eagle 9SE parked nearby and the PULVIN ORE taken, having won the election on Bil’s default, where Chapter 4 ends (the console’s goto object and fetch object, then Take); the BUS PASS still carried: step 1.1’s Drop is left out.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 5.1 | acar2 explosives | Take Explosive 3 at Eris Capital 15-15. | ERIS · CAPITAL CITY · 15-15 |
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 | acar2 explosives | Take Explosive 3 at Eris Capital 15-15. | ERIS · CAPITAL CITY · 15-15 | passed | 0:08:11 | 03-22-08 |
 
 ### Gaps
 
-- **chapter-5, harness gap.** Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet.
+None in this chapter.
 
 ## Clotho: Explosive 4 (`chapter-6`)
 

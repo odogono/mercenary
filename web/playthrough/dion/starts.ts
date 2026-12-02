@@ -12,11 +12,12 @@ import { screen } from './session.ts';
 export interface DionStart {
   /// The session's own actions, in order. Most act on a resident slot, as a player standing at
   /// that object would press them: `take` it, `drop` the carried head on it as the support, or
-  /// `board` it. `activate` opens the carried head, and `register` types a name on the open
-  /// REGISTRATION CARD and presses Return, as Chapter 3 does. Three are the Shell Console's:
-  /// `place` stands the player where the object lies (`goto object`), switching Body if it lies
-  /// on another; `cell` stands them at a cell's centre on the bound Body (`goto <x> <z>`); and
-  /// `fetch` brings the object to where the player stands (`fetch object`).
+  /// `board` it. `activate` opens the carried head, `register` types a name on the open
+  /// REGISTRATION CARD and presses Return, as Chapter 3 does, and `settle` advances until any
+  /// running or queued narrative script and carried-label scroll finish. Three are the Shell
+  /// Console's: `place` stands the player where the object lies (`goto object`), switching Body
+  /// if it lies on another; `cell` stands them at a cell's centre on the bound Body (`goto <x>
+  /// <z>`); and `fetch` brings the object to where the player stands (`fetch object`).
   readonly actions: readonly DionStartAction[];
   /// One line per assumption, for the ledger.
   readonly assumes: readonly string[];
@@ -29,13 +30,16 @@ export type DionStartAction =
     }
   | { readonly action: 'activate' }
   | { readonly action: 'cell'; readonly x: number; readonly z: number }
-  | { readonly action: 'register'; readonly name: string };
+  | { readonly action: 'register'; readonly name: string }
+  | { readonly action: 'settle' };
 
 const RESUME_KEY = 'playthrough-dion-start';
 
 export interface DionSetup extends Setup {
   /// Where each fetched object stands once the start is built, in world units.
   readonly fetched: Readonly<Record<number, Point>>;
+  /// Narrative flags restored from the round-tripped Save.
+  readonly flags: readonly boolean[];
 }
 
 export const startFrom = async (
@@ -83,6 +87,24 @@ export const startFrom = async (
       if (step.action === 'activate') {
         session.press('activate');
         session.advance(10 * (11 / 50));
+        continue;
+      }
+      if (step.action === 'settle') {
+        const isSettled = () =>
+          session.snapshot.narrative.queued === null &&
+          !session.snapshot.narrative.flags[6] &&
+          !session.snapshot.narrative.message.busy &&
+          session.snapshot.tourcraft!.carry.scroll === 0;
+        for (let i = 0; i < 4000; i += 1) {
+          if (isSettled()) {
+            break;
+          }
+          session.advance(11 / 50);
+          session.drainSound();
+        }
+        if (!isSettled()) {
+          throw new Error("the built start's settle did not finish");
+        }
         continue;
       }
       if (step.action === 'register') {
@@ -166,6 +188,7 @@ export const startFrom = async (
     return {
       encoded,
       fetched,
+      flags: [...restored.snapshot.narrative.flags],
       key: DION_STORAGE.resume,
       pilot: flight === null || flight.mode === 'foot' ? 'none' : flight.pilot,
       x: restored.snapshot.eye[0]!,
@@ -206,6 +229,7 @@ export const startFrom = async (
   return {
     assumes: start.assumes,
     fetched: built.fetched,
+    flags: built.flags,
     how: 'a built Session Resume record: a fresh session moved on by its own actions'
   };
 };

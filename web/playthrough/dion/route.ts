@@ -172,27 +172,21 @@ export const CHAPTER_4 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 4: each starts on a Body Dion does not offer yet, or follows
+/// Chapter 5: back to ERIS for the Pulvin ore rights and Explosive 3 at MINERAL TRADING.
+export const CHAPTER_5 = {
+  explosive: step(
+    '5.1',
+    'explosives',
+    'Take Explosive 3 at Eris Capital 15-15.',
+    'EXPLOSIVE 3 is carried',
+    { body: ERIS, cell: '15-15', island: 'CAPITAL CITY' },
+    'acar2'
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 5: each starts on a Body Dion does not offer yet, or follows
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    // The session can begin it; what is missing is a Playthrough Chapter that plays it.
-    gapClass: 'harness gap',
-    id: 'chapter-5',
-    missing:
-      'Dion offers ERIS, and Chapter 4 before it is played, but no Playthrough Chapter plays this one yet',
-    steps: [
-      step(
-        '5.1',
-        'explosives',
-        'Take Explosive 3 at Eris Capital 15-15.',
-        'EXPLOSIVE 3 is carried',
-        { body: ERIS, cell: '15-15', island: 'CAPITAL CITY' },
-        'acar2'
-      )
-    ],
-    title: 'Eris: Explosive 3'
-  },
   {
     id: 'chapter-6',
     missing: offers('CLOTHO'),
