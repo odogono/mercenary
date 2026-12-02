@@ -136,11 +136,17 @@ export const walkTo = async (
       const dz = onSurface ? surfaceDelta(state.z, targetZ) : targetZ - state.z;
       const dist = Math.hypot(dx, dz);
       if (dist <= tolerance) {
+        if (forwardHeld) {
+          await page.keyboard.up('ArrowUp');
+          forwardHeld = false;
+          // Re-check after releasing ArrowUp so a slow CI frame cannot coast past the target.
+          continue;
+        }
         return;
       }
-      // Drop out of run mode when approaching tight points so slow polls never run past them, then
+      // Drop out of run mode well before the target so slow CI polls never run past it, then
       // re-read state immediately so the close-step branch sees the updated `running` flag.
-      const slowDownDist = onSurface ? 420 : 220;
+      const slowDownDist = onSurface ? 1600 : 320;
       if (wantRun && dist < slowDownDist && state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
@@ -169,9 +175,11 @@ export const walkTo = async (
         continue;
       }
 
-      // Close to a tight target (doorway approach, lift pad or parked craft): pulse single-tick
-      // walk steps rather than holding ArrowUp across polling intervals, avoiding overshoot.
-      if (dist < 260 && !state.running) {
+      // Close to a tight target (doorway approach, lift pad, surface drop spot or parked craft):
+      // pulse single-tick walk steps rather than holding ArrowUp across polling intervals,
+      // guaranteeing zero post-return coasting when `dist <= tolerance` is reached.
+      const pulseDist = onSurface ? 450 : 260;
+      if (dist < pulseDist && !state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
           forwardHeld = false;
@@ -251,44 +259,38 @@ export const crossDoorway = async (
     await ensureRunning(page, false);
     await turnTo(page, approach.heading, 0.18);
 
-    const pushDeadline = Date.now() + 6000;
-    await page.keyboard.down('ArrowUp');
-    try {
-      while (Date.now() < pushDeadline) {
-        const now = await readState(page);
-        if (now.room !== start.room) {
-          await page.keyboard.up('ArrowUp');
-          await waitForSettled(page);
-          const settled = await readState(page);
-          if (settled.room === null) {
-            throw new SteeringError(
-              `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
-            );
-          }
-          if (expectedRoom !== undefined && settled.room !== expectedRoom) {
-            throw new Error(
-              `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
-            );
-          }
-          return settled.room;
-        }
-        if (now.benson.includes('LOCKED')) {
-          throw new Error(
-            `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${now.benson}")`
+    const pushDeadline = Date.now() + 8000;
+    while (Date.now() < pushDeadline) {
+      await pulseKey(page, 'ArrowUp');
+      const now = await readState(page);
+      if (now.room !== start.room) {
+        await waitForSettled(page);
+        const settled = await readState(page);
+        if (settled.room === null) {
+          throw new SteeringError(
+            `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
           );
         }
-        const offAxis =
-          doorway.plane === 'xy'
-            ? Math.abs(now.x - approach.wallX)
-            : Math.abs(now.z - approach.wallZ);
-        if (offAxis > 56) {
-          // Slid off the doorway window along the wall; break to re-centre cleanly.
-          break;
+        if (expectedRoom !== undefined && settled.room !== expectedRoom) {
+          throw new Error(
+            `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
+          );
         }
-        await page.waitForTimeout(40);
+        return settled.room;
       }
-    } finally {
-      await page.keyboard.up('ArrowUp');
+      if (now.benson.includes('LOCKED')) {
+        throw new Error(
+          `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${now.benson}")`
+        );
+      }
+      const offAxis =
+        doorway.plane === 'xy'
+          ? Math.abs(now.x - approach.wallX)
+          : Math.abs(now.z - approach.wallZ);
+      if (offAxis > 56) {
+        // Slid off the doorway window along the wall; break to re-centre cleanly.
+        break;
+      }
     }
   }
   const stuck = await readState(page);
