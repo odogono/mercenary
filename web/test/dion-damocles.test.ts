@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
+import { dionEnhancedScene } from '../src/dion/enhancedScene.ts';
+import { planDionFrame, type DionFrameWorld } from '../src/dion/frame.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   decodeTourcraftRecord,
@@ -45,6 +47,24 @@ class DamoclesSession extends TourcraftSession {
         }
       }
     };
+  }
+  /// The bound frame world, as the planners read it.
+  get world(): DionFrameWorld {
+    return this.content.world as DionFrameWorld;
+  }
+  /// Turn on the spot, as the turn keys do, until the heading is within 6 of `heading`.
+  face(heading: number): void {
+    for (let i = 0; i < 400; i += 1) {
+      const off =
+        ((((heading - this.snapshot.heading) % 1024) + 1536) % 1024) - 512;
+      if (Math.abs(off) <= 6) {
+        break;
+      }
+      this.intent = { ...IDLE, turn: off > 0 ? 1 : -1 };
+      frames(this);
+    }
+    this.intent = IDLE;
+    frames(this);
   }
   /// Register as a candidate, as Chapter 3 does: flag 10 and a name.
   registered(name: string): void {
@@ -140,14 +160,65 @@ test('on DAMOCLES’s surface the player walks the open ground by the PULVIN ORE
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('the RED BEACON is gated on its locator: dark until the RED BEACON LOCATOR is carried', () => {
+/// RED BEACON 179's drawn primitives on eight consecutive frames, seen from the ore facing
+/// west, where it stands; each frame's are fingerprinted.
+const beaconFrames = (s: DamoclesSession): string[] => {
+  expect(s.placeAtObject(ORE).kind).toBe('placed');
+  // West, towards −X: Dion's heading 768 (forward is 2π(heading + 512.5)/1024 from +Z).
+  s.face(768);
+  const seen: string[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    frames(s);
+    const drawn = planDionFrame(
+      s.world,
+      s.expandedFrameState()
+    ).description.primitives.filter(p =>
+      String((p as { source?: unknown }).source).startsWith('resident:179')
+    );
+    expect(drawn.length).toBeGreaterThan(0);
+    seen.push(
+      JSON.stringify(drawn.map(p => (p as { colour?: unknown }).colour))
+    );
+  }
+  return seen;
+};
+
+test('the RED BEACON on DAMOCLES stays dark without its locator, and flashes four frames lit, four dark, with it', () => {
+  const bare = new DamoclesSession(content);
+  frames(bare);
+  expect(new Set(beaconFrames(bare)).size).toBe(1);
+  const carried = new DamoclesSession(content);
+  frames(carried);
+  take(carried, LOCATOR);
+  expect(carried.expandedFrameState().beaconGates?.get(4)).toBe(true);
+  // BLUE BEACON LOCATOR 40's gate keeps the opening's value: only RED is live (#1113).
+  expect(carried.expandedFrameState().beaconGates?.get(5)).toBe(false);
+  const seen = beaconFrames(carried);
+  // `$543DE`: lit while bit 2 of the frame counter plus 179's phase word (0) is clear.
+  const counter = carried.snapshot.frameCounter;
+  const lit = seen.map((_, i) => ((counter - 7 + i) & 4) === 0);
+  expect(new Set(seen).size).toBe(2);
+  expect(
+    seen.filter((_, i) => lit[i]).every(f => f === seen[lit.indexOf(true)])
+  ).toBe(true);
+  expect(
+    seen.filter((_, i) => !lit[i]).every(f => f === seen[lit.indexOf(false)])
+  ).toBe(true);
+  // Dark is the form drawn without the locator.
+  expect(seen[lit.indexOf(false)]).toBe(beaconFrames(bare)[0]);
+});
+
+test('DAMOCLES’s sky is its own `$0001`, in the Authentic and Enhanced planners alike', () => {
   const s = new DamoclesSession(content);
   frames(s);
-  expect(s.expandedFrameState().beaconGates?.get(4)).toBe(false);
-  take(s, LOCATOR);
-  expect(s.expandedFrameState().beaconGates?.get(4)).toBe(true);
-  // BLUE BEACON LOCATOR 40 is not carried, so BLUE BEACONs stay dark.
-  expect(s.expandedFrameState().beaconGates?.get(5)).toBe(false);
+  s.placeAtObject(ORE);
+  frames(s);
+  for (const day of [true, false]) {
+    const state = { ...s.expandedFrameState(), day };
+    expect(planDionFrame(s.world, state).palette[8]).toBe(1);
+  }
+  const sky = dionEnhancedScene(s.world, s.expandedFrameState()).surface.sky;
+  expect([sky!.day.sourceColour, sky!.night.sourceColour]).toEqual([1, 1]);
 });
 
 test('taking the PULVIN ORE unregistered: the Pulvin find, P C BIL flees, and the Mercenary is a state hero', () => {
