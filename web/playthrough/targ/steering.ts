@@ -539,16 +539,19 @@ export const dropSlot = async (
 
   if (onSurface) {
     // Step clear of any parked craft (`takeRange = 511`) before dropping the temporary pile so
-    // re-taking never targets the parked craft as "TOO HEAVY". Space spots by 380 units with a
-    // 140-unit walk tolerance so a 20 FPS catch-up pulse (~240 units) never bounces past them.
+    // re-taking never targets the parked craft as "TOO HEAVY". With a 140-unit walk tolerance,
+    // spacing planned spots by 600 guarantees at least 600 - 2*140 = 320 units between recorded
+    // drops (> 2 * 140), so re-taking within 140 is always strictly closer to the intended item.
+    const surfaceDropTolerance = 140;
+    const surfaceDropSpacing = 600;
     const pileBaseX = before.x - 900;
     for (const [i, upper] of above.entries()) {
-      const sx = pileBaseX - i * 380;
+      const sx = pileBaseX - i * surfaceDropSpacing;
       const sz = before.z;
       await walkTo(page, sx, sz, {
         onSurface: true,
         run: true,
-        tolerance: 140
+        tolerance: surfaceDropTolerance
       });
       const here = await readState(page);
       await pressUntil(

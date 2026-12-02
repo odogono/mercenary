@@ -87,19 +87,26 @@ const adjustPitch = async (
   return want;
 };
 
+interface TurnOptions {
+  readonly deadband?: number;
+  readonly pulseBelow?: number;
+  readonly settleMs?: number;
+}
+
 /// Adjust heading toward `targetHeading`, using the same frame-aware `pulseKey` policy once within
 /// `pulseBelow` radians so high-yaw craft (e.g. slot 3, `yawAuthority = 2`) settle cleanly on slow
-/// runners without missing frames or oscillating. Optional `settleMs` pauses after a pulse so
-/// `yawDamping` (`0.89–0.9375`) decays before the next turn decision.
+/// runners without missing frames or oscillating. Optional `settleMs` pauses after a pulse so yaw
+/// velocity decays under `yawDamping` (`0.89–0.9375`) before the next turn decision.
 const adjustTurn = async (
   page: Page,
   currentHeading: number,
   targetHeading: number,
   heldTurn: 'ArrowLeft' | 'ArrowRight' | null,
-  deadband = 0.06,
-  pulseBelow = 0.45,
-  settleMs = 0
+  options?: TurnOptions
 ): Promise<'ArrowLeft' | 'ArrowRight' | null> => {
+  const deadband = options?.deadband ?? 0.06;
+  const pulseBelow = options?.pulseBelow ?? 0.45;
+  const settleMs = options?.settleMs ?? 0;
   const diff = wrapPi(targetHeading - currentHeading);
   if (Math.abs(diff) <= deadband) {
     if (heldTurn !== null) {
@@ -322,7 +329,7 @@ export const flyToSurfacePoint = async (
           state.heading,
           desiredHeading,
           heldTurn,
-          0.05
+          { deadband: 0.05 }
         );
         // Hold cruise altitude inside [8000, 18000] using frame-aware pitch pulses so slow CI
         // catch-up ticks stay safely above the surface without leaving excessive altitude to shed.
@@ -362,7 +369,7 @@ export const flyToSurfacePoint = async (
           state.heading,
           desiredHeading,
           heldTurn,
-          0.08
+          { deadband: 0.08 }
         );
         heldPitch = await adjustPitch(
           page,
@@ -395,9 +402,7 @@ export const flyToSurfacePoint = async (
           state.heading,
           desiredHeading,
           heldTurn,
-          0.12,
-          0.9,
-          120
+          { deadband: 0.12, pulseBelow: 0.9, settleMs: 120 }
         );
         await page.waitForTimeout(35);
         continue;
@@ -418,9 +423,7 @@ export const flyToSurfacePoint = async (
         state.heading,
         desiredHeading,
         heldTurn,
-        0.12,
-        0.7,
-        100
+        { deadband: 0.12, pulseBelow: 0.7, settleMs: 100 }
       );
       await page.waitForTimeout(40);
     }
@@ -518,7 +521,7 @@ export const flyToColonyCraft = async (
           state.heading,
           desiredHeading,
           heldTurn,
-          0.08
+          { deadband: 0.08 }
         );
       } else if (heldTurn !== null) {
         await page.keyboard.up(heldTurn);
@@ -593,28 +596,20 @@ const taxiOnColonyDeck = async (
       const err = Math.abs(wrapPi(desired - state.heading));
       if (err > 0.45) {
         await setThrottle(page, 0);
-        heldTurn = await adjustTurn(
-          page,
-          state.heading,
-          desired,
-          heldTurn,
-          0.1,
-          0.7,
-          120
-        );
+        heldTurn = await adjustTurn(page, state.heading, desired, heldTurn, {
+          deadband: 0.1,
+          pulseBelow: 0.7,
+          settleMs: 120
+        });
         await page.waitForTimeout(35);
         continue;
       }
       await setThrottle(page, dist > 600 ? 2 : 1);
-      heldTurn = await adjustTurn(
-        page,
-        state.heading,
-        desired,
-        heldTurn,
-        0.1,
-        0.7,
-        100
-      );
+      heldTurn = await adjustTurn(page, state.heading, desired, heldTurn, {
+        deadband: 0.1,
+        pulseBelow: 0.7,
+        settleMs: 100
+      });
       await page.waitForTimeout(35);
     }
     throw new SteeringError('taxiOnColonyDeck timed out');
