@@ -87,11 +87,14 @@ const armAnExplosive = async (page: Page): Promise<void> => {
     `${CHARGE} ${minutes}.${seconds}`
   );
   await rotateTo(page, EXPLOSIVE);
-  await page.keyboard.press('p');
-  await expect(page.locator('#frame')).toHaveAttribute(
-    'data-timed-detonator',
-    new RegExp(String.raw`^armed ${CHARGE} \d+ (7[5-9]|8[0-2])$`),
-    { timeout: 5000 }
+  // `*` refuses while the label still scrolls in after the rotation (`$04D6F4`, string 13), so it
+  // is pressed until the frame names the EXPLOSIVE armed.
+  const armed = new RegExp(String.raw`^armed ${CHARGE} \d+ (7[5-9]|8[0-2])$`);
+  await pressUntil(
+    page,
+    'p',
+    async () => armed.test(await attribute(page, 'timed-detonator')),
+    'arm the EXPLOSIVE'
   );
 };
 
