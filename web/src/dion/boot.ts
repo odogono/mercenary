@@ -515,6 +515,7 @@ try {
     root['call'] = String(snapshot.taxi.call);
     root['reveal'] = String(snapshot.reveal);
     root['day'] = String(snapshot.day);
+    root['cash'] = snapshot.cash;
     root['message'] = snapshot.narrative.message.text;
     root['scriptActive'] = String(snapshot.narrative.flags[6]);
     const lift = snapshot.tourcraft!.lift;
