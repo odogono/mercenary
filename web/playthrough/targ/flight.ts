@@ -313,12 +313,13 @@ export const flyToSurfacePoint = async (
           }
           continue;
         }
-        // Climb to >= 3,500 and level pitch into [0, 0.08] while still at safe low speed
+        // Climb to >= 3,500 and level pitch into [0, 0.24] while still at safe low speed
         // (<= 500) so a 20 FPS catch-up pulse on ArrowUp can never accelerate at negative pitch.
-        // Once levelled and fast (speed > 500), never pitch nose-down during cruise.
+        // The 0.24 rad window exceeds one 3-step pulse on craft slot 3 (0.22 rad) so levelling
+        // always converges. Once levelled and fast (speed > 500), never pitch nose-down in cruise.
         // Note: Dart with Poweramp needs notch 4 (speed 200 > takeoffSpeed 128; notch 3 is 100).
         const climbingOrLevelling =
-          state.y < 3500 || state.pitch < 0 || state.pitch > 0.08;
+          state.y < 3500 || state.pitch < 0 || state.pitch > 0.24;
         const notch = climbingOrLevelling
           ? state.poweramp
             ? 4
@@ -341,7 +342,7 @@ export const flyToSurfacePoint = async (
           { deadband: 0.12, pulseBelow: 0.5 }
         );
         if (state.mode === 'flying' || Math.abs(state.speed) >= 130) {
-          const wantPitch = state.y < 3500 ? 0.14 : state.pitch < 0 ? 0.04 : 0;
+          const wantPitch = state.y < 3500 ? 0.14 : 0.08;
           // Only pitch nose-down (wantPitch < state.pitch) when speed is safely <= 500.
           if (wantPitch >= state.pitch || Math.abs(state.speed) <= 500) {
             heldPitch = await adjustPitch(
@@ -416,16 +417,7 @@ export const flyToSurfacePoint = async (
         await page.waitForTimeout(35);
         continue;
       }
-      const notch =
-        dist > 15_000
-          ? 7
-          : dist > 4000
-            ? 5
-            : dist > 1200
-              ? 3
-              : dist > 400
-                ? 2
-                : 1;
+      const notch = dist > 15_000 ? 7 : dist > 6000 ? 5 : dist > 3000 ? 2 : 1;
       await setThrottle(page, notch);
       heldTurn = await adjustTurn(
         page,
