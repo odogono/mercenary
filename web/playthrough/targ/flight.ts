@@ -143,7 +143,6 @@ const adjustTurn = async (
 const descentControl = (
   y: number,
   speed: number,
-  poweramp: boolean,
   currentPitch: number
 ): {
   readonly allowHold: boolean;
@@ -152,17 +151,18 @@ const descentControl = (
   readonly throttle: number;
 } => {
   const absSpeed = Math.abs(speed);
-  if (y > 300_000) {
+  if (y > 250_000) {
     return { allowHold: true, deadband: 0.15, pitch: -1.3, throttle: 10 };
   }
-  if (y > 100_000) {
+  if (y > 30_000) {
     return { allowHold: true, deadband: 0.15, pitch: -0.65, throttle: 8 };
   }
   if (y > 10_000) {
     // Allow holding ArrowDown (nose UP) to pull out of a steep Colony Craft dive immediately;
-    // nose-DOWN adjustments remain pulsed with a 0.20 rad deadband (`[-0.50, -0.10]`, wider than
+    // nose-DOWN adjustments remain pulsed with a 0.20 rad deadband (`[-0.55, -0.15]`, wider than
     // a 5-step slot-3 pitch pulse of 0.37 rad) at speed <= 450 so even craft slot 3 (liftFactor
-    // = 1.0) stays below crashDescentRate (450 * sin(0.50) = 215 < 256) without bouncing.
+    // = 1.0) stays below crashDescentRate (450 * sin(0.55) = 235 < 256) without bouncing, while
+    // Dart+Poweramp (`liftFactor = 0.5`) descends briskly at notch 5 (`speed = 400`).
     const pullUpHold = currentPitch < -0.5;
     if (absSpeed > 450) {
       return {
@@ -175,8 +175,8 @@ const descentControl = (
     return {
       allowHold: pullUpHold,
       deadband: 0.2,
-      pitch: -0.3,
-      throttle: poweramp ? 4 : 5
+      pitch: -0.35,
+      throttle: 5
     };
   }
   // Below 10,000: bleed speed to <= 400 at level pitch before gently pitching down into
@@ -194,7 +194,7 @@ const descentControl = (
     allowHold: pullUpHold,
     deadband: 0.2,
     pitch: -0.25,
-    throttle: poweramp ? 4 : 5
+    throttle: 5
   };
 };
 
@@ -245,12 +245,7 @@ export const landOnSurface = async (
         await setThrottle(page, 0);
         return;
       }
-      const control = descentControl(
-        state.y,
-        state.speed,
-        state.poweramp,
-        state.pitch
-      );
+      const control = descentControl(state.y, state.speed, state.pitch);
       await setThrottle(page, control.throttle);
       heldPitch = await adjustPitch(
         page,
@@ -371,12 +366,7 @@ export const flyToSurfacePoint = async (
           }
           continue;
         }
-        const control = descentControl(
-          state.y,
-          state.speed,
-          state.poweramp,
-          state.pitch
-        );
+        const control = descentControl(state.y, state.speed, state.pitch);
         await setThrottle(page, control.throttle);
         heldTurn = await adjustTurn(
           page,

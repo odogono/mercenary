@@ -194,7 +194,7 @@ export const walkTo = async (
       // Close to a tight target (doorway approach, lift pad, surface drop spot or parked craft):
       // pulse single-tick walk steps rather than holding ArrowUp across polling intervals,
       // guaranteeing zero post-return coasting when `dist <= tolerance` is reached.
-      const pulseDist = onSurface ? 450 : 260;
+      const pulseDist = onSurface ? 900 : 300;
       if (dist < pulseDist && !state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
