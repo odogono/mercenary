@@ -121,8 +121,11 @@ export const playChapter1 = async ({
 
   await chapter.step(STEP.welcome, async () => {
     const welcome = await message(page, 'script3-inline-1');
-    await walkTo(page, STATE_OFFICE, { x: 0, z: -100 }, 'the hall');
-    await rowShows(page, welcome, 30);
+    // The hall's welcome line starts as the door is crossed, before the walk finishes.
+    await Promise.all([
+      rowShows(page, welcome, 60),
+      walkTo(page, STATE_OFFICE, { x: 0, z: -100 }, 'the hall')
+    ]);
     await expectAt(page, areas, STEP.welcome.target);
   });
 
