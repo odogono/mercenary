@@ -192,7 +192,7 @@ export const playTheft3 = async (playing: TargPlaying): Promise<void> => {
     await walkTo(page, pad.x, pad.z, {
       onSurface: true,
       run: true,
-      tolerance: 220
+      tolerance: 340
     });
     await rideLift(page, { kind: 'room', room: 3 });
     await takeObject(page, world, 20); // Key 20 in Room 66

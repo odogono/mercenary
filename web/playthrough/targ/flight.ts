@@ -533,9 +533,9 @@ export const flyToColonyCraft = async (
           desiredHeading,
           heldTurn,
           {
-            deadband: 0.15,
-            pulseBelow: 0.6,
-            settleMs: headingErr > 0.5 ? 60 : 0
+            deadband: 0.28,
+            pulseBelow: 0.9,
+            settleMs: headingErr > 0.85 ? 80 : 0
           }
         );
       } else if (heldTurn !== null) {
@@ -562,11 +562,13 @@ export const flyToColonyCraft = async (
       } else {
         // Inside the altitude band [4258816, 4259840) — turn toward the pad at low throttle
         // before accelerating, keeping notch >= 4 so speed stays above takeoffSpeed (128).
+        // Use a 0.85 rad alignment gate so craft slot 3 (yawAuthority = 2.0) cannot ping-pong
+        // across ±gate at notch 4 instead of closing long horizontal drift at full speed.
         notch =
-          headingErr > 0.5
+          headingErr > 0.85
             ? 4
             : horizDist > 80_000
-              ? 9
+              ? 10
               : horizDist > 20_000
                 ? 7
                 : horizDist > 4000

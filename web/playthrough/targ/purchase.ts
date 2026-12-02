@@ -203,7 +203,7 @@ export const playPurchase3 = async (playing: TargPlaying): Promise<void> => {
     await walkTo(page, pad.x, pad.z, {
       onSurface: true,
       run: true,
-      tolerance: 220
+      tolerance: 340
     });
     await rideLift(page, { kind: 'room', room: 1 });
     await takeObject(page, world, 48); // Skeleton Key / Web (Room 88, fixed -> needs Kitchen Sink)

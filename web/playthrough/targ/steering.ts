@@ -124,6 +124,8 @@ export const walkTo = async (
   const deadline = Date.now() + timeoutMs;
   let forwardHeld = false;
   let turnHeld: 'ArrowLeft' | 'ArrowRight' | null = null;
+  let lastPulseDist: number | null = null;
+  let lastPulseHeading: number | null = null;
 
   try {
     while (Date.now() < deadline) {
@@ -188,13 +190,32 @@ export const walkTo = async (
           await page.keyboard.up(turnHeld);
           turnHeld = null;
         }
+        // On slow CI runners (~8 FPS), a single pulseKey can step 640+ units (> 2 * tolerance)
+        // and bounce symmetrically across the target. Break any detected overshoot with one
+        // off-axis step so the following straight step lands cleanly inside `tolerance`.
+        const bounced =
+          lastPulseDist !== null &&
+          lastPulseHeading !== null &&
+          (Math.abs(wrapPi(desired - lastPulseHeading)) > 1.5 ||
+            dist >= lastPulseDist - 10);
+        if (bounced) {
+          await turnTo(page, wrapPi(desired + 0.85), 0.2);
+          await pulseKey(page, 'ArrowUp');
+          lastPulseDist = null;
+          lastPulseHeading = null;
+          continue;
+        }
         if (Math.abs(diff) > 0.22) {
           await turnTo(page, desired, 0.2);
           continue;
         }
+        lastPulseDist = dist;
+        lastPulseHeading = desired;
         await pulseKey(page, 'ArrowUp');
         continue;
       }
+      lastPulseDist = null;
+      lastPulseHeading = null;
 
       const wantTurn: 'ArrowLeft' | 'ArrowRight' | null =
         Math.abs(diff) > 0.08 ? (diff > 0 ? 'ArrowLeft' : 'ArrowRight') : null;
