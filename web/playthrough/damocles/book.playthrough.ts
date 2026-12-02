@@ -30,9 +30,11 @@ const CHAPTERS: readonly {
   }
 ];
 
-/// Two space crossings and two landings, each with retries of up to ten minutes: the cap stays
-/// above a slow run's step deadlines, so a stalled step is classified and the ledger written.
-const MINUTES = 75;
+/// The route's own deadlines add up to 100 minutes: two crossings of three ten-minute attempts, the
+/// MIDAS landing's ten and the ERIS landing's three ten-minute attempts. The cap stays above them,
+/// with room for the start, the walks and the read, so a stalled step is classified and the ledger
+/// written before Playwright stops the chapter. CI gives each chapter its own job.
+const MINUTES = 120;
 
 for (const chapter of CHAPTERS) {
   test(`Evidence Playthrough: ${chapter.title}`, async ({ page }, testInfo) => {
