@@ -196,26 +196,47 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.placeAtObject(67).kind).toBe('placed');
     expect(session.transporterKey(0)).toEqual({ kind: 'hop', slot: 64 });
 
-    // Save on TOLOSA Floor 10 (flight === null) and restore.
-    const encodedTolosa = encodeTourcraftRecord(
+    // Save immediately after the hop (before the first audio tick) and restore:
+    // both live and restored sessions must emit the exact same Channel B setup writes.
+    const encodedImmediate = encodeTourcraftRecord(
       content,
       session.captureResume(),
-      'tolosa-f10'
+      'tolosa-immediate'
+    );
+    const restoredImmediate = new TransporterSession(
+      content,
+      decodeTourcraftRecord(encodedImmediate, content).snapshot
+    );
+    session.drainSound();
+    restoredImmediate.drainSound();
+    session.advance(0.02);
+    restoredImmediate.advance(0.02);
+    const liveWrites = session.drainSound();
+    const restoredWrites = restoredImmediate.drainSound();
+    expect(liveWrites.length).toBeGreaterThan(0);
+    expect(restoredWrites).toEqual(liveWrites);
+    // Hardware R6 (noise period) stays in 0..31 so Save/Resume succeeds after sound delivery.
+    expect(session.snapshot.sound.registers[6]).toBe(0x10);
+    const encodedAfterAudio = encodeTourcraftRecord(
+      content,
+      session.captureResume(),
+      'tolosa-after-audio'
     );
     const restoredTolosa = new TransporterSession(
       content,
-      decodeTourcraftRecord(encodedTolosa, content).snapshot
+      decodeTourcraftRecord(encodedAfterAudio, content).snapshot
     );
     expect(restoredTolosa.snapshot.location).toBe(100);
     expect(restoredTolosa.snapshot.tourcraft!.lift.floor).toBe(10);
     expect(restoredTolosa.inTransporter).toBe(true);
 
-    // Restoring inside the cube latches it so idle frames do not fire a ring hop.
+    // Restoring inside the cube preserves the entry latch so idle frames do not fire a ring hop.
     frames(restoredTolosa, 3);
     expect(restoredTolosa.snapshot.location).toBe(100);
 
-    // Hop back to METIS Floor 9, Save and restore there too.
+    // Hop back to METIS Floor 9, advance audio, Save and restore there too.
     expect(restoredTolosa.transporterKey(3)).toEqual({ kind: 'hop', slot: 67 });
+    restoredTolosa.advance(0.02);
     const encodedMetis = encodeTourcraftRecord(
       content,
       restoredTolosa.captureResume(),
@@ -230,6 +251,70 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(restoredMetis.inTransporter).toBe(true);
     frames(restoredMetis, 3);
     expect(restoredMetis.snapshot.location).toBe(60);
+  });
+
+  test('preserves a pending cube entry from fetch across immediate Save/Restore', () => {
+    const live = booted();
+    expect(live.fetchObject(67).kind).toBe('fetched');
+    const encoded = encodeTourcraftRecord(
+      content,
+      live.captureResume(),
+      'fetched-67'
+    );
+    const restored = new TransporterSession(
+      content,
+      decodeTourcraftRecord(encoded, content).snapshot
+    );
+    frames(live, 1);
+    frames(restored, 1);
+    expect(live.snapshot.location).toBe(44);
+    expect(restored.snapshot.location).toBe(live.snapshot.location);
+  });
+
+  test('digit dispatch reads live cube occupancy after floor change or Take', () => {
+    const session = booted();
+    expect(session.placeAtObject(67).kind).toBe('placed');
+    expect(session.inTransporter).toBe(true);
+
+    // Changing Floor immediately clears inTransporter before the next world frame.
+    expect(session.changeFloor(8).kind).toBe('moved');
+    expect(session.inTransporter).toBe(false);
+    expect(session.transporterKey(0)).toEqual({ kind: 'ignored' });
+    expect(session.snapshot.location).toBe(60);
+
+    // Taking the Transporter out from around the player also clears inTransporter at once.
+    expect(session.takeObject(157).kind).toBe('took');
+    frames(session, 30);
+    expect(session.placeAtObject(67).kind).toBe('placed');
+    expect(session.inTransporter).toBe(true);
+    expect(session.takeObject(67).kind).toBe('took');
+    expect(session.inTransporter).toBe(false);
+    expect(session.transporterKey(0)).toEqual({ kind: 'ignored' });
+  });
+
+  test('TOLOSA encounter gate uses bit 15 of region flags ($A000 runs, $0001 holds)', () => {
+    const session = booted();
+    expect(session.placeAtObject(67).kind).toBe('placed');
+    expect(session.transporterKey(0)).toEqual({ kind: 'hop', slot: 64 });
+    expect(session.snapshot.tourcraft!.encounter.request).toBe(0xff_ff);
+
+    // Arrival cube on TOLOSA Floor 10 has region flags $0001 (bit 15 clear): stays pending.
+    frames(session, 3);
+    expect(session.snapshot.tourcraft!.encounter.request).toBe(0xff_ff);
+
+    // Move to TOLOSA HQ Floor 1 lift car (region flags $A000, bit 15 set): consumes $FFFF.
+    expect(session.changeFloor(1).kind).toBe('moved');
+    // Find the lift car region (flags & 0x2000) on Floor 1 of TOLOSA HQ.
+    let liftRegion = 0;
+    for (let r = 1; r <= 12; r++) {
+      if (session.gotoRegion(r).kind === 'moved' && session.inLift) {
+        liftRegion = r;
+        break;
+      }
+    }
+    expect(liftRegion).toBeGreaterThan(0);
+    frames(session, 2);
+    expect(session.snapshot.tourcraft!.encounter.request).toBe(1);
   });
 
   test('dionControlActions forwards transporterKey when wired', () => {

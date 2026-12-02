@@ -458,7 +458,8 @@ export const readTourcraftResume = (
         'pawn',
         'phases',
         'playerZone',
-        'residents'
+        'residents',
+        'transporter'
       ],
       'tourcraft'
     )
@@ -516,6 +517,31 @@ export const readTourcraftResume = (
   }
   if (collision['routine'] === 'running' && collision['nextPeriod'] === null) {
     throw new Error('Missing collision cursor');
+  }
+  const transporter = keys(e['transporter'], ['latch', 'sound'], 'transporter');
+  const transporterLatch = transporter['latch'];
+  if (
+    typeof transporterLatch !== 'number' ||
+    !Number.isInteger(transporterLatch) ||
+    (transporterLatch !== -1 &&
+      transporterLatch !== 0 &&
+      (transporterLatch < 64 || transporterLatch > 73))
+  ) {
+    throw new Error('transporter.latch: invalid entry latch');
+  }
+  if (transporter['sound'] !== null) {
+    const transporterSound = keys(
+      transporter['sound'],
+      ['counter', 'phase'],
+      'transporter.sound'
+    );
+    unsigned(transporterSound['counter'], 'transporter.sound.counter', 65_535);
+    if (
+      transporterSound['phase'] !== 'start' &&
+      transporterSound['phase'] !== 'running'
+    ) {
+      throw new Error('transporter.sound.phase: unknown phase');
+    }
   }
 
   const owners = initialTourcraftOwners(content);
