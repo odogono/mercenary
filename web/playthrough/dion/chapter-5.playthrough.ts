@@ -79,6 +79,14 @@ test('Chapter 5: DAMOCLES to ERIS, Mineral Trading and Explosive 3', async ({
       'the BUS PASS still carried: step 1.1’s Drop is left out'
     ]
   });
+  // `$18`’s election-win branch leaves flags 9, 21 and 22 set and flag 10 clear
+  // (`web/test/dion-damocles.test.ts`), surviving the Save round-trip.
+  expect(setup.flags[9], 'election finished (flag 9)').toBe(true);
+  expect(setup.flags[10], 'candidate flag cleared on win (flag 10)').toBe(
+    false
+  );
+  expect(setup.flags[21], 'Pulvin ore found (flag 21)').toBe(true);
+  expect(setup.flags[22], 'Bil left the election (flag 22)').toBe(true);
   const chapter = new Chapter(
     DION,
     page,

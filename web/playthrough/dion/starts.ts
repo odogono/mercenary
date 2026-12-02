@@ -38,6 +38,8 @@ const RESUME_KEY = 'playthrough-dion-start';
 export interface DionSetup extends Setup {
   /// Where each fetched object stands once the start is built, in world units.
   readonly fetched: Readonly<Record<number, Point>>;
+  /// Narrative flags restored from the round-tripped Save.
+  readonly flags: readonly boolean[];
 }
 
 export const startFrom = async (
@@ -88,25 +90,19 @@ export const startFrom = async (
         continue;
       }
       if (step.action === 'settle') {
+        const isSettled = () =>
+          session.snapshot.narrative.queued === null &&
+          !session.snapshot.narrative.flags[6] &&
+          !session.snapshot.narrative.message.busy &&
+          session.snapshot.tourcraft!.carry.scroll === 0;
         for (let i = 0; i < 4000; i += 1) {
-          if (
-            session.snapshot.narrative.queued === null &&
-            !session.snapshot.narrative.flags[6] &&
-            !session.snapshot.narrative.message.busy &&
-            session.snapshot.tourcraft!.carry.scroll === 0
-          ) {
+          if (isSettled()) {
             break;
           }
           session.advance(11 / 50);
           session.drainSound();
-          session.deliverEvents(() => true);
         }
-        if (
-          session.snapshot.narrative.queued !== null ||
-          session.snapshot.narrative.flags[6] ||
-          session.snapshot.narrative.message.busy ||
-          session.snapshot.tourcraft!.carry.scroll !== 0
-        ) {
+        if (!isSettled()) {
           throw new Error("the built start's settle did not finish");
         }
         continue;
@@ -192,6 +188,7 @@ export const startFrom = async (
     return {
       encoded,
       fetched,
+      flags: [...restored.snapshot.narrative.flags],
       key: DION_STORAGE.resume,
       pilot: flight === null || flight.mode === 'foot' ? 'none' : flight.pilot,
       x: restored.snapshot.eye[0]!,
@@ -232,6 +229,7 @@ export const startFrom = async (
   return {
     assumes: start.assumes,
     fetched: built.fetched,
+    flags: built.flags,
     how: 'a built Session Resume record: a fresh session moved on by its own actions'
   };
 };
