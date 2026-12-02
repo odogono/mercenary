@@ -539,12 +539,17 @@ export const dropSlot = async (
 
   if (onSurface) {
     // Step clear of any parked craft (`takeRange = 511`) before dropping the temporary pile so
-    // re-taking never targets the parked craft as "TOO HEAVY".
-    const pileBaseX = before.x - 700;
+    // re-taking never targets the parked craft as "TOO HEAVY". Space spots by 380 units with a
+    // 140-unit walk tolerance so a 20 FPS catch-up pulse (~240 units) never bounces past them.
+    const pileBaseX = before.x - 900;
     for (const [i, upper] of above.entries()) {
-      const sx = pileBaseX - i * 160;
+      const sx = pileBaseX - i * 380;
       const sz = before.z;
-      await walkTo(page, sx, sz, { onSurface: true, run: true, tolerance: 50 });
+      await walkTo(page, sx, sz, {
+        onSurface: true,
+        run: true,
+        tolerance: 140
+      });
       const here = await readState(page);
       await pressUntil(
         page,
@@ -554,7 +559,7 @@ export const dropSlot = async (
       );
       pileSpots.push({ slot: upper, x: here.x, z: here.z });
     }
-    dropX = before.x + 800;
+    dropX = before.x + 1200;
     dropZ = before.z;
   } else {
     const room = world.rooms.get(before.room!)!;
@@ -589,7 +594,7 @@ export const dropSlot = async (
   await walkTo(page, dropX, dropZ, {
     onSurface,
     run: true,
-    tolerance: 70
+    tolerance: onSurface ? 140 : 70
   });
   await pressUntil(
     page,
@@ -607,7 +612,7 @@ export const dropSlot = async (
     await walkTo(page, spot.x, spot.z, {
       onSurface,
       run: true,
-      tolerance: 45
+      tolerance: onSurface ? 140 : 45
     });
     await pressUntil(
       page,

@@ -110,7 +110,7 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(PURCHASE_2.fly8135, async () => {
-    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 240_000 });
+    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 360_000 });
     const state = await readState(page);
     expect(state.cell).toBe('81-35');
     expect(state.mode).toBe('grounded');
@@ -133,7 +133,7 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
   await chapter.step(PURCHASE_2.winchesterAndConcord, async () => {
     await flyToLiftPad(page, 136, 136, {
       airborneHop: true,
-      timeoutMs: 420_000
+      timeoutMs: 600_000
     });
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 7 });

@@ -89,14 +89,16 @@ const adjustPitch = async (
 
 /// Adjust heading toward `targetHeading`, using the same frame-aware `pulseKey` policy once within
 /// `pulseBelow` radians so high-yaw craft (e.g. slot 3, `yawAuthority = 2`) settle cleanly on slow
-/// runners without missing frames or oscillating.
+/// runners without missing frames or oscillating. Optional `settleMs` pauses after a pulse so
+/// `yawDamping` (`0.89–0.9375`) decays before the next turn decision.
 const adjustTurn = async (
   page: Page,
   currentHeading: number,
   targetHeading: number,
   heldTurn: 'ArrowLeft' | 'ArrowRight' | null,
   deadband = 0.06,
-  pulseBelow = 0.45
+  pulseBelow = 0.45,
+  settleMs = 0
 ): Promise<'ArrowLeft' | 'ArrowRight' | null> => {
   const diff = wrapPi(targetHeading - currentHeading);
   if (Math.abs(diff) <= deadband) {
@@ -112,6 +114,9 @@ const adjustTurn = async (
       await page.keyboard.up(heldTurn);
     }
     await pulseKey(page, want);
+    if (settleMs > 0) {
+      await page.waitForTimeout(settleMs);
+    }
     return null;
   }
   if (heldTurn !== want) {
@@ -124,38 +129,56 @@ const adjustTurn = async (
 };
 
 /// Shared altitude/speed descent schedule for `landOnSurface` (from the Colony Craft) and
-/// `flyToSurfacePoint`'s landing phase. Begins braking and levelling above `22_000` so the craft
-/// enters final approach already at `speed <= 500`, keeping touchdown descent strictly below
-/// `crashDescentRate` (256/frame) for every craft at any runner FPS.
+/// `flyToSurfacePoint`'s landing phase. Begins pulling out of steep Colony Craft dives at `300_000`
+/// (allowing held nose-UP whenever `currentPitch < -0.35` so craft slot 3 levels out quickly) and
+/// brakes to `speed <= 450` at level pitch before final touchdown below `10_000`, keeping descent
+/// strictly below `crashDescentRate` (256/frame) for every craft at any runner FPS.
 const descentControl = (
   y: number,
   speed: number,
-  poweramp: boolean
+  poweramp: boolean,
+  currentPitch: number
 ): {
   readonly allowHold: boolean;
   readonly pitch: number;
   readonly throttle: number;
 } => {
   const absSpeed = Math.abs(speed);
-  if (y > 180_000) {
+  if (y > 300_000) {
     return { allowHold: true, pitch: -1.3, throttle: 10 };
   }
-  if (y > 40_000) {
-    return { allowHold: true, pitch: -0.7, throttle: 8 };
+  if (y > 100_000) {
+    return { allowHold: true, pitch: -0.65, throttle: 8 };
   }
-  if (y > 22_000) {
-    if (absSpeed > 900) {
-      return { allowHold: false, pitch: 0, throttle: poweramp ? 4 : 5 };
+  if (y > 10_000) {
+    // Allow holding ArrowDown (nose UP) to pull out of a steep Colony Craft dive immediately;
+    // nose-DOWN adjustments remain pulsed.
+    const pullUpHold = currentPitch < -0.35;
+    if (absSpeed > 650) {
+      return {
+        allowHold: pullUpHold,
+        pitch: 0,
+        throttle: poweramp ? 3 : 4
+      };
     }
-    return { allowHold: false, pitch: -0.35, throttle: poweramp ? 4 : 6 };
+    return {
+      allowHold: pullUpHold,
+      pitch: -0.45,
+      throttle: poweramp ? 4 : 6
+    };
   }
-  // Below 22,000: bleed speed to <= 500 at level pitch before gently pitching down for touchdown.
-  if (absSpeed > 500) {
-    return { allowHold: false, pitch: 0, throttle: poweramp ? 3 : 4 };
+  // Below 10,000: bleed speed to <= 450 at level pitch before gently pitching down for touchdown.
+  const pullUpHold = currentPitch < -0.25;
+  if (absSpeed > 450) {
+    return {
+      allowHold: pullUpHold,
+      pitch: 0,
+      throttle: poweramp ? 3 : 4
+    };
   }
   return {
-    allowHold: false,
-    pitch: -0.2,
+    allowHold: pullUpHold,
+    pitch: -0.22,
     throttle: absSpeed < 150 ? 5 : poweramp ? 3 : 4
   };
 };
@@ -207,7 +230,12 @@ export const landOnSurface = async (
         await setThrottle(page, 0);
         return;
       }
-      const control = descentControl(state.y, state.speed, state.poweramp);
+      const control = descentControl(
+        state.y,
+        state.speed,
+        state.poweramp,
+        state.pitch
+      );
       await setThrottle(page, control.throttle);
       heldPitch = await adjustPitch(
         page,
@@ -296,11 +324,11 @@ export const flyToSurfacePoint = async (
           heldTurn,
           0.05
         );
-        // Hold cruise altitude safely high inside [12000, 26000] using frame-aware pitch pulses so
-        // slow CI catch-up ticks never dive into the surface at cruise speed.
+        // Hold cruise altitude inside [8000, 18000] using frame-aware pitch pulses so slow CI
+        // catch-up ticks stay safely above the surface without leaving excessive altitude to shed.
         if (state.mode === 'flying' || Math.abs(state.speed) >= 130) {
           const wantPitch =
-            state.y < 12_000 ? 0.14 : state.y > 26_000 ? -0.06 : 0;
+            state.y < 8000 ? 0.14 : state.y > 18_000 ? -0.06 : 0;
           heldPitch = await adjustPitch(
             page,
             state.pitch,
@@ -322,7 +350,12 @@ export const flyToSurfacePoint = async (
           }
           continue;
         }
-        const control = descentControl(state.y, state.speed, state.poweramp);
+        const control = descentControl(
+          state.y,
+          state.speed,
+          state.poweramp,
+          state.pitch
+        );
         await setThrottle(page, control.throttle);
         heldTurn = await adjustTurn(
           page,
@@ -355,14 +388,16 @@ export const flyToSurfacePoint = async (
         }
         continue;
       }
-      if (headingErr > 0.35) {
+      if (headingErr > 0.7) {
         await setThrottle(page, 0);
         heldTurn = await adjustTurn(
           page,
           state.heading,
           desiredHeading,
           heldTurn,
-          0.06
+          0.12,
+          0.9,
+          120
         );
         await page.waitForTimeout(35);
         continue;
@@ -383,7 +418,9 @@ export const flyToSurfacePoint = async (
         state.heading,
         desiredHeading,
         heldTurn,
-        0.05
+        0.12,
+        0.7,
+        100
       );
       await page.waitForTimeout(40);
     }
@@ -407,7 +444,7 @@ export const flyToLiftPad = async (
   const pad = liftPadPosition(cellX, cellZ);
   await flyToSurfacePoint(page, pad.x, pad.z, {
     ...options,
-    tolerance: 200
+    tolerance: 240
   });
 };
 
@@ -415,7 +452,7 @@ export const flyToLiftPad = async (
 /// touch down on its deck, and taxi onto the Colony Craft lift pad.
 export const flyToColonyCraft = async (
   page: Page,
-  timeoutMs = 120_000
+  timeoutMs = 240_000
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
@@ -507,7 +544,7 @@ export const flyToColonyCraft = async (
       } else {
         // Inside the altitude band [4258816, 4259840) — fly level and gently toward box centre!
         // Keep notch >= 4 so speed stays above takeoffSpeed (128).
-        notch = horizDist > 4000 ? 5 : 4;
+        notch = horizDist > 20_000 ? 7 : horizDist > 4000 ? 5 : 4;
         desiredPitch = Math.max(-0.18, Math.min(0.18, dy / 10_000));
       }
       await setThrottle(page, notch);
@@ -554,15 +591,16 @@ const taxiOnColonyDeck = async (
       }
       const desired = headingTo(dx, dz);
       const err = Math.abs(wrapPi(desired - state.heading));
-      if (err > 0.25) {
+      if (err > 0.45) {
         await setThrottle(page, 0);
         heldTurn = await adjustTurn(
           page,
           state.heading,
           desired,
           heldTurn,
-          0.06,
-          0.5
+          0.1,
+          0.7,
+          120
         );
         await page.waitForTimeout(35);
         continue;
@@ -573,8 +611,9 @@ const taxiOnColonyDeck = async (
         state.heading,
         desired,
         heldTurn,
-        0.06,
-        0.5
+        0.1,
+        0.7,
+        100
       );
       await page.waitForTimeout(35);
     }

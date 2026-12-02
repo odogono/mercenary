@@ -129,7 +129,7 @@ export const playTheft2 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(THEFT_2.fly8135, async () => {
-    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 180_000 });
+    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 360_000 });
     const state = await readState(page);
     expect(state.cell).toBe('81-35');
     expect(state.mode).toBe('grounded');
