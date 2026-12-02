@@ -437,6 +437,27 @@
     "groups": [
       {
         "buses": [],
+        "group": 0,
+        "list": "$41AA6",
+        "passengers": [],
+        "pointerSource": {
+          "range": [
+            "$41802",
+            "$41804"
+          ],
+          "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+        },
+        "source": {
+          "range": [
+            "$41AA6",
+            "$41AA8"
+          ],
+          "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+        },
+        "taxis": []
+      },
+      {
+        "buses": [],
         "group": 5,
         "list": "$41F5A",
         "passengers": [
@@ -4737,6 +4758,17 @@
   },
   "kind": "dion-play-programmes",
   "locationTriggers": [
+    {
+      "group": 0,
+      "rows": [],
+      "source": {
+        "range": [
+          "$20D3D",
+          "$20D3E"
+        ],
+        "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+      }
+    },
     {
       "group": 3,
       "rows": [

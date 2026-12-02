@@ -684,6 +684,19 @@
     }
   ],
   "drawLists": {
+    "damocles": {
+      "bodyIndices": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        0,
+        1
+      ],
+      "pointer": "$7950"
+    },
     "eris": {
       "bodyIndices": [
         0,

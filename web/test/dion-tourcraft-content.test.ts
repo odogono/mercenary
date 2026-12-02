@@ -57,21 +57,21 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(291);
+    expect(content.geometry.size).toBe(293);
     expect(content.promotion.placements).toHaveLength(282);
-    expect(content.promotion.surfaceCells).toHaveLength(2048);
+    expect(content.promotion.surfaceCells).toHaveLength(2304);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.contentSha256).toMatch(/^[\da-f]{64}$/);
     expect(content.legacy.world.cells).toHaveLength(15);
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
-    expect([...services.groups.keys()]).toEqual([5, 16, 17, 18, 20, 21]);
+    expect([...services.groups.keys()]).toEqual([0, 5, 16, 17, 18, 20, 21]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 0, 2, 12, 2, 4
+      0, 0, 0, 2, 12, 2, 4
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [2, 0, 1, 2, 1, 1]
+      [0, 2, 0, 1, 2, 1, 1]
     );
     // VESTA's Politburo City lists three taxis in slots 16 to 18, each on a 32-point loop
     // (#1085; docs/research/mercenary-iii-vesta-body-landing.md).
@@ -312,7 +312,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { x: number }[] }[];
       }[];
-      groups[3]!.buses[0]!.route[5]!.x += 2;
+      groups[4]!.buses[0]!.route[5]!.x += 2;
     },
     'islandServices.18.buses[0].route[4]'
   ],
@@ -324,7 +324,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { z: number }[] }[];
       }[];
-      groups[2]!.buses[1]!.route[0]!.z = 16;
+      groups[3]!.buses[1]!.route[0]!.z = 16;
     },
     'islandServices.17.buses[1].route[0].z'
   ],
@@ -337,7 +337,7 @@ test.each([
         buses: { source: { range: string[] } }[];
       }[];
       // One route point fewer than the record's bytes hold.
-      groups[4]!.buses[0]!.source.range[1] = '$42490';
+      groups[5]!.buses[0]!.source.range[1] = '$42490';
     },
     'islandServices.20.buses[0].source.length'
   ],
@@ -349,7 +349,7 @@ test.each([
         taxis: { source: { range: string[] } }[];
       }[];
       // Politburo City's (5) first taxi record, `$41F5A..$41FA6`, one route point short.
-      groups[0]!.taxis[0]!.source.range[1] = '$41FA4';
+      groups[1]!.taxis[0]!.source.range[1] = '$41FA4';
     },
     'islandServices.5.taxis[0].source.length'
   ],
@@ -360,7 +360,7 @@ test.each([
       const groups = record(v['islandServices'], 'services')['groups'] as {
         taxis: { rate: number }[];
       }[];
-      groups[0]!.taxis[1]!.rate = 1024;
+      groups[1]!.taxis[1]!.rate = 1024;
     },
     'islandServices.5.taxis[1].rate'
   ],
@@ -372,7 +372,7 @@ test.each([
         pointerSource: unknown;
       }[];
       // Velos City (17) claims Snow Island's (16) pointer word.
-      groups[2]!.pointerSource = groups[1]!.pointerSource;
+      groups[3]!.pointerSource = groups[2]!.pointerSource;
     },
     'islandServices.17.pointerSource.start'
   ],
@@ -383,7 +383,7 @@ test.each([
       const groups = record(v['islandServices'], 'services')['groups'] as {
         buses: { source: unknown }[];
       }[];
-      groups[2]!.buses[1]!.source = groups[2]!.buses[0]!.source;
+      groups[3]!.buses[1]!.source = groups[3]!.buses[0]!.source;
     },
     'islandServices.17.buses[1].source.start'
   ],
