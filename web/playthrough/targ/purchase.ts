@@ -67,7 +67,7 @@ export const playPurchase1 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(PURCHASE_1.enter0906, async () => {
-    await flyToLiftPad(page, 9, 6, { airborneHop: true });
+    await flyToLiftPad(page, 9, 6);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 1 });
   });
@@ -110,7 +110,7 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(PURCHASE_2.fly8135, async () => {
-    await flyToLiftPad(page, 81, 35, { airborneHop: true, timeoutMs: 240_000 });
+    await flyToLiftPad(page, 81, 35, { timeoutMs: 420_000 });
     const state = await readState(page);
     expect(state.cell).toBe('81-35');
     expect(state.mode).toBe('grounded');
@@ -132,8 +132,7 @@ export const playPurchase2 = async (playing: TargPlaying): Promise<void> => {
 
   await chapter.step(PURCHASE_2.winchesterAndConcord, async () => {
     await flyToLiftPad(page, 136, 136, {
-      airborneHop: true,
-      timeoutMs: 420_000
+      timeoutMs: 600_000
     });
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 7 });
@@ -197,14 +196,14 @@ export const playPurchase3 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(PURCHASE_3.skeletonKey, async () => {
-    await flyToLiftPad(page, 9, 6, { airborneHop: true });
+    await flyToLiftPad(page, 9, 6, { timeoutMs: 240_000 });
     await leaveCraft(page);
     await dropSlot(page, world, 23); // Key 23 no longer needed once Skeleton Key is taken
     const pad = liftPadPosition(9, 6);
     await walkTo(page, pad.x, pad.z, {
       onSurface: true,
       run: true,
-      tolerance: 180
+      tolerance: 340
     });
     await rideLift(page, { kind: 'room', room: 1 });
     await takeObject(page, world, 48); // Skeleton Key / Web (Room 88, fixed -> needs Kitchen Sink)
@@ -235,7 +234,7 @@ export const playPurchase4 = async (playing: TargPlaying): Promise<void> => {
   const { chapter, page, world } = playing;
 
   await chapter.step(PURCHASE_4.gather0905, async () => {
-    await flyToLiftPad(page, 9, 5, { airborneHop: true });
+    await flyToLiftPad(page, 9, 5);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 2 });
     await takeObject(page, world, 30); // Antenna (Room 98)
@@ -250,7 +249,7 @@ export const playPurchase4 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(PURCHASE_4.gather0300, async () => {
-    await flyToLiftPad(page, 3, 0, { airborneHop: true });
+    await flyToLiftPad(page, 3, 0);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 3 });
     await takeObject(page, world, 42); // Essential 12939 Supply (Room 50)
@@ -265,7 +264,7 @@ export const playPurchase4 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(PURCHASE_4.gather1113, async () => {
-    await flyToLiftPad(page, 11, 13, { airborneHop: true });
+    await flyToLiftPad(page, 11, 13);
     await leaveCraft(page);
     await rideLift(page, { kind: 'room', room: 4 });
     await takeObject(page, world, 35); // Useful Armament (Room 71)
@@ -340,7 +339,6 @@ export const playPurchase5 = async (playing: TargPlaying): Promise<void> => {
     // Park craft slot 3 well clear of the Ship Delivery landing spot on 08-08 (563456, 559872)
     // so KeyB at slot 7 never re-boards slot 3 (lower slot index), then wait for y === 0.
     await flyToSurfacePoint(page, 560_956, 559_872, {
-      airborneHop: true,
       tolerance: 800
     });
     await expect

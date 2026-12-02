@@ -55,6 +55,11 @@ export const releaseArrows = async (page: Page): Promise<void> => {
 };
 
 /// Turn on foot (or grounded craft) to face `targetHeading` within `tolerance` radians.
+///
+/// Always uses single-tick `pulseKey` steps rather than holding `ArrowLeft`/`ArrowRight` across a
+/// sleep so slow CI runners (~8 FPS, where one tick already turns 0.6–0.7 rad) never overshoot by
+/// 1.5+ rad. If a pulse flips the sign of the heading error, `effectiveTolerance` widens slightly
+/// on each bounce so `turnTo` is guaranteed to converge instead of oscillating until timeout.
 export const turnTo = async (
   page: Page,
   targetHeading: number,
@@ -62,42 +67,28 @@ export const turnTo = async (
   timeoutMs = 10_000
 ): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
-  let held: 'ArrowLeft' | 'ArrowRight' | null = null;
-  try {
-    while (Date.now() < deadline) {
-      const state = await readState(page);
-      const diff = wrapPi(targetHeading - state.heading);
-      if (Math.abs(diff) <= tolerance) {
+  let lastSign = 0;
+  let effectiveTolerance = tolerance;
+  while (Date.now() < deadline) {
+    const state = await readState(page);
+    const diff = wrapPi(targetHeading - state.heading);
+    if (Math.abs(diff) <= effectiveTolerance) {
+      return;
+    }
+    const sign = Math.sign(diff);
+    if (lastSign !== 0 && sign !== lastSign) {
+      effectiveTolerance = Math.min(0.45, effectiveTolerance + 0.08);
+      if (Math.abs(diff) <= effectiveTolerance) {
         return;
       }
-      const want: 'ArrowLeft' | 'ArrowRight' =
-        diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-      if (Math.abs(diff) < 0.35) {
-        if (held !== null) {
-          await page.keyboard.up(held);
-          held = null;
-        }
-        await pulseKey(page, want);
-        continue;
-      }
-      if (held !== want) {
-        if (held !== null) {
-          await page.keyboard.up(held);
-        }
-        await page.keyboard.down(want);
-        held = want;
-      }
-      await page.waitForTimeout(60);
     }
-    const finalState = await readState(page);
-    throw new SteeringError(
-      `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${finalState.heading.toFixed(2)}`
-    );
-  } finally {
-    if (held !== null) {
-      await page.keyboard.up(held);
-    }
+    lastSign = sign;
+    await pulseKey(page, diff > 0 ? 'ArrowLeft' : 'ArrowRight');
   }
+  const finalState = await readState(page);
+  throw new SteeringError(
+    `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${finalState.heading.toFixed(2)}`
+  );
 };
 
 /// Walk on foot to `(targetX, targetZ)` inside the current Room or on the Surface.
@@ -124,6 +115,8 @@ export const walkTo = async (
   const deadline = Date.now() + timeoutMs;
   let forwardHeld = false;
   let turnHeld: 'ArrowLeft' | 'ArrowRight' | null = null;
+  let lastPulseDist: number | null = null;
+  let lastPulseHeading: number | null = null;
 
   try {
     while (Date.now() < deadline) {
@@ -136,11 +129,17 @@ export const walkTo = async (
       const dz = onSurface ? surfaceDelta(state.z, targetZ) : targetZ - state.z;
       const dist = Math.hypot(dx, dz);
       if (dist <= tolerance) {
+        if (forwardHeld) {
+          await page.keyboard.up('ArrowUp');
+          forwardHeld = false;
+          // Re-check after releasing ArrowUp so a slow CI frame cannot coast past the target.
+          continue;
+        }
         return;
       }
-      // Drop out of run mode when approaching tight points so slow polls never run past them, then
+      // Drop out of run mode well before the target so slow CI polls never run past it, then
       // re-read state immediately so the close-step branch sees the updated `running` flag.
-      const slowDownDist = onSurface ? 420 : 220;
+      const slowDownDist = onSurface ? 1600 : 320;
       if (wantRun && dist < slowDownDist && state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
@@ -165,13 +164,15 @@ export const walkTo = async (
           await page.keyboard.up(turnHeld);
           turnHeld = null;
         }
-        await turnTo(page, desired, 0.12);
+        await turnTo(page, desired, 0.22);
         continue;
       }
 
-      // Close to a tight target (doorway approach, lift pad or parked craft): pulse single-tick
-      // walk steps rather than holding ArrowUp across polling intervals, avoiding overshoot.
-      if (dist < 260 && !state.running) {
+      // Close to a tight target (doorway approach, lift pad, surface drop spot or parked craft):
+      // pulse single-tick walk steps rather than holding ArrowUp across polling intervals,
+      // guaranteeing zero post-return coasting when `dist <= tolerance` is reached.
+      const pulseDist = onSurface ? 900 : 300;
+      if (dist < pulseDist && !state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
           forwardHeld = false;
@@ -180,13 +181,32 @@ export const walkTo = async (
           await page.keyboard.up(turnHeld);
           turnHeld = null;
         }
-        if (Math.abs(diff) > 0.12) {
-          await turnTo(page, desired, 0.08);
+        // On slow CI runners (~8 FPS), a single pulseKey can step 640+ units (> 2 * tolerance)
+        // and bounce symmetrically across the target. Break any detected overshoot with one
+        // off-axis step so the following straight step lands cleanly inside `tolerance`.
+        const bounced =
+          lastPulseDist !== null &&
+          lastPulseHeading !== null &&
+          (Math.abs(wrapPi(desired - lastPulseHeading)) > 1.5 ||
+            dist >= lastPulseDist - 10);
+        if (bounced) {
+          await turnTo(page, wrapPi(desired + 0.85), 0.2);
+          await pulseKey(page, 'ArrowUp');
+          lastPulseDist = null;
+          lastPulseHeading = null;
           continue;
         }
+        if (Math.abs(diff) > 0.22) {
+          await turnTo(page, desired, 0.2);
+          continue;
+        }
+        lastPulseDist = dist;
+        lastPulseHeading = desired;
         await pulseKey(page, 'ArrowUp');
         continue;
       }
+      lastPulseDist = null;
+      lastPulseHeading = null;
 
       const wantTurn: 'ArrowLeft' | 'ArrowRight' | null =
         Math.abs(diff) > 0.08 ? (diff > 0 ? 'ArrowLeft' : 'ArrowRight') : null;
@@ -249,46 +269,40 @@ export const crossDoorway = async (
       tolerance: 42
     });
     await ensureRunning(page, false);
-    await turnTo(page, approach.heading, 0.05);
+    await turnTo(page, approach.heading, 0.18);
 
-    const pushDeadline = Date.now() + 6000;
-    await page.keyboard.down('ArrowUp');
-    try {
-      while (Date.now() < pushDeadline) {
-        const now = await readState(page);
-        if (now.room !== start.room) {
-          await page.keyboard.up('ArrowUp');
-          await waitForSettled(page);
-          const settled = await readState(page);
-          if (settled.room === null) {
-            throw new SteeringError(
-              `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
-            );
-          }
-          if (expectedRoom !== undefined && settled.room !== expectedRoom) {
-            throw new Error(
-              `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
-            );
-          }
-          return settled.room;
-        }
-        if (now.benson.includes('LOCKED')) {
-          throw new Error(
-            `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${now.benson}")`
+    const pushDeadline = Date.now() + 8000;
+    while (Date.now() < pushDeadline) {
+      await pulseKey(page, 'ArrowUp');
+      const now = await readState(page);
+      if (now.room !== start.room) {
+        await waitForSettled(page);
+        const settled = await readState(page);
+        if (settled.room === null) {
+          throw new SteeringError(
+            `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
           );
         }
-        const offAxis =
-          doorway.plane === 'xy'
-            ? Math.abs(now.x - approach.wallX)
-            : Math.abs(now.z - approach.wallZ);
-        if (offAxis > 56) {
-          // Slid off the doorway window along the wall; break to re-centre cleanly.
-          break;
+        if (expectedRoom !== undefined && settled.room !== expectedRoom) {
+          throw new Error(
+            `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
+          );
         }
-        await page.waitForTimeout(40);
+        return settled.room;
       }
-    } finally {
-      await page.keyboard.up('ArrowUp');
+      if (now.benson.includes('LOCKED')) {
+        throw new Error(
+          `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${now.benson}")`
+        );
+      }
+      const offAxis =
+        doorway.plane === 'xy'
+          ? Math.abs(now.x - approach.wallX)
+          : Math.abs(now.z - approach.wallZ);
+      if (offAxis > 56) {
+        // Slid off the doorway window along the wall; break to re-centre cleanly.
+        break;
+      }
     }
   }
   const stuck = await readState(page);
@@ -414,7 +428,10 @@ export const boardCraftAt = async (
   await walkTo(page, x, z, {
     onSurface,
     run: true,
-    tolerance: onSurface ? 160 : 200
+    // On Targ's surface (`walk.step = 80`), a 5-step catch-up pulse at ~12 FPS moves 400 units,
+    // so `tolerance = 220` (> 400 / 2) prevents ping-ponging while `250 + 220 = 470 < 511`
+    // (`boardRange`) stays strictly inside boarding range of a craft parked by `flyToLiftPad`.
+    tolerance: onSurface ? 220 : 160
   });
   await pressUntil(
     page,
@@ -539,12 +556,21 @@ export const dropSlot = async (
 
   if (onSurface) {
     // Step clear of any parked craft (`takeRange = 511`) before dropping the temporary pile so
-    // re-taking never targets the parked craft as "TOO HEAVY".
-    const pileBaseX = before.x - 700;
+    // re-taking never targets the parked craft as "TOO HEAVY". With a 220-unit walk tolerance
+    // (exceeding half of a 12-15 FPS 5-step catch-up pulse), spacing planned spots by 900
+    // guarantees at least 900 - 2*220 = 460 units between recorded drops (> 2 * 220), so
+    // re-taking within 220 is always strictly closer to the intended item.
+    const surfaceDropTolerance = 220;
+    const surfaceDropSpacing = 900;
+    const pileBaseX = before.x - 1400;
     for (const [i, upper] of above.entries()) {
-      const sx = pileBaseX - i * 160;
+      const sx = pileBaseX - i * surfaceDropSpacing;
       const sz = before.z;
-      await walkTo(page, sx, sz, { onSurface: true, run: true, tolerance: 50 });
+      await walkTo(page, sx, sz, {
+        onSurface: true,
+        run: true,
+        tolerance: surfaceDropTolerance
+      });
       const here = await readState(page);
       await pressUntil(
         page,
@@ -554,7 +580,7 @@ export const dropSlot = async (
       );
       pileSpots.push({ slot: upper, x: here.x, z: here.z });
     }
-    dropX = before.x + 800;
+    dropX = before.x + 1200;
     dropZ = before.z;
   } else {
     const room = world.rooms.get(before.room!)!;
@@ -589,7 +615,7 @@ export const dropSlot = async (
   await walkTo(page, dropX, dropZ, {
     onSurface,
     run: true,
-    tolerance: 70
+    tolerance: onSurface ? 220 : 70
   });
   await pressUntil(
     page,
@@ -607,7 +633,7 @@ export const dropSlot = async (
     await walkTo(page, spot.x, spot.z, {
       onSurface,
       run: true,
-      tolerance: 45
+      tolerance: onSurface ? 220 : 45
     });
     await pressUntil(
       page,
