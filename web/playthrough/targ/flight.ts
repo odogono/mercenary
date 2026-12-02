@@ -455,7 +455,7 @@ export const flyToLiftPad = async (
   const pad = liftPadPosition(cellX, cellZ);
   await flyToSurfacePoint(page, pad.x, pad.z, {
     ...options,
-    tolerance: 160
+    tolerance: 280
   });
 };
 
@@ -546,7 +546,7 @@ export const flyToColonyCraft = async (
       let desiredPitch: number;
       if (dy > 250_000) {
         notch = 10;
-        desiredPitch = 1.48; // ~85 deg up to minimize horizontal drift during climb
+        desiredPitch = 1.55; // ~89 deg straight up to stay right over 08-08
       } else if (dy > 40_000) {
         notch = 8;
         desiredPitch = 0.65;
