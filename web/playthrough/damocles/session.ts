@@ -8,6 +8,21 @@ import { catalogue } from './catalogue.ts';
 
 export const frame = (page: Page) => page.locator('#frame');
 
+/// The panel's centre box, where an opened object's panel is drawn.
+export const centreBox = (page: Page) =>
+  page.locator('#panel-damocles [data-panel-control=centre]');
+
+/// Wait for the centre box to show `panel` and to finish opening: it ignores its keys while the
+/// transition still runs.
+export const panelReady = async (page: Page, panel: string): Promise<void> => {
+  await expect(centreBox(page)).toHaveAttribute('data-panel', panel, {
+    timeout: 10_000
+  });
+  await expect(frame(page)).toHaveAttribute('data-centre-box-steps', '0', {
+    timeout: 10_000
+  });
+};
+
 export const attribute = async (page: Page, name: string): Promise<string> =>
   (await frame(page).getAttribute(`data-${name}`)) ?? '';
 

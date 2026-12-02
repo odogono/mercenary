@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import type { AtlasDestination } from '../../src/damocles/session.ts';
 import type { Setup } from '../core/ledger.ts';
 import { local, structureOrigin } from './steering.ts';
+import { entranceOf } from './travel.ts';
 
 /// A Playthrough Chapter's built start: a fresh session's own snapshot, edited to the state the
 /// earlier chapters would have left, and restored through the browser's ordinary Session Resume.
@@ -469,3 +470,46 @@ export const CRYSTAL_PYRAMID = 'midas-the-midas-project-surface-2364-376';
 /// The BOOK is the Offered Object of the Trading Post at Eris `$FD`: its Price, 16,000.00 at
 /// Buy Rate 16, in hundredths (docs/research/damocles-trading-post-prices.md).
 export const BOOK_PRICE = 1_600_000;
+
+/// The stacked EXPLOSIVEs' built start (#1112): on foot outside MEGA TRADING on GAEA, beside a
+/// parked EAGLE NINE S E, carrying its key, the TIMED DETONATOR and eight of the nine EXPLOSIVEs.
+/// That is ten objects, the carry limit, so the Eagle is parked rather than carried. Atlas Travel
+/// places it, as for Chapter 4; the caller says where to stand and leave the Eagle.
+export const EXPLOSIVES_START = {
+  assumes: [
+    'on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it',
+    'KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body',
+    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+    HAGGLED_LINE,
+    'unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on'
+  ],
+  atlas: MEGA_TRADING_START.atlas,
+  carried: [
+    'object-slot-181',
+    'object-slot-145',
+    'object-slot-75',
+    'object-slot-76',
+    'object-slot-77',
+    'object-slot-78',
+    'object-slot-79',
+    'object-slot-80',
+    'object-slot-81',
+    'object-slot-82'
+  ],
+  flags: 1,
+  reward: 0x20,
+  spentTriggers: [3, 4, 5],
+  where: 'GAEA'
+} as const satisfies StartWithoutStand;
+
+/// Open Damocles and build the stacked EXPLOSIVEs' start outside MEGA TRADING's door, with the
+/// Eagle left where the player stands.
+export const startOutsideMegaTrading = async (page: Page): Promise<Setup> => {
+  await page.goto('/damocles');
+  const at = await entranceOf(page, MEGA_TRADING);
+  return startFrom(page, {
+    ...EXPLOSIVES_START,
+    at,
+    placed: [{ at, slot: 3 }]
+  });
+};

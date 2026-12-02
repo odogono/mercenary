@@ -14,9 +14,11 @@ import { BOOK as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import {
   attribute,
+  centreBox,
   expectAt,
   inventoryHead,
   message,
+  panelReady,
   pressUntil,
   rowShows,
   takeUntilHead
@@ -55,9 +57,6 @@ const SPECIAL_REWARD = 2_500_000_000;
 const PROMISED_REWARD = 2_000_000_000;
 /// `WISH_DRIFT`, `$FFFFEDCC`: page 5 arms the drift with it.
 const WISH_DRIFT = String(-0x12_34);
-
-const centreBox = (page: Page) =>
-  page.locator('#panel-damocles [data-panel-control=centre]');
 
 const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
@@ -253,15 +252,7 @@ const readPage = async (
 ): Promise<void> => {
   await rotateTo(page, BOOK);
   await page.keyboard.press('Enter');
-  await expect(centreBox(page)).toHaveAttribute('data-panel', BOOK, {
-    timeout: 10_000
-  });
-  // The panel ignores its keys while the centre box is still opening.
-  await expect(page.locator('#frame')).toHaveAttribute(
-    'data-centre-box-steps',
-    '0',
-    { timeout: 10_000 }
-  );
+  await panelReady(page, BOOK);
   for (let step = 0; step < pageNumber; step += 1) {
     await page.keyboard.press('.');
   }
