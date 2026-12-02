@@ -103,6 +103,27 @@
           "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
         }
       ]
+    },
+    {
+      "body": "body-06",
+      "evidence": "docs/research/mercenary-iii-clotho-body-landing.md",
+      "issue": 1135,
+      "name": "CLOTHO",
+      "offset": 24,
+      "recordsSha256": "3e189bda3057c50dec192a722c6c0ad736dd80af6abbeeb923e6fc3c9ee5116d",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 22,
+          "group": 50,
+          "ramSha256": "88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "c8d0b5c95a58752a226d35a7b6a1a9145e16649ccd8ac48e5b3eaac81ba8f497"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -9443,6 +9464,12 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-05.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-50": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-50.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "gameplay-opening": {
