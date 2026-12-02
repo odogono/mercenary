@@ -257,7 +257,8 @@ export const readTourcraftResume = (
       'timedTarget',
       'name',
       'nameCursor',
-      'triggerCandidate'
+      'triggerCandidate',
+      'lastKey'
     ],
     'narrative'
   );
@@ -307,9 +308,11 @@ export const readTourcraftResume = (
     }
   }
   const availability = list(n['availabilityBytes'], 'availability');
-  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135.
+  // VESTA's scripts (#1086) join the table: 15, 22, 23, 27, 111, 112, 135, and its banks
+  // (#1099): 151, 152.
   const ids = [
-    5, 6, 15, 19, 22, 23, 24, 25, 27, 28, 41, 51, 52, 111, 112, 115, 119, 135
+    5, 6, 15, 19, 22, 23, 24, 25, 27, 28, 41, 51, 52, 111, 112, 115, 119, 135,
+    151, 152
   ];
   if (availability.length !== ids.length) {
     throw new Error('Incomplete availability table');
@@ -419,6 +422,7 @@ export const readTourcraftResume = (
   const narrative: TourcraftScriptState = {
     ...base.snapshot.narrative,
     availabilityBytes: bytes,
+    lastKey: unsigned(n['lastKey'], 'lastKey', 255),
     name,
     nameCursor,
     poll: poll as [number, number],

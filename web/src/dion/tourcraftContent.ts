@@ -234,6 +234,8 @@ export interface TourcraftContent {
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
   readonly islandServices: TourcraftIslandServices;
+  /// The New Game's last-key latch `$71FB` (#1099).
+  readonly keyLatchSeed: number;
   readonly legacy: DionContent;
   /// Each admitted group's location-trigger rows (#1086), by group.
   readonly locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>;
@@ -1146,6 +1148,13 @@ export const loadTourcraftContent = async (
     )
   };
   same(registrationSeed.name.length, 10, 'registration.name.length');
+  const latch = record(initial['keyLatch'], 'gameplay.initial.keyLatch');
+  same(
+    provenance(latch['source'], 'keyLatch.source').range,
+    [0x71_fb, 0x71_fc],
+    'keyLatch.source'
+  );
+  const keyLatchSeed = int(latch['value'], 'keyLatch.value', 0, 255);
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1206,6 +1215,7 @@ export const loadTourcraftContent = async (
     geometry,
     head: readDionHead(headRaw),
     islandServices,
+    keyLatchSeed,
     legacy,
     locationTriggers,
     programmes,
@@ -1598,7 +1608,7 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat('pickup-responses', 'vesta-election'),
+      .concat('pickup-responses', 'vesta-election', 'vesta-banks'),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1667,6 +1677,8 @@ const validateProgrammes = (
       '119',
       '135',
       '15',
+      '151',
+      '152',
       '19',
       '22',
       '23',

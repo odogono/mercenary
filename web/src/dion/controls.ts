@@ -61,8 +61,9 @@ export const dionControlActions = (options: {
 });
 
 /// The ST scancode of a browser key on the main keyboard, for the REGISTRATION CARD, whose
-/// keys type a name (`$567AE`, #1086): digits, letters, the punctuation its keymap `$56AA2`
-/// types, Space, Backspace and Return. Undefined for any other key.
+/// keys type a name (`$567AE`, #1086), and for the last-key latch `$71FB` the scripts'
+/// `if_key` reads (#1099): digits, letters, the punctuation its keymap `$56AA2` types, Space,
+/// Backspace and Return. Undefined for any other key, which latches nothing.
 export const ST_SCANCODES: Readonly<Record<string, number>> = {
   Backslash: 0x2b,
   Backspace: 0x0e,

@@ -251,6 +251,9 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
                                 'cursor': ram.long(0x6EC2) - 0x759A, 'triggerCandidate': ram.byte(0x7282),
                                 'sources': {'name': ram.slice(0x759A, 0x75A4), 'cursor': ram.slice(0x6EC2, 0x6EC6),
                                             'triggerCandidate': ram.slice(0x7282, 0x7283)}},
+               # The last key the input routine took from the mailbox (`$56844`), which `if_key`
+               # reads (#1099).
+               'keyLatch': {'value': ram.byte(0x71FB), 'source': ram.slice(0x71FB, 0x71FC)},
                'vm': {'pc': hexaddr(ram.long(0x6EDA)), 'queue': ram.word(0x711C), 'wait': ram.word(0x7236),
                       'timer': ram.word(0x727E), 'timedTarget': ram.word(0x7280),
                       'busy': ram.word(0x723A), 'continuation': ram.word(0x7230), 'hold': ram.word(0x6FF46)},
@@ -626,6 +629,8 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
 # the ELECTION REGISTRAR's two Floors, registration, meeting the voters, the parliament's two
 # bill readers and the observer request. The CHILD's `$1C` is a pickup response already.
 VESTA_SCRIPTS = (0x16, 0x17, 0x0F, 0x1B, 0x6F, 0x70, 0x87)
+# The GAEA BANK's `$97` and LAWSON BANK's `$98`, VESTA's location-trigger banks (#1099).
+BANK_SCRIPTS = (0x97, 0x98)
 
 
 def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:
@@ -798,6 +803,7 @@ def programme_records(spec: dict, ram: Ram) -> dict:
     scripts.append(pickup_scripts(ram, statics))
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
     scripts.append(script_graph(ram, statics, VESTA_SCRIPTS, (0x75BA6,), 'vesta-election'))
+    scripts.append(script_graph(ram, statics, BANK_SCRIPTS, (), 'vesta-banks'))
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
         low, control = ram.byte(at), ram.byte(at+1)
@@ -817,7 +823,7 @@ def programme_records(spec: dict, ram: Ram) -> dict:
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
-            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS)},
+            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS)},
             'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
             'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
                          'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),
