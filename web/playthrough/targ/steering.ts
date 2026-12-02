@@ -55,6 +55,11 @@ export const releaseArrows = async (page: Page): Promise<void> => {
 };
 
 /// Turn on foot (or grounded craft) to face `targetHeading` within `tolerance` radians.
+///
+/// Always uses single-tick `pulseKey` steps rather than holding `ArrowLeft`/`ArrowRight` across a
+/// sleep so slow CI runners (~8 FPS, where one tick already turns 0.6–0.7 rad) never overshoot by
+/// 1.5+ rad. If a pulse flips the sign of the heading error, `effectiveTolerance` widens slightly
+/// on each bounce so `turnTo` is guaranteed to converge instead of oscillating until timeout.
 export const turnTo = async (
   page: Page,
   targetHeading: number,
@@ -62,56 +67,28 @@ export const turnTo = async (
   timeoutMs = 10_000
 ): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
-  let held: 'ArrowLeft' | 'ArrowRight' | null = null;
-  let lastPulseSign = 0;
+  let lastSign = 0;
   let effectiveTolerance = tolerance;
-  try {
-    while (Date.now() < deadline) {
-      const state = await readState(page);
-      const diff = wrapPi(targetHeading - state.heading);
+  while (Date.now() < deadline) {
+    const state = await readState(page);
+    const diff = wrapPi(targetHeading - state.heading);
+    if (Math.abs(diff) <= effectiveTolerance) {
+      return;
+    }
+    const sign = Math.sign(diff);
+    if (lastSign !== 0 && sign !== lastSign) {
+      effectiveTolerance = Math.min(0.45, effectiveTolerance + 0.08);
       if (Math.abs(diff) <= effectiveTolerance) {
         return;
       }
-      const want: 'ArrowLeft' | 'ArrowRight' =
-        diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-      if (Math.abs(diff) < 0.45) {
-        if (held !== null) {
-          await page.keyboard.up(held);
-          held = null;
-        }
-        // On slow CI runners (~8 FPS), a single pulseKey can turn 0.6-0.7 rad (`walk.turnStep = 16`),
-        // bouncing across `±tolerance`. Widen the tolerance slightly on each sign-flip bounce so
-        // `turnTo` always converges instead of oscillating symmetrically until timeout.
-        const sign = Math.sign(diff);
-        if (lastPulseSign !== 0 && sign !== lastPulseSign) {
-          effectiveTolerance = Math.min(0.45, effectiveTolerance + 0.08);
-          if (Math.abs(diff) <= effectiveTolerance) {
-            return;
-          }
-        }
-        lastPulseSign = sign;
-        await pulseKey(page, want);
-        continue;
-      }
-      lastPulseSign = 0;
-      if (held !== want) {
-        if (held !== null) {
-          await page.keyboard.up(held);
-        }
-        await page.keyboard.down(want);
-        held = want;
-      }
-      await page.waitForTimeout(60);
     }
-    const finalState = await readState(page);
-    throw new SteeringError(
-      `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${finalState.heading.toFixed(2)}`
-    );
-  } finally {
-    if (held !== null) {
-      await page.keyboard.up(held);
-    }
+    lastSign = sign;
+    await pulseKey(page, diff > 0 ? 'ArrowLeft' : 'ArrowRight');
   }
+  const finalState = await readState(page);
+  throw new SteeringError(
+    `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${finalState.heading.toFixed(2)}`
+  );
 };
 
 /// Walk on foot to `(targetX, targetZ)` inside the current Room or on the Surface.
