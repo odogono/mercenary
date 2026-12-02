@@ -45,8 +45,8 @@ export const DION: PlaythroughTitle = {
     'steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.',
     'Triage turns a lead into a missing feature, a confirmed divergence or a solution error.',
     '',
-    'Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS',
-    'and VESTA, so each chapter on another Body, or after one, is listed unplayed, as a',
+    'Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS,',
+    'VESTA and DAMOCLES, so each chapter on another Body, or after one, is listed unplayed, as a',
     'missing feature. ACAR does not order the explosives it lists; the order here is the',
     'harness’s own.'
   ],

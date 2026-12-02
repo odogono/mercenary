@@ -11,6 +11,8 @@ test('Authentic preserves every captured index, palette, composed pixel and plan
   let count = 0;
   for await (const { name, planned, rgba } of dionRenderCheckpoints()) {
     const expected = baseline.checkpoints.find(item => item.name === name)!;
+    // `lit` (#1114) is newer than the baseline: a readout, not a planner result it pinned.
+    const { lit: _lit, ...stats } = planned.stats;
     expect({
       candidate: planned.candidate,
       horizonRow: planned.horizonRow,
@@ -19,7 +21,7 @@ test('Authentic preserves every captured index, palette, composed pixel and plan
       name,
       palette: planned.palette,
       rgba: hash(rgba),
-      stats: planned.stats
+      stats
     }).toEqual(expected);
     count += 1;
   }

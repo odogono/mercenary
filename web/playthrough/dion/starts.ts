@@ -10,18 +10,26 @@ import { screen } from './session.ts';
 /// one line of the ledger, so it says what was given rather than earned.
 
 export interface DionStart {
-  /// The session's own actions, in order, each on the resident slot it acts on, as a player
-  /// standing at that object would press them: `take` it, `drop` the carried head on it as the
-  /// support, or `board` it. Two are the Shell Console's: `place` stands the player where the
-  /// object lies (`goto object`), switching Body if it lies on another, and `fetch` brings the
-  /// object to where the player stands (`fetch object`).
-  readonly actions: readonly {
-    readonly action: 'board' | 'drop' | 'fetch' | 'place' | 'take';
-    readonly slot: number;
-  }[];
+  /// The session's own actions, in order. Most act on a resident slot, as a player standing at
+  /// that object would press them: `take` it, `drop` the carried head on it as the support, or
+  /// `board` it. `activate` opens the carried head, and `register` types a name on the open
+  /// REGISTRATION CARD and presses Return, as Chapter 3 does. Three are the Shell Console's:
+  /// `place` stands the player where the object lies (`goto object`), switching Body if it lies
+  /// on another; `cell` stands them at a cell's centre on the bound Body (`goto <x> <z>`); and
+  /// `fetch` brings the object to where the player stands (`fetch object`).
+  readonly actions: readonly DionStartAction[];
   /// One line per assumption, for the ledger.
   readonly assumes: readonly string[];
 }
+
+export type DionStartAction =
+  | {
+      readonly action: 'board' | 'drop' | 'fetch' | 'place' | 'take';
+      readonly slot: number;
+    }
+  | { readonly action: 'activate' }
+  | { readonly action: 'cell'; readonly x: number; readonly z: number }
+  | { readonly action: 'register'; readonly name: string };
 
 const RESUME_KEY = 'playthrough-dion-start';
 
@@ -47,6 +55,7 @@ export const startFrom = async (
     const { decodeTourcraftRecord, encodeTourcraftRecord, tourcraftWhere } =
       await import('../../src/dion/tourcraftSave.ts');
     const { DION_STORAGE } = await import('../../src/dion/save.ts');
+    const { ST_SCANCODES } = await import('../../src/dion/controls.ts');
     const content = await loadTourcraftContent(async path => {
       const text = await (await fetch(path)).text();
       return { text, value: JSON.parse(text) };
@@ -70,7 +79,40 @@ export const startFrom = async (
     }
     const session = new Seed(content);
     const fetched: Record<number, { x: number; z: number }> = {};
-    for (const { action, slot } of start.actions) {
+    for (const step of start.actions) {
+      if (step.action === 'activate') {
+        session.press('activate');
+        session.advance(10 * (11 / 50));
+        continue;
+      }
+      if (step.action === 'register') {
+        if (!session.registrationOpen) {
+          throw new Error(
+            "the built start's register found no open REGISTRATION CARD"
+          );
+        }
+        for (const c of step.name) {
+          session.registrationKey(ST_SCANCODES[`Key${c}`]!);
+        }
+        session.registrationKey(0x1c);
+        session.advance(11 / 50);
+        if (!session.snapshot.narrative.flags[10]) {
+          throw new Error("the built start's register did not set flag 10");
+        }
+        continue;
+      }
+      if (step.action === 'cell') {
+        session.advance(11 / 50);
+        const outcome = session.teleportToCell(step.x, step.z);
+        if (outcome.kind === 'refused') {
+          throw new Error(
+            `the built start's cell ${step.x}-${step.z} was refused: ${outcome.reason}`
+          );
+        }
+        session.advance(11 / 50);
+        continue;
+      }
+      const { action, slot } = step;
       if (action === 'place' || action === 'fetch') {
         // The console's actions wait for the opening's first frame.
         session.advance(11 / 50);

@@ -32,5 +32,12 @@
       "3.2": "passed",
       "3.3": "passed"
     }
+  },
+  "chapter-4": {
+    "started": "2026-12-02T11:45:46.313Z",
+    "steps": {
+      "4.1": "passed",
+      "4.2": "passed"
+    }
   }
 }

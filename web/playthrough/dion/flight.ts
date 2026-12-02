@@ -52,7 +52,12 @@ const APPROACH = 4500;
 export const crossTo = async (
   page: Page,
   offset: number,
-  timeoutSeconds = 600
+  timeoutSeconds = 600,
+  /// Hold the craft level with the Body's centre on the way. Space pitch is the level pitch plus
+  /// the held pitch rate, so the climb or dive key is held while the height is off; DAMOCLES's
+  /// arrival limit, about 256 units counting height, needs it after a long crossing drifts
+  /// (docs/research/mercenary-iii-damocles-body-landing.md, the approach).
+  level = false
 ): Promise<void> => {
   const all = await bodies(page);
   const target = all.find(body => body.offset === offset);
@@ -85,15 +90,15 @@ export const crossTo = async (
     }
   }
   const outcome = await page.evaluate(
-    async ({ approach, centre, offset, timeoutSeconds }) => {
+    async ({ approach, centre, level, offset, timeoutSeconds }) => {
       const node = document.querySelector<HTMLElement>('#screen')!;
       const position = () => {
         const text = node.dataset['space'] ?? '';
         if (text === '') {
           return null;
         }
-        const [x, , z] = text.split(' ').map(Number);
-        return { x: x!, z: z! };
+        const [x, y, z] = text.split(' ').map(Number);
+        return { x: x!, y: y!, z: z! };
       };
       const held = new Set<string>();
       const key = (code: string, down: boolean) => {
@@ -138,6 +143,8 @@ export const crossTo = async (
         if (at === null) {
           key('ArrowLeft', false);
           key('ArrowRight', false);
+          key('ArrowUp', false);
+          key('ArrowDown', false);
           return {
             arrived: Number(node.dataset['location']),
             pilot: node.dataset['pilot'] ?? ''
@@ -146,9 +153,17 @@ export const crossTo = async (
         if (performance.now() > deadline) {
           key('ArrowLeft', false);
           key('ArrowRight', false);
+          key('ArrowUp', false);
+          key('ArrowDown', false);
           return {
-            error: `timed out crossing to Body ${offset} on leg ${leg} at ${at.x}, ${at.z}; last: ${trace.slice(-6).join(' | ')}`
+            error: `timed out crossing to Body ${offset} on leg ${leg} at ${at.x}, ${at.y}, ${at.z}; last: ${trace.slice(-6).join(' | ')}`
           };
+        }
+        if (level) {
+          // Down raises the nose (a climb), Up lowers it, while held.
+          const dy = centre.y - at.y;
+          key('ArrowDown', dy > 80);
+          key('ArrowUp', dy < -80);
         }
         if (leg === 'leave') {
           // Clear of the Body left, so the scan's hold has nowhere near to land it.
@@ -184,13 +199,16 @@ export const crossTo = async (
         );
         if (performance.now() - sampledAt > 3000) {
           sampledAt = performance.now();
-          trace.push(`${leg} ${Math.round(distance)} off ${Math.round(error)}`);
+          trace.push(
+            `${leg} ${Math.round(distance)} y${at.y} off ${Math.round(error)}`
+          );
         }
       }
     },
     {
       approach,
-      centre: { x: cx, z: cz },
+      centre: { x: cx, y: target.centre[1]!, z: cz },
+      level,
       offset,
       timeoutSeconds
     }

@@ -122,7 +122,7 @@ const pendingSection = (chapter: PendingChapter): string =>
     '',
     '### Gaps',
     '',
-    `- **${chapter.id}, missing feature.** ${cell(chapter.missing)}.`
+    `- **${chapter.id}, ${chapter.gapClass ?? 'missing feature'}.** ${cell(chapter.missing)}.`
   ].join('\n');
 
 const readText = async (path: string): Promise<string> =>
