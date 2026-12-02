@@ -115,6 +115,35 @@
       "road": 546,
       "skyDay": 837,
       "skyNight": 17
+    },
+    "body-29": {
+      "land": 0,
+      "provenance": [
+        {
+          "range": [
+            "$07BDE",
+            "$07BE2"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$05546",
+            "$05548"
+          ],
+          "sha256": "be81fe4316df9b2c7b167f68bf1236a93ac7885211be33ebff7d638c095b2f15"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        }
+      ],
+      "road": 546,
+      "skyDay": 1,
+      "skyNight": 1
     }
   },
   "drawPriority": {
@@ -34747,6 +34776,42 @@
     }
   },
   "groups": {
+    "0": {
+      "land": 1911,
+      "provenance": [
+        {
+          "range": [
+            "$07B6A",
+            "$07B6E"
+          ],
+          "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+        },
+        {
+          "range": [
+            "$054D2",
+            "$054D4"
+          ],
+          "sha256": "390fc7f9260c97dfe0b905cafe5a5a3a440d56727be031cb15c7ddbfc5f02632"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        },
+        {
+          "range": [
+            "$07186",
+            "$07188"
+          ],
+          "sha256": "808427f82f6c099366e347b833a7ed01e57e209c7449c5f35dc379f2304515d9"
+        }
+      ],
+      "road": 1365,
+      "skyDay": 0,
+      "skyNight": 0
+    },
     "16": {
       "land": 1911,
       "provenance": [

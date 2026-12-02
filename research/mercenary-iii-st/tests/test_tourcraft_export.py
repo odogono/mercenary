@@ -63,7 +63,7 @@ class TourcraftExportTests(unittest.TestCase):
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
         self.assertEqual(len(geometry), 218)
         self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 336)
-        self.assertEqual(len(metadata['surfaceCells']), 2048)
+        self.assertEqual(len(metadata['surfaceCells']), 2304)
         self.assertEqual(len(metadata['placements']), 282)
         self.assertEqual(len(support['glyphs']), 385)
         self.assertEqual(len(support['palettes']), 66)
@@ -120,8 +120,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
         groups = [i['group'] for i in eris['islands']]
         self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
-        self.assertEqual(self.spec['scope']['workspaceGroups'], [3, 5, 16, 17, 18, 20, 21, 23])
-        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [3, 5, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 3, 5, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 3, 5, 16, 17, 18, 20, 21, 23])
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
         self.assertEqual(len(placements), 221)
@@ -220,6 +220,17 @@ class TourcraftExportTests(unittest.TestCase):
         registrar = next(s for s in metadata['structures'] if s['slot'] == 255)
         self.assertEqual([f['floor'] for f in registrar['floors']], list(range(9)))
 
+    def test_damocles_is_admitted_whole(self):
+        # No workspace: one island record in the bare group 0, no placements, and the PULVIN ORE
+        # and RED BEACON's models among the residents' (#1111; mercenary-iii-damocles-body-landing.md).
+        damocles = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-29')
+        self.assertEqual((damocles['name'], damocles['offset']), ('DAMOCLES', 116))
+        self.assertEqual([(i['group'], i['origin']) for i in damocles['islands']], [(0, [3991, 2101])])
+        self.assertEqual(sum(c['group'] == 0 for c in self.spec['surfaceCells']), 256)
+        self.assertEqual([p for p in self.spec['placements'] if p['body'] == 'body-29'], [])
+        pin = next(p for p in self.spec['workspaceSourcePins'] if p['group'] == 0)
+        self.assertEqual(pin['cells'], 0)
+
     def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
         data = bytearray(RAM_SIZE)
@@ -255,7 +266,7 @@ class TourcraftExportTests(unittest.TestCase):
         if not census.is_file():
             self.skipTest('Restricted Material is not linked')
         tables = {t['group']: t for t in location_triggers(self.spec, ROOT)}
-        self.assertEqual(sorted(tables), [3, 5, 16, 17, 18, 20, 21, 23])
+        self.assertEqual(sorted(tables), [0, 3, 5, 16, 17, 18, 20, 21, 23])
         vesta = tables[5]
         self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in vesta['rows']],
                          [(0x45, 0, 0, 0x16), (0x45, 0, 1, 0x17), (0x40, 11, 0, 0x1B), (0x64, 10, 2, 0x6F),
@@ -304,10 +315,10 @@ class TourcraftExportTests(unittest.TestCase):
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [5, 16, 17, 18, 20, 21])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 0, 2, 12, 2, 4])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [3, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [2, 0, 1, 2, 1, 1])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 5, 16, 17, 18, 20, 21])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 0, 0, 2, 12, 2, 4])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 3, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 1, 2, 1, 1])
         self.assertEqual(services['heights']['descent'], [25, 20, 16, 13, 10, 7, 5, 3, 2, 1] + [0] * 10)
         self.assertEqual(services['heights']['rise'], [5, 10, 20, 35, 45, 45, 40, 30, 20, 20, 22, 26, 25])
         self.assertEqual(len(services['pins']), 10)

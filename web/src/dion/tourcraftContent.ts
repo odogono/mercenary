@@ -46,6 +46,8 @@ const PRESENTATION = [
 const CAPTURES: Readonly<Record<string, string>> = {
   'catalogue-immutable':
     'cd697c802472a319fcd8fd5dd7193ad870cf4ff0a7f37cd6fda51893dd899fe4',
+  'catalogue-workspace-group-0':
+    'e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36',
   'catalogue-workspace-group-16':
     '36c8a805b7a828e7583fbe3bb68ec4f63e2ac8cb42db71e74743e6311887366e',
   'catalogue-workspace-group-17':
@@ -65,13 +67,15 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (ERIS, VESTA, METIS, TOLOSA) and their islands' workspace groups.
+/// The admitted Bodies (ERIS, VESTA, METIS, TOLOSA, DAMOCLES) and their islands' workspace
+/// groups. DAMOCLES's one island is in group 0, the bare group, with no placed cells (#1111).
 /// Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [44, [18, 16, 17, 20, 21]],
   [56, [5]],
   [60, [3]],
-  [100, [23]]
+  [100, [23]],
+  [116, [0]]
 ]);
 const WORKSPACE_GROUPS = [...BODY_GROUPS.values()].flat().sort((a, b) => a - b);
 const TOS = '154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5';
@@ -745,7 +749,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 290, `${PROMOTION}.geometry.length`);
+  same(selected.length, 292, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -873,7 +877,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 291, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 293, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
