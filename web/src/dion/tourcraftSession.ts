@@ -2734,20 +2734,16 @@ export class TourcraftSession extends DionSession {
     const roll = v['roll']!;
     const body = this.promoted.system.bodies.find(b => b.offset === surface)!;
     const phase = e.phases[this.state.location / 4];
-    // `$543FE`: a RED BEACON (lamp 4) flashes only while RED BEACON LOCATOR 41's state byte
-    // `$64C2` has the held bit (#1113). BLUE (lamp 5, `$64BE`) keeps the opening's gate.
+    // `$543DE..$5442A`: a beacon flashes only while its locator's state byte has the held
+    // bit — BLUE (lamp 5) tests BLUE BEACON LOCATOR 40 (`$64BE`), RED (lamp 4) tests RED
+    // BEACON LOCATOR 41 (`$64C2`).
     const held = (slot: number) =>
       ((e.residents.find(r => r.slot === slot)?.state ?? 0) & 0x80) !== 0;
     return {
       ...dionFrameState(this.state),
       articulationAngle: e.owners['animation']!['sampledAngle']!,
       beaconGates: new Map([
-        [
-          5,
-          record(this.promoted.gameplay.initial['beaconGates'], 'beaconGates')[
-            '5'
-          ] === true
-        ],
+        [5, held(40)],
         [4, held(41)]
       ]),
       cameraAngles: { pitch, roll, yaw },

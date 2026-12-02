@@ -191,7 +191,7 @@ test('the RED BEACON on DAMOCLES stays dark without its locator, and flashes fou
   frames(carried);
   take(carried, LOCATOR);
   expect(carried.expandedFrameState().beaconGates?.get(4)).toBe(true);
-  // BLUE BEACON LOCATOR 40's gate keeps the opening's value: only RED is live (#1113).
+  // BLUE BEACON LOCATOR 40 is not carried, so gate 5 stays false.
   expect(carried.expandedFrameState().beaconGates?.get(5)).toBe(false);
   const seen = beaconFrames(carried);
   // `$543DE`: lit while bit 2 of the frame counter plus 179's phase word (0) is clear.

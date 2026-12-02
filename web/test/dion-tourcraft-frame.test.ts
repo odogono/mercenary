@@ -2,13 +2,20 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'bun:test';
 
-import { openingFrameState, planDionFrame } from '../src/dion/frame.ts';
+import {
+  openingFrameState,
+  planDionFrame,
+  type DionFrameWorld
+} from '../src/dion/frame.ts';
 import { generalCamera, toCamera } from '../src/dion/raster.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   tourcraftFrameWorld,
   tourcraftOpeningFrameState
 } from '../src/dion/tourcraftFrame.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { IDLE } from '../src/gameCore/index.ts';
+import { frames, press } from './dion-journey.ts';
 
 const sine = (a: number) => Math.sin((((a & 1023) + 0.5) * 2 * Math.PI) / 1024);
 const cosine = (a: number) => sine(a + 256);
@@ -149,4 +156,83 @@ test('the promoted numbered TRANSPORTER writes its slot digit for inline letteri
   );
   expect(expected.length).toBeGreaterThan(0);
   expect(primitives(planDionFrame(isolated, state))).toEqual(expected);
+});
+
+class BeaconSession extends TourcraftSession {
+  target(slot: number): void {
+    this.state = {
+      ...this.state,
+      candidate: { distance: 0, exponent: 0, slot },
+      tourcraft: {
+        ...this.state.tourcraft!,
+        owners: {
+          ...this.state.tourcraft!.owners,
+          candidate: { regionFlags: 0x40_00 }
+        }
+      }
+    };
+  }
+  get world(): DionFrameWorld {
+    return this.content.world as DionFrameWorld;
+  }
+}
+
+/// BLUE BEACON 174's drawn primitives on eight consecutive frames, seen from a short step
+/// back on TOLOSA; each frame's are fingerprinted.
+const blueBeaconFrames = (s: BeaconSession): string[] => {
+  expect(s.placeAtObject(174)).toMatchObject({
+    body: 'TOLOSA',
+    kind: 'placed'
+  });
+  s.intent = { ...IDLE, walk: -1 };
+  frames(s, 15);
+  s.intent = IDLE;
+  const seen: string[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    frames(s);
+    const drawn = planDionFrame(
+      s.world,
+      s.expandedFrameState()
+    ).description.primitives.filter(p =>
+      String((p as { source?: unknown }).source).startsWith('resident:174')
+    );
+    expect(drawn.length).toBeGreaterThan(0);
+    seen.push(
+      JSON.stringify(drawn.map(p => (p as { colour?: unknown }).colour))
+    );
+  }
+  return seen;
+};
+
+test('the BLUE BEACON on TOLOSA stays dark without its locator, and flashes four frames lit, four dark, with it', async () => {
+  const content = await admitted();
+  const bare = new BeaconSession(content);
+  frames(bare);
+  expect(bare.expandedFrameState().beaconGates?.get(5)).toBe(false);
+  expect(new Set(blueBeaconFrames(bare)).size).toBe(1);
+
+  const carried = new BeaconSession(content);
+  frames(carried);
+  carried.target(40);
+  press(carried, 'take');
+  frames(carried, 40);
+  expect(carried.snapshot.tourcraft!.carry.stack[0]).toBe(40);
+  expect(carried.expandedFrameState().beaconGates?.get(5)).toBe(true);
+  expect(carried.expandedFrameState().beaconGates?.get(4)).toBe(false);
+
+  const seen = blueBeaconFrames(carried);
+  // `$543DE..$5442A`: lit while bit 2 of the frame counter plus 174's phase word is clear.
+  const phase = carried.world.blinkPhase.get(174) ?? 0;
+  const counter = carried.snapshot.frameCounter;
+  const lit = seen.map((_, i) => ((counter - 7 + i + phase) & 4) === 0);
+  expect(lit.filter(Boolean)).toHaveLength(4);
+  expect(new Set(seen).size).toBe(2);
+  expect(
+    seen.filter((_, i) => lit[i]).every(f => f === seen[lit.indexOf(true)])
+  ).toBe(true);
+  expect(
+    seen.filter((_, i) => !lit[i]).every(f => f === seen[lit.indexOf(false)])
+  ).toBe(true);
+  // Dark is the form drawn without the locator.
+  expect(seen[lit.indexOf(false)]).toBe(blueBeaconFrames(bare)[0]);
 });
