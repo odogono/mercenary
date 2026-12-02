@@ -7,7 +7,7 @@
 #   scripts/remote-run.sh [--host H] [--port P] [--pull] -- <command run in web/>
 #
 #   scripts/remote-run.sh -- bun run check
-#   scripts/remote-run.sh --pull -- bun run test:playthrough --project damocles playthrough/damocles/book.playthrough.ts
+#   scripts/remote-run.sh --pull -- bun run test:playthrough --project=damocles playthrough/damocles/book.playthrough.ts
 #
 # --host  the ssh host; defaults to $PLAYTHROUGH_HOST, then almere.
 # --port  the PORT the command sees; defaults to a free port in 5200..5299 on the host.
