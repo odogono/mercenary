@@ -76,6 +76,13 @@ export const VESTA_ROUTE = recordedRoute('vesta-body-landing-evidence.json');
 export const DAMOCLES_ROUTE = recordedRoute(
   'damocles-body-landing-evidence.json'
 );
+/// #1134's, on from ERIS's landing to CLOTHO's (#1136).
+export const CLOTHO_ROUTE = recordedRoute('clotho-body-landing-evidence.json');
+
+/// CLOTHO, which turns 5,546 a tick, has turned 1,036 cells' worth further: Dion reaches its
+/// landing at tick 12,338, 3,057 ticks ahead of the original
+/// (docs/research/mercenary-iii-clotho-body-landing.md).
+export const CLOTHO_CADENCE_SHIFT = 0x4_0c_00_00;
 
 /// VESTA, which turns 12,662 a tick, has turned 1,676 cells' worth further: Dion reaches its
 /// landing 2,168 ticks after the original (docs/research/mercenary-iii-vesta-body-landing.md).
