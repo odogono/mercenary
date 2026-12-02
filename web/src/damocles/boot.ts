@@ -1197,6 +1197,9 @@ try {
       )
       .join(',');
     root['removedResidents'] = snapshot.removedResidents.join(' ');
+    // The Carried Stack's count `$61CC`: objects that share a name, such as the EXPLOSIVEs, can't
+    // be told apart at the head, so a drop is seen here.
+    root['carried'] = String(snapshot.carried.length);
     root['impactPassed'] = String(snapshot.impactPassed);
     root['x'] = String(snapshot.pose.position.x);
     root['y'] = String(snapshot.pose.position.y);

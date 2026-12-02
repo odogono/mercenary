@@ -469,3 +469,40 @@ export const BOOK = {
     target: { body: 'ERIS' }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+/// The stacked EXPLOSIVEs (#1112), an Evidence Playthrough after docs/research/damocles-endgame.md,
+/// "The TIMED DETONATOR decoded": an armed EXPLOSIVE going off at charge 9 destroys its Body when
+/// its blast also clears seven other EXPLOSIVEs. No published solution names the route.
+const DETONATOR_NOTE = 'The TIMED DETONATOR decoded';
+export const EXPLOSIVES = {
+  detonate: {
+    cite: {
+      note: ENDGAME,
+      section: `${DETONATOR_NOTE}; What was found, items 3 and 5; The endings, $10`
+    },
+    id: '8.6c',
+    proves:
+      'with the player in space, the armed EXPLOSIVE goes off on ICARUS among seven others, which destroys ICARUS with more than 5,990 s left, arms the drift and fires $10: Lloyds’ special reward, then the State President’s promised reward; the player lives',
+    says: 'Take off into space and wait for the fuse.',
+    target: { body: ICARUS }
+  },
+  icarus: {
+    cite: {
+      note: 'damocles-space-flight.md',
+      section: 'Range, nearest Body and arrival; Landing'
+    },
+    id: '8.6',
+    proves:
+      'EAGLE NINE S E, parked outside MEGA TRADING, is boarded with its key carried, launches from Gaea, crosses space by keys to ICARUS and lands there, with the TIMED DETONATOR and eight EXPLOSIVEs carried',
+    says: 'Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land.',
+    target: { body: ICARUS }
+  },
+  stack: {
+    cite: { note: ENDGAME, section: `${DETONATOR_NOTE}; Live runs for #649` },
+    id: '8.6b',
+    proves:
+      'seven EXPLOSIVEs are dropped in a line clear of the Eagle, 300 units apart, since a third on a pair is refused with NO ROOM; the TIMED DETONATOR opens on its panel, takes charge 9 and a fuse, arms the eighth EXPLOSIVE from the head with `*`, and the armed EXPLOSIVE is dropped at the end of the line, all inside the blast’s reach',
+    says: 'Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others.',
+    target: { body: ICARUS }
+  }
+} as const satisfies Record<string, SolutionStep>;
