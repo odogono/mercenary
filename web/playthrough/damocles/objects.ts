@@ -5,7 +5,9 @@ import type { Point } from '../core/planner.ts';
 import { instance } from './catalogue.ts';
 import {
   attribute,
+  centreBox,
   inventoryHead,
+  panelReady,
   pressUntil,
   row,
   takeUntilHead
@@ -26,9 +28,6 @@ export const placement = async (page: Page, slot: number): Promise<Point> => {
   return { x: position[0]!, z: position[2]! };
 };
 
-const centreBox = (page: Page) =>
-  page.locator('#panel-damocles [data-panel-control=centre]');
-
 /// The four detonators' bits of `$7872`: a switch row's index halved is its bit
 /// (`headCommands.ts`, `SWITCH_ROWS`, `switchBit`).
 const TRIGGER_BITS = { 1: 0x08, 2: 0x10, 3: 0x20, 4: 0x40 } as const;
@@ -40,17 +39,7 @@ export const switchOn = async (
   trigger: 1 | 2 | 3 | 4
 ): Promise<void> => {
   await page.keyboard.press('Enter');
-  await expect(centreBox(page)).toHaveAttribute(
-    'data-panel',
-    `NOVA TRIGGER ${trigger}`,
-    { timeout: 10_000 }
-  );
-  // The centre box ignores the Head Commands while it is still opening.
-  await expect(page.locator('#frame')).toHaveAttribute(
-    'data-centre-box-steps',
-    '0',
-    { timeout: 10_000 }
-  );
+  await panelReady(page, `NOVA TRIGGER ${trigger}`);
   // `.` is the laptop's keypad `+`: on.
   await pressUntil(
     page,

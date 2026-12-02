@@ -10,6 +10,7 @@ import {
   expectAt,
   inventoryHead,
   message,
+  panelReady,
   pressUntil,
   row,
   rowShows
@@ -84,9 +85,6 @@ const walkIntoTheWall = (page: Page, origin: Point): Promise<boolean> =>
       throw error;
     }
   );
-
-const centreBox = (page: Page) =>
-  page.locator('#panel-damocles [data-panel-control=centre]');
 
 const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
@@ -179,17 +177,9 @@ const seatedAtTheComputer = async ({
       rowShows(page, warning, 30),
       (async () => {
         await page.keyboard.press('Enter');
-        await expect(centreBox(page)).toHaveAttribute('data-panel', COMPUTER, {
-          timeout: 10_000
-        });
+        await panelReady(page, COMPUTER);
       })()
     ]);
-    // The panel ignores its keys while the centre box is still opening.
-    await expect(page.locator('#frame')).toHaveAttribute(
-      'data-centre-box-steps',
-      '0',
-      { timeout: 10_000 }
-    );
   });
 };
 

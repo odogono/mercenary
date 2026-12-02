@@ -4,7 +4,15 @@ import { HAGGLED_REWARD, balance, presidentsReward } from './novabomb.ts';
 import { rotateTo } from './objects.ts';
 import { EXPLOSIVES as STEP } from './route.ts';
 import type { Playing } from './run.ts';
-import { attribute, inventoryHead, pressUntil } from './session.ts';
+import {
+  attribute,
+  centreBox,
+  inventoryHead,
+  message,
+  panelReady,
+  pressUntil,
+  rowShows
+} from './session.ts';
 import { crossTo, descend, launch } from './space.ts';
 import { walkTo } from './steering.ts';
 import { reboard, takeOffClear, type Parked } from './travel.ts';
@@ -33,9 +41,6 @@ const APART = 300;
 /// Lloyds' special reward for ICARUS destroyed in time, in hundredths.
 const SPECIAL_REWARD = 2_500_000_000;
 
-const centreBox = (page: Page) =>
-  page.locator('#panel-damocles [data-panel-control=centre]');
-
 const carried = async (page: Page): Promise<number> =>
   Number(await attribute(page, 'carried'));
 
@@ -56,15 +61,7 @@ const dropExplosive = async (page: Page, what: string): Promise<void> => {
 const armAnExplosive = async (page: Page): Promise<void> => {
   await rotateTo(page, DETONATOR);
   await page.keyboard.press('Enter');
-  await expect(centreBox(page)).toHaveAttribute('data-panel', DETONATOR, {
-    timeout: 10_000
-  });
-  // The panel ignores its keys while the centre box is still opening.
-  await expect(page.locator('#frame')).toHaveAttribute(
-    'data-centre-box-steps',
-    '0',
-    { timeout: 10_000 }
-  );
+  await panelReady(page, DETONATOR);
   // Open starts the panel's transition, and a keypad key pressed during it is dropped (#649's
   // first run lost one the same way), so the digit is pressed until the panel shows it.
   await pressUntil(
@@ -180,8 +177,15 @@ export const playExplosivesOnIcarus = async ({
         'ICARUS was destroyed but the drift was not armed: too late on the impact clock?'
       );
     }
-    // Lloyds' credit comes before the State President's message and the promised reward after
-    // it, with the last line, so the balance is read once that line has cleared.
+    // Lloyds' special reward is paid before `$10`'s last line, `system-string-50`; the promised
+    // reward after the State President's, so the balance is read once his last line has cleared.
+    await rowShows(page, await message(page, 'system-string-50'), 60);
+    await expect
+      .poll(async () => (await balance(page)) - before, {
+        message: 'Lloyds’ special reward alone',
+        timeout: 5000
+      })
+      .toBe(SPECIAL_REWARD);
     await presidentsReward(page);
     expect((await balance(page)) - before).toBe(
       SPECIAL_REWARD + HAGGLED_REWARD
