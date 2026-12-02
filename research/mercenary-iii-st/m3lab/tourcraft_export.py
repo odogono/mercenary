@@ -703,7 +703,9 @@ def location_triggers(spec: dict, root: Path) -> list[dict]:
 
 
 # The tables an island's services read, and the routines whose rules play reproduces
-# (#1067; restricted/mercenary-iii-1067/notes/service-publisher.md "Pins").
+# (#1067; restricted/mercenary-iii-1067/notes/service-publisher.md "Pins", extended through
+# `$42BD8` for group 50's bus 16 list per #1134,
+# docs/research/mercenary-iii-clotho-body-landing.md#workspace-clotho-new-town-and-bus-16).
 ISLAND_SERVICE_PINS = (
     ('passenger rows', 0x51A4E, 0x51B7E, 'b3c8ca5af2e5520ab7bfa5001e911748cb986f86752d6763d923477c957882ad'),
     ('group lists', 0x41800, 0x42BD8, '6eb32ac5e09628440e3d9400632bbc29e3ff3861091e05f55fb70a3f90b9efb6'),
