@@ -163,7 +163,11 @@ export class TourcraftNarrative extends DionNarrative {
       readonly triggerCandidate: number;
     } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 },
     keyLatch = 0,
-    private readonly cash: () => string = () => '000000000000'
+    private readonly cash: () => string = () => '000000000000',
+    banks: readonly (readonly [number, number])[] = [
+      [0x97, 160],
+      [0x98, 160]
+    ]
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -197,13 +201,29 @@ export class TourcraftNarrative extends DionNarrative {
         [111, 224],
         [112, 224],
         [135, 224],
-        // VESTA's banks (#1099): GAEA BANK and LAWSON BANK, each cleared once it starts.
-        [151, 160],
-        [152, 160]
+        // VESTA's banks (#1099), as the opening seeds them.
+        ...banks
       ],
       available: [
-        5, 6, 0x19, 0x29, 0x33, 0x34, 0x13, 0x77, 0x18, 0x1c, 0x73, 0x16, 0x17,
-        0x0f, 0x1b, 0x6f, 0x70, 0x87, 0x97, 0x98
+        5,
+        6,
+        0x19,
+        0x29,
+        0x33,
+        0x34,
+        0x13,
+        0x77,
+        0x18,
+        0x1c,
+        0x73,
+        0x16,
+        0x17,
+        0x0f,
+        0x1b,
+        0x6f,
+        0x70,
+        0x87,
+        ...banks.filter(([, v]) => v & 128).map(([id]) => id)
       ],
       flags,
       hold: 150,
@@ -322,6 +342,10 @@ export class TourcraftNarrative extends DionNarrative {
           throw new Error('Unsupported account');
         }
         const value = String(op[1]!).padStart(12, '0');
+        // `$52C8A`: adding to the cash clicks first; setting it does not.
+        if (i.op === 0x0e) {
+          this.effects.push({ kind: 'click' });
+        }
         this.effects.push({ kind: i.op === 0x0d ? 'cash' : 'cashAdd', value });
         break;
       }

@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import {
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  tourcraftWhere
+} from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { frames } from './dion-journey.ts';
 
@@ -36,8 +41,15 @@ class BankSession extends TourcraftSession {
   }
 }
 
+/// A Save through the codec, restored as a Load would.
 const restore = (s: TourcraftSession) =>
-  new BankSession(content, s.captureResume());
+  new BankSession(
+    content,
+    decodeTourcraftRecord(
+      encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
+      content
+    ).snapshot
+  );
 /// Every message the bar shows over `count` frames.
 const messages = (s: TourcraftSession, count: number): string[] => {
   const seen: string[] = [];
@@ -84,13 +96,20 @@ test('the GAEA BANK offers an advance, and Y takes it: 8 million on the cash', (
   const before = BigInt(s.snapshot.cash);
   const asked = until(s, QUESTION);
   expect(asked).toContain('WELCOME TO THE BANK OF GAEA');
-  // A Save while the bank waits for the answer keeps the question and the latch.
-  expect(restore(s).snapshot).toEqual(s.snapshot);
-  s.latchKey(Y);
-  expect(lastKey(s)).toBe(Y);
-  expect(messages(s, 600)).toContain('A PLEASURE DOING BUSINESS WITH YOU');
-  expect(BigInt(s.snapshot.cash)).toBe(before + 800_000_000n);
-  expect(s.snapshot.narrative.flags[0x1f]).toBe(true);
+  // A Save while the bank waits for the answer: the restored bank takes the same key the same
+  // way.
+  const loaded = restore(s);
+  expect(loaded.snapshot).toEqual(s.snapshot);
+  for (const session of [s, loaded]) {
+    session.latchKey(Y);
+    expect(lastKey(session)).toBe(Y);
+    expect(messages(session, 600)).toContain(
+      'A PLEASURE DOING BUSINESS WITH YOU'
+    );
+    expect(BigInt(session.snapshot.cash)).toBe(before + 800_000_000n);
+    expect(session.snapshot.narrative.flags[0x1f]).toBe(true);
+  }
+  expect(loaded.snapshot).toEqual(s.snapshot);
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
@@ -144,11 +163,26 @@ test('a candidate who cannot pay the recall loses the cash, then goes broke and 
   const s = inBank(RECEPTIONIST, b => b.given([0x1f, 10], '000400000000'));
   until(s, 'THANK YOU - THIS WILL DO TO BE GOING ON WITH');
   expect(s.snapshot.cash).toBe('000000000000');
+  // A Save with the bankruptcy timer pending: the restored game goes broke the same way.
+  const loaded = restore(s);
+  expect(loaded.snapshot).toEqual(s.snapshot);
+  for (const session of [s, loaded]) {
+    // `$26` names `$756AC` 3,000 timer steps on.
+    const later = messages(session, 1500);
+    expect(later.some(m => m.endsWith('GOES BROKE!'))).toBe(true);
+    expect(later).toContain('BARRED FROM ELECTION UNDER RULE 7');
+    expect(session.snapshot.narrative.flags[10]).toBe(false);
+  }
+  expect(loaded.snapshot).toEqual(s.snapshot);
   expect(restore(s).snapshot).toEqual(s.snapshot);
-  // `$26` names `$756AC` 3,000 timer steps on.
-  const later = messages(s, 1500);
-  expect(later.some(m => m.endsWith('GOES BROKE!'))).toBe(true);
-  expect(later).toContain('BARRED FROM ELECTION UNDER RULE 7');
-  expect(s.snapshot.narrative.flags[10]).toBe(false);
+});
+
+test('once B.I.C.C has gone bust, LAWSON BANK collects its 15-million debt', () => {
+  const s = inBank(WOMAN_RECEPTION, b => b.given([0x1e], '001600000000'));
+  const seen = messages(s, 1500);
+  expect(seen).toContain('UNFORTUNATELY B.I.C.C HAS GONE BUST');
+  expect(seen).toContain('THANK YOU');
+  expect(s.snapshot.cash).toBe('000100000000');
+  expect(s.snapshot.narrative.flags[7]).toBe(true);
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });

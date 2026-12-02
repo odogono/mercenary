@@ -252,7 +252,8 @@ export class TourcraftSession extends DionSession {
       ) as [number, number],
       promoted.registrationSeed,
       promoted.keyLatchSeed,
-      () => this.state.cash
+      () => this.state.cash,
+      promoted.bankAvailabilitySeed
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -1194,11 +1195,17 @@ export class TourcraftSession extends DionSession {
     return true;
   }
 
-  /// `$56844`: a key the input routine takes from the mailbox leaves its ST scancode in
-  /// `$71FB`, for `if_key` (#1099). Return goes to `$56656` first, and TOURCRAFT playback
-  /// (`$70A2`) takes no key, so neither latches.
+  /// `$56844`: a live key the input routine takes from the mailbox leaves its ST make code in
+  /// `$71FB`, for `if_key` (#1099). Return goes to `$56656` first, a key the REGISTRATION
+  /// CARD types (`$567AE`, up to `$39`) is its own, and while TOURCRAFT playback runs
+  /// (`$70A2`, cleared when the player steps off) the mailbox is not read; none latches.
   latchKey(scancode: number): void {
-    if (scancode === 0x1c || this.expanded.flight?.pilot === 'tourcraft') {
+    const flight = this.expanded.flight;
+    if (
+      scancode === 0x1c ||
+      (this.registrationOpen && scancode <= 0x39) ||
+      (flight?.pilot === 'tourcraft' && flight.mode !== 'foot')
+    ) {
       return;
     }
     this.narrative.latchKey(scancode);
@@ -2394,6 +2401,9 @@ export class TourcraftSession extends DionSession {
         () => this.cue('collision'),
         enteringBody ? this.expanded.phases[flight.state.arrival! / 4]! : 0
       );
+      if (flight.consumedKey !== null) {
+        this.narrative.latchKey(flight.consumedKey);
+      }
       if (enteringBody) {
         this.state = {
           ...this.state,

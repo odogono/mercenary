@@ -219,6 +219,7 @@ try {
     dionControlActions({
       act,
       extendedControls: () => preferences.current().extendedControls,
+      keyMake: code => session.latchKey(code),
       launch: () => {
         session.launchCraft();
         checkpoint();
@@ -691,18 +692,15 @@ try {
   window.addEventListener('keydown', event => {
     unlock();
     // While the REGISTRATION CARD is open its keys type a name, as the ST's do (#1086).
-    // Any other game key is latched for the scripts' `if_key` (#1099).
     const scancode = ST_SCANCODES[event.code];
     if (
       scancode !== undefined &&
       routeKey(routerState(), event) === 'game' &&
-      ownership.mayAdvance()
+      ownership.mayAdvance() &&
+      session.registrationKey(scancode)
     ) {
-      if (session.registrationKey(scancode)) {
-        event.preventDefault();
-        return;
-      }
-      session.latchKey(scancode);
+      event.preventDefault();
+      return;
     }
     switch (routeKey(routerState(), event)) {
       case 'escape': {

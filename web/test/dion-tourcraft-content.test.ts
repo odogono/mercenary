@@ -499,6 +499,20 @@ test.each([
       delete v['faceSequences'];
     },
     'faceSequences'
+  ],
+  // VESTA's banks (#1099): an account op's amount must be twelve BCD digits on the cash.
+  [
+    'malformed bank amount',
+    (v: Record<string, unknown>) => {
+      const banks = (v['scripts'] as Record<string, unknown>[]).find(
+        r => r['id'] === 'vesta-banks'
+      )!;
+      const add = (banks['instructions'] as Record<string, unknown>[]).find(
+        i => i['name'] === 'add_account'
+      )!;
+      add['operands'] = ['$F8', '0008000000'];
+    },
+    'malformed add_account'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

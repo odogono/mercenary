@@ -228,13 +228,15 @@ export interface TourcraftIslandServices {
 /// I4 constructs its own mutable session from `gameplay.initial`, never `legacy`'s opening.
 export interface TourcraftContent {
   readonly arithmetic: CraftArithmetic;
+  /// The New Game's last-key latch `$71FB` (#1099).
+  /// The New Game's availability bytes `$7352+n` for VESTA's banks `$97` and `$98` (#1099).
+  readonly bankAvailabilitySeed: readonly (readonly [number, number])[];
   readonly contentSha256: string;
   readonly craft: Row;
   readonly gameplay: TourcraftGameplay;
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
   readonly islandServices: TourcraftIslandServices;
-  /// The New Game's last-key latch `$71FB` (#1099).
   readonly keyLatchSeed: number;
   readonly legacy: DionContent;
   /// Each admitted group's location-trigger rows (#1086), by group.
@@ -253,6 +255,31 @@ export interface TourcraftContent {
   readonly support: Row;
   readonly system: TourcraftSystem;
 }
+
+/// The account and key ops' operands (#1099): account `$F8` only, the cash; six BCD bytes for
+/// a set or add; a BCD long and word for `if_account_at_least`; a scancode for `if_key`.
+const ACCOUNT_OPERANDS: Readonly<Record<string, readonly RegExp[]>> = {
+  add_account: [/^\$F8$/, /^\d{12}$/],
+  if_account_at_least: [/^\$F8$/, /^\$\d{8}$/, /^\$\d{4}$/],
+  if_key: [/^\$[\dA-F]{2}$/],
+  set_account: [/^\$F8$/, /^\d{12}$/]
+};
+const accountOperands = (ins: Row): void => {
+  const shape = ACCOUNT_OPERANDS[String(ins['name'])];
+  if (shape === undefined) {
+    return;
+  }
+  const operands = list(
+    ins['operands'],
+    `programmes.${ins['address']}.operands`
+  );
+  if (
+    operands.length !== shape.length ||
+    operands.some((v, i) => typeof v !== 'string' || !shape[i]!.test(v))
+  ) {
+    fail(`programmes.${ins['address']}.operands: malformed ${ins['name']}`);
+  }
+};
 
 const same = (actual: unknown, expected: unknown, at: string): void => {
   if (
@@ -1155,6 +1182,22 @@ export const loadTourcraftContent = async (
     'keyLatch.source'
   );
   const keyLatchSeed = int(latch['value'], 'keyLatch.value', 0, 255);
+  const seededAvailability = record(
+    initial['availability'],
+    'gameplay.initial.availability'
+  );
+  const bankAvailabilitySeed = [0x97, 0x98].map(
+    id =>
+      [
+        id,
+        int(
+          seededAvailability[String(id)],
+          `gameplay.initial.availability.${id}`,
+          0,
+          255
+        )
+      ] as const
+  );
   const systemRaw = get(`${TOURCRAFT_ROOT}/presentation/system.json`);
   header(systemRaw, 'system', 'dion-play-system', 'gameplay-opening');
   const system = readSystem(systemRaw);
@@ -1201,6 +1244,7 @@ export const loadTourcraftContent = async (
   }
   const content: TourcraftContent = {
     arithmetic,
+    bankAvailabilitySeed,
     contentSha256: await tourcraftContentIdentity([
       ...expectedPaths.map(path => ({ path, text: loaded.get(path)!.text })),
       { path: TOURCRAFT_MANIFEST, text: manifestDocument.text }
@@ -1632,6 +1676,7 @@ const validateProgrammes = (
       `programmes.${ins['address']}.name/op`
     );
     provenance(ins['source'], 'programmes.instruction.source');
+    accountOperands(ins);
   }
   const excluded = record(
     promotion['reachableScriptEntries'],

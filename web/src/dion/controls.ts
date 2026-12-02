@@ -1,3 +1,4 @@
+import { stMakeCode } from '../damocles/keys.ts';
 import type { HeadCommand } from '../interaction/index.ts';
 import type { ControlProfileActions } from '../shell/input.ts';
 import type { DionAction } from './session.ts';
@@ -19,6 +20,8 @@ const inert = (): void => {};
 export const dionControlActions = (options: {
   readonly act: (action: DionAction) => void;
   readonly extendedControls: () => boolean;
+  /// A key's ST make code, for the last-key latch `$71FB` the scripts' `if_key` reads (#1099).
+  readonly keyMake?: (code: number) => void;
   readonly launch?: () => void;
   /// A Floor key: whether the lift took it (#835). Outside a lift it keeps its other meaning.
   readonly liftKey?: (floor: number) => boolean;
@@ -31,6 +34,13 @@ export const dionControlActions = (options: {
   drop: () => options.act('drop'),
   extendedControls: options.extendedControls,
   headCommand: command => options.act(CARD_ACTIONS[command]),
+  // Damocles's make-code table: Mercenary III's input poll stores the same codes (`$56844`).
+  keyMake: code => {
+    const make = stMakeCode(code);
+    if (make !== undefined) {
+      options.keyMake?.(make);
+    }
+  },
   keypadDigit: inert,
   launch: options.launch ?? inert,
   leaveCraft: () => options.act('leave'),
@@ -61,9 +71,8 @@ export const dionControlActions = (options: {
 });
 
 /// The ST scancode of a browser key on the main keyboard, for the REGISTRATION CARD, whose
-/// keys type a name (`$567AE`, #1086), and for the last-key latch `$71FB` the scripts'
-/// `if_key` reads (#1099): digits, letters, the punctuation its keymap `$56AA2` types, Space,
-/// Backspace and Return. Undefined for any other key, which latches nothing.
+/// keys type a name (`$567AE`, #1086): digits, letters, the punctuation its keymap `$56AA2`
+/// types, Space, Backspace and Return. Undefined for any other key.
 export const ST_SCANCODES: Readonly<Record<string, number>> = {
   Backslash: 0x2b,
   Backspace: 0x0e,
