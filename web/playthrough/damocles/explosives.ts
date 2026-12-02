@@ -209,15 +209,24 @@ const playStackedExplosives = async (
     await takeOffClear(page);
     await launch(page);
     const before = await balance(page);
-    await expect
-      .poll(
-        async () => (await attribute(page, 'destroyed-bodies')).split(' '),
-        {
-          message: `${name} destroyed when the fuse runs out`,
-          timeout: (FUSE_SECONDS + 60) * 1000
-        }
-      )
-      .toContain(body);
+    // Read in the frame that first shows the target destroyed, so the player is known to be in
+    // space at the blast rather than arrived over another Body by then: `data-space-nearest` is
+    // empty off space.
+    const atTheBlast = await page.waitForFunction(
+      wanted => {
+        const frame = document.querySelector<HTMLElement>('#frame')!;
+        const gone = (frame.dataset['destroyedBodies'] ?? '').split(' ');
+        return gone.includes(wanted)
+          ? { nearest: frame.dataset['spaceNearest'] ?? '' }
+          : null;
+      },
+      body,
+      { polling: 'raf', timeout: (FUSE_SECONDS + 60) * 1000 }
+    );
+    expect(
+      (await atTheBlast.jsonValue())!.nearest,
+      `in space when ${name} is destroyed`
+    ).not.toBe('');
     if (target.drift && (await attribute(page, 'drift')) === '') {
       throw new Error(
         `${name} was destroyed but the drift was not armed: too late on the impact clock?`
