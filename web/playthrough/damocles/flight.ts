@@ -99,13 +99,20 @@ export const flyTo = async (
       };
 
       const cruise = options.cruise ?? 3_000_000;
-      const radius = options.radius ?? 2000;
+      const radius = options.radius ?? 500;
       const deadline =
         performance.now() + (options.timeoutSeconds ?? 300) * 1000;
       let setting = -1;
       let sampledAt = 0;
       const trace: string[] = [];
-      let phase: 'cruise' | 'descend' | 'nose-down' = 'cruise';
+      let phase: 'climb-out' | 'cruise' | 'descend' | 'nose-down' = 'cruise';
+      let descendLowY = Infinity;
+      let descendProgressAt = 0;
+      let climbTargetY = 0;
+      let prevPitchError = 0;
+      let prevPitch: number | null = null;
+      let pitchKeyHeld = false;
+      let pitchStep = 0.05;
       const throttle = (digit: number) => {
         if (digit !== setting) {
           tap(digit === 0 ? 'Space' : `Digit${digit}`);
@@ -118,6 +125,13 @@ export const flyTo = async (
       for (;;) {
         await nextFrame();
         const now = read();
+        if (pitchKeyHeld && prevPitch !== null) {
+          const moved = Math.abs(wrapAngle(now.pitch - prevPitch));
+          if (moved > 0.01) {
+            pitchStep = Math.min(0.35, Math.max(0.05, pitchStep * 0.8, moved));
+          }
+        }
+        prevPitch = now.pitch;
         if (!now.aboard) {
           releaseAll();
           return {
@@ -139,47 +153,91 @@ export const flyTo = async (
         const dz = wrapUnits(to.z - now.z);
         const distance = Math.hypot(dx, dz);
         if (phase === 'cruise') {
-          if (distance < radius) {
+          // High up, a wider arrival radius starts the vertical drop at once; low down, aim
+          // tightly over the open ground at the target before the final descent.
+          const arriveRadius = now.y > 40_000 ? Math.max(radius, 4000) : radius;
+          if (distance < arriveRadius) {
             throttle(0);
             key('ArrowLeft', false);
             key('ArrowRight', false);
+            key('ArrowDown', false);
+            key('ArrowUp', false);
+            pitchKeyHeld = false;
+            prevPitchError = 0;
             phase = 'nose-down';
             continue;
           }
           // Low on the approach, so the vertical descent has little height to drift over.
-          const height = distance < 1_500_000 ? 40_000 : cruise;
-          // Level to climb or sink towards the height, gentler as it closes.
+          const height =
+            distance < 150_000
+              ? 15_000
+              : distance < 1_500_000
+                ? 40_000
+                : cruise;
+          // Level to climb or sink towards the height, gentler near the ground so a slow runner's
+          // multi-step frame never dives into the surface short of the target. Scale the deadband
+          // above half the measured per-frame pitch step (2 * tol > step) so pitch never oscillates
+          // across the target on low-fps runners.
+          const desiredPitch = clamp((height - now.y) / 200_000, 0.5);
+          const pitchTolerance = Math.max(0.05, pitchStep * 0.65);
           towards(
             now.pitch,
-            clamp((height - now.y) / 200_000, 0.5),
-            0.03,
+            now.y < 80_000 ? Math.max(-0.25, desiredPitch) : desiredPitch,
+            pitchTolerance,
             'ArrowDown',
             'ArrowUp'
           );
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
+          // Keep throttle at zero until the nose rises out of a vertical dive (e.g. right after
+          // re-entering cruise from descend) so forward thrust never drives the craft into the
+          // ground while still pitched nose-down.
+          const pullingOut =
+            now.pitch < -0.6 || (now.y < 80_000 && now.pitch < -0.35);
           // Bank to turn: the turn rate follows the bank, so the bank is asked of the error.
           const error = wrapAngle(Math.atan2(dx, dz) - now.heading);
-          towards(
-            now.roll,
-            clamp(error * 0.2, 0.12),
-            0.01,
-            'ArrowRight',
-            'ArrowLeft'
-          );
-          // Slower as it closes, and slow while turning hard, so it does not circle the point.
-          // Slower as it closes, and slow while the heading is well off: the turn rate follows the
-          // bank, not the speed, so a fast craft turns on a circle wider than the distance left.
+          if (pullingOut) {
+            key('ArrowRight', false);
+            key('ArrowLeft', false);
+          } else {
+            towards(
+              now.roll,
+              clamp(error * 0.2, 0.12),
+              0.01,
+              'ArrowRight',
+              'ArrowLeft'
+            );
+          }
+          // Slower as it closes, and hover to turn on the spot when badly misaligned so a tight
+          // approach never circles the point. Below 65,536 there is no altitude speed multiplier,
+          // so low-altitude approaches use higher throttle notches to close at the same pace.
           const off = Math.abs(error);
           const bySpeed =
-            distance > 6_000_000
-              ? 9
-              : distance > 1_500_000
-                ? 7
-                : distance > 300_000
-                  ? 5
-                  : distance > 60_000
-                    ? 3
-                    : 2;
-          throttle(off > 1 ? 2 : off > 0.3 ? Math.min(bySpeed, 4) : bySpeed);
+            now.y < 100_000
+              ? distance > 100_000
+                ? 8
+                : distance > 30_000
+                  ? 6
+                  : distance > 8000
+                    ? 4
+                    : distance > 2000
+                      ? 2
+                      : 1
+              : distance > 6_000_000
+                ? 9
+                : distance > 1_500_000
+                  ? 7
+                  : distance > 300_000
+                    ? 5
+                    : distance > 60_000
+                      ? 3
+                      : 2;
+          throttle(
+            pullingOut || off > 1 || (distance < 20_000 && off > 0.4)
+              ? 0
+              : off > 0.3
+                ? Math.min(bySpeed, 4)
+                : bySpeed
+          );
           if (performance.now() - sampledAt > 2000) {
             sampledAt = performance.now();
             trace.push(
@@ -189,16 +247,87 @@ export const flyTo = async (
         } else if (phase === 'nose-down') {
           key('ArrowRight', false);
           key('ArrowLeft', false);
-          key('ArrowUp', now.pitch > -1.53);
-          if (now.pitch <= -1.53) {
+          // Aim bidirectionally at straight down (-pi/2). Stop as soon as pitch is within 0.06 rad
+          // or crosses -pi/2 within 0.25 rad so a slow runner's multi-step frame never oscillates.
+          const pitchError = wrapAngle(-Math.PI / 2 - now.pitch);
+          const crossed =
+            prevPitchError !== 0 &&
+            Math.sign(pitchError) !== Math.sign(prevPitchError) &&
+            Math.abs(pitchError) <= 0.25;
+          if (Math.abs(pitchError) <= 0.06 || crossed) {
             key('ArrowUp', false);
+            key('ArrowDown', false);
+            pitchKeyHeld = false;
+            descendLowY = now.y;
+            descendProgressAt = performance.now();
             phase = 'descend';
+          } else {
+            prevPitchError = pitchError;
+            towards(pitchError, 0, 0.06, 'ArrowUp', 'ArrowDown');
+            pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
           }
-        } else {
+        } else if (phase === 'descend') {
+          key('ArrowRight', false);
+          key('ArrowLeft', false);
+          // After a high-altitude drop reaches low altitude, re-centre over the target if pitch
+          // drift carried the craft outside the landing radius.
+          if (
+            !options.landAnywhere &&
+            now.y <= 25_000 &&
+            now.y > 4000 &&
+            distance > radius
+          ) {
+            throttle(0);
+            key('ArrowUp', false);
+            key('ArrowDown', false);
+            pitchKeyHeld = false;
+            phase = 'cruise';
+            continue;
+          }
+          // If altitude stops falling while still aboard, the craft is resting on a roof or
+          // support box: climb clear and re-approach the open ground at the target.
+          if (now.y < descendLowY - 50) {
+            descendLowY = now.y;
+            descendProgressAt = performance.now();
+          } else if (performance.now() - descendProgressAt > 2500) {
+            throttle(0);
+            key('ArrowUp', false);
+            key('ArrowDown', false);
+            pitchKeyHeld = false;
+            climbTargetY = now.y + 5000;
+            phase = 'climb-out';
+            continue;
+          }
+          const pitchError = wrapAngle(-Math.PI / 2 - now.pitch);
+          towards(pitchError, 0, 0.25, 'ArrowUp', 'ArrowDown');
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
           throttle(now.y > 5000 ? 6 : 3);
           if (performance.now() - sampledAt > 2000) {
             sampledAt = performance.now();
-            trace.push(`descend y${Math.round(now.y)} t${setting}`);
+            trace.push(
+              `descend y${Math.round(now.y)} d${Math.round(distance)} p${now.pitch.toFixed(2)} t${setting}`
+            );
+          }
+        } else {
+          // Climb clear of a roof before returning to cruise: grounded craft hold level pitch
+          // until speed passes takeOff, so throttle must be applied while raising the nose.
+          key('ArrowRight', false);
+          key('ArrowLeft', false);
+          towards(
+            now.pitch,
+            0.5,
+            Math.max(0.08, pitchStep * 0.65),
+            'ArrowDown',
+            'ArrowUp'
+          );
+          pitchKeyHeld = held.has('ArrowDown') || held.has('ArrowUp');
+          throttle(6);
+          if (now.y >= climbTargetY) {
+            throttle(0);
+            key('ArrowUp', false);
+            key('ArrowDown', false);
+            pitchKeyHeld = false;
+            phase = 'cruise';
           }
         }
       }
@@ -212,7 +341,7 @@ export const flyTo = async (
   }
   // A touchdown anywhere is a landing, so one short of the point is the steering's failure, not
   // an arrival: what is checked next would be checked in the wrong place.
-  const tolerance = (options.radius ?? 2000) + 6000;
+  const tolerance = Math.max(8000, (options.radius ?? 500) + 6000);
   if (!options.landAnywhere && outcome.landed.off > tolerance) {
     throw new SteeringError(
       `touched down ${Math.round(outcome.landed.off)} short of ${name}, beyond the ${tolerance} the landing allows`
