@@ -414,7 +414,10 @@ export const boardCraftAt = async (
   await walkTo(page, x, z, {
     onSurface,
     run: true,
-    tolerance: 160
+    // On Targ's surface (`walk.step = 80`), a 5-step catch-up pulse at ~12 FPS moves 400 units,
+    // so `tolerance = 220` (> 400 / 2) prevents ping-ponging while `250 + 220 = 470 < 511`
+    // (`boardRange`) stays strictly inside boarding range of a craft parked by `flyToLiftPad`.
+    tolerance: onSurface ? 220 : 160
   });
   await pressUntil(
     page,

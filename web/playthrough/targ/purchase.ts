@@ -196,14 +196,14 @@ export const playPurchase3 = async (playing: TargPlaying): Promise<void> => {
   });
 
   await chapter.step(PURCHASE_3.skeletonKey, async () => {
-    await flyToLiftPad(page, 9, 6);
+    await flyToLiftPad(page, 9, 6, { timeoutMs: 240_000 });
     await leaveCraft(page);
     await dropSlot(page, world, 23); // Key 23 no longer needed once Skeleton Key is taken
     const pad = liftPadPosition(9, 6);
     await walkTo(page, pad.x, pad.z, {
       onSurface: true,
       run: true,
-      tolerance: 180
+      tolerance: 220
     });
     await rideLift(page, { kind: 'room', room: 1 });
     await takeObject(page, world, 48); // Skeleton Key / Web (Room 88, fixed -> needs Kitchen Sink)

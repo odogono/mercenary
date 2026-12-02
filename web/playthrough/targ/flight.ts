@@ -401,14 +401,17 @@ export const flyToSurfacePoint = async (
         }
         continue;
       }
-      if (headingErr > 0.45) {
+      // Craft slot 3 (`yawAuthority = 2.0`, `yawDamping = 0.89`) can rotate ~0.9 rad in one 6-step
+      // pulse + coast at ~10-12 FPS; keeping the stop-and-turn threshold at `0.65 rad` ensures a
+      // pulse cannot ping-pong symmetrically across `±threshold` while stationary.
+      if (headingErr > 0.65) {
         await setThrottle(page, 0);
         heldTurn = await adjustTurn(
           page,
           state.heading,
           desiredHeading,
           heldTurn,
-          { deadband: 0.25, pulseBelow: 0.8, settleMs: 120 }
+          { deadband: 0.3, pulseBelow: 0.9, settleMs: 120 }
         );
         await page.waitForTimeout(35);
         continue;
@@ -431,7 +434,7 @@ export const flyToSurfacePoint = async (
         state.heading,
         desiredHeading,
         heldTurn,
-        { deadband: 0.12, pulseBelow: 0.7 }
+        { deadband: 0.18, pulseBelow: 0.7 }
       );
       await page.waitForTimeout(40);
     }
@@ -455,7 +458,7 @@ export const flyToLiftPad = async (
   const pad = liftPadPosition(cellX, cellZ);
   await flyToSurfacePoint(page, pad.x, pad.z, {
     ...options,
-    tolerance: 280
+    tolerance: 250
   });
 };
 
