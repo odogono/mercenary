@@ -166,7 +166,7 @@ const descentControl = (
       return {
         allowHold: pullUpHold,
         pitch: 0,
-        throttle: poweramp ? 3 : 4
+        throttle: 4
       };
     }
     return {
@@ -181,13 +181,13 @@ const descentControl = (
     return {
       allowHold: pullUpHold,
       pitch: 0,
-      throttle: poweramp ? 3 : 4
+      throttle: 4
     };
   }
   return {
     allowHold: pullUpHold,
     pitch: -0.22,
-    throttle: absSpeed < 150 ? 5 : poweramp ? 3 : 4
+    throttle: absSpeed < 150 ? 5 : 4
   };
 };
 
@@ -313,14 +313,15 @@ export const flyToSurfacePoint = async (
           }
           continue;
         }
-        // Climb to >= 6,000 and level pitch to |pitch| <= 0.08 while still at safe low speed
+        // Climb to >= 3,500 and level pitch to |pitch| <= 0.08 while still at safe low speed
         // (<= 500) so a 20 FPS catch-up pulse on ArrowUp can never dive craft slot 3 into the
         // ground. Once levelled and fast (speed > 500), never pitch nose-down during cruise.
+        // Note: Dart with Poweramp needs notch 4 (speed 200 > takeoffSpeed 128; notch 3 is 100).
         const climbingOrLevelling =
-          state.y < 6000 || Math.abs(state.pitch) > 0.08;
+          state.y < 3500 || Math.abs(state.pitch) > 0.08;
         const notch = climbingOrLevelling
           ? state.poweramp
-            ? 3
+            ? 4
             : 5
           : headingErr > 0.6
             ? 4
@@ -340,7 +341,7 @@ export const flyToSurfacePoint = async (
           { deadband: 0.12, pulseBelow: 0.5 }
         );
         if (state.mode === 'flying' || Math.abs(state.speed) >= 130) {
-          const wantPitch = state.y < 6000 ? 0.14 : 0;
+          const wantPitch = state.y < 3500 ? 0.14 : 0;
           // Only pitch nose-down (wantPitch < state.pitch) when speed is safely <= 500.
           if (wantPitch >= state.pitch || Math.abs(state.speed) <= 500) {
             heldPitch = await adjustPitch(
@@ -403,14 +404,14 @@ export const flyToSurfacePoint = async (
         }
         continue;
       }
-      if (headingErr > 0.3) {
+      if (headingErr > 0.45) {
         await setThrottle(page, 0);
         heldTurn = await adjustTurn(
           page,
           state.heading,
           desiredHeading,
           heldTurn,
-          { deadband: 0.15, pulseBelow: 0.7, settleMs: 120 }
+          { deadband: 0.25, pulseBelow: 0.8, settleMs: 120 }
         );
         await page.waitForTimeout(35);
         continue;

@@ -414,7 +414,7 @@ export const boardCraftAt = async (
   await walkTo(page, x, z, {
     onSurface,
     run: true,
-    tolerance: onSurface ? 160 : 200
+    tolerance: 200
   });
   await pressUntil(
     page,
