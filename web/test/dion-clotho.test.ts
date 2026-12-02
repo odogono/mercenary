@@ -74,20 +74,6 @@ const WALL_PHONE = 106;
 const ELECTROMAGNET = 131;
 
 class ClothoSession extends TourcraftSession {
-  /// Select `slot` as the candidate in reach, as standing beside it does.
-  target(slot: number): void {
-    this.state = {
-      ...this.state,
-      candidate: { distance: 0, exponent: 0, slot },
-      tourcraft: {
-        ...this.state.tourcraft!,
-        owners: {
-          ...this.state.tourcraft!.owners,
-          candidate: { regionFlags: 0x40_00 }
-        }
-      }
-    };
-  }
   /// The bound frame world, as the planners read it.
   get world(): DionFrameWorld {
     return this.content.world as DionFrameWorld;
@@ -118,7 +104,6 @@ const restore = (s: TourcraftSession) => {
 /// Take `slot` where it lies, stood there by the console's `goto object`.
 const take = (s: ClothoSession, slot: number): void => {
   expect(s.placeAtObject(slot).kind).toBe('placed');
-  s.target(slot);
   press(s, 'take');
   frames(s, 40);
   expect(s.snapshot.tourcraft!.carry.stack[0]).toBe(slot);
@@ -266,7 +251,6 @@ test('walking south through PCB POWERGEN’s keyless door 596 enters indoor regi
   });
   const cashBefore = s.snapshot.cash;
   s.drainNotes();
-  s.target(EXPLOSIVE_4);
   press(s, 'take');
   frames(s, 40);
   expect(s.snapshot.tourcraft!.carry.stack[0]).toBe(EXPLOSIVE_4);
@@ -342,9 +326,15 @@ test('CLOTHO’s airless black sky, 5-Body sky draw list and presentation match 
   expect(content.system.drawLists.get(CLOTHO)).toEqual([0, 29, 7, 5, 4]);
   for (const day of [true, false]) {
     const state = { ...s.expandedFrameState(), day };
-    expect(planDionFrame(s.world, state).palette[8]).toBe(1);
+    const authentic = planDionFrame(s.world, state);
+    expect(authentic.palette[8]).toBe(1);
+    expect(authentic.land).toBe(0x3_22);
   }
   const enhanced = dionEnhancedScene(s.world, s.expandedFrameState());
+  expect(enhanced.surface.atmosphere).toBeNull();
+  expect(enhanced.surface.baseColour).toBe('#6d4949');
+  expect(enhanced.surface.islands).toHaveLength(1);
+  expect(enhanced.surface.islands[0]!.landColour).toBe('#b6b6b6');
   expect([
     enhanced.surface.sky!.day.sourceColour,
     enhanced.surface.sky!.night.sourceColour
@@ -357,9 +347,13 @@ test('CLOTHO’s airless black sky, 5-Body sky draw list and presentation match 
     'body-04'
   ]);
   expect(enhanced.gaps).toEqual([]);
-  // Standing in CLOTHO NEW TOWN draws in both Authentic and Enhanced with no gaps.
-  expect(s.placeAtObject(EXPLOSIVE_4).kind).toBe('placed');
+  // Standing outdoors in CLOTHO NEW TOWN uses the town land colour `$0555` in Authentic
+  // and draws with no gaps in both Authentic and Enhanced.
+  const building = [158_764_200, 19_757_364] as const;
+  s.standFor(building[0] - 2295, building[1] + 750, 0);
   frames(s);
-  expect(s.planFrame().stats.polygons).toBeGreaterThan(0);
+  const townAuthentic = s.planFrame();
+  expect(townAuthentic.land).toBe(0x5_55);
+  expect(townAuthentic.stats.polygons).toBeGreaterThan(0);
   expect(s.enhancedScene().gaps).toEqual([]);
 });

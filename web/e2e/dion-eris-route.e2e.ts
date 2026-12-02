@@ -165,6 +165,36 @@ test('the EAGLE flies on from ERIS to VESTA on the recorded route’s keys, land
   expect(errors).toEqual([]);
 });
 
+/// Save to slot 1, advance 200 frames, Load slot 1 back, and verify Session Resume on reload.
+const saveLoadAndResume = async (
+  page: Page,
+  screen: ReturnType<Page['locator']>,
+  landed: Awaited<ReturnType<typeof readouts>>,
+  landingFrame: number
+): Promise<void> => {
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
+  await page.locator('[data-slot="1"] [data-action="save"]').click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await toFrame(page, landingFrame + 201);
+  expect(await readouts(page)).not.toEqual(landed);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
+  await page.locator('[data-slot="1"] [data-action="load"]').click();
+  await expect(screen).toHaveAttribute(
+    'data-frame-word',
+    String(landingFrame + 1)
+  );
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+  // Session Resume: a reload stands where the Load left it.
+  await page.reload();
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+};
+
 test('the EAGLE flies on from VESTA to DAMOCLES on the recorded route’s keys, lands on its open surface, and Resumes there (#1113)', async ({
   page
 }) => {
@@ -192,28 +222,8 @@ test('the EAGLE flies on from VESTA to DAMOCLES on the recorded route’s keys, 
     z: String(z)
   });
   expect([...held]).toEqual([]);
-  // A Slot Save on DAMOCLES (ADR 0073): save, fly on 200 frames, and Load it back.
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
-  await page.locator('[data-slot="1"] [data-action="save"]').click();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await toFrame(page, DAMOCLES_ROUTE.landingFrame + 201);
-  expect(await readouts(page)).not.toEqual(landed);
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
-  await page.locator('[data-slot="1"] [data-action="load"]').click();
-  await expect(screen).toHaveAttribute(
-    'data-frame-word',
-    String(DAMOCLES_ROUTE.landingFrame + 1)
-  );
-  await page.evaluate(() => window.dionClock.step(0));
-  expect(await readouts(page)).toEqual(landed);
-  // Session Resume: a reload stands where the Load left it.
-  await page.reload();
-  await expect(screen).toHaveAttribute('data-state', 'ready');
-  await page.evaluate(() => window.dionClock.step(0));
-  expect(await readouts(page)).toEqual(landed);
+  // A Slot Save and Session Resume on DAMOCLES (ADR 0073).
+  await saveLoadAndResume(page, screen, landed, DAMOCLES_ROUTE.landingFrame);
   expect(errors).toEqual([]);
 });
 
@@ -244,27 +254,7 @@ test('the EAGLE flies on from ERIS to CLOTHO on the recorded route’s keys, lan
     z: String(z)
   });
   expect([...held]).toEqual([]);
-  // A Slot Save on CLOTHO (ADR 0073): save, fly on 200 frames, and Load it back.
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
-  await page.locator('[data-slot="1"] [data-action="save"]').click();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await toFrame(page, CLOTHO_ROUTE.landingFrame + 201);
-  expect(await readouts(page)).not.toEqual(landed);
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
-  await page.locator('[data-slot="1"] [data-action="load"]').click();
-  await expect(screen).toHaveAttribute(
-    'data-frame-word',
-    String(CLOTHO_ROUTE.landingFrame + 1)
-  );
-  await page.evaluate(() => window.dionClock.step(0));
-  expect(await readouts(page)).toEqual(landed);
-  // Session Resume: a reload stands where the Load left it.
-  await page.reload();
-  await expect(screen).toHaveAttribute('data-state', 'ready');
-  await page.evaluate(() => window.dionClock.step(0));
-  expect(await readouts(page)).toEqual(landed);
+  // A Slot Save and Session Resume on CLOTHO (ADR 0073).
+  await saveLoadAndResume(page, screen, landed, CLOTHO_ROUTE.landingFrame);
   expect(errors).toEqual([]);
 });
