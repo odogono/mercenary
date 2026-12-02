@@ -347,7 +347,7 @@ class TourcraftExportTests(unittest.TestCase):
         triggers = location_triggers(spec, ROOT)
         admitted, gated, graph = location_trigger_scripts(ram, static_strings(ram), triggers)
         self.assertEqual(admitted, [
-            4, 5, 6, 14, 20, 21, 22, 23, 27, 30, 111, 112, 113, 117, 126, 130, 131, 132, 133,
+            4, 5, 6, 14, 16, 20, 21, 22, 23, 27, 30, 111, 112, 113, 117, 126, 130, 131, 132, 133,
             135, 151, 152, 153, 154, 155, 157, 158, 159
         ])
         self.assertEqual(gated, [136, 140])
@@ -366,8 +366,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(accounts, {'$F8'})
         self.assertEqual(BASE + ram.word(ENTRY_TABLE + 2 * 0x9D), 0x762C2)
         self.assertEqual(ram.byte(0x71FB), 0)
-        self.assertEqual([ram.byte(0x7352 + s) for s in (0x97, 0x98, 0x9D, 0x75, 0x04)],
-                         [160, 160, 160, 160, 224])
+        self.assertEqual([ram.byte(0x7352 + s) for s in (0x10, 0x97, 0x98, 0x9D, 0x75, 0x04)],
+                         [160, 160, 160, 160, 160, 224])
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

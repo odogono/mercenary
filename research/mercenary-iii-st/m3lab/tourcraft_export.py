@@ -653,6 +653,7 @@ ADMITTED_ENCOUNTER_PROGRAMMES = (0, 36)
 BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
 LOCATION_TRIGGER_HANDLER_PINS = (
+    ('op $10 (set_flag)', 0x52CCA, 0x52D18, 'd15fdc2a62012949a825b87b8069ffebe9ba9b1f51fe4c01aca33c709af6c4af'),
     ('op $1C (set_71FA)', 0x52EB4, 0x52EC0, '3850b01403db23a08655268cc47eae168825b624f0a60dc39180bd02951cca35'),
     ('op $27 (model_swap_a)', 0x52F6A, 0x52F9A, '1ec130996e316ff6ebe72b5ec8b0fa817189015f0a5d0f858debea7882992ed7'),
 )
@@ -663,7 +664,9 @@ def location_trigger_scripts(ram: Ram, statics: dict, triggers: list[dict]) -> t
 
     Any script whose closure executes `$2A` (`set_6FF48`) with an encounter programme outside
     `ADMITTED_ENCOUNTER_PROGRAMMES` is gated out so entering its cell stays inert instead of
-    throwing `'Excluded encounter programme'`."""
+    throwing `'Excluded encounter programme'`. When the admitted closure sets any advertising
+    flag 0..5, `$52CCA` implicitly requests script `$10` once all six are set, so `$10` is
+    included in the closure too."""
     admitted, gated = [], []
     for script in sorted({r['script'] for g in triggers for r in g['rows']}):
         graph = script_graph(ram, statics, (script,), (), f'trigger-{script}')
@@ -672,7 +675,14 @@ def location_trigger_scripts(ram: Ram, statics: dict, triggers: list[dict]) -> t
             for ins in graph['instructions']
         )
         (gated if hostile else admitted).append(script)
-    return admitted, gated, script_graph(ram, statics, admitted, (), 'location-triggers')
+    graph = script_graph(ram, statics, admitted, (), 'location-triggers')
+    if any(
+        ins['op'] == '$10' and int(ins['operands'][0][1:], 16) < 6
+        for ins in graph['instructions']
+    ) and 0x10 not in admitted:
+        admitted = sorted([*admitted, 0x10])
+        graph = script_graph(ram, statics, admitted, (), 'location-triggers')
+    return admitted, gated, graph
 
 
 def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:

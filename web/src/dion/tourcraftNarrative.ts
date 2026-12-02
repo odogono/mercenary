@@ -365,6 +365,18 @@ export class TourcraftNarrative extends DionNarrative {
         }
         break;
       }
+      case 0x10: {
+        const flag = op[0]!;
+        const flags = [...this.state.flags];
+        flags[flag] = true;
+        // `$52CCA`: setting one of the six advertising flags (0..5) advances `$6EDA`
+        // first, then requests script `$10` through `$55A1A` once all six are set.
+        this.state = { ...this.state, flags, pc: next };
+        if (flag < 6 && flags.slice(0, 6).every(Boolean)) {
+          this.start(0x10);
+        }
+        return;
+      }
       case 0x16: {
         // $52DE8: ABCD uses the full operand byte, including bit7.
         const sum = pollDecimal(this.state.poll[0]) + pollDecimal(op[0]!);

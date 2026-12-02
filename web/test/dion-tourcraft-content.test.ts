@@ -577,6 +577,23 @@ test.each([
       delete (v['availability'] as Record<string, unknown>)['30'];
     },
     'programmes.availability.closure'
+  ],
+  [
+    'unsupported $2A encounter programme in admitted graph',
+    (v: Record<string, unknown>) => {
+      const triggers = (v['scripts'] as Record<string, unknown>[]).find(
+        r => r['id'] === 'location-triggers'
+      )!;
+      const encounter = (
+        triggers['instructions'] as Record<string, unknown>[]
+      ).find(
+        i =>
+          i['op'] === '$2A' &&
+          (i['operands'] as string[] | undefined)?.[0] === '$DB'
+      )!;
+      encounter['operands'] = ['$D7'];
+    },
+    'unsupported programme 40'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

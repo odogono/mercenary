@@ -1711,6 +1711,7 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
+  const admittedEncounterProgrammes = new Set([0, 36]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -1720,6 +1721,22 @@ const validateProgrammes = (
     );
     provenance(ins['source'], 'programmes.instruction.source');
     accountOperands(ins);
+    if (ins['op'] === '$2A') {
+      const operands = list(
+        ins['operands'],
+        `programmes.${ins['address']}.operands`
+      );
+      const operand = address(
+        operands[0],
+        `programmes.${ins['address']}.operand`
+      );
+      const programme = 0xff ^ operand;
+      if (operand > 0xff || !admittedEncounterProgrammes.has(programme)) {
+        fail(
+          `programmes.${ins['address']}.encounter: unsupported programme ${programme}`
+        );
+      }
+    }
   }
   const excluded = record(
     promotion['reachableScriptEntries'],
@@ -1772,11 +1789,27 @@ const validateProgrammes = (
       fail(`programmes.gatedLocationTriggers: ${id} is not a location trigger`);
     }
   }
+  const setsAdvertisingFlag = instructions.some(
+    ins =>
+      ins['op'] === '$10' &&
+      address(
+        list(ins['operands'], `programmes.${ins['address']}.operands`)[0],
+        `programmes.${ins['address']}.flag`
+      ) < 6
+  );
   const expectedEntries = [
     ...new Set(
-      [15, 19, 24, 28, 41, 115, 119, ...triggerScripts].filter(
-        id => !gatedSet.has(id)
-      )
+      [
+        15,
+        ...(setsAdvertisingFlag ? [16] : []),
+        19,
+        24,
+        28,
+        41,
+        115,
+        119,
+        ...triggerScripts
+      ].filter(id => !gatedSet.has(id))
     )
   ]
     .map(String)

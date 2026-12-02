@@ -147,9 +147,10 @@ const availability = (s: TourcraftSession, id: number) =>
 test('availability table is exported by rule and hostile $2A scripts stay gated', () => {
   const s = new TriggerSession(content);
   const table = new Map(scriptState(s).availabilityBytes);
-  // 28 admitted Location Triggers + 10 base/opening/trip/pickup/registration scripts = 38.
-  expect(table.size).toBe(38);
+  // 28 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts = 39.
+  expect(table.size).toBe(39);
   expect(table.get(4)).toBe(0xe0);
+  expect(table.get(16)).toBe(0xa0);
   expect(table.get(30)).toBe(0xa0);
   expect(table.get(117)).toBe(0xa0);
   expect(table.get(130)).toBe(0x80);
@@ -202,13 +203,40 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
   ).toBeNull();
   messages(withoutKey, 20);
   expect(availability(withoutKey, 117)).toBe(0x20);
-  const resNoKey = new Map(
-    withoutKey.snapshot.tourcraft!.residents.map(r => [r.slot, r])
+  const checkPreSwap = (s: TourcraftSession) => {
+    const residents = new Map(
+      s.snapshot.tourcraft!.residents.map(r => [r.slot, r])
+    );
+    expect(residents.get(97)!.model).toBeNull();
+    expect(residents.get(97)!.state).toBe(20);
+    expect(residents.get(218)!.model).toBe(218);
+    expect(residents.get(224)!.state).toBe(30);
+  };
+  checkPreSwap(withoutKey);
+  checkPreSwap(restore(withoutKey));
+
+  // Refuses an incoherent partial swap after no-key script 117 (only table 224 unfixed).
+  const partialNoKey = encodeTourcraftRecord(
+    content,
+    withoutKey.captureResume(),
+    tourcraftWhere(withoutKey)
   );
-  expect(resNoKey.get(97)!.model).toBeNull();
-  expect(resNoKey.get(97)!.state).toBe(20);
-  expect(resNoKey.get(218)!.model).toBe(218);
-  expect(resNoKey.get(224)!.state).toBe(30);
+  const partialParsed = JSON.parse(partialNoKey) as {
+    snapshot: {
+      snapshot: {
+        tourcraft: {
+          residents: { model: number | null; slot: number; state: number }[];
+        };
+      };
+    };
+  };
+  const table224 = partialParsed.snapshot.snapshot.tourcraft.residents.find(
+    r => r.slot === 224
+  )!;
+  table224.state = 14;
+  expect(() =>
+    decodeTourcraftRecord(JSON.stringify(partialParsed), content)
+  ).toThrow('Wrong HQ model-swap resident state');
 
   // With key 32 (`$20`) held: script 117 executes `$27` (`model_swap_a`).
   const withKey = idleSession();
@@ -233,6 +261,105 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
 
   checkSwapped(withKey);
   checkSwapped(restore(withKey));
+
+  // Later Model-B swap after Model-A (flag 22 set, PCB 218 model -> null, chair 97 and table 224 stay unfixed).
+  const afterAB = encodeTourcraftRecord(
+    content,
+    withKey.captureResume(),
+    tourcraftWhere(withKey)
+  );
+  const abParsed = JSON.parse(afterAB) as {
+    snapshot: {
+      snapshot: {
+        narrative: { flags: boolean[] };
+        tourcraft: {
+          residents: { model: number | null; slot: number; state: number }[];
+        };
+      };
+    };
+  };
+  abParsed.snapshot.snapshot.narrative.flags[22] = true;
+  abParsed.snapshot.snapshot.tourcraft.residents.find(
+    r => r.slot === 218
+  )!.model = null;
+  const restoredAB = new TriggerSession(
+    content,
+    decodeTourcraftRecord(JSON.stringify(abParsed), content).snapshot
+  );
+  const resAB = new Map(
+    restoredAB.snapshot.tourcraft!.residents.map(r => [r.slot, r])
+  );
+  expect(resAB.get(97)!.model).toBe(316);
+  expect(resAB.get(97)!.state).toBe(4);
+  expect(resAB.get(218)!.model).toBeNull();
+  expect(resAB.get(224)!.state).toBe(14);
+});
+
+test('buying all six ERIS advertising campaigns queues script $10 and drops the poll by 20%', () => {
+  const s = idleSession();
+  // Candidate (flag 10) with ample cash so all six ERIS advertising agencies succeed.
+  s.given([10], '010000000000');
+
+  const agencies = [
+    { cell: 233, floor: 1, group: 18, region: 0 }, // flag 0 -> script 20
+    { cell: 84, floor: 1, group: 17, region: 0 }, // flag 1 -> script 21
+    { cell: 20, floor: 9, group: 17, region: 0 }, // flag 2 -> script 4
+    { cell: 114, floor: 1, group: 21, region: 0 }, // flag 3 -> script 14
+    { cell: 132, floor: 0, group: 21, region: 10 }, // flag 4 -> script 154
+    { cell: 133, floor: 0, group: 21, region: 4 } // flag 5 -> script 155
+  ] as const;
+
+  let queuedAfterSixth = false;
+  const newsflashSeen: string[] = [];
+  for (const [index, agency] of agencies.entries()) {
+    expect(
+      s.triggerAt(agency.group, {
+        cell: agency.cell,
+        floor: agency.floor,
+        region: agency.region
+      })
+    ).toBeNull();
+    // Advance until the agency asks for confirmation (`$1C` clears `$71FB` to `$FF`).
+    for (let step = 0; step < 800; step += 1) {
+      messages(s, 1);
+      if (scriptState(s).lastKey === 0xff) {
+        break;
+      }
+    }
+    expect(scriptState(s).lastKey).toBe(0xff);
+    s.latch(Y);
+    // Run until the ad script completes (and for the 6th ad, observe script `$10` queuing).
+    for (let step = 0; step < 800; step += 1) {
+      newsflashSeen.push(...messages(s, 1));
+      if (index === 5 && scriptState(s).queued === 0x10) {
+        queuedAfterSixth = true;
+      }
+      if (!s.snapshot.narrative.flags[6] && scriptState(s).queued === null) {
+        break;
+      }
+    }
+    expect(s.snapshot.narrative.flags[index]).toBe(true);
+  }
+
+  expect(queuedAfterSixth).toBe(true);
+  // After all 6 ads (+29% total from 27% -> 56%), script `$10` runs and drops the poll by 20% to 36%.
+  for (let step = 0; step < 1200; step += 1) {
+    newsflashSeen.push(...messages(s, 1));
+    if (
+      !s.snapshot.narrative.flags[6] &&
+      availability(s, 0x10) === 0x20 &&
+      scriptState(s).poll[0] === 0x36
+    ) {
+      break;
+    }
+  }
+  expect(newsflashSeen).toContain('NEWSFLASH - BIL STANDING ADVAVCES 20%');
+  expect(
+    newsflashSeen.some(m => m.includes('PUBLIC BORED WITH EXCESSIVE'))
+  ).toBe(true);
+  expect(scriptState(s).poll).toEqual([0x36, 0x64]);
+  expect(availability(s, 0x10)).toBe(0x20);
+  expect(scriptState(restore(s)).poll).toEqual([0x36, 0x64]);
 });
 
 test('representative METIS, TOLOSA, and ERIS Location Triggers run and survive Save/Resume', () => {

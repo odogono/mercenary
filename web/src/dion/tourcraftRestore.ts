@@ -905,6 +905,62 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Wrong inventory gauge');
   }
+  const canSwapA = ((new Map(bytes).get(117) ?? 0) & 0x80) === 0;
+  const canSwapB = narrative.flags[22] === true;
+  const residentBySlot = new Map(
+    residents.map(r => {
+      const rec = record(r, 'resident');
+      return [Number(rec['slot']), rec] as const;
+    })
+  );
+  const seedBySlot = new Map(seedResidents.map(r => [r.slot, r] as const));
+  const r97 = residentBySlot.get(97);
+  const r218 = residentBySlot.get(218);
+  const r224 = residentBySlot.get(224);
+  const s97 = seedBySlot.get(97);
+  const s218 = seedBySlot.get(218);
+  const s224 = seedBySlot.get(224);
+  if (!r97 || !r218 || !r224 || !s97 || !s218 || !s224) {
+    throw new Error('Missing HQ model-swap residents');
+  }
+  const unfixed97 =
+    (Number(r97['state']) & 0x7f) === (s97.state & 0x7f & ~0x10);
+  const fixed97 = (Number(r97['state']) & 0x7f) === (s97.state & 0x7f);
+  const unfixed224 =
+    (Number(r224['state']) & 0x7f) === (s224.state & 0x7f & ~0x10);
+  const fixed224 = (Number(r224['state']) & 0x7f) === (s224.state & 0x7f);
+  // `$27` (`$52F6A`) mutates chair 97, PCB 218, and table 224 atomically; `$28` (`$52FC8`)
+  // binds 97 -> 316 and 218 -> null without changing fixed bits. Script 117's no-key path
+  // consumes availability bit 7 without executing `$27`, leaving all three at seed state.
+  const hqPreSwap =
+    r97['model'] === s97.model &&
+    fixed97 &&
+    r218['model'] === s218.model &&
+    fixed224;
+  const hqModelA =
+    canSwapA &&
+    r97['model'] === 316 &&
+    unfixed97 &&
+    r218['model'] === 317 &&
+    unfixed224;
+  const hqModelB =
+    canSwapB &&
+    r97['model'] === 316 &&
+    fixed97 &&
+    r218['model'] === null &&
+    fixed224;
+  const hqModelAB =
+    canSwapA &&
+    canSwapB &&
+    r97['model'] === 316 &&
+    unfixed97 &&
+    r218['model'] === null &&
+    unfixed224;
+  if (!hqPreSwap && !hqModelA && !hqModelB && !hqModelAB) {
+    throw new Error('Wrong HQ model-swap resident state');
+  }
+  const swapAApplied = hqModelA || hqModelAB;
+  const swapBApplied = hqModelB || hqModelAB;
   residents.forEach((r, i) => {
     const a = record(r, 'resident');
     shape(
@@ -925,17 +981,15 @@ export const readTourcraftResume = (
     ]) {
       unsigned(a[name], `resident.${name}`, 255);
     }
-    // `$27` (`model_swap_a`, script 117) binds chair 97 -> 316, PCB 218 -> 317, and clears
-    // fixed bit 4 on chair 97 and table 224 once script 117 has been consumed (#1131).
-    const swapA = ((new Map(bytes).get(117) ?? 0) & 0x80) === 0;
-    const swapB = narrative.flags[22] === true;
     if (
       a['slot'] !== seedResidents[i]!.slot ||
       (a['model'] !== seedResidents[i]!.model &&
         !(
-          (a['slot'] === 97 && a['model'] === 316 && (swapA || swapB)) ||
-          (a['slot'] === 218 && a['model'] === 317 && swapA) ||
-          (a['slot'] === 218 && a['model'] === null && swapB)
+          (a['slot'] === 97 &&
+            a['model'] === 316 &&
+            (swapAApplied || swapBApplied)) ||
+          (a['slot'] === 218 && a['model'] === 317 && hqModelA) ||
+          (a['slot'] === 218 && a['model'] === null && swapBApplied)
         ) &&
         // An island's bind gives each bus slot 16.. the BUS model word (#1067), and each taxi
         // slot the TAXI model word (#1086).
@@ -954,7 +1008,7 @@ export const readTourcraftResume = (
     const state = Number(a['state']);
     const seedLow = seedResident.state & 0x7f;
     const swapACleared =
-      swapA &&
+      swapAApplied &&
       (seedResident.slot === 97 || seedResident.slot === 224) &&
       (state & 0x7f) === (seedLow & ~0x10);
     if ((state & 0x7f) !== seedLow && !swapACleared) {
