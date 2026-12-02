@@ -50,8 +50,27 @@ export const initialEncounter = (
     trajectories: [0, 0, 0]
   };
 };
+/// `$5A208..$5A242`: Body Entry's per-Body encounter request written to `$6FF48`.
+/// TOLOSA (`$64`) publishes `$FFFF` (OBSERVER); `$68`, `$54`, `$50` publish their
+/// own requests; all other Bodies leave `$6FF48` clear.
+export const bodyEntryEncounterRequest = (bodyOffset: number): number => {
+  switch (bodyOffset) {
+    case 0x64:
+      return 0xff_ff;
+    case 0x68:
+      return 0xff_f3;
+    case 0x54:
+      return 0xff_f7;
+    case 0x50:
+      return 0xff_fb;
+    default:
+      return 0;
+  }
+};
+
 export const resetEncounter = (
-  state: TourcraftEncounter
+  state: TourcraftEncounter,
+  bodyOffset: number
 ): TourcraftEncounter => ({
   ...state,
   actors: state.actors.map(a =>
@@ -66,7 +85,7 @@ export const resetEncounter = (
         }
       : a
   ),
-  request: 65_535
+  request: bodyEntryEncounterRequest(bodyOffset)
 });
 
 /// The deferred post-wait tail. Pool motion always runs; programme time/spawning

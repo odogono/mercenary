@@ -64,6 +64,15 @@ export interface TourcraftState {
   })[];
   /// `$6F22`: the switches' bits, by row index halved.
   readonly switches: number;
+  /// `$6F34` / `$4BFFA`: the Transporter entry latch (`0` clear, `64..73` entered, `-1` after Drop)
+  /// and Channel B arrival sound, preserved in the Save so immediate restores match live futures.
+  readonly transporter: {
+    readonly latch: number;
+    readonly sound: {
+      readonly counter: number;
+      readonly phase: 'running' | 'start';
+    } | null;
+  };
 }
 
 // Keep independently sampled owners. All other captured fields have a sole

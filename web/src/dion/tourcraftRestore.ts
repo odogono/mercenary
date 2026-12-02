@@ -455,7 +455,8 @@ export const readTourcraftResume = (
         'pawn',
         'phases',
         'playerZone',
-        'residents'
+        'residents',
+        'transporter'
       ],
       'tourcraft'
     )
@@ -513,6 +514,31 @@ export const readTourcraftResume = (
   }
   if (collision['routine'] === 'running' && collision['nextPeriod'] === null) {
     throw new Error('Missing collision cursor');
+  }
+  const transporter = keys(e['transporter'], ['latch', 'sound'], 'transporter');
+  const transporterLatch = transporter['latch'];
+  if (
+    typeof transporterLatch !== 'number' ||
+    !Number.isInteger(transporterLatch) ||
+    (transporterLatch !== -1 &&
+      transporterLatch !== 0 &&
+      (transporterLatch < 64 || transporterLatch > 73))
+  ) {
+    throw new Error('transporter.latch: invalid entry latch');
+  }
+  if (transporter['sound'] !== null) {
+    const transporterSound = keys(
+      transporter['sound'],
+      ['counter', 'phase'],
+      'transporter.sound'
+    );
+    unsigned(transporterSound['counter'], 'transporter.sound.counter', 65_535);
+    if (
+      transporterSound['phase'] !== 'start' &&
+      transporterSound['phase'] !== 'running'
+    ) {
+      throw new Error('transporter.sound.phase: unknown phase');
+    }
   }
 
   const owners = initialTourcraftOwners(content);
@@ -1063,13 +1089,18 @@ export const readTourcraftResume = (
         }
       }
     }
-    // The TOURCRAFT resident follows the player between METIS and TOLOSA only.
+    // The TOURCRAFT resident follows the player between METIS and TOLOSA only;
+    // on foot without an active playback, a Transporter hop may leave it on either Body (#1055).
     if (
       a['slot'] === 13 &&
       !manual &&
       [60, 100, 65_535].includes(base.snapshot.location)
     ) {
-      if (a['bodyOffset'] !== (base.snapshot.location & 255)) {
+      const allowed =
+        e['flight'] === null && base.snapshot.location !== 65_535
+          ? [60, 100]
+          : [base.snapshot.location & 255];
+      if (!allowed.includes(a['bodyOffset'] as number)) {
         throw new Error('Wrong TOURCRAFT Body');
       }
     } else if (a['slot'] === 16 && e['buses'] === null) {
@@ -1199,11 +1230,7 @@ export const readTourcraftResume = (
     if (Number(f['cabinOffset']) % 16 !== 0) {
       throw new Error('Invalid cabin step');
     }
-  } else if (
-    base.snapshot.location === 100 ||
-    !bodies.includes(base.snapshot.location)
-  ) {
-    // TOLOSA is reached on foot only through the completed playback.
+  } else if (!bodies.includes(base.snapshot.location)) {
     throw new Error('Missing flight for Location');
   }
   if (e['armed'] && (e['flight'] !== null || base.snapshot.taxi.passenger)) {
