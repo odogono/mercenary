@@ -159,9 +159,10 @@ const descentControl = (
   }
   if (y > 10_000) {
     // Allow holding ArrowDown (nose UP) to pull out of a steep Colony Craft dive immediately;
-    // nose-DOWN adjustments remain pulsed.
+    // nose-DOWN adjustments remain pulsed and capped at speed <= 500, pitch -0.35 so even craft
+    // slot 3 (liftFactor = 1.0) stays below crashDescentRate (500 * sin(0.35) = 171 < 256).
     const pullUpHold = currentPitch < -0.35;
-    if (absSpeed > 650) {
+    if (absSpeed > 500) {
       return {
         allowHold: pullUpHold,
         pitch: 0,
@@ -170,8 +171,8 @@ const descentControl = (
     }
     return {
       allowHold: pullUpHold,
-      pitch: -0.45,
-      throttle: poweramp ? 4 : 6
+      pitch: -0.35,
+      throttle: poweramp ? 4 : 5
     };
   }
   // Below 10,000: bleed speed to <= 450 at level pitch before gently pitching down for touchdown.
@@ -281,7 +282,7 @@ export const flyToSurfacePoint = async (
   }
   const craftSlot = start.craft;
   const tolerance = options?.tolerance ?? 220;
-  const timeoutMs = options?.timeoutMs ?? 90_000;
+  const timeoutMs = options?.timeoutMs ?? 180_000;
   const initialDist = Math.hypot(
     surfaceDelta(start.x, targetX),
     surfaceDelta(start.z, targetZ)
@@ -329,7 +330,7 @@ export const flyToSurfacePoint = async (
           state.heading,
           desiredHeading,
           heldTurn,
-          { deadband: 0.05 }
+          { deadband: 0.12, pulseBelow: 0.5 }
         );
         // Hold cruise altitude inside [8000, 18000] using frame-aware pitch pulses so slow CI
         // catch-up ticks stay safely above the surface without leaving excessive altitude to shed.

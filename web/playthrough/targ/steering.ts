@@ -165,7 +165,7 @@ export const walkTo = async (
           await page.keyboard.up(turnHeld);
           turnHeld = null;
         }
-        await turnTo(page, desired, 0.12);
+        await turnTo(page, desired, 0.22);
         continue;
       }
 
@@ -180,8 +180,8 @@ export const walkTo = async (
           await page.keyboard.up(turnHeld);
           turnHeld = null;
         }
-        if (Math.abs(diff) > 0.12) {
-          await turnTo(page, desired, 0.08);
+        if (Math.abs(diff) > 0.22) {
+          await turnTo(page, desired, 0.2);
           continue;
         }
         await pulseKey(page, 'ArrowUp');
@@ -249,7 +249,7 @@ export const crossDoorway = async (
       tolerance: 42
     });
     await ensureRunning(page, false);
-    await turnTo(page, approach.heading, 0.05);
+    await turnTo(page, approach.heading, 0.18);
 
     const pushDeadline = Date.now() + 6000;
     await page.keyboard.down('ArrowUp');
