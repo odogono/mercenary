@@ -118,3 +118,47 @@ export const rotateTo = async (page: Page, name: string): Promise<void> => {
   }
   throw new Error(`${name} is not carried; the head is "${await head(page)}"`);
 };
+
+/// Every message the bar shows from now on, as `#screen` publishes them: a message can be
+/// replaced before a poll would read it, so an observer keeps them all. Idempotent.
+export const listenToMessages = (page: Page): Promise<void> =>
+  screen(page).evaluate((node: HTMLElement) => {
+    const scope = window as unknown as { dionMessages?: string[] };
+    if (scope.dionMessages !== undefined) {
+      return;
+    }
+    const seen: string[] = [];
+    scope.dionMessages = seen;
+    new MutationObserver(() => {
+      const text = node.dataset['message'] ?? '';
+      if (text !== '' && seen.at(-1) !== text) {
+        seen.push(text);
+      }
+    }).observe(node, { attributeFilter: ['data-message'] });
+  });
+
+/// The messages heard since `listenToMessages`.
+export const messages = (page: Page): Promise<readonly string[]> =>
+  screen(page).evaluate(
+    () => (window as unknown as { dionMessages?: string[] }).dionMessages ?? []
+  );
+
+/// Wait until a message containing `text` has shown.
+export const awaitMessage = async (
+  page: Page,
+  text: string,
+  timeout: number
+): Promise<void> => {
+  try {
+    await expect
+      .poll(async () => (await messages(page)).some(m => m.includes(text)), {
+        intervals: [250],
+        timeout
+      })
+      .toBe(true);
+  } catch {
+    throw new Error(
+      `the message "${text}" never showed; heard: ${(await messages(page)).slice(-6).join(' | ')}`
+    );
+  }
+};

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import type { Setup } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import { screen } from './session.ts';
 
 /// A Playthrough Chapter's built start: a fresh `TourcraftSession` in the page, moved on by the
@@ -11,9 +12,11 @@ import { screen } from './session.ts';
 export interface DionStart {
   /// The session's own actions, in order, each on the resident slot it acts on, as a player
   /// standing at that object would press them: `take` it, `drop` the carried head on it as the
-  /// support, or `board` it.
+  /// support, or `board` it. Two are the Shell Console's: `place` stands the player where the
+  /// object lies (`goto object`), switching Body if it lies on another, and `fetch` brings the
+  /// object to where the player stands (`fetch object`).
   readonly actions: readonly {
-    readonly action: 'board' | 'drop' | 'take';
+    readonly action: 'board' | 'drop' | 'fetch' | 'place' | 'take';
     readonly slot: number;
   }[];
   /// One line per assumption, for the ledger.
@@ -22,10 +25,15 @@ export interface DionStart {
 
 const RESUME_KEY = 'playthrough-dion-start';
 
+export interface DionSetup extends Setup {
+  /// Where each fetched object stands once the start is built, in world units.
+  readonly fetched: Readonly<Record<number, Point>>;
+}
+
 export const startFrom = async (
   page: Page,
   start: DionStart
-): Promise<Setup> => {
+): Promise<DionSetup> => {
   // A fresh browser context starts with empty storage, so this first load is a New Game.
   await page.goto('/dion');
   await expect(screen(page)).toHaveAttribute('data-state', 'ready', {
@@ -61,10 +69,44 @@ export const startFrom = async (
       }
     }
     const session = new Seed(content);
+    const fetched: Record<number, { x: number; z: number }> = {};
     for (const { action, slot } of start.actions) {
+      if (action === 'place' || action === 'fetch') {
+        // The console's actions wait for the opening's first frame.
+        session.advance(11 / 50);
+        const outcome =
+          action === 'place'
+            ? session.placeAtObject(slot)
+            : session.fetchObject(slot);
+        if (outcome.kind !== 'placed' && outcome.kind !== 'fetched') {
+          throw new Error(
+            `the built start's ${action} of slot ${slot} was refused: ${JSON.stringify(outcome)}`
+          );
+        }
+        session.advance(11 / 50);
+        if (action === 'fetch') {
+          const resident = session.snapshot.tourcraft!.residents.find(
+            r => r.slot === slot
+          )!;
+          fetched[slot] = {
+            x: resident.position[0]!,
+            z: resident.position[2]!
+          };
+        }
+        continue;
+      }
       session.facing(slot);
       session.press(action);
-      session.advance(11 / 50);
+      // A Take scrolls the carried label, and the next Take is refused until it settles.
+      session.advance((action === 'take' ? 44 : 1) * (11 / 50));
+      if (
+        action === 'take' &&
+        !session.snapshot.tourcraft!.carry.stack.includes(slot)
+      ) {
+        throw new Error(
+          `the built start's Take of slot ${slot} was refused: it is not carried`
+        );
+      }
     }
     session.drainSound();
     const encoded = encodeTourcraftRecord(
@@ -81,6 +123,7 @@ export const startFrom = async (
     const flight = restored.snapshot.tourcraft!.flight;
     return {
       encoded,
+      fetched,
       key: DION_STORAGE.resume,
       pilot: flight === null || flight.mode === 'foot' ? 'none' : flight.pilot,
       x: restored.snapshot.eye[0]!,
@@ -120,6 +163,7 @@ export const startFrom = async (
   }
   return {
     assumes: start.assumes,
+    fetched: built.fetched,
     how: 'a built Session Resume record: a fresh session moved on by its own actions'
   };
 };
