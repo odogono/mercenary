@@ -63,23 +63,37 @@ export const turnTo = async (
 ): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
   let held: 'ArrowLeft' | 'ArrowRight' | null = null;
+  let lastPulseSign = 0;
+  let effectiveTolerance = tolerance;
   try {
     while (Date.now() < deadline) {
       const state = await readState(page);
       const diff = wrapPi(targetHeading - state.heading);
-      if (Math.abs(diff) <= tolerance) {
+      if (Math.abs(diff) <= effectiveTolerance) {
         return;
       }
       const want: 'ArrowLeft' | 'ArrowRight' =
         diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-      if (Math.abs(diff) < 0.35) {
+      if (Math.abs(diff) < 0.45) {
         if (held !== null) {
           await page.keyboard.up(held);
           held = null;
         }
+        // On slow CI runners (~8 FPS), a single pulseKey can turn 0.6-0.7 rad (`walk.turnStep = 16`),
+        // bouncing across `±tolerance`. Widen the tolerance slightly on each sign-flip bounce so
+        // `turnTo` always converges instead of oscillating symmetrically until timeout.
+        const sign = Math.sign(diff);
+        if (lastPulseSign !== 0 && sign !== lastPulseSign) {
+          effectiveTolerance = Math.min(0.45, effectiveTolerance + 0.08);
+          if (Math.abs(diff) <= effectiveTolerance) {
+            return;
+          }
+        }
+        lastPulseSign = sign;
         await pulseKey(page, want);
         continue;
       }
+      lastPulseSign = 0;
       if (held !== want) {
         if (held !== null) {
           await page.keyboard.up(held);
