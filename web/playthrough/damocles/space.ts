@@ -98,7 +98,9 @@ const DIALIS = 'body-0';
 /// The craft turns at a fixed rate, and near any Body its speed scales with the range, so at F10
 /// its turning circle is wider than that range: a pass that missed DION's arrival circled some
 /// 6,000 units out and swept over LACHESIS or body-6 (#1093). Each notch halves the speed and
-/// the circle with it; F7's is an eighth of F10's.
+/// the circle with it; F7's is an eighth of F10's. Not for DAMOCLES: the comet moves, and at F7
+/// the craft only keeps pace with it, holding about 1,060 units off until the crossing times out
+/// (Chapter 6's 6.2 after #1093), so it is chased at full speed as before.
 const SLOW_WITHIN = 20_000;
 const SLOW = 'F7';
 
@@ -114,11 +116,12 @@ const SHIFT = 600;
 /// craft's motion onto the Body: Left when the Body lies to the left of the way it is moving,
 /// Right otherwise, as the e2e crossing does. Within the clearance of any other Body, which
 /// includes the one launched from, the craft instead flies straight while it moves away from it
-/// and turns away while it closes, so no launch heading or frame rate lands it short. Within
-/// `SLOW_WITHIN` of the aim it slows to `SLOW`, so a missed pass turns back inside its
-/// neighbours. Arrived over another Body, the error carries the crossing's trace.
-/// DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read every
-/// frame from `data-comet`, where the range scan that decides the arrival also has it.
+/// and turns away while it closes, so no launch heading or frame rate lands it short. Flying to
+/// a Body that stands still, within `SLOW_WITHIN` of the aim it slows to `SLOW`, so a missed pass
+/// turns back inside its neighbours. Arrived over another Body, the error carries the crossing's
+/// trace. DAMOCLES moves along its waypoints with the impact clock, so for it the aim is re-read
+/// every frame from `data-comet`, where the range scan that decides the arrival also has it, and
+/// the craft keeps full speed, F10, to catch it.
 /// Resolves aboard, over the Body.
 export const flyToBody = async (
   page: Page,
@@ -351,7 +354,7 @@ export const flyToBody = async (
       follow: bodyId === COMET,
       others,
       slow: SLOW,
-      slowWithin: SLOW_WITHIN,
+      slowWithin: bodyId === COMET ? 0 : SLOW_WITHIN,
       timeoutSeconds: options.timeoutSeconds ?? 600
     }
   );
