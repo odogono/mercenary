@@ -22,15 +22,15 @@ Playthrough chapter cites a research note beside this one instead. Sources:
 
 ## The BOOK’s page 8: MERCENARY III NOW (`book-miracle`)
 
-Run 2026-12-02T05:36:54.577Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T05:57:25.510Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played here, though page 5’s chapter plays it; the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else; a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played here, though page 5’s chapter sells the HI-FI back for it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, as a route here from a New Game’s 10,050 s might leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:00:39 | 02-29-21 |
-| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:00:55 | 02-29-05 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:00:37 | 02-29-23 |
+| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:00:52 | 02-29-08 |
 
 ### Gaps
 
@@ -38,7 +38,7 @@ None in this chapter.
 
 ## The BOOK’s page 5: SAVE BOTH ERIS AND DAMOCLES (`book-save-both`)
 
-Run 2026-12-02T05:25:23.835Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T05:46:13.728Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -46,10 +46,10 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:00 | 02-43-28 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:28 | 02-39-00 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:12 | 02-38-16 |
-| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:10:10 | 02-37-18 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:59 | 02-42-29 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:13 | 02-39-15 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:08:57 | 02-38-32 |
+| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:09:54 | 02-37-34 |
 
 ### Gaps
 
@@ -57,15 +57,15 @@ None in this chapter.
 
 ## The BOOK’s page 3: SAVE ERIS FROM DAMOCLES (`book-save-eris`)
 
-Run 2026-12-02T05:35:35.970Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-02T05:56:09.597Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot on ERIS outside the building at surface cell 13,15: no route from MIDAS is played here, though page 5’s chapter plays it; the MAGIC CRYSTAL carried, as 8.1 takes it, its pickup trigger $14 spent, and nothing else; a balance of 16,000.00, the BOOK’s Price at the post: no trade to earn it is played here, though page 5’s chapter sells the HI-FI back for it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, as a route here from a New Game’s 10,050 s might leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:00:39 | 02-29-21 |
-| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:01:16 | 02-28-44 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:00:37 | 02-29-23 |
+| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:01:14 | 02-28-46 |
 
 ### Gaps
 
