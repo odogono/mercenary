@@ -251,6 +251,7 @@
     "15": "$75082",
     "151": "$7417D",
     "152": "$74399",
+    "157": "$762C2",
     "19": "$75A75",
     "22": "$74F85",
     "23": "$74FBD",
@@ -18775,6 +18776,812 @@
             "range": [
               "$756D5",
               "$756D8"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$766BF",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$766BF",
+              "$766C1"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$766C1",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 50 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$766C1",
+              "$766C6"
+            ],
+            "sha256": "dc8fca63a3973093d40be941af63e88dfecb58d6f774d3548b983538ef79a0a7"
+          },
+          "value": "$0032"
+        },
+        {
+          "address": "$766C6",
+          "byte": "$14",
+          "messageId": 50,
+          "name": "id_message",
+          "op": "$14",
+          "operands": [
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$766C6",
+              "$766C8"
+            ],
+            "sha256": "7490c982f61926caa55de198d1fcd146a036c86c32e346538a221369b639251c"
+          }
+        },
+        {
+          "address": "$766C8",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 200 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$C8"
+          ],
+          "source": {
+            "range": [
+              "$766C8",
+              "$766CD"
+            ],
+            "sha256": "626acc405a5a78048d9a838e8325f30390de30f3f5dc0f5aea3f87af57a1d135"
+          },
+          "value": "$00C8"
+        },
+        {
+          "address": "$766CD",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$766CD",
+              "$766CF"
+            ],
+            "sha256": "a8bbf6f4735ec9f7f78372dff599cf5d7ff1d7e6d9965b34230a9798ae4dc9a1"
+          }
+        },
+        {
+          "address": "$766CF",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$06"
+          ],
+          "source": {
+            "range": [
+              "$766CF",
+              "$766D1"
+            ],
+            "sha256": "83cc0c779806c41457a9e8768bb6fb774e4beb6d1042bb1471aae8f0e3b3ca9a"
+          }
+        },
+        {
+          "address": "$766D1",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$766D1",
+              "$766D2"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$766ED",
+          "byte": "$02",
+          "name": "reset_wait",
+          "op": "$02",
+          "source": {
+            "range": [
+              "$766ED",
+              "$766EE"
+            ],
+            "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+          }
+        },
+        {
+          "address": "$766EE",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$07",
+          "name": "if_wait_below",
+          "note": "wait until counter >= 150 VBL",
+          "op": "$07",
+          "operands": [
+            "$0096"
+          ],
+          "source": {
+            "range": [
+              "$766EE",
+              "$766F3"
+            ],
+            "sha256": "1e33aa24d8bf7d53af7a7f021cee36be784bc7e36d1b8af615868718abca3e35"
+          },
+          "target": "$766EE"
+        },
+        {
+          "address": "$766F3",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$766F3",
+              "$766F4"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$76710",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$76710",
+              "$76712"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$76712",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 50 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$76712",
+              "$76717"
+            ],
+            "sha256": "dc8fca63a3973093d40be941af63e88dfecb58d6f774d3548b983538ef79a0a7"
+          },
+          "value": "$0032"
+        },
+        {
+          "address": "$76717",
+          "byte": "$14",
+          "messageId": 50,
+          "name": "id_message",
+          "op": "$14",
+          "operands": [
+            "$32"
+          ],
+          "source": {
+            "range": [
+              "$76717",
+              "$76719"
+            ],
+            "sha256": "7490c982f61926caa55de198d1fcd146a036c86c32e346538a221369b639251c"
+          }
+        },
+        {
+          "address": "$76719",
+          "byte": "$19",
+          "name": "store2",
+          "note": "message hold = 200 VBL",
+          "op": "$19",
+          "operands": [
+            {
+              "address": "$6FF46",
+              "offset": "$0202"
+            },
+            "$00",
+            "$C8"
+          ],
+          "source": {
+            "range": [
+              "$76719",
+              "$7671E"
+            ],
+            "sha256": "626acc405a5a78048d9a838e8325f30390de30f3f5dc0f5aea3f87af57a1d135"
+          },
+          "value": "$00C8"
+        },
+        {
+          "address": "$7671E",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7671E",
+              "$76720"
+            ],
+            "sha256": "a8bbf6f4735ec9f7f78372dff599cf5d7ff1d7e6d9965b34230a9798ae4dc9a1"
+          }
+        },
+        {
+          "address": "$76720",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$76720",
+              "$76721"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        }
+      ],
+      "unknownOpcodes": []
+    },
+    {
+      "aligned": true,
+      "id": "eris-mineral-trading",
+      "instructions": [
+        {
+          "address": "$762C2",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$762C2",
+              "$762C5"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$762C5",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$762C5",
+              "$762E4"
+            ],
+            "sha256": "1ca8da11a400176c49cabd5122c9a4575cc78b97a9573c92100197475eb1922c"
+          },
+          "text": {
+            "address": "$762C6",
+            "centrePad": 5,
+            "length": 39,
+            "parts": [
+              {
+                "text": "HELLO - MINERAL TRADING AT YOUR SERVICE"
+              }
+            ],
+            "raw": "HELLO - MINERAL TRADING AT YOUR SERVICE",
+            "source": {
+              "range": [
+                "$762C6",
+                "$762E4"
+              ],
+              "sha256": "fcd44fc00c2eb71d4752d0318f41975ba903dc60fdeb5dbc6344b0edfd966c40"
+            },
+            "text": "HELLO - MINERAL TRADING AT YOUR SERVICE"
+          }
+        },
+        {
+          "address": "$762E4",
+          "branch": {
+            "call": false,
+            "invert": true
+          },
+          "byte": "$8C",
+          "name": "if_object_held",
+          "op": "$0C",
+          "operands": [
+            "$7F"
+          ],
+          "source": {
+            "range": [
+              "$762E4",
+              "$762E8"
+            ],
+            "sha256": "13cb723ba5a47e2b965c05053f74fa0ca48f9d8cf3d12b5b7f5ec184b3b17743"
+          },
+          "target": "$766BF"
+        },
+        {
+          "address": "$762E8",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$762E8",
+              "$7630A"
+            ],
+            "sha256": "60d4e55ba86e70174e07ef96a7fb7ba6319a01dff89ddb45e84781967780e2f6"
+          },
+          "text": {
+            "address": "$762E9",
+            "centrePad": 3,
+            "length": 43,
+            "parts": [
+              {
+                "text": "REPORTS SAY YOU'VE FOUND PULVIN ON DAMOCLES"
+              }
+            ],
+            "raw": "REPORTS SAY YOU'VE FOUND PULVIN ON DAMOCLES",
+            "source": {
+              "range": [
+                "$762E9",
+                "$7630A"
+              ],
+              "sha256": "c77c21288c7544eab2248f2a92b56bfbd389007c3d88a0f50cb0f560fe3bdbe7"
+            },
+            "text": "REPORTS SAY YOU'VE FOUND PULVIN ON DAMOCLES"
+          }
+        },
+        {
+          "address": "$7630A",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7630A",
+              "$76317"
+            ],
+            "sha256": "4a6376dc6375bce9daea4220663c069d855ebfadbcaa8c92d6114c87290e6195"
+          },
+          "text": {
+            "address": "$7630B",
+            "centrePad": 17,
+            "length": 15,
+            "parts": [
+              {
+                "text": "CONGRATULATIONS"
+              }
+            ],
+            "raw": "CONGRATULATIONS",
+            "source": {
+              "range": [
+                "$7630B",
+                "$76317"
+              ],
+              "sha256": "7a10c27e01f3678fb8b9a47b5e8dcb724ceff697d8d3af3bd143d2a36b08b129"
+            },
+            "text": "CONGRATULATIONS"
+          }
+        },
+        {
+          "address": "$76317",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$76317",
+              "$7631A"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$7631A",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7631A",
+              "$76336"
+            ],
+            "sha256": "1f7bc25b2b5e6f3b7b3a3474fb82e2644437fa878b98faac01b8c63128262889"
+          },
+          "text": {
+            "address": "$7631B",
+            "centrePad": 4,
+            "length": 40,
+            "parts": [
+              {
+                "text": "I'LL GIVE YOU 250 "
+              },
+              {
+                "expansion": "MILLION",
+                "token": "^7"
+              },
+              {
+                "text": " FOR ALL RIGHTS"
+              }
+            ],
+            "raw": "I'LL GIVE YOU 250 ^7 FOR ALL RIGHTS",
+            "source": {
+              "range": [
+                "$7631B",
+                "$76336"
+              ],
+              "sha256": "48bba300527d85123ca964198e0f7c38ad384b757ee1d0a7c498674905dbe1fa"
+            },
+            "text": "I'LL GIVE YOU 250 MILLION FOR ALL RIGHTS"
+          }
+        },
+        {
+          "address": "$76336",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$76336",
+              "$76339"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$76339",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76339",
+              "$76358"
+            ],
+            "sha256": "0995428c89b4f9711fd7507d211fedbb0794006e2a873dd381776c441fd9bb24"
+          },
+          "text": {
+            "address": "$7633A",
+            "centrePad": 5,
+            "length": 38,
+            "parts": [
+              {
+                "text": "IF IT'S A DEAL - JUST SAY YES? - (OK?)"
+              }
+            ],
+            "raw": "IF IT'S A DEAL - JUST SAY YES? - (OK?)",
+            "source": {
+              "range": [
+                "$7633A",
+                "$76358"
+              ],
+              "sha256": "97110a6ebafa67c3c917216d33fc5428ba0b96d53bc7baafd5865378f7a68246"
+            },
+            "text": "IF IT'S A DEAL - JUST SAY YES? - (OK?)"
+          }
+        },
+        {
+          "address": "$76358",
+          "byte": "$02",
+          "name": "reset_wait",
+          "op": "$02",
+          "source": {
+            "range": [
+              "$76358",
+              "$76359"
+            ],
+            "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+          }
+        },
+        {
+          "address": "$76359",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$0B",
+          "name": "if_key",
+          "op": "$0B",
+          "operands": [
+            "$15"
+          ],
+          "source": {
+            "range": [
+              "$76359",
+              "$7635D"
+            ],
+            "sha256": "1fbdd38e12737c02ed0080a310363d93fd8d11a3e1bc1a72d71a5e861d752705"
+          },
+          "target": "$7636D"
+        },
+        {
+          "address": "$7635D",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$0B",
+          "name": "if_key",
+          "op": "$0B",
+          "operands": [
+            "$18"
+          ],
+          "source": {
+            "range": [
+              "$7635D",
+              "$76361"
+            ],
+            "sha256": "9b18e3fbc9ff834f9aa5f1a01f074fb9ab35b4579c18e24a6db7220243bb7d51"
+          },
+          "target": "$7636D"
+        },
+        {
+          "address": "$76361",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$0B",
+          "name": "if_key",
+          "op": "$0B",
+          "operands": [
+            "$31"
+          ],
+          "source": {
+            "range": [
+              "$76361",
+              "$76365"
+            ],
+            "sha256": "1ca6ea354932625ec367858b69d70752a3217b0f5f7c55955c0118f583d8992e"
+          },
+          "target": "$76397"
+        },
+        {
+          "address": "$76365",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$07",
+          "name": "if_wait_below",
+          "op": "$07",
+          "operands": [
+            "$01F4"
+          ],
+          "source": {
+            "range": [
+              "$76365",
+              "$7636A"
+            ],
+            "sha256": "0a2bdc6cfaa2735220473b2bca911e3086b70f251a611d4eb2ad098751224424"
+          },
+          "target": "$76359"
+        },
+        {
+          "address": "$7636A",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$76397",
+              "offset": "$6653"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7636A",
+              "$7636D"
+            ],
+            "sha256": "29d353b78d33fd40e82cf00d1485a564e6b44d20964405b90cbbc61e87231f1c"
+          }
+        },
+        {
+          "address": "$7636D",
+          "byte": "$0E",
+          "name": "add_account",
+          "op": "$0E",
+          "operands": [
+            "$F8",
+            "025000000000"
+          ],
+          "source": {
+            "range": [
+              "$7636D",
+              "$76375"
+            ],
+            "sha256": "2640eceddbf7c96ed9f88b25184fea53dd44989212a6b44b2d60bd6211932a03"
+          }
+        },
+        {
+          "address": "$76375",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$76375",
+              "$76378"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$76378",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76378",
+              "$76397"
+            ],
+            "sha256": "fbe2bebf76505e7085538291e4458f790a82b060947d443d680f4497133827b9"
+          },
+          "text": {
+            "address": "$76379",
+            "centrePad": 5,
+            "length": 38,
+            "parts": [
+              {
+                "text": "A PLEASURE DOING BUSINESS WITH YOU AND"
+              }
+            ],
+            "raw": "A PLEASURE DOING BUSINESS WITH YOU AND",
+            "source": {
+              "range": [
+                "$76379",
+                "$76397"
+              ],
+              "sha256": "6fb47199370fc31168a5d510bf04232013c1077c2b4983a7ca0b157d1e0ef5fc"
+            },
+            "text": "A PLEASURE DOING BUSINESS WITH YOU AND"
+          }
+        },
+        {
+          "address": "$76397",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76397",
+              "$763BA"
+            ],
+            "sha256": "dd7fb5cbf042d7d603e0ff04affdb7fd70a450ba747f9dab805be623a5590363"
+          },
+          "text": {
+            "address": "$76398",
+            "centrePad": 2,
+            "length": 44,
+            "parts": [
+              {
+                "text": "OK - IF YOU WANT I'LL BUY WHAT YOU HAVE NOW!"
+              }
+            ],
+            "raw": "OK - IF YOU WANT I'LL BUY WHAT YOU HAVE NOW!",
+            "source": {
+              "range": [
+                "$76398",
+                "$763BA"
+              ],
+              "sha256": "b7f012a850356d130aa2f12cb7b9e9c691d32bcdbcf6e130ba1d4de01f5aecc9"
+            },
+            "text": "OK - IF YOU WANT I'LL BUY WHAT YOU HAVE NOW!"
+          }
+        },
+        {
+          "address": "$763BA",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$763BA",
+              "$763D6"
+            ],
+            "sha256": "9876963e3a48bccd59f4708b1de0f81f6072cd64bc861292974b3252ab043e77"
+          },
+          "text": {
+            "address": "$763BB",
+            "centrePad": 6,
+            "length": 37,
+            "parts": [
+              {
+                "text": "PLEASE GO THROUGH TO"
+              },
+              {
+                "expansion": " THE",
+                "token": "\\"
+              },
+              {
+                "text": " TRADING ROOM"
+              }
+            ],
+            "raw": "PLEASE GO THROUGH TO\\ TRADING ROOM",
+            "source": {
+              "range": [
+                "$763BB",
+                "$763D6"
+              ],
+              "sha256": "ce570d57ea3d42785f7362e6fa6b3382f79421bea246a329bde17c5152b9a21f"
+            },
+            "text": "PLEASE GO THROUGH TO THE TRADING ROOM"
+          }
+        },
+        {
+          "address": "$763D6",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$763D6",
+              "$763D9"
             ],
             "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
           }

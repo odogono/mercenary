@@ -107,6 +107,7 @@ export interface PromotedFloor {
   readonly baseY: number;
   readonly floor: number;
   readonly geometry: string;
+  readonly geometrySlot: number;
   readonly palette: number;
   readonly variant: string;
 }
@@ -232,15 +233,13 @@ export interface TourcraftIslandServices {
 /// I4 constructs its own mutable session from `gameplay.initial`, never `legacy`'s opening.
 export interface TourcraftContent {
   readonly arithmetic: CraftArithmetic;
-  /// The New Game's last-key latch `$71FB` (#1099).
-  /// The New Game's availability bytes `$7352+n` for VESTA's banks `$97` and `$98` (#1099).
-  readonly bankAvailabilitySeed: readonly (readonly [number, number])[];
   readonly contentSha256: string;
   readonly craft: Row;
   readonly gameplay: TourcraftGameplay;
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
   readonly islandServices: TourcraftIslandServices;
+  /// The New Game's last-key latch `$71FB` (#1099).
   readonly keyLatchSeed: number;
   readonly legacy: DionContent;
   /// Each admitted group's location-trigger rows (#1086), by group.
@@ -256,6 +255,9 @@ export interface TourcraftContent {
     readonly name: string;
     readonly triggerCandidate: number;
   };
+  /// The New Game's availability bytes `$7352+n` for VESTA's banks `$97`/`$98` (#1099)
+  /// and ERIS MINERAL TRADING `$9D` (#1130).
+  readonly scriptAvailabilitySeed: readonly (readonly [number, number])[];
   readonly support: Row;
   readonly system: TourcraftSystem;
 }
@@ -434,11 +436,34 @@ const readPromotion = (
   );
   same(structures.size, 84, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
+  const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
     const at = `${PROMOTION}.structures.${slot}.floors`;
+    const slotNumber = int(
+      s['slot'],
+      `${PROMOTION}.structures.${slot}.slot`,
+      0,
+      511
+    );
+    const alias =
+      typeof s['alias'] === 'boolean'
+        ? s['alias']
+        : fail(`${PROMOTION}.structures.${slot}.alias: not a boolean`);
     const table = rows(s['floors'], at).map((f, i) => {
       const floor = int(f['floor'], `${at}[${i}].floor`, 0, 10);
-      const form = selectedForm(geometry, f['geometry'], f['variant'], at);
+      const geometryId = text(f['geometry'], `${at}[${i}].geometry`);
+      const geometrySlot = int(
+        f['geometrySlot'],
+        `${at}[${i}].geometrySlot`,
+        1,
+        255
+      );
+      const seenGeometry = geometryBySlot.get(geometrySlot);
+      if (seenGeometry !== undefined && seenGeometry !== geometryId) {
+        fail(`${at}[${i}].geometrySlot: disagrees with geometry binding`);
+      }
+      geometryBySlot.set(geometrySlot, geometryId);
+      const form = selectedForm(geometry, geometryId, f['variant'], at);
       readStructure(form, `${at}[${i}]`);
       if (
         record(support['palettes'], 'support.palettes')[
@@ -450,7 +475,8 @@ const readPromotion = (
       return {
         baseY: int(f['baseY'], `${at}[${i}].baseY`, 0, 32_767),
         floor,
-        geometry: text(f['geometry'], `${at}[${i}].geometry`),
+        geometry: geometryId,
+        geometrySlot,
         palette: int(f['palette'], `${at}[${i}].palette`, 0, 255),
         variant: text(f['variant'], `${at}[${i}].variant`)
       };
@@ -460,11 +486,12 @@ const readPromotion = (
       table[0].baseY !== 0 ||
       table[0].geometry !== s['geometry'] ||
       table[0].variant !== s['variant'] ||
+      (!alias && table[0].geometrySlot !== slotNumber) ||
       table.some((f, i) => i > 0 && f.floor <= table[i - 1]!.floor)
     ) {
       fail(`${at}: not a Floor Table bound from Floor 0`);
     }
-    floors.set(Number(slot), table);
+    floors.set(slotNumber, table);
   }
   for (const p of placements) {
     const at = `${PROMOTION}.placements.${p['id']}`;
@@ -1191,7 +1218,7 @@ export const loadTourcraftContent = async (
     initial['availability'],
     'gameplay.initial.availability'
   );
-  const bankAvailabilitySeed = [0x97, 0x98].map(
+  const scriptAvailabilitySeed = [0x97, 0x98, 0x9d].map(
     id =>
       [
         id,
@@ -1249,7 +1276,6 @@ export const loadTourcraftContent = async (
   }
   const content: TourcraftContent = {
     arithmetic,
-    bankAvailabilitySeed,
     contentSha256: await tourcraftContentIdentity([
       ...expectedPaths.map(path => ({ path, text: loaded.get(path)!.text })),
       { path: TOURCRAFT_MANIFEST, text: manifestDocument.text }
@@ -1271,6 +1297,7 @@ export const loadTourcraftContent = async (
     promotion,
     registrationKeymap,
     registrationSeed,
+    scriptAvailabilitySeed,
     support,
     system
   };
@@ -1657,7 +1684,12 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat('pickup-responses', 'vesta-election', 'vesta-banks'),
+      .concat(
+        'pickup-responses',
+        'vesta-election',
+        'vesta-banks',
+        'eris-mineral-trading'
+      ),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1729,6 +1761,7 @@ const validateProgrammes = (
       '15',
       '151',
       '152',
+      '157',
       '19',
       '22',
       '23',

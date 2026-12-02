@@ -134,21 +134,27 @@ export const tourcraftFrameWorld = (
     const placement = content.promotion.placements.find(
       p => p.group === group && p.cell === c.cell
     );
-    const scale = placement
-      ? pair(
-          slots.find(s => s['slot'] === placement.slot)!['scale'],
-          'structure.scale'
-        )
+    const slotRecord = placement
+      ? slots.find(s => s['slot'] === placement.slot)!
+      : undefined;
+    const scale = slotRecord
+      ? pair(slotRecord['scale'], 'structure.scale')
       : ([1, 1] as const);
     const detailId = placement?.slot ?? 0;
+    const slotFloors = placement
+      ? (content.promotion.floors.get(placement.slot) ?? [])
+      : [];
+    // `$5613C`: Floor 0's recovered `geometrySlot` is the target structure ID in `$7188`,
+    // whether or not that target slot is promoted on its own (ADR 0065).
+    const structureId = placement ? slotFloors[0]!.geometrySlot : 0;
     if (placement) {
       const g = content.geometry.get(placement.geometry)!;
-      structures.set(
-        placement.slot,
-        new Map([
-          [scale.join(','), readStructure(g.variants[placement.variant], g.id)]
-        ])
+      const byScale = new Map(structures.get(structureId));
+      byScale.set(
+        scale.join(','),
+        readStructure(g.variants[placement.variant], g.id)
       );
+      structures.set(structureId, byScale);
       const d = content.geometry.get(placement.detail)!;
       details.set(detailId, readDetail(d.variants['base'], d.id));
     }
@@ -160,9 +166,7 @@ export const tourcraftFrameWorld = (
     );
     const key = placement?.key ?? 0;
     const floors = new Map<number, DionFloor>();
-    for (const f of placement
-      ? (content.promotion.floors.get(placement.slot) ?? [])
-      : []) {
+    for (const f of slotFloors) {
       if (f.floor !== 0) {
         const g = content.geometry.get(f.geometry)!;
         floors.set(f.floor, {
@@ -173,7 +177,7 @@ export const tourcraftFrameWorld = (
       }
     }
     cells.push({
-      alias: null,
+      alias: placement && slotRecord!['alias'] === true ? placement.slot : null,
       cell: c.cell,
       detail: detailId,
       ...(floors.size === 0 ? {} : { floors }),
@@ -192,7 +196,7 @@ export const tourcraftFrameWorld = (
       ),
       scale,
       slot: placement?.slot ?? 0,
-      structure: placement?.slot ?? 0,
+      structure: structureId,
       tokenSet: key >= 160 ? (key - 160) / 2 : null,
       x: c.cell & 15,
       z: c.cell >> 4

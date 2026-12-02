@@ -478,6 +478,43 @@ test('matching foreign geometry and selection sources cannot bypass capture admi
 
 test.each([
   [
+    'missing floor geometrySlot',
+    (v: Record<string, unknown>) => {
+      const slot = (v['structures'] as Record<string, unknown>[]).find(
+        s => s['slot'] === 14
+      )!;
+      delete (slot['floors'] as Record<string, unknown>[])[0]!['geometrySlot'];
+    },
+    'structures.14.floors[0].geometrySlot'
+  ],
+  [
+    'non-alias floor 0 geometrySlot disagreeing with slot',
+    (v: Record<string, unknown>) => {
+      const slot = (v['structures'] as Record<string, unknown>[]).find(
+        s => s['slot'] === 82
+      )!;
+      (slot['floors'] as Record<string, unknown>[])[0]!['geometrySlot'] = 54;
+    },
+    'structures.82.floors'
+  ],
+  [
+    'conflicting geometrySlot to geometry binding',
+    (v: Record<string, unknown>) => {
+      const slot = (v['structures'] as Record<string, unknown>[]).find(
+        s => s['slot'] === 274
+      )!;
+      (slot['floors'] as Record<string, unknown>[])[0]!['geometrySlot'] = 54;
+    },
+    'geometrySlot: disagrees with geometry binding'
+  ]
+])('rejects repinned promotion %s', async (_name, mutate, field) => {
+  const docs = documents();
+  repin(docs, '/payload/dion/tourcraft/promotion.json', mutate);
+  await expect(load(docs)).rejects.toThrow(field);
+});
+
+test.each([
+  [
     'missing entries',
     (v: Record<string, unknown>) => {
       v['entries'] = {};
@@ -511,6 +548,20 @@ test.each([
         i => i['name'] === 'add_account'
       )!;
       add['operands'] = ['$F8', '0008000000'];
+    },
+    'malformed add_account'
+  ],
+  // ERIS MINERAL TRADING (#1130): `add_account` amount must be twelve BCD digits on `$F8`.
+  [
+    'malformed mineral trading amount',
+    (v: Record<string, unknown>) => {
+      const trading = (v['scripts'] as Record<string, unknown>[]).find(
+        r => r['id'] === 'eris-mineral-trading'
+      )!;
+      const add = (trading['instructions'] as Record<string, unknown>[]).find(
+        i => i['name'] === 'add_account'
+      )!;
+      add['operands'] = ['$F8', '0250000000'];
     },
     'malformed add_account'
   ]

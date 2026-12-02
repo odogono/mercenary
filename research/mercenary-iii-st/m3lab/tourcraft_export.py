@@ -166,13 +166,22 @@ def select_catalogue(spec: dict, catalogue: dict, geometry: dict, support: dict)
     for slot in metadata['structures']:
         original = structures[slot['slot']]
         binding = next(b for b in original['floorBindings'] if b['floor'] == 0)
+        floor_rows = {f['floor']: f for f in original['floors']}
+        require_equal(len(floor_rows), len(original['floorBindings']),
+                      f"structures.{slot['slot']}.floors.length")
+        floors = []
+        for b in original['floorBindings']:
+            f = floor_rows[b['floor']]
+            require_equal(f['geometry'], b['geometry'],
+                          f"structures.{slot['slot']}.floors.{b['floor']}.geometry")
+            floors.append({**{k: copy.deepcopy(b[k]) for k in
+                              ('floor', 'geometry', 'variant', 'palette', 'baseY', 'provenance')},
+                           'geometrySlot': f['geometrySlot']})
         slot.update({'geometry': binding['geometry'], 'variant': binding['variant'],
                      'resolvedRecord': exported[binding['geometry']]['geometry']['record'],
                      'sourceRecordSha256': digest(original),
                      # `$560F4..$5614C`: the Floor Table the lift steps through, by Floor.
-                     'floors': [{k: copy.deepcopy(b[k]) for k in
-                                 ('floor', 'geometry', 'variant', 'palette', 'baseY', 'provenance')}
-                                for b in original['floorBindings']]})
+                     'floors': floors})
         for b in original['floorBindings']:
             if b['variant'] not in exported[b['geometry']]['geometry']['variants']:
                 raise ValueError(f"slot {slot['slot']} Floor {b['floor']}: missing required form")
@@ -184,7 +193,7 @@ def require_range(ram: Ram, row: dict, label: str):
     ram.require(lo, hi, row['sha256'], label)
 
 
-def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
+def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: list[dict] | None = None) -> dict:
     require_equal(ram.sha256, spec['sources']['gameplay-opening']['ramSha256'], 'gameplay-opening.ramSha256')
     for g in spec['geometry']:
         for r in g['sourceRanges']:
@@ -197,10 +206,14 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict) -> dict:
             require_range(ram, row['sourceRange'], row['role'])
     for r in spec['initialStateRequirements']['ranges']:
         require_range(ram, r, 'initialStateRequirements')
+    promoted_by_slot = {s['slot']: s for s in promoted_structures} if promoted_structures is not None else {}
     for s in spec['structures']:
         actual = resolve_structure(ram, s['slot'])
         for k in ('scale', 'palette', 'detail'):
             require_equal(actual[k], s['detailIndex'] if k == 'detail' else s[k], f"structures.{s['slot']}.{k}")
+        if s['slot'] in promoted_by_slot:
+            floor0 = next(f for f in promoted_by_slot[s['slot']]['floors'] if f['floor'] == 0)
+            require_equal(actual['geometrySlot'], floor0['geometrySlot'], f"structures.{s['slot']}.geometrySlot")
         for p in spec['placements']:
             if p['slot'] == s['slot']:
                 require_equal(hexaddr(actual['record']), selected[p['geometry']]['geometry']['record'],
@@ -631,6 +644,8 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
 VESTA_SCRIPTS = (0x16, 0x17, 0x0F, 0x1B, 0x6F, 0x70, 0x87)
 # The GAEA BANK's `$97` and LAWSON BANK's `$98`, VESTA's location-trigger banks (#1099).
 BANK_SCRIPTS = (0x97, 0x98)
+# MINERAL TRADING's `$9D` at ERIS Capital City `18:FF` (#1130).
+MINERAL_TRADING_SCRIPTS = (0x9D,)
 
 
 def script_graph(ram: Ram, statics: dict, entries, seeds, name: str) -> dict:
@@ -804,6 +819,7 @@ def programme_records(spec: dict, ram: Ram) -> dict:
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
     scripts.append(script_graph(ram, statics, VESTA_SCRIPTS, (0x75BA6,), 'vesta-election'))
     scripts.append(script_graph(ram, statics, BANK_SCRIPTS, (), 'vesta-banks'))
+    scripts.append(script_graph(ram, statics, MINERAL_TRADING_SCRIPTS, (), 'eris-mineral-trading'))
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
         low, control = ram.byte(at), ram.byte(at+1)
@@ -823,7 +839,8 @@ def programme_records(spec: dict, ram: Ram) -> dict:
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
-            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS)},
+            'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i))
+                        for i in (41, 119, 19, 28, 115, 24, *VESTA_SCRIPTS, *BANK_SCRIPTS, *MINERAL_TRADING_SCRIPTS)},
             'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
             'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
                          'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),
@@ -918,7 +935,7 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     admit_sky(spec, ram)
     geometry = {g['id']: read(f"payload/dion/catalogue/geometry/{g['id']}.json") for g in spec['geometry']}
     metadata, selected, support = select_catalogue(spec, catalogue, geometry, support)
-    gameplay = gameplay_records(spec, ram, selected)
+    gameplay = gameplay_records(spec, ram, selected, metadata['structures'])
     programmes = {**programme_records(spec, ram), 'locationTriggers': location_triggers(spec, root)}
     prefix = '/payload/dion/tourcraft'
     output = {}

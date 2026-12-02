@@ -9,9 +9,10 @@ from pathlib import Path
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
                                    admit_sky, passenger_rows, service_list, island_services,
-                                   location_triggers, KEYMAP, BANK_SCRIPTS, script_graph,
-                                   static_strings)
+                                   location_triggers, KEYMAP, BANK_SCRIPTS, MINERAL_TRADING_SCRIPTS,
+                                   script_graph, static_strings)
 
+from m3lab.geometry import resolve_structure
 from m3lab.ram import Ram, RAM_SIZE
 from m3lab.scripts import BASE, ENTRY_TABLE
 
@@ -78,10 +79,26 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual([f['floor'] for f in slot['floors']], list(range(10)))
         self.assertEqual([f['baseY'] for f in slot['floors']], [150 * n for n in range(10)])
         self.assertEqual({f['geometry'] for f in slot['floors'][1:]}, {'structure-0116b8'})
+        slot14 = next(s for s in metadata['structures'] if s['slot'] == 14)
+        self.assertEqual(slot14['floors'][0]['geometrySlot'], 54)
+        self.assertEqual({f['geometrySlot'] for f in slot14['floors'][1:10]}, {55})
+        self.assertEqual(slot14['floors'][10]['geometrySlot'], 13)
+        slot274 = next(s for s in metadata['structures'] if s['slot'] == 274)
+        self.assertEqual(slot274['floors'][0]['geometrySlot'], 82)
         for s in metadata['structures']:
             for f in s['floors']:
                 self.assertIn(f['variant'], geometry[f['geometry']]['geometry']['variants'])
                 self.assertIn(str(f['palette']), support['palettes'])
+                self.assertTrue(1 <= f['geometrySlot'] <= 255)
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if opening.is_file():
+            ram = Ram.load(opening)
+            mismatches = [
+                (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
+                for s in metadata['structures']
+                if resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
+            ]
+            self.assertEqual(mismatches, [])
         spec = copy.deepcopy(self.spec)
         spec['geometry'] = [g for g in spec['geometry'] if g['id'] != 'structure-0116b8']
         with self.assertRaises(KeyError):
@@ -307,6 +324,25 @@ class TourcraftExportTests(unittest.TestCase):
         # The New Game's latch `$71FB` is clear, and the banks start available but not repeatable.
         self.assertEqual(ram.byte(0x71FB), 0)
         self.assertEqual([ram.byte(0x7352 + s) for s in BANK_SCRIPTS], [160, 160])
+
+    def test_mineral_trading_script_closes_over_pulvin_key_and_account_ops(self):
+        # MINERAL TRADING's `$9D` at ERIS Capital City `18:FF` (#1130): checks PULVIN ORE `$7F`,
+        # waits on `if_key` (Y, O or N), and credits `$F8` by 250 million (`025000000000`).
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        ram = Ram.load(opening)
+        self.assertEqual(BASE + ram.word(ENTRY_TABLE + 2 * 0x9D), 0x762C2)
+        graph = script_graph(ram, static_strings(ram), MINERAL_TRADING_SCRIPTS, (), 'eris-mineral-trading')
+        ops = {i['name'] for i in graph['instructions']}
+        self.assertLessEqual({'if_object_held', 'if_key', 'add_account', 'packed_text', 'id_message'}, ops)
+        held = [i['operands'][0] for i in graph['instructions'] if i['name'] == 'if_object_held']
+        self.assertEqual(held, ['$7F'])
+        keys = sorted(int(i['operands'][0][1:], 16) for i in graph['instructions'] if i['name'] == 'if_key')
+        self.assertEqual(keys, [0x15, 0x18, 0x31])
+        adds = [i['operands'] for i in graph['instructions'] if i['name'] == 'add_account']
+        self.assertEqual(adds, [['$F8', '025000000000']])
+        self.assertEqual([ram.byte(0x7352 + s) for s in MINERAL_TRADING_SCRIPTS], [160])
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

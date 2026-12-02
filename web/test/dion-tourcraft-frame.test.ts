@@ -236,3 +236,20 @@ test('the BLUE BEACON on TOLOSA stays dark without its locator, and flashes four
   // Dark is the form drawn without the locator.
   expect(seen[lit.indexOf(false)]).toBe(blueBeaconFrames(bare)[0]);
 });
+
+test('aliased placements bind Floor 0 recovered geometrySlot even when the target slot is not promoted', async () => {
+  const content = await admitted();
+  const capitalCity = tourcraftFrameWorld(content, 18);
+  const cellDf = capitalCity.cells.find(c => c.cell === 0xdf)!;
+  expect({
+    alias: cellDf.alias,
+    slot: cellDf.slot,
+    structure: cellDf.structure
+  }).toEqual({ alias: 14, slot: 14, structure: 54 });
+  const cellFf = capitalCity.cells.find(c => c.cell === 0xff)!;
+  expect({
+    alias: cellFf.alias,
+    slot: cellFf.slot,
+    structure: cellFf.structure
+  }).toEqual({ alias: 274, slot: 274, structure: 82 });
+});

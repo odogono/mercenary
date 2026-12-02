@@ -255,7 +255,7 @@ export class TourcraftSession extends DionSession {
       promoted.registrationSeed,
       promoted.keyLatchSeed,
       () => this.state.cash,
-      promoted.bankAvailabilitySeed
+      promoted.scriptAvailabilitySeed
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -948,18 +948,19 @@ export class TourcraftSession extends DionSession {
 
   /// `$56286` reloads the shop's offered resident; `$4E61E` prices the head
   /// while the counter is empty. Preserve the cached price while an offer is live.
-  private refreshPawn(previous?: DionSnapshot): void {
+  private refreshPawn(previous?: DionSnapshot, forceReload = false): void {
     const place = this.carryPlace(this.state.location);
     if (place.structure !== 0x52) {
       return;
     }
     const e = this.expanded;
     const reload =
-      previous !== undefined &&
-      (previous.cell !== this.state.cell ||
-        previous.location !== this.state.location ||
-        previous.tourcraft!.owners['location']!['floor'] !==
-          e.owners['location']!['floor']);
+      forceReload ||
+      (previous !== undefined &&
+        (previous.cell !== this.state.cell ||
+          previous.location !== this.state.location ||
+          previous.tourcraft!.owners['location']!['floor'] !==
+            e.owners['location']!['floor']));
     const pawn = repricePawn(
       e.pawn,
       e.residents,
@@ -1456,7 +1457,7 @@ export class TourcraftSession extends DionSession {
     if (baseY === undefined) {
       return {
         kind: 'refused',
-        reason: `structure ${entry.structure} binds no Floor ${floor}`
+        reason: `structure ${entry.slot} binds no Floor ${floor}`
       };
     }
     if (this.lookPitch !== 0) {
@@ -1527,6 +1528,8 @@ export class TourcraftSession extends DionSession {
       this.lookPitch = 0;
     }
     const priorEye = this.state.eye;
+    const previousCell = this.state.cell;
+    const previousFloor = this.floor;
     const boundGroup = this.content.world.metisGroup;
     if (this.state.location !== 65_535) {
       // Standing on another island binds that island's workspace.
@@ -1570,6 +1573,10 @@ export class TourcraftSession extends DionSession {
     if (rebound) {
       this.bindIslandServices(true);
     }
+    this.refreshPawn(
+      undefined,
+      rebound || previousCell !== cell || previousFloor !== floor
+    );
     this.selectCandidate();
   }
 
