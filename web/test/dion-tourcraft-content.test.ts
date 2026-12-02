@@ -57,22 +57,34 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(293);
-    expect(content.promotion.placements).toHaveLength(282);
-    expect(content.promotion.surfaceCells).toHaveLength(2304);
+    expect(content.geometry.size).toBe(313);
+    expect(content.promotion.placements).toHaveLength(304);
+    expect(content.promotion.surfaceCells).toHaveLength(2560);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
+    expect(content.system.drawLists.get(24)).toEqual([0, 29, 7, 5, 4]);
+    expect(content.locationTriggers.get(50)).toEqual([
+      { cell: 1, floor: 0, region: 0, script: 140 }
+    ]);
     expect(content.contentSha256).toMatch(/^[\da-f]{64}$/);
     expect(content.legacy.world.cells).toHaveLength(15);
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
-    expect([...services.groups.keys()]).toEqual([0, 5, 16, 17, 18, 20, 21]);
+    expect([...services.groups.keys()]).toEqual([0, 5, 16, 17, 18, 20, 21, 50]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 0, 0, 2, 12, 2, 4
+      0, 0, 0, 2, 12, 2, 4, 1
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 0, 1, 2, 1, 1]
+      [0, 2, 0, 1, 2, 1, 1, 0]
     );
+    // CLOTHO NEW TOWN lists bus 16 on a 28-point loop (#1135;
+    // docs/research/mercenary-iii-clotho-body-landing.md).
+    const clotho = services.groups.get(50)!;
+    expect(
+      clotho.buses.map(b => [b.slot, b.rate, b.routeNumber, b.route.length])
+    ).toEqual([[16, 512, 13_616, 28]]);
+    expect(clotho.taxis).toEqual([]);
+    expect(clotho.passengers).toEqual([]);
     // VESTA's Politburo City lists three taxis in slots 16 to 18, each on a 32-point loop
     // (#1085; docs/research/mercenary-iii-vesta-body-landing.md).
     const politburo = services.groups.get(5)!;

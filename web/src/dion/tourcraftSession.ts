@@ -164,6 +164,8 @@ const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
 > = new Map([
+  // docs/research/mercenary-iii-clotho-body-landing.md, frame 2012, cell `$CDC/$258`.
+  [24, { eye: [215_744_512, 0, 39_321_600], heading: 1167 }],
   [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
   // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],

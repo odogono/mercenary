@@ -1,0 +1,255 @@
+{
+  "geometry": {
+    "entries": [
+      83
+    ],
+    "family": "model",
+    "header": null,
+    "id": "model-0319aa",
+    "name": "CUPBOARD",
+    "provenance": [
+      {
+        "range": [
+          "$319AA",
+          "$31A2F"
+        ],
+        "sha256": "fbf611e7b7f73cd27529bfd87db67ed5743d2576fcc69a657276dc8e616361ed"
+      }
+    ],
+    "record": "$319AA",
+    "sha256": "09250ca9c23f5cfbede6d0cfe678b1995b6ce93534716e3d913376a924836105",
+    "variants": {
+      "form=default": {
+        "faces": [
+          {
+            "colour": 8,
+            "kind": "polygon",
+            "refs": [
+              3,
+              1,
+              7,
+              5
+            ],
+            "stColour": 1366
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              9,
+              10,
+              11,
+              12
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              13,
+              14,
+              15,
+              16
+            ],
+            "stColour": 820
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              17,
+              18,
+              19,
+              20
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              21,
+              22,
+              23,
+              24
+            ],
+            "stColour": 820
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              1,
+              2,
+              8,
+              7
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              4,
+              3,
+              5,
+              6
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              2,
+              4,
+              6,
+              8
+            ],
+            "stColour": 820
+          },
+          {
+            "colour": 7,
+            "kind": "polygon",
+            "refs": [
+              3,
+              4,
+              2,
+              1
+            ],
+            "stColour": 1621
+          }
+        ],
+        "turn": {
+          "kind": "fixed"
+        },
+        "vertices": [
+          [
+            -20,
+            50,
+            30
+          ],
+          [
+            -20,
+            50,
+            0
+          ],
+          [
+            20,
+            50,
+            30
+          ],
+          [
+            20,
+            50,
+            0
+          ],
+          [
+            20,
+            0,
+            30
+          ],
+          [
+            20,
+            0,
+            0
+          ],
+          [
+            -20,
+            0,
+            30
+          ],
+          [
+            -20,
+            0,
+            0
+          ],
+          [
+            18,
+            48,
+            30
+          ],
+          [
+            -18,
+            48,
+            30
+          ],
+          [
+            -18,
+            36,
+            30
+          ],
+          [
+            18,
+            36,
+            30
+          ],
+          [
+            6,
+            43,
+            30
+          ],
+          [
+            -6,
+            43,
+            30
+          ],
+          [
+            -6,
+            41,
+            30
+          ],
+          [
+            6,
+            41,
+            30
+          ],
+          [
+            18,
+            32,
+            30
+          ],
+          [
+            -18,
+            32,
+            30
+          ],
+          [
+            -18,
+            2,
+            30
+          ],
+          [
+            18,
+            2,
+            30
+          ],
+          [
+            16,
+            22,
+            30
+          ],
+          [
+            12,
+            22,
+            30
+          ],
+          [
+            12,
+            18,
+            30
+          ],
+          [
+            16,
+            18,
+            30
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

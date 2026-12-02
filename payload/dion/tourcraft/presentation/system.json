@@ -684,6 +684,16 @@
     }
   ],
   "drawLists": {
+    "clotho": {
+      "bodyIndices": [
+        0,
+        29,
+        7,
+        5,
+        4
+      ],
+      "pointer": "$78C3"
+    },
     "damocles": {
       "bodyIndices": [
         11,
