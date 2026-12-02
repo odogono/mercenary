@@ -27,7 +27,11 @@
    "d_evidence.py": "eb6dd03d7548d23fd548ee96248d8d1017a3a316b5451ebeb493ae235f4d5a93",
    "d_repro.py": "96147b508484ff6bc629403b043c87fbd6ba223d88410ab61d183f91bddda883",
    "d_ore.py": "27dcbbb4553746ffabd416428a131d89b21282e7ed395a8d088b1aa88efa0836",
-   "d_beacon.py": "b59df70cf9bcf84ba8d36679ffb5b137c790be4b088ead02e1984ee2d78ff88d"
+   "d_beacon.py": "b59df70cf9bcf84ba8d36679ffb5b137c790be4b088ead02e1984ee2d78ff88d",
+   "d_cross.py": "013314a3f3a687a272c2b56cc5af8abc7f58e58598fb98263a80cfc7166e4b3a",
+   "d_ground.py": "38a690b6d815479ceb9eb61751641050f2e33523f1c0ec3d2b93fcc318ac0d35",
+   "d_ground_evidence.py": "37fa5fc94ce952f4c31a13b35630e1e2107b8084e0a7cfaafc966fb2f4eb1bb5",
+   "d_ground_pc.py": "d86926e2f996027d54b6ad345e1dd9f06d54a384678909cbf7615a4b76e31b3a"
   }
  },
  "route": {
@@ -760,7 +764,7 @@
    "manual (playback $70A2 = 0) at the landing": true,
    "landing entered from space (selector 2, Body $FFFF)": true,
    "nearest Body is DAMOCLES (offset 116)": true,
-   "range float high word 7, one below the arrival limit": true,
+   "range float high word 7, the arrival limit for size word 15": true,
    "the guard sees the longitude stored at $5A178 in d0": true,
    "X cell = 4 * (longitude - R) mod 4096": true,
    "Z cell = 8 * (latitude - 256) mod 4096": true,
@@ -783,7 +787,15 @@
     "$FFCDA54E",
     "$0036EF7A"
    ],
-   "gameBytesDifferingFromEvidence": 0
+   "frame": 7293,
+   "rawBytesDifferingFromEvidence": 41,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
   },
   "d-repro-a/f7294": {
    "ramSha256": "0aebeafd37dfe98830f8d038b20b8ea3f99215cfb1abaa6814ae0333991a2c3c",
@@ -793,7 +805,15 @@
     "$06940000",
     "$01380000"
    ],
-   "gameBytesDifferingFromEvidence": 0
+   "frame": 7294,
+   "rawBytesDifferingFromEvidence": 41,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
   },
   "d-repro-b/f7293": {
    "ramSha256": "66bb439fdfb04b5cc494e3ee17c92e9521ae3b46a41da8d5aaab6ce55346060e",
@@ -803,7 +823,15 @@
     "$FFCDA54E",
     "$0036EF7A"
    ],
-   "gameBytesDifferingFromEvidence": 442
+   "frame": 7293,
+   "rawBytesDifferingFromEvidence": 554,
+   "gameBytesDifferingFromEvidence": 442,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 62,
+    "other below $8000": 369,
+    "$8000 and above": 10
+   }
   },
   "d-repro-b/f7294": {
    "ramSha256": "7df5a9f0a4f468e44fb24da36bc93e73dfda607a0863f004baa793b722e2f32c",
@@ -813,7 +841,560 @@
     "$06940000",
     "$01380000"
    ],
-   "gameBytesDifferingFromEvidence": 444
+   "frame": 7294,
+   "rawBytesDifferingFromEvidence": 555,
+   "gameBytesDifferingFromEvidence": 444,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 64,
+    "other below $8000": 369,
+    "$8000 and above": 10
+   }
+  }
+ },
+ "bodyRecord": {
+  "images": {
+   "mercenaryIII": {
+    "path": "restricted/mercenary-iii-708/presentation/exact2/start.ram",
+    "sha256": "71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170"
+   },
+   "damocles": {
+    "path": "restricted/mercenary-iii-1006/damocles-first-world.ram",
+    "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
+   }
+  },
+  "decoder": "restricted/mercenary-iii-1084/scripts/decode-body.py, these rows",
+  "fields": {
+   "centreX": {
+    "mercenaryIII": {
+     "address": "$053C4",
+     "value": "$FFCDA560"
+    },
+    "damocles": {
+     "address": "$05FB4",
+     "value": "$00000757"
+    },
+    "same": false
+   },
+   "centreY": {
+    "mercenaryIII": {
+     "address": "$0574E",
+     "value": "$00000000"
+    },
+    "damocles": {
+     "address": "$062DE",
+     "value": "$00000000"
+    },
+    "same": true
+   },
+   "centreZ": {
+    "mercenaryIII": {
+     "address": "$05444",
+     "value": "$0036EE80"
+    },
+    "damocles": {
+     "address": "$06034",
+     "value": "$0004AC4D"
+    },
+    "same": false
+   },
+   "extent": {
+    "mercenaryIII": {
+     "address": "$054C4",
+     "value": "$000F1F40"
+    },
+    "damocles": {
+     "address": "$060B4",
+     "value": "$000F1F40"
+    },
+    "same": true
+   },
+   "colour": {
+    "mercenaryIII": {
+     "address": "$05546",
+     "value": "$00000000"
+    },
+    "damocles": {
+     "address": "$06136",
+     "value": "$00000000"
+    },
+    "same": true
+   },
+   "rotationRate": {
+    "mercenaryIII": {
+     "address": "$07B5E",
+     "value": "$000000BA"
+    },
+    "damocles": {
+     "address": "$083D0",
+     "value": "$000000BA"
+    },
+    "same": true
+   },
+   "selectedLong": {
+    "mercenaryIII": {
+     "address": "$0789E",
+     "value": "$00007950"
+    },
+    "damocles": {
+     "address": "$08110",
+     "value": "$000081C2"
+    },
+    "same": false
+   },
+   "skyNight": {
+    "mercenaryIII": {
+     "address": "$07BDE",
+     "value": "$00000001"
+    },
+    "damocles": {
+     "address": "$08650",
+     "value": "$00000001"
+    },
+    "same": true
+   },
+   "skyDay": {
+    "mercenaryIII": {
+     "address": "$07BE0",
+     "value": "$00000001"
+    },
+    "damocles": {
+     "address": "$08652",
+     "value": "$00000001"
+    },
+    "same": true
+   },
+   "environment": {
+    "mercenaryIII": {
+     "address": "$07C5E",
+     "value": "$00161600"
+    },
+    "damocles": {
+     "address": "$086D0",
+     "value": "$00161600"
+    },
+    "same": true
+   }
+  },
+  "islands": {
+   "mercenaryIII": [
+    "0f970835002c00000000"
+   ],
+   "damocles": [
+    "0f970835002c00000000"
+   ],
+   "same": true
+  }
+ },
+ "crossing": {
+  "run": "restricted/mercenary-iii-1110/runs/d-cross",
+  "traceSha256": "8afe1d8da7ac6a3037012f631e73b302f1c260e67f448d3915d952270092cd1f",
+  "frames": [
+   1240,
+   7296
+  ],
+  "holdFrames": [
+   1272,
+   1321
+  ],
+  "holdAtLeaving": 50,
+  "nearest": [
+   {
+    "frame": 1240,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1247,
+    "selector": 0,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1272,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 50
+   },
+   {
+    "frame": 1283,
+    "selector": 2,
+    "nearest": 44,
+    "hold": 39
+   },
+   {
+    "frame": 1289,
+    "selector": 2,
+    "nearest": 64,
+    "hold": 33
+   },
+   {
+    "frame": 1406,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1413,
+    "selector": 2,
+    "nearest": 60,
+    "hold": 0
+   },
+   {
+    "frame": 1481,
+    "selector": 2,
+    "nearest": 84,
+    "hold": 0
+   },
+   {
+    "frame": 1536,
+    "selector": 2,
+    "nearest": 76,
+    "hold": 0
+   },
+   {
+    "frame": 1562,
+    "selector": 2,
+    "nearest": 80,
+    "hold": 0
+   },
+   {
+    "frame": 1716,
+    "selector": 2,
+    "nearest": 116,
+    "hold": 0
+   },
+   {
+    "frame": 7294,
+    "selector": 0,
+    "nearest": 116,
+    "hold": 0
+   }
+  ],
+  "samples": [
+   {
+    "frame": 1250,
+    "ramSha256": "a42eaf2d3147912826a8b96e30e15b8ad85c05308b90e1d5164dc85ebc5b50fd",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 56
+   },
+   {
+    "frame": 1500,
+    "ramSha256": "3499a1995485b1677cee2b562093b29c1938725264890850c96b27bb518c3b8e",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 84
+   },
+   {
+    "frame": 1750,
+    "ramSha256": "70e31f8e3cd314cbd9689e8176fc8f8c9bb755029bf26edc355d649582b5a13b",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 2000,
+    "ramSha256": "8b9cb6f28dc7aeab7168b74ad519a4e3077a113067a147ad7029b44c66580caa",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 2250,
+    "ramSha256": "5c35f08c70cf15cfc17cdb7a4023f75c958cd082effb313618e83b51e9864367",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 2500,
+    "ramSha256": "40d0d336d02b7ab433f49872e458282112ec0cab6a7d269846baea3c055f1592",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 2750,
+    "ramSha256": "499fdc3cf84a9b7248dce9d607f99d0b2e4f5a2e569051dc23bc92f941e0e080",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 3000,
+    "ramSha256": "fe7ec5432f046dced5e3a207695d27be31363059462086ce685dac82cb773856",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 3250,
+    "ramSha256": "853a1521a8963b1e3b9fe10bf9cafb9b4f8a2e71e6e3a6b022c6fd719097aace",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 3500,
+    "ramSha256": "05257c6c44ab4fc3650a981ccdd9ec8cc812136da4b369c95b577552716b6f4a",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 3750,
+    "ramSha256": "3f01ae2cb6342fbaf68a30a59dabb18809361ef3eb0346787e475fbf27891227",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 4000,
+    "ramSha256": "bb1e245546463f4dfc50343662196476615f2cb59c47bd64f6dad646c2ebb797",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 4250,
+    "ramSha256": "6a64373c088296e9071aa93c93acb874d43d0f1b0c5192f8449759be4fcc8ddc",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 4500,
+    "ramSha256": "e623729d6d6ab40a360e98a74a2669b6cbd62b70365b09443d4e79308adfa4b8",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 4750,
+    "ramSha256": "9bb6fe30b8e40f450f9df3c7b5b81bade028f9996f7beafac56298315020038d",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 5000,
+    "ramSha256": "fdb75be0598e4d32ad78f8feec846d241938025c39fa0bfa988f98efadb09e35",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 5250,
+    "ramSha256": "302c4a5ef37b69ea7ec7fea70617e6ac0c40b033f247195beb53ca6755b33b38",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 5500,
+    "ramSha256": "d3c218c0604b00c1c41aaf64e0029545163a731a1d2af88b70d018d70473b1f0",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 5750,
+    "ramSha256": "9deeab811c126681504eb273722ed5378edbe9698baae5c4450ae22b17dccf6c",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 6000,
+    "ramSha256": "5619cbef970b2861ba40ac48b3d91ae51a8767fdcff35c41ae3d266162d2f54b",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 6250,
+    "ramSha256": "e06c6b8a7c95e67cce6d79978074d49fc9c4e6a0a4495880eaae9bed5d033085",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 6500,
+    "ramSha256": "4e6e5106269cbb077140b8d791839f894e3936c6d6bea0397aaab9bfc429db6c",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 6750,
+    "ramSha256": "b3b296ddf6a261bcfa3ae4dce01efc7a77ff4142c15dce30508aac2194be34b3",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 7000,
+    "ramSha256": "6d0d7b597eb3510e596c8142d1089a5f5cb2a7efcefdb625daf3bddea22e6be7",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   },
+   {
+    "frame": 7250,
+    "ramSha256": "98856e02f52124439ead1ca8ecdc27aa10424b233c474b34c276aeec2e70b12d",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 116
+   }
+  ],
+  "assertions": {
+   "leaving VESTA arms the 50-scan arrival hold, which runs out": true,
+   "no encounter request at any sample": true,
+   "no arrival before DAMOCLES, no playback": true,
+   "the scan takes DAMOCLES as nearest from the far side of the crossing on": true
+  }
+ },
+ "ground": {
+  "run": "restricted/mercenary-iii-1110/runs/d-ground-evidence",
+  "inputs": [
+   [
+    7294,
+    "stick",
+    1
+   ],
+   [
+    7325,
+    "stick",
+    0
+   ],
+   [
+    7325,
+    "key",
+    11
+   ],
+   [
+    7379,
+    "key",
+    5
+   ],
+   [
+    8715,
+    "key",
+    3
+   ]
+  ],
+  "contactFrame": 9511,
+  "captures": {
+   "9510": {
+    "ramSha256": "d87db92b3682300eeea80a76a0e295f00e7acbc5853666d3ff024d6af6917d66",
+    "selector": 0,
+    "contact": 0,
+    "body": 116,
+    "eye": [
+     "$06934F60",
+     "$00000059",
+     "$011EF6B5"
+    ],
+    "pitch": 760,
+    "groundColour": "$0000",
+    "eagleResidence": [
+     120,
+     0,
+     0,
+     0
+    ],
+    "eagle": [
+     165773187,
+     0,
+     70290566
+    ]
+   },
+   "9511": {
+    "ramSha256": "afaa72dc50ff2284216690103e80980cf4c71eef12b4697731239a9ef14946a6",
+    "selector": 1,
+    "contact": 63,
+    "body": 116,
+    "eye": [
+     "$06934F60",
+     "$0000003F",
+     "$011EF6B3"
+    ],
+    "pitch": 511,
+    "groundColour": "$0000",
+    "eagleResidence": [
+     116,
+     0,
+     0,
+     0
+    ],
+    "eagle": [
+     110317408,
+     0,
+     18806451
+    ]
+   },
+   "9561": {
+    "ramSha256": "34898f9b38f752e6381ae7d89588313dee3dd2bceee6534cfd46f25be9f559c1",
+    "selector": 1,
+    "contact": 63,
+    "body": 116,
+    "eye": [
+     "$06934F60",
+     "$0000003F",
+     "$011EF6B3"
+    ],
+    "pitch": 511,
+    "groundColour": "$0000",
+    "eagleResidence": [
+     116,
+     0,
+     0,
+     0
+    ],
+    "eagle": [
+     110317408,
+     0,
+     18806451
+    ]
+   }
+  },
+  "pcCaptures": {
+   "pc-5569e-leave": "b94ec5e1307da8c67fb3ade276b438f5ffb20f9a68b1bf2dbf37aad264a91704",
+   "pc-58db6-hard": "c04010952a4067d73650d47131f373af59b543fe00362afd7a629570c1464dd0"
+  },
+  "assertions": {
+   "aboard and diving just before (selector 0, contact 0, pitch 760)": true,
+   "contact: eye clamped to 63, contact 63, on foot (selector 1)": true,
+   "the hard-touchdown branch $58DB6 and Leave $5569E ran": true,
+   "Leave stands the Eagle on DAMOCLES where it touched": true,
+   "the ground is colour $0000": true
   }
  },
  "ore": {

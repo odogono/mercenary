@@ -10,10 +10,11 @@ It continues [#1084's VESTA landing](mercenary-iii-vesta-body-landing.md) with t
 
 ## Outcome
 
-- **The route.** From #1084's landing on VESTA (frame 1,247), the Eagle leaves for space, crosses 4.6 million units and lands on DAMOCLES at frame 7,294. The whole route is 86 frame-keyed inputs from a cold boot. One repeat replay matches the evidence run byte for byte; the other runs one tick short and lands on the same cell.
+- **The route.** From #1084's landing on VESTA (frame 1,247), the Eagle leaves for space, crosses 4.6 million units and lands on DAMOCLES at frame 7,294. The whole route is 86 frame-keyed inputs from a cold boot. One repeat replay matches the evidence run in every game byte of `$1000..$7FEFF` (bar two known scratch bytes). The other runs one logical tick short and lands on the same cell ([below](#reproduction)).
+- **The crossing is quiet.** The arrival hold runs out 50 scans after leaving VESTA, no encounter is requested on the way, and the scan takes DAMOCLES as nearest from frame 1,716 ([below](#on-the-crossing)).
 - **The landing is ERIS's mechanism.** The same landing entry, rotation subtraction and point formula apply, with DAMOCLES's accumulator at `$57CE`. DAMOCLES turns 186 a tick, so Dion's fixed cadence moves its landing little ([below](#the-spin-and-dions-cadence)).
 - **The approach is the hard part, not the distance.** The crossing itself is fast. But the arrival scan wants the craft within about 256 units of the centre in three dimensions, and the craft drifts 14,000 units in height on the way. Space pitch only holds while the stick is held, and near the Body the speed falls so low that a slow craft moves on one axis at a time ([below](#the-approach)).
-- **DAMOCLES has no workspace.** Body Entry binds group 0, the empty group, with one island record. The ground is black, the sky is plain, and Body Entry raises no encounter. Everything except the centre is the same as Damocles's DAMOCLES.
+- **DAMOCLES has no workspace.** Body Entry binds group 0, the empty group, with one island record. The ground is a flat black fill, the sky is plain, and Body Entry raises no encounter. A dive to the ground touches down by the ordinary surface core and Leave, witnessed. The body record matches Damocles's DAMOCLES except the centre and a relocated pointer ([below](#damocles-against-damocless)).
 - **The flashing light is RED BEACON 179.** It stands 207 units west of the PULVIN ORE, and flashes only while the RED BEACON LOCATOR (41) is carried. Witnessed both ways.
 - **Taking the Pulvin ore, witnessed.** Script `$18` runs. An unregistered player is declared state hero. A registered candidate wins the election on Bil's default: flag 10 is cleared, flag 9 set, and ex-president Margaret sends a message.
 
@@ -51,7 +52,20 @@ The evidence run replays the route with read-only breakpoints at the landing's s
 
 **Body Entry.** No encounter request (`$6FF48` and `$7271` are 0, and the encounter block writes nothing). Ground colour `$0000`, colour `$000`, sky night and day `$0001`, environment (0, 22, 22, 0), terminator `$0187`. The island list `$632DE` holds one ten-byte record: centre (3991, 2101), group 0. That is the empty group-0 placement the [structure locations](../dion-structure-locations.md) list for DAMOCLES. There is no workspace and no location-trigger table.
 
-**Reproduction.** The route was replayed open-loop twice more (`runs/d-repro-a`, `d-repro-b`; ledger `reproduction`). Replay A matches the evidence run with no differing game byte at frames 7,293 and 7,294. Replay B ran one logical tick short (28,103 against 28,104): ERIS's and DAMOCLES's accumulators differ by one tick of their rates, and the rest of its 444 differing bytes are drawing buffers. Its pose and landing cell are the evidence run's. #1084 saw the same one-tick jitter (Hatari seeds the IKBD clock from the host).
+**Reproduction.** The route was replayed open-loop twice more (`runs/d-repro-a`, `d-repro-b`; ledger `reproduction`), compared at frames 7,293 and 7,294:
+
+- **Replay A** differs from the evidence run in 41 raw RAM bytes, none of them game bytes: none in `$1000..$7FEFF` once `$3ADB` and `$4145` are excluded, as #1084 compared.
+- **Replay B** ran one logical tick short (28,103 against 28,104). Of its 444 differing game bytes at frame 7,294, 1 is the tick, 64 are the Body rotation accumulators `$575A..$57D9` (one tick of each Body's rate), 10 are at `$8000` and above, and 369 are other bytes below `$8000` that this research did not classify. Its frame word, pose and landing cell are the evidence run's.
+
+#1084 saw the same one-tick jitter (Hatari seeds the IKBD clock from the host).
+
+## On the crossing
+
+The whole crossing was traced at every main-loop top from frame 1,240 to 7,296 (`runs/d-cross`; ledger `crossing`), with full RAM every 250 frames:
+
+- **The hold.** Leaving VESTA sets the arrival hold `$71A2` to 50 at frame 1,272 ([Eris landing](mercenary-iii-eris-body-landing.md), `$56B3E`). Each scan counts it down; it is last non-zero at frame 1,321. This is the short crossings' hold. No arrival is taken while it runs or after, until DAMOCLES's.
+- **The scan.** The nearest Body moves from VESTA (56) through ERIS (44), LUCAN (64), VESTA, METIS (60), THALIA (84), TRITON (76) and PAN (80) to DAMOCLES (116) at frame 1,716, and stays there. None of them comes within its arrival limit.
+- **No encounter.** At all 25 samples the encounter request `$6FF48` and the bits `$7271` are 0, and playback `$70A2` stays 0.
 
 ## The approach
 
@@ -65,23 +79,38 @@ Stick taps could not always reach the exact bearing: each aim was left 1 to 8 ya
 
 ## The spin and Dion's cadence
 
-DAMOCLES turns 186 a tick (`$7B5E`), against ERIS's 321 and VESTA's 12,662. R, the accumulator's high word, steps once every 352 ticks, and each step moves the landing 4 cells of X. #1084 found Dion reaching VESTA's landing 2,168 ticks after the original. A difference of that size would move DAMOCLES's landing about 25 cells; 10,000 ticks would move it about 114. The runtime (#1113) can measure Dion's own difference on this route. Either way the playthrough flies across the surface to the ore, as Chapter 3 flies to Politburo City.
+DAMOCLES turns 186 a tick (`$7B5E`), against ERIS's 321 and VESTA's 12,662. R, the accumulator's high word, steps once every 352 ticks, and each step moves the landing 4 cells of X.
+
+**An estimate for Dion.** #1084 found Dion 2,168 ticks behind the original at VESTA's landing. From there the original flies 6,047 frames to DAMOCLES's landing entry and its tick rises from 7,139 to 28,104: 20,965 ticks, 3.47 a frame. Under ADR 0058's fixed cadence Dion adds 4 ticks a frame, 24,188, so its lag grows to about 5,391 ticks. Added to the original's accumulator at the landing entry (`$004FC350`), 5,391 ticks of 186 give R = 95 against 79. With the same longitude, 500, Dion's landing would be X cell 4·(500 − 95) = 1,620 against the original's 1,684: 64 cells west, Z unchanged. This assumes Dion replays the route frame for frame, as it does to VESTA; the runtime (#1113) measures it. Either way the playthrough flies across the surface to the ore, as Chapter 3 flies to Politburo City.
 
 ## DAMOCLES against Damocles's
 
-Decoded with #1084's body-record reader from both images:
+Decoded from the two pinned images, Mercenary III's opening (`restricted/mercenary-iii-708/presentation/exact2/start.ram`) and Damocles's first world (`restricted/mercenary-iii-1006/damocles-first-world.ram`). The rows are those of #1084's body-record reader, at the Body-entry table addresses #1065 compared, indexed by offset 116. The observer re-reads them and pins both images (ledger `bodyRecord`).
 
-| Field | Mercenary III | Damocles |
-| --- | --- | --- |
-| Centre | (−3,300,000, 0, 3,600,000) | (1,879, 0, 306,253) |
-| Extent (encoded radius) | `$000F1F40` | Same |
-| Colour | `$000` | Same |
-| Rotation rate | 186 | Same |
-| Sky night / day | `$0001` / `$0001` | Same |
-| Environment | (0, 22, 22, 0) | Same |
-| Island list | One record: (3991, 2101), group 0 | Same bytes |
+| Field | Mercenary III | Damocles | |
+| --- | --- | --- | --- |
+| Centre | (−3,300,000, 0, 3,600,000) | (1,879, 0, 306,253) | **Differs.** Damocles's DAMOCLES is the moving comet: its centre follows the Impact Clock, and this is the first world's sample. Mercenary III's is fixed |
+| Extent (encoded radius) | `$000F1F40` | `$000F1F40` | Same |
+| Colour | `$000` | `$000` | Same |
+| Rotation rate | 186 | 186 | Same |
+| Selected long | `$00007950` | `$000081C2` | **Relocated.** Both point into their own image's table, which starts `$872` later in Damocles (`$782A` against `$809C`), so both name the same entry |
+| Sky night / day | `$0001` / `$0001` | `$0001` / `$0001` | Same |
+| Environment | (0, 22, 22, 0) | (0, 22, 22, 0) | Same |
+| Island list | One record: (3991, 2101), group 0 | The same ten bytes | Same |
 
-Only the centre differs. The landing path's routines are the ones #1065 compared ([same as Damocles on the landing path](mercenary-iii-eris-body-landing.md#same-as-damocles-on-the-landing-path)).
+So the export can take DAMOCLES's extent, colour, rate, sky, environment and island record as they are, and must take the centre and the selected long from Mercenary III's own image. The landing path's routines are the ones #1065 compared ([same as Damocles on the landing path](mercenary-iii-eris-body-landing.md#same-as-damocles-on-the-landing-path)).
+
+## The ground
+
+The surface is drawn as on any Body: the horizon `$571A8` and the ground fill in the ground colour `$70B0`, which Body Entry sets from the colour table through `$5A18A`, Damocles's `$0592AC` with other operands ([Eris landing](mercenary-iii-eris-body-landing.md)). On DAMOCLES the colour is `$0000`, so the ground is black, as the captures show. With group 0 there are no ground templates or placed cells to draw.
+
+Contact is the common surface core `$59042..$594B0` ([Eagle flight](mercenary-iii-eagle-flight.md)). A dive from the landing exercises it (`runs/d-ground-evidence`, `d-ground-pc`; ledger `ground`). Stick forward to pitch 760, throttle 0 to 3 million units, throttle 4 to 40,000, then throttle 2:
+
+- At frame 9,510 the Eagle is aboard at Y 89, contact 0, pitch 760.
+- At frame 9,511 the eye is clamped to 63, contact is 63, and the player is on foot (selector 1). The steep dive took the hard-touchdown branch `$58DB6`, then ordinary Leave `$5569E`, as the descent in the [CLOTHO route](mercenary-iii-clotho-key31-route.md) did. Both were captured.
+- Leave stands the Eagle on DAMOCLES where it touched: its Residence goes from VOID (120) to DAMOCLES (116).
+
+The Damocles counterparts of the surface core and Leave are #1065's and the [Eagle flight](mercenary-iii-eagle-flight.md) report's comparisons; nothing here is particular to DAMOCLES.
 
 ## Residents
 
@@ -89,16 +118,21 @@ The [object locations](../dion-object-locations.md) place two residents on DAMOC
 
 | Slot | Name | Exact X, Z | Opening state | Readers |
 | ---: | --- | --- | --- | --- |
-| 127 | PULVIN ORE | 228,405,810, 212,133,042 | `$04` | Take; pickup script `$18` ([below](#taking-the-pulvin-ore)) |
-| 179 | RED BEACON | 228,405,606, 212,133,008 | `$04` | The `$8003` lamp, colour 4 ([below](#the-flashing-light)) |
+| 127 | PULVIN ORE | 228,405,810, 212,133,042 | `$04` | Model `$336F2`. Take; pickup script `$18` ([below](#taking-the-pulvin-ore)) |
+| 179 | RED BEACON | 228,405,606, 212,133,008 | `$04` | Model `$35438`, the `$8003` lamp, colour 4 ([below](#the-flashing-light)) |
 
 Neither is fixed (bit 4) or heavy (bit 5). Take sets the ore's held bit: `$04` becomes `$84`.
 
-The landing at (1684, 312) is 1,801 cells of X and 2,924 of Z from the ore. A player has to fly the Eagle there across the surface.
+The ore is at (3485, 3236) and the landing at (1684, 312). Body Coordinates wrap at 4,096 cells, so the shorter way is +1,801 cells of X and −1,172 of Z, about 2,150 cells. A player has to fly the Eagle there across the surface.
 
 ## The flashing light
 
-The light is RED BEACON 179, 207 units west of the ore. Its model is the `$8003` beacon flasher at `$35438`, which RED BEACONs 176 to 179 share. The lamp reader at `$543DE..$5442A` tests the signed state byte of RED BEACON LOCATOR 41 at `$64C2` for colour 4. Unless the locator is held, the beacon draws its dark form. Held, it alternates between lit and dark on the frame counter plus the slot's phase word at `$54400 + 4·slot` ([R2 owners](mercenary-iii-object-interaction-r2-owners.md); [Eris landing](mercenary-iii-eris-body-landing.md)).
+The light is RED BEACON 179, 207 units west of the ore. Its model is the `$8003` beacon flasher at `$35438`, which RED BEACONs 176 to 179 share. The lamp reader `$543DE..$5442A` reads the lamp colour from the model:
+
+- Colour 5 tests the BLUE BEACON LOCATOR's state byte `$64BE`; colour 4 tests the RED BEACON LOCATOR's, `$64C2` (slot 41's `$641E + 4·41`). With the held bit clear (`bpl`), the lamp state is 1, dark.
+- With it set, the state is 3, lit, while bit 2 of the frame counter `$7180` plus the slot's phase word (`$54400 + 4·slot`) is clear, and 1 otherwise. 179's phase word is 0, so it is lit for four frames and dark for four.
+
+`$543FE` is the only reader of `$64C2`: carrying the locator does nothing else. It has no readout of its own beyond the inventory panel's name and its Take and Drop. Damocles's flasher at `$0534B0` is the same rule ([Damocles catalogue](damocles-catalogue.md)): frame counter `$7AE8` plus the phase word, lit while bit 2 is clear. Its gate is chosen by the model's first patch word (`$411` for RED) and reads RED BEACON LOCTR slot 54's handling byte `$7082`. Mercenary III chooses by lamp colour and reads slot 41.
 
 Witnessed from the ore, facing the beacon (heading 256), every 5 VBLs over 200 (`runs/beacon`; ledger `beacon`):
 
@@ -109,13 +143,15 @@ Dion already gates beacons on their locator (`frame.ts`, `beaconGates`).
 
 ## Taking the Pulvin ore
 
-PULVIN ORE's pickup response is script `$18` (entry `$76243`). It is in Dion's admitted `pickup-responses` closure already ([R2 effects](mercenary-iii-object-interaction-r2-effects.md)). Decoded with `script_graph`:
+PULVIN ORE's pickup response is script `$18` (entry `$76243`), from the pickup-response table `$555EE`. It is in Dion's admitted `pickup-responses` closure already ([R2 effects](mercenary-iii-object-interaction-r2-effects.md)). Against Damocles, the lookup is address-only but the table is Mercenary III's own: its entries are 216, 218 and 127, and Damocles's are not carried over ([Eris landing](mercenary-iii-eris-body-landing.md)). Decoded with `script_graph`:
 
 1. A newsflash: a massive Pulvin find, the Mercenary's prospecting pays off, and Bil's Dion North plans are now uneconomical. Flag `$15` is set.
 2. At `$75F0A`: availability of scripts 5 and 6 is set to 0, and flag `$16` is set. With flag `$17` set (Bil beat the challenge at the 9-hour result), PRESIDENT BIL flees as creditors move in; otherwise P C BIL flees. Both swap models (`model_swap_b`).
 3. At `$75F4B`, "newsflash continues", on flag 10:
    - **Not registered:** the Mercenary is declared state hero and wins the freedom of the Gamma system (`$75F4F`).
    - **Registered:** "] wins election on Bil's default" (`$75F84`). Flag 10 is cleared, flag 9 set, and the script continues at `$75C53`. There ex-president Margaret congratulates the Mercenary. With flag `$16` set, as it now is, she adds that they will be keenly interested in everything the Mercenary does; with it clear, she would first ask them to foil P C Bil's plans.
+
+**Timing and the shared paths.** Between messages the script calls `$76710`, which clears flag `$0D`, sets the message hold `$6FF46` to `$32`, shows id message 50, restores the hold to `$C8` and sets `$0D` again. The waits are `reset_wait` then `if_wait_below` on the wait counter: 150 (`$766ED`) after the discovery, and 100 (`$766E6`) then 150 in the state-hero branch. Both branches end through the shared return `$766BF`: the same message steps, then flag `$06`, the script-running flag, is cleared. None of these is an armed timed continuation: `$18` has no `timed_script`. Its availability writes zero scripts 5 and 6 (the reception and meeting scripts).
 
 Both branches were witnessed (`runs/ore`; ledger `ore`). The player took the RED BEACON LOCATOR on ERIS, was stood at the ore, and pressed Take:
 

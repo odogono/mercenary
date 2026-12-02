@@ -45,15 +45,69 @@ ROTATION = 0x575A + DAMOCLES  # Body Rotation accumulators, by table offset
 LOCATOR, ORE, BEACON = 41, 127, 179
 PROBE_FILES = ('seg.py', 'route.py', 'frames.py', 'fplan.py', 'faim.py', 'd_leave.py', 'd_aim.py',
                'd_approach.py', 'd_level.py', 'd_axes.py', 'd_evidence.py', 'd_repro.py', 'd_ore.py',
-               'd_beacon.py')
+               'd_beacon.py', 'd_cross.py', 'd_ground.py', 'd_ground_evidence.py', 'd_ground_pc.py')
 CAPTURES = ('pc-5a15e-landing', 'pc-4ef3c-rotation', 'pc-5a178-point', 'pc-5a1e6-posecopy',
             'pc-5a208-encounter', 'pc-5a246-after', f'f{LANDING_FRAME - 1}', f'f{LANDING_FRAME}')
+# The pinned images the body-record comparison reads, and the Body-entry table addresses of
+# #1065's comparison (`landing-and-body-entry.md`): Mercenary III's at $5A15E and its callees,
+# Damocles's at $59268. Each is a table indexed by Body offset.
+M_IMAGE = REPOSITORY / 'restricted' / 'mercenary-iii-708' / 'presentation' / 'exact2' / 'start.ram'
+D_IMAGE = REPOSITORY / 'restricted' / 'mercenary-iii-1006' / 'damocles-first-world.ram'
+BODY_ROWS = (
+    ('centreX', 0x5350, 0x5F40, 4), ('centreY', 0x56DA, 0x626A, 4), ('centreZ', 0x53D0, 0x5FC0, 4),
+    ('extent', 0x5450, 0x6040, 4), ('colour', 0x54D2, 0x60C2, 2), ('rotationRate', 0x7AEA, 0x835C, 4),
+    ('selectedLong', 0x782A, 0x809C, 4), ('skyNight', 0x7B6A, 0x85DC, 2), ('skyDay', 0x7B6C, 0x85DE, 2),
+    ('environment', 0x7BEA, 0x865C, 4),
+)
+
+
+def island_records(r: Ram) -> list[str]:
+    """The Body's island list: [$4BD1E] plus the signed word at offset / 2, ten-byte records to a
+    negative first word."""
+    base = r.long(0x4BD1E)
+    entry = r.word(base + DAMOCLES // 2)
+    p, out = base + (entry - 0x10000 if entry & 0x8000 else entry), []
+    while not r.word(p) & 0x8000 and len(out) < 12:
+        out.append(r.bytes(p, p + 10).hex())
+        p += 10
+    return out
+
+
+def body_records() -> dict:
+    m, d = Ram.load(M_IMAGE), Ram.load(D_IMAGE)
+    fields = {}
+    for name, ma, da, width in BODY_ROWS:
+        read = (lambda r, a: r.long(a)) if width == 4 else (lambda r, a: r.word(a))
+        mv, dv = read(m, ma + DAMOCLES), read(d, da + DAMOCLES)
+        if name == 'colour':
+            mv, dv = mv & 0xFFF, dv & 0xFFF
+        fields[name] = {'mercenaryIII': {'address': f'${ma + DAMOCLES:05X}', 'value': f'${mv:08X}'},
+                        'damocles': {'address': f'${da + DAMOCLES:05X}', 'value': f'${dv:08X}'},
+                        'same': mv == dv}
+    islands = {'mercenaryIII': island_records(m), 'damocles': island_records(d)}
+    return {'images': {'mercenaryIII': {'path': str(M_IMAGE.relative_to(REPOSITORY)), 'sha256': m.sha256},
+                       'damocles': {'path': str(D_IMAGE.relative_to(REPOSITORY)), 'sha256': d.sha256}},
+            'decoder': 'restricted/mercenary-iii-1084/scripts/decode-body.py, these rows',
+            'fields': fields, 'islands': {**islands, 'same': islands['mercenaryIII'] == islands['damocles']}}
+
+
+def classify(addresses: list[int]) -> dict:
+    """Differing game bytes by owner, where known."""
+    out = {'tick $53094': 0, 'rotation accumulators $575A..$57D9': 0, 'other below $8000': 0, '$8000 and above': 0}
+    for x in addresses:
+        key = ('rotation accumulators $575A..$57D9' if 0x575A <= x < 0x57DA else 'tick $53094' if 0x53094 <= x < 0x53098
+               else 'other below $8000' if x < 0x8000 else '$8000 and above')
+        out[key] += 1
+    return out
+
+
 # The beacon's box on the screen, facing it from the ore at heading 256 (rows, columns).
 BEACON_BOX = ((200, 245), (350, 385))
 
 
 def flag(r: Ram, n: int) -> int:
-    """Script flag n < 32: bit n % 8 of byte $7273 - n // 8."""
+    """Script flag n < 32: bit n % 8 of byte $7273 - n // 8, as the script VM's flag ops and
+    `$5A3D0` read them (flag 9 is bit 1 of $7272; the VESTA observer's `flag`)."""
     return (r.byte(0x7273 - n // 8) >> (n % 8)) & 1
 
 
@@ -148,6 +202,64 @@ def beacon_runs() -> dict:
     return out
 
 
+def crossing() -> dict:
+    """The whole crossing from VESTA, traced at every loop top (`runs/d-cross`), with full RAM
+    every 250 frames for the encounter request."""
+    run = ROOT / 'runs' / 'd-cross'
+    track = json.loads((run / 'track.json').read_text())
+    frames = sorted(map(int, track))
+    nearest, prev = [], None
+    for f in frames:
+        key = (track[str(f)]['selector'], track[str(f)]['nearest'])
+        if key != prev:
+            nearest.append({'frame': f, 'selector': key[0], 'nearest': key[1], 'hold': track[str(f)]['hold']})
+        prev = key
+    holds = [f for f in frames if track[str(f)]['hold']]
+    samples = []
+    for ram in sorted(run.glob('f*.ram'), key=lambda p: int(p.stem[1:])):
+        r = Ram.load(ram)
+        samples.append({'frame': int(ram.stem[1:]), 'ramSha256': r.sha256, 'encounterRequest': f'${r.word(0x6FF48):04X}',
+                        'encounterBits7271': f'${r.byte(0x7271):02X}', 'hold': r.word(0x71A2), 'nearest': r.long(0x6FB2)})
+    out = {
+        'run': str(run.relative_to(REPOSITORY)), 'traceSha256': ERIS.sha((run / 'track.json').read_bytes()),
+        'frames': [frames[0], frames[-1]], 'holdFrames': [holds[0], holds[-1]], 'holdAtLeaving': track[str(holds[0])]['hold'],
+        'nearest': nearest, 'samples': samples,
+    }
+    out['assertions'] = {
+        'leaving VESTA arms the 50-scan arrival hold, which runs out': out['holdAtLeaving'] == 50 and holds[-1] - holds[0] == 49,
+        'no encounter request at any sample': all(x['encounterRequest'] == '$0000' and x['encounterBits7271'] == '$00' for x in samples),
+        'no arrival before DAMOCLES, no playback': {track[str(f)]['arrival'] for f in frames} == {0} and {track[str(f)]['playback'] for f in frames} == {0},
+        'the scan takes DAMOCLES as nearest from the far side of the crossing on': all(n['nearest'] == DAMOCLES for n in nearest[-2:]),
+    }
+    return out
+
+
+def ground() -> dict:
+    """The dive from the landing to DAMOCLES's ground (`runs/d-ground-evidence`), and the
+    read-only captures at the hard-touchdown branch and Leave (`runs/d-ground-pc`)."""
+    run, pc = ROOT / 'runs' / 'd-ground-evidence', ROOT / 'runs' / 'd-ground-pc'
+    route = json.loads((run / 'route.json').read_text())
+    contact = json.loads((ROOT / 'runs' / 'd-ground.json').read_text())['cursor']
+    fields = lambda r: {
+        'ramSha256': r.sha256, 'selector': r.word(0x7142), 'contact': r.word(0x715E), 'body': r.word(0x715C),
+        'eye': [f'${r.long(a):08X}' for a in (0x7146, 0x714A, 0x714E)], 'pitch': r.word(0x7154),
+        'groundColour': f'${r.word(0x70B0):04X}', 'eagleResidence': list(r.data[0x6828:0x682C]),
+        'eagle': [r.long(0x581C + 12), r.long(0x5C1C + 12), r.long(0x601C + 12)]}
+    caps = {f: fields(Ram.load(run / f'f{f}.ram')) for f in (contact - 1, contact, contact + 50)}
+    pcs = {f.stem: Ram.load(f).sha256 for f in sorted(pc.glob('pc-*.ram'))}
+    before, at = caps[contact - 1], caps[contact]
+    out = {'run': str(run.relative_to(REPOSITORY)), 'inputs': route['inputs'][len(json.loads((ROOT / 'runs' / 'd-landed.json').read_text())['inputs']):],
+           'contactFrame': contact, 'captures': {str(k): v for k, v in caps.items()}, 'pcCaptures': pcs}
+    out['assertions'] = {
+        'aboard and diving just before (selector 0, contact 0, pitch 760)': before['selector'] == 0 and before['contact'] == 0 and before['pitch'] == 760,
+        'contact: eye clamped to 63, contact 63, on foot (selector 1)': at['eye'][1] == '$0000003F' and at['contact'] == 63 and at['selector'] == 1,
+        'the hard-touchdown branch $58DB6 and Leave $5569E ran': set(pcs) == {'pc-58db6-hard', 'pc-5569e-leave'},
+        'Leave stands the Eagle on DAMOCLES where it touched': at['eagleResidence'][0] == DAMOCLES and before['eagleResidence'][0] == 120,
+        'the ground is colour $0000': at['groundColour'] == '$0000',
+    }
+    return out
+
+
 def build() -> dict:
     evidence = ROOT / 'runs' / 'd-land-evidence'
     route = json.loads((evidence / 'route.json').read_text())
@@ -168,7 +280,7 @@ def build() -> dict:
         'manual (playback $70A2 = 0) at the landing': land.word(0x70A2) == 0 and rot.word(0x70A2) == 0,
         'landing entered from space (selector 2, Body $FFFF)': land.word(0x7142) == 2 and land.word(0x715C) == 0xFFFF,
         'nearest Body is DAMOCLES (offset 116)': land.long(0x6FB2) == DAMOCLES,
-        'range float high word 7, one below the arrival limit': land.long(0x6FAE) >> 16 == 7,
+        'range float high word 7, the arrival limit for size word 15': land.long(0x6FAE) >> 16 == 7,
         'the guard sees the longitude stored at $5A178 in d0': ERIS.guard_registers(evidence / 'hatari.log')['d0'] == lon,
         'X cell = 4 * (longitude - R) mod 4096': eye_x >> 16 == (4 * (lon - r_high)) % 4096,
         'Z cell = 8 * (latitude - 256) mod 4096': eye_z >> 16 == (8 * (lat - 256)) % 4096,
@@ -189,8 +301,10 @@ def build() -> dict:
             differing = [x for x in range(0x1000, 0x7FF00) if r.data[x] != e.data[x] and x not in (0x3ADB, 0x4145)]
             repro[f'{n}/f{f}'] = {
                 'ramSha256': r.sha256, 'tick': r.long(0x53094), 'damoclesRotation': f'${r.long(ROTATION):08X}',
-                'eye': [f'${r.long(0x7146):08X}', f'${r.long(0x714E):08X}'],
+                'eye': [f'${r.long(0x7146):08X}', f'${r.long(0x714E):08X}'], 'frame': r.word(0x7180),
+                'rawBytesDifferingFromEvidence': sum(1 for x in range(len(r.data)) if r.data[x] != e.data[x]),
                 'gameBytesDifferingFromEvidence': len(differing),
+                'differingByOwner': classify(differing),
             }
     frames = sorted(map(int, track))
     landing = {
@@ -258,6 +372,9 @@ def build() -> dict:
         },
         'landing': landing,
         'reproduction': repro,
+        'bodyRecord': body_records(),
+        'crossing': crossing(),
+        'ground': ground(),
         'ore': {'plain': plain, 'registered': registered, 'assertions': ore_assertions},
         'beacon': {**beacons, 'box': {'rows': list(BEACON_BOX[0]), 'columns': list(BEACON_BOX[1])},
                    'assertions': beacon_assertions},
@@ -269,7 +386,7 @@ def main() -> None:
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     ledger = build()
-    for part in (ledger['landing'], ledger['ore'], ledger['beacon']):
+    for part in (ledger['landing'], ledger['ore'], ledger['beacon'], ledger['crossing'], ledger['ground']):
         if not all(part['assertions'].values()):
             raise SystemExit(f'assertion failed: {part["assertions"]}')
     text = json.dumps(ledger, indent=1) + '\n'
