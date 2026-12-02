@@ -78,6 +78,7 @@ export const tourcraftFrameWorld = (
     b.islands.some(i => i.group === group)
   )!;
   const home = body.islands.find(i => i.group === group)!;
+  const sky = content.system.bodies.find(b => b.offset === body.offset)!;
   const environment = record(
     record(support['groups'], 'support.groups')[String(group)],
     `support.groups.${group}`
@@ -352,8 +353,11 @@ export const tourcraftFrameWorld = (
         'body.land'
       ),
       road: int(environment['road'], 'group.road'),
-      skyDay: int(environment['skyDay'], 'group.skyDay'),
-      skyNight: int(environment['skyNight'], 'group.skyNight'),
+      // Body Entry copies the sky words from the Body's own table (`$7B6C`/`$7B6A` + offset to
+      // `$6FD6`/`$6FD8`). The group's row agrees for every Body with a workspace; the bare
+      // group 0 is no one Body's, so DAMOCLES's `$0001` comes from its record (#1113).
+      skyDay: sky.skyDay,
+      skyNight: sky.skyNight,
       template: ints(palette['template'], 'palette.template', 17)
     },
     glyphs,

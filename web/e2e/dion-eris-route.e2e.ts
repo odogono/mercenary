@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   CADENCE_SHIFT,
+  DAMOCLES_CADENCE_SHIFT,
+  DAMOCLES_ROUTE,
   ERIS_ROUTE,
   KEY_CODES,
   VESTA_CADENCE_SHIFT,
@@ -154,6 +156,58 @@ test('the EAGLE flies on from ERIS to VESTA on the recorded route’s keys, land
     z: String(z)
   });
   expect([...held]).toEqual([]);
+  await page.reload();
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+  expect(errors).toEqual([]);
+});
+
+test('the EAGLE flies on from VESTA to DAMOCLES on the recorded route’s keys, lands on its open surface, and Resumes there (#1113)', async ({
+  page
+}) => {
+  test.setTimeout(900_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installDionClock(page);
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000
+  });
+  await page.evaluate(() => window.dionClock.step(0));
+  const held = new Set<string>();
+  await replay(page, held, null, 0, DAMOCLES_ROUTE);
+  await toFrame(page, DAMOCLES_ROUTE.landingFrame + 1);
+  const [x, , z] = DAMOCLES_ROUTE.trace.get(DAMOCLES_ROUTE.landingFrame + 1)!;
+  const landed = await readouts(page);
+  expect(landed).toEqual({
+    frameWord: String(DAMOCLES_ROUTE.landingFrame + 1),
+    location: '116',
+    playback: 'surface',
+    tick: '33470',
+    x: String((x - DAMOCLES_CADENCE_SHIFT) >>> 0),
+    z: String(z)
+  });
+  expect([...held]).toEqual([]);
+  // A Slot Save on DAMOCLES (ADR 0073): save, fly on 200 frames, and Load it back.
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
+  await page.locator('[data-slot="1"] [data-action="save"]').click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await toFrame(page, DAMOCLES_ROUTE.landingFrame + 201);
+  expect(await readouts(page)).not.toEqual(landed);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'SAVE / LOAD' }).click();
+  await page.locator('[data-slot="1"] [data-action="load"]').click();
+  await expect(screen).toHaveAttribute(
+    'data-frame-word',
+    String(DAMOCLES_ROUTE.landingFrame + 1)
+  );
+  await page.evaluate(() => window.dionClock.step(0));
+  expect(await readouts(page)).toEqual(landed);
+  // Session Resume: a reload stands where the Load left it.
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await page.evaluate(() => window.dionClock.step(0));

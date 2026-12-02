@@ -166,7 +166,9 @@ const ARRIVALS: ReadonlyMap<
 > = new Map([
   [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
   // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
-  [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }]
+  [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
+  // docs/research/mercenary-iii-damocles-body-landing.md, frame 7294, cell `$694/$138`.
+  [116, { eye: [110_362_624, 0, 20_447_232], heading: 4 }]
 ]);
 
 /// A Body switch's outcome, as Damocles's `switchToPose` reports one.
@@ -2732,9 +2734,22 @@ export class TourcraftSession extends DionSession {
     const roll = v['roll']!;
     const body = this.promoted.system.bodies.find(b => b.offset === surface)!;
     const phase = e.phases[this.state.location / 4];
+    // `$543FE`: a RED BEACON (lamp 4) flashes only while RED BEACON LOCATOR 41's state byte
+    // `$64C2` has the held bit (#1113). BLUE (lamp 5, `$64BE`) keeps the opening's gate.
+    const held = (slot: number) =>
+      ((e.residents.find(r => r.slot === slot)?.state ?? 0) & 0x80) !== 0;
     return {
       ...dionFrameState(this.state),
       articulationAngle: e.owners['animation']!['sampledAngle']!,
+      beaconGates: new Map([
+        [
+          5,
+          record(this.promoted.gameplay.initial['beaconGates'], 'beaconGates')[
+            '5'
+          ] === true
+        ],
+        [4, held(41)]
+      ]),
       cameraAngles: { pitch, roll, yaw },
       driverProfile: this.narrative.state.flags[15]
         ? this.state.driver.profile
