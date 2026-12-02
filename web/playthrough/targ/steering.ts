@@ -11,6 +11,7 @@ import {
   assertNoHostile,
   ensureRunning,
   pressUntil,
+  pulseKey,
   readState,
   waitForSettled
 } from './session.ts';
@@ -71,6 +72,14 @@ export const turnTo = async (
       }
       const want: 'ArrowLeft' | 'ArrowRight' =
         diff > 0 ? 'ArrowLeft' : 'ArrowRight';
+      if (Math.abs(diff) < 0.35) {
+        if (held !== null) {
+          await page.keyboard.up(held);
+          held = null;
+        }
+        await pulseKey(page, want);
+        continue;
+      }
       if (held !== want) {
         if (held !== null) {
           await page.keyboard.up(held);
@@ -78,14 +87,7 @@ export const turnTo = async (
         await page.keyboard.down(want);
         held = want;
       }
-      // Short pulse when close so we never overshoot back and forth.
-      const stepMs = Math.abs(diff) < 0.35 ? 30 : 80;
-      await page.waitForTimeout(stepMs);
-      if (Math.abs(diff) < 0.35 && held !== null) {
-        await page.keyboard.up(held);
-        held = null;
-        await page.waitForTimeout(25);
-      }
+      await page.waitForTimeout(60);
     }
     const finalState = await readState(page);
     throw new SteeringError(
@@ -136,15 +138,20 @@ export const walkTo = async (
       if (dist <= tolerance) {
         return;
       }
-      // Drop out of run mode when very close so we don't overshoot tight points.
-      if (wantRun && dist < 220 && state.running) {
+      // Drop out of run mode when approaching tight points so slow polls never run past them, then
+      // re-read state immediately so the close-step branch sees the updated `running` flag.
+      const slowDownDist = onSurface ? 420 : 220;
+      if (wantRun && dist < slowDownDist && state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
           forwardHeld = false;
         }
         await ensureRunning(page, false);
-      } else if (wantRun && dist > 350 && !state.running) {
+        continue;
+      }
+      if (wantRun && dist > slowDownDist + 150 && !state.running) {
         await ensureRunning(page, true);
+        continue;
       }
 
       const desired = headingTo(dx, dz);
@@ -162,9 +169,9 @@ export const walkTo = async (
         continue;
       }
 
-      // Close to a tight target (e.g. a doorway approach): tap single 80-unit walk steps rather
-      // than holding ArrowUp across polling intervals, avoiding 160-240 unit overshoot.
-      if (!onSurface && dist < 180 && !state.running) {
+      // Close to a tight target (doorway approach, lift pad or parked craft): pulse single-tick
+      // walk steps rather than holding ArrowUp across polling intervals, avoiding overshoot.
+      if (dist < 260 && !state.running) {
         if (forwardHeld) {
           await page.keyboard.up('ArrowUp');
           forwardHeld = false;
@@ -177,8 +184,7 @@ export const walkTo = async (
           await turnTo(page, desired, 0.08);
           continue;
         }
-        await page.keyboard.press('ArrowUp', { delay: 18 });
-        await page.waitForTimeout(20);
+        await pulseKey(page, 'ArrowUp');
         continue;
       }
 
@@ -408,7 +414,7 @@ export const boardCraftAt = async (
   await walkTo(page, x, z, {
     onSurface,
     run: true,
-    tolerance: onSurface ? 450 : 250
+    tolerance: onSurface ? 160 : 200
   });
   await pressUntil(
     page,
