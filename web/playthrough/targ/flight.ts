@@ -423,7 +423,7 @@ export const flyToSurfacePoint = async (
         state.heading,
         desiredHeading,
         heldTurn,
-        { deadband: 0.12, pulseBelow: 0.7, settleMs: 100 }
+        { deadband: 0.12, pulseBelow: 0.7 }
       );
       await page.waitForTimeout(40);
     }
@@ -447,7 +447,7 @@ export const flyToLiftPad = async (
   const pad = liftPadPosition(cellX, cellZ);
   await flyToSurfacePoint(page, pad.x, pad.z, {
     ...options,
-    tolerance: 240
+    tolerance: 300
   });
 };
 
@@ -515,13 +515,18 @@ export const flyToColonyCraft = async (
 
       // Steer horizontally toward the Colony Craft pad centre whenever we drift away.
       const desiredHeading = headingTo(dx, dz);
+      const headingErr = Math.abs(wrapPi(desiredHeading - state.heading));
       if (horizDist > 400) {
         heldTurn = await adjustTurn(
           page,
           state.heading,
           desiredHeading,
           heldTurn,
-          { deadband: 0.08 }
+          {
+            deadband: 0.08,
+            pulseBelow: 0.5,
+            settleMs: headingErr > 0.5 ? 60 : 0
+          }
         );
       } else if (heldTurn !== null) {
         await page.keyboard.up(heldTurn);
@@ -534,7 +539,7 @@ export const flyToColonyCraft = async (
       let desiredPitch: number;
       if (dy > 250_000) {
         notch = 10;
-        desiredPitch = 1.38; // ~79 deg up
+        desiredPitch = 1.48; // ~85 deg up to minimize horizontal drift during climb
       } else if (dy > 40_000) {
         notch = 8;
         desiredPitch = 0.65;
@@ -545,9 +550,16 @@ export const flyToColonyCraft = async (
         notch = 5;
         desiredPitch = -0.35;
       } else {
-        // Inside the altitude band [4258816, 4259840) — fly level and gently toward box centre!
-        // Keep notch >= 4 so speed stays above takeoffSpeed (128).
-        notch = horizDist > 20_000 ? 7 : horizDist > 4000 ? 5 : 4;
+        // Inside the altitude band [4258816, 4259840) — turn toward the pad at low throttle
+        // before accelerating, keeping notch >= 4 so speed stays above takeoffSpeed (128).
+        notch =
+          headingErr > 0.5
+            ? 4
+            : horizDist > 40_000
+              ? 7
+              : horizDist > 4000
+                ? 5
+                : 4;
         desiredPitch = Math.max(-0.18, Math.min(0.18, dy / 10_000));
       }
       await setThrottle(page, notch);
@@ -607,8 +619,7 @@ const taxiOnColonyDeck = async (
       await setThrottle(page, dist > 600 ? 2 : 1);
       heldTurn = await adjustTurn(page, state.heading, desired, heldTurn, {
         deadband: 0.1,
-        pulseBelow: 0.7,
-        settleMs: 100
+        pulseBelow: 0.7
       });
       await page.waitForTimeout(35);
     }
