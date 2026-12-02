@@ -28,7 +28,9 @@ const CHAPTERS: readonly {
 }[] = [
   {
     id: 'book-save-both',
-    minutes: 30,
+    // Two space crossings and two landings, each with retries of up to ten minutes: the cap stays
+    // above a slow run's step deadlines, so a stalled step is classified and the ledger written.
+    minutes: 75,
     play: playSaveBoth,
     setup: page => startInTradingRoom(page, MEGA_TRADING_HAGGLED_START),
     title: 'The BOOK’s page 5: SAVE BOTH ERIS AND DAMOCLES'

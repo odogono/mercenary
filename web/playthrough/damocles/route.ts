@@ -457,11 +457,15 @@ export const BOOK = {
     target: { body: 'ERIS' }
   },
   toEris: {
-    cite: { note: ENDGAME, section: BOOK_ITEM },
+    cite: {
+      note: 'damocles-space-flight.md',
+      section:
+        'Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD)'
+    },
     id: '8.1b',
     proves:
       'with EAGLE NINE S E carried out of THE MIDAS PROJECT’s copy, dropped and boarded at its door, the craft launches, crosses space to ERIS and lands at the door of the Trading Post at Eris surface cell 13,15, with the MAGIC CRYSTAL carried',
-    says: 'Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK.',
+    says: 'Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one.',
     target: { body: 'ERIS' }
   }
 } as const satisfies Record<string, SolutionStep>;

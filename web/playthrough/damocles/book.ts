@@ -63,6 +63,8 @@ const destroyed = async (page: Page): Promise<string[]> =>
   (await attribute(page, 'destroyed-bodies')).split(' ').filter(Boolean);
 
 /// Each name the Carried Stack shows at its head as it is turned round once more than `turns`.
+/// A first rotation that never moves the head is a stack of one; a stall after the head has moved
+/// fails, so a partial scan is never taken for the whole stack.
 const carriedNames = async (page: Page, turns = 3): Promise<Set<string>> => {
   const names = new Set<string>();
   for (let turn = 0; turn <= turns; turn += 1) {
@@ -79,13 +81,20 @@ const carriedNames = async (page: Page, turns = 3): Promise<Set<string>> => {
     names.add(head);
     // A rotation pressed while the label still scrolls moves nothing, so press until the head
     // changes. A stack of one never changes its head.
-    await pressUntil(
-      page,
-      '[',
-      async () => (await inventoryHead(page)) !== head,
-      'rotate the Carried Stack',
-      3000
-    ).catch(() => {});
+    try {
+      await pressUntil(
+        page,
+        '[',
+        async () => (await inventoryHead(page)) !== head,
+        'rotate the Carried Stack',
+        3000
+      );
+    } catch (error) {
+      if (turn > 0) {
+        throw error;
+      }
+      return names;
+    }
   }
   return names;
 };
