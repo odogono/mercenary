@@ -30,6 +30,8 @@ export const dionControlActions = (options: {
   readonly throttleKey?: (key: number) => void;
   readonly throttleNotchStep?: (direction: -1 | 1) => void;
   readonly throttleScale?: (direction: -1 | 1) => void;
+  /// A digit key in a Transporter: whether the Transporter took it (#1055).
+  readonly transporterKey?: (digit: number) => boolean;
 }): ControlProfileActions => ({
   drop: () => options.act('drop'),
   extendedControls: options.extendedControls,
@@ -65,9 +67,7 @@ export const dionControlActions = (options: {
       options.throttleScale?.(delta < 0 ? -1 : 1);
     }
   },
-  // Mercenary III's Transporters share Damocles's rules (ADR 0096) but do not hop until #1055.
-  // Until then the row is listed and takes no key, so the digits keep their Floor meaning.
-  transporterKey: () => false
+  transporterKey: options.transporterKey ?? (() => false)
 });
 
 /// The ST scancode of a browser key on the main keyboard, for the REGISTRATION CARD, whose

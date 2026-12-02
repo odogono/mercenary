@@ -17,6 +17,17 @@ import {
   stepLift
 } from '../structure/lift.ts';
 import {
+  ARRIVAL_EYE_OFFSET,
+  FIRST_TRANSPORTER,
+  LAST_TRANSPORTER,
+  digitHop,
+  insideTransporterCube,
+  ringHop,
+  ringStepsUp,
+  type CubeBounds,
+  type SlotResidence
+} from '../structure/transporter.ts';
+import {
   busPass,
   emptyBusSlots,
   installBuses,
@@ -29,6 +40,7 @@ import {
   rotate,
   stepCarriedLabel,
   take,
+  type CarriedResident,
   type CarryOutcome,
   type CarryPlace,
   type CarryWorld
@@ -224,6 +236,15 @@ export class TourcraftSession extends DionSession {
   /// Free Look is an unsaved on-foot Extension (ADR 0059), measured in radians.
   private lookPitch = 0;
   private levelPitch = 0;
+  /// `$6F32` / `$6F34`: the Transporter cube the player stands in and the entry latch.
+  /// Both are ephemeral and settled on restore, as Damocles's are (ADR 0096).
+  private standingIn = 0;
+  private transporterLatch = 0;
+  /// `$4BFFA`: the Transporter arrival sound on Channel B (32/32 aligned with Damocles `$04C0B4`).
+  private transporterSound: {
+    counter: number;
+    phase: 'running' | 'start';
+  } | null = null;
   constructor(
     readonly promoted: TourcraftContent,
     restore?: DionResumeRecord
@@ -339,6 +360,7 @@ export class TourcraftSession extends DionSession {
     // Validate/rebuild without refreshing the preceding-frame candidate or
     // consuming the mailbox. All first readers use the saved face selection.
     faceOutputs(promoted, this.expanded);
+    this.settleTransporter();
     this.planFrame();
   }
   private get expanded(): TourcraftState {
@@ -645,7 +667,20 @@ export class TourcraftSession extends DionSession {
     return result;
   }
   protected override cue(name: string): void {
+    if (name === 'transporter') {
+      this.transporterSound = { counter: 0x0f_00, phase: 'start' };
+      this.state = {
+        ...this.state,
+        tourcraft: {
+          ...this.expanded,
+          collision: { ...this.expanded.collision, routine: 'idle' },
+          devices: { ...this.expanded.devices, priority: 3 }
+        }
+      };
+      return;
+    }
     if (name === 'collision') {
+      this.transporterSound = null;
       this.state = {
         ...this.state,
         tourcraft: {
@@ -660,6 +695,7 @@ export class TourcraftSession extends DionSession {
       return;
     }
     if (name === 'key_click') {
+      this.transporterSound = null;
       this.state = {
         ...this.state,
         tourcraft: {
@@ -671,6 +707,9 @@ export class TourcraftSession extends DionSession {
           devices: { ...this.expanded.devices, priority: 3 }
         }
       };
+    }
+    if (name === 'cut' || name === 'reset') {
+      this.transporterSound = null;
     }
     if (name !== 'cut') {
       super.cue(name);
@@ -701,6 +740,25 @@ export class TourcraftSession extends DionSession {
         ...(register === 7 ? { mixer: value } : {})
       };
     };
+    if (this.transporterSound !== null) {
+      if (this.transporterSound.phase === 'start') {
+        // `$4BFFA` (aligned with Damocles `$04C0B4`): tone and noise on B, under a $2021 decay.
+        write(2, 0xff);
+        write(3, 0x0f);
+        write(6, 0xf0);
+        write(7, input.mixer & 0xed);
+        write(9, 0x1f);
+        write(11, 0x21);
+        write(12, 0x20);
+        write(13, 0x09);
+        this.transporterSound = { counter: 0x0f_00, phase: 'running' };
+      }
+      this.transporterSound.counter =
+        (this.transporterSound.counter + 0x03_13) & 0xff_ff;
+      const period = this.transporterSound.counter & 0x01_18;
+      write(2, period & 0xff);
+      write(3, period >>> 8);
+    }
     if (collision.routine === 'start') {
       write(2, 0);
       write(3, 0);
@@ -748,6 +806,7 @@ export class TourcraftSession extends DionSession {
     };
     if (detector.beep) {
       collision = { ...collision, routine: 'idle' };
+      this.transporterSound = null;
       write(11, 64);
       write(12, 0);
       write(2, 48);
@@ -867,6 +926,11 @@ export class TourcraftSession extends DionSession {
             )
           : rotate(e.carry, e.residents, this.carryWorld, action);
     this.settleCarry(outcome);
+    if (action === 'drop' && outcome.kind !== 'refused') {
+      // `$558FA`: a drop writes -1 to the entry latch so a dropped Transporter does not fire
+      // until a frame finds the player outside every cube.
+      this.transporterLatch = -1;
+    }
     return true;
   }
 
@@ -1329,9 +1393,170 @@ export class TourcraftSession extends DionSession {
     );
   }
 
-  /// `$5684C..$56884`: on foot in a region whose flags have bit 13, a Floor key is the lift's.
+  /// `$5684C..$56884`: on foot in a region whose flags have bit 13, a Floor key is the lift's
+  /// when not standing in a Transporter cube (which takes digits first).
   get inLift(): boolean {
-    return !this.aboard && (this.regionFlags() & LIFT_REGION) !== 0;
+    return (
+      !this.aboard &&
+      this.standingIn === 0 &&
+      (this.regionFlags() & LIFT_REGION) !== 0
+    );
+  }
+
+  /// `$56854`: on foot inside a Transporter cube, digits `0`..`9` name a Transporter slot.
+  get inTransporter(): boolean {
+    return !this.aboard && this.standingIn !== 0;
+  }
+
+  /// `$5A078`: on foot in a Transporter cube, digit `n` hops to slot `64 + n` (#1055).
+  transporterKey(
+    digit: number
+  ):
+    | { readonly kind: 'hop'; readonly slot: number }
+    | { readonly kind: 'ignored' }
+    | { readonly kind: 'refused' } {
+    if (!this.inTransporter) {
+      return { kind: 'ignored' };
+    }
+    const hop = digitHop(digit, slot => slotResidence(this.resident(slot)));
+    if (hop.kind === 'ignored') {
+      return hop;
+    }
+    if (hop.kind === 'refused') {
+      this.narrative.idMessage(20);
+      this.state = { ...this.state, narrative: this.narrative.state };
+      return hop;
+    }
+    if (!this.hopTo(hop.slot)) {
+      return { kind: 'refused' };
+    }
+    this.planFrame();
+    return hop;
+  }
+
+  private admitsBody(offset: number): boolean {
+    return this.promoted.promotion.bodyPlacements.some(
+      b => b.offset === offset
+    );
+  }
+
+  private noteBlockedTransporter(
+    slot: number,
+    bodyOffset: number | undefined
+  ): void {
+    const digit = slot - FIRST_TRANSPORTER;
+    if (bodyOffset === VOID_BODY) {
+      this.notes.push(`transporter ${digit} (VOID is not admitted)`);
+      return;
+    }
+    const name =
+      (bodyOffset !== undefined
+        ? this.promoted.system.bodies.find(b => b.offset === bodyOffset)?.name
+        : undefined) ?? 'unknown';
+    this.notes.push(`transporter ${digit} (${name} is not admitted)`);
+  }
+
+  /// Recompute `$6F32` and latch `$6F34` so restoring or teleporting inside a cube never fires.
+  private settleTransporter(): void {
+    this.standingIn = transporterAt(
+      this.expanded.residents,
+      this.state.location,
+      this.state.eye
+    );
+    this.transporterLatch = this.standingIn;
+  }
+
+  /// `$5A01A..$5A15E`: once per frame, test the cube and run a ring hop on first entry.
+  private stepTransporter(): void {
+    const inside = transporterAt(
+      this.expanded.residents,
+      this.state.location,
+      this.state.eye
+    );
+    this.standingIn = inside;
+    if (inside === 0) {
+      this.transporterLatch = 0;
+      return;
+    }
+    if (this.transporterLatch !== 0) {
+      return;
+    }
+    this.transporterLatch = inside;
+    if (this.aboard) {
+      this.notes.push('transporter hop aboard craft is not ported');
+      return;
+    }
+    const up = ringStepsUp(
+      this.state.heading & 0x3_ff,
+      !(this.intent.walk > 0)
+    );
+    const hop = ringHop(inside, up, false, slot =>
+      slotResidence(this.resident(slot))
+    );
+    if (hop.kind === 'none') {
+      this.narrative.idMessage(17);
+      this.state = { ...this.state, narrative: this.narrative.state };
+      return;
+    }
+    const dest = this.resident(hop.slot);
+    if (dest === undefined || !this.admitsBody(dest.bodyOffset)) {
+      this.noteBlockedTransporter(hop.slot, dest?.bodyOffset);
+      return;
+    }
+    if (hop.skipped) {
+      this.narrative.idMessage(18);
+      this.state = { ...this.state, narrative: this.narrative.state };
+    }
+    this.hopTo(hop.slot);
+  }
+
+  /// `$5A0F0..$5A15A`: move the player to `slot`, run Body Entry, bind its Floor and play `$4BFFA`.
+  private hopTo(slot: number): boolean {
+    const dest = this.resident(slot);
+    if (dest === undefined || !this.admitsBody(dest.bodyOffset)) {
+      this.noteBlockedTransporter(slot, dest?.bodyOffset);
+      return false;
+    }
+    const body = dest.bodyOffset;
+    const floor = dest.association === 0 ? 0 : dest.body;
+    const eye: readonly [number, number, number] = [
+      dest.position[0],
+      dest.position[1] + ARRIVAL_EYE_OFFSET,
+      dest.position[2]
+    ];
+    this.content = this.contentFor(this.groupAt(body, eye));
+    this.state = {
+      ...this.state,
+      doors: new Map(),
+      location: body,
+      phase: this.expanded.phases[body / 4]!,
+      pitch: 0,
+      taxi: this.runsTaxi()
+        ? initializeBodyTaxi(this.content)
+        : this.state.taxi,
+      tourcraft: {
+        ...this.expanded,
+        armed: false,
+        encounter: {
+          ...resetEncounter(this.expanded.encounter, body),
+          priorEye: eye
+        },
+        flight: null,
+        lift: { ...this.expanded.lift, floor, ride: null }
+      }
+    };
+    this.placeOnFoot(eye, floor);
+    this.bindIslandServices(true);
+    this.publishTaxi(body, this.state.cell);
+    this.selectCandidate();
+    this.standingIn = transporterAt(
+      this.expanded.residents,
+      this.state.location,
+      this.state.eye
+    );
+    this.cue('cut');
+    this.cue('transporter');
+    return true;
   }
 
   /// `$7158`: the Floor the Floor Label shows. It is the player's Floor except during a ride,
@@ -1615,6 +1840,7 @@ export class TourcraftSession extends DionSession {
       height ?? opening.eye[1],
       (gz + z) * 65_536 + 32_768
     ]);
+    this.settleTransporter();
     return { kind: 'moved' };
   }
 
@@ -1718,6 +1944,7 @@ export class TourcraftSession extends DionSession {
       ],
       floor
     );
+    this.settleTransporter();
     return {
       body: bodyName(this.promoted, this.state.location),
       kind: 'placed',
@@ -1848,7 +2075,7 @@ export class TourcraftSession extends DionSession {
         tourcraft: {
           ...this.expanded,
           encounter: {
-            ...resetEncounter(this.expanded.encounter),
+            ...resetEncounter(this.expanded.encounter, offset),
             priorEye: this.state.eye
           }
         }
@@ -1857,6 +2084,7 @@ export class TourcraftSession extends DionSession {
     this.bindIslandServices(true);
     this.publishTaxi(offset, this.state.cell);
     this.selectCandidate();
+    this.settleTransporter();
   }
 
   /// Take one object slot without requiring it to be selected or in reach.
@@ -2229,8 +2457,9 @@ export class TourcraftSession extends DionSession {
         tourcraft: {
           ...this.expanded,
           encounter:
-            previous.flight?.pilot === 'eagle' &&
-            previous.flight.mode !== 'foot'
+            (previous.flight?.pilot === 'eagle' &&
+              previous.flight.mode !== 'foot') ||
+            (!this.aboard && (this.admissionFlags() & 0x40_00) === 0)
               ? previous.encounter
               : encounterTail(
                   this.promoted,
@@ -2420,7 +2649,10 @@ export class TourcraftSession extends DionSession {
           ...this.state,
           tourcraft: {
             ...this.expanded,
-            encounter: resetEncounter(this.expanded.encounter)
+            encounter: resetEncounter(
+              this.expanded.encounter,
+              flight.state.body
+            )
           }
         };
       }
@@ -2507,6 +2739,7 @@ export class TourcraftSession extends DionSession {
       }
       this.animateFaces();
     }
+    this.stepTransporter();
     for (const effect of this.narrative.drainEffects()) {
       if (effect.kind === 'modelSwapB') {
         this.state = {
@@ -2977,6 +3210,50 @@ export class TourcraftSession extends DionSession {
   }
 }
 
+/// Mercenary III's `model-0316f8` shares Damocles's `object-038820` region box (ADR 0096).
+const TRANSPORTER_CUBE_BOUNDS: CubeBounds = [
+  [-50, 50],
+  [-128, 0],
+  [-50, 50]
+];
+
+const transporterAt = (
+  residents: readonly CarriedResident[],
+  location: number,
+  eye: readonly [number, number, number]
+): number => {
+  if (location === 65_535) {
+    return 0;
+  }
+  const point = { x: eye[0], y: eye[1], z: eye[2] };
+  for (let slot = FIRST_TRANSPORTER; slot <= LAST_TRANSPORTER; slot++) {
+    const r = residents.find(item => item.slot === slot);
+    if (r === undefined || r.bodyOffset !== location) {
+      continue;
+    }
+    if (
+      insideTransporterCube(
+        point,
+        { x: r.position[0], y: r.position[1], z: r.position[2] },
+        TRANSPORTER_CUBE_BOUNDS
+      )
+    ) {
+      return slot;
+    }
+  }
+  return 0;
+};
+
+const slotResidence = (r: CarriedResident | undefined): SlotResidence => {
+  if (r === undefined || r.bodyOffset === 0) {
+    return 'none';
+  }
+  if (r.bodyOffset === VOID_BODY) {
+    return 'carried';
+  }
+  return r.association !== 0 ? 'structure' : 'surface';
+};
+
 export const tourcraftPanelView = (
   state: import('./session.ts').DionSnapshot,
   content: TourcraftContent,
@@ -2984,7 +3261,14 @@ export const tourcraftPanelView = (
 ) => {
   const view = dionPanelView(state, content.legacy);
   const flight = state.tourcraft!.flight;
-  const body = flight?.mode === 'space' ? flight.space.nearest : state.location;
+  const inCube =
+    flight?.mode !== 'space' &&
+    transporterAt(state.tourcraft!.residents, state.location, state.eye) !== 0;
+  const body = inCube
+    ? VOID_BODY
+    : flight?.mode === 'space'
+      ? flight.space.nearest
+      : state.location;
   const home = activeIsland(content, state.location, {
     x: state.eye[0],
     z: state.eye[2]

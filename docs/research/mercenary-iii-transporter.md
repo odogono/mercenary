@@ -91,11 +91,12 @@ Two steps in the Body entry are Mercenary III's own:
 
 For the two promoted Transporters the arrival Y already sits on the Floor: slot 64's resident Y is 1500 (Floor 10) and slot 67's is 1350 (Floor 9), each Floor × 150.
 
-**Not run live.** No capture drives a Mercenary III hop. [#1055](https://github.com/odogono/mercenary/issues/1055) carries the probe that settles the arrival:
+**Live arrival probe ([#1055](https://github.com/odogono/mercenary/issues/1055), 2026-12-02).** Run under Hatari 2.6.1 in `restricted/mercenary-iii-1055/runs/hop67to64-klxcpb5r`:
 
-1. With `m3lab`, place the player in slot 67's cube on METIS Floor 9 through the object-destination path, with the entry latch already set. A player who walks in with the latch clear takes the ring hop at once (`$5A022`–`$5A02A`), before any key is read, which is how the earlier synthetic METIS capture reached VESTA ([services survey](mercenary-iii-services-progression.md#bil-and-the-transporter)).
-2. Before sending the key, break on the key gate `$56854` and check that `$6F32` is `$10C` (slot 67), `$6F34` is non-zero and the Body selector `$715C` is METIS. Otherwise the digit is being read from a different Transporter than intended.
-3. Press `0` and break on `$5A0F0`, `$56E18`, `$5AD30` and `$523E8`, expecting TOLOSA Floor 10 bound, `$6FF48` written, and the encounter reader's `$7271` bit 6 recorded.
+1. At VBL 6500, the object-destination path `$5A006` with `d0 = $10C` (slot 67) and `$6F34 = $010C` (entry latch set) placed the player in slot 67's cube on METIS Floor 9. At VBL 6700 (`v6700.ram`) and at the key gate `$56854` (VBL 6810), `$6F32 = $010C`, `$6F34 = $010C`, Body `$715C = $003C` (METIS), Floor `$7158 = $0009` (label `9`), eye `(165642659, 1413, 70289189)`, `$6FF48 = $0000`, `$7271 = $00`.
+2. Pressing `0` (scancode `$0B`, VBL 6800) hit `$56854` → `$5A0F0` (VBL 6810) → `$56E18` + `$5AD30` (VBL 6811, Floor 0 / `G`) → Body entry `$5A208`–`$5A242` writing `$6FF48 = $FFFF` → `$56E18` + `$5AD30` (VBL 6812, Floor 10 / `B`).
+3. At VBL 7000 (`v7000.ram`, frame `$00E1`) and VBL 7400 (`v7400.ram`, frame `$0145`), TOLOSA Floor 10 remained bound: Body `$715C = $0064` (TOLOSA), group `$6FDE = $0017` (23), cell `$71F4 = $0012` (18), eye `(179538627, 1563, 103052299)` (`1500 + $3F`), Floor `$7158 = $000A` (committed `$7138 = $000A`, label `B`), `$6F32 = $0100` (slot 64), `$6F34 = $010C` (unchanged by the digit hop).
+4. `$7271` remained `$00` (bit 6 clear), yet `$523E8` never fired and `$6FF48` stayed `$FFFF` across all 100+ indoor frames: in the foot loop, `$5A57E` (`tst.w $71CC`) branches past `$5A674` (`jsr $523E0`) whenever the player is indoors (`$71CC >= 0`). The OBSERVER request is therefore published on arrival in TOLOSA Floor 10, held pending while indoors, and only consumed once the player steps outside onto TOLOSA's surface.
 
 ## The ring's contents
 

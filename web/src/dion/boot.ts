@@ -246,6 +246,14 @@ try {
       throttleScale: direction => {
         session.throttleScale(direction);
         checkpoint();
+      },
+      transporterKey: digit => {
+        if (!session.inTransporter) {
+          return false;
+        }
+        session.transporterKey(digit);
+        checkpoint();
+        return true;
       }
     }),
     // The run mode is Session State, as Damocles's is, so a Save and a reload keep it.
