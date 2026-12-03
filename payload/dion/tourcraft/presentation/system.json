@@ -719,6 +719,15 @@
       ],
       "pointer": "$78DE"
     },
+    "gaea": {
+      "bodyIndices": [
+        0,
+        29,
+        9,
+        10
+      ],
+      "pointer": "$78CF"
+    },
     "metis": {
       "bodyIndices": [
         0,

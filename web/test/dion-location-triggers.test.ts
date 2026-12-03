@@ -156,10 +156,12 @@ test('availability table is exported by rule and hostile $2A scripts stay gated'
   expect(table.get(130)).toBe(0x80);
   expect(table.get(153)).toBe(0xa0);
   expect(table.get(157)).toBe(0xa0);
-  // Hostile `$2A` triggers (`136` ERIS ATC Alert, `140` CLOTHO Bil Industries) are gated out.
+  // Hostile `$2A` triggers (`136` ERIS ATC Alert, `137` GAEA Air Activity,
+  // `140` CLOTHO Bil Industries) are gated out.
   expect(table.has(136)).toBe(false);
+  expect(table.has(137)).toBe(false);
   expect(table.has(140)).toBe(false);
-  expect(content.programmes['gatedLocationTriggers']).toEqual([136, 140]);
+  expect(content.programmes['gatedLocationTriggers']).toEqual([136, 137, 140]);
 });
 
 test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y accepts after Save/Resume', () => {

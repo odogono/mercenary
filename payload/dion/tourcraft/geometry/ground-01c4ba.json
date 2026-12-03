@@ -1,0 +1,146 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01c4ba",
+    "record": "$1C4BA",
+    "sha256": "fd9cbd7a1cd1033f6f43a892fa6cf7600aa30d40daea4bfc8882287e6973b6c2",
+    "variants": {
+      "transform=1": {
+        "primitives": [
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              12,
+              240,
+              24,
+              20,
+              16,
+              244
+            ]
+          },
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              28,
+              20,
+              8,
+              32,
+              252
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              36,
+              244
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              36,
+              240
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              36,
+              252
+            ]
+          },
+          {
+            "kind": "template",
+            "model": 335,
+            "word": 28798,
+            "x": 32468,
+            "z": 8768
+          },
+          {
+            "kind": "template",
+            "model": 336,
+            "word": 28672,
+            "x": -32468,
+            "z": 20768
+          },
+          {
+            "kind": "template",
+            "model": 333,
+            "word": 28672,
+            "x": -32768,
+            "z": -32468
+          },
+          {
+            "kind": "template",
+            "model": 334,
+            "word": 28672,
+            "x": 20768,
+            "z": 32468
+          },
+          {
+            "kind": "template",
+            "model": 333,
+            "word": 28672,
+            "x": 8768,
+            "z": -32468
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1C4BC",
+            "$1C52A"
+          ],
+          "sha256": "e2a7b47be463eb420ef0d94894041656c298fb269c3027073301c75ef3cd795f"
+        },
+        "vertices": [
+          [
+            1,
+            -32568
+          ],
+          [
+            -32568,
+            -32568
+          ],
+          [
+            -1,
+            -32568
+          ],
+          [
+            1,
+            32568
+          ],
+          [
+            32568,
+            32568
+          ],
+          [
+            -1,
+            32568
+          ],
+          [
+            32568,
+            1
+          ],
+          [
+            -32568,
+            1
+          ],
+          [
+            -32768,
+            -32768
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

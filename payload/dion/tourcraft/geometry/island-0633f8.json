@@ -1,0 +1,142 @@
+{
+  "geometry": {
+    "family": "island",
+    "id": "island-0633f8",
+    "record": "$633F8",
+    "sha256": "b74e3e8f739de752e1073fde950066d4b1d9f2eaa1f321915731b4c5540707b8",
+    "variants": {
+      "base": {
+        "core": {
+          "x": [
+            -5,
+            13
+          ],
+          "z": [
+            -5,
+            13
+          ]
+        },
+        "edges": [
+          {
+            "from": 6,
+            "steep": false,
+            "swap": false,
+            "to": 1
+          },
+          {
+            "from": 5,
+            "steep": true,
+            "swap": true,
+            "to": 6
+          },
+          {
+            "from": 4,
+            "steep": false,
+            "swap": true,
+            "to": 5
+          },
+          {
+            "from": 3,
+            "steep": false,
+            "swap": true,
+            "to": 4
+          },
+          {
+            "from": 2,
+            "steep": true,
+            "swap": false,
+            "to": 3
+          },
+          {
+            "from": 1,
+            "steep": false,
+            "swap": false,
+            "to": 2
+          }
+        ],
+        "outer": {
+          "x": [
+            -16,
+            40
+          ],
+          "z": [
+            -16,
+            32
+          ]
+        },
+        "primitives": [
+          {
+            "colour": 64,
+            "kind": "polygon",
+            "refs": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$633C8",
+            "$6341D"
+          ],
+          "sha256": "76c842c82819e51dbd89444cabafa2f692930893c7153714e65b34887755a9fc"
+        },
+        "sea": [
+          {
+            "x": [
+              -16,
+              0
+            ],
+            "z": [
+              24,
+              32
+            ]
+          },
+          {
+            "x": [
+              16,
+              40
+            ],
+            "z": [
+              -16,
+              -8
+            ]
+          }
+        ],
+        "vertices": [
+          [
+            0,
+            24
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            40,
+            28
+          ],
+          [
+            16,
+            -8
+          ],
+          [
+            -8,
+            -16
+          ],
+          [
+            -16,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

@@ -1,0 +1,141 @@
+{
+  "geometry": {
+    "entries": [
+      345
+    ],
+    "family": "model",
+    "id": "model-03a4a8",
+    "record": "$3A4A8",
+    "sha256": "2d0878f3d0871864e582e237c33a7c14b8aff3753cc9e99fa4abed1f53f94e2e",
+    "variants": {
+      "base": {
+        "alternatives": [],
+        "entry": 345,
+        "faces": [
+          {
+            "at": "$3A4CA",
+            "colour": 49,
+            "kind": "polygon",
+            "refs": [
+              20,
+              28,
+              24
+            ]
+          },
+          {
+            "at": "$3A4CF",
+            "colour": 48,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              16
+            ]
+          },
+          {
+            "at": "$3A4D4",
+            "colour": 48,
+            "kind": "polygon",
+            "refs": [
+              8,
+              12,
+              16
+            ]
+          },
+          {
+            "at": "$3A4D9",
+            "colour": 48,
+            "kind": "polygon",
+            "refs": [
+              12,
+              4,
+              16
+            ]
+          },
+          {
+            "at": "$3A4DE",
+            "colour": 49,
+            "kind": "polygon",
+            "refs": [
+              20,
+              24,
+              32
+            ]
+          },
+          {
+            "at": "$3A4E3",
+            "colour": 49,
+            "kind": "polygon",
+            "refs": [
+              24,
+              28,
+              32
+            ]
+          },
+          {
+            "at": "$3A4E8",
+            "colour": 49,
+            "kind": "polygon",
+            "refs": [
+              28,
+              20,
+              32
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$3A4A8",
+            "$3A4EE"
+          ],
+          "sha256": "309e9dcc190be12cf38d39fa5be99104904ba3ba2bd188f829f10186184f3276"
+        },
+        "vertices": [
+          [
+            0,
+            0,
+            18
+          ],
+          [
+            16,
+            0,
+            -10
+          ],
+          [
+            -16,
+            0,
+            -10
+          ],
+          [
+            0,
+            100,
+            0
+          ],
+          [
+            30,
+            70,
+            48
+          ],
+          [
+            30,
+            70,
+            -48
+          ],
+          [
+            -54,
+            70,
+            0
+          ],
+          [
+            0,
+            300,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

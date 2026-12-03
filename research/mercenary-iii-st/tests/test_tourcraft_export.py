@@ -63,12 +63,12 @@ class TourcraftExportTests(unittest.TestCase):
     def test_exact_reviewed_forms_and_complete_workspaces(self):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
-        self.assertEqual(len(geometry), 229)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 359)
-        self.assertEqual(len(metadata['surfaceCells']), 2560)
-        self.assertEqual(len(metadata['placements']), 304)
+        self.assertEqual(len(geometry), 263)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 420)
+        self.assertEqual(len(metadata['surfaceCells']), 3328)
+        self.assertEqual(len(metadata['placements']), 439)
         self.assertEqual(len(support['glyphs']), 385)
-        self.assertEqual(len(support['palettes']), 73)
+        self.assertEqual(len(support['palettes']), 80)
         self.assertNotIn('ledgerSha256', metadata['sources']['catalogue-immutable'])
         self.assertNotIn('catalogueFileSha256', metadata['geometry'][0])
         self.assertNotIn('surfaceYaw', support)
@@ -138,8 +138,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
         groups = [i['group'] for i in eris['islands']]
         self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
-        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 3, 5, 16, 17, 18, 20, 21, 23, 50])
-        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 3, 5, 16, 17, 18, 20, 21, 23, 50])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 50])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 50])
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
         self.assertEqual(len(placements), 221)
@@ -269,6 +269,56 @@ class TourcraftExportTests(unittest.TestCase):
         pin = next(p for p in self.spec['workspaceSourcePins'] if p['group'] == 50)
         self.assertEqual(pin['cells'], 22)
 
+    def test_gaea_is_admitted_whole(self):
+        # Three islands: UR CITY (group 7), VULCAN ISLAND (group 14), CHALDEA METROPOLIS (group 15),
+        # pinned to #1152's census captures (#1153).
+        gaea = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-08')
+        self.assertEqual((gaea['name'], gaea['offset']), ('GAEA', 32))
+        self.assertEqual([(i['group'], i['origin']) for i in gaea['islands']],
+                         [(7, [512, 1792]), (14, [3072, 256]), (15, [256, 768])])
+        groups = [i['group'] for i in gaea['islands']]
+        self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 768)
+        placements = [p for p in self.spec['placements'] if p['body'] == 'body-08']
+        self.assertEqual(len(placements), 135)
+        census = {7: 22, 14: 1, 15: 112}
+        self.assertEqual({g: sum(p['group'] == g for p in placements) for g in groups}, census)
+        # PYROTECH SUPPLIES 1 (138) at 15:B3, PYROTECH SUPPLIES 2 (204) at 15:3B,
+        # BANK OF GAEA HQ (31) at 15:66, C ROOKE AGENCIES (155) at 15:86,
+        # TRADE COMMISSION (155) at 15:88, VULCAN ISLAND (46) at 14:88.
+        by_cell = {(p['group'], p['cell']): p['slot'] for p in placements}
+        for key, slot in (((15, 0xB3), 138), ((15, 0x3B), 204), ((15, 0x66), 31),
+                          ((15, 0x86), 155), ((15, 0x88), 155), ((14, 0x88), 46)):
+            self.assertEqual(by_cell[key], slot)
+        metadata, _, _ = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
+        for slot in (138, 204):
+            pyro = next(s for s in metadata['structures'] if s['slot'] == slot)
+            self.assertEqual([(f['floor'], f['geometry'], f['geometrySlot']) for f in pyro['floors']],
+                             [(0, 'structure-019610', 141), (1, 'structure-019ad4', 142)])
+        bank = next(s for s in metadata['structures'] if s['slot'] == 31)
+        self.assertEqual([f['floor'] for f in bank['floors']], [0, 1, 2, 10])
+        pins = {p['group']: p['cells'] for p in self.spec['workspaceSourcePins'] if p['group'] in groups}
+        self.assertEqual(pins, census)
+        # All 22 GAEA residents (including EXPLOSIVE 78/79, DODGE + key, DART III + key,
+        # four DOOR KEY As, TRANSPORTER a 70, LAND PROSPECTUS 90, DOCUMENT IN-TRAY 91,
+        # OPINION POLE 92) are bound to models in the exported promotion.
+        promotion = json.loads((ROOT / 'payload/dion/tourcraft/promotion.json').read_text())
+        bound = {m['slot'] for m in promotion['residentModels']}
+        gaea_residents = {2, 4, 33, 35, 36, 38, 60, 70, 78, 79, 90, 91, 92,
+                          121, 156, 180, 182, 196, 212, 226, 229, 232}
+        self.assertTrue(gaea_residents <= bound)
+        # Every body-08 structure's Floor 0 geometrySlot agrees with resolve_structure().
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if opening.is_file():
+            ram = Ram.load(opening)
+            gaea_slots = {p['slot'] for p in placements}
+            mismatches = [
+                (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
+                for s in metadata['structures']
+                if s['slot'] in gaea_slots
+                and resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
+            ]
+            self.assertEqual(mismatches, [])
+
     def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
         data = bytearray(RAM_SIZE)
@@ -304,7 +354,7 @@ class TourcraftExportTests(unittest.TestCase):
         if not census.is_file():
             self.skipTest('Restricted Material is not linked')
         tables = {t['group']: t for t in location_triggers(self.spec, ROOT)}
-        self.assertEqual(sorted(tables), [0, 3, 5, 16, 17, 18, 20, 21, 23, 50])
+        self.assertEqual(sorted(tables), [0, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 50])
         vesta = tables[5]
         self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in vesta['rows']],
                          [(0x45, 0, 0, 0x16), (0x45, 0, 1, 0x17), (0x40, 11, 0, 0x1B), (0x64, 10, 2, 0x6F),
@@ -312,6 +362,16 @@ class TourcraftExportTests(unittest.TestCase):
                           (0x55, 255, 0, 0x87)])
         # Four bytes a row, and the zero cell that ends the table.
         self.assertEqual(vesta['source']['range'], ['$216DD', '$21702'])
+        self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[7]['rows']],
+                         [(0x39, 255, 0, 0x89)])
+        self.assertEqual(tables[7]['source']['range'], ['$219D3', '$219D8'])
+        self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[14]['rows']],
+                         [(0x88, 255, 0, 0x89)])
+        self.assertEqual(tables[14]['source']['range'], ['$21D69', '$21D6E'])
+        self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[15]['rows']],
+                         [(0x86, 0, 0, 0x84), (0x66, 7, 0, 0x97), (0x95, 255, 0, 0x89),
+                          (0x59, 255, 0, 0x89), (0x77, 255, 0, 0x89)])
+        self.assertEqual(tables[15]['source']['range'], ['$22182', '$22197'])
         clotho = tables[50]
         self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in clotho['rows']],
                          [(0x01, 0, 0, 0x8C)])
@@ -333,8 +393,8 @@ class TourcraftExportTests(unittest.TestCase):
 
     def test_location_trigger_scripts_export_by_rule_and_gate_hostile_encounters(self):
         # All non-hostile Location Trigger scripts across admitted groups are exported by rule
-        # (ADR 0075, #1131), while hostile `$2A` encounters (`136` -> `$FFD7`, `140` -> `$FFE3`)
-        # stay gated until hostile encounter programmes are ported.
+        # (ADR 0075, #1131), while hostile `$2A` encounters (`136` -> `$FFD7`, `137` -> `$FFD3`,
+        # `140` -> `$FFE3`) stay gated until hostile encounter programmes are ported.
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
@@ -350,7 +410,7 @@ class TourcraftExportTests(unittest.TestCase):
             4, 5, 6, 14, 16, 20, 21, 22, 23, 27, 30, 111, 112, 113, 117, 126, 130, 131, 132, 133,
             135, 151, 152, 153, 154, 155, 157, 158, 159
         ])
-        self.assertEqual(gated, [136, 140])
+        self.assertEqual(gated, [136, 137, 140])
         ops = {i['name'] for i in graph['instructions']}
         self.assertLessEqual({
             'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script',
@@ -376,13 +436,15 @@ class TourcraftExportTests(unittest.TestCase):
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [0, 5, 16, 17, 18, 20, 21, 50])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 0, 0, 2, 12, 2, 4, 1])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 3, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 1, 2, 1, 1, 0])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 5, 7, 14, 15, 16, 17, 18, 20, 21, 50])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 3, 0, 0, 10, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 1, 0, 4, 0, 1, 2, 1, 1, 0])
         clotho_bus = services['groups'][-1]['buses'][0]
         self.assertEqual((clotho_bus['slot'], clotho_bus['rate'], clotho_bus['routeNumber'], len(clotho_bus['route'])),
                          (16, 512, 13616, 28))
+        chaldea = next(g for g in services['groups'] if g['group'] == 15)
+        self.assertEqual([len(t['route']) for t in chaldea['taxis']], [96, 96, 48, 48, 48, 48, 48, 48, 48, 48])
         self.assertEqual(services['heights']['descent'], [25, 20, 16, 13, 10, 7, 5, 3, 2, 1] + [0] * 10)
         self.assertEqual(services['heights']['rise'], [5, 10, 20, 35, 45, 45, 40, 30, 20, 20, 22, 26, 25])
         self.assertEqual(len(services['pins']), 10)
@@ -397,6 +459,7 @@ class TourcraftExportTests(unittest.TestCase):
     def test_sky_lists_follow_the_body_entry_pointer_and_keep_reviewed_lists(self):
         data = bytearray(RAM_SIZE)
         for offset, at, items in ((24, 0x78C3, [0, 116, 28, 20, 16]),
+                                  (32, 0x78CF, [0, 116, 36, 40]),
                                   (44, 0x78DE, [0, 48, 52, 56, 60, 64, 116]),
                                   (60, 0x78FE, [0, 116, 44, 48, 52, 56, 64]),
                                   (100, 0x793A, [0, 116, 88, 92, 96, 104])):
@@ -404,10 +467,12 @@ class TourcraftExportTests(unittest.TestCase):
             data[at:at + len(items) + 1] = bytes(items + [0xFF])
         ram = Ram(bytes(data))
         self.assertEqual(sky_draw_list(ram, 24), {'bodyIndices': [0, 29, 7, 5, 4], 'pointer': '$78C3'})
+        self.assertEqual(sky_draw_list(ram, 32), {'bodyIndices': [0, 29, 9, 10], 'pointer': '$78CF'})
         self.assertEqual(sky_draw_list(ram, 44), {'bodyIndices': [0, 12, 13, 14, 15, 16, 29], 'pointer': '$78DE'})
         spec = copy.deepcopy(self.spec)
         admit_sky(spec, ram)
         self.assertEqual(spec['skyDrawLists']['clotho'], {'bodyIndices': [0, 29, 7, 5, 4], 'pointer': '$78C3'})
+        self.assertEqual(spec['skyDrawLists']['gaea'], {'bodyIndices': [0, 29, 9, 10], 'pointer': '$78CF'})
         self.assertEqual(spec['skyDrawLists']['eris']['pointer'], '$78DE')
         data[0x78FE + 1] = 4
         with self.assertRaisesRegex(ValueError, 'skyDrawLists.metis'):
