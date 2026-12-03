@@ -128,14 +128,14 @@ None in this chapter.
 
 ## Clotho: Explosive 4 (`chapter-6`)
 
-Run 2026-12-03T00:08:09.543Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
-It assumes: the BUS PASS dropped at the start, as Chapter 1 step 1.1 does, so the carried stack holds 9 objects and has room for EXPLOSIVE 4; KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends; the Eagle 9SE parked outside MINERAL TRADING at the centre of ERIS Capital City 15-15 (the console’s goto 15 15 and fetch object), and standing at EXPLOSIVE 3 (slot 77) inside MINERAL TRADING’s trading room with EXPLOSIVE 3 purchased for 3,375.00 credits from the opening 51,009,000.00 credits (Location Trigger $9D’s 250M rights offer skipped in the built start).
+Run 2026-12-03T04:57:00.707Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: the BUS PASS dropped at the start, as Chapter 1 step 1.1 does, so the carried stack holds 9 objects and has room for EXPLOSIVE 4; KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends; the Eagle 9SE parked outside MINERAL TRADING at the centre of ERIS Capital City 15-15 (the console’s goto 15 15 and fetch object), MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted on entry, and standing at EXPLOSIVE 3 (slot 77) inside MINERAL TRADING’s trading room with EXPLOSIVE 3 purchased for 3,375.00 credits (301,005,625.00 credits remaining), as Chapter 5 ends.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6.1 | acar2 explosives | Take Explosive 4 at Clotho New Town 01-01. | CLOTHO · NEW TOWN · 01-01 | passed | 0:05:55 | 00-51-55 |
+| 6.1 | acar2 explosives | Take Explosive 4 at Clotho New Town 01-01. | CLOTHO · NEW TOWN · 01-01 | passed | 0:06:01 | 00-53-01 |
 
 ### Gaps
 
