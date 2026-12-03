@@ -90,8 +90,15 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(metis.tourcraft!.encounter.request).toBe(0);
     expect(session.inTransporter).toBe(true);
     expect(session.heard).toEqual(['cut', 'transporter']);
+  });
 
-    // Pressing `6` in slot 67 hops to GAEA's TRANSPORTER a (slot 70, TRADE COMMISSION Floor 1, #1153).
+  test("digit 6 in slot 67 hops to GAEA's TRANSPORTER a (70, Floor 1)", () => {
+    const session = booted();
+    expect(session.placeAtObject(67)).toEqual({
+      body: 'METIS',
+      kind: 'placed',
+      slot: 67
+    });
     session.heard.length = 0;
     expect(session.transporterKey(6)).toEqual({ kind: 'hop', slot: 70 });
     const gaea = session.snapshot;

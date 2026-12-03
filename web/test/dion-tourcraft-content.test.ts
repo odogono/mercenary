@@ -132,10 +132,14 @@ describe('bounded TOURCRAFT content admission', () => {
       [13, 4],
       [14, 55]
     ]);
+    const expectedTaxis = new Map<number, number>([
+      [5, 3],
+      [15, 10]
+    ]);
     expect(
-      [...services.groups.values()]
-        .filter(g => g.group !== 5 && g.group !== 15)
-        .every(g => g.taxis.length === 0)
+      [...services.groups.values()].every(
+        g => g.taxis.length === (expectedTaxis.get(g.group) ?? 0)
+      )
     ).toBe(true);
     expect(services.groups.get(18)!.buses.map(b => b.route.length)).toEqual(
       Array.from({ length: 12 }, () => 38)

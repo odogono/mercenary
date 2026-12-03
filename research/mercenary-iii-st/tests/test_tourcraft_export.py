@@ -280,13 +280,15 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 768)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-08']
         self.assertEqual(len(placements), 135)
-        self.assertEqual({g: sum(p['group'] == g for p in placements) for g in groups},
-                         {7: 22, 14: 1, 15: 112})
+        census = {7: 22, 14: 1, 15: 112}
+        self.assertEqual({g: sum(p['group'] == g for p in placements) for g in groups}, census)
         # PYROTECH SUPPLIES 1 (138) at 15:B3, PYROTECH SUPPLIES 2 (204) at 15:3B,
-        # BANK OF GAEA HQ (31) at 15:66, C ROOKE AGENCIES / TRADE COMMISSION (155),
-        # VULCAN ISLAND (46) at 14:88.
-        slots = {p['slot'] for p in placements}
-        self.assertTrue({31, 46, 138, 155, 204} <= slots)
+        # BANK OF GAEA HQ (31) at 15:66, C ROOKE AGENCIES (155) at 15:86,
+        # TRADE COMMISSION (155) at 15:88, VULCAN ISLAND (46) at 14:88.
+        by_cell = {(p['group'], p['cell']): p['slot'] for p in placements}
+        for key, slot in (((15, 0xB3), 138), ((15, 0x3B), 204), ((15, 0x66), 31),
+                          ((15, 0x86), 155), ((15, 0x88), 155), ((14, 0x88), 46)):
+            self.assertEqual(by_cell[key], slot)
         metadata, _, _ = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
         for slot in (138, 204):
             pyro = next(s for s in metadata['structures'] if s['slot'] == slot)
@@ -295,7 +297,27 @@ class TourcraftExportTests(unittest.TestCase):
         bank = next(s for s in metadata['structures'] if s['slot'] == 31)
         self.assertEqual([f['floor'] for f in bank['floors']], [0, 1, 2, 10])
         pins = {p['group']: p['cells'] for p in self.spec['workspaceSourcePins'] if p['group'] in groups}
-        self.assertEqual(pins, {7: 22, 14: 1, 15: 112})
+        self.assertEqual(pins, census)
+        # All 22 GAEA residents (including EXPLOSIVE 78/79, DODGE + key, DART III + key,
+        # four DOOR KEY As, TRANSPORTER a 70, LAND PROSPECTUS 90, DOCUMENT IN-TRAY 91,
+        # OPINION POLE 92) are bound to models in the exported promotion.
+        promotion = json.loads((ROOT / 'payload/dion/tourcraft/promotion.json').read_text())
+        bound = {m['slot'] for m in promotion['residentModels']}
+        gaea_residents = {2, 4, 33, 35, 36, 38, 60, 70, 78, 79, 90, 91, 92,
+                          121, 156, 180, 182, 196, 212, 226, 229, 232}
+        self.assertTrue(gaea_residents <= bound)
+        # Every body-08 structure's Floor 0 geometrySlot agrees with resolve_structure().
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if opening.is_file():
+            ram = Ram.load(opening)
+            gaea_slots = {p['slot'] for p in placements}
+            mismatches = [
+                (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
+                for s in metadata['structures']
+                if s['slot'] in gaea_slots
+                and resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
+            ]
+            self.assertEqual(mismatches, [])
 
     def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.
