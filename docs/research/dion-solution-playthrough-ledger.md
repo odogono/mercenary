@@ -14,7 +14,7 @@ steering’s failure, not the session’s; an unconfirmed lead is the session re
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
 Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS,
-VESTA, DAMOCLES and CLOTHO, so each chapter on another Body, or after one, is listed
+VESTA, DAMOCLES, CLOTHO and GAEA, so each chapter on another Body, or after one, is listed
 unplayed, as a missing feature. ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
@@ -143,20 +143,23 @@ None in this chapter.
 
 ## Gaea: Explosives 5 and 6 (`chapter-7`)
 
-Not played: Dion offers no GAEA: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+Run 2026-12-03T15:20:56.081Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: the BUS PASS dropped at the start, as Chapter 1 step 1.1 does; KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends; MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,375.00 credits (301,005,625.00 credits remaining), as Chapter 5 ends; the RED BEACON LOCATOR and CANDIDATE’S LOG (already used in Chapters 4–5) dropped so the 10-slot carried stack has room for EXPLOSIVE 5 and EXPLOSIVE 6 alongside EXPLOSIVE 3 and EXPLOSIVE 4; the Eagle 9SE parked outside PCB POWERGEN at the centre of CLOTHO NEW TOWN 01-01 (the console’s goto 1 1 and fetch object), and standing at EXPLOSIVE 4 (slot 76) inside PCB POWERGEN with EXPLOSIVE 4 taken, as Chapter 6 ends.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 7.1 | acar2 explosives | Take Explosive 5 at Gaea Chaldea Met 03-11. | GAEA · CHALDEA MET · 03-11 |
-| 7.2 | acar2 explosives | Take Explosive 6 at Gaea Chaldea Met 11-03. | GAEA · CHALDEA MET · 11-03 |
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 | acar2 explosives | Take Explosive 5 at Gaea Chaldea Met 03-11. | GAEA · CHALDEA MET · 03-11 | passed | 0:06:04 | 00-41-14 |
+| 7.2 | acar2 explosives | Take Explosive 6 at Gaea Chaldea Met 11-03. | GAEA · CHALDEA MET · 11-03 | passed | 0:10:01 | 00-45-11 |
 
 ### Gaps
 
-- **chapter-7, missing feature.** Dion offers no GAEA: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+None in this chapter.
 
 ## Dion: the last two explosives and the trophy (`chapter-8`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -166,7 +169,7 @@ Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VES
 
 ### Gaps
 
-- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
 
 ## Eris: the timed detonator (`chapter-9`)
 
@@ -182,7 +185,7 @@ Not played: Chapter 8 comes first, on DION, which Dion does not offer, and no bu
 
 ## Dion North: the six mine sites (`chapter-10`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -194,7 +197,7 @@ Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VES
 
 ### Gaps
 
-- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO.
+- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.
