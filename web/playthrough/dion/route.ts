@@ -60,8 +60,22 @@ const step = (
   ...(target === undefined ? {} : { target })
 });
 
+/// Bodies Dion currently offers, in admission order. Both `offers()` and `title.ts`'s prose
+/// format this list so admitting a Body updates one place.
+export const OFFERED_BODIES = [
+  'METIS',
+  'TOLOSA',
+  'ERIS',
+  'VESTA',
+  'DAMOCLES',
+  'CLOTHO',
+  'GAEA'
+] as const;
+
+export const OFFERED_BODIES_LIST = `${OFFERED_BODIES.slice(0, -1).join(', ')} and ${OFFERED_BODIES.at(-1)}`;
+
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO`;
+  `Dion offers no ${body}: its content holds only ${OFFERED_BODIES_LIST}`;
 
 /// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
 /// state, or for a built start of its own.
@@ -196,32 +210,29 @@ export const CHAPTER_6 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 6: each starts on a Body Dion does not offer yet, or follows
+/// Chapter 7: GAEA CHALDEA METROPOLIS, PYROTECH SUPPLIES 1 and 2, and Explosives 5 and 6.
+export const CHAPTER_7 = {
+  explosive5: step(
+    '7.1',
+    'explosives',
+    'Take Explosive 5 at Gaea Chaldea Met 03-11.',
+    'EXPLOSIVE 5 is carried',
+    { body: 'GAEA', cell: '03-11', island: 'CHALDEA MET' },
+    'acar2'
+  ),
+  explosive6: step(
+    '7.2',
+    'explosives',
+    'Take Explosive 6 at Gaea Chaldea Met 11-03.',
+    'EXPLOSIVE 6 is carried',
+    { body: 'GAEA', cell: '11-03', island: 'CHALDEA MET' },
+    'acar2'
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 7: each starts on a Body Dion does not offer yet, or follows
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-7',
-    missing: offers('GAEA'),
-    steps: [
-      step(
-        '7.1',
-        'explosives',
-        'Take Explosive 5 at Gaea Chaldea Met 03-11.',
-        'EXPLOSIVE 5 is carried',
-        { body: 'GAEA', cell: '03-11', island: 'CHALDEA MET' },
-        'acar2'
-      ),
-      step(
-        '7.2',
-        'explosives',
-        'Take Explosive 6 at Gaea Chaldea Met 11-03.',
-        'EXPLOSIVE 6 is carried',
-        { body: 'GAEA', cell: '11-03', island: 'CHALDEA MET' },
-        'acar2'
-      )
-    ],
-    title: 'Gaea: Explosives 5 and 6'
-  },
   {
     id: 'chapter-8',
     missing: offers('DION'),
