@@ -53,6 +53,7 @@ const EXPLOSIVE_5 = 78;
 const EXPLOSIVE_6 = 79;
 const LAND_PROSPECTUS = 90;
 const DOCUMENT_IN_TRAY = 91;
+const OPINION_POLE = 92;
 const PYROTECH_1 = [17_006_592, 51_086_662] as const;
 const PYROTECH_2 = [17_530_880, 50_559_674] as const;
 
@@ -70,31 +71,6 @@ class GaeaSession extends TourcraftSession {
       }
     ).placeOnFoot([x, this.state.eye[1], z]);
   }
-  /// Run `$5B6BE` (`locationTrigger`) against a specific admitted group's trigger table.
-  triggerAt(
-    group: number,
-    at: {
-      readonly cell: number;
-      readonly floor: number;
-      readonly region: number;
-      readonly regionFlags?: number;
-    }
-  ): number | null {
-    const rows = this.promoted.locationTriggers.get(group) ?? [];
-    const unported = this.narrative.locationTrigger(rows, {
-      ...at,
-      regionFlags: at.regionFlags ?? 0
-    });
-    this.state = { ...this.state, narrative: this.narrative.state };
-    return unported;
-  }
-  /// Run `$55FE4` (`surfaceTrigger`) against a specific admitted group's trigger table.
-  surfaceTriggerAt(group: number, cell: number): number | null {
-    const rows = this.promoted.locationTriggers.get(group) ?? [];
-    const unported = this.narrative.surfaceTrigger(rows, cell);
-    this.state = { ...this.state, narrative: this.narrative.state };
-    return unported;
-  }
 }
 
 /// A Save through the codec, restored as a Load would.
@@ -107,41 +83,6 @@ const restore = (s: TourcraftSession) => {
       content
     ).snapshot
   );
-};
-
-/// Advance past the opening narration until the script engine is idle (`flag 6` clear).
-const idleSession = () => {
-  const s = new GaeaSession(content);
-  for (let i = 0; i < 950; i += 1) {
-    frames(s);
-    if (!s.snapshot.narrative.flags[6]) {
-      break;
-    }
-  }
-  expect(s.snapshot.narrative.flags[6]).toBe(false);
-  return s;
-};
-
-const messagesUntil = (
-  s: TourcraftSession,
-  text: string,
-  limit = 600
-): string[] => {
-  const seen: string[] = [];
-  let serial = s.snapshot.narrative.message.serial;
-  for (let i = 0; i < limit; i += 1) {
-    frames(s);
-    s.drainSound();
-    s.deliverEvents(() => true);
-    if (s.snapshot.narrative.message.serial !== serial) {
-      serial = s.snapshot.narrative.message.serial;
-      seen.push(s.snapshot.narrative.message.text);
-      if (seen.includes(text)) {
-        return seen;
-      }
-    }
-  }
-  throw new Error(`never showed ${text}: ${seen.join(' | ')}`);
 };
 
 const taxis = (s: TourcraftSession) =>
@@ -329,6 +270,7 @@ test('PYROTECH SUPPLIES 1 & 2 open keyless and EXPLOSIVEs 78 & 79 are free Takes
   frames(s);
   expect(s.snapshot.cell).toBe(0x3b);
   expect(s.snapshot.region).toBe(1);
+  expect(tourcraftWhere(s)).toBe('GAEA 11-3');
 
   // Free Take of EXPLOSIVE 78 (15:B3) and EXPLOSIVE 79 (15:3B) via natural candidate
   // selection: association 1, state $05 -> $85, moved to VOID, cash unchanged, no notes.
@@ -361,56 +303,37 @@ test('PYROTECH SUPPLIES 1 & 2 open keyless and EXPLOSIVEs 78 & 79 are free Takes
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('GAEA non-hostile Location Triggers (132, 151) run, gated hostile trigger 137 stays inert, and GAEA documents open', () => {
-  // Script 132 ($84): C ROOKE AGENCIES (15:86 Floor 0, any indoor) prints reception notice.
-  const s132 = idleSession();
-  expect(
-    s132.triggerAt(CHALDEA_METROPOLIS, { cell: 0x86, floor: 0, region: 1 })
-  ).toBeNull();
-  expect(
-    messagesUntil(s132, 'PLEASE GO TO RECEPTION ON THE NINTH FLOOR')
-  ).toContain('PLEASE GO TO RECEPTION ON THE NINTH FLOOR');
-  expect(restore(s132).snapshot).toEqual(s132.snapshot);
-
-  // Script 151 ($97): BANK OF GAEA HQ (15:66 Floor 0, region 7) starts the bank dialogue.
-  const s151 = idleSession();
-  expect(
-    s151.triggerAt(CHALDEA_METROPOLIS, { cell: 0x66, floor: 0, region: 7 })
-  ).toBeNull();
-  const bankMessages: string[] = [];
-  let serial = s151.snapshot.narrative.message.serial;
-  for (let i = 0; i < 300; i += 1) {
-    frames(s151);
-    s151.drainSound();
-    s151.deliverEvents(() => true);
-    if (s151.snapshot.narrative.message.serial !== serial) {
-      serial = s151.snapshot.narrative.message.serial;
-      bankMessages.push(s151.snapshot.narrative.message.text);
+test('placeAtObject reaches CHALDEA METROPOLIS upper-Floor objects from another Body and GAEA documents open', () => {
+  // Jumping from METIS directly to upper-Floor residents on GAEA's secondary island
+  // CHALDEA METROPOLIS (group 15) must resolve Floor height from group 15's workspace.
+  for (const [slot, floor] of [
+    [TRANSPORTER_GAEA, 1],
+    [OPINION_POLE, 1],
+    [LAND_PROSPECTUS, 9],
+    [DOCUMENT_IN_TRAY, 9]
+  ] as const) {
+    const s = new GaeaSession(content);
+    frames(s);
+    expect(s.placeAtObject(slot)).toMatchObject({
+      body: 'GAEA',
+      kind: 'placed',
+      slot
+    });
+    expect(s.snapshot.location).toBe(GAEA);
+    expect(s.snapshot.tourcraft!.lift.floor).toBe(floor);
+    if (slot === TRANSPORTER_GAEA) {
+      expect(s.inTransporter).toBe(true);
     }
-  }
-  expect(bankMessages.length).toBeGreaterThan(0);
-  expect(restore(s151).snapshot).toEqual(s151.snapshot);
-
-  // Script 137 ($89, hostile $2A $D3) stays gated and inert on all three islands.
-  const s137 = idleSession();
-  expect(s137.surfaceTriggerAt(UR_CITY, 0x39)).toBe(137);
-  expect(s137.surfaceTriggerAt(VULCAN_ISLAND, 0x88)).toBe(137);
-  expect(s137.surfaceTriggerAt(CHALDEA_METROPOLIS, 0x95)).toBe(137);
-  expect(s137.snapshot.tourcraft!.encounter.request).toBe(0);
-
-  // GAEA Open documents (`LAND PROSPECTUS` 90, `DOCUMENT IN-TRAY` 91) on CHALDEA
-  // METROPOLIS upper Floors are reachable via `placeAtObject` from another Body and open
-  // via head.json.
-  for (const slot of [LAND_PROSPECTUS, DOCUMENT_IN_TRAY]) {
-    expect(s137.placeAtObject(slot).kind).toBe('placed');
-    press(s137, 'take');
-    frames(s137, 40);
-    expect(s137.snapshot.tourcraft!.carry.stack[0]).toBe(slot);
-    press(s137, 'activate');
-    frames(s137, 10);
-    expect(s137.snapshot.tourcraft!.head.open).toMatchObject({ slot });
-    press(s137, 'star');
-    frames(s137, 10);
+    if (slot === LAND_PROSPECTUS || slot === DOCUMENT_IN_TRAY) {
+      press(s, 'take');
+      frames(s, 40);
+      expect(s.snapshot.tourcraft!.carry.stack[0]).toBe(slot);
+      press(s, 'activate');
+      frames(s, 10);
+      expect(s.snapshot.tourcraft!.head.open).toMatchObject({ slot });
+      press(s, 'star');
+      frames(s, 10);
+    }
   }
 });
 

@@ -283,6 +283,9 @@ test('the EAGLE flies on from ERIS to GAEA on the recorded route’s keys, lands
     frameWord: String(GAEA_ROUTE.landingFrame + 1),
     location: '32',
     playback: 'surface',
+    // GAEA lands at tick 11,350, so landingFrame + 1 is 11,354 (+4 flown cadence under
+    // ADR 0058). FixedStepClock steps at 60 Hz while the session steps at 50 Hz, so every
+    // 5th 20 ms step runs two 1/60 s sub-steps and advances two ticks (11,353 -> 11,355).
     tick: '11355',
     x: String((x - GAEA_CADENCE_SHIFT) >>> 0),
     z: String(z)

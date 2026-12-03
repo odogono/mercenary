@@ -364,7 +364,7 @@ test('buying all six ERIS advertising campaigns queues script $10 and drops the 
   expect(scriptState(restore(s)).poll).toEqual([0x36, 0x64]);
 });
 
-test('representative METIS, TOLOSA, and ERIS Location Triggers run and survive Save/Resume', () => {
+test('representative METIS, TOLOSA, ERIS, and GAEA Location Triggers run and survive Save/Resume', () => {
   // METIS group 3 cell 96 Floor 1 -> script 30 (`$1E`, Dooberrys Solicitors).
   const metis = idleSession();
   expect(metis.triggerAt(3, { cell: 96, floor: 1, region: 0 })).toBeNull();
@@ -389,16 +389,39 @@ test('representative METIS, TOLOSA, and ERIS Location Triggers run and survive S
   // Script 130 starts at `$80` (bit 6 clear, bit 5 clear), so it clears bit 7 to `$00`.
   expect(availability(eris, 130)).toBe(0x00);
   expect(availability(restore(eris), 130)).toBe(0x00);
+
+  // GAEA CHALDEA METROPOLIS (group 15) cell $86 Floor 0 -> script 132 (`$84`, C ROOKE AGENCIES).
+  const gaea132 = idleSession();
+  expect(gaea132.triggerAt(15, { cell: 0x86, floor: 0, region: 1 })).toBeNull();
+  expect(until(gaea132, 'PLEASE GO TO RECEPTION ON THE NINTH FLOOR')).toContain(
+    'PLEASE GO TO RECEPTION ON THE NINTH FLOOR'
+  );
+  expect(restore(gaea132).snapshot).toEqual(gaea132.snapshot);
+
+  // GAEA CHALDEA METROPOLIS (group 15) cell $66 Floor 0 region 7 -> script 151 (`$97`, BANK OF GAEA HQ).
+  const gaea151 = idleSession();
+  expect(gaea151.triggerAt(15, { cell: 0x66, floor: 0, region: 7 })).toBeNull();
+  expect(until(gaea151, 'WELCOME TO THE BANK OF GAEA')).toContain(
+    'WELCOME TO THE BANK OF GAEA'
+  );
+  expect(restore(gaea151).snapshot).toEqual(gaea151.snapshot);
 });
 
-test('gated hostile $2A triggers ($88 ERIS ATC Alert, $8C CLOTHO Bil Industries) stay inert without throwing', () => {
+test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO) stay inert without throwing', () => {
   const s = idleSession();
+  // Export omits hostile `$2A` scripts (`gatedLocationTriggers`), so `requestScript` returns
+  // each script number as unported (ADR 0064) and leaves the session inert.
   // ERIS group 18 indoor cell 94 and surface cell 169 -> script 136 (`$88`).
   expect(s.triggerAt(18, { cell: 94, floor: 0, region: 0 })).toBe(136);
   expect(s.surfaceTriggerAt(18, 169)).toBe(136);
+  // GAEA UR CITY (7:39), VULCAN ISLAND (14:88), CHALDEA METROPOLIS (15:95) -> script 137 (`$89`).
+  expect(s.surfaceTriggerAt(7, 0x39)).toBe(137);
+  expect(s.surfaceTriggerAt(14, 0x88)).toBe(137);
+  expect(s.surfaceTriggerAt(15, 0x95)).toBe(137);
   // CLOTHO group 50 indoor cell 1 Floor 0 -> script 140 (`$8C`).
   expect(s.triggerAt(50, { cell: 1, floor: 0, region: 0 })).toBe(140);
   // Advancing frames must never throw 'Excluded encounter programme'.
   expect(() => messages(s, 30)).not.toThrow();
   expect(s.snapshot.narrative.flags[6]).toBe(false);
+  expect(s.snapshot.tourcraft!.encounter.request).toBe(0);
 });
