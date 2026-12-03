@@ -60,8 +60,22 @@ const step = (
   ...(target === undefined ? {} : { target })
 });
 
+/// Bodies Dion currently offers, in admission order. Both `offers()` and `title.ts`'s prose
+/// format this list so admitting a Body updates one place.
+export const OFFERED_BODIES = [
+  'METIS',
+  'TOLOSA',
+  'ERIS',
+  'VESTA',
+  'DAMOCLES',
+  'CLOTHO',
+  'GAEA'
+] as const;
+
+export const OFFERED_BODIES_LIST = `${OFFERED_BODIES.slice(0, -1).join(', ')} and ${OFFERED_BODIES.at(-1)}`;
+
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA`;
+  `Dion offers no ${body}: its content holds only ${OFFERED_BODIES_LIST}`;
 
 /// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
 /// state, or for a built start of its own.

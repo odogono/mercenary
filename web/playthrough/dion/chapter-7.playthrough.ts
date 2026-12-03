@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { Chapter, SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
@@ -77,6 +77,55 @@ const REACH = 90;
 const CROSSING_SECONDS = 900;
 const SURFACE_SECONDS = 900;
 
+const expectLandedIn = async (
+  page: Page,
+  body: number,
+  cell: number,
+  landing: Landing,
+  label: string
+): Promise<void> => {
+  if (!(await standsIn(page, body, cell))) {
+    throw new SteeringError(
+      `landed ${Math.round(landing.off)} from ${label}, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
+    );
+  }
+};
+
+const takeFreeExplosive = async (
+  page: Page,
+  target: Point,
+  label: string,
+  building: string,
+  expectedCount: number,
+  rotateFirst: boolean
+): Promise<void> => {
+  const cashBefore = BigInt(await attribute(page, 'cash'));
+  expect(cashBefore, `301,005,625.00 credits carried into ${building}`).toBe(
+    30_100_562_500n
+  );
+  if (rotateFirst) {
+    // EXPLOSIVE 4 is currently at the head of the carried stack, so rotate it off the head
+    // before Taking EXPLOSIVE 5 and confirming three explosives are carried.
+    await rotateTo(page, 'KEY - EAGLE 9SE');
+  }
+  await face(page, target);
+  await pressUntil(
+    page,
+    'KeyT',
+    async () => (await head(page)) === 'EXPLOSIVE',
+    `Take ${label}`
+  );
+  await rotateTo(page, 'KEY - EAGLE 9SE');
+  expect(
+    (await carried(page)).filter(name => name === 'EXPLOSIVE'),
+    `${expectedCount} EXPLOSIVEs carried`
+  ).toHaveLength(expectedCount);
+  expect(
+    BigInt(await attribute(page, 'cash')),
+    `free Take of ${label} leaves cash unchanged`
+  ).toBe(cashBefore);
+};
+
 test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', async ({
   page
 }, testInfo) => {
@@ -132,7 +181,7 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
       'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
       'MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,375.00 credits (301,005,625.00 credits remaining), as Chapter 5 ends',
-      'the RED BEACON LOCATOR and CANDIDATE’S LOG (already used in Chapters 4–5) dropped so the 10-slot carried stack has room for EXPLOSIVE 5 and EXPLOSIVE 6 alongside EXPLOSIVE 3 and EXPLOSIVE 4',
+      'the RED BEACON LOCATOR and CANDIDATE’S LOG (already used in Chapters 4–5) dropped on ERIS so the 10-slot carried stack has room for EXPLOSIVE 5 and EXPLOSIVE 6 alongside EXPLOSIVE 3 and EXPLOSIVE 4',
       'the Eagle 9SE parked outside PCB POWERGEN at the centre of CLOTHO NEW TOWN 01-01 (the console’s goto 1 1 and fetch object), and standing at EXPLOSIVE 4 (slot 76) inside PCB POWERGEN with EXPLOSIVE 4 taken, as Chapter 6 ends'
     ]
   });
@@ -176,11 +225,13 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       'PYROTECH SUPPLIES 1, Gaea Chaldea Met 03-11',
       SURFACE_SECONDS
     );
-    if (!(await standsIn(page, GAEA, PYROTECH_1.cell))) {
-      throw new SteeringError(
-        `landed ${Math.round(landing1.off)} from PYROTECH SUPPLIES 1, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
-      );
-    }
+    await expectLandedIn(
+      page,
+      GAEA,
+      PYROTECH_1.cell,
+      landing1,
+      'PYROTECH SUPPLIES 1'
+    );
     const explosive5 = await residentAt(page, EXPLOSIVE_5);
     await walkThrough(
       page,
@@ -198,30 +249,14 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       },
       'EXPLOSIVE 5 inside PYROTECH SUPPLIES 1'
     );
-    const cashBefore = BigInt(await attribute(page, 'cash'));
-    expect(
-      cashBefore,
-      '301,005,625.00 credits carried into PYROTECH SUPPLIES 1'
-    ).toBe(30_100_562_500n);
-    // EXPLOSIVE 4 is currently at the head of the carried stack, so rotate it off the head
-    // before Taking EXPLOSIVE 5 and confirming three explosives are carried.
-    await rotateTo(page, 'KEY - EAGLE 9SE');
-    await face(page, explosive5);
-    await pressUntil(
+    await takeFreeExplosive(
       page,
-      'KeyT',
-      async () => (await head(page)) === 'EXPLOSIVE',
-      'Take EXPLOSIVE 5'
+      explosive5,
+      'EXPLOSIVE 5',
+      'PYROTECH SUPPLIES 1',
+      3,
+      true
     );
-    await rotateTo(page, 'KEY - EAGLE 9SE');
-    expect(
-      (await carried(page)).filter(name => name === 'EXPLOSIVE'),
-      'EXPLOSIVE 3, 4 and 5 carried'
-    ).toHaveLength(3);
-    expect(
-      BigInt(await attribute(page, 'cash')),
-      'free Take of EXPLOSIVE 5 leaves cash unchanged'
-    ).toBe(cashBefore);
   });
 
   await chapter.step(STEP.explosive6, async () => {
@@ -255,11 +290,13 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       'PYROTECH SUPPLIES 2, Gaea Chaldea Met 11-03',
       SURFACE_SECONDS
     );
-    if (!(await standsIn(page, GAEA, PYROTECH_2.cell))) {
-      throw new SteeringError(
-        `landed ${Math.round(landing2.off)} from PYROTECH SUPPLIES 2, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
-      );
-    }
+    await expectLandedIn(
+      page,
+      GAEA,
+      PYROTECH_2.cell,
+      landing2,
+      'PYROTECH SUPPLIES 2'
+    );
     const explosive6 = await residentAt(page, EXPLOSIVE_6);
     await walkThrough(
       page,
@@ -277,30 +314,18 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       },
       'EXPLOSIVE 6 inside PYROTECH SUPPLIES 2'
     );
-    const cashBefore = BigInt(await attribute(page, 'cash'));
-    expect(
-      cashBefore,
-      '301,005,625.00 credits carried into PYROTECH SUPPLIES 2'
-    ).toBe(30_100_562_500n);
     // Carried stack head is KEY - EAGLE 9SE from step 7.1, so Taking EXPLOSIVE 6 brings EXPLOSIVE
     // back to the head.
-    await face(page, explosive6);
-    await pressUntil(
+    await takeFreeExplosive(
       page,
-      'KeyT',
-      async () => (await head(page)) === 'EXPLOSIVE',
-      'Take EXPLOSIVE 6'
+      explosive6,
+      'EXPLOSIVE 6',
+      'PYROTECH SUPPLIES 2',
+      4,
+      false
     );
-    await rotateTo(page, 'KEY - EAGLE 9SE');
-    expect(
-      (await carried(page)).filter(name => name === 'EXPLOSIVE'),
-      'EXPLOSIVE 3, 4, 5 and 6 carried'
-    ).toHaveLength(4);
+    // Leave EXPLOSIVE at the head of the carried stack for Chapter 8, matching Chapter 6.
     await rotateTo(page, 'EXPLOSIVE');
-    expect(
-      BigInt(await attribute(page, 'cash')),
-      'free Take of EXPLOSIVE 6 leaves cash unchanged'
-    ).toBe(cashBefore);
   });
 
   await chapter.finish();
