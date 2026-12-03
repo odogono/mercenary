@@ -1,0 +1,1898 @@
+{
+ "issue": 1152,
+ "kind": "dion-gaea-manual-body-landing",
+ "limits": [
+  "Debugger-fed original mailboxes ($56726 key, $7056 stick), not physical IKBD",
+  "Route inputs are written at the main-loop top $5A41A of a numbered game frame ($7180); only the boot Enter is VBL-timed",
+  "Hatari seeds the IKBD clock from the host, so a clock byte or tick can differ between replays; the pose and landing point do not",
+  "Hatari 2.6.1 is a Homebrew rebuild, not the pinned build (the #835 deviation)",
+  "The EXPLOSIVE 78 Take and PYROTECH SUPPLIES 1 door runs stand the player on GAEA through the game object-destination path (interior_scenes.destination_commands and scene.pose_pokes), as #1084, #1110 and #1134 did; Take and walk stick are ordinary VBL-timed inputs"
+ ],
+ "pins": {
+  "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+  "tosSha256": "154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5",
+  "hatariPinnedSha256": "05723606c75a1f0642395974abdce2cbbe48b0a09a747f65cdfca7ef9201e11a",
+  "hatariUsedSha256": "47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331",
+  "probe": {
+   "g_route.json": "60a4b70efde3ef397dd76ec36ab8b0762ad5cbdc7be3db3669cfbe89a162e5ab",
+   "g_evidence.py": "67d0e46b46d2df1e47574161d457266fd3bccd02d3c24a2c177fccdc663388b1",
+   "g_repro.py": "ac28a64659ee5692257fd233e62d90ee8d957e3c59f5712186d87c0dd821caff",
+   "g_cross.py": "0696f7b03f035c8c2c1b6cc426a9148dd468a6616b7b330c9d868fcc38ad2384",
+   "g_explosive.py": "233b556ffb23626c1d8fc95873edb174d9647a56f7c75ebbaddba9ab796a09cc"
+  },
+  "censusSha256": {
+   "7": "b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71",
+   "14": "445488de1a61b2b420945e2583a3c74422e7a101ecfd5ebbd5bf4ac05e548ba3",
+   "15": "28aa2b9745078d46e1d20c24816d2063c6a428e7a7d0433d2c2f946c9a1e6f1a"
+  }
+ },
+ "route": {
+  "source": "restricted/mercenary-iii-1152/runs/g-land-evidence/route.json",
+  "boot": [
+   [
+    5204,
+    "key",
+    114
+   ]
+  ],
+  "inputs": [
+   [
+    60,
+    "stick",
+    2
+   ],
+   [
+    75,
+    "stick",
+    0
+   ],
+   [
+    77,
+    "key",
+    72
+   ],
+   [
+    83,
+    "stick",
+    1
+   ],
+   [
+    150,
+    "stick",
+    0
+   ],
+   [
+    150,
+    "stick",
+    4
+   ],
+   [
+    167,
+    "stick",
+    0
+   ],
+   [
+    167,
+    "stick",
+    1
+   ],
+   [
+    215,
+    "stick",
+    0
+   ],
+   [
+    215,
+    "stick",
+    4
+   ],
+   [
+    234,
+    "stick",
+    0
+   ],
+   [
+    234,
+    "stick",
+    1
+   ],
+   [
+    330,
+    "stick",
+    0
+   ],
+   [
+    330,
+    "stick",
+    4
+   ],
+   [
+    349,
+    "stick",
+    0
+   ],
+   [
+    349,
+    "stick",
+    1
+   ],
+   [
+    388,
+    "stick",
+    0
+   ],
+   [
+    390,
+    "key",
+    48
+   ],
+   [
+    394,
+    "key",
+    5
+   ],
+   [
+    397,
+    "stick",
+    2
+   ],
+   [
+    399,
+    "stick",
+    0
+   ],
+   [
+    412,
+    "key",
+    1
+   ],
+   [
+    561,
+    "key",
+    57
+   ],
+   [
+    564,
+    "key",
+    10
+   ],
+   [
+    670,
+    "key",
+    57
+   ],
+   [
+    673,
+    "stick",
+    8
+   ],
+   [
+    675,
+    "stick",
+    0
+   ],
+   [
+    695,
+    "stick",
+    4
+   ],
+   [
+    696,
+    "stick",
+    0
+   ],
+   [
+    696,
+    "key",
+    10
+   ],
+   [
+    774,
+    "key",
+    57
+   ],
+   [
+    777,
+    "stick",
+    4
+   ],
+   [
+    780,
+    "stick",
+    0
+   ],
+   [
+    806,
+    "key",
+    8
+   ],
+   [
+    1044,
+    "key",
+    1
+   ],
+   [
+    1070,
+    "key",
+    57
+   ],
+   [
+    1078,
+    "stick",
+    8
+   ],
+   [
+    1109,
+    "stick",
+    0
+   ],
+   [
+    1164,
+    "key",
+    11
+   ],
+   [
+    1335,
+    "key",
+    57
+   ],
+   [
+    1345,
+    "stick",
+    4
+   ],
+   [
+    1352,
+    "stick",
+    0
+   ],
+   [
+    1407,
+    "key",
+    8
+   ],
+   [
+    1407,
+    "stick",
+    2
+   ],
+   [
+    1437,
+    "stick",
+    0
+   ],
+   [
+    1437,
+    "key",
+    57
+   ],
+   [
+    1447,
+    "key",
+    8
+   ]
+  ],
+  "erisLandingFrame": 1043,
+  "landingFrame": 1765,
+  "keys": {
+   "$72": "Enter",
+   "$48": "Take",
+   "$30": "Board",
+   "$01": "Escape",
+   "$39": "Space (brake)",
+   "$05": "throttle 4",
+   "$08": "throttle 7",
+   "$0A": "throttle 9",
+   "$0B": "throttle 0"
+  },
+  "stick": {
+   "1": "forward",
+   "2": "back",
+   "4": "left",
+   "8": "right"
+  }
+ },
+ "landing": {
+  "evidenceRun": "restricted/mercenary-iii-1152/runs/g-land-evidence",
+  "captures": {
+   "pc-5a15e-landing": "a6bb6743d781bd862e82d31018e6a6f539c63c03a259564725c66288ae61dc77",
+   "pc-4ef3c-rotation": "bfcc52756e1834914f784760ea2652d823a3f147c93b55be2d43d62bdc58043a",
+   "pc-5a178-point": "325fb4a5a22b87b3c0ff57b75f7f889ef0c34e305172250f76e2004b5c97f685",
+   "pc-5a1e6-posecopy": "7e2ba7695c16bf59fe144c7b4d7577e1d9ae9a9522bc46dd3f52fb2c03ce8f85",
+   "pc-5a208-encounter": "bf880aceae4f47aff775acd102568140ffcbb39b86cf7c552fff968099680af9",
+   "pc-5a246-after": "bf880aceae4f47aff775acd102568140ffcbb39b86cf7c552fff968099680af9",
+   "f1764": "23a5687e296a2b1ca1f3121b691bd19a0d44cef310b38cc60c337322e0aeb60b",
+   "f1765": "afd4dac487f641b3c31648c259a0a3d772fa19a35c3353c142c22eeece885b6f"
+  },
+  "atLandingEntry": {
+   "tick": 8583,
+   "playback": 0,
+   "selector": 2,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 32,
+   "rangeFloat": "$00091FE4",
+   "arrivalFlag": 65535,
+   "arrivalHold": 0,
+   "system": [
+    -359756,
+    665,
+    240735
+   ],
+   "longitude": 94,
+   "latitude": 218,
+   "eye": [
+    "$FFFA82B4",
+    "$00000299",
+    "$0003AC5F"
+   ],
+   "yaw": 1069,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F0",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "gaeaRotation": "$005A5DDE"
+  },
+  "log": {
+   "sha256": "551fa0373955c4fe725df77ecffdb7a042da652c331892fd3bb7c263a7f7cfb7"
+  },
+  "atRotationGuard": {
+   "pc": "$4EF3C",
+   "d0": 564,
+   "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "5873449fad0ce146c6e2f3598dabcdebeb3da7f5e2fc332d1111ef2423ea758f",
+   "firstFrame": 1725,
+   "lastFrame": 2065,
+   "holdsBeforeLanding": [
+    0
+   ],
+   "contactAfterLanding": 0,
+   "frames": {
+    "1762": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$FFFA82BD",
+      "$00000299",
+      "$0003AC83"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$0003199E"
+    },
+    "1763": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$FFFA82BA",
+      "$00000299",
+      "$0003AC77"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$00031964"
+    },
+    "1764": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$FFFA82B7",
+      "$00000299",
+      "$0003AC6B"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$0003192A"
+    },
+    "1765": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$07680000",
+      "$01800000",
+      "$0B000000"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000318F0"
+    },
+    "1766": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$0767E47A",
+      "$017FFFB2",
+      "$0AFF9FF8"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000E18FC"
+    },
+    "1767": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$0767BB32",
+      "$017FFF3C",
+      "$0AFF0FD8"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000F12BE"
+    },
+    "1768": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$07678B06",
+      "$017FFEB3",
+      "$0AFE67C8"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000F15DE"
+    },
+    "1769": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$07675766",
+      "$017FFE20",
+      "$0AFDB3A8"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000F176E"
+    },
+    "1770": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$0767220E",
+      "$017FFD88",
+      "$0AFCF988"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000F1836"
+    },
+    "2065": {
+     "selector": 0,
+     "body": 32,
+     "hold": 0,
+     "eye": [
+      "$0727B4EA",
+      "$017F48A1",
+      "$0A1FACE8"
+     ],
+     "contact": 0,
+     "yaw": 1069,
+     "speed": "$000F18FC"
+    }
+   }
+  },
+  "afterPoint": {
+   "tick": 8583,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 32,
+   "rangeFloat": "$00091FE4",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    -359756,
+    665,
+    240735
+   ],
+   "longitude": 564,
+   "latitude": 96,
+   "eye": [
+    "$07680000",
+    "$01800000",
+    "$FB000000"
+   ],
+   "yaw": 1069,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F0",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterBodyEntry": {
+   "tick": 8583,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 32,
+   "nearest": 32,
+   "rangeFloat": "$00091FE4",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    -360000,
+    64,
+    240000
+   ],
+   "longitude": 564,
+   "latitude": 96,
+   "eye": [
+    "$07680000",
+    "$01800000",
+    "$0B000000"
+   ],
+   "yaw": 1069,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F0",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "selectedLong": "$000078CF",
+   "colour": "$030",
+   "groundColour": "$0040",
+   "skyNight": "$0110",
+   "skyDay": "$0350",
+   "environment": [
+    255,
+    26,
+    26,
+    16
+   ],
+   "islandList": "$63110",
+   "midasFlag": 0,
+   "islandDescriptor": "$63110",
+   "islandCentre": [
+    512,
+    1792
+   ],
+   "group": 7,
+   "terminator": "$0160",
+   "landBits": "$FFFF",
+   "landLatch": "$0000"
+  },
+  "rotationHighWord": 90,
+  "cell": [
+   "$768",
+   "$B00"
+  ],
+  "assertions": {
+   "manual (playback $70A2 = 0) at the landing": true,
+   "landing entered from space (selector 2, Body $FFFF)": true,
+   "nearest Body is GAEA (offset 32)": true,
+   "range float high word 9, the arrival limit for size word 17": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
+   "X cell = 4 * (longitude - R) mod 4096": true,
+   "Z cell = 8 * (latitude - 256) mod 4096": true,
+   "Y = $1800000 after the landing": true,
+   "bound to GAEA, aboard (selector 0), group 7": true,
+   "space position reset to the Body centre": true,
+   "sky draw-list pointer $6FAA = $000078CF (DIALIS, DAMOCLES, CRONUS, CYCLOPES)": true,
+   "no encounter request ($6FF48 = 0, $7271 = 0)": true,
+   "encounter block writes nothing ($5A208 = $5A246 capture)": true,
+   "GAEA turns 690 a tick": true,
+   "no ground contact in the 300 frames after the landing": true,
+   "KEY181 still held": true,
+   "terminator $7052 = $0160 differs from Damocles gaea $79BE = $0246": true
+  }
+ },
+ "reproduction": {
+  "g-repro-a/f1764": {
+   "ramSha256": "9e910da6cc20c09dadec3bd96aa060dcfa05bf3653fd5725792f9e7f079a2ef0",
+   "tick": 8578,
+   "gaeaRotation": "$005A5064",
+   "eye": [
+    "$FFFA82B7",
+    "$0003AC6B"
+   ],
+   "frame": 1764,
+   "rawBytesDifferingFromEvidence": 67,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
+  },
+  "g-repro-a/f1765": {
+   "ramSha256": "354e95c6255855b4b6d451bc667916a9c85a663ca2673093e957e8d9ac02c339",
+   "tick": 8583,
+   "gaeaRotation": "$005A5DDE",
+   "eye": [
+    "$07680000",
+    "$0B000000"
+   ],
+   "frame": 1765,
+   "rawBytesDifferingFromEvidence": 67,
+   "gameBytesDifferingFromEvidence": 0,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 0,
+    "$8000 and above": 0
+   }
+  },
+  "g-repro-b/f1764": {
+   "ramSha256": "231818905a8714ce85c20dca3306eff4cbdadb564947792abe9546ea06e1bc23",
+   "tick": 8578,
+   "gaeaRotation": "$005A5064",
+   "eye": [
+    "$FFFA82B7",
+    "$0003AC6B"
+   ],
+   "frame": 1764,
+   "rawBytesDifferingFromEvidence": 37,
+   "gameBytesDifferingFromEvidence": 1,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 1,
+    "$8000 and above": 0
+   }
+  },
+  "g-repro-b/f1765": {
+   "ramSha256": "a5b69e2b865a553b3b2d6a8ab63882758c5eb99a8162d4d17af47bd57dca030a",
+   "tick": 8583,
+   "gaeaRotation": "$005A5DDE",
+   "eye": [
+    "$07680000",
+    "$0B000000"
+   ],
+   "frame": 1765,
+   "rawBytesDifferingFromEvidence": 36,
+   "gameBytesDifferingFromEvidence": 1,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 1,
+    "$8000 and above": 0
+   }
+  }
+ },
+ "crossing": {
+  "run": "restricted/mercenary-iii-1152/runs/g-cross",
+  "traceSha256": "af2e6f7ff14fe939ccd08bef6313135c9a3a6dc7f172bc89b361efc6b4291351",
+  "frames": [
+   1040,
+   1767
+  ],
+  "holdFrames": [
+   1066,
+   1115
+  ],
+  "holdAtLeaving": 50,
+  "nearest": [
+   {
+    "frame": 1040,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1043,
+    "selector": 0,
+    "nearest": 44,
+    "hold": 0
+   },
+   {
+    "frame": 1066,
+    "selector": 2,
+    "nearest": 44,
+    "hold": 50
+   },
+   {
+    "frame": 1067,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 49
+   },
+   {
+    "frame": 1181,
+    "selector": 2,
+    "nearest": 64,
+    "hold": 0
+   },
+   {
+    "frame": 1286,
+    "selector": 2,
+    "nearest": 32,
+    "hold": 0
+   },
+   {
+    "frame": 1328,
+    "selector": 2,
+    "nearest": 40,
+    "hold": 0
+   },
+   {
+    "frame": 1567,
+    "selector": 2,
+    "nearest": 32,
+    "hold": 0
+   },
+   {
+    "frame": 1765,
+    "selector": 0,
+    "nearest": 32,
+    "hold": 0
+   }
+  ],
+  "samples": [
+   {
+    "frame": 1100,
+    "ramSha256": "ca05e653ae0aaaf6d140d954184c45cf00f8632200409638f3f16fcb00a48cfd",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 16,
+    "nearest": 56
+   },
+   {
+    "frame": 1200,
+    "ramSha256": "fa2dc0d108130a0b20fd0473cf3aaf2301b1145094470ed04a349873037eeb95",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 64
+   },
+   {
+    "frame": 1300,
+    "ramSha256": "42eafa3a6b52a10e88fe455ffa284caca29348c6e3a446f1d77bf1153decc84d",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 32
+   },
+   {
+    "frame": 1400,
+    "ramSha256": "bac10137dcb97accee42aa560be31d6da0c4c344823d95743a95f456c8898bfe",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 40
+   },
+   {
+    "frame": 1500,
+    "ramSha256": "9b137f72e5d8518f78ba2fead9ddce352cd9991afd0cd51860625984b9209ea3",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 40
+   },
+   {
+    "frame": 1600,
+    "ramSha256": "171d056a7f375ddeb5daeb426d4ba225e27471ebd797ed20be24423858847b1d",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 32
+   },
+   {
+    "frame": 1700,
+    "ramSha256": "2826c60e423872f5035edfcb6c99eba0958b648dd9130e53e22f9c5eab966dc2",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 32
+   }
+  ],
+  "assertions": {
+   "leaving ERIS arms the 50-scan arrival hold, which runs out": true,
+   "no encounter request at any sample": true,
+   "no arrival before GAEA, no playback": true,
+   "the scan clears CRONUS (36) and CYCLOPES (40) and locks on GAEA (32)": true
+  }
+ },
+ "bodyRecord": {
+  "images": {
+   "mercenaryIII": {
+    "path": "restricted/mercenary-iii-708/presentation/exact2/start.ram",
+    "sha256": "71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170"
+   },
+   "damocles": {
+    "path": "restricted/mercenary-iii-1006/damocles-first-world.ram",
+    "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
+   }
+  },
+  "decoder": "m3lab.body_records.compare_body_records",
+  "fields": {
+   "centreX": {
+    "mercenaryIII": {
+     "address": "$05370",
+     "value": "$FFFA81C0"
+    },
+    "damocles": {
+     "address": "$05F60",
+     "value": "$0002BF20"
+    },
+    "same": false
+   },
+   "centreY": {
+    "mercenaryIII": {
+     "address": "$056FA",
+     "value": "$00000000"
+    },
+    "damocles": {
+     "address": "$0628A",
+     "value": "$00000000"
+    },
+    "same": true
+   },
+   "centreZ": {
+    "mercenaryIII": {
+     "address": "$053F0",
+     "value": "$0003A980"
+    },
+    "damocles": {
+     "address": "$05FE0",
+     "value": "$0005F370"
+    },
+    "same": false
+   },
+   "extent": {
+    "mercenaryIII": {
+     "address": "$05470",
+     "value": "$00111900"
+    },
+    "damocles": {
+     "address": "$06060",
+     "value": "$00111900"
+    },
+    "same": true
+   },
+   "colour": {
+    "mercenaryIII": {
+     "address": "$054F2",
+     "value": "$00000030"
+    },
+    "damocles": {
+     "address": "$060E2",
+     "value": "$00000030"
+    },
+    "same": true
+   },
+   "rotationRate": {
+    "mercenaryIII": {
+     "address": "$07B0A",
+     "value": "$000002B2"
+    },
+    "damocles": {
+     "address": "$0837C",
+     "value": "$000002B2"
+    },
+    "same": true
+   },
+   "selectedLong": {
+    "mercenaryIII": {
+     "address": "$0784A",
+     "value": "$000078CF"
+    },
+    "damocles": {
+     "address": "$080BC",
+     "value": "$00008141"
+    },
+    "same": false
+   },
+   "skyNight": {
+    "mercenaryIII": {
+     "address": "$07B8A",
+     "value": "$00000110"
+    },
+    "damocles": {
+     "address": "$085FC",
+     "value": "$00000110"
+    },
+    "same": true
+   },
+   "skyDay": {
+    "mercenaryIII": {
+     "address": "$07B8C",
+     "value": "$00000350"
+    },
+    "damocles": {
+     "address": "$085FE",
+     "value": "$00000350"
+    },
+    "same": true
+   },
+   "environment": {
+    "mercenaryIII": {
+     "address": "$07C0A",
+     "value": "$FF1A1A10"
+    },
+    "damocles": {
+     "address": "$0867C",
+     "value": "$FF1A1A10"
+    },
+    "same": true
+   }
+  },
+  "skyDrawList": {
+   "mercenaryIII": {
+    "pointer": "$078CF",
+    "bodyOffsets": [
+     0,
+     116,
+     36,
+     40
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     9,
+     10
+    ]
+   },
+   "damocles": {
+    "pointer": "$08141",
+    "bodyOffsets": [
+     0,
+     116,
+     36,
+     40
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     9,
+     10
+    ]
+   },
+   "same": true
+  },
+  "islands": {
+   "mercenaryIII": {
+    "listAddress": "$63110",
+    "count": 3,
+    "sha256": "3ce5a61db99b816de6bf875f961a0e75d8f9b46180adc08605a51a3b4f09f230",
+    "records": [
+     {
+      "address": "$63110",
+      "length": 10,
+      "sha256": "97e3e2d43621e28aed563da31b4fedebd74697e1c105e5213fca6d09a0b328e6",
+      "origin": [
+       512,
+       1792
+      ],
+      "outline": "$02E8",
+      "group": 7,
+      "landColour": "$0040"
+     },
+     {
+      "address": "$6311A",
+      "length": 10,
+      "sha256": "189775568a3a93fcb1fca5300b24278f8b6c8d7ff4b865bc3ca9b5cd2acbc3e9",
+      "origin": [
+       3072,
+       256
+      ],
+      "outline": "$0870",
+      "group": 14,
+      "landColour": "$0322"
+     },
+     {
+      "address": "$63124",
+      "length": 10,
+      "sha256": "c15ae4f0d7457e9e5e7ae2d63f5ada5d90e994c95f1eef94ef79f46dc3b2ae49",
+      "origin": [
+       256,
+       768
+      ],
+      "outline": "$07EE",
+      "group": 15,
+      "landColour": "$0420"
+     }
+    ]
+   },
+   "damocles": {
+    "listAddress": "$63212",
+    "count": 3,
+    "sha256": "3ce5a61db99b816de6bf875f961a0e75d8f9b46180adc08605a51a3b4f09f230",
+    "records": [
+     {
+      "address": "$63212",
+      "length": 10,
+      "sha256": "97e3e2d43621e28aed563da31b4fedebd74697e1c105e5213fca6d09a0b328e6",
+      "origin": [
+       512,
+       1792
+      ],
+      "outline": "$02E8",
+      "group": 7,
+      "landColour": "$0040"
+     },
+     {
+      "address": "$6321C",
+      "length": 10,
+      "sha256": "189775568a3a93fcb1fca5300b24278f8b6c8d7ff4b865bc3ca9b5cd2acbc3e9",
+      "origin": [
+       3072,
+       256
+      ],
+      "outline": "$0870",
+      "group": 14,
+      "landColour": "$0322"
+     },
+     {
+      "address": "$63226",
+      "length": 10,
+      "sha256": "c15ae4f0d7457e9e5e7ae2d63f5ada5d90e994c95f1eef94ef79f46dc3b2ae49",
+      "origin": [
+       256,
+       768
+      ],
+      "outline": "$07EE",
+      "group": 15,
+      "landColour": "$0420"
+     }
+    ]
+   },
+   "same": true
+  },
+  "terminator": {
+   "mercenaryIII": {
+    "address": "$07052",
+    "source": "pc-5a246-after",
+    "value": "$0160",
+    "decimal": 352
+   },
+   "damocles": {
+    "address": "$079BE",
+    "sources": [
+     {
+      "id": "gaea-ur-city-4-2",
+      "ramSha256": "12798fcb860c563b53d5ef0d6947f8f409cc9b7501d586ae535538c2a925fab7",
+      "value": "$0246",
+      "decimal": 582
+     },
+     {
+      "id": "gaea-transporter",
+      "ramSha256": "70f4b67aa8ffd5b5064ba5f2975c947f0e4b7dc1ab6cef267cd5ee180ee62ba4",
+      "value": "$0246",
+      "decimal": 582
+     }
+    ],
+    "value": "$0246",
+    "decimal": 582
+   },
+   "same": false
+  }
+ },
+ "workspaces": {
+  "residents": 22,
+  "residentSlots": [
+   2,
+   4,
+   33,
+   35,
+   36,
+   38,
+   60,
+   70,
+   78,
+   79,
+   90,
+   91,
+   92,
+   121,
+   156,
+   180,
+   182,
+   196,
+   212,
+   226,
+   229,
+   232
+  ],
+  "damoclesDiffNote": "restricted/mercenary-iii-1152/notes/gaea-cells-diff.json",
+  "damoclesDiffSha256": "c7f6b94356ef103f77b5f34f217f902daa5138e2e293b68c26ca2ab08f1417c2",
+  "triggersNote": "restricted/mercenary-iii-1152/notes/gaea-location-triggers.json",
+  "triggersNoteSha256": "bd307fac66e480584db997743445c967f036a645daca5856bf81edfa298dbcd2",
+  "groups": {
+   "7": {
+    "group": 7,
+    "area": "UR CITY",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-07.ram",
+    "censusRamSha256": "b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "27bf6496ca34a6fdbd6374b00ea48f5e0ceecfc48387edebc7970128f9f1f7f4",
+    "placements": 22,
+    "damoclesStream": {
+     "m3": [
+      "0x21892",
+      "0x219d3",
+      "43c4bd25764375feec67a47242282198a17ce5104c2c2561c4c6491441c6acee"
+     ],
+     "damocles": [
+      "0x24315",
+      "0x2446b",
+      "d21cf658501e276dc1c6e4f8f220babfe54e56485523bddf1fe3529dc94dc168"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 18,
+     "different-placement": 4,
+     "m3-only": 0,
+     "damocles-only": 0
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$41AA6",
+     "pointerSource": {
+      "range": [
+       "$41810",
+       "$41812"
+      ],
+      "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+     },
+     "source": {
+      "range": [
+       "$41AA6",
+       "$41AA8"
+      ],
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+     },
+     "buses": 0,
+     "taxis": 0,
+     "passengers": 1
+    },
+    "triggers": {
+     "range": [
+      "$219D3",
+      "$219D8"
+     ],
+     "rows": 1,
+     "entries": [
+      {
+       "cell": "$39",
+       "region": 255,
+       "floor": 0,
+       "script": 137
+      }
+     ],
+     "sha256": "95bb677d3d6955ba71b5e8640fdc8d7e4d0cbd6772b418b39af58df134c1e3c9",
+     "damoclesAddress": "$2446B",
+     "damoclesRows": 0
+    }
+   },
+   "14": {
+    "group": 14,
+    "area": "VULCAN ISLAND",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-14.ram",
+    "censusRamSha256": "445488de1a61b2b420945e2583a3c74422e7a101ecfd5ebbd5bf4ac05e548ba3",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "d1b63a9ada052656caa988732039e4a55c05458ea06be0cef762ec6bfd58d757",
+    "placements": 1,
+    "damoclesStream": {
+     "m3": [
+      "0x21d42",
+      "0x21d69",
+      "32459c5065b610192d668e5f790f3a656c1bf16fb33a0c0b43afab5d9fa902ec"
+     ],
+     "damocles": [
+      "0x24779",
+      "0x2479f",
+      "f878ea49b66da7706cac34c3abc70ef11c6edfb0bd80b01cf7b562424c18a45e"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 1,
+     "different-placement": 0,
+     "m3-only": 0,
+     "damocles-only": 0
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$41AA6",
+     "pointerSource": {
+      "range": [
+       "$4181E",
+       "$41820"
+      ],
+      "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+     },
+     "source": {
+      "range": [
+       "$41AA6",
+       "$41AA8"
+      ],
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+     },
+     "buses": 0,
+     "taxis": 0,
+     "passengers": 0
+    },
+    "triggers": {
+     "range": [
+      "$21D69",
+      "$21D6E"
+     ],
+     "rows": 1,
+     "entries": [
+      {
+       "cell": "$88",
+       "region": 255,
+       "floor": 0,
+       "script": 137
+      }
+     ],
+     "sha256": "2751966e23283606f6688947f30faf74699247c3f1728a17ebaeb9378c9e3c94",
+     "damoclesAddress": null,
+     "damoclesRows": 0
+    }
+   },
+   "15": {
+    "group": 15,
+    "area": "CHALDEA METROPOLIS",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-15.ram",
+    "censusRamSha256": "28aa2b9745078d46e1d20c24816d2063c6a428e7a7d0433d2c2f946c9a1e6f1a",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "5873e351e7eb4e1e91fdf611e080b1d9d54142b763d3ad8e7e56dd5fd36bcc14",
+    "placements": 112,
+    "damoclesStream": {
+     "m3": [
+      "0x21d6e",
+      "0x22182",
+      "f58eddd988e5f64568fe54e56bc73cd1acd0cbf65dea27d0b1b85a5803caaba9"
+     ],
+     "damocles": [
+      "0x2479f",
+      "0x24b32",
+      "b2a9455e38ca4b82dd1921bb6837eac8c5ab02c218e9e97b855178e4c9653ac7"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 45,
+     "different-placement": 55,
+     "m3-only": 12,
+     "damocles-only": 0
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$42580",
+     "pointerSource": {
+      "range": [
+       "$41820",
+       "$41822"
+      ],
+      "sha256": "036053b103374e82177446b4e083ccb6a22da06e0375582d622632775c8a938a"
+     },
+     "source": {
+      "range": [
+       "$42580",
+       "$42A7A"
+      ],
+      "sha256": "a40242d6ac64be2d516bd38862a211d1711e7febfe298cfcba8e65b67805a686"
+     },
+     "buses": 0,
+     "taxis": 10,
+     "passengers": 4
+    },
+    "triggers": {
+     "range": [
+      "$22182",
+      "$22197"
+     ],
+     "rows": 5,
+     "entries": [
+      {
+       "cell": "$86",
+       "region": 0,
+       "floor": 0,
+       "script": 132
+      },
+      {
+       "cell": "$66",
+       "region": 7,
+       "floor": 0,
+       "script": 151
+      },
+      {
+       "cell": "$95",
+       "region": 255,
+       "floor": 0,
+       "script": 137
+      },
+      {
+       "cell": "$59",
+       "region": 255,
+       "floor": 0,
+       "script": 137
+      },
+      {
+       "cell": "$77",
+       "region": 255,
+       "floor": 0,
+       "script": 137
+      }
+     ],
+     "sha256": "08255f274b68cb64deb32406615fa8e927345b8da3a994bad014cb3d308b71ea",
+     "damoclesAddress": "$24B32",
+     "damoclesRows": 1
+    }
+   }
+  },
+  "triggerScripts": {
+   "132": {
+    "script": 132,
+    "entry": "$74429",
+    "openingAvailability": "$80",
+    "instructionCount": 9,
+    "opcodes": [
+     "$03",
+     "$05",
+     "$10",
+     "$11",
+     "$14",
+     "$19",
+     "$25"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   },
+   "137": {
+    "script": 137,
+    "entry": "$76170",
+    "openingAvailability": "$E0",
+    "instructionCount": 16,
+    "opcodes": [
+     "$03",
+     "$05",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$25",
+     "$2A"
+    ],
+    "encounterRequests": [
+     {
+      "address": "$76174",
+      "operand": "$D3",
+      "programme": 44
+     }
+    ],
+    "hostile": true
+   },
+   "151": {
+    "script": 151,
+    "entry": "$7417D",
+    "openingAvailability": "$A0",
+    "instructionCount": 74,
+    "opcodes": [
+     "$02",
+     "$03",
+     "$04",
+     "$05",
+     "$07",
+     "$0B",
+     "$0D",
+     "$0E",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$23",
+     "$25",
+     "$26"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   }
+  },
+  "assertions": {
+   "group 7 (UR CITY) holds 22 placements, 1 passenger row, 0 buses, 0 taxis": true,
+   "group 14 (VULCAN ISLAND) holds 1 placement and 0 services": true,
+   "group 15 (CHALDEA METROPOLIS) holds 112 placements, 4 passenger rows, 10 taxis, 0 buses": true,
+   "all three static streams match their built $4CF0 workspaces": true,
+   "GAEA holds 22 residents": true,
+   "trigger tables match (group 7: 1 row, group 14: 1 row, group 15: 5 rows)": true,
+   "scripts 132 and 151 are non-hostile; script 137 requests hostile encounter programme 44 ($FFD3)": true
+  }
+ },
+ "explosives": {
+  "pickupResponseTable": {
+   "range": [
+    "$555EE",
+    "$555F5"
+   ],
+   "sha256": "62b230e87746a4f53cb431e25c1579eb4f559f24be5e48113f086f8ab3c25353",
+   "entries": [
+    {
+     "script": 28,
+     "slot": 216
+    },
+    {
+     "script": 115,
+     "slot": 218
+    },
+    {
+     "script": 24,
+     "slot": 127
+    }
+   ]
+  },
+  "buildings": {
+   "pyrotech1": {
+    "cell": "$B3",
+    "alias": 138,
+    "keyByte": 0,
+    "dx": 0,
+    "dz": 45,
+    "scale": [
+     4,
+     3
+    ],
+    "record": "$19610",
+    "recordSha256": "0b96cf5174864c8492962411c042c36db3cc7556bac65886d749e789e0fc6bec",
+    "damoclesRecord": "$1CAA4",
+    "damoclesScale": [
+     4,
+     3
+    ],
+    "damoclesGeometryIdentical": true,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "z",
+      "twoLeaves": true
+     },
+     {
+      "slot": 592,
+      "slotHex": "$250",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": true
+     },
+     {
+      "slot": 588,
+      "slotHex": "$24C",
+      "key": null,
+      "axis": "z",
+      "twoLeaves": false
+     }
+    ],
+    "explosive": {
+     "slot": 78,
+     "slotHex": "$4E",
+     "state": "$05",
+     "residence": [
+      32,
+      1,
+      0,
+      179
+     ],
+     "position": [
+      17006665,
+      0,
+      51086572
+     ]
+    }
+   },
+   "pyrotech2": {
+    "cell": "$3B",
+    "alias": 204,
+    "keyByte": 0,
+    "dx": 0,
+    "dz": -45,
+    "scale": [
+     -4,
+     -3
+    ],
+    "record": "$19610",
+    "recordSha256": "0b96cf5174864c8492962411c042c36db3cc7556bac65886d749e789e0fc6bec",
+    "damoclesRecord": "$1CAA4",
+    "damoclesScale": [
+     -4,
+     -3
+    ],
+    "damoclesGeometryIdentical": true,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "z",
+      "twoLeaves": true
+     },
+     {
+      "slot": 592,
+      "slotHex": "$250",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": true
+     },
+     {
+      "slot": 588,
+      "slotHex": "$24C",
+      "key": null,
+      "axis": "z",
+      "twoLeaves": false
+     }
+    ],
+    "explosive": {
+     "slot": 79,
+     "slotHex": "$4F",
+     "state": "$05",
+     "residence": [
+      32,
+      1,
+      0,
+      59
+     ],
+     "position": [
+      17530907,
+      0,
+      50559829
+     ]
+    }
+   }
+  },
+  "take": {
+   "run": "restricted/mercenary-iii-1152/runs/explosive/explosive-take-fvx942a4",
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     6700,
+     [
+      "key",
+      72
+     ]
+    ]
+   ],
+   "captures": {
+    "v6650": {
+     "ramSha256": "4d5c95e9b72a4e495aef7688a5a8355017e0838c22fb8df2ba4cfa7c899a8cf0",
+     "frame": 166,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "explosiveState": "$05",
+     "explosiveResidence": [
+      32,
+      1,
+      0,
+      179
+     ],
+     "carriedStack": [
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$7001B",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    },
+    "v6800": {
+     "ramSha256": "1983e53330f117c32b15f346ba4bec57f6bb90ca0d1765aa178c726f38285558",
+     "frame": 186,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "explosiveState": "$85",
+     "explosiveResidence": [
+      120,
+      1,
+      0,
+      16
+     ],
+     "carriedStack": [
+      78,
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$70040",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    },
+    "v7400": {
+     "ramSha256": "92aa874a8a4dfb711ae948780d904fe63317f70a62f739e63813054832bddbc3",
+     "frame": 269,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "explosiveState": "$85",
+     "explosiveResidence": [
+      120,
+      1,
+      0,
+      16
+     ],
+     "carriedStack": [
+      78,
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$70081",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    },
+    "v8000": {
+     "ramSha256": "54c6b82a9a6cef9deecb4250556b049dbbc99a65487c768c869e3cf086d8c695",
+     "frame": 346,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "explosiveState": "$85",
+     "explosiveResidence": [
+      120,
+      1,
+      0,
+      16
+     ],
+     "carriedStack": [
+      78,
+      104,
+      103,
+      135
+     ],
+     "cashBcd": "005100900000",
+     "scriptPc": "$700CD",
+     "pickupResponseAvailability": {
+      "24": 160,
+      "28": 160,
+      "115": 160
+     }
+    }
+   }
+  },
+  "door": {
+   "run": "restricted/mercenary-iii-1152/runs/explosive/pyrotech-door-4apysfe0",
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     6600,
+     [
+      "stick",
+      1
+     ]
+    ],
+    [
+     6950,
+     [
+      "stick",
+      0
+     ]
+    ]
+   ],
+   "captures": {
+    "v6590": {
+     "ramSha256": "db7a1dab82afa101909b66b74d2d4fa8eb77b6a5bea796dc71a09e57545ea920",
+     "frame": 156,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 12,
+     "regionFlags": "$C000",
+     "doorway": "$000",
+     "local": [
+      0,
+      -840
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6700": {
+     "ramSha256": "69f56af028a6dcf0556824c2c1880b03207ddbb4cdd88221cbddfa83800f23ca",
+     "frame": 168,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 2,
+     "regionFlags": "$83F8",
+     "doorway": "$250",
+     "local": [
+      0,
+      -673
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6780": {
+     "ramSha256": "5662cb589c6278904e9dcf5e7509c193f513e086b0b281128e55db15d17c21fc",
+     "frame": 177,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 1,
+     "regionFlags": "$8000",
+     "doorway": "$250",
+     "local": [
+      0,
+      -241
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6860": {
+     "ramSha256": "af560c9307b45e2cd015e04b247a593515d054c7d85520e5198370397c55e1bf",
+     "frame": 188,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 1,
+     "regionFlags": "$8000",
+     "doorway": "$250",
+     "local": [
+      0,
+      263
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6960": {
+     "ramSha256": "635111e9bbec7bcbc589850b4c6423c349988ac2fd74b485e5c2e78c3c20df05",
+     "frame": 204,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 6,
+     "regionFlags": "$8000",
+     "doorway": "$250",
+     "local": [
+      0,
+      768
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v7100": {
+     "ramSha256": "32417f76e63ac90bb2af670cf71335363c5f68d19b9a959c97223d44c2f1b89e",
+     "frame": 227,
+     "body": 32,
+     "group": 15,
+     "cell": "$B3",
+     "floor": 0,
+     "structure": 141,
+     "region": 6,
+     "regionFlags": "$8000",
+     "doorway": "$250",
+     "local": [
+      0,
+      768
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    }
+   }
+  },
+  "assertions": {
+   "both PYROTECH SUPPLIES 1 and 2 use keyless structure-019610 matching Damocles $1CAA4": true,
+   "both EXPLOSIVE 78 and 79 have association 1, state $05, and no pickup-response match": true,
+   "Take sets held ($85), moves 78 to VOID and pushes it onto the Carried Stack": true,
+   "free Take leaves cash $72DE unchanged and response availability $A0": true,
+   "PYROTECH SUPPLIES 1 ground door (attachment $250 = 592) admits the player with no keys held": true
+  }
+ }
+}
