@@ -376,6 +376,50 @@ describe('the Sound Presenter', () => {
     });
     expect(transport.batches).toHaveLength(count);
   });
+  test('boarded lift descent releases an active SID craft engine on voice 2', async () => {
+    const transport = new RecordingTransport();
+    const presenter = new SoundPresenter(sound, transport);
+    await presenter.unlock();
+    const aboard = {
+      ...bundleSnapshot(),
+      elapsed: 1,
+      location: { kind: 'surface' as const },
+      occupancy: { kind: 'aboard' as const, slot: 1 },
+      player: { ...bundleSnapshot().player, speed: 64 }
+    };
+    presenter.present({ events: [], snapshot: aboard });
+    presenter.present({
+      events: [{ lift: 'down' }],
+      snapshot: {
+        ...aboard,
+        elapsed: 1.02,
+        liftJourney: {
+          destination: { id: 1, kind: 'room' },
+          direction: 'down',
+          lineColour: 11,
+          lineStColour: 0x01_11,
+          pitchHighByte: 0x80,
+          position: 132,
+          scene: 'surface',
+          screenSplit: 134,
+          stage: 13,
+          upperStColour: 0x07_77
+        }
+      }
+    });
+    expect(transport.batches.at(-1)).toMatchObject({
+      commands: expect.arrayContaining([
+        {
+          kind: 'write',
+          register: sound.stopRules.secondVoiceControlRegister,
+          value: sound.stopRules.stoppedValue
+        },
+        { kind: 'ym', register: 2, value: 0x00 },
+        { kind: 'ym', register: 3, value: 0x08 },
+        { kind: 'ym', register: 9, value: 0x0b }
+      ])
+    });
+  });
   test('discards pre-gesture cues and includes the unlocking gesture cue', async () => {
     const transport = new RecordingTransport();
     const presenter = new SoundPresenter(sound, transport);

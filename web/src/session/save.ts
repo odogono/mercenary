@@ -6,7 +6,7 @@ import { parseTalkSave, type TalkSaveSnapshot } from '../talk/save.ts';
 import type { Location, Residence } from '../world/index.ts';
 import type { ShipFieldPoint, ShipFieldSaveSnapshot } from './shipField.ts';
 
-export const SAVE_SCHEMA_VERSION = 24 as const;
+export const SAVE_SCHEMA_VERSION = 25 as const;
 export const SAVE_JSON_CODE_UNIT_LIMIT = 1_000_000;
 
 const SAVE_COLLECTION_LIMIT = 1024;

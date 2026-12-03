@@ -326,6 +326,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
       id: 5,
       kind: 'room'
     });
+    expect(session.snapshot.liftJourney?.lineStColour).toBe(0x01_11);
+    expect(session.snapshot.liftJourney?.screenSplit).toBe(134);
 
     session.advance(228 / 50);
     expect(session.snapshot.location).toEqual({ id: 5, kind: 'room' });

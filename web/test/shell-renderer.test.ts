@@ -536,7 +536,7 @@ test('a Lift Journey carries its recovered moving split and line colour into the
   );
 });
 
-test('a Lift Journey uses Atari ST 9-bit RGB stage colours when present', () => {
+test('a Lift Journey uses Atari ST 9-bit RGB stage colours and Timer B split row when present', () => {
   const snapshot = session().snapshot;
   const frame = planFrame(
     world,
@@ -550,8 +550,8 @@ test('a Lift Journey uses Atari ST 9-bit RGB stage colours when present', () => 
         pitchHighByte: 0x50,
         position: 80,
         scene: 'surface',
-        screenSplit: 130,
-        stage: 11,
+        screenSplit: 82,
+        stage: 12,
         upperStColour: 0x1_11
       }
     },
@@ -569,7 +569,20 @@ test('a Lift Journey uses Atari ST 9-bit RGB stage colours when present', () => 
     red: Math.round(255 / 7)
   };
   expect(frame.clear).toEqual(stDarkGrey);
-  expect(frame.liftWipe).toEqual({ lineColour: stBrown, split: 130 });
+  expect(frame.liftWipe).toEqual({ lineColour: stBrown, split: 82 });
+  const bar = frame.batches.find(
+    batch => batch.mode === 'triangles' && batch.colour.red === stBrown.red
+  );
+  expect(bar).toBeDefined();
+  const ys = Array.from(bar!.vertices).filter((_, index) => index % 2 === 1);
+  const scale = viewportScale(size);
+  const centre = viewportCentre(size);
+  expect(new Set(ys)).toEqual(
+    new Set([
+      centre.y - (ReferenceViewport.height * scale) / 2 + 82 * scale,
+      size.height
+    ])
+  );
 });
 
 test('the final ascent bar shrinks downward to reveal the surface above it', () => {

@@ -301,6 +301,15 @@ export class SoundPresenter {
     }
 
     if (snapshot.liftJourney !== undefined) {
+      if (this.craftActive) {
+        commands.push({
+          kind: 'write',
+          register: this.document.stopRules.secondVoiceControlRegister,
+          value: this.document.stopRules.stoppedValue
+        });
+        this.craftActive = false;
+        this.lastCraft = undefined;
+      }
       const pitch = snapshot.liftJourney.pitchHighByte;
       if (!this.liftActive || refresh || pitch !== this.lastLiftPitch) {
         this.liftActive = true;

@@ -434,7 +434,7 @@ const bitmapVertices = (
 };
 
 const liftBarVertices = (
-  split: number,
+  splitRow: number,
   size: Size,
   upper = false
 ): Float32Array => {
@@ -443,7 +443,7 @@ const liftBarVertices = (
   const left = 0;
   const right = size.width;
   const top = centre.y - (ReferenceViewport.height * scale) / 2;
-  const boundary = top + (split - 50) * scale;
+  const boundary = top + splitRow * scale;
   const y = upper ? 0 : boundary;
   const bottom = upper ? boundary : size.height;
   return new Float32Array([
@@ -549,10 +549,14 @@ export const worldlessFrame = (
   if (solidLift) {
     const batches: DrawBatch[] = [];
     if (liftWipe !== undefined) {
+      const splitRow =
+        journey.lineStColour !== undefined
+          ? liftWipe.split
+          : liftWipe.split - 50;
       addBatch(
         batches,
         'triangles',
-        liftBarVertices(liftWipe.split, size),
+        liftBarVertices(splitRow, size),
         liftWipe.lineColour
       );
     }
@@ -624,6 +628,8 @@ export const liftBar = (
     return undefined;
   }
   const upper = journey.direction === 'down' && journey.stage === 7;
+  const splitRow =
+    journey.lineStColour !== undefined ? liftWipe.split : liftWipe.split - 50;
   return {
     colour: upper
       ? liftColourOf(
@@ -632,7 +638,7 @@ export const liftBar = (
           ScenePalette.blackInk
         )
       : liftWipe.lineColour,
-    vertices: liftBarVertices(liftWipe.split, size, upper)
+    vertices: liftBarVertices(splitRow, size, upper)
   };
 };
 

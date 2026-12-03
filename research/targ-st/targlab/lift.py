@@ -259,6 +259,7 @@ def export_lifts(e1: bytes, payload_dir: Path) -> tuple[Path, Path]:
     lift_doc['descending']['position'] = decoded['descendingInitPosition']
     lift_doc['motionRates'] = list(decoded['motionRates'])
     lift_doc['pitchHighBytes'] = list(decoded['pitchHighBytes'])
+    lift_doc['screen']['rasterBase'] = 2
     lift_doc['screen']['stStageColours'] = list(decoded['stStageColours'])
 
     all_rooms = [entry['room'] for entry in decoded['entrances']] + [decoded['colonyCraft']['room']]
