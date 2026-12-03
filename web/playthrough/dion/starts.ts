@@ -11,10 +11,11 @@ import { screen } from './session.ts';
 
 export interface DionStart {
   /// The session's own actions, in order. Most act on a resident slot, as a player standing at
-  /// that object would press them: `take` it, `drop` the carried head on it as the support, or
-  /// `board` it. `activate` opens the carried head, `register` types a name on the open
-  /// REGISTRATION CARD and presses Return, as Chapter 3 does, and `settle` advances until any
-  /// running or queued narrative script and carried-label scroll finish. Three are the Shell
+  /// that object would press them: `take` it, `drop` the carried head on it as the support (or
+  /// directly onto the ground when `slot` is omitted), `rotate` the carried stack until `slot` is
+  /// its head, or `board` it. `activate` opens the carried head, `register` types a name on the
+  /// open REGISTRATION CARD and presses Return, as Chapter 3 does, and `settle` advances until
+  /// any running or queued narrative script and carried-label scroll finish. Three are the Shell
   /// Console's: `place` stands the player where the object lies (`goto object`), switching Body
   /// if it lies on another; `cell` stands them at a cell's centre on the bound Body (`goto <x>
   /// <z>`); and `fetch` brings the object to where the player stands (`fetch object`).
@@ -25,9 +26,10 @@ export interface DionStart {
 
 export type DionStartAction =
   | {
-      readonly action: 'board' | 'drop' | 'fetch' | 'place' | 'take';
+      readonly action: 'board' | 'fetch' | 'place' | 'rotate' | 'take';
       readonly slot: number;
     }
+  | { readonly action: 'drop'; readonly slot?: number }
   | { readonly action: 'activate' }
   | { readonly action: 'cell'; readonly x: number; readonly z: number }
   | { readonly action: 'register'; readonly name: string }
@@ -67,10 +69,10 @@ export const startFrom = async (
     // The session's candidate is what a player stands facing; the seed sets it to each action's
     // object, outdoors, and lets the action run as the session would run it.
     class Seed extends TourcraftSession {
-      facing(slot: number) {
+      facing(slot: number | null) {
         this.state = {
           ...this.state,
-          candidate: { distance: 0, exponent: 0, slot },
+          candidate: slot === null ? null : { distance: 0, exponent: 0, slot },
           tourcraft: {
             ...this.state.tourcraft!,
             owners: {
@@ -134,6 +136,37 @@ export const startFrom = async (
         session.advance(11 / 50);
         continue;
       }
+      if (step.action === 'rotate') {
+        const stack = session.snapshot.tourcraft!.carry.stack;
+        if (!stack.includes(step.slot)) {
+          throw new Error(
+            `the built start's rotate of slot ${step.slot} failed: it is not carried`
+          );
+        }
+        for (let i = 0; i < stack.length; i += 1) {
+          if (session.snapshot.tourcraft!.carry.stack[0] === step.slot) {
+            break;
+          }
+          session.press('forward');
+          session.advance(44 * (11 / 50));
+        }
+        continue;
+      }
+      if (step.action === 'drop' && step.slot === undefined) {
+        const dropped = session.snapshot.tourcraft!.carry.stack[0];
+        session.facing(null);
+        session.press('drop');
+        session.advance(44 * (11 / 50));
+        if (
+          dropped === undefined ||
+          session.snapshot.tourcraft!.carry.stack.includes(dropped)
+        ) {
+          throw new Error(
+            `the built start's direct Drop of slot ${dropped} was refused`
+          );
+        }
+        continue;
+      }
       const { action, slot } = step;
       if (action === 'place' || action === 'fetch') {
         // The console's actions wait for the opening's first frame.
@@ -159,10 +192,12 @@ export const startFrom = async (
         }
         continue;
       }
-      session.facing(slot);
+      session.facing(slot!);
       session.press(action);
-      // A Take scrolls the carried label, and the next Take is refused until it settles.
-      session.advance((action === 'take' ? 44 : 1) * (11 / 50));
+      // A Take or Drop scrolls the carried label, and the next is refused until it settles.
+      session.advance(
+        (action === 'take' || action === 'drop' ? 44 : 1) * (11 / 50)
+      );
       if (
         action === 'take' &&
         !session.snapshot.tourcraft!.carry.stack.includes(slot)

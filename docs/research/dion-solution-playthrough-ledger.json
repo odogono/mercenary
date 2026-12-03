@@ -45,5 +45,11 @@
     "steps": {
       "5.1": "passed"
     }
+  },
+  "chapter-6": {
+    "started": "2026-12-03T00:08:09.543Z",
+    "steps": {
+      "6.1": "passed"
+    }
   }
 }
