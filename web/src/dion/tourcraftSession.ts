@@ -1948,7 +1948,10 @@ export class TourcraftSession extends DionSession {
       resident = this.resident(slot)!;
     }
     const floor = resident.association === 0 ? 0 : resident.body;
-    const entry = this.content.world.cells.find(c => c.cell === resident!.cell);
+    const targetWorld = this.contentFor(
+      this.groupAt(resident.bodyOffset, resident.position)
+    ).world;
+    const entry = targetWorld.cells.find(c => c.cell === resident!.cell);
     const baseY = floor === 0 ? 0 : entry?.floors?.get(floor)?.baseY;
     if (baseY === undefined) {
       return {
@@ -1960,7 +1963,7 @@ export class TourcraftSession extends DionSession {
     this.placeOnFoot(
       [
         resident.position[0],
-        baseY + this.content.world.opening.eye[1],
+        baseY + targetWorld.opening.eye[1],
         resident.position[2]
       ],
       floor
