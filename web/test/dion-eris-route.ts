@@ -78,6 +78,13 @@ export const DAMOCLES_ROUTE = recordedRoute(
 );
 /// #1134's, on from ERIS's landing to CLOTHO's (#1136).
 export const CLOTHO_ROUTE = recordedRoute('clotho-body-landing-evidence.json');
+/// #1152's, on from ERIS's landing to GAEA's (#1154).
+export const GAEA_ROUTE = recordedRoute('gaea-body-landing-evidence.json');
+
+/// GAEA, which turns 690 a tick, has turned 116 cells' worth further: Dion reaches its landing
+/// at tick 11,350, 2,796 ticks ahead of the original
+/// (docs/research/mercenary-iii-gaea-body-landing.md).
+export const GAEA_CADENCE_SHIFT = 0x74_00_00;
 
 /// CLOTHO, which turns 5,546 a tick, has turned 1,036 cells' worth further: Dion reaches its
 /// landing at tick 12,338, 3,057 ticks ahead of the original
