@@ -72,7 +72,7 @@ Both match the capture (`$07680000`, `$0B000000`), and `Y = $01800000`. This is 
 The entire ERIS-to-GAEA crossing was traced at every main-loop top from frame 1,040 to 1,767 (`runs/g-cross`; ledger `crossing`), with full RAM captures every 100 frames (`f1100..f1700`):
 
 - **The hold.** Leaving ERIS sets the arrival hold `$71A2` to 50 at frame 1,066. It counts down once per scan and is last non-zero at frame 1,115 (50 scans). No arrival is armed while it runs or after, until GAEA.
-- **The scan.** The nearest Body moves from ERIS (44) through VESTA (56, frame 1,067), LUCAN (64, frame 1,181), GAEA (32, frame 1,286) and briefly CYCLOPES (40, frame 1,328) while slowing north-east of the cluster, before locking onto GAEA (32) from frame 1,567 to the landing at frame 1,765. CRONUS (36) is never selected as nearest, and CYCLOPES stays well outside its capture radius.
+- **The scan.** The nearest Body moves from ERIS (44) through VESTA (56, frame 1,067), LUCAN (64, frame 1,181), GAEA (32, frame 1,286) and CYCLOPES (40, frames 1,328 through 1,566 — 239 of the 722 flown frames, clearing the moon throughout) while slowing north-east of the cluster, before locking onto GAEA (32) from frame 1,567 to the landing at frame 1,765. CRONUS (36) is never selected as nearest, and CYCLOPES stays well outside its capture radius.
 - **No encounter.** Across all 7 full-RAM samples (`f1100..f1700`), encounter request `$6FF48 = $0000`, encounter bits `$7271 = $00`, and playback `$70A2 = 0`.
 
 ## The spin and Dion's cadence
@@ -180,14 +180,14 @@ No Benson script carries an `if_object_held` (`$0C`) or `object_bit` (`$20`) ope
 
 Witnessed live at `PYROTECH SUPPLIES 1` (`15:B3`): stood at exterior region 12 (`v6590`: `rflags = $C000`, `doorway = $000`, local `(0, -840)`) with no keys held (`DOOR KEY A` 31 = `$05`, key 32 = `$05`, Carried Stack `[104, 103, 135]`), walking north (`heading 512`, `stick 1` at VBLs 6,600–6,950) passes straight through exterior attachment `$250` (592) and throat region 2 (`v6700`: `rflags = $83F8`, `doorway = $250`, local `(0, -673)`) into indoor hall region 1 (`v6780`: `rflags = $8000`, `doorway = $250`, local `(0, -241)`) and on to back room region 6 (`v6960`: local `(0, 768)`).
 
-**Damocles counterpart (doors — same geometry, inferred).** Damocles places the exact same aliases (`138` at `$B3` with `key = 0, dx = 0, dz = 45`, `scale = [4, 3]`; `204` at `$3B` with `key = 0, dx = 0, dz = -45`, `scale = [-4, -3]`) on unnamed cells in group 15, resolving to `$1CAA4` whose 1,219 bytes are byte-for-byte identical to Mercenary III's `$19610` (`sha256: 0b96cf51…74864c84`). Neither `gaea-ur-city-4-2.sav` (at UR CITY `$24`) nor `gaea-transporter.sav` (at CHALDEA `$88` Floor 1) stands at `$B3` or `$3B`, so the keyless door behavior in Damocles is **inferred from that matching geometry** rather than confirmed directly in a Damocles capture.
+**Damocles counterpart (doors — same geometry, inferred).** Damocles places the exact same aliases (`138` at `$B3` with `key = 0, dx = 0, dz = 45`, `scale = [4, 3]`; `204` at `$3B` with `key = 0, dx = 0, dz = -45`, `scale = [-4, -3]`) on unnamed cells in group 15, resolving to `$1CAA4` whose 1,219-byte structure record (including its 4-byte entry header) is byte-for-byte identical to Mercenary III's `$19610` (`sha256: caca022b…2a3a4e07`). Neither `gaea-ur-city-4-2.sav` (at UR CITY `$24`) nor `gaea-transporter.sav` (at CHALDEA `$88` Floor 1) stands at `$B3` or `$3B`, so the keyless door behavior in Damocles is **inferred from that matching geometry** rather than confirmed directly in a Damocles capture.
 
 **Free Take of `EXPLOSIVE` 78 (`$4E`) and `EXPLOSIVE` 79 (`$4F`) (`runs/explosive/explosive-take-*`; ledger `explosives.take`).** Both explosives sit indoors on Floor 0 with `association: 1` (free Take, not a Trading Post Purchase) and opening state `$05` (fixed, heavy and held all clear):
 
 - `EXPLOSIVE` 78 (`$4E`): residence `[32, 1, 0, 179]` (`GAEA`, `assoc 1`, G, `$B3`, `PYROTECH SUPPLIES 1`), world `[17006665, 0, 51086572]` (local `[73, 0, -90]`).
 - `EXPLOSIVE` 79 (`$4F`): residence `[32, 1, 0, 59]` (`GAEA`, `assoc 1`, G, `$3B`, `PYROTECH SUPPLIES 2`), world `[17530907, 0, 50559829]` (local `[27, 0, 155]`).
 
-The pickup-response table at `$555EE..$555F4` holds only `(28, 216)`, `(115, 218)` and `(24, 127)`, so neither slot 78 nor slot 79 matches.
+The pickup-response table at `$555EE..$555F6` (including its zero-word terminator) holds only `(28, 216)`, `(115, 218)` and `(24, 127)`, so neither slot 78 nor slot 79 matches.
 
 Witnessed live, stood at `EXPLOSIVE` 78 via `destination_commands(78, 0)` and pressing ordinary Take (`$48`) at VBL 6,700:
 

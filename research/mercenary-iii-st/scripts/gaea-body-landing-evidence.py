@@ -263,17 +263,24 @@ def explosives_and_doors(m: Ram, d: Ram, g15: Ram) -> dict:
     take_plan = json.loads((take_run / 'plan.json').read_text())
     door_plan = json.loads((door_run / 'plan.json').read_text())
 
-    # Static check for both PYROTECH SUPPLIES buildings and both EXPLOSIVE slots
-    m_st_138 = world.decode_structure(m, 0x19610, [4, 3])
-    rec_len = int(m_st_138['provenance']['range'][1][1:], 16) - int(m_st_138['provenance']['range'][0][1:], 16)
-    m_rec_bytes = m.bytes(0x19610, 0x19610 + rec_len)
-    d_rec_bytes = d.bytes(0x1CAA4, 0x1CAA4 + rec_len)
+    # Static check for both PYROTECH SUPPLIES buildings and both EXPLOSIVE slots, resolving each
+    # Damocles cell independently from Damocles's group 15 workspace (`gaea-cells-diff.json`).
+    g15_diff = {
+        c['raw']: c
+        for c in json.loads((ROOT / 'notes' / 'gaea-cells-diff.json').read_text())['15']['cells']
+    }
     buildings = {}
     for label, cell, slot in (('pyrotech1', 0xB3, EXPLOSIVE_5), ('pyrotech2', 0x3B, EXPLOSIVE_6)):
         ce = world.cell_entry(g15, cell)
+        d_ce = g15_diff[cell]['damocles']
         m_rs = world.resolve_structure(m, ce['slot'])
-        d_rs = world.resolve_structure(d, ce['slot'])
+        d_rs = world.resolve_structure(d, d_ce['slot'])
         st = world.decode_structure(m, m_rs['record'], m_rs['scale'])
+        m_lo, m_hi = (int(x[1:], 16) for x in st['provenance']['range'])
+        d_st = world.decode_structure(d, d_rs['record'], d_rs['scale'])
+        d_lo, d_hi = (int(x[1:], 16) for x in d_st['provenance']['range'])
+        m_rec_bytes = m.bytes(m_lo, m_hi)
+        d_rec_bytes = d.bytes(d_lo, d_hi)
         buildings[label] = {
             'cell': f'${cell:02X}',
             'alias': ce['slot'],
@@ -283,9 +290,14 @@ def explosives_and_doors(m: Ram, d: Ram, g15: Ram) -> dict:
             'scale': m_rs['scale'],
             'record': f'${m_rs["record"]:05X}',
             'recordSha256': ERIS.sha(m_rec_bytes),
+            'damoclesAlias': d_ce['slot'],
+            'damoclesKeyByte': d_ce['key'],
             'damoclesRecord': f'${d_rs["record"]:05X}',
+            'damoclesRecordSha256': ERIS.sha(d_rec_bytes),
             'damoclesScale': d_rs['scale'],
-            'damoclesGeometryIdentical': m_rec_bytes == d_rec_bytes and m_rs['scale'] == d_rs['scale'],
+            'damoclesGeometryIdentical': (
+                m_rec_bytes == d_rec_bytes and m_rs['scale'] == d_rs['scale'] and ce['key'] == d_ce['key']
+            ),
             'doorAttachments': [
                 {'slot': a['slot'], 'slotHex': f'${a["slot"]:03X}', 'key': a['key'],
                  'axis': a['motionAxis'], 'twoLeaves': a['twoLeaves']}
@@ -328,14 +340,14 @@ def explosives_and_doors(m: Ram, d: Ram, g15: Ram) -> dict:
         }
 
     table, q = [], 0x555EE
-    while m.byte(q):
+    while m.word(q):
         table.append({'script': m.byte(q), 'slot': m.byte(q + 1)})
         q += 2
 
     before, after, late = take_caps['v6650'], take_caps['v6800'], take_caps['v8000']
     d_out, d_throat, d_in = door_caps['v6590'], door_caps['v6700'], door_caps['v6780']
     out = {
-        'pickupResponseTable': {'range': ['$555EE', f'${q + 1:05X}'], 'sha256': ERIS.sha(m.bytes(0x555EE, q + 1)),
+        'pickupResponseTable': {'range': ['$555EE', f'${q + 2:05X}'], 'sha256': ERIS.sha(m.bytes(0x555EE, q + 2)),
                                 'entries': table},
         'buildings': buildings,
         'take': {'run': str(take_run.relative_to(REPOSITORY)), 'inputs': take_plan['inputs'],

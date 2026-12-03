@@ -1441,9 +1441,9 @@
   "pickupResponseTable": {
    "range": [
     "$555EE",
-    "$555F5"
+    "$555F6"
    ],
-   "sha256": "62b230e87746a4f53cb431e25c1579eb4f559f24be5e48113f086f8ab3c25353",
+   "sha256": "882ea2b1816b7427fe2eb1e84a980f82fecbae3bf3cd31d00aef24a448b4c817",
    "entries": [
     {
      "script": 28,
@@ -1471,8 +1471,11 @@
      3
     ],
     "record": "$19610",
-    "recordSha256": "0b96cf5174864c8492962411c042c36db3cc7556bac65886d749e789e0fc6bec",
+    "recordSha256": "caca022bd5000362545877ecfb5c22fc229c52beb6ff7db8d21159582a3a4e07",
+    "damoclesAlias": 138,
+    "damoclesKeyByte": 0,
     "damoclesRecord": "$1CAA4",
+    "damoclesRecordSha256": "caca022bd5000362545877ecfb5c22fc229c52beb6ff7db8d21159582a3a4e07",
     "damoclesScale": [
      4,
      3
@@ -1529,8 +1532,11 @@
      -3
     ],
     "record": "$19610",
-    "recordSha256": "0b96cf5174864c8492962411c042c36db3cc7556bac65886d749e789e0fc6bec",
+    "recordSha256": "caca022bd5000362545877ecfb5c22fc229c52beb6ff7db8d21159582a3a4e07",
+    "damoclesAlias": 204,
+    "damoclesKeyByte": 0,
     "damoclesRecord": "$1CAA4",
+    "damoclesRecordSha256": "caca022bd5000362545877ecfb5c22fc229c52beb6ff7db8d21159582a3a4e07",
     "damoclesScale": [
      -4,
      -3
