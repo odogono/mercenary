@@ -61,7 +61,7 @@ const step = (
 });
 
 const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS, VESTA and DAMOCLES`;
+  `Dion offers no ${body}: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES and CLOTHO`;
 
 /// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
 /// state, or for a built start of its own.
@@ -184,24 +184,21 @@ export const CHAPTER_5 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 5: each starts on a Body Dion does not offer yet, or follows
+/// Chapter 6: CLOTHO NEW TOWN, PCB POWERGEN and Explosive 4.
+export const CHAPTER_6 = {
+  explosive: step(
+    '6.1',
+    'explosives',
+    'Take Explosive 4 at Clotho New Town 01-01.',
+    'EXPLOSIVE 4 is carried',
+    { body: 'CLOTHO', cell: '01-01', island: 'NEW TOWN' },
+    'acar2'
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 6: each starts on a Body Dion does not offer yet, or follows
 /// one that does.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-6',
-    missing: offers('CLOTHO'),
-    steps: [
-      step(
-        '6.1',
-        'explosives',
-        'Take Explosive 4 at Clotho New Town 01-01.',
-        'EXPLOSIVE 4 is carried',
-        { body: 'CLOTHO', cell: '01-01', island: 'NEW TOWN' },
-        'acar2'
-      )
-    ],
-    title: 'Clotho: Explosive 4'
-  },
   {
     id: 'chapter-7',
     missing: offers('GAEA'),
