@@ -37,30 +37,11 @@ const lift: UndergroundLift = {
   altitudeWrap: 6,
   altitudeWrapSubtract: 7,
   ascending: { position: 66, sceneAt: 12, stage: 0, stopAt: 14 },
-  cameraOffsets: { ascending: 38, descending: 6 },
-  descending: { floor: 128, position: 131, sceneAt: 8, stage: 13 },
+  cameraOffsets: { ascending: 0, descending: 0 },
+  descending: { floor: 128, position: 132, sceneAt: 8, stage: 13 },
   framesPerSecond: 50,
-  motionRates: [2, 4, ...Array(22).fill(8), 5, 3, 2, 1],
-  pitchHighBytes: [
-    2,
-    2,
-    2,
-    2,
-    3,
-    3,
-    3,
-    3,
-    4,
-    4,
-    4,
-    4,
-    4,
-    ...Array(12).fill(5),
-    4,
-    3,
-    2,
-    0
-  ],
+  motionRates: [2, 2, 2, 4, ...Array(20).fill(8), 5, 3, 2, 1],
+  pitchHighBytes: [96, 96, 96, 88, ...Array(20).fill(80), 88, 96, 112, 128],
   positionWrap: 132,
   screen: {
     descendingInitialLineColour: 11,
@@ -68,22 +49,25 @@ const lift: UndergroundLift = {
     indoorLineColours: [11, 0, 9, 0],
     outdoorLineColours: [6, 9, 4, 5, 2, 2, 8],
     rasterBase: 50,
-    rasterLimit: 133
+    rasterLimit: 133,
+    stStageColours: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0x3_33, 0x3_10, 0x0_10, 0x3_20, 0x1_11, 0x7_77
+    ]
   },
   submergeAt: 8,
   submergeMiddle: 8,
   surfaceAt: 12,
-  surfaceMiddle: 113,
+  surfaceMiddle: 114,
   timing: [
     {
-      down: { sceneAt: 193, stopAt: 340 },
+      down: { sceneAt: 228, stopAt: 412 },
       room: 1,
-      up: { sceneAt: 206, stopAt: 338 }
+      up: { sceneAt: 236, stopAt: 412 }
     },
     {
-      down: { sceneAt: 193, stopAt: 340 },
+      down: { sceneAt: 228, stopAt: 412 },
       room: 5,
-      up: { sceneAt: 204, stopAt: 338 }
+      up: { sceneAt: 236, stopAt: 412 }
     }
   ]
 };
@@ -95,64 +79,64 @@ describe('the Reference Lift Journey clock', () => {
       position: 0,
       stage: 12
     };
-    expect(liftCameraAltitude(journey, lift)).toBe(-154);
+    expect(liftCameraAltitude(journey, lift)).toBe(-192);
     expect(
       liftCameraAltitude({ ...journey, position: 132, stage: 13 }, lift)
-    ).toBe(87);
+    ).toBe(63);
   });
-  test('ascends through the surface scene and stops on captured Room-1 ticks 206 and 338', () => {
+  test('ascends through the surface scene and stops on ST VBLs 236 and 412', () => {
     let journey = startLiftJourney('up', 1, lift);
-    journey = advanceLiftJourney(journey, 205 / 50, lift).journey!;
+    journey = advanceLiftJourney(journey, 235 / 50, lift).journey!;
     expect(journey.scene).toBe('room');
 
     journey = advanceLiftJourney(journey, 1 / 50, lift).journey!;
     expect(journey.scene).toBe('surface');
     expect(journey.stage).toBe(12);
 
-    const result = advanceLiftJourney(journey, 132 / 50, lift);
+    const result = advanceLiftJourney(journey, 176 / 50, lift);
     expect(result.journey).toBeUndefined();
     expect(result.completed).toBeTrue();
   });
 
-  test('descends through the room scene and reaches its floor on captured Room-1 ticks 193 and 340', () => {
+  test('descends through the room scene and reaches its floor on ST VBLs 228 and 412', () => {
     let journey = startLiftJourney('down', 1, lift);
-    journey = advanceLiftJourney(journey, 192 / 50, lift).journey!;
+    journey = advanceLiftJourney(journey, 227 / 50, lift).journey!;
     expect(journey.scene).toBe('surface');
 
     journey = advanceLiftJourney(journey, 1 / 50, lift).journey!;
     expect(journey.scene).toBe('room');
     expect(journey.stage).toBe(8);
 
-    const result = advanceLiftJourney(journey, 147 / 50, lift);
+    const result = advanceLiftJourney(journey, 184 / 50, lift);
     expect(result.journey).toBeUndefined();
     expect(result.completed).toBeTrue();
   });
 
   test('is deterministic across differently sized browser steps', () => {
-    const once = advanceLiftJourney(startLiftJourney('down', 5, lift), 4, lift);
+    const once = advanceLiftJourney(startLiftJourney('down', 5, lift), 5, lift);
     let many = startLiftJourney('down', 5, lift);
-    for (let frame = 0; frame < 80; frame += 1) {
+    for (let frame = 0; frame < 100; frame += 1) {
       many = advanceLiftJourney(many, 1 / 20, lift).journey!;
     }
     const { elapsedSeconds, ...phase } = many;
     const { elapsedSeconds: onceSeconds, ...oncePhase } = once.journey!;
     expect(phase).toEqual(oncePhase);
     expect(elapsedSeconds).toBeCloseTo(onceSeconds, 9);
-    expect(once.surfaceSeconds).toBeCloseTo(193 / 50);
+    expect(once.surfaceSeconds).toBeCloseTo(228 / 50);
   });
 
   test('accounts for only the visibly outdoor part of a crossing', () => {
-    const down = advanceLiftJourney(startLiftJourney('down', 1, lift), 7, lift);
-    const up = advanceLiftJourney(startLiftJourney('up', 1, lift), 7, lift);
-    expect(down.surfaceSeconds).toBeCloseTo(193 / 50);
-    expect(up.surfaceSeconds).toBeCloseTo(7 - 206 / 50);
+    const down = advanceLiftJourney(startLiftJourney('down', 1, lift), 9, lift);
+    const up = advanceLiftJourney(startLiftJourney('up', 1, lift), 9, lift);
+    expect(down.surfaceSeconds).toBeCloseTo(228 / 50);
+    expect(up.surfaceSeconds).toBeCloseTo(9 - 236 / 50);
   });
 
-  test('derives the same fixed-point camera altitude as the native controller', () => {
-    expect(liftCameraAltitude(startLiftJourney('up', 1, lift), lift)).toBe(158);
+  test('derives the same fixed-point camera altitude as the ST controller', () => {
+    expect(liftCameraAltitude(startLiftJourney('up', 1, lift), lift)).toBe(127);
     const down = advanceLiftJourney(
       startLiftJourney('down', 1, lift),
-      340 / 50,
+      412 / 50,
       lift
     );
     expect(down.finalAltitude).toBe(128);
@@ -219,7 +203,7 @@ describe('Lift Journeys in a Gameplay Session', () => {
     for (let ride = 0; ride < 2; ride += 1) {
       const altitude = panel(session);
       session.rideLift();
-      for (let frame = 0; frame < 330; frame += 1) {
+      for (let frame = 0; frame < 405; frame += 1) {
         session.advance(1 / 50);
         expect(panel(session)).toBe(altitude);
       }
@@ -265,14 +249,16 @@ describe('Lift Journeys in a Gameplay Session', () => {
         session.carry(bundle.underground!.lift.access.passSlot);
       }
       expect(session.rideLift()).toEqual([{ lift: 'down' }]);
-      session.advance(7);
+      session.advance(9);
       expect(session.snapshot.location).toEqual({
         id: entrance.room,
         kind: 'room'
       });
       expect(session.rideLift()).toEqual([{ lift: 'up' }]);
-      session.advance(7);
+      session.advance(9);
       expect(session.snapshot.location).toEqual({ kind: 'surface' });
+      expect(session.game.player.position.x % 0x1_00_00).toBe(0x72_00);
+      expect(session.game.player.position.z % 0x1_00_00).toBe(0x72_00);
     }
   });
 
@@ -298,10 +284,10 @@ describe('Lift Journeys in a Gameplay Session', () => {
       at8135.benson,
       at8135.captureSaveSnapshot()
     );
-    resumed6.advance(6);
+    resumed6.advance(8);
     expect(resumed6.snapshot.location).toEqual({ id: 6, kind: 'room' });
     expect(resumed6.rideLift()).toEqual([{ lift: 'up' }]);
-    resumed6.advance(7);
+    resumed6.advance(9);
     expect(resumed6.snapshot.location).toEqual({ kind: 'surface' });
     expect(Math.floor(resumed6.game.player.position.x / 0x1_00_00)).toBe(81);
     expect(Math.floor(resumed6.game.player.position.z / 0x1_00_00)).toBe(35);
@@ -319,10 +305,10 @@ describe('Lift Journeys in a Gameplay Session', () => {
         at136.benson,
         at136.captureSaveSnapshot()
       );
-      resumed7.advance(6);
+      resumed7.advance(8);
       expect(resumed7.snapshot.location).toEqual({ id: 7, kind: 'room' });
       expect(resumed7.rideLift()).toEqual([{ lift: 'up' }]);
-      resumed7.advance(7);
+      resumed7.advance(9);
       expect(resumed7.snapshot.location).toEqual({ kind: 'surface' });
       expect(Math.floor(resumed7.game.player.position.x / 0x1_00_00)).toBe(136);
       expect(Math.floor(resumed7.game.player.position.z / 0x1_00_00)).toBe(136);
@@ -341,11 +327,11 @@ describe('Lift Journeys in a Gameplay Session', () => {
       kind: 'room'
     });
 
-    session.advance(193 / 50);
+    session.advance(228 / 50);
     expect(session.snapshot.location).toEqual({ id: 5, kind: 'room' });
     expect(session.snapshot.liftJourney).toBeDefined();
 
-    const events = session.advance(147 / 50).events;
+    const events = session.advance(184 / 50).events;
     expect(session.snapshot.liftJourney).toBeUndefined();
     expect(events).toContainEqual({ arrived: { id: 5, kind: 'room' } });
   });
@@ -420,7 +406,7 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(() =>
       GameplaySession.restore(content, session.benson, {
         ...saved,
-        liftJourney: { ...saved.liftJourney!, elapsedSeconds: 340 / 50 }
+        liftJourney: { ...saved.liftJourney!, elapsedSeconds: 412 / 50 }
       })
     ).toThrow('Lift Journey has already completed');
   });
@@ -517,7 +503,7 @@ describe('Metal Detector feedback', () => {
     });
     session.carry(46);
     session.rideLift();
-    session.advance(7);
+    session.advance(9);
     expect(session.snapshot.location.kind).toBe('room');
     expect(session.snapshot.bensonColour).toBe(2);
   });

@@ -478,7 +478,7 @@ describe('the $A13D box, entered from flight', () => {
     };
 
     expect(gameplay.rideLift()).toBeDefined();
-    gameplay.advance(7);
+    gameplay.advance(9);
     expect(gameplay.leaveCraft()?.slot).toBe(1);
     const residence = gameplay.residenceOf(1);
     if (residence.kind !== 'room' || residence.at === undefined) {
@@ -512,11 +512,11 @@ describe('the $A13D box, entered from flight', () => {
     expect(
       Math.abs(gameplay.game.player.position.y - DECK_SURFACE)
     ).toBeLessThan(256);
-    gameplay.advance(1.5);
+    gameplay.advance(3.5);
     expect(gameplay.snapshot.location).toEqual({ kind: 'surface' });
-    expect(gameplay.game.player.position.x).toBe(8 * CELL + 0x71_00);
+    expect(gameplay.game.player.position.x).toBe(8 * CELL + 0x72_00);
     expect(gameplay.game.player.position.y).toBe(DECK_REST);
-    expect(gameplay.game.player.position.z).toBe(8 * CELL + 0x71_00);
+    expect(gameplay.game.player.position.z).toBe(8 * CELL + 0x72_00);
     expect(gameplay.game.colonyCraftFlag).toBe(0xff);
   });
 

@@ -309,7 +309,7 @@ describe('the Sound Presenter', () => {
     expect(transport.batches).toHaveLength(count);
   });
 
-  test('lift sound follows the recovered journey pitch and stops at completion', async () => {
+  test('lift sound follows the ST YM2149 dual-channel motor pitch and stops at completion', async () => {
     const transport = new RecordingTransport();
     const presenter = new SoundPresenter(sound, transport);
     await presenter.unlock();
@@ -319,48 +319,60 @@ describe('the Sound Presenter', () => {
         destination: { id: 5, kind: 'room' } as const,
         direction: 'down' as const,
         lineColour: 11,
-        pitchHighByte: 5,
-        position: 131,
+        pitchHighByte: 0x80,
+        position: 132,
         scene: 'surface' as const,
-        screenSplit: 131,
+        screenSplit: 132,
         stage: 13
       }
     };
     presenter.present({ events: [{ lift: 'down' }], snapshot });
     expect(transport.batches.at(-1)).toMatchObject({
-      commands: expect.arrayContaining([
-        { kind: 'play', selector: 0, voice: 1 },
-        { kind: 'play', selector: 48, voice: 2 },
-        { kind: 'write', register: 8, value: 5 }
-      ])
+      commands: [
+        { kind: 'ym', register: 2, value: 0x00 },
+        { kind: 'ym', register: 3, value: 0x08 },
+        { kind: 'ym', register: 4, value: 0x00 },
+        { kind: 'ym', register: 5, value: 0x0c },
+        { kind: 'ym', register: 7, value: 0xf8 },
+        { kind: 'ym', register: 9, value: 0x0b },
+        { kind: 'ym', register: 10, value: 0x0b }
+      ]
     });
     presenter.present({
       events: [],
       snapshot: {
         ...snapshot,
         elapsed: 0.02,
-        liftJourney: { ...snapshot.liftJourney, pitchHighByte: 4 }
+        liftJourney: { ...snapshot.liftJourney, pitchHighByte: 0x50 }
       }
     });
     expect(transport.batches.at(-1)).toMatchObject({
-      commands: expect.arrayContaining([
-        { kind: 'write', register: 8, value: 4 }
-      ])
+      commands: [
+        { kind: 'ym', register: 2, value: 0x00 },
+        { kind: 'ym', register: 3, value: 0x05 },
+        { kind: 'ym', register: 4, value: 0x00 },
+        { kind: 'ym', register: 5, value: 0x09 },
+        { kind: 'ym', register: 7, value: 0xf8 },
+        { kind: 'ym', register: 9, value: 0x0b },
+        { kind: 'ym', register: 10, value: 0x0b }
+      ]
     });
     const { liftJourney: _, ...completed } = snapshot;
     presenter.present({
       events: [{ arrived: { id: 5, kind: 'room' } }],
-      snapshot: { ...completed, elapsed: 6.8 }
+      snapshot: { ...completed, elapsed: 8.3 }
     });
     expect(transport.batches.at(-1)).toMatchObject({
       commands: expect.arrayContaining([
-        { kind: 'write', register: 11, value: 0 }
+        { kind: 'ym', register: 9, value: 0 },
+        { kind: 'ym', register: 10, value: 0 },
+        { kind: 'ym', register: 7, value: 0xff }
       ])
     });
     const count = transport.batches.length;
     presenter.present({
       events: [],
-      snapshot: { ...completed, elapsed: 6.9 }
+      snapshot: { ...completed, elapsed: 8.4 }
     });
     expect(transport.batches).toHaveLength(count);
   });

@@ -6,6 +6,7 @@ import {
 import type { PresentationEvent, SessionSnapshot } from '../session/index.ts';
 import { SoundLifecycle } from './lifecycle.ts';
 import { doorSoundPhasesBetween } from './targDoorSound.ts';
+import { LIFT_SOUND_STOP_WRITES, liftMotorWrites } from './targLiftSound.ts';
 
 export type SoundCommand =
   | { readonly kind: 'play'; readonly selector: number; readonly voice: 1 | 2 }
@@ -140,18 +141,6 @@ export class SoundPresenter {
         } else if ('lift' in event) {
           this.liftActive = true;
           this.lastLiftPitch = undefined;
-          commands.push(
-            {
-              kind: 'play',
-              selector: this.document.liftJourney.dingSelector,
-              voice: 1
-            },
-            {
-              kind: 'play',
-              selector: this.document.liftJourney.programSelector,
-              voice: 2
-            }
-          );
         } else if ('fire' in event) {
           commands.push({ kind: 'play', selector: event.fire.sound, voice: 1 });
         } else if ('impact' in event) {
@@ -180,6 +169,11 @@ export class SoundPresenter {
               item => typeof item === 'object' && 'lift' in item
             )
           ) {
+            if (this.liftActive) {
+              for (const [register, value] of LIFT_SOUND_STOP_WRITES) {
+                commands.push({ kind: 'ym', register, value });
+              }
+            }
             this.liftActive = false;
             this.lastLiftPitch = undefined;
             this.craftActive = false;
@@ -307,22 +301,13 @@ export class SoundPresenter {
     }
 
     if (snapshot.liftJourney !== undefined) {
-      if (!this.liftActive) {
-        this.liftActive = true;
-        commands.push({
-          kind: 'play',
-          selector: this.document.liftJourney.programSelector,
-          voice: 2
-        });
-      }
       const pitch = snapshot.liftJourney.pitchHighByte;
-      if (refresh || pitch !== this.lastLiftPitch) {
-        commands.push({
-          kind: 'write',
-          register: this.document.liftJourney.pitchHighRegister,
-          value: pitch
-        });
+      if (!this.liftActive || refresh || pitch !== this.lastLiftPitch) {
+        this.liftActive = true;
         this.lastLiftPitch = pitch;
+        for (const [register, value] of liftMotorWrites(pitch)) {
+          commands.push({ kind: 'ym', register, value });
+        }
       }
       return commands;
     }
@@ -331,11 +316,9 @@ export class SoundPresenter {
       this.lastLiftPitch = undefined;
       this.craftActive = false;
       this.lastCraft = undefined;
-      commands.push({
-        kind: 'write',
-        register: this.document.liftJourney.controlRegister,
-        value: this.document.liftJourney.stoppedValue
-      });
+      for (const [register, value] of LIFT_SOUND_STOP_WRITES) {
+        commands.push({ kind: 'ym', register, value });
+      }
     }
     const craftActive =
       snapshot.location.kind === 'surface' &&

@@ -1638,7 +1638,13 @@ const underground = (r: Reader, value: unknown): Doc.UndergroundDocument => {
           'lift.screen.outdoorLineColours'
         ),
         rasterBase: asInt(r, screen['rasterBase'], 'lift.screen.rasterBase'),
-        rasterLimit: asInt(r, screen['rasterLimit'], 'lift.screen.rasterLimit')
+        rasterLimit: asInt(r, screen['rasterLimit'], 'lift.screen.rasterLimit'),
+        ...(() => {
+          const stStageColours = optional(screen['stStageColours'], v =>
+            intArray(r, v, 'lift.screen.stStageColours')
+          );
+          return stStageColours === undefined ? {} : { stStageColours };
+        })()
       },
       submergeAt: asInt(r, lift['submergeAt'], 'lift.submergeAt'),
       submergeMiddle: asInt(r, lift['submergeMiddle'], 'lift.submergeMiddle'),

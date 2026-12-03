@@ -23,8 +23,15 @@ export interface LiftAdvance {
   readonly surfaceSeconds: number;
 }
 
-export const liftPhaseIndex = (journey: LiftJourneyState): number =>
-  journey.stage * 2 + (journey.position >= 0x42 ? 1 : 0);
+/// Phase index into the 28-entry Lift Journey table (`$42FAC` on Atari ST).
+/// `$43042` compares the full 16-bit word `(stage << 8) | position` against `$0042`,
+/// so only `stage === 0 && position < 0x42` selects the even (`half = 0`) entry;
+/// every other state selects `stage * 2 + 1`.
+export const liftPhaseIndex = (
+  journey: Pick<LiftJourneyState, 'position' | 'stage'>
+): number =>
+  journey.stage * 2 +
+  (((journey.stage << 8) | (journey.position & 0xff)) >= 0x42 ? 1 : 0);
 
 export const startLiftJourney = (
   direction: LiftDirection,
@@ -44,20 +51,15 @@ export const startLiftJourney = (
   };
 };
 
-/// Camera height calculated by `$A24A-$A27A`. The native multiply returns the
-/// high byte of position × $DD; the controller doubles that byte, adds $80,
-/// joins it to the stage and divides the resulting word by two.
+/// Camera height calculated by Atari ST `$48058–$48094`:
+/// `((position * $F83E) >>> 16) + $40 + (stage << 7)`, subtracting seven
+/// middle-byte bands (`$700`) once it reaches band six (`$600`).
 export const liftCameraAltitude = (
   journey: LiftJourneyState,
   lift: UndergroundLift
 ): number => {
-  const productHigh = Math.floor((journey.position * 0xdd) / 0x1_00);
-  const doubled = productHigh * 2 + 0x80;
-  const carry = doubled > 0xff ? 1 : 0;
-  let altitude =
-    ((((journey.stage + carry) & 0xff) << 8) | (doubled & 0xff)) >> 1;
-  // $A269-$A279 subtracts seven middle-byte bands when the camera
-  // reaches band six. Preserve the signed result for world projection.
+  const productHigh = Math.floor((journey.position * 0xf8_3e) / 0x1_00_00);
+  let altitude = productHigh + 0x40 + (journey.stage << 7);
   if (altitude >= lift.altitudeWrap * 0x1_00) {
     altitude -= lift.altitudeWrapSubtract * 0x1_00;
   }
@@ -110,8 +112,7 @@ const trackOf = (
   const steps = [{ position: start.position, stage: start.stage }];
   for (let frame = 1; frame <= timing.stopAt; frame += 1) {
     const before = steps[frame - 1]!;
-    const rate =
-      lift.motionRates[before.stage * 2 + (before.position >= 0x42 ? 1 : 0)];
+    const rate = lift.motionRates[liftPhaseIndex(before)];
     if (rate === undefined) {
       throw new Error(
         `Lift Journey has no motion rate for stage ${before.stage}`
@@ -127,7 +128,8 @@ const trackOf = (
     } else {
       position -= rate;
       if (position < 0) {
-        position = lift.positionWrap;
+        // ST `$431EA` wraps descent position to `$83` (`positionWrap - 1`).
+        position = lift.positionWrap - 1;
         stage -= 1;
       }
     }

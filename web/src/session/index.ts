@@ -337,12 +337,14 @@ export interface SessionSnapshot {
     readonly direction: 'down' | 'up';
     readonly instrumentAltitude?: number;
     readonly lineColour: number;
+    readonly lineStColour?: number;
     readonly pitchHighByte: number;
     readonly position: number;
     readonly scene: 'room' | 'surface';
     readonly screenSplit: number | undefined;
     readonly stage: number;
     readonly upperColour?: number;
+    readonly upperStColour?: number;
   };
   readonly location: Location;
   readonly mode: GameState['mode'];
@@ -3216,6 +3218,18 @@ export class GameplaySession {
                 (journey.stage === 12
                   ? lift.screen.descendingInitialLineColour
                   : 0),
+              ...(lift.screen.stStageColours === undefined
+                ? {}
+                : {
+                    lineStColour:
+                      lift.screen.stStageColours[
+                        journey.stage === 13 && journey.direction === 'up'
+                          ? 12
+                          : journey.stage
+                      ] ?? 0,
+                    upperStColour:
+                      lift.screen.stStageColours[journey.stage + 1] ?? 0
+                  }),
               pitchHighByte: lift.pitchHighBytes[liftIndex] ?? 0,
               position: journey.position,
               scene: journey.scene,

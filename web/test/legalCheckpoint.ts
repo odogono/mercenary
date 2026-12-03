@@ -130,7 +130,7 @@ export class LegalRoute {
       case 'command':
         applySessionTraceCommand(this.session, this.encode(leg.command));
         if (leg.command.kind === 'rideLift') {
-          this.advance(7);
+          this.advance(8.3);
           this.advance(STEP);
         }
         break;
