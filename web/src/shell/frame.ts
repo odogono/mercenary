@@ -434,7 +434,7 @@ const bitmapVertices = (
 };
 
 const liftBarVertices = (
-  split: number,
+  splitRow: number,
   size: Size,
   upper = false
 ): Float32Array => {
@@ -443,7 +443,7 @@ const liftBarVertices = (
   const left = 0;
   const right = size.width;
   const top = centre.y - (ReferenceViewport.height * scale) / 2;
-  const boundary = top + (split - 50) * scale;
+  const boundary = top + splitRow * scale;
   const y = upper ? 0 : boundary;
   const bottom = upper ? boundary : size.height;
   return new Float32Array([
@@ -549,16 +549,24 @@ export const worldlessFrame = (
   if (solidLift) {
     const batches: DrawBatch[] = [];
     if (liftWipe !== undefined) {
+      const splitRow =
+        journey.lineStColour !== undefined
+          ? liftWipe.split
+          : liftWipe.split - 50;
       addBatch(
         batches,
         'triangles',
-        liftBarVertices(liftWipe.split, size),
+        liftBarVertices(splitRow, size),
         liftWipe.lineColour
       );
     }
     return {
       batches,
-      clear: c64Colour(journey.upperColour ?? 0) ?? ScenePalette.blackInk,
+      clear: liftColourOf(
+        journey.upperStColour,
+        journey.upperColour,
+        ScenePalette.blackInk
+      ),
       ...(liftWipe === undefined ? {} : { liftWipe }),
       lines: 0,
       overlays: [],
@@ -579,12 +587,31 @@ export const worldlessFrame = (
   return undefined;
 };
 
+const stColourRgb = (word: number): RGB8 => ({
+  blue: Math.round(((word & 0x7) * 255) / 7),
+  green: Math.round((((word >> 4) & 0x7) * 255) / 7),
+  red: Math.round((((word >> 8) & 0x7) * 255) / 7)
+});
+
+const liftColourOf = (
+  stColour: number | undefined,
+  c64Index: number | undefined,
+  fallback: RGB8
+): RGB8 =>
+  stColour !== undefined
+    ? stColourRgb(stColour)
+    : (c64Colour(c64Index ?? 0) ?? fallback);
+
 const liftWipeOf = (snapshot: SessionSnapshot): FramePlan['liftWipe'] => {
   const journey = snapshot.liftJourney;
   return journey?.screenSplit === undefined
     ? undefined
     : {
-        lineColour: c64Colour(journey.lineColour) ?? ScenePalette.whiteInk,
+        lineColour: liftColourOf(
+          journey.lineStColour,
+          journey.lineColour,
+          ScenePalette.whiteInk
+        ),
         split: journey.screenSplit
       };
 };
@@ -601,11 +628,17 @@ export const liftBar = (
     return undefined;
   }
   const upper = journey.direction === 'down' && journey.stage === 7;
+  const splitRow =
+    journey.lineStColour !== undefined ? liftWipe.split : liftWipe.split - 50;
   return {
     colour: upper
-      ? (c64Colour(journey.upperColour ?? 0) ?? ScenePalette.blackInk)
+      ? liftColourOf(
+          journey.upperStColour,
+          journey.upperColour,
+          ScenePalette.blackInk
+        )
       : liftWipe.lineColour,
-    vertices: liftBarVertices(liftWipe.split, size, upper)
+    vertices: liftBarVertices(splitRow, size, upper)
   };
 };
 

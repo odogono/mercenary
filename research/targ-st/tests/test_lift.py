@@ -30,6 +30,21 @@ class LiftFacts(unittest.TestCase):
         self.assertEqual(decoded['pad'], {'shift': 2, 'x': 28, 'z': 28})
         self.assertEqual(decoded['submergeMiddle'], 0x08)
         self.assertEqual(decoded['surfaceMiddle'], 0x72)
+        self.assertEqual(decoded['descendingInitPosition'], 0x84)
+        self.assertEqual(len(decoded['motionRates']), 28)
+        self.assertEqual(decoded['motionRates'][:5], [2, 2, 2, 4, 8])
+        self.assertEqual(decoded['motionRates'][-4:], [5, 3, 2, 1])
+        self.assertEqual(len(decoded['pitchHighBytes']), 28)
+        self.assertEqual(decoded['pitchHighBytes'][:5], [96, 96, 96, 88, 80])
+        self.assertEqual(decoded['pitchHighBytes'][-4:], [88, 96, 112, 128])
+        self.assertEqual(
+            decoded['stStageColours'],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0x333, 0x310, 0x010, 0x320, 0x111, 0x777],
+        )
+        self.assertEqual(
+            decoded['timing'],
+            {'down': {'sceneAt': 228, 'stopAt': 412}, 'up': {'sceneAt': 236, 'stopAt': 412}},
+        )
         self.assertEqual(
             decoded['access'],
             {'restrictedRoom': 5, 'passSlot': 46, 'refusalMessage': 57},

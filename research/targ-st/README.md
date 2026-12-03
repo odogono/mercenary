@@ -39,7 +39,7 @@ python3 -m targlab confirm-door-crossing     # cross real Doorways underground, 
 
 `confirm-door` accepts the installed Hatari if it reports the pinned version, records the build hash it ran, and turns fast-forward off so screenshots show every frame. Its RAM, screenshots and `report.json` go under `restricted/targ-st-door-976/` in the main checkout. `confirm-door-crossing` (`targlab/door_crossing.py`) runs ten cases in parallel. Each sends the player down a lift into a Room, places them near a Doorway and holds the stick byte, then logs the trigger, the wipe and the keys the game reads. It writes to `restricted/targ-st-door-976/crossing/`. Hatari 2.6.1 keeps at most 16 breakpoints, so each case stays under that.
 
-The [remote surface lifts note](../../docs/research/targ-st-remote-lifts.md) ([#1100](https://github.com/odogono/mercenary/issues/1100)) verifies the `$47FFA` entrance table, exports the ST-verified remote lifts into `payload/underground.json` and `payload/manifest.json`, and confirms on-foot and boarded-craft round trips in Hatari:
+The [remote surface lifts note](../../docs/research/targ-st-remote-lifts.md) ([#1100](https://github.com/odogono/mercenary/issues/1100)) and [ST Lift Journey note](../../docs/research/targ-st-lift-journey.md) ([#1115](https://github.com/odogono/mercenary/issues/1115)) verify the `$47FFA` entrance table, `$42FAC` Lift Journey table, `$43034` VBL stepper, and YM2149 motor audio, export them into `payload/underground.json` and `payload/manifest.json`, and confirm on-foot and boarded-craft round trips in Hatari:
 
 ```sh
 python3 -m targlab lift-facts                # byte-check lift code and $47FFA table in E1

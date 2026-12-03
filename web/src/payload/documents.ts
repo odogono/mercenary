@@ -758,6 +758,7 @@ export interface UndergroundLift {
     readonly outdoorLineColours: readonly number[];
     readonly rasterBase: number;
     readonly rasterLimit: number;
+    readonly stStageColours?: readonly number[];
   };
   readonly submergeAt: number;
   readonly submergeMiddle: number;

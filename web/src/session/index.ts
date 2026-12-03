@@ -337,12 +337,14 @@ export interface SessionSnapshot {
     readonly direction: 'down' | 'up';
     readonly instrumentAltitude?: number;
     readonly lineColour: number;
+    readonly lineStColour?: number;
     readonly pitchHighByte: number;
     readonly position: number;
     readonly scene: 'room' | 'surface';
     readonly screenSplit: number | undefined;
     readonly stage: number;
     readonly upperColour?: number;
+    readonly upperStColour?: number;
   };
   readonly location: Location;
   readonly mode: GameState['mode'];
@@ -3216,6 +3218,17 @@ export class GameplaySession {
                 (journey.stage === 12
                   ? lift.screen.descendingInitialLineColour
                   : 0),
+              ...(lift.screen.stStageColours === undefined
+                ? {}
+                : {
+                    // ST `$42F76` (below split, `$62440`) holds stage - 1's colour (`$0111` at
+                    // stage 13, `$0320` at stage 12, ...), while VBL `$43302` (above split,
+                    // `$623F2`) holds stage's colour (`$0111` at stage 12, ..., `$0000` at stage 7).
+                    lineStColour:
+                      lift.screen.stStageColours[journey.stage - 1] ?? 0,
+                    upperStColour:
+                      lift.screen.stStageColours[journey.stage] ?? 0
+                  }),
               pitchHighByte: lift.pitchHighBytes[liftIndex] ?? 0,
               position: journey.position,
               scene: journey.scene,
