@@ -1,0 +1,163 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01cc2a",
+    "record": "$1CC2A",
+    "sha256": "dc90aaed6c594a45babbf5e8547db3f7656160e485685c3216e6b1321d74559a",
+    "variants": {
+      "transform=0": {
+        "primitives": [
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              16,
+              12,
+              240
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              20,
+              240
+            ]
+          },
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              20,
+              32,
+              28,
+              24,
+              8
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1CC2C",
+            "$1CC64"
+          ],
+          "sha256": "fe7a16b43517507b8c35b3e4ddc1816343576126265e9ea97690ba5f3d5aa845"
+        },
+        "vertices": [
+          [
+            -1,
+            32568
+          ],
+          [
+            32568,
+            32568
+          ],
+          [
+            -1,
+            -32568
+          ],
+          [
+            32568,
+            -32568
+          ],
+          [
+            -32768,
+            -32768
+          ],
+          [
+            32568,
+            31768
+          ],
+          [
+            -30871,
+            31768
+          ],
+          [
+            -30871,
+            -32768
+          ]
+        ]
+      },
+      "transform=2": {
+        "primitives": [
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              16,
+              12,
+              240
+            ]
+          },
+          {
+            "colour": 49166,
+            "kind": "line",
+            "refs": [
+              20,
+              240
+            ]
+          },
+          {
+            "colour": 32782,
+            "kind": "polygon",
+            "refs": [
+              20,
+              32,
+              28,
+              24,
+              8
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1CC2C",
+            "$1CC64"
+          ],
+          "sha256": "fe7a16b43517507b8c35b3e4ddc1816343576126265e9ea97690ba5f3d5aa845"
+        },
+        "vertices": [
+          [
+            -1,
+            32568
+          ],
+          [
+            32568,
+            32568
+          ],
+          [
+            -1,
+            -32568
+          ],
+          [
+            32568,
+            -32568
+          ],
+          [
+            -32768,
+            -32768
+          ],
+          [
+            32568,
+            31768
+          ],
+          [
+            -30871,
+            31768
+          ],
+          [
+            -30871,
+            -32768
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

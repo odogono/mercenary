@@ -90,6 +90,17 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(metis.tourcraft!.encounter.request).toBe(0);
     expect(session.inTransporter).toBe(true);
     expect(session.heard).toEqual(['cut', 'transporter']);
+
+    // Pressing `6` in slot 67 hops to GAEA's TRANSPORTER a (slot 70, TRADE COMMISSION Floor 1, #1153).
+    session.heard.length = 0;
+    expect(session.transporterKey(6)).toEqual({ kind: 'hop', slot: 70 });
+    const gaea = session.snapshot;
+    expect(gaea.location).toBe(32);
+    expect(gaea.tourcraft!.lift.floor).toBe(1);
+    expect(gaea.eye[1]).toBe(150 + 63);
+    expect(gaea.tourcraft!.encounter.request).toBe(0);
+    expect(session.inTransporter).toBe(true);
+    expect(session.heard).toEqual(['cut', 'transporter']);
   });
 
   test('walking into slot 67 (METIS) ring-hops up to VESTA (68) or down to ERIS (66)', () => {
