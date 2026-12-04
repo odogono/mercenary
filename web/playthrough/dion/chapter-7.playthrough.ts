@@ -4,10 +4,10 @@ import { Chapter, SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
 import {
   crossTo,
+  expectLandedIn,
   flyTo,
   launch,
   reboard,
-  standsIn,
   type Landing
 } from './flight.ts';
 import {
@@ -18,14 +18,7 @@ import {
   type Structure
 } from './places.ts';
 import { CHAPTER_7 as STEP } from './route.ts';
-import {
-  attribute,
-  carried,
-  head,
-  number,
-  pressUntil,
-  rotateTo
-} from './session.ts';
+import { attribute, carried, head, pressUntil, rotateTo } from './session.ts';
 import { startFrom } from './starts.ts';
 import { face, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
@@ -76,20 +69,6 @@ const REACH = 90;
 /// Each flight's deadline, within the chapter's hour, with time over for the walks and ledger.
 const CROSSING_SECONDS = 900;
 const SURFACE_SECONDS = 900;
-
-const expectLandedIn = async (
-  page: Page,
-  body: number,
-  cell: number,
-  landing: Landing,
-  label: string
-): Promise<void> => {
-  if (!(await standsIn(page, body, cell))) {
-    throw new SteeringError(
-      `landed ${Math.round(landing.off)} from ${label}, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
-    );
-  }
-};
 
 const takeFreeExplosive = async (
   page: Page,

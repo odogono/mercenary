@@ -437,6 +437,22 @@ export const reboard = async (
   );
 };
 
+/// Assert the craft landed in Body `offset` and `cell`, throwing a `SteeringError` with the
+/// actual offset, cell and Body otherwise.
+export const expectLandedIn = async (
+  page: Page,
+  offset: number,
+  cell: number,
+  landing: Landing,
+  label: string
+): Promise<void> => {
+  if (!(await standsIn(page, offset, cell))) {
+    throw new SteeringError(
+      `landed ${Math.round(landing.off)} from ${label}, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
+    );
+  }
+};
+
 /// Whether the session stands on Body `offset` in `cell`, as `#screen` publishes it.
 export const standsIn = async (
   page: Page,

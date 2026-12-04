@@ -13,8 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS,
-VESTA, DAMOCLES, CLOTHO and GAEA, so each chapter on another Body, or after one, is listed
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA and DION, so each chapter on another Body, or after one, is listed
 unplayed, as a missing feature. ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
@@ -159,21 +158,24 @@ None in this chapter.
 
 ## Dion: the last two explosives and the trophy (`chapter-8`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
+Run 2026-12-04T12:31:58.822Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapters 8–10 stay on breathable Bodies where airless life-support warnings do not trigger) dropped on METIS at the start so the 10-slot carried stack holds 6 objects entering Chapter 8 (leaving room for EXPLOSIVE 1, EXPLOSIVE 2, the JULES TROPHY and Chapter 9’s TIMED DETONATOR); KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends; MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends; the RED BEACON LOCATOR, CANDIDATE’S LOG, PULVIN ORE and A TO Z COMPUTER (already used in Chapters 2–5) dropped on ERIS after MINERAL TRADING; EXPLOSIVE 4 (slot 76) taken on CLOTHO and EXPLOSIVE 5 (slot 78) taken on GAEA, as Chapters 6 and 7 step 7.1 do; the Eagle 9SE parked outside PYROTECH SUPPLIES 2 at the centre of GAEA CHALDEA METROPOLIS 11-03 (the console’s goto 11 3 and fetch object), and standing at EXPLOSIVE 6 (slot 79) inside PYROTECH SUPPLIES 2 with EXPLOSIVE 6 taken, as Chapter 7 ends.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 8.1 | acar2 explosives | Take Explosive 1 at Dion Birmingham 09-14. | DION · BIRMINGHAM · 09-14 |
-| 8.2 | acar2 explosives | Take Explosive 2 at Dion North 05-02. | DION · DION NORTH · 05-02 |
-| 8.3 | acar1 ¶4 | Buy the trophy at Dion North 02-05. | DION · DION NORTH · 02-05 |
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | acar2 explosives | Take Explosive 1 at Dion Birmingham 09-14. | DION · BIRMINGHAM · 09-14 | passed | 0:05:14 | 00-42-06 |
+| 8.2 | acar2 explosives | Take Explosive 2 at Dion North 05-02. | DION · DION NORTH · 05-02 | passed | 0:08:55 | 00-45-47 |
+| 8.3 | acar1 ¶4 | Buy the trophy at Dion North 02-05. | DION · DION NORTH · 02-05 | passed | 0:13:52 | 00-50-44 |
 
 ### Gaps
 
-- **chapter-8, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
+None in this chapter.
 
 ## Eris: the timed detonator (`chapter-9`)
 
-Not played: Chapter 8 comes first, on DION, which Dion does not offer, and no built start stands in for it yet.
+Not played: Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05).
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -181,11 +183,11 @@ Not played: Chapter 8 comes first, on DION, which Dion does not offer, and no bu
 
 ### Gaps
 
-- **chapter-9, missing feature.** Chapter 8 comes first, on DION, which Dion does not offer, and no built start stands in for it yet.
+- **chapter-9, missing feature.** Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05).
 
 ## Dion North: the six mine sites (`chapter-10`)
 
-Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
+Not played: Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending.
 
 | Step | Source | The step | Target |
 | --- | --- | --- | --- |
@@ -197,7 +199,7 @@ Not played: Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VES
 
 ### Gaps
 
-- **chapter-10, missing feature.** Dion offers no DION: its content holds only METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO and GAEA.
+- **chapter-10, missing feature.** Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.

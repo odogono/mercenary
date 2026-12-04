@@ -60,8 +60,8 @@ const step = (
   ...(target === undefined ? {} : { target })
 });
 
-/// Bodies Dion currently offers, in admission order. Both `offers()` and `title.ts`'s prose
-/// format this list so admitting a Body updates one place.
+/// Bodies Dion currently offers, in admission order. `title.ts`'s prose formats this list so
+/// admitting a Body updates one place.
 export const OFFERED_BODIES = [
   'METIS',
   'TOLOSA',
@@ -69,18 +69,11 @@ export const OFFERED_BODIES = [
   'VESTA',
   'DAMOCLES',
   'CLOTHO',
-  'GAEA'
+  'GAEA',
+  'DION'
 ] as const;
 
 export const OFFERED_BODIES_LIST = `${OFFERED_BODIES.slice(0, -1).join(', ')} and ${OFFERED_BODIES.at(-1)}`;
-
-const offers = (body: string): string =>
-  `Dion offers no ${body}: its content holds only ${OFFERED_BODIES_LIST}`;
-
-/// A chapter on ERIS that follows one on a Body Dion does not offer: it waits for that chapter's
-/// state, or for a built start of its own.
-const follows = (chapter: string, body: string): string =>
-  `${chapter} comes first, on ${body}, which Dion does not offer, and no built start stands in for it yet`;
 
 const CAPITAL = (cell: string, floor?: number): SolutionStep['target'] => ({
   body: ERIS,
@@ -230,42 +223,40 @@ export const CHAPTER_7 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 7: each starts on a Body Dion does not offer yet, or follows
-/// one that does.
+/// Chapter 8: DION BIRMINGHAM ISLAND and DION NORTH: Explosives 1 and 2 and the Jules Trophy.
+export const CHAPTER_8 = {
+  explosive1: step(
+    '8.1',
+    'explosives',
+    'Take Explosive 1 at Dion Birmingham 09-14.',
+    'EXPLOSIVE 1 is carried',
+    { body: 'DION', cell: '09-14', island: 'BIRMINGHAM' },
+    'acar2'
+  ),
+  explosive2: step(
+    '8.2',
+    'explosives',
+    'Take Explosive 2 at Dion North 05-02.',
+    'EXPLOSIVE 2 is carried',
+    { body: 'DION', cell: '05-02', island: 'DION NORTH' },
+    'acar2'
+  ),
+  trophy: step(
+    '8.3',
+    '¶4',
+    'Buy the trophy at Dion North 02-05.',
+    'the JULES TROPHY is carried',
+    { body: 'DION', cell: '02-05', island: 'DION NORTH' }
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 8: each waits on a built start or late-game mechanics Dion does
+/// not implement yet.
 export const PENDING: readonly PendingChapter[] = [
   {
-    id: 'chapter-8',
-    missing: offers('DION'),
-    steps: [
-      step(
-        '8.1',
-        'explosives',
-        'Take Explosive 1 at Dion Birmingham 09-14.',
-        'EXPLOSIVE 1 is carried',
-        { body: 'DION', cell: '09-14', island: 'BIRMINGHAM' },
-        'acar2'
-      ),
-      step(
-        '8.2',
-        'explosives',
-        'Take Explosive 2 at Dion North 05-02.',
-        'EXPLOSIVE 2 is carried',
-        { body: 'DION', cell: '05-02', island: 'DION NORTH' },
-        'acar2'
-      ),
-      step(
-        '8.3',
-        '¶4',
-        'Buy the trophy at Dion North 02-05.',
-        'the JULES TROPHY is carried',
-        { body: 'DION', cell: '02-05', island: 'DION NORTH' }
-      )
-    ],
-    title: 'Dion: the last two explosives and the trophy'
-  },
-  {
     id: 'chapter-9',
-    missing: follows('Chapter 8', 'DION'),
+    missing:
+      'Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05)',
     steps: [
       step(
         '9.1',
@@ -279,7 +270,8 @@ export const PENDING: readonly PendingChapter[] = [
   },
   {
     id: 'chapter-10',
-    missing: offers('DION'),
+    missing:
+      'Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending',
     steps: [
       step(
         '10.1',
