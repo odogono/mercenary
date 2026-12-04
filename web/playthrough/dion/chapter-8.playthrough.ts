@@ -4,10 +4,10 @@ import { Chapter, SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
 import {
   crossTo,
+  expectLandedIn,
   flyTo,
   launch,
   reboard,
-  standsIn,
   type Landing
 } from './flight.ts';
 import {
@@ -18,14 +18,7 @@ import {
   type Structure
 } from './places.ts';
 import { CHAPTER_8 as STEP } from './route.ts';
-import {
-  attribute,
-  carried,
-  head,
-  number,
-  pressUntil,
-  rotateTo
-} from './session.ts';
+import { attribute, carried, head, pressUntil, rotateTo } from './session.ts';
 import { startFrom } from './starts.ts';
 import { face, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
@@ -87,20 +80,6 @@ const JULES_TROPHY_PRICE = 3_750_000n; // 37,500.00 (Buy Rate 15 * base 2,500.00
 const CROSSING_SECONDS = 900;
 const SURFACE_SECONDS = 900;
 
-const expectLandedIn = async (
-  page: Page,
-  body: number,
-  cell: number,
-  landing: Landing,
-  label: string
-): Promise<void> => {
-  if (!(await standsIn(page, body, cell))) {
-    throw new SteeringError(
-      `landed ${Math.round(landing.off)} from ${label}, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
-    );
-  }
-};
-
 const exitAndReboard = async (
   page: Page,
   building: Structure,
@@ -128,13 +107,12 @@ const exitAndReboard = async (
 
 interface PurchaseSpec {
   readonly buildingLabel: string;
-  readonly expectedCashAfter: bigint;
   readonly expectedCashBefore: bigint;
   readonly expectedExplosives: number;
   readonly itemLabel: string;
   readonly itemName: string;
   readonly price: bigint;
-  readonly rotateAfterTakeTo?: string;
+  readonly rotateAfterTake: boolean;
   readonly rotateBeforeTake: boolean;
   readonly slot: number;
 }
@@ -178,27 +156,22 @@ const enterTradingRoomAndBuy = async (
     async () => (await head(page)) === spec.itemName,
     `Buy ${spec.itemLabel}`
   );
+  const cashAfter = BigInt(await attribute(page, 'cash'));
   expect(
-    BigInt(await attribute(page, 'cash')),
+    cashAfter,
     `${spec.itemLabel} purchase debits exact Trading Post price`
   ).toBe(spec.expectedCashBefore - spec.price);
-  expect(
-    BigInt(await attribute(page, 'cash')),
-    `credits remaining after buying ${spec.itemLabel}`
-  ).toBe(spec.expectedCashAfter);
-  if (spec.rotateAfterTakeTo !== undefined) {
+  if (spec.rotateAfterTake) {
     // Rotate KEY - EAGLE 9SE back to the head so the next EXPLOSIVE Take is distinguishable on
     // the stack head.
-    await rotateTo(page, spec.rotateAfterTakeTo);
+    await rotateTo(page, 'KEY - EAGLE 9SE');
   }
   const stack = await carried(page);
   expect(
     stack.filter(name => name === 'EXPLOSIVE'),
     `${spec.expectedExplosives} EXPLOSIVEs carried`
   ).toHaveLength(spec.expectedExplosives);
-  if (spec.itemName === 'JULES TROPHY') {
-    expect(stack, 'JULES TROPHY carried').toContain('JULES TROPHY');
-  }
+  expect(stack, `${spec.itemName} carried`).toContain(spec.itemName);
 };
 
 test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
@@ -269,7 +242,7 @@ test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
       { action: 'settle' }
     ],
     assumes: [
-      'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL dropped on METIS at the start so the 10-slot carried stack holds 6 objects entering Chapter 8 (leaving room for EXPLOSIVE 1, EXPLOSIVE 2, the JULES TROPHY and Chapter 9’s TIMED DETONATOR)',
+      'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapters 8–10 stay on breathable Bodies where airless life-support warnings do not trigger) dropped on METIS at the start so the 10-slot carried stack holds 6 objects entering Chapter 8 (leaving room for EXPLOSIVE 1, EXPLOSIVE 2, the JULES TROPHY and Chapter 9’s TIMED DETONATOR)',
       'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
       'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
       'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
@@ -304,7 +277,6 @@ test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
 
   const cashAfter1 = START_CASH - EXPLOSIVE_1_PRICE;
   const cashAfter2 = cashAfter1 - EXPLOSIVE_2_PRICE;
-  const cashAfter3 = cashAfter2 - JULES_TROPHY_PRICE;
 
   await chapter.step(STEP.explosive1, async () => {
     const pyrotech2 = await structureAt(page, PYROTECH_2);
@@ -333,13 +305,12 @@ test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
     );
     await enterTradingRoomAndBuy(page, bilsFarm, {
       buildingLabel: "BIL'S FARM MACHINERY",
-      expectedCashAfter: cashAfter1,
       expectedCashBefore: START_CASH,
       expectedExplosives: 5,
       itemLabel: 'EXPLOSIVE 1',
       itemName: 'EXPLOSIVE',
       price: EXPLOSIVE_1_PRICE,
-      rotateAfterTakeTo: 'KEY - EAGLE 9SE',
+      rotateAfterTake: true,
       rotateBeforeTake: true,
       slot: EXPLOSIVE_1
     });
@@ -372,13 +343,12 @@ test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
     );
     await enterTradingRoomAndBuy(page, store0502, {
       buildingLabel: 'COMPANY STORE (05-02)',
-      expectedCashAfter: cashAfter2,
       expectedCashBefore: cashAfter1,
       expectedExplosives: 6,
       itemLabel: 'EXPLOSIVE 2',
       itemName: 'EXPLOSIVE',
       price: EXPLOSIVE_2_PRICE,
-      rotateAfterTakeTo: 'KEY - EAGLE 9SE',
+      rotateAfterTake: true,
       rotateBeforeTake: false,
       slot: EXPLOSIVE_2
     });
@@ -411,12 +381,12 @@ test('Chapter 8: GAEA to DION, Explosives 1 & 2 and the Jules Trophy', async ({
     );
     await enterTradingRoomAndBuy(page, store0205, {
       buildingLabel: 'COMPANY STORE (02-05)',
-      expectedCashAfter: cashAfter3,
       expectedCashBefore: cashAfter2,
       expectedExplosives: 6,
       itemLabel: 'JULES TROPHY',
       itemName: 'JULES TROPHY',
       price: JULES_TROPHY_PRICE,
+      rotateAfterTake: false,
       rotateBeforeTake: false,
       slot: JULES_TROPHY
     });

@@ -70,14 +70,7 @@ export const crossTo = async (
       body.offset !== offset &&
       Math.hypot(body.centre[0]! - cx, body.centre[2]! - cz) < 4 * APPROACH
   );
-  const space = await attribute(page, 'space');
-  const [sx, , sz] = space.split(' ').map(Number);
-  const start =
-    space === '' || sx === undefined || sz === undefined
-      ? null
-      : { x: sx, z: sz };
-  // Of the eight ways in, the one whose crossing from the starting point clears every neighbour
-  // by the most (so a moon between the two Bodies is not clipped on the approach leg).
+  // Of the eight ways in, the one whose approach point lies farthest from every neighbour.
   let approach = { x: cx, z: cz - APPROACH };
   let clearest = -1;
   for (let eighth = 0; eighth < 8; eighth += 1) {
@@ -87,24 +80,9 @@ export const crossTo = async (
       z: cz + Math.cos(angle) * APPROACH
     };
     const clearance = Math.min(
-      ...neighbours.map(body => {
-        const bx = body.centre[0]!;
-        const bz = body.centre[2]!;
-        if (start === null) {
-          return Math.hypot(bx - point.x, bz - point.z);
-        }
-        const dx = point.x - start.x;
-        const dz = point.z - start.z;
-        const len2 = dx * dx + dz * dz;
-        const t =
-          len2 === 0
-            ? 1
-            : Math.max(
-                0,
-                Math.min(1, ((bx - start.x) * dx + (bz - start.z) * dz) / len2)
-              );
-        return Math.hypot(bx - (start.x + t * dx), bz - (start.z + t * dz));
-      })
+      ...neighbours.map(body =>
+        Math.hypot(body.centre[0]! - point.x, body.centre[2]! - point.z)
+      )
     );
     if (clearance > clearest) {
       clearest = clearance;
@@ -457,6 +435,22 @@ export const reboard = async (
     async () => (await attribute(page, 'pilot')) === 'eagle',
     'Board the EAGLE'
   );
+};
+
+/// Assert the craft landed in Body `offset` and `cell`, throwing a `SteeringError` with the
+/// actual offset, cell and Body otherwise.
+export const expectLandedIn = async (
+  page: Page,
+  offset: number,
+  cell: number,
+  landing: Landing,
+  label: string
+): Promise<void> => {
+  if (!(await standsIn(page, offset, cell))) {
+    throw new SteeringError(
+      `landed ${Math.round(landing.off)} from ${label}, in cell ${(await number(page, 'cell')).toString(16)} of Body ${await attribute(page, 'location')}`
+    );
+  }
 };
 
 /// Whether the session stands on Body `offset` in `cell`, as `#screen` publishes it.
