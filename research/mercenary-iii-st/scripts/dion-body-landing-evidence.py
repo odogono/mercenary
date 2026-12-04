@@ -28,7 +28,7 @@ from pathlib import Path
 
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
-from m3lab import census_locations, scripts, snapshot_owners, tourcraft_export, world  # noqa: E402
+from m3lab import census_locations, head, scripts, snapshot_owners, tourcraft_export, world  # noqa: E402
 from m3lab.body_records import D_IMAGE, M_IMAGE, compare_body_records, sky_list_bytes  # noqa: E402
 from m3lab.ram import Ram  # noqa: E402
 
@@ -147,7 +147,18 @@ def workspaces_info(m: Ram, d: Ram, census: dict[int, Ram]) -> dict:
                 'source': sv['source'],
                 'buses': len(sv['buses']),
                 'taxis': len(sv['taxis']),
-                'passengers': len(sv['passengers']),
+                'passengers': [
+                    {
+                        'slot': p['slot'],
+                        'cell': f'${p["cell"]:02X}',
+                        'zone': p['zone'],
+                        'fare': p['fare'],
+                        'message': p['message'],
+                        'source': p['source'],
+                        'poseSource': p['poseSource'],
+                    }
+                    for p in sv['passengers']
+                ],
             },
             'triggers': {
                 **trig,
@@ -191,15 +202,15 @@ def workspaces_info(m: Ram, d: Ram, census: dict[int, Ram]) -> dict:
     g2, g27, g28 = groups_out['2'], groups_out['27'], groups_out['28']
     out['assertions'] = {
         'group 2 (BIRMINGHAM ISLAND) holds 142 placements, 2 passenger rows, 9 buses, 0 taxis': (
-            g2['placements'] == 142 and g2['services']['passengers'] == 2
+            g2['placements'] == 142 and len(g2['services']['passengers']) == 2
             and g2['services']['buses'] == 9 and g2['services']['taxis'] == 0
         ),
         'group 27 (DION NORTH) holds 25 placements, 1 passenger row, 1 bus, 0 taxis': (
-            g27['placements'] == 25 and g27['services']['passengers'] == 1
+            g27['placements'] == 25 and len(g27['services']['passengers']) == 1
             and g27['services']['buses'] == 1 and g27['services']['taxis'] == 0
         ),
         'group 28 (DION EAST) holds 25 placements, 1 passenger row, 1 bus, 0 taxis': (
-            g28['placements'] == 25 and g28['services']['passengers'] == 1
+            g28['placements'] == 25 and len(g28['services']['passengers']) == 1
             and g28['services']['buses'] == 1 and g28['services']['taxis'] == 0
         ),
         'all three static streams match their built $4CF0 workspaces': all(
@@ -252,11 +263,18 @@ def crossing() -> dict:
         'frames': [frames[0], frames[-1]], 'holdFrames': [holds[0], holds[-1]],
         'holdAtLeaving': track[str(holds[0])]['hold'], 'nearest': nearest, 'samples': samples,
     }
+    space_flight = [n for n in nearest if holds[0] <= n['frame'] < nearest[-1]['frame']]
     out['assertions'] = {
         'leaving ERIS arms the 50-scan arrival hold, which runs out': out['holdAtLeaving'] == 50 and holds[-1] - holds[0] == 49,
         'no encounter request at any sample': all(x['encounterRequest'] == '$0000' and x['encounterBits7271'] == '$00' for x in samples),
         'no arrival before DION, no playback': {track[str(f)]['arrival'] for f in frames} == {0} and {track[str(f)]['playback'] for f in frames} == {0},
-        'the scan clears CLOTHO (24), LACHESIS (28) and ATROPOS (20) and locks on DION (16)': all(n['nearest'] == DION for n in nearest[-2:]),
+        'the scan clears CLOTHO (24), LACHESIS (28) and ATROPOS (20) with no intervening Body Entry and locks on DION (16)': (
+            all(n['selector'] == 2 for n in space_flight)
+            and 24 in {n['nearest'] for n in space_flight}
+            and 28 in {n['nearest'] for n in space_flight}
+            and 20 not in {n['nearest'] for n in space_flight}
+            and [(n['selector'], n['nearest']) for n in nearest[-2:]] == [(2, DION), (0, DION)]
+        ),
     }
     return out
 
@@ -284,15 +302,22 @@ def trading_and_buildings(m: Ram, d: Ram, census: dict[int, Ram]) -> dict:
     }
 
     # Resolve each Damocles cell independently from Damocles's own workspace and slice each
-    # building's own provenance.range.
+    # building's own provenance.range. Derive Trading Post Base Prices from `m3lab.head.pawn_prices`
+    # and rates from `$20C84 + (cell.key - $20)` rather than emitting literals.
+    pawn_rows = head.pawn_prices(m)['prices']
+    base_price_by_slot = {
+        slot: (int(row['digits']), row['provenance'])
+        for row in pawn_rows
+        for slot in row['entries']
+    }
     buildings = {}
     specs = (
-        ('bilsFarmMachinery', 2, 0xE9, EXPLOSIVE_1, 22500, 25, 15, 562500),
-        ('companyStoreExp75', 27, 0x25, EXPLOSIVE_2, 22500, 12, 3, 270000),
-        ('companyStoreJules129', 27, 0x52, JULES_TROPHY, 250000, 15, 3, 3750000),
-        ('verdantPartyHq', 2, 0xE3, TRANSPORTER_A, None, None, None, None),
+        ('bilsFarmMachinery', 2, 0xE9, EXPLOSIVE_1, True),
+        ('companyStoreExp75', 27, 0x25, EXPLOSIVE_2, True),
+        ('companyStoreJules129', 27, 0x52, JULES_TROPHY, True),
+        ('verdantPartyHq', 2, 0xE3, TRANSPORTER_A, False),
     )
-    for label, g, cell, slot, base_p, buy_r, sell_r, price in specs:
+    for label, g, cell, slot, is_trading_post in specs:
         gr = census[g]
         ce = world.cell_entry(gr, cell)
         g_diff = {c['raw']: c for c in diff_notes[str(g)]['cells']}
@@ -340,12 +365,16 @@ def trading_and_buildings(m: Ram, d: Ram, census: dict[int, Ram]) -> dict:
                 'position': [m.slong(0x581C + 4 * slot), m.slong(0x5C1C + 4 * slot), m.slong(0x601C + 4 * slot)],
             },
         }
-        if base_p is not None:
+        if is_trading_post:
+            base_p, base_prov = base_price_by_slot[slot]
+            sell_r = m.byte(M3_RATE_TABLE + (ce['key'] - 0x20))
+            buy_r = m.byte(M3_RATE_TABLE + (ce['key'] - 0x20) + 1)
             entry['pricing'] = {
                 'basePriceHundredths': base_p,
+                'basePriceProvenance': base_prov,
                 'buyRate': buy_r,
                 'sellRate': sell_r,
-                'purchasePriceHundredths': price,
+                'purchasePriceHundredths': base_p * buy_r,
             }
         buildings[label] = entry
 
@@ -481,6 +510,18 @@ def trading_and_buildings(m: Ram, d: Ram, census: dict[int, Ram]) -> dict:
             and buy129['captures']['v6800']['residence'] == [120, 1, 0, 16]
             and buy129['captures']['v6800']['carriedStack'] == [JULES_TROPHY, 104, 103, 135]
             and buy129['captures']['v8000']['pickupResponseAvailability'] == {'24': 160, '28': 160, '115': 160}
+        ),
+        'derived Trading Post pricing matches live $6FF0/$6FF2 rates and BCD cash debits': all(
+            buildings[label]['pricing']['buyRate'] == buy['captures']['v6650']['buyRate6FF0']
+            and buildings[label]['pricing']['sellRate'] == buy['captures']['v6650']['sellRate6FF2']
+            and buildings[label]['pricing']['purchasePriceHundredths'] == (
+                int(buy['captures']['v6650']['cashBcd']) - int(buy['captures']['v6800']['cashBcd'])
+            )
+            for label, buy in (
+                ('bilsFarmMachinery', buy81),
+                ('companyStoreExp75', buy75),
+                ('companyStoreJules129', buy129),
+            )
         ),
         'BIL FARM MACHINERY (2:E9, keyByte 72) ground door (attachment $254 = 596) admits the player with no keys held': (
             d_out['region'] == 17 and d_out['regionFlags'] == '$C000' and d_out['carriedStack'] == [104, 103, 135]
