@@ -44,6 +44,88 @@ export type DionStartAction =
 
 const RESUME_KEY = 'playthrough-dion-start';
 
+const BUS_PASS = 103;
+const TAXICARD = 104;
+const ACME_UNIVERSAL = 135;
+const KEY_EAGLE = 181;
+const A_TO_Z = 46;
+const RED_BEACON_LOCATOR = 41;
+const POWERGLOVE = 157;
+const CANDIDATES_LOG = 89;
+const PULVIN_ORE = 127;
+const EXPLOSIVE_3 = 77;
+const EXPLOSIVE_4 = 76;
+const EXPLOSIVE_5 = 78;
+const EAGLE = 3;
+
+/// Shared built-start actions through Chapter 7 step 7.1 (taking `EXPLOSIVE` 5 on GAEA) for late
+/// chapters (Chapters 8+), including the inventory drops that keep the 10-slot carried stack under
+/// capacity. Callers append their own final purchases and positioning.
+export const THROUGH_EXPLOSIVE_5_ACTIONS: readonly DionStartAction[] = [
+  // Drop BUS PASS (as Chapter 1 step 1.1 does), plus TAXICARD and ACME UNIVERSAL on METIS,
+  // so the 10-slot carried stack has room for Chapters 6–9's explosives, trophy and detonator.
+  { action: 'rotate', slot: BUS_PASS },
+  { action: 'drop' },
+  { action: 'rotate', slot: TAXICARD },
+  { action: 'drop' },
+  { action: 'rotate', slot: ACME_UNIVERSAL },
+  { action: 'drop' },
+  { action: 'take', slot: KEY_EAGLE },
+  { action: 'take', slot: A_TO_Z },
+  { action: 'take', slot: RED_BEACON_LOCATOR },
+  { action: 'take', slot: POWERGLOVE },
+  { action: 'place', slot: CANDIDATES_LOG },
+  { action: 'take', slot: CANDIDATES_LOG },
+  { action: 'activate' },
+  { action: 'register', name: 'ACAR' },
+  { action: 'settle' },
+  { action: 'place', slot: PULVIN_ORE },
+  { action: 'take', slot: PULVIN_ORE },
+  { action: 'settle' },
+  { action: 'place', slot: EXPLOSIVE_3 },
+  { action: 'cell', x: 15, z: 15 },
+  { action: 'fetch', slot: EAGLE },
+  { action: 'region', region: 17 },
+  { action: 'walk', heading: 0, into: 2 },
+  {
+    action: 'answer',
+    key: 'KeyY',
+    prompt: "IF IT'S A DEAL - JUST SAY YES? - (OK?)"
+  },
+  { action: 'settle' },
+  { action: 'place', slot: EXPLOSIVE_3 },
+  { action: 'take', slot: EXPLOSIVE_3 },
+  { action: 'settle' },
+  // Drop RED BEACON LOCATOR, CANDIDATE'S LOG, PULVIN ORE and A TO Z COMPUTER on ERIS once
+  // Chapters 2–5 are done.
+  { action: 'rotate', slot: RED_BEACON_LOCATOR },
+  { action: 'drop' },
+  { action: 'rotate', slot: CANDIDATES_LOG },
+  { action: 'drop' },
+  { action: 'rotate', slot: PULVIN_ORE },
+  { action: 'drop' },
+  { action: 'rotate', slot: A_TO_Z },
+  { action: 'drop' },
+  // Take EXPLOSIVE 4 on CLOTHO and EXPLOSIVE 5 on GAEA.
+  { action: 'place', slot: EXPLOSIVE_4 },
+  { action: 'take', slot: EXPLOSIVE_4 },
+  { action: 'settle' },
+  { action: 'place', slot: EXPLOSIVE_5 },
+  { action: 'take', slot: EXPLOSIVE_5 },
+  { action: 'settle' }
+];
+
+/// Ledger assumptions matching `THROUGH_EXPLOSIVE_5_ACTIONS`.
+export const THROUGH_EXPLOSIVE_5_ASSUMES: readonly string[] = [
+  'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapters 8–10 stay on breathable Bodies where airless life-support warnings do not trigger) dropped on METIS at the start',
+  'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
+  'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
+  'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
+  'MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends',
+  'the RED BEACON LOCATOR, CANDIDATE’S LOG, PULVIN ORE and A TO Z COMPUTER (already used in Chapters 2–5) dropped on ERIS after MINERAL TRADING so the 10-slot carried stack has room for Chapters 6–9’s explosives, trophy and detonator',
+  'EXPLOSIVE 4 (slot 76) taken on CLOTHO and EXPLOSIVE 5 (slot 78) taken on GAEA, as Chapters 6 and 7 step 7.1 do'
+];
+
 export interface DionSetup extends Setup {
   /// Cash string (12-digit BCD in hundredths) restored from the round-tripped Save.
   readonly cash: string;

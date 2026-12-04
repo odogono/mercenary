@@ -175,15 +175,18 @@ None in this chapter.
 
 ## Eris: the timed detonator (`chapter-9`)
 
-Not played: Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05).
+Run 2026-12-04T14:22:56.853Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL dropped on METIS at the start, and the RED BEACON LOCATOR, CANDIDATE’S LOG, PULVIN ORE and A TO Z COMPUTER dropped on ERIS after MINERAL TRADING, so the 10-slot carried stack holds 9 objects entering Chapter 9 (leaving 1 free slot for the TIMED DETONATOR); KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do; registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends; the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends; MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends; EXPLOSIVE 4 (slot 76) taken on CLOTHO and EXPLOSIVEs 5 and 6 (slots 78 and 79) taken on GAEA, as Chapters 6 and 7 do; EXPLOSIVE 1 (slot 81, 5,625.00), EXPLOSIVE 2 (slot 75, 2,700.00) and JULES TROPHY (slot 129, 37,500.00) purchased on DION (300,959,575.00 credits remaining), with the Eagle 9SE parked outside COMPANY STORE at the centre of DION NORTH 02-05 (the console’s goto 2 5 and fetch object) and standing at JULES TROPHY inside COMPANY STORE with it taken, as Chapter 8 ends.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 9.1 | acar1 ¶4 | Fly to Eris Capital 14-05 and take the timed detonator. | ERIS · CAPITAL CITY · 14-05 |
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 | acar1 ¶4 | Fly to Eris Capital 14-05 and take the timed detonator. | ERIS · CAPITAL CITY · 14-05 | passed | 0:09:09 | 01-00-48 |
 
 ### Gaps
 
-- **chapter-9, missing feature.** Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05).
+None in this chapter.
 
 ## Dion North: the six mine sites (`chapter-10`)
 

@@ -2,9 +2,9 @@ import { expect, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
-import { bodies } from './places.ts';
+import { bodies, type Structure } from './places.ts';
 import { attribute, number, pressUntil, screen } from './session.ts';
-import { face, takeOff, walk } from './steering.ts';
+import { face, takeOff, walk, walkThrough } from './steering.ts';
 
 /// Flying the EAGLE by the player's keys, from what `#screen` publishes: off a Body into space,
 /// across to another Body, and over its surface to a point, landing there. It follows Damocles's
@@ -435,6 +435,36 @@ export const reboard = async (
     async () => (await attribute(page, 'pilot')) === 'eagle',
     'Board the EAGLE'
   );
+};
+
+const APPROACH_EAGLE_RADIUS = 500;
+const EAGLE_BOARDING_OFFSET: Point = { x: 400, z: 0 };
+
+/// Exit `building` via `outside`, route around its exterior regions towards the Eagle parked at
+/// `eagleAt`, and board it.
+export const exitAndReboard = async (
+  page: Page,
+  building: Structure,
+  outside: Point,
+  eagleAt: Point,
+  buildingLabel: string
+): Promise<void> => {
+  // Use the default 30-unit waypoint radius so narrow 78-unit doors (`structure-013d42`) are
+  // entered square on rather than clipping a jamb.
+  await walkThrough(page, building, outside, `outside ${buildingLabel}`);
+  // Route around the building through its exterior regions in case the Eagle landed on another
+  // side before approaching it to board.
+  await walkThrough(
+    page,
+    building,
+    {
+      x: eagleAt.x - building.origin.x,
+      z: eagleAt.z - building.origin.z
+    },
+    'towards the Eagle',
+    APPROACH_EAGLE_RADIUS
+  );
+  await reboard(page, eagleAt, EAGLE_BOARDING_OFFSET);
 };
 
 /// Assert the craft landed in Body `offset` and `cell`, throwing a `SteeringError` with the
