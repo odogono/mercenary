@@ -338,3 +338,48 @@ test('workspace reload finds the highest matching pawn resident and restores its
     )
   ).toBe(pawn);
 });
+
+test('per-cell Trading Post rates ($20C84..$20CB8) bind from cell.key for DION shops (#1162)', () => {
+  expect(content.head.pawn.rates.size).toBe(26);
+  expect(content.head.pawn.rates.get(0x48)).toEqual({ buy: 25, sell: 15 });
+  expect(content.head.pawn.rates.get(0x24)).toEqual({ buy: 12, sell: 3 });
+  expect(content.head.pawn.rates.get(0x26)).toEqual({ buy: 15, sell: 3 });
+  expect(content.head.pawn.rates.get(0x3e)).toEqual({ buy: 16, sell: 10 });
+
+  // Live session verification at DION's three Chapter 8 Trading Posts:
+  // 2:E9 (BIL'S FARM MACHINERY, key $48 -> buy 25 / sell 15 -> EXPLOSIVE 81 = 5,625.00),
+  // 27:25 (COMPANY STORE, key $24 -> buy 12 / sell 3 -> EXPLOSIVE 75 = 2,700.00),
+  // 27:52 (COMPANY STORE, key $26 -> buy 15 / sell 3 -> JULES TROPHY 129 = 37,500.00).
+  for (const [slot, expectedPrice, expectedSellTaxicard] of [
+    [81, '000000562500', '000000000075'],
+    [75, '000000270000', '000000000015'],
+    [129, '000003750000', '000000000015']
+  ] as const) {
+    const session = new TourcraftSession(content);
+    frames(session, 1);
+    expect(session.placeAtObject(slot)).toEqual({
+      body: 'DION',
+      kind: 'placed',
+      slot
+    });
+    expect(session.snapshot.tourcraft!.pawn).toEqual({
+      previous: slot,
+      price: expectedPrice,
+      slot
+    });
+    // Buying the offered item empties the counter and reprices the carried head (TAXICARD, base 5.00)
+    // at the cell's Sell Rate.
+    const cashBefore = BigInt(session.snapshot.cash);
+    session.press('take');
+    frames(session, 3);
+    expect(BigInt(session.snapshot.cash)).toBe(
+      cashBefore - BigInt(expectedPrice)
+    );
+    expect(session.snapshot.tourcraft!.carry.stack[0]).toBe(slot);
+    // Rotate to TAXICARD (104, base 00000005) to confirm cell's Sell Rate on empty counter.
+    session.press('forward');
+    frames(session, 3);
+    expect(session.snapshot.tourcraft!.carry.stack[0]).toBe(104);
+    expect(session.snapshot.tourcraft!.pawn.price).toBe(expectedSellTaxicard);
+  }
+});

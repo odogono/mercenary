@@ -6,8 +6,8 @@
     "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
     "title": "dion"
   },
-  "expandedContentSha256": "d04f9f081aa13214e977ef8d4b6a88a089aa479314ff0ddc6270fb0e98643297",
-  "programmesSha256": "429e4167c3acab63b1be9f109b56c43cad873cb662e859f9cc99925a51a09c9d",
+  "expandedContentSha256": "d41b87c4ac778e53629b19109f0394a8beaa264b5f2cfdf21e2deec997df32c7",
+  "programmesSha256": "42344c752d60c6acb22bc01a21c8d8a1ac7b341fc7e520d314d66cf5e6287bdd",
   "disposition": "D2 accepted shared initial/base/alternate faceSelection; derived outputs rebuild before first reader",
   "taggedRestore": {
     "evidenceClass": "Research-only tagged restoration against uninterrupted pinned-I2 face references and promoted METIS frame planner",

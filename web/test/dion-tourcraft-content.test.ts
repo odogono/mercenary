@@ -57,13 +57,26 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(359);
-    expect(content.promotion.placements).toHaveLength(439);
-    expect(content.promotion.surfaceCells).toHaveLength(3328);
+    expect(content.geometry.size).toBe(420);
+    expect(content.promotion.placements).toHaveLength(631);
+    expect(content.promotion.surfaceCells).toHaveLength(4096);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
+    expect(content.system.drawLists.get(16)).toEqual([0, 29, 7, 6, 5]);
     expect(content.system.drawLists.get(24)).toEqual([0, 29, 7, 5, 4]);
     expect(content.system.drawLists.get(32)).toEqual([0, 29, 9, 10]);
+    expect(content.locationTriggers.get(2)).toEqual([
+      { cell: 0xef, floor: 1, region: 0, script: 156 },
+      { cell: 0xef, floor: 9, region: 0, script: 114 },
+      { cell: 0x70, floor: 0, region: 0, script: 152 },
+      { cell: 0xb1, floor: 0, region: 7, script: 151 },
+      { cell: 0xab, floor: 0, region: 255, script: 142 },
+      { cell: 0x9d, floor: 0, region: 255, script: 142 }
+    ]);
+    expect(content.locationTriggers.get(27)).toEqual([]);
+    expect(content.locationTriggers.get(28)).toEqual([
+      { cell: 0x44, floor: 0, region: 255, script: 143 }
+    ]);
     expect(content.locationTriggers.get(7)).toEqual([
       { cell: 0x39, floor: 0, region: 255, script: 137 }
     ]);
@@ -85,14 +98,29 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 5, 7, 14, 15, 16, 17, 18, 20, 21, 50
+      0, 2, 5, 7, 14, 15, 16, 17, 18, 20, 21, 27, 28, 50
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1
+      0, 9, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1, 1, 1
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 1, 0, 4, 0, 1, 2, 1, 1, 0]
+      [0, 2, 2, 1, 0, 4, 0, 1, 2, 1, 1, 1, 1, 0]
     );
+    // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
+    // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
+    // docs/research/mercenary-iii-dion-body-landing.md).
+    const birmingham = services.groups.get(2)!;
+    expect(birmingham.buses).toHaveLength(9);
+    expect(birmingham.taxis).toEqual([]);
+    expect(birmingham.passengers).toHaveLength(2);
+    const dionNorth = services.groups.get(27)!;
+    expect(dionNorth.buses).toHaveLength(1);
+    expect(dionNorth.taxis).toEqual([]);
+    expect(dionNorth.passengers).toHaveLength(1);
+    const dionEast = services.groups.get(28)!;
+    expect(dionEast.buses).toHaveLength(1);
+    expect(dionEast.taxis).toEqual([]);
+    expect(dionEast.passengers).toHaveLength(1);
     // GAEA's UR CITY (7) holds 1 passenger row; VULCAN ISLAND (14) holds no services;
     // CHALDEA METROPOLIS (15) holds 4 passenger rows and 10 taxis (#1153;
     // docs/research/mercenary-iii-gaea-body-landing.md).
@@ -362,7 +390,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { x: number }[] }[];
       }[];
-      groups[7]!.buses[0]!.route[5]!.x += 2;
+      groups[8]!.buses[0]!.route[5]!.x += 2;
     },
     'islandServices.18.buses[0].route[4]'
   ],
@@ -374,7 +402,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { z: number }[] }[];
       }[];
-      groups[6]!.buses[1]!.route[0]!.z = 16;
+      groups[7]!.buses[1]!.route[0]!.z = 16;
     },
     'islandServices.17.buses[1].route[0].z'
   ],
@@ -387,7 +415,7 @@ test.each([
         buses: { source: { range: string[] } }[];
       }[];
       // One route point fewer than the record's bytes hold.
-      groups[8]!.buses[0]!.source.range[1] = '$42490';
+      groups[9]!.buses[0]!.source.range[1] = '$42490';
     },
     'islandServices.20.buses[0].source.length'
   ],
@@ -399,7 +427,7 @@ test.each([
         taxis: { source: { range: string[] } }[];
       }[];
       // Politburo City's (5) first taxi record, `$41F5A..$41FA6`, one route point short.
-      groups[1]!.taxis[0]!.source.range[1] = '$41FA4';
+      groups[2]!.taxis[0]!.source.range[1] = '$41FA4';
     },
     'islandServices.5.taxis[0].source.length'
   ],
@@ -410,7 +438,7 @@ test.each([
       const groups = record(v['islandServices'], 'services')['groups'] as {
         taxis: { rate: number }[];
       }[];
-      groups[1]!.taxis[1]!.rate = 1024;
+      groups[2]!.taxis[1]!.rate = 1024;
     },
     'islandServices.5.taxis[1].rate'
   ],
@@ -422,7 +450,7 @@ test.each([
         pointerSource: unknown;
       }[];
       // Velos City (17) claims Snow Island's (16) pointer word.
-      groups[6]!.pointerSource = groups[5]!.pointerSource;
+      groups[7]!.pointerSource = groups[6]!.pointerSource;
     },
     'islandServices.17.pointerSource.start'
   ],
@@ -433,7 +461,7 @@ test.each([
       const groups = record(v['islandServices'], 'services')['groups'] as {
         buses: { source: unknown }[];
       }[];
-      groups[6]!.buses[1]!.source = groups[6]!.buses[0]!.source;
+      groups[7]!.buses[1]!.source = groups[7]!.buses[0]!.source;
     },
     'islandServices.17.buses[1].source.start'
   ],

@@ -5226,6 +5226,148 @@
       ],
       "sha256": "46423284781bc99aa39e734f40e3f7fe93d367984df093f2364c79afb1ac056d"
     },
+    "rates": {
+      "firstSelector": 32,
+      "pairs": [
+        {
+          "buy": 6,
+          "selector": 32,
+          "sell": 3
+        },
+        {
+          "buy": 9,
+          "selector": 34,
+          "sell": 3
+        },
+        {
+          "buy": 12,
+          "selector": 36,
+          "sell": 3
+        },
+        {
+          "buy": 15,
+          "selector": 38,
+          "sell": 3
+        },
+        {
+          "buy": 10,
+          "selector": 40,
+          "sell": 5
+        },
+        {
+          "buy": 15,
+          "selector": 42,
+          "sell": 5
+        },
+        {
+          "buy": 20,
+          "selector": 44,
+          "sell": 5
+        },
+        {
+          "buy": 10,
+          "selector": 46,
+          "sell": 7
+        },
+        {
+          "buy": 14,
+          "selector": 48,
+          "sell": 7
+        },
+        {
+          "buy": 20,
+          "selector": 50,
+          "sell": 7
+        },
+        {
+          "buy": 12,
+          "selector": 52,
+          "sell": 9
+        },
+        {
+          "buy": 15,
+          "selector": 54,
+          "sell": 9
+        },
+        {
+          "buy": 18,
+          "selector": 56,
+          "sell": 9
+        },
+        {
+          "buy": 12,
+          "selector": 58,
+          "sell": 10
+        },
+        {
+          "buy": 14,
+          "selector": 60,
+          "sell": 10
+        },
+        {
+          "buy": 16,
+          "selector": 62,
+          "sell": 10
+        },
+        {
+          "buy": 15,
+          "selector": 64,
+          "sell": 12
+        },
+        {
+          "buy": 18,
+          "selector": 66,
+          "sell": 12
+        },
+        {
+          "buy": 21,
+          "selector": 68,
+          "sell": 12
+        },
+        {
+          "buy": 20,
+          "selector": 70,
+          "sell": 15
+        },
+        {
+          "buy": 25,
+          "selector": 72,
+          "sell": 15
+        },
+        {
+          "buy": 30,
+          "selector": 74,
+          "sell": 15
+        },
+        {
+          "buy": 25,
+          "selector": 76,
+          "sell": 18
+        },
+        {
+          "buy": 30,
+          "selector": 78,
+          "sell": 18
+        },
+        {
+          "buy": 30,
+          "selector": 80,
+          "sell": 20
+        },
+        {
+          "buy": 40,
+          "selector": 82,
+          "sell": 20
+        }
+      ],
+      "provenance": {
+        "range": [
+          "$20C84",
+          "$20CB8"
+        ],
+        "sha256": "f7c9cdcf71ca8010ed2d575fce3122a60543827a4666bdf68dc3a3e76bfdfff5"
+      }
+    },
     "sellMultiplier": 5
   },
   "random": {

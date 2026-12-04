@@ -110,6 +110,24 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.heard).toEqual(['cut', 'transporter']);
   });
 
+  test("digit 8 in slot 67 hops to DION's TRANSPORTER a (72, Floor 2)", () => {
+    const session = booted();
+    expect(session.placeAtObject(67)).toEqual({
+      body: 'METIS',
+      kind: 'placed',
+      slot: 67
+    });
+    session.heard.length = 0;
+    expect(session.transporterKey(8)).toEqual({ kind: 'hop', slot: 72 });
+    const dion = session.snapshot;
+    expect(dion.location).toBe(16);
+    expect(dion.tourcraft!.lift.floor).toBe(2);
+    expect(dion.eye[1]).toBe(300 + 63);
+    expect(dion.tourcraft!.encounter.request).toBe(0);
+    expect(session.inTransporter).toBe(true);
+    expect(session.heard).toEqual(['cut', 'transporter']);
+  });
+
   test('walking into slot 67 (METIS) ring-hops up to VESTA (68) or down to ERIS (66)', () => {
     const upSession = booted();
     // Heading 0 ($000) walking forwards steps up the ring: 67 → 68 (VESTA, Floor 10).

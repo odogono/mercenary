@@ -42,6 +42,9 @@ export interface CarryWorld {
 export interface CarryPlace {
   readonly body: number;
   readonly cell: number;
+  /// Masked cell key byte (`byte 0 & $FE`, `$5603A..$56060`), used to bind
+  /// per-cell Trading Post Buy/Sell rates from `$20C84..$20CB8` rather than `keyBase`.
+  readonly cellKey?: number;
   /// `$715E`: the player is on the ground.
   readonly contact: boolean;
   readonly eye: readonly [number, number, number];

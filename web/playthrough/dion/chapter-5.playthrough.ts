@@ -43,9 +43,9 @@ const HALL: Point = { x: -2100, z: -1200 };
 const REACH = 90;
 
 /// 12-digit BCD credit amounts are stored in hundredths (`025000000000` = 250,000,000.00,
-/// `000000337500` = 3,375.00).
+/// `000000360000` = 3,600.00).
 const RIGHTS_PROCEEDS = 25_000_000_000n;
-const EXPLOSIVE_PRICE = 337_500n;
+const EXPLOSIVE_PRICE = 360_000n;
 
 /// Each flight's deadline, within the chapter's hour, with time over for the walks, `$9D` and
 /// the ledger.

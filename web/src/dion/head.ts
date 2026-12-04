@@ -5,7 +5,7 @@ import {
   textField,
   type DionPanelTextField
 } from './panelDocument.ts';
-import { fail, int, ints, list, record, text } from './read.ts';
+import { fail, int, ints, list, provenance, record, text } from './read.ts';
 
 /// Mercenary III's Open table, documents and centre-box art, exported by `m3lab.head` into
 /// `presentation/head.json` (#756). The Head Commands themselves are shared with Damocles
@@ -45,6 +45,12 @@ export interface DionHead {
     readonly buyMultiplier: number;
     readonly initial: DionPawn;
     readonly prices: ReadonlyMap<number, string>;
+    /// `$5603A..$56060` Trading Post rate table (`$20C84..$20CB8`): 26 `(sell, buy)` pairs
+    /// indexed by masked cell key selector `$20..$52`.
+    readonly rates: ReadonlyMap<
+      number,
+      { readonly buy: number; readonly sell: number }
+    >;
     readonly sellMultiplier: number;
   };
   readonly random: readonly number[];
@@ -171,6 +177,47 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
       prices.set(entry, digits);
     }
   }
+  const rawRates = record(pawn['rates'], 'head.pawn.rates');
+  const firstSelector = int(
+    rawRates['firstSelector'],
+    'head.pawn.rates.firstSelector',
+    0x20,
+    0x20
+  );
+  const rawPairs = list(rawRates['pairs'], 'head.pawn.rates.pairs');
+  if (rawPairs.length !== 26) {
+    fail('head.pawn.rates.pairs: expected 26 pairs');
+  }
+  const rates = new Map<
+    number,
+    { readonly buy: number; readonly sell: number }
+  >();
+  for (let i = 0; i < rawPairs.length; i += 1) {
+    const pair = record(rawPairs[i], `head.pawn.rates.pairs[${i}]`);
+    const selector = int(
+      pair['selector'],
+      `head.pawn.rates.pairs[${i}].selector`,
+      0x20,
+      0x52
+    );
+    if (selector !== firstSelector + 2 * i) {
+      fail(`head.pawn.rates.pairs[${i}].selector: out of sequence`);
+    }
+    rates.set(selector, {
+      buy: int(pair['buy'], `head.pawn.rates.pairs[${i}].buy`, 1, 255),
+      sell: int(pair['sell'], `head.pawn.rates.pairs[${i}].sell`, 1, 255)
+    });
+  }
+  const ratesProvenance = provenance(
+    rawRates['provenance'],
+    'head.pawn.rates.provenance'
+  );
+  if (
+    ratesProvenance.range[0] !== 0x2_0c_84 ||
+    ratesProvenance.range[1] !== 0x2_0c_b8
+  ) {
+    fail('head.pawn.rates.provenance: expected $20C84..$20CB8');
+  }
   return {
     art,
     documents,
@@ -227,6 +274,7 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
         slot: int(initial['slot'], 'head.pawn.slot', 0, 246)
       },
       prices,
+      rates,
       sellMultiplier: int(
         pawn['sellMultiplier'],
         'head.pawn.sellMultiplier',
