@@ -58,5 +58,13 @@
       "7.1": "passed",
       "7.2": "passed"
     }
+  },
+  "chapter-8": {
+    "started": "2026-12-04T12:31:58.822Z",
+    "steps": {
+      "8.1": "passed",
+      "8.2": "passed",
+      "8.3": "passed"
+    }
   }
 }
