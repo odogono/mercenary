@@ -20,7 +20,7 @@ import { DION } from './title.ts';
 /// Chapter 5 of ACAR's solution: from DAMOCLES, where Chapter 4 ends, back to ERIS by keys alone,
 /// into MINERAL TRADING at Capital City 15-15 (`18:FF`) for the 250 million credit offer on the
 /// Pulvin ore rights (Location Trigger `$9D`), and on into the trading room (region 9) to buy
-/// EXPLOSIVE 3 (slot 77, `$4D`) for 3,375.00 credits.
+/// EXPLOSIVE 3 (slot 77, `$4D`) for 3,600.00 credits.
 
 const ERIS = 44;
 const KEY_EAGLE = 181;
@@ -128,7 +128,7 @@ test('Chapter 5: DAMOCLES to ERIS, Mineral Trading and Explosive 3', async ({
     );
     await awaitMessage(page, 'A PLEASURE DOING BUSINESS WITH YOU AND', 120_000);
     await awaitMessage(page, 'PLEASE GO THROUGH TO THE TRADING ROOM', 120_000);
-    // Into the trading room (region 9), face EXPLOSIVE 77, and purchase it for 3,375.00 credits.
+    // Into the trading room (region 9), face EXPLOSIVE 77, and purchase it for 3,600.00 credits.
     const explosive = await residentAt(page, EXPLOSIVE);
     await walkThrough(
       page,
@@ -148,7 +148,7 @@ test('Chapter 5: DAMOCLES to ERIS, Mineral Trading and Explosive 3', async ({
     );
     expect(
       BigInt(await attribute(page, 'cash')),
-      '3,375.00 credits debited for EXPLOSIVE 3'
+      '3,600.00 credits debited for EXPLOSIVE 3'
     ).toBe(cashAfterOffer - EXPLOSIVE_PRICE);
   });
 

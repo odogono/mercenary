@@ -79,7 +79,7 @@ test('Chapter 6: ERIS to CLOTHO, PCB Powergen and Explosive 4', async ({
       { action: 'settle' },
       // Park the Eagle outside MINERAL TRADING at cell 15-15's centre, walk north through door 596
       // to trigger `$9D` and accept the 250,000,000.00 credit Pulvin ore rights offer, then stand
-      // at EXPLOSIVE 77 inside region 9 and purchase it for 3,375.00 credits (leaving
+      // at EXPLOSIVE 77 inside region 9 and purchase it for 3,600.00 credits (leaving
       // 301,005,400.00 credits from the opening 51,009,000.00 balance).
       { action: 'place', slot: EXPLOSIVE_3 },
       { action: 'cell', x: 15, z: 15 },

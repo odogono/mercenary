@@ -306,18 +306,6 @@ class TourcraftExportTests(unittest.TestCase):
         gaea_residents = {2, 4, 33, 35, 36, 38, 60, 70, 78, 79, 90, 91, 92,
                           121, 156, 180, 182, 196, 212, 226, 229, 232}
         self.assertTrue(gaea_residents <= bound)
-        # Every body-08 structure's Floor 0 geometrySlot agrees with resolve_structure().
-        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
-        if opening.is_file():
-            ram = Ram.load(opening)
-            gaea_slots = {p['slot'] for p in placements}
-            mismatches = [
-                (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
-                for s in metadata['structures']
-                if s['slot'] in gaea_slots
-                and resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
-            ]
-            self.assertEqual(mismatches, [])
 
     def test_dion_is_admitted_whole(self):
         # Three islands: BIRMINGHAM ISLAND (group 2), DION NORTH (group 27), DION EAST (group 28),
@@ -363,18 +351,22 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertTrue((dion_residents - {114}) <= bound)
         slot114 = next(r for r in gameplay['initial']['residents'] if r['slot'] == 114)
         self.assertFalse(slot114['hasModel'])
-        # Every body-04 structure's Floor 0 geometrySlot agrees with resolve_structure().
+
+    def test_admitted_body_floor0_geometry_slots_match_resolve_structure(self):
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
-        if opening.is_file():
-            ram = Ram.load(opening)
-            dion_slots = {p['slot'] for p in placements}
+        if not opening.is_file():
+            self.skipTest('requires restricted exact2/start.ram')
+        ram = Ram.load(opening)
+        metadata, _, _ = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
+        for body_id in ('body-08', 'body-04'):
+            body_slots = {p['slot'] for p in self.spec['placements'] if p['body'] == body_id}
             mismatches = [
                 (s['slot'], resolve_structure(ram, s['slot'])['geometrySlot'], s['floors'][0]['geometrySlot'])
                 for s in metadata['structures']
-                if s['slot'] in dion_slots
+                if s['slot'] in body_slots
                 and resolve_structure(ram, s['slot'])['geometrySlot'] != s['floors'][0]['geometrySlot']
             ]
-            self.assertEqual(mismatches, [])
+            self.assertEqual(mismatches, [], f'{body_id} Floor 0 geometrySlot mismatches')
 
     def test_island_service_lists_follow_the_installer(self):
         # $51BEE: $41800 + word[$41802 + 2*group]; a bus has rate > 0 and a route number.

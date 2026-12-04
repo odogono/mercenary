@@ -34,13 +34,15 @@ DOCUMENT_BANK = 0x76C00
 ART_TABLE = 0x3BA00
 STRIPPED_MODES = (2, 5, 6)
 TRADING_POST_RATES = 0x20C84
-TRADING_POST_RATE_PAIRS = 26
+# `$5603A..$56060` guards selectors `$20..$9E` (64 pairs, `$20C84..$20D04`), reading past the
+# 26 authored pairs (`$20..$52`) for cells such as ERIS `18:$3C` (`$54` -> sell 10, buy 45).
+TRADING_POST_RATE_PAIRS = 64
 
 
 def pawn_prices(ram: Ram) -> dict:
     """`$4E61E/$562C8`: the four BCD bytes before each named model's label,
-    plus `$5603A..$56060`'s 52-byte Trading Post rate table (`$20C84..$20CB8`,
-    26 authored `(sell, buy)` pairs for cell selectors `$20..$52`).
+    plus `$5603A..$56060`'s 128-byte Trading Post rate window (`$20C84..$20D04`,
+    64 `(sell, buy)` pairs for cell selectors `$20..$9E`).
 
     Interior/driver-only model entries have no label/price header. They are
     not price records. Include BIL'S CHAIR and standing P C BIL model-swap entries as well.

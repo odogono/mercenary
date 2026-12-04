@@ -26,6 +26,7 @@ const residents = initialTourcraftResidents(content);
 const place: CarryPlace = {
   body: 60,
   cell: 98,
+  cellKey: 0,
   contact: true,
   eye: [165_773_321, 63, 70_289_576],
   floor: 0,
@@ -339,12 +340,29 @@ test('workspace reload finds the highest matching pawn resident and restores its
   ).toBe(pawn);
 });
 
-test('per-cell Trading Post rates ($20C84..$20CB8) bind from cell.key for DION shops (#1162)', () => {
-  expect(content.head.pawn.rates.size).toBe(26);
-  expect(content.head.pawn.rates.get(0x48)).toEqual({ buy: 25, sell: 15 });
-  expect(content.head.pawn.rates.get(0x24)).toEqual({ buy: 12, sell: 3 });
-  expect(content.head.pawn.rates.get(0x26)).toEqual({ buy: 15, sell: 3 });
-  expect(content.head.pawn.rates.get(0x3e)).toEqual({ buy: 16, sell: 10 });
+test('per-cell Trading Post rates ($20C84..$20D04) bind from cell.key for DION Trading Posts and ERIS $54 (#1162)', () => {
+  expect(content.head.pawn.rates.size).toBe(64);
+  expect(content.head.pawn.rates.get(0x48)).toEqual({
+    buyRate: 25,
+    sellRate: 15
+  });
+  expect(content.head.pawn.rates.get(0x24)).toEqual({
+    buyRate: 12,
+    sellRate: 3
+  });
+  expect(content.head.pawn.rates.get(0x26)).toEqual({
+    buyRate: 15,
+    sellRate: 3
+  });
+  expect(content.head.pawn.rates.get(0x3e)).toEqual({
+    buyRate: 16,
+    sellRate: 10
+  });
+  // ERIS group 18 cell $3C carries selector $54 (past the 26 authored pairs, inside $5603A's $20..$9E guard).
+  expect(content.head.pawn.rates.get(0x54)).toEqual({
+    buyRate: 45,
+    sellRate: 10
+  });
 
   // Live session verification at DION's three Chapter 8 Trading Posts:
   // 2:E9 (BIL'S FARM MACHINERY, key $48 -> buy 25 / sell 15 -> EXPLOSIVE 81 = 5,625.00),

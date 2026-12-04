@@ -1,3 +1,4 @@
+import type { TradingPostRates } from '../catalogue/data.ts';
 import type { HeadTable, PanelKind } from '../interaction/headCommands.ts';
 import type { DionPawn } from './carry.ts';
 import {
@@ -45,12 +46,9 @@ export interface DionHead {
     readonly buyMultiplier: number;
     readonly initial: DionPawn;
     readonly prices: ReadonlyMap<number, string>;
-    /// `$5603A..$56060` Trading Post rate table (`$20C84..$20CB8`): 26 `(sell, buy)` pairs
-    /// indexed by masked cell key selector `$20..$52`.
-    readonly rates: ReadonlyMap<
-      number,
-      { readonly buy: number; readonly sell: number }
-    >;
+    /// `$5603A..$56060` Trading Post rate window (`$20C84..$20D04`): 64 `(sell, buy)` pairs
+    /// indexed by masked cell key selector `$20..$9E`.
+    readonly rates: ReadonlyMap<number, TradingPostRates>;
     readonly sellMultiplier: number;
   };
   readonly random: readonly number[];
@@ -62,6 +60,14 @@ export interface DionHead {
   >;
   readonly switchField: Readonly<Record<'off' | 'on', readonly string[]>>;
 }
+
+const TRADING_POST_FIRST_SELECTOR = 0x20;
+const TRADING_POST_PAIR_COUNT = 64;
+const TRADING_POST_LAST_SELECTOR =
+  TRADING_POST_FIRST_SELECTOR + 2 * (TRADING_POST_PAIR_COUNT - 1);
+const TRADING_POST_RATES_START = 0x2_0c_84;
+const TRADING_POST_RATES_END =
+  TRADING_POST_RATES_START + 2 * TRADING_POST_PAIR_COUNT;
 
 const KINDS: Readonly<Record<number, PanelKind>> = {
   2: 'document',
@@ -181,31 +187,33 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
   const firstSelector = int(
     rawRates['firstSelector'],
     'head.pawn.rates.firstSelector',
-    0x20,
-    0x20
+    0,
+    255
   );
-  const rawPairs = list(rawRates['pairs'], 'head.pawn.rates.pairs');
-  if (rawPairs.length !== 26) {
-    fail('head.pawn.rates.pairs: expected 26 pairs');
+  if (firstSelector !== TRADING_POST_FIRST_SELECTOR) {
+    fail(
+      `head.pawn.rates.firstSelector: expected $${TRADING_POST_FIRST_SELECTOR.toString(16)}`
+    );
   }
-  const rates = new Map<
-    number,
-    { readonly buy: number; readonly sell: number }
-  >();
+  const rawPairs = list(rawRates['pairs'], 'head.pawn.rates.pairs');
+  if (rawPairs.length !== TRADING_POST_PAIR_COUNT) {
+    fail(`head.pawn.rates.pairs: expected ${TRADING_POST_PAIR_COUNT} pairs`);
+  }
+  const rates = new Map<number, TradingPostRates>();
   for (let i = 0; i < rawPairs.length; i += 1) {
     const pair = record(rawPairs[i], `head.pawn.rates.pairs[${i}]`);
     const selector = int(
       pair['selector'],
       `head.pawn.rates.pairs[${i}].selector`,
-      0x20,
-      0x52
+      TRADING_POST_FIRST_SELECTOR,
+      TRADING_POST_LAST_SELECTOR
     );
     if (selector !== firstSelector + 2 * i) {
       fail(`head.pawn.rates.pairs[${i}].selector: out of sequence`);
     }
     rates.set(selector, {
-      buy: int(pair['buy'], `head.pawn.rates.pairs[${i}].buy`, 1, 255),
-      sell: int(pair['sell'], `head.pawn.rates.pairs[${i}].sell`, 1, 255)
+      buyRate: int(pair['buy'], `head.pawn.rates.pairs[${i}].buy`, 0, 255),
+      sellRate: int(pair['sell'], `head.pawn.rates.pairs[${i}].sell`, 0, 255)
     });
   }
   const ratesProvenance = provenance(
@@ -213,10 +221,10 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
     'head.pawn.rates.provenance'
   );
   if (
-    ratesProvenance.range[0] !== 0x2_0c_84 ||
-    ratesProvenance.range[1] !== 0x2_0c_b8
+    ratesProvenance.range[0] !== TRADING_POST_RATES_START ||
+    ratesProvenance.range[1] !== TRADING_POST_RATES_END
   ) {
-    fail('head.pawn.rates.provenance: expected $20C84..$20CB8');
+    fail('head.pawn.rates.provenance: expected $20C84..$20D04');
   }
   return {
     art,
