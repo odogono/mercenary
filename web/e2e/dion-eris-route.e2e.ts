@@ -231,10 +231,15 @@ test('the EAGLE flies on from VESTA to DAMOCLES on the recorded route’s keys, 
   expect(errors).toEqual([]);
 });
 
-test('the EAGLE flies on from ERIS to CLOTHO on the recorded route’s keys, lands in CLOTHO NEW TOWN’s workspace, and Resumes there (#1136)', async ({
-  page
-}) => {
-  test.setTimeout(360_000);
+const replayBodyLandingAndResume = async (
+  page: Page,
+  expected: {
+    readonly cadenceShift: number;
+    readonly location: string;
+    readonly route: RecordedRoute;
+    readonly tick: string;
+  }
+): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await installDionClock(page);
@@ -245,87 +250,59 @@ test('the EAGLE flies on from ERIS to CLOTHO on the recorded route’s keys, lan
   });
   await page.evaluate(() => window.dionClock.step(0));
   const held = new Set<string>();
-  await replay(page, held, null, 0, CLOTHO_ROUTE);
-  await toFrame(page, CLOTHO_ROUTE.landingFrame + 1);
-  const [x, , z] = CLOTHO_ROUTE.trace.get(CLOTHO_ROUTE.landingFrame + 1)!;
+  await replay(page, held, null, 0, expected.route);
+  await toFrame(page, expected.route.landingFrame + 1);
+  const [x, , z] = expected.route.trace.get(expected.route.landingFrame + 1)!;
   const landed = await readouts(page);
   expect(landed).toEqual({
-    frameWord: String(CLOTHO_ROUTE.landingFrame + 1),
-    location: '24',
+    frameWord: String(expected.route.landingFrame + 1),
+    location: expected.location,
     playback: 'surface',
-    tick: '12342',
-    x: String((x - CLOTHO_CADENCE_SHIFT) >>> 0),
+    tick: expected.tick,
+    x: String((x - expected.cadenceShift) >>> 0),
     z: String(z)
   });
   expect([...held]).toEqual([]);
-  // A Slot Save and Session Resume on CLOTHO (ADR 0073).
-  await saveLoadAndResume(page, screen, landed, CLOTHO_ROUTE.landingFrame);
+  // A Slot Save and Session Resume on the landed Body (ADR 0073).
+  await saveLoadAndResume(page, screen, landed, expected.route.landingFrame);
   expect(errors).toEqual([]);
+};
+
+test('the EAGLE flies on from ERIS to CLOTHO on the recorded route’s keys, lands in CLOTHO NEW TOWN’s workspace, and Resumes there (#1136)', async ({
+  page
+}) => {
+  test.setTimeout(360_000);
+  await replayBodyLandingAndResume(page, {
+    cadenceShift: CLOTHO_CADENCE_SHIFT,
+    location: '24',
+    route: CLOTHO_ROUTE,
+    tick: '12342'
+  });
 });
 
 test('the EAGLE flies on from ERIS to GAEA on the recorded route’s keys, lands in UR CITY’s workspace, and Resumes there (#1154)', async ({
   page
 }) => {
   test.setTimeout(360_000);
-  const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await installDionClock(page);
-  await page.goto('/dion');
-  const screen = page.locator('#screen');
-  await expect(screen).toHaveAttribute('data-state', 'ready', {
-    timeout: 60_000
-  });
-  await page.evaluate(() => window.dionClock.step(0));
-  const held = new Set<string>();
-  await replay(page, held, null, 0, GAEA_ROUTE);
-  await toFrame(page, GAEA_ROUTE.landingFrame + 1);
-  const [x, , z] = GAEA_ROUTE.trace.get(GAEA_ROUTE.landingFrame + 1)!;
-  const landed = await readouts(page);
-  expect(landed).toEqual({
-    frameWord: String(GAEA_ROUTE.landingFrame + 1),
+  // GAEA lands at tick 11,350, so landingFrame + 1 is 11,354 (+4 flown cadence under
+  // ADR 0058). FixedStepClock steps at 60 Hz while the session steps at 50 Hz, so every
+  // 5th 20 ms step runs two 1/60 s sub-steps and advances two ticks (11,353 -> 11,355).
+  await replayBodyLandingAndResume(page, {
+    cadenceShift: GAEA_CADENCE_SHIFT,
     location: '32',
-    playback: 'surface',
-    // GAEA lands at tick 11,350, so landingFrame + 1 is 11,354 (+4 flown cadence under
-    // ADR 0058). FixedStepClock steps at 60 Hz while the session steps at 50 Hz, so every
-    // 5th 20 ms step runs two 1/60 s sub-steps and advances two ticks (11,353 -> 11,355).
-    tick: '11355',
-    x: String((x - GAEA_CADENCE_SHIFT) >>> 0),
-    z: String(z)
+    route: GAEA_ROUTE,
+    tick: '11355'
   });
-  expect([...held]).toEqual([]);
-  // A Slot Save and Session Resume on GAEA (ADR 0073).
-  await saveLoadAndResume(page, screen, landed, GAEA_ROUTE.landingFrame);
-  expect(errors).toEqual([]);
 });
 
 test('the EAGLE flies on from ERIS to DION on the recorded route’s keys, lands in DION EAST’s workspace, and Resumes there (#1163)', async ({
   page
 }) => {
   test.setTimeout(360_000);
-  const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await installDionClock(page);
-  await page.goto('/dion');
-  const screen = page.locator('#screen');
-  await expect(screen).toHaveAttribute('data-state', 'ready', {
-    timeout: 60_000
-  });
-  await page.evaluate(() => window.dionClock.step(0));
-  const held = new Set<string>();
-  await replay(page, held, null, 0, DION_ROUTE);
-  await toFrame(page, DION_ROUTE.landingFrame + 1);
-  const [x, , z] = DION_ROUTE.trace.get(DION_ROUTE.landingFrame + 1)!;
-  const landed = await readouts(page);
-  expect(landed).toEqual({
-    frameWord: String(DION_ROUTE.landingFrame + 1),
+  await replayBodyLandingAndResume(page, {
+    cadenceShift: DION_CADENCE_SHIFT,
     location: '16',
-    playback: 'surface',
-    tick: '12098',
-    x: String((x - DION_CADENCE_SHIFT) >>> 0),
-    z: String(z)
+    route: DION_ROUTE,
+    tick: '12098'
   });
-  expect([...held]).toEqual([]);
-  // A Slot Save and Session Resume on DION (ADR 0073).
-  await saveLoadAndResume(page, screen, landed, DION_ROUTE.landingFrame);
-  expect(errors).toEqual([]);
 });

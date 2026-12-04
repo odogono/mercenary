@@ -7,7 +7,11 @@ import {
   type DionConsoleHost
 } from '../src/dion/console.ts';
 import { dionEnhancedScene } from '../src/dion/enhancedScene.ts';
-import { planDionFrame, type DionFrameWorld } from '../src/dion/frame.ts';
+import {
+  captureDionParts,
+  planDionFrame,
+  type DionFrameWorld
+} from '../src/dion/frame.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   decodeTourcraftRecord,
@@ -78,6 +82,18 @@ class DionBodySession extends TourcraftSession {
         placeOnFoot(eye: readonly [number, number, number]): void;
       }
     ).placeOnFoot([x, this.state.eye[1], z]);
+  }
+  /// Capture Enhanced parts for the current frame state.
+  captureParts() {
+    const [world, state] = (
+      this as unknown as {
+        frameInputs(): readonly [
+          DionFrameWorld,
+          Parameters<typeof captureDionParts>[1]
+        ];
+      }
+    ).frameInputs();
+    return captureDionParts(world, state);
   }
 }
 
@@ -249,37 +265,79 @@ test('Chapter 8 Trading Posts open keyless and sell EXPLOSIVE 81, EXPLOSIVE 75 a
     kind: 'switched'
   });
 
-  // Walk through the keyless `structure-013d42` south doorway (attachment `$254` = 596) at
-  // all three Chapter 8 Trading Posts with no keys held, asserting `tourcraftWhere(s)` at each.
+  // Walk from outside each Chapter 8 Trading Post's keyless south doorway (`structure-013d42`,
+  // attachment `$254` = 596, exterior region 17) through the hall (region 2) and inner doorway
+  // into the trading room (region 9) by movement input alone, then purchase via natural Take:
+  // - EXPLOSIVE 81 (`2:E9`, Buy 25 / Sell 15 -> `5,625.00`),
+  // - EXPLOSIVE 75 (`27:25`, Buy 12 / Sell 3 -> `2,700.00`),
+  // - JULES TROPHY 129 (`27:52`, Buy 15 / Sell 3 -> `37,500.00`).
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(DOOR_KEY_A);
-  for (const [door, cell, where] of [
-    [BILS_FARM_MACHINERY_DOOR, 0xe9, 'DION 9-14'],
-    [COMPANY_STORE_25_DOOR, 0x25, 'DION 5-2'],
-    [COMPANY_STORE_52_DOOR, 0x52, 'DION 2-5']
+  const walkTo = (tx: number, tz: number) => {
+    for (let i = 0; i < 200; i += 1) {
+      const [x, , z] = s.snapshot.eye;
+      const dx = tx - x;
+      const dz = tz - z;
+      if (Math.hypot(dx, dz) < 30) {
+        break;
+      }
+      const desired =
+        Math.round((Math.atan2(-dx, -dz) / (2 * Math.PI)) * 1024) & 1023;
+      const diff = ((desired - s.snapshot.heading + 512) & 1023) - 512;
+      s.intent =
+        Math.abs(diff) > 20
+          ? { ...IDLE, turn: diff > 0 ? 1 : -1 }
+          : { ...IDLE, walk: 1 };
+      frames(s, 1);
+    }
+    s.intent = IDLE;
+    frames(s);
+  };
+  for (const [door, slot, cell, where, buyPrice, sellTaxicard] of [
+    [
+      BILS_FARM_MACHINERY_DOOR,
+      EXPLOSIVE_1,
+      0xe9,
+      'DION 9-14',
+      '000000562500',
+      '000000000075'
+    ],
+    [
+      COMPANY_STORE_25_DOOR,
+      EXPLOSIVE_2,
+      0x25,
+      'DION 5-2',
+      '000000270000',
+      '000000000015'
+    ],
+    [
+      COMPANY_STORE_52_DOOR,
+      JULES_TROPHY,
+      0x52,
+      'DION 2-5',
+      '000003750000',
+      '000000000015'
+    ]
   ] as const) {
+    const ox = door[0] - 2100;
+    const oz = door[1] - 800;
     s.standFor(door[0], door[1], 512);
     expect(s.snapshot.cell).toBe(cell);
     expect(s.snapshot.region).toBe(17);
     expect(tourcraftWhere(s)).toBe(where);
-    s.intent = { ...IDLE, walk: 1 };
-    frames(s, 35);
-    s.intent = IDLE;
-    frames(s);
+    walkTo(ox + 2100, oz + 1250);
     expect(s.snapshot.cell).toBe(cell);
     expect(s.snapshot.region).toBe(2);
     expect(tourcraftWhere(s)).toBe(where);
-  }
-
-  // Purchase EXPLOSIVE 81 (`2:E9`, Buy 25 / Sell 15 -> `5,625.00`),
-  // EXPLOSIVE 75 (`27:25`, Buy 12 / Sell 3 -> `2,700.00`), and
-  // JULES TROPHY 129 (`27:52`, Buy 15 / Sell 3 -> `37,500.00`) via natural candidate
-  // selection (`press(s, 'take')`), checking exact Buy/Sell prices, debits, and Save/Resume.
-  for (const [slot, cell, where, buyPrice, sellTaxicard] of [
-    [EXPLOSIVE_1, 0xe9, 'DION 9-14', '000000562500', '000000000075'],
-    [EXPLOSIVE_2, 0x25, 'DION 5-2', '000000270000', '000000000015'],
-    [JULES_TROPHY, 0x52, 'DION 2-5', '000003750000', '000000000015']
-  ] as const) {
-    expect(s.placeAtObject(slot).kind).toBe('placed');
+    for (const [lx, lz] of [
+      [1700, 1250],
+      [1700, 2100],
+      [2700, 2100],
+      [2700, 1300]
+    ] as const) {
+      walkTo(ox + lx, oz + lz);
+    }
+    expect(s.snapshot.cell).toBe(cell);
+    expect(s.snapshot.region).toBe(9);
     expect(tourcraftWhere(s)).toBe(where);
     const before = s.snapshot.tourcraft!.residents.find(r => r.slot === slot)!;
     expect(before).toMatchObject({
@@ -323,8 +381,8 @@ test('Chapter 8 Trading Posts open keyless and sell EXPLOSIVE 81, EXPLOSIVE 75 a
   }
 });
 
-test('placeAtObject reaches upper-Floor residents across DION islands from another Body', () => {
-  // Jumping from METIS directly to upper-Floor residents on both BIRMINGHAM ISLAND (group 2)
+test('placeAtObject reaches upper-Floor residents across all three DION islands from another Body', () => {
+  // Jumping from METIS directly to upper-Floor residents on BIRMINGHAM ISLAND (group 2)
   // and DION NORTH (group 27) must resolve Floor height from that island's workspace.
   for (const [slot, group, cell, floor] of [
     [TRANSPORTER_DION, BIRMINGHAM_ISLAND, 0xe3, 2],
@@ -347,6 +405,45 @@ test('placeAtObject reaches upper-Floor residents across DION islands from anoth
       expect(s.inTransporter).toBe(true);
     }
   }
+  // DION EAST (group 28)'s four original residents sit on Floor 0, while cell `28:17` has
+  // Floor 10; place a test resident on `28:17` Floor 10 so `placeAtObject` also exercises
+  // the third workspace's upper-Floor height lookup from METIS.
+  const east = new DionBodySession(content);
+  frames(east);
+  const eastResidents = east.snapshot.tourcraft!.residents.map(r =>
+    r.slot === 188
+      ? {
+          ...r,
+          association: 5,
+          body: 10,
+          bodyOffset: DION,
+          cell: 0x17,
+          group: DION_EAST,
+          position: [
+            ((3316 + 7) << 16) + 32_768,
+            0,
+            ((1298 + 1) << 16) + 32_768
+          ] as readonly [number, number, number]
+        }
+      : r
+  );
+  (east as unknown as { state: typeof east.snapshot }).state = {
+    ...east.snapshot,
+    tourcraft: {
+      ...east.snapshot.tourcraft!,
+      residents: eastResidents
+    }
+  };
+  expect(east.placeAtObject(188)).toMatchObject({
+    body: 'DION',
+    kind: 'placed',
+    slot: 188
+  });
+  expect(east.snapshot.location).toBe(DION);
+  expect(east.snapshot.tourcraft!.owners['location']!['group']).toBe(DION_EAST);
+  expect(east.snapshot.cell).toBe(0x17);
+  expect(east.snapshot.tourcraft!.lift.floor).toBe(10);
+  expect(east.snapshot.eye[1]).toBeGreaterThan(63);
 });
 
 test('DION’s breathable atmosphere, sky, 5-Body draw list and three island palettes match in Authentic and Enhanced', () => {
@@ -450,4 +547,16 @@ test('DION’s breathable atmosphere, sky, 5-Body draw list and three island pal
     }
     expect(s.enhancedScene().gaps).toEqual([]);
   }
+});
+
+test('captureDionParts skips malformed unreferenced detail records while preserving valid fallback detail (METIS 3:04 detail 56 record 17)', () => {
+  const s = new DionBodySession(content);
+  frames(s);
+  s.standFor(165_879_616, 69_893_394, 0);
+  frames(s);
+  expect(s.snapshot.cell).toBe(0x04);
+  const parts = s.captureParts();
+  expect(parts.structure?.detail.index).toBe(56);
+  expect(parts.structure?.details.get(17)?.length).toBeGreaterThan(0);
+  expect(s.enhancedScene().gaps).toEqual([]);
 });

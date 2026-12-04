@@ -2132,9 +2132,10 @@ export const captureDionParts = (
       plane: text.plane,
       primitives: capturing(view => drawWallText(view, bound, index))
     }));
-    // Only capture detail records referenced by a visibility group (`default` or a box):
     // ROM detail tables can carry unreferenced dead records whose vertex refs exceed the
-    // table (for example detail 69 on DION NORTH / DION EAST), which Authentic never draws.
+    // vertex table (for example detail 69 on DION NORTH / DION EAST), which Authentic never
+    // draws. Skip only malformed unreferenced records while preserving valid unreferenced
+    // detail geometry (such as METIS 3:04 detail 56 record 17) for the Enhanced fallback mesh.
     const referencedRecords = new Set<number>();
     for (const group of bound.detail.groups) {
       for (const record of group.default) {
@@ -2146,13 +2147,24 @@ export const captureDionParts = (
         }
       }
     }
+    const vertexCount = bound.detail.vertices.length;
     const details = new Map<number, DionCaptured[]>();
     for (
       let record = 1;
       record <= bound.detail.primitives.length;
       record += 1
     ) {
-      if (!referencedRecords.has(record)) {
+      const primitive = bound.detail.primitives[record - 1];
+      if (
+        !referencedRecords.has(record) &&
+        primitive !== undefined &&
+        primitive.kind !== 'text' &&
+        (primitive.refs.some(ref => {
+          const index = (ref >> 2) - 1;
+          return index < 0 || index >= vertexCount;
+        }) ||
+          (primitive.kind === 'line' && primitive.refs.length < 2))
+      ) {
         continue;
       }
       details.set(
