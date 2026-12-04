@@ -1,0 +1,2752 @@
+{
+ "issue": 1161,
+ "kind": "dion-dion-manual-body-landing",
+ "limits": [
+  "Debugger-fed original mailboxes ($56726 key, $7056 stick), not physical IKBD",
+  "Route inputs are written at the main-loop top $5A41A of a numbered game frame ($7180); only the boot Enter is VBL-timed",
+  "Hatari seeds the IKBD clock from the host, so a clock byte or tick can differ between replays; the pose and landing point do not",
+  "Hatari 2.6.1 is a Homebrew rebuild, not the pinned build (the #835 deviation)",
+  "The three Trading Post Purchase runs and 2:E9 door run stand the player on DION through the game object-destination path (interior_scenes.destination_commands and scene.pose_pokes), as #1084, #1110, #1134 and #1152 did; Take and walk stick are ordinary VBL-timed inputs"
+ ],
+ "pins": {
+  "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+  "tosSha256": "154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5",
+  "hatariPinnedSha256": "05723606c75a1f0642395974abdce2cbbe48b0a09a747f65cdfca7ef9201e11a",
+  "hatariUsedSha256": "47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331",
+  "probe": {
+   "d_route.json": "c23cdf02dd43b17ef9511498dbf3e9aaf394f380af314ed4645078a42a050fd5",
+   "d_evidence.py": "ff09e7fae0a872b3f999e9c7addf3e271abb7abc416289898ccc9b9ec78b8967",
+   "d_repro.py": "c3d1d5ed6fa47ffa9c38abc5176aa507650c6e9e10162d9dc68b130bf7f43f2a",
+   "d_cross.py": "9080ccedac830040bc82a719b1326208838ee25ac784e574440ff303435cd027",
+   "d_trading.py": "a7559e5cf780ca8c26999afc577a7ffa07c9b05254bf723d499c19077ad868a6"
+  },
+  "censusSha256": {
+   "2": "2e456be1a5b05c0973a94aaf03c4739b18f2641323d5f3ff88dcebd1f0d73f1c",
+   "27": "730af73e20703c209ebf14338aca5e974bee14f2374a3f98a7eee3077d483f41",
+   "28": "cc69675f7340b239adc541f6d388681d40839ed2a7a862d33762fa894135b204"
+  }
+ },
+ "route": {
+  "source": "restricted/mercenary-iii-1161/runs/d-land-evidence/route.json",
+  "boot": [
+   [
+    5204,
+    "key",
+    114
+   ]
+  ],
+  "inputs": [
+   [
+    60,
+    "stick",
+    2
+   ],
+   [
+    75,
+    "stick",
+    0
+   ],
+   [
+    77,
+    "key",
+    72
+   ],
+   [
+    83,
+    "stick",
+    1
+   ],
+   [
+    150,
+    "stick",
+    0
+   ],
+   [
+    150,
+    "stick",
+    4
+   ],
+   [
+    167,
+    "stick",
+    0
+   ],
+   [
+    167,
+    "stick",
+    1
+   ],
+   [
+    215,
+    "stick",
+    0
+   ],
+   [
+    215,
+    "stick",
+    4
+   ],
+   [
+    234,
+    "stick",
+    0
+   ],
+   [
+    234,
+    "stick",
+    1
+   ],
+   [
+    330,
+    "stick",
+    0
+   ],
+   [
+    330,
+    "stick",
+    4
+   ],
+   [
+    349,
+    "stick",
+    0
+   ],
+   [
+    349,
+    "stick",
+    1
+   ],
+   [
+    388,
+    "stick",
+    0
+   ],
+   [
+    390,
+    "key",
+    48
+   ],
+   [
+    394,
+    "key",
+    5
+   ],
+   [
+    397,
+    "stick",
+    2
+   ],
+   [
+    399,
+    "stick",
+    0
+   ],
+   [
+    412,
+    "key",
+    1
+   ],
+   [
+    561,
+    "key",
+    57
+   ],
+   [
+    564,
+    "key",
+    10
+   ],
+   [
+    670,
+    "key",
+    57
+   ],
+   [
+    673,
+    "stick",
+    8
+   ],
+   [
+    675,
+    "stick",
+    0
+   ],
+   [
+    695,
+    "stick",
+    4
+   ],
+   [
+    696,
+    "stick",
+    0
+   ],
+   [
+    696,
+    "key",
+    10
+   ],
+   [
+    774,
+    "key",
+    57
+   ],
+   [
+    777,
+    "stick",
+    4
+   ],
+   [
+    780,
+    "stick",
+    0
+   ],
+   [
+    806,
+    "key",
+    8
+   ],
+   [
+    1044,
+    "key",
+    1
+   ],
+   [
+    1070,
+    "key",
+    57
+   ],
+   [
+    1078,
+    "stick",
+    8
+   ],
+   [
+    1101,
+    "stick",
+    0
+   ],
+   [
+    1164,
+    "key",
+    11
+   ],
+   [
+    1417,
+    "key",
+    57
+   ],
+   [
+    1427,
+    "stick",
+    8
+   ],
+   [
+    1433,
+    "stick",
+    0
+   ],
+   [
+    1490,
+    "key",
+    8
+   ],
+   [
+    1490,
+    "stick",
+    2
+   ],
+   [
+    1520,
+    "stick",
+    0
+   ],
+   [
+    1520,
+    "key",
+    57
+   ],
+   [
+    1530,
+    "key",
+    8
+   ]
+  ],
+  "erisLandingFrame": 1043,
+  "landingFrame": 1951,
+  "keys": {
+   "$72": "Enter",
+   "$48": "Take",
+   "$30": "Board",
+   "$01": "Escape",
+   "$39": "Space (brake)",
+   "$05": "throttle 4",
+   "$08": "throttle 7",
+   "$0A": "throttle 9",
+   "$0B": "throttle 0"
+  },
+  "stick": {
+   "1": "forward",
+   "2": "back",
+   "4": "left",
+   "8": "right"
+  }
+ },
+ "landing": {
+  "evidenceRun": "restricted/mercenary-iii-1161/runs/d-land-evidence",
+  "captures": {
+   "pc-5a15e-landing": "0a7916f815269ccf87c534f99959002b356550855352609c6e4e472fd2b851da",
+   "pc-4ef3c-rotation": "7aae65030d67ff4bf409ca4045324ea82dfbf484fa37fa4e1e0d4bde9d57ed7e",
+   "pc-5a178-point": "7d1c218c5d6284b04d883aa509c06feafc844755ff0519f38926cac7cb58a2ed",
+   "pc-5a1e6-posecopy": "f104560ac7edfd122b441d7650418c81c65c6750bf46ab4a30f3c6ca99b14f9c",
+   "pc-5a208-encounter": "1b0f27f222a8e96ac9bb5084d390315b2f4d30f50e1818db3d1884d58aa60057",
+   "pc-5a246-after": "1b0f27f222a8e96ac9bb5084d390315b2f4d30f50e1818db3d1884d58aa60057",
+   "f1950": "a356d1339273e52a4166c74c71203f89e340a815dd2d62c54088e77847b2a4d4",
+   "f1951": "abb812880abc60b661e99b26f6614bdd08703c98ee9938d0fc44c1a84a20e224"
+  },
+  "atLandingEntry": {
+   "tick": 9105,
+   "playback": 0,
+   "selector": 2,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 16,
+   "rangeFloat": "$00091FDC",
+   "arrivalFlag": 65535,
+   "arrivalHold": 0,
+   "system": [
+    72832,
+    198,
+    -299445
+   ],
+   "longitude": 94,
+   "latitude": 218,
+   "eye": [
+    "$00011C80",
+    "$000000C6",
+    "$FFFB6E4B"
+   ],
+   "yaw": 1137,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F6",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "dionRotation": "$013FD1DE"
+  },
+  "log": {
+   "sha256": "9248eb8fbb219d8cc6b03c21a58176a31340a7e7095649eb8d1cb286ff26de76"
+  },
+  "atRotationGuard": {
+   "pc": "$4EF3C",
+   "d0": 672,
+   "playback": 0
+  },
+  "surfaceTrace": {
+   "sha256": "f6c6ac87d2aa53191dd2ee017d6071e03577ebf114536091f24e9db459089922",
+   "firstFrame": 1911,
+   "lastFrame": 2251,
+   "holdsBeforeLanding": [
+    0
+   ],
+   "contactAfterLanding": 0,
+   "frames": {
+    "1948": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$00011C98",
+      "$000000C6",
+      "$FFFB6E69"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000319D6"
+    },
+    "1949": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$00011C90",
+      "$000000C6",
+      "$FFFB6E5F"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$0003198C"
+    },
+    "1950": {
+     "selector": 2,
+     "body": 65535,
+     "hold": 0,
+     "eye": [
+      "$00011C88",
+      "$000000C6",
+      "$FFFB6E55"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$00031940"
+    },
+    "1951": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$05840000",
+      "$01800000",
+      "$0EF80000"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000318F6"
+    },
+    "1952": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$0583BFE8",
+      "$017FFFB2",
+      "$0EF7B360"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000E18FC"
+    },
+    "1953": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$05835FC0",
+      "$017FFF3C",
+      "$0EF74068"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000F12BE"
+    },
+    "1954": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$0582EF90",
+      "$017FFEB3",
+      "$0EF6BA48"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000F15DE"
+    },
+    "1955": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$05827760",
+      "$017FFE20",
+      "$0EF62A98"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000F176E"
+    },
+    "1956": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$0581FB30",
+      "$017FFD88",
+      "$0EF59618"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000F1836"
+    },
+    "2251": {
+     "selector": 0,
+     "body": 16,
+     "hold": 0,
+     "eye": [
+      "$04EE47E0",
+      "$017F48A1",
+      "$0E450208"
+     ],
+     "contact": 0,
+     "yaw": 1137,
+     "speed": "$000F18FC"
+    }
+   }
+  },
+  "afterPoint": {
+   "tick": 9105,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 65535,
+   "nearest": 16,
+   "rangeFloat": "$00091FDC",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    72832,
+    198,
+    -299445
+   ],
+   "longitude": 672,
+   "latitude": 223,
+   "eye": [
+    "$05840000",
+    "$01800000",
+    "$FEF80000"
+   ],
+   "yaw": 1137,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F6",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterBodyEntry": {
+   "tick": 9107,
+   "playback": 0,
+   "selector": 0,
+   "craftSlot": 3,
+   "bodySelector": 16,
+   "nearest": 16,
+   "rangeFloat": "$00091FDC",
+   "arrivalFlag": 0,
+   "arrivalHold": 0,
+   "system": [
+    72000,
+    64,
+    -300000
+   ],
+   "longitude": 672,
+   "latitude": 223,
+   "eye": [
+    "$05840000",
+    "$01800000",
+    "$0EF80000"
+   ],
+   "yaw": 1137,
+   "pitch": 512,
+   "contact": 0,
+   "throttle": "$000A1000",
+   "speed": "$000318F6",
+   "encounterRequest": "$0000",
+   "encounterBits7271": "$00",
+   "key181Held": "$84",
+   "eagleResidence": [
+    120,
+    0,
+    0,
+    0
+   ],
+   "selectedLong": "$000078B7",
+   "colour": "$055",
+   "groundColour": "$0030",
+   "skyNight": "$0110",
+   "skyDay": "$0550",
+   "environment": [
+    255,
+    26,
+    25,
+    24
+   ],
+   "islandList": "$63072",
+   "midasFlag": 0,
+   "islandDescriptor": "$63072",
+   "islandCentre": [
+    3252,
+    1314
+   ],
+   "group": 2,
+   "terminator": "$03DA",
+   "landBits": "$FFFF",
+   "landLatch": "$0000"
+  },
+  "rotationHighWord": 319,
+  "cell": [
+   "$584",
+   "$EF8"
+  ],
+  "assertions": {
+   "manual (playback $70A2 = 0) at the landing": true,
+   "landing entered from space (selector 2, Body $FFFF)": true,
+   "nearest Body is DION (offset 16)": true,
+   "range float high word 9, the arrival limit for size word 17": true,
+   "the guard sees the longitude stored at $5A178 in d0": true,
+   "X cell = 4 * (longitude - R) mod 4096": true,
+   "Z cell = 8 * (latitude - 256) mod 4096": true,
+   "Y = $1800000 after the landing": true,
+   "bound to DION, aboard (selector 0), group 2": true,
+   "space position reset to the Body centre": true,
+   "sky draw-list pointer $6FAA = $000078B7 (DIALIS, DAMOCLES, LACHESIS, CLOTHO, ATROPOS)": true,
+   "no encounter request ($6FF48 = 0, $7271 = 0)": true,
+   "encounter block writes nothing ($5A208 = $5A246 capture)": true,
+   "DION turns 2,302 a tick": true,
+   "no ground contact in the 300 frames after the landing": true,
+   "KEY181 still held": true,
+   "terminator $7052 = $03DA differs from Damocles dion $79BE = $00DA": true
+  }
+ },
+ "reproduction": {
+  "d-repro-a/f1950": {
+   "ramSha256": "aa963868fc2f0b91f2a7faeb089a1f28ebc1ed978c252387ba919803ce6c7182",
+   "tick": 9101,
+   "dionRotation": "$013FADE6",
+   "eye": [
+    "$00011C88",
+    "$FFFB6E55"
+   ],
+   "frame": 1950,
+   "rawBytesDifferingFromEvidence": 137,
+   "gameBytesDifferingFromEvidence": 74,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 68,
+    "other below $8000": 4,
+    "$8000 and above": 1
+   }
+  },
+  "d-repro-a/f1951": {
+   "ramSha256": "aa39f4dbcc1d9a01b69b9a99117907b6afdcc3d91262b022f11ee7c0a0d79ea2",
+   "tick": 9108,
+   "dionRotation": "$013FECD8",
+   "eye": [
+    "$05840000",
+    "$0EF80000"
+   ],
+   "frame": 1951,
+   "rawBytesDifferingFromEvidence": 131,
+   "gameBytesDifferingFromEvidence": 70,
+   "differingByOwner": {
+    "tick $53094": 1,
+    "rotation accumulators $575A..$57D9": 64,
+    "other below $8000": 4,
+    "$8000 and above": 1
+   }
+  },
+  "d-repro-b/f1950": {
+   "ramSha256": "56ecf27e50de1bbfc86a58ae002787198594d47f8c2061e1dd6ecf31e1c21adb",
+   "tick": 9100,
+   "dionRotation": "$013FA4E8",
+   "eye": [
+    "$00011C88",
+    "$FFFB6E55"
+   ],
+   "frame": 1950,
+   "rawBytesDifferingFromEvidence": 482,
+   "gameBytesDifferingFromEvidence": 374,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 365,
+    "$8000 and above": 9
+   }
+  },
+  "d-repro-b/f1951": {
+   "ramSha256": "a27503274e010cf37e9ca405d0f913f19642671aa88c3a3373a091e1f5e6395e",
+   "tick": 9107,
+   "dionRotation": "$013FE3DA",
+   "eye": [
+    "$05840000",
+    "$0EF80000"
+   ],
+   "frame": 1951,
+   "rawBytesDifferingFromEvidence": 482,
+   "gameBytesDifferingFromEvidence": 374,
+   "differingByOwner": {
+    "tick $53094": 0,
+    "rotation accumulators $575A..$57D9": 0,
+    "other below $8000": 365,
+    "$8000 and above": 9
+   }
+  }
+ },
+ "crossing": {
+  "run": "restricted/mercenary-iii-1161/runs/d-cross",
+  "traceSha256": "46e09b6ad91788cc3bb18cdb3e4a065d4025500f39ad37f7baf2bc10ac8c8a05",
+  "frames": [
+   1040,
+   1953
+  ],
+  "holdFrames": [
+   1066,
+   1115
+  ],
+  "holdAtLeaving": 50,
+  "nearest": [
+   {
+    "frame": 1040,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 0
+   },
+   {
+    "frame": 1043,
+    "selector": 0,
+    "nearest": 44,
+    "hold": 0
+   },
+   {
+    "frame": 1066,
+    "selector": 2,
+    "nearest": 44,
+    "hold": 50
+   },
+   {
+    "frame": 1067,
+    "selector": 2,
+    "nearest": 56,
+    "hold": 49
+   },
+   {
+    "frame": 1179,
+    "selector": 2,
+    "nearest": 64,
+    "hold": 0
+   },
+   {
+    "frame": 1267,
+    "selector": 2,
+    "nearest": 12,
+    "hold": 0
+   },
+   {
+    "frame": 1343,
+    "selector": 2,
+    "nearest": 8,
+    "hold": 0
+   },
+   {
+    "frame": 1378,
+    "selector": 2,
+    "nearest": 0,
+    "hold": 0
+   },
+   {
+    "frame": 1394,
+    "selector": 2,
+    "nearest": 24,
+    "hold": 0
+   },
+   {
+    "frame": 1406,
+    "selector": 2,
+    "nearest": 28,
+    "hold": 0
+   },
+   {
+    "frame": 1790,
+    "selector": 2,
+    "nearest": 16,
+    "hold": 0
+   },
+   {
+    "frame": 1951,
+    "selector": 0,
+    "nearest": 16,
+    "hold": 0
+   }
+  ],
+  "samples": [
+   {
+    "frame": 1100,
+    "ramSha256": "62170c8c28cff097a084838d5211ed5a9dd407ed2ede6a95091914419431e882",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 16,
+    "nearest": 56
+   },
+   {
+    "frame": 1200,
+    "ramSha256": "eff4a9a54730e16ce3fba7a53298c3e0949ce94193c2de4427363daec4f98b99",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 64
+   },
+   {
+    "frame": 1300,
+    "ramSha256": "790a86b859515f8d7d2f55fd12c58acb284f31473512dcfe6782fc5c76e12614",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 12
+   },
+   {
+    "frame": 1400,
+    "ramSha256": "86b6d82575de932dcab4b0fdcb35fa4f03f654e596577771e8c236ca7adae990",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 24
+   },
+   {
+    "frame": 1500,
+    "ramSha256": "95211c63fccf7880fe03d710a0c41fe1bcb31a2e649d79c592a05289e21150bb",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 28
+   },
+   {
+    "frame": 1600,
+    "ramSha256": "3e4c10142f5b671131f50185650e9f64429a09763ed6a5f14465a32092d8bba2",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 28
+   },
+   {
+    "frame": 1700,
+    "ramSha256": "c1e9bd75779c6481d747d38eaf3c1d83542a42874942eb5fe687698c49f042de",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 28
+   },
+   {
+    "frame": 1800,
+    "ramSha256": "1c326e04f4ef0e24021023d26fb5e30ba706382c3edd5bd23456514c9111cd7f",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 16
+   },
+   {
+    "frame": 1900,
+    "ramSha256": "56bf36adb9d560e0338640a0446e30c4c86e221ff99f03865a5be02559a26042",
+    "encounterRequest": "$0000",
+    "encounterBits7271": "$00",
+    "hold": 0,
+    "nearest": 16
+   }
+  ],
+  "assertions": {
+   "leaving ERIS arms the 50-scan arrival hold, which runs out": true,
+   "no encounter request at any sample": true,
+   "no arrival before DION, no playback": true,
+   "the scan clears CLOTHO (24), LACHESIS (28) and ATROPOS (20) with no intervening Body Entry and locks on DION (16)": true
+  }
+ },
+ "bodyRecord": {
+  "images": {
+   "mercenaryIII": {
+    "path": "restricted/mercenary-iii-708/presentation/exact2/start.ram",
+    "sha256": "71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170"
+   },
+   "damocles": {
+    "path": "restricted/mercenary-iii-1006/damocles-first-world.ram",
+    "sha256": "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2a9c967"
+   }
+  },
+  "decoder": "m3lab.body_records.compare_body_records",
+  "fields": {
+   "centreX": {
+    "mercenaryIII": {
+     "address": "$05360",
+     "value": "$00011940"
+    },
+    "damocles": {
+     "address": "$05F50",
+     "value": "$FFFB6C20"
+    },
+    "same": false
+   },
+   "centreY": {
+    "mercenaryIII": {
+     "address": "$056EA",
+     "value": "$00000000"
+    },
+    "damocles": {
+     "address": "$0627A",
+     "value": "$00000000"
+    },
+    "same": true
+   },
+   "centreZ": {
+    "mercenaryIII": {
+     "address": "$053E0",
+     "value": "$FFFB6C20"
+    },
+    "damocles": {
+     "address": "$05FD0",
+     "value": "$FFFEE6C0"
+    },
+    "same": false
+   },
+   "extent": {
+    "mercenaryIII": {
+     "address": "$05460",
+     "value": "$00111F40"
+    },
+    "damocles": {
+     "address": "$06050",
+     "value": "$00111F40"
+    },
+    "same": true
+   },
+   "colour": {
+    "mercenaryIII": {
+     "address": "$054E2",
+     "value": "$00000055"
+    },
+    "damocles": {
+     "address": "$060D2",
+     "value": "$00000055"
+    },
+    "same": true
+   },
+   "rotationRate": {
+    "mercenaryIII": {
+     "address": "$07AFA",
+     "value": "$000008FE"
+    },
+    "damocles": {
+     "address": "$0836C",
+     "value": "$000008FE"
+    },
+    "same": true
+   },
+   "selectedLong": {
+    "mercenaryIII": {
+     "address": "$0783A",
+     "value": "$000078B7"
+    },
+    "damocles": {
+     "address": "$080AC",
+     "value": "$00008129"
+    },
+    "same": false
+   },
+   "skyNight": {
+    "mercenaryIII": {
+     "address": "$07B7A",
+     "value": "$00000110"
+    },
+    "damocles": {
+     "address": "$085EC",
+     "value": "$00000110"
+    },
+    "same": true
+   },
+   "skyDay": {
+    "mercenaryIII": {
+     "address": "$07B7C",
+     "value": "$00000550"
+    },
+    "damocles": {
+     "address": "$085EE",
+     "value": "$00000550"
+    },
+    "same": true
+   },
+   "environment": {
+    "mercenaryIII": {
+     "address": "$07BFA",
+     "value": "$FF1A1918"
+    },
+    "damocles": {
+     "address": "$0866C",
+     "value": "$FF1A1918"
+    },
+    "same": true
+   }
+  },
+  "skyDrawList": {
+   "mercenaryIII": {
+    "pointer": "$078B7",
+    "bodyOffsets": [
+     0,
+     116,
+     28,
+     24,
+     20
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     7,
+     6,
+     5
+    ]
+   },
+   "damocles": {
+    "pointer": "$08129",
+    "bodyOffsets": [
+     0,
+     116,
+     28,
+     24,
+     20
+    ],
+    "bodyIndices": [
+     0,
+     29,
+     7,
+     6,
+     5
+    ]
+   },
+   "same": true
+  },
+  "islands": {
+   "mercenaryIII": {
+    "listAddress": "$63072",
+    "count": 3,
+    "sha256": "a70122ee6018e34512e4a5a27273396f38b52fe99bace58c94ab370c7c0be2e5",
+    "records": [
+     {
+      "address": "$63072",
+      "length": 10,
+      "sha256": "9854e71f70cfd64079a4ed660048515992fd078e934d35041f0a66ba70a73dff",
+      "origin": [
+       3252,
+       1314
+      ],
+      "outline": "$02D6",
+      "group": 2,
+      "landColour": "$0030"
+     },
+     {
+      "address": "$6307C",
+      "length": 10,
+      "sha256": "72ba7796eb4861148994d68a523a7433a66ecbb0965eb408d4abf0faaa2eac93",
+      "origin": [
+       3316,
+       1378
+      ],
+      "outline": "$0768",
+      "group": 27,
+      "landColour": "$0040"
+     },
+     {
+      "address": "$63086",
+      "length": 10,
+      "sha256": "0c2d99bcfe3f772f40b23b990813cc716463f0793e134a03d995f2e5b84720bf",
+      "origin": [
+       3316,
+       1298
+      ],
+      "outline": "$0372",
+      "group": 28,
+      "landColour": "$0040"
+     }
+    ]
+   },
+   "damocles": {
+    "listAddress": "$63174",
+    "count": 3,
+    "sha256": "a70122ee6018e34512e4a5a27273396f38b52fe99bace58c94ab370c7c0be2e5",
+    "records": [
+     {
+      "address": "$63174",
+      "length": 10,
+      "sha256": "9854e71f70cfd64079a4ed660048515992fd078e934d35041f0a66ba70a73dff",
+      "origin": [
+       3252,
+       1314
+      ],
+      "outline": "$02D6",
+      "group": 2,
+      "landColour": "$0030"
+     },
+     {
+      "address": "$6317E",
+      "length": 10,
+      "sha256": "72ba7796eb4861148994d68a523a7433a66ecbb0965eb408d4abf0faaa2eac93",
+      "origin": [
+       3316,
+       1378
+      ],
+      "outline": "$0768",
+      "group": 27,
+      "landColour": "$0040"
+     },
+     {
+      "address": "$63188",
+      "length": 10,
+      "sha256": "0c2d99bcfe3f772f40b23b990813cc716463f0793e134a03d995f2e5b84720bf",
+      "origin": [
+       3316,
+       1298
+      ],
+      "outline": "$0372",
+      "group": 28,
+      "landColour": "$0040"
+     }
+    ]
+   },
+   "same": true
+  },
+  "terminator": {
+   "mercenaryIII": {
+    "address": "$07052",
+    "source": "pc-5a246-after",
+    "value": "$03DA",
+    "decimal": 986
+   },
+   "damocles": {
+    "address": "$079BE",
+    "sources": [
+     {
+      "id": "dion-2-3",
+      "ramSha256": "cefccd95454cf07d834578133012cdffb6469445ac79b1bbe02a746eabcf3734",
+      "value": "$00DA",
+      "decimal": 218
+     },
+     {
+      "id": "dion-transporter",
+      "ramSha256": "e7670105854823383820a2d9b15ffa9553b42cec80b78b7d57c4864bb433b948",
+      "value": "$00DA",
+      "decimal": 218
+     }
+    ],
+    "value": "$00DA",
+    "decimal": 218
+   },
+   "same": false
+  }
+ },
+ "workspaces": {
+  "residents": 45,
+  "residentSlots": [
+   1,
+   6,
+   8,
+   12,
+   15,
+   30,
+   32,
+   39,
+   48,
+   61,
+   72,
+   75,
+   80,
+   81,
+   85,
+   86,
+   102,
+   108,
+   109,
+   111,
+   113,
+   114,
+   120,
+   129,
+   132,
+   142,
+   150,
+   151,
+   159,
+   160,
+   178,
+   184,
+   186,
+   188,
+   189,
+   190,
+   192,
+   197,
+   207,
+   208,
+   209,
+   222,
+   237,
+   245,
+   246
+  ],
+  "damoclesDiffNote": "restricted/mercenary-iii-1161/notes/dion-cells-diff.json",
+  "damoclesDiffSha256": "2408a4f871078d9ff82efcb5628aee4384a1e0328264f53828be87d697db1529",
+  "triggersNote": "restricted/mercenary-iii-1161/notes/dion-location-triggers.json",
+  "triggersNoteSha256": "77be83e5ed5ddc37b63493f85603fcc126222ed17d659ce695cca783db5aa640",
+  "groups": {
+   "2": {
+    "group": 2,
+    "area": "BIRMINGHAM ISLAND",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-02.ram",
+    "censusRamSha256": "2e456be1a5b05c0973a94aaf03c4739b18f2641323d5f3ff88dcebd1f0d73f1c",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "fe4ea7b633a15411c0f41b66cf4ea838bd5e9fef9fd5c1761ed757d72afa6327",
+    "placements": 142,
+    "damoclesStream": {
+     "m3": [
+      "0x20d4c",
+      "0x213f7",
+      "917a921f2f10242ffa1a4f0bd89638d3cff48393c14a1767f8ac85f6d3a0eaba"
+     ],
+     "damocles": [
+      "0x23a88",
+      "0x23eff",
+      "b05318d29c91c2b67b1d8a583b8c7f630f0b9f4c8346923ef8f45b0d671beec9"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 126,
+     "different-placement": 12,
+     "m3-only": 4,
+     "damocles-only": 2
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$41AA8",
+     "pointerSource": {
+      "range": [
+       "$41806",
+       "$41808"
+      ],
+      "sha256": "334ee889b879f9b3fef7962d0a4068c0418baffe7a10c25892ddfd4f76eaa97f"
+     },
+     "source": {
+      "range": [
+       "$41AA8",
+       "$41F18"
+      ],
+      "sha256": "30c8f470e72bef6052eda362583d37ffe1f9ac659043d4ed3a8ee1b0ae973627"
+     },
+     "buses": 9,
+     "taxis": 0,
+     "passengers": [
+      {
+       "slot": 12,
+       "cell": "$A7",
+       "zone": 0,
+       "fare": 4369,
+       "message": 38,
+       "source": {
+        "range": [
+         "$51AAE",
+         "$51ABE"
+        ],
+        "sha256": "96842d67271e8f6d63447a07b2966fff0605d89e878bea7f17150002bd5a6152"
+       },
+       "poseSource": {
+        "range": [
+         "$6699E",
+         "$669A8"
+        ],
+        "sha256": "a656beeb9d054587690f6f93bb1f6f430b2be451fce8081589dae8e4f3dc0784"
+       }
+      },
+      {
+       "slot": 15,
+       "cell": "$40",
+       "zone": 2,
+       "fare": 4369,
+       "message": 50,
+       "source": {
+        "range": [
+         "$51B6E",
+         "$51B7E"
+        ],
+        "sha256": "52fa98847a94cfdfb5703b73675cb4f6db81c6244283b56b85fd2133aa7b834e"
+       },
+       "poseSource": {
+        "range": [
+         "$676CE",
+         "$676D8"
+        ],
+        "sha256": "76b7b08fb2540f8e20ea432f8e8d87cf36653463831f2b876816c2acb78caab9"
+       }
+      }
+     ]
+    },
+    "triggers": {
+     "range": [
+      "$213F7",
+      "$21410"
+     ],
+     "rows": 6,
+     "entries": [
+      {
+       "cell": "$EF",
+       "region": 0,
+       "floor": 1,
+       "script": 156
+      },
+      {
+       "cell": "$EF",
+       "region": 0,
+       "floor": 9,
+       "script": 114
+      },
+      {
+       "cell": "$70",
+       "region": 0,
+       "floor": 0,
+       "script": 152
+      },
+      {
+       "cell": "$B1",
+       "region": 7,
+       "floor": 0,
+       "script": 151
+      },
+      {
+       "cell": "$AB",
+       "region": 255,
+       "floor": 0,
+       "script": 142
+      },
+      {
+       "cell": "$9D",
+       "region": 255,
+       "floor": 0,
+       "script": 142
+      }
+     ],
+     "sha256": "9ffb319f49b308c92fae882e89ffb4545cbbc48d5af844eda42a7339d0cfdbe4",
+     "damoclesAddress": "$23EFF",
+     "damoclesRows": 3
+    }
+   },
+   "27": {
+    "group": 27,
+    "area": "DION NORTH",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-27.ram",
+    "censusRamSha256": "730af73e20703c209ebf14338aca5e974bee14f2374a3f98a7eee3077d483f41",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "026df676c03610360f727a8e1aa3dc9a28c72da88dd3be51a5b574233a7915e7",
+    "placements": 25,
+    "damoclesStream": {
+     "m3": [
+      "0x23120",
+      "0x232e8",
+      "4c735b559a9a95746943938e8d9db34993042f6a3e8e407cd3348effa2425580"
+     ],
+     "damocles": [
+      "0x2570d",
+      "0x25803",
+      "1739ee26993f330fee5c372368a9a3f0571b230e106c5c58e543df91574c37cd"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 4,
+     "different-placement": 9,
+     "m3-only": 12,
+     "damocles-only": 12
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$42B28",
+     "pointerSource": {
+      "range": [
+       "$41838",
+       "$4183A"
+      ],
+      "sha256": "e23522e10e00f7ce1538747cdfa5f6e1d11b7531c18a3459b7fc7770dcc9f7d5"
+     },
+     "source": {
+      "range": [
+       "$42B28",
+       "$42B60"
+      ],
+      "sha256": "437aa301e780e7e518bba7fe2a11e09a18940a4cf25bd989dd4cb7d2daf1e5cd"
+     },
+     "buses": 1,
+     "taxis": 0,
+     "passengers": [
+      {
+       "slot": 12,
+       "cell": "$27",
+       "zone": 0,
+       "fare": 4369,
+       "message": 39,
+       "source": {
+        "range": [
+         "$51ABE",
+         "$51ACE"
+        ],
+        "sha256": "edb676cb93633f4741f76b5059f2eaedac82f1b4e35bdf7421774e658c2a629d"
+       },
+       "poseSource": {
+        "range": [
+         "$66ACE",
+         "$66AD8"
+        ],
+        "sha256": "a2a8b5c384530c6cfb672c2eb8ce9f8971634d8c80c13ab572848d16906952b3"
+       }
+      }
+     ]
+    },
+    "triggers": {
+     "range": [
+      "$232E8",
+      "$232E9"
+     ],
+     "rows": 0,
+     "entries": [],
+     "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+     "damoclesAddress": "$25803",
+     "damoclesRows": 0
+    }
+   },
+   "28": {
+    "group": 28,
+    "area": "DION EAST",
+    "censusRam": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-28.ram",
+    "censusRamSha256": "cc69675f7340b239adc541f6d388681d40839ed2a7a862d33762fa894135b204",
+    "workspaceRange": [
+     "$04CF0",
+     "$050F0"
+    ],
+    "workspaceSha256": "32d427931ab167828ef7ce5f937db0f47288aefb5f86a0d4e66f9b711c427eed",
+    "placements": 25,
+    "damoclesStream": {
+     "m3": [
+      "0x232e9",
+      "0x234db",
+      "af1444689a5ee05630beb914cb5355cde921a83ffc16da2ed91dfa345123ec48"
+     ],
+     "damocles": [
+      "0x25804",
+      "0x258fa",
+      "372bfd43b60809aa7d53cf20e0221f413c94fc8fbb631ebfad271785fd3f8d80"
+     ]
+    },
+    "damoclesDiffCounts": {
+     "same-placement": 6,
+     "different-placement": 8,
+     "m3-only": 11,
+     "damocles-only": 11
+    },
+    "m3StaticEqualsBuilder": true,
+    "services": {
+     "list": "$42B60",
+     "pointerSource": {
+      "range": [
+       "$4183A",
+       "$4183C"
+      ],
+      "sha256": "04c82a6f9ed3789d466afeb396a0c5ed3d137b01c1b1c8b14afb737948ca2359"
+     },
+     "source": {
+      "range": [
+       "$42B60",
+       "$42B98"
+      ],
+      "sha256": "0868a40e90ae4672eb3d21da25ef430101d636ffc7ffc98b9eefe5f1e47f2278"
+     },
+     "buses": 1,
+     "taxis": 0,
+     "passengers": [
+      {
+       "slot": 12,
+       "cell": "$27",
+       "zone": 0,
+       "fare": 4369,
+       "message": 40,
+       "source": {
+        "range": [
+         "$51ACE",
+         "$51ADE"
+        ],
+        "sha256": "14c627198d91dd45ba1d6d1a10ae85d11c6d40b95ac2dfa58651c62ffe520066"
+       },
+       "poseSource": {
+        "range": [
+         "$66C10",
+         "$66C1A"
+        ],
+        "sha256": "781042460bed8fea1bd1d1d2ed639f0d1e4501c4aa056245ff504baf700ee16e"
+       }
+      }
+     ]
+    },
+    "triggers": {
+     "range": [
+      "$234DB",
+      "$234E0"
+     ],
+     "rows": 1,
+     "entries": [
+      {
+       "cell": "$44",
+       "region": 255,
+       "floor": 0,
+       "script": 143
+      }
+     ],
+     "sha256": "ca1944c1322ab26bdd0e6c6c1a3c114c67f363c36b24462872388fea15f1b5b1",
+     "damoclesAddress": "$258FA",
+     "damoclesRows": 0
+    }
+   }
+  },
+  "triggerScripts": {
+   "114": {
+    "script": 114,
+    "entry": "$7444B",
+    "openingAvailability": "$E0",
+    "instructionCount": 19,
+    "opcodes": [
+     "$02",
+     "$03",
+     "$04",
+     "$05",
+     "$07",
+     "$0C",
+     "$10",
+     "$11",
+     "$14",
+     "$19",
+     "$25"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   },
+   "142": {
+    "script": 142,
+    "entry": "$761DA",
+    "openingAvailability": "$E0",
+    "instructionCount": 12,
+    "opcodes": [
+     "$03",
+     "$05",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$2A"
+    ],
+    "encounterRequests": [
+     {
+      "address": "$761DE",
+      "operand": "$E7",
+      "programme": 24
+     }
+    ],
+    "hostile": true
+   },
+   "143": {
+    "script": 143,
+    "entry": "$761E3",
+    "openingAvailability": "$E0",
+    "instructionCount": 12,
+    "opcodes": [
+     "$03",
+     "$05",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$2A"
+    ],
+    "encounterRequests": [
+     {
+      "address": "$761E7",
+      "operand": "$EB",
+      "programme": 20
+     }
+    ],
+    "hostile": true
+   },
+   "151": {
+    "script": 151,
+    "entry": "$7417D",
+    "openingAvailability": "$A0",
+    "instructionCount": 74,
+    "opcodes": [
+     "$02",
+     "$03",
+     "$04",
+     "$05",
+     "$07",
+     "$0B",
+     "$0D",
+     "$0E",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$23",
+     "$25",
+     "$26"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   },
+   "152": {
+    "script": 152,
+    "entry": "$74399",
+    "openingAvailability": "$A0",
+    "instructionCount": 45,
+    "opcodes": [
+     "$02",
+     "$03",
+     "$04",
+     "$05",
+     "$07",
+     "$0D",
+     "$0E",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$23",
+     "$25",
+     "$26"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   },
+   "156": {
+    "script": 156,
+    "entry": "$751BC",
+    "openingAvailability": "$A0",
+    "instructionCount": 33,
+    "opcodes": [
+     "$02",
+     "$03",
+     "$04",
+     "$05",
+     "$07",
+     "$0C",
+     "$10",
+     "$11",
+     "$12",
+     "$14",
+     "$19",
+     "$25",
+     "$26"
+    ],
+    "encounterRequests": [],
+    "hostile": false
+   }
+  },
+  "assertions": {
+   "group 2 (BIRMINGHAM ISLAND) holds 142 placements, 2 passenger rows, 9 buses, 0 taxis": true,
+   "group 27 (DION NORTH) holds 25 placements, 1 passenger row, 1 bus, 0 taxis": true,
+   "group 28 (DION EAST) holds 25 placements, 1 passenger row, 1 bus, 0 taxis": true,
+   "all three static streams match their built $4CF0 workspaces": true,
+   "DION holds 45 residents": true,
+   "trigger tables match (group 2: 6 rows, group 27: 0 rows, group 28: 1 row)": true,
+   "scripts 114, 151, 152, 156 are non-hostile; scripts 142 and 143 request hostile encounters (24 and 20)": true
+  }
+ },
+ "trading": {
+  "pickupResponseTable": {
+   "range": [
+    "$555EE",
+    "$555F6"
+   ],
+   "sha256": "882ea2b1816b7427fe2eb1e84a980f82fecbae3bf3cd31d00aef24a448b4c817",
+   "entries": [
+    {
+     "script": 28,
+     "slot": 216
+    },
+    {
+     "script": 115,
+     "slot": 218
+    },
+    {
+     "script": 24,
+     "slot": 127
+    }
+   ]
+  },
+  "rateTable": {
+   "mercenaryIIIRange": [
+    "$20C84",
+    "$20CB8"
+   ],
+   "damoclesRange": [
+    "$239C0",
+    "$239F4"
+   ],
+   "sha256": "f7c9cdcf71ca8010ed2d575fce3122a60543827a4666bdf68dc3a3e76bfdfff5",
+   "damoclesIdentical": true,
+   "chapter8Rates": {
+    "$24": {
+     "sell": 3,
+     "buy": 12
+    },
+    "$26": {
+     "sell": 3,
+     "buy": 15
+    },
+    "$48": {
+     "sell": 15,
+     "buy": 25
+    }
+   }
+  },
+  "buildings": {
+   "bilsFarmMachinery": {
+    "group": 2,
+    "cell": "$E9",
+    "alias": 182,
+    "keyByte": 72,
+    "keyByteHex": "$48",
+    "dx": -73,
+    "dz": -10,
+    "scale": [
+     2,
+     3
+    ],
+    "record": "$13D42",
+    "recordRange": [
+     "$13D3A",
+     "$144DB"
+    ],
+    "recordSha256": "bead2b4a3342dff8fe8d8c8e78738efd6bb468521df9735ffd069dd1146dd505",
+    "floors": {
+     "pitch": 180,
+     "floors": [
+      {
+       "floor": 0,
+       "geometrySlot": 82
+      }
+     ]
+    },
+    "damoclesAlias": 182,
+    "damoclesKeyByte": 72,
+    "damoclesRecord": "$15EEA",
+    "damoclesRecordRange": [
+     "$15EE2",
+     "$16683"
+    ],
+    "damoclesRecordSha256": "bead2b4a3342dff8fe8d8c8e78738efd6bb468521df9735ffd069dd1146dd505",
+    "damoclesScale": [
+     2,
+     3
+    ],
+    "damoclesGeometryIdentical": true,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     },
+     {
+      "slot": 592,
+      "slotHex": "$250",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     }
+    ],
+    "resident": {
+     "slot": 81,
+     "slotHex": "$51",
+     "state": "$05",
+     "residence": [
+      16,
+      9,
+      0,
+      233
+     ],
+     "position": [
+      213746134,
+      0,
+      87065504
+     ]
+    },
+    "pricing": {
+     "basePriceHundredths": 22500,
+     "basePriceProvenance": {
+      "range": [
+       "$317F8",
+       "$317FC"
+      ],
+      "sha256": "106e3e35b44a04ab356ae5896f61f13f9d20b0503b020ea62969f440c8c3f095"
+     },
+     "buyRate": 25,
+     "sellRate": 15,
+     "purchasePriceHundredths": 562500
+    }
+   },
+   "companyStoreExp75": {
+    "group": 27,
+    "cell": "$25",
+    "alias": 182,
+    "keyByte": 36,
+    "keyByteHex": "$24",
+    "dx": -20,
+    "dz": 0,
+    "scale": [
+     2,
+     3
+    ],
+    "record": "$13D42",
+    "recordRange": [
+     "$13D3A",
+     "$144DB"
+    ],
+    "recordSha256": "bead2b4a3342dff8fe8d8c8e78738efd6bb468521df9735ffd069dd1146dd505",
+    "floors": {
+     "pitch": 180,
+     "floors": [
+      {
+       "floor": 0,
+       "geometrySlot": 82
+      }
+     ]
+    },
+    "damoclesAlias": 208,
+    "damoclesKeyByte": 0,
+    "damoclesRecord": "$1D9E0",
+    "damoclesRecordRange": [
+     "$1D9D8",
+     "$1DA21"
+    ],
+    "damoclesRecordSha256": "839324ed95668a92721f98fc01594c3d572ec550d3f7c59a386ed121b5d2839e",
+    "damoclesScale": [
+     2,
+     -2
+    ],
+    "damoclesGeometryIdentical": false,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     },
+     {
+      "slot": 592,
+      "slotHex": "$250",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     }
+    ],
+    "resident": {
+     "slot": 75,
+     "slotHex": "$4B",
+     "state": "$05",
+     "residence": [
+      16,
+      9,
+      0,
+      37
+     ],
+     "position": [
+      217679954,
+      0,
+      90473624
+     ]
+    },
+    "pricing": {
+     "basePriceHundredths": 22500,
+     "basePriceProvenance": {
+      "range": [
+       "$317F8",
+       "$317FC"
+      ],
+      "sha256": "106e3e35b44a04ab356ae5896f61f13f9d20b0503b020ea62969f440c8c3f095"
+     },
+     "buyRate": 12,
+     "sellRate": 3,
+     "purchasePriceHundredths": 270000
+    }
+   },
+   "companyStoreJules129": {
+    "group": 27,
+    "cell": "$52",
+    "alias": 182,
+    "keyByte": 38,
+    "keyByteHex": "$26",
+    "dx": -20,
+    "dz": 0,
+    "scale": [
+     2,
+     3
+    ],
+    "record": "$13D42",
+    "recordRange": [
+     "$13D3A",
+     "$144DB"
+    ],
+    "recordSha256": "bead2b4a3342dff8fe8d8c8e78738efd6bb468521df9735ffd069dd1146dd505",
+    "floors": {
+     "pitch": 180,
+     "floors": [
+      {
+       "floor": 0,
+       "geometrySlot": 82
+      }
+     ]
+    },
+    "damoclesAlias": 208,
+    "damoclesKeyByte": 0,
+    "damoclesRecord": "$1D9E0",
+    "damoclesRecordRange": [
+     "$1D9D8",
+     "$1DA21"
+    ],
+    "damoclesRecordSha256": "839324ed95668a92721f98fc01594c3d572ec550d3f7c59a386ed121b5d2839e",
+    "damoclesScale": [
+     2,
+     -2
+    ],
+    "damoclesGeometryIdentical": false,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     },
+     {
+      "slot": 592,
+      "slotHex": "$250",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": false
+     }
+    ],
+    "resident": {
+     "slot": 129,
+     "slotHex": "$81",
+     "state": "$05",
+     "residence": [
+      16,
+      9,
+      0,
+      82
+     ],
+     "position": [
+      217483365,
+      0,
+      90670159
+     ]
+    },
+    "pricing": {
+     "basePriceHundredths": 250000,
+     "basePriceProvenance": {
+      "range": [
+       "$338F2",
+       "$338F6"
+      ],
+      "sha256": "5644b6ce66b15387392062fcc5ee890bdbc9a2697d57e1df5f900cf75426b68f"
+     },
+     "buyRate": 15,
+     "sellRate": 3,
+     "purchasePriceHundredths": 3750000
+    }
+   },
+   "verdantPartyHq": {
+    "group": 2,
+    "cell": "$E3",
+    "alias": 56,
+    "keyByte": 0,
+    "keyByteHex": "$00",
+    "dx": -20,
+    "dz": -15,
+    "scale": [
+     2,
+     2
+    ],
+    "record": "$11504",
+    "recordRange": [
+     "$114FC",
+     "$116AF"
+    ],
+    "recordSha256": "adf3c259e6b17a5cf822ceffdc48e1e4171675632a79d5b21c51b501c6b3e316",
+    "floors": {
+     "pitch": 150,
+     "floors": [
+      {
+       "floor": 0,
+       "geometrySlot": 57
+      },
+      {
+       "floor": 1,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 2,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 3,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 4,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 5,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 6,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 7,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 8,
+       "geometrySlot": 58
+      },
+      {
+       "floor": 9,
+       "geometrySlot": 58
+      }
+     ]
+    },
+    "damoclesAlias": 56,
+    "damoclesKeyByte": 0,
+    "damoclesRecord": "$12B7A",
+    "damoclesRecordRange": [
+     "$12B72",
+     "$12D25"
+    ],
+    "damoclesRecordSha256": "adf3c259e6b17a5cf822ceffdc48e1e4171675632a79d5b21c51b501c6b3e316",
+    "damoclesScale": [
+     2,
+     2
+    ],
+    "damoclesGeometryIdentical": true,
+    "doorAttachments": [
+     {
+      "slot": 596,
+      "slotHex": "$254",
+      "key": null,
+      "axis": "x",
+      "twoLeaves": true
+     }
+    ],
+    "resident": {
+     "slot": 72,
+     "slotHex": "$48",
+     "state": "$20",
+     "residence": [
+      16,
+      4,
+      2,
+      227
+     ],
+     "position": [
+      213351331,
+      300,
+      87065200
+     ]
+    }
+   }
+  },
+  "purchases": {
+   "explosive81": {
+    "run": "restricted/mercenary-iii-1161/runs/trading/buy-explosive-81-2fwbl8o8",
+    "inputs": [
+     [
+      6000,
+      [
+       "key",
+       114
+      ]
+     ],
+     [
+      6700,
+      [
+       "key",
+       72
+      ]
+     ]
+    ],
+    "captures": {
+     "v6650": {
+      "ramSha256": "5cd6920f7238e75f3851f03819e1231de97013f92cbcfa7b0e18d78aea521755",
+      "frame": 166,
+      "body": 16,
+      "group": 2,
+      "cell": "$E9",
+      "floor": 0,
+      "buyRate6FF0": 25,
+      "sellRate6FF2": 15,
+      "state": "$05",
+      "residence": [
+       16,
+       9,
+       0,
+       233
+      ],
+      "carriedStack": [
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100900000",
+      "scriptPc": "$7001B",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v6800": {
+      "ramSha256": "c686fa1f8e81e0ea24c90fbf95a828222b297fc47905d7ae2ebf280ec9f72aaa",
+      "frame": 180,
+      "body": 16,
+      "group": 2,
+      "cell": "$E9",
+      "floor": 0,
+      "buyRate6FF0": 25,
+      "sellRate6FF2": 15,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       81,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100337500",
+      "scriptPc": "$70040",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v7400": {
+      "ramSha256": "75cb86919c80f037cb3999ae1cc0c937f8f151e6d95961ed5d717669049fa65f",
+      "frame": 239,
+      "body": 16,
+      "group": 2,
+      "cell": "$E9",
+      "floor": 0,
+      "buyRate6FF0": 25,
+      "sellRate6FF2": 15,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       81,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100337500",
+      "scriptPc": "$70062",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v8000": {
+      "ramSha256": "2185a6bc6de2b1e31c3e9cf9a9f5265f96aa2a69c3a2b326533043995be684ea",
+      "frame": 298,
+      "body": 16,
+      "group": 2,
+      "cell": "$E9",
+      "floor": 0,
+      "buyRate6FF0": 25,
+      "sellRate6FF2": 15,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       81,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100337500",
+      "scriptPc": "$76719",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     }
+    }
+   },
+   "explosive75": {
+    "run": "restricted/mercenary-iii-1161/runs/trading/buy-explosive-75-89h7jrmr",
+    "inputs": [
+     [
+      6000,
+      [
+       "key",
+       114
+      ]
+     ],
+     [
+      6700,
+      [
+       "key",
+       72
+      ]
+     ]
+    ],
+    "captures": {
+     "v6650": {
+      "ramSha256": "225c8c1f8e7925786ee159ba3c6f518b137b1ffb4efa9584d259e0972d5d817c",
+      "frame": 169,
+      "body": 16,
+      "group": 27,
+      "cell": "$25",
+      "floor": 0,
+      "buyRate6FF0": 12,
+      "sellRate6FF2": 3,
+      "state": "$05",
+      "residence": [
+       16,
+       9,
+       0,
+       37
+      ],
+      "carriedStack": [
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100900000",
+      "scriptPc": "$7001B",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v6800": {
+      "ramSha256": "c75bbdaa88fb153d2d69d62d78641ad56831b42441aad1af0fb5cbcf1434d94a",
+      "frame": 185,
+      "body": 16,
+      "group": 27,
+      "cell": "$25",
+      "floor": 0,
+      "buyRate6FF0": 12,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       75,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100630000",
+      "scriptPc": "$70040",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v7400": {
+      "ramSha256": "96613a31b5f028024850ccc07943f72872c3be59ba145499592100dcd3cd2d81",
+      "frame": 245,
+      "body": 16,
+      "group": 27,
+      "cell": "$25",
+      "floor": 0,
+      "buyRate6FF0": 12,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       75,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100630000",
+      "scriptPc": "$70062",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v8000": {
+      "ramSha256": "a3172a9224fc19041448c47bcf3761f935929a3d77edff08623ce3a34b9e2ca9",
+      "frame": 320,
+      "body": 16,
+      "group": 27,
+      "cell": "$25",
+      "floor": 0,
+      "buyRate6FF0": 12,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       75,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100630000",
+      "scriptPc": "$76720",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     }
+    }
+   },
+   "jules129": {
+    "run": "restricted/mercenary-iii-1161/runs/trading/buy-jules-129-l60bx24f",
+    "inputs": [
+     [
+      6000,
+      [
+       "key",
+       114
+      ]
+     ],
+     [
+      6700,
+      [
+       "key",
+       72
+      ]
+     ]
+    ],
+    "captures": {
+     "v6650": {
+      "ramSha256": "2d95cc461e60ef585ff4bee961b037cd5c6e1f5706a1798f48060edb557bfaf0",
+      "frame": 170,
+      "body": 16,
+      "group": 27,
+      "cell": "$52",
+      "floor": 0,
+      "buyRate6FF0": 15,
+      "sellRate6FF2": 3,
+      "state": "$05",
+      "residence": [
+       16,
+       9,
+       0,
+       82
+      ],
+      "carriedStack": [
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005100900000",
+      "scriptPc": "$7001B",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v6800": {
+      "ramSha256": "3c61c97898bbdfa341b6bd7c968473696250a10143b05b6bdf12ba1bc6488035",
+      "frame": 192,
+      "body": 16,
+      "group": 27,
+      "cell": "$52",
+      "floor": 0,
+      "buyRate6FF0": 15,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       129,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005097150000",
+      "scriptPc": "$70040",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v7400": {
+      "ramSha256": "dbf44c80e207c897d5d32dddc355bd6d973931ab5ca3fc1901d7c6ad4ad407bd",
+      "frame": 261,
+      "body": 16,
+      "group": 27,
+      "cell": "$52",
+      "floor": 0,
+      "buyRate6FF0": 15,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       129,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005097150000",
+      "scriptPc": "$70062",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     },
+     "v8000": {
+      "ramSha256": "10438c4eb23d52dbac442167324c008529289953058568d610afa34e9d19d032",
+      "frame": 328,
+      "body": 16,
+      "group": 27,
+      "cell": "$52",
+      "floor": 0,
+      "buyRate6FF0": 15,
+      "sellRate6FF2": 3,
+      "state": "$85",
+      "residence": [
+       120,
+       1,
+       0,
+       16
+      ],
+      "carriedStack": [
+       129,
+       104,
+       103,
+       135
+      ],
+      "cashBcd": "005097150000",
+      "scriptPc": "$7671E",
+      "pickupResponseAvailability": {
+       "24": 160,
+       "28": 160,
+       "115": 160
+      }
+     }
+    }
+   }
+  },
+  "door": {
+   "run": "restricted/mercenary-iii-1161/runs/trading/trading-post-door-pdvtg9dv",
+   "inputs": [
+    [
+     6000,
+     [
+      "key",
+      114
+     ]
+    ],
+    [
+     6600,
+     [
+      "stick",
+      1
+     ]
+    ],
+    [
+     6950,
+     [
+      "stick",
+      0
+     ]
+    ]
+   ],
+   "captures": {
+    "v6590": {
+     "ramSha256": "7310850bd0b0814be62fe22e8ec9e7c5a2f0fce11c642e41a85f234633f4fa05",
+     "frame": 156,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 17,
+     "regionFlags": "$C000",
+     "doorway": "$000",
+     "local": [
+      2100,
+      800
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6700": {
+     "ramSha256": "d2be9804622e7ab9d5298879a5a26928e1999550156db4f79a975eaeb4d23ced",
+     "frame": 168,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 2,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      2100,
+      1325
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6780": {
+     "ramSha256": "29af7f6b5511f56e06531f709cb33d9ffaa57965e93fd6e5c7cd9e12ded2086b",
+     "frame": 178,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 2,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      2100,
+      1458
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6860": {
+     "ramSha256": "a536a96399f53f8d8c1516595bea83f3ffc16fa865dec56f6d856e0e5adc99ca",
+     "frame": 188,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 2,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      2100,
+      1458
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v6960": {
+     "ramSha256": "c24f86dda972d1c234cd808dd340359a6d780f2d3d903396b5c346bbab2ec909",
+     "frame": 201,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 2,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      2100,
+      1458
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    },
+    "v7100": {
+     "ramSha256": "e9fbda3ca6a56d65c14383532752080357cd5bf4036c9825820bed64296d9679",
+     "frame": 218,
+     "body": 16,
+     "group": 2,
+     "cell": "$E9",
+     "floor": 0,
+     "structure": 82,
+     "region": 2,
+     "regionFlags": "$8000",
+     "doorway": "$254",
+     "local": [
+      2100,
+      1458
+     ],
+     "keyStates": {
+      "31": "$05",
+      "32": "$05"
+     },
+     "carriedStack": [
+      104,
+      103,
+      135
+     ]
+    }
+   }
+  },
+  "group27MineSites": [
+   {
+    "site": 1,
+    "cell": "$34",
+    "coord": "04-03",
+    "alias": 122,
+    "scale": [
+     -3,
+     -3
+    ],
+    "record": "$1A3B0"
+   },
+   {
+    "site": 2,
+    "cell": "$53",
+    "coord": "03-05",
+    "alias": 205,
+    "scale": [
+     3,
+     3
+    ],
+    "record": "$1A3B0"
+   },
+   {
+    "site": 3,
+    "cell": "$62",
+    "coord": "02-06",
+    "alias": 205,
+    "scale": [
+     3,
+     3
+    ],
+    "record": "$1A3B0"
+   },
+   {
+    "site": 4,
+    "cell": "$45",
+    "coord": "05-04",
+    "alias": 205,
+    "scale": [
+     3,
+     3
+    ],
+    "record": "$1A3B0"
+   },
+   {
+    "site": 5,
+    "cell": "$46",
+    "coord": "06-04",
+    "alias": 205,
+    "scale": [
+     3,
+     3
+    ],
+    "record": "$1A3B0"
+   },
+   {
+    "site": 6,
+    "cell": "$26",
+    "coord": "06-02",
+    "alias": 122,
+    "scale": [
+     -3,
+     -3
+    ],
+    "record": "$1A3B0"
+   }
+  ],
+  "assertions": {
+   "Trading Post rate table $20C84..$20CB8 matches Damocles $239C0..$239F4 byte-for-byte": true,
+   "all three Chapter 8 Trading Posts use keyless structure-013D42 (alias 182 -> slot 82); 2:E9 matches Damocles while 27:25 & 27:52 differ": true,
+   "VERDANT PARTY HQ (2:E3) matches Damocles $12B7A and holds Heavy TRANSPORTER a (72) on Floor 2": true,
+   "EXPLOSIVE 81, EXPLOSIVE 75 and JULES TROPHY 129 have assoc 9, state $05 and no pickup-response match": true,
+   "live purchase of EXPLOSIVE 81 at 2:E9 debits 5,625.00 (rate 25) and leaves pickup-response $A0": true,
+   "live purchase of EXPLOSIVE 75 at 27:25 debits 2,700.00 (rate 12) and leaves pickup-response $A0": true,
+   "live purchase of JULES TROPHY 129 at 27:52 debits 37,500.00 (rate 15) and leaves pickup-response $A0": true,
+   "derived Trading Post pricing matches live $6FF0/$6FF2 rates and BCD cash debits": true,
+   "BIL FARM MACHINERY (2:E9, keyByte 72) ground door (attachment $254 = 596) admits the player with no keys held": true
+  }
+ }
+}
