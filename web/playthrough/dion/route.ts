@@ -250,24 +250,20 @@ export const CHAPTER_8 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 8: each waits on a built start or late-game mechanics Dion does
+/// Chapter 9: back to ERIS Capital City 14-05 for the timed detonator.
+export const CHAPTER_9 = {
+  detonator: step(
+    '9.1',
+    '¶4',
+    'Fly to Eris Capital 14-05 and take the timed detonator.',
+    'the TIMED DETONATOR is carried',
+    { body: ERIS, cell: '14-05', island: 'CAPITAL CITY' }
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter after Chapter 9: each waits on a built start or late-game mechanics Dion does
 /// not implement yet.
 export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-9',
-    missing:
-      'Chapter 9 has no playable chapter or built start from Chapter 8 yet (the timed detonator at ERIS Capital 14-05)',
-    steps: [
-      step(
-        '9.1',
-        '¶4',
-        'Fly to Eris Capital 14-05 and take the timed detonator.',
-        'the TIMED DETONATOR is carried',
-        { body: ERIS, cell: '14-05', island: 'CAPITAL CITY' }
-      )
-    ],
-    title: 'Eris: the timed detonator'
-  },
   {
     id: 'chapter-10',
     missing:
