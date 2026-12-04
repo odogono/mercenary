@@ -11,7 +11,6 @@ import {
   assertNoHostile,
   ensureRunning,
   pressUntil,
-  pulseKey,
   readState,
   waitForSettled
 } from './session.ts';
@@ -20,6 +19,14 @@ import {
 ///
 /// Reference heading convention (ADR 0038): heading 0 faces -Z, +X is to the right,
 /// ArrowLeft increases heading, ArrowRight decreases heading.
+///
+/// The tight control loops (`turnTo`, `walkTo`, and `crossDoorway`'s wall push) run in the page
+/// on its own `requestAnimationFrame` cadence (matching Damocles and Dion) so keys release on the
+/// exact frame of arrival without Playwright IPC lag. Because `FixedStepClock` can catch up to
+/// 0.25 s (15 × 1/60 s steps) in a single `rAF` on slow software-rendered CI runners, each loop
+/// measures live per-frame `Δelapsed` / pose deltas, scales deadbands and off-axis walk recovery
+/// from the observed step size, budgets timeouts in simulation `elapsed` time with a stall
+/// detector and wall-clock backstop, and attaches a rolling trace to `SteeringError`.
 
 const SURFACE_MODULUS = 16_777_216;
 const HALF_MODULUS = SURFACE_MODULUS / 2;
@@ -56,42 +63,140 @@ export const releaseArrows = async (page: Page): Promise<void> => {
 
 /// Turn on foot (or grounded craft) to face `targetHeading` within `tolerance` radians.
 ///
-/// Always uses single-tick `pulseKey` steps rather than holding `ArrowLeft`/`ArrowRight` across a
-/// sleep so slow CI runners (~8 FPS, where one tick already turns 0.6–0.7 rad) never overshoot by
-/// 1.5+ rad. If a pulse flips the sign of the heading error, `effectiveTolerance` widens slightly
-/// on each bounce so `turnTo` is guaranteed to converge instead of oscillating until timeout.
+/// Runs in-page on `requestAnimationFrame`, measuring the actual heading change per rendered
+/// frame so slow CI runners (~4–8 FPS, where one catch-up frame can turn 0.6–1.4 rad) pulse
+/// single frames when close and widen `effectiveTolerance` on a sign-flip bounce rather than
+/// oscillating until timeout.
 export const turnTo = async (
   page: Page,
   targetHeading: number,
   tolerance = 0.08,
   timeoutMs = 10_000
 ): Promise<void> => {
-  const deadline = Date.now() + timeoutMs;
-  let lastSign = 0;
-  let effectiveTolerance = tolerance;
-  while (Date.now() < deadline) {
-    const state = await readState(page);
-    const diff = wrapPi(targetHeading - state.heading);
-    if (Math.abs(diff) <= effectiveTolerance) {
-      return;
-    }
-    const sign = Math.sign(diff);
-    if (lastSign !== 0 && sign !== lastSign) {
-      effectiveTolerance = Math.min(0.45, effectiveTolerance + 0.08);
-      if (Math.abs(diff) <= effectiveTolerance) {
-        return;
+  const outcome = await page.evaluate(
+    async ({ targetHeading, timeoutMs, tolerance }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => ({
+        elapsed: Number(frame.dataset['elapsed'] ?? '0'),
+        heading: Number(frame.dataset['heading'] ?? '0')
+      });
+      const held = new Set<string>();
+      const key = (code: string, down: boolean) => {
+        if (down === held.has(code)) {
+          return;
+        }
+        if (down) {
+          held.add(code);
+        } else {
+          held.delete(code);
+        }
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code })
+        );
+      };
+      const releaseAll = () => {
+        for (const code of held) {
+          key(code, false);
+        }
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const wrap = (angle: number) =>
+        Math.atan2(Math.sin(angle), Math.cos(angle));
+
+      const simBudget = timeoutMs / 1000;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 3, 60_000);
+      const start = read();
+      const startElapsed = start.elapsed;
+      let prevElapsed = startElapsed;
+      let prevHeading = start.heading;
+      let lastTurnStep = 0.08;
+      let lastSign = 0;
+      let effectiveTolerance = tolerance;
+      let pulseKeyCode: string | null = null;
+      const trace: string[] = [];
+
+      try {
+        for (;;) {
+          await nextFrame();
+          const wasPulsed = pulseKeyCode !== null;
+          if (pulseKeyCode !== null) {
+            key(pulseKeyCode, false);
+            pulseKeyCode = null;
+          }
+          const now = read();
+          const dt = Math.max(0, now.elapsed - prevElapsed);
+          const dHdg = Math.abs(wrap(now.heading - prevHeading));
+          if ((held.size > 0 || wasPulsed) && dHdg > 0.005) {
+            lastTurnStep = dHdg;
+          }
+          prevElapsed = now.elapsed;
+          prevHeading = now.heading;
+
+          const diff = wrap(targetHeading - now.heading);
+          if (trace.length >= 10) {
+            trace.shift();
+          }
+          trace.push(
+            `t=${(now.elapsed - startElapsed).toFixed(2)}s dt=${Math.round(dt * 1000)}ms hdg=${now.heading.toFixed(2)} err=${diff.toFixed(2)} step=${lastTurnStep.toFixed(2)}`
+          );
+
+          if (Math.abs(diff) <= effectiveTolerance) {
+            releaseAll();
+            return { ok: true as const };
+          }
+          const simElapsed = now.elapsed - startElapsed;
+          if (simElapsed > simBudget || performance.now() > wallDeadline) {
+            releaseAll();
+            return {
+              error: `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${now.heading.toFixed(2)} (sim=${simElapsed.toFixed(1)}s, trace: ${trace.slice(-6).join(' | ')})`,
+              ok: false as const
+            };
+          }
+
+          const sign = Math.sign(diff);
+          if (lastSign !== 0 && sign !== lastSign) {
+            effectiveTolerance = Math.min(
+              Math.max(0.45, lastTurnStep * 0.6),
+              Math.max(effectiveTolerance + 0.08, lastTurnStep * 0.55)
+            );
+            if (Math.abs(diff) <= effectiveTolerance) {
+              releaseAll();
+              return { ok: true as const };
+            }
+          }
+          lastSign = sign;
+
+          const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
+          const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+          key(other, false);
+
+          if (Math.abs(diff) <= Math.max(0.4, lastTurnStep * 1.6)) {
+            key(want, true);
+            pulseKeyCode = want;
+          } else {
+            key(want, true);
+          }
+        }
+      } finally {
+        releaseAll();
       }
-    }
-    lastSign = sign;
-    await pulseKey(page, diff > 0 ? 'ArrowLeft' : 'ArrowRight');
-  }
-  const finalState = await readState(page);
-  throw new SteeringError(
-    `turnTo(${targetHeading.toFixed(2)}) timed out at heading=${finalState.heading.toFixed(2)}`
+    },
+    { targetHeading, timeoutMs, tolerance }
   );
+
+  if (!outcome.ok) {
+    throw new SteeringError(outcome.error);
+  }
 };
 
 /// Walk on foot to `(targetX, targetZ)` inside the current Room or on the Surface.
+///
+/// Runs in-page on `requestAnimationFrame`. Measures live per-frame walk step size from
+/// `#frame` so when a slow CI runner's single catch-up frame steps farther than `2 * tolerance`,
+/// an exact isosceles-triangle off-axis step positions the player one step away from the target
+/// so the following straight step lands inside `tolerance`.
 export const walkTo = async (
   page: Page,
   targetX: number,
@@ -112,130 +217,298 @@ export const walkTo = async (
   const initialRoom = (await readState(page)).room;
   await ensureRunning(page, wantRun);
 
-  const deadline = Date.now() + timeoutMs;
-  let forwardHeld = false;
-  let turnHeld: 'ArrowLeft' | 'ArrowRight' | null = null;
-  let lastPulseDist: number | null = null;
-  let lastPulseHeading: number | null = null;
+  const outcome = await page.evaluate(
+    async ({
+      halfModulus,
+      initialRoom,
+      onSurface,
+      surfaceModulus,
+      targetX,
+      targetZ,
+      timeoutMs,
+      tolerance,
+      wantRun
+    }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => {
+        const d = frame.dataset;
+        const roomText = d['room'] ?? '';
+        return {
+          elapsed: Number(d['elapsed'] ?? '0'),
+          heading: Number(d['heading'] ?? '0'),
+          room: roomText === '' ? null : Number(roomText),
+          running: d['running'] === 'true',
+          x: Number(d['x'] ?? '0'),
+          z: Number(d['z'] ?? '0')
+        };
+      };
+      const held = new Set<string>();
+      const key = (code: string, down: boolean) => {
+        if (down === held.has(code)) {
+          return;
+        }
+        if (down) {
+          held.add(code);
+        } else {
+          held.delete(code);
+        }
+        const name = code === 'KeyR' ? 'r' : code;
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: name })
+        );
+      };
+      const tap = (code: string) => {
+        key(code, true);
+        key(code, false);
+      };
+      const releaseAll = () => {
+        for (const code of held) {
+          key(code, false);
+        }
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const wrap = (angle: number) =>
+        Math.atan2(Math.sin(angle), Math.cos(angle));
+      const delta = (from: number, to: number) => {
+        if (!onSurface) {
+          return to - from;
+        }
+        let d = (to - from) % surfaceModulus;
+        if (d > halfModulus) {
+          d -= surfaceModulus;
+        } else if (d < -halfModulus) {
+          d += surfaceModulus;
+        }
+        return d;
+      };
 
-  try {
-    while (Date.now() < deadline) {
-      const state = await readState(page);
-      if (state.room !== initialRoom) {
-        // Crossed a doorway unexpectedly while walking.
-        return;
-      }
-      const dx = onSurface ? surfaceDelta(state.x, targetX) : targetX - state.x;
-      const dz = onSurface ? surfaceDelta(state.z, targetZ) : targetZ - state.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= tolerance) {
-        if (forwardHeld) {
-          await page.keyboard.up('ArrowUp');
-          forwardHeld = false;
-          // Re-check after releasing ArrowUp so a slow CI frame cannot coast past the target.
-          continue;
-        }
-        return;
-      }
-      // Drop out of run mode well before the target so slow CI polls never run past it, then
-      // re-read state immediately so the close-step branch sees the updated `running` flag.
-      const slowDownDist = onSurface ? 1600 : 320;
-      if (wantRun && dist < slowDownDist && state.running) {
-        if (forwardHeld) {
-          await page.keyboard.up('ArrowUp');
-          forwardHeld = false;
-        }
-        await ensureRunning(page, false);
-        continue;
-      }
-      if (wantRun && dist > slowDownDist + 150 && !state.running) {
-        await ensureRunning(page, true);
-        continue;
-      }
+      const simBudget = timeoutMs / 1000;
+      const stallSimBudget = Math.min(20, Math.max(14, simBudget * 0.6));
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 3, 90_000);
+      const start = read();
+      const startElapsed = start.elapsed;
+      let prev = start;
+      let walkStep = onSurface ? 80 : 30;
+      let runStep = onSurface ? 240 : 80;
+      let turnStep = 0.08;
+      let bestDist = Infinity;
+      let bestAtElapsed = startElapsed;
+      let turningTo: number | null = null;
+      let turnLastSign = 0;
+      let turnTol = 0.18;
+      let offAxisAim: number | null = null;
+      let triSign = 1;
+      let justTriStepped = false;
+      let pulseKeyCode: string | null = null;
+      const trace: string[] = [];
 
-      const desired = headingTo(dx, dz);
-      const diff = wrapPi(desired - state.heading);
-      if (Math.abs(diff) > 0.35) {
-        if (forwardHeld) {
-          await page.keyboard.up('ArrowUp');
-          forwardHeld = false;
+      const recordTrace = (
+        now: ReturnType<typeof read>,
+        dt: number,
+        dist: number,
+        hdgErr: number,
+        phase: string
+      ) => {
+        if (trace.length >= 10) {
+          trace.shift();
         }
-        if (turnHeld !== null) {
-          await page.keyboard.up(turnHeld);
-          turnHeld = null;
-        }
-        await turnTo(page, desired, 0.22);
-        continue;
-      }
+        trace.push(
+          `t=${(now.elapsed - startElapsed).toFixed(2)}s dt=${Math.round(dt * 1000)}ms ${phase} d=${Math.round(dist)} err=${hdgErr.toFixed(2)} step=${Math.round(walkStep)} run=${now.running ? 1 : 0}`
+        );
+      };
 
-      // Close to a tight target (doorway approach, lift pad, surface drop spot or parked craft):
-      // pulse single-tick walk steps rather than holding ArrowUp across polling intervals,
-      // guaranteeing zero post-return coasting when `dist <= tolerance` is reached.
-      const pulseDist = onSurface ? 900 : 300;
-      if (dist < pulseDist && !state.running) {
-        if (forwardHeld) {
-          await page.keyboard.up('ArrowUp');
-          forwardHeld = false;
-        }
-        if (turnHeld !== null) {
-          await page.keyboard.up(turnHeld);
-          turnHeld = null;
-        }
-        // On slow CI runners (~8 FPS), a single pulseKey can step 640+ units (> 2 * tolerance)
-        // and bounce symmetrically across the target. Break any detected overshoot with one
-        // off-axis step so the following straight step lands cleanly inside `tolerance`.
-        const bounced =
-          lastPulseDist !== null &&
-          lastPulseHeading !== null &&
-          (Math.abs(wrapPi(desired - lastPulseHeading)) > 1.5 ||
-            dist >= lastPulseDist - 10);
-        if (bounced) {
-          await turnTo(page, wrapPi(desired + 0.85), 0.2);
-          await pulseKey(page, 'ArrowUp');
-          lastPulseDist = null;
-          lastPulseHeading = null;
-          continue;
-        }
-        if (Math.abs(diff) > 0.22) {
-          await turnTo(page, desired, 0.2);
-          continue;
-        }
-        lastPulseDist = dist;
-        lastPulseHeading = desired;
-        await pulseKey(page, 'ArrowUp');
-        continue;
-      }
-      lastPulseDist = null;
-      lastPulseHeading = null;
+      try {
+        for (;;) {
+          await nextFrame();
+          if (pulseKeyCode !== null) {
+            key(pulseKeyCode, false);
+            pulseKeyCode = null;
+          }
+          const now = read();
+          if (now.room !== initialRoom) {
+            releaseAll();
+            return { ok: true as const };
+          }
 
-      const wantTurn: 'ArrowLeft' | 'ArrowRight' | null =
-        Math.abs(diff) > 0.08 ? (diff > 0 ? 'ArrowLeft' : 'ArrowRight') : null;
-      if (turnHeld !== wantTurn) {
-        if (turnHeld !== null) {
-          await page.keyboard.up(turnHeld);
+          const dt = Math.max(0, now.elapsed - prev.elapsed);
+          const moved = Math.hypot(delta(prev.x, now.x), delta(prev.z, now.z));
+          const turned = Math.abs(wrap(now.heading - prev.heading));
+          if (moved > 1) {
+            if (prev.running) {
+              runStep = moved;
+            } else if (!justTriStepped || moved >= walkStep * 0.6) {
+              walkStep = moved;
+            }
+          }
+          if (justTriStepped) {
+            if (moved < walkStep * 0.55) {
+              // Clamped against a room wall; flip the triangle side on the next attempt.
+              triSign = -triSign;
+            }
+            justTriStepped = false;
+          }
+          if (turned > 0.005) {
+            turnStep = turned;
+          }
+          prev = now;
+
+          const dx = delta(now.x, targetX);
+          const dz = delta(now.z, targetZ);
+          const dist = Math.hypot(dx, dz);
+          const desired = Math.atan2(-dx, -dz);
+          const diff = wrap(desired - now.heading);
+
+          if (dist <= tolerance) {
+            releaseAll();
+            return { ok: true as const };
+          }
+
+          if (dist < bestDist - Math.min(20, tolerance * 0.4)) {
+            bestDist = dist;
+            bestAtElapsed = now.elapsed;
+          }
+
+          const simElapsed = now.elapsed - startElapsed;
+          if (
+            simElapsed > simBudget ||
+            now.elapsed - bestAtElapsed > stallSimBudget ||
+            performance.now() > wallDeadline
+          ) {
+            const reason =
+              now.elapsed - bestAtElapsed > stallSimBudget
+                ? 'stalled'
+                : 'timed out';
+            releaseAll();
+            return {
+              error: `walkTo(${targetX}, ${targetZ}) ${reason} at (${Math.round(now.x)}, ${Math.round(now.z)}) in room=${now.room} (d=${Math.round(dist)}, tol=${tolerance}, sim=${simElapsed.toFixed(1)}s, trace: ${trace.slice(-6).join(' | ')})`,
+              ok: false as const
+            };
+          }
+
+          // Toggle run mode off before entering the close-approach zone so a catch-up frame
+          // cannot sprint past the target.
+          const slowDownDist = Math.max(onSurface ? 1600 : 320, runStep * 2.5);
+          if (wantRun && dist < slowDownDist && now.running) {
+            releaseAll();
+            tap('KeyR');
+            recordTrace(now, dt, dist, diff, 'slow');
+            continue;
+          }
+          if (wantRun && dist > slowDownDist + 150 && !now.running) {
+            releaseAll();
+            tap('KeyR');
+            recordTrace(now, dt, dist, diff, 'run');
+            continue;
+          }
+
+          // Active in-place turn (either toward target or toward an off-axis triangle heading).
+          const aimHeading = offAxisAim ?? desired;
+          const aimDiff = wrap(aimHeading - now.heading);
+          const needTurnInPlace =
+            turningTo !== null ||
+            offAxisAim !== null ||
+            Math.abs(aimDiff) > 0.35 ||
+            (dist < Math.max(onSurface ? 900 : 300, walkStep * 2.5) &&
+              Math.abs(aimDiff) > 0.22);
+
+          if (needTurnInPlace) {
+            key('ArrowUp', false);
+            const target: number = turningTo ?? aimHeading;
+            const err = wrap(target - now.heading);
+            const effectiveTol = Math.max(turnTol, turnStep * 0.55);
+            if (Math.abs(err) <= effectiveTol) {
+              key('ArrowLeft', false);
+              key('ArrowRight', false);
+              turningTo = null;
+              turnLastSign = 0;
+              turnTol = 0.18;
+              if (offAxisAim !== null) {
+                offAxisAim = null;
+                justTriStepped = true;
+                recordTrace(now, dt, dist, err, 'tri-step');
+                key('ArrowUp', true);
+                pulseKeyCode = 'ArrowUp';
+                continue;
+              }
+            } else {
+              turningTo = target;
+              const sign = Math.sign(err);
+              if (turnLastSign !== 0 && sign !== turnLastSign) {
+                turnTol = Math.min(0.55, turnTol + 0.08);
+              }
+              turnLastSign = sign;
+              const wantTurn = err > 0 ? 'ArrowLeft' : 'ArrowRight';
+              const otherTurn = err > 0 ? 'ArrowRight' : 'ArrowLeft';
+              key(otherTurn, false);
+              recordTrace(now, dt, dist, err, 'turn');
+              if (Math.abs(err) <= Math.max(0.4, turnStep * 1.6)) {
+                key(wantTurn, true);
+                pulseKeyCode = wantTurn;
+              } else {
+                key(wantTurn, true);
+              }
+              continue;
+            }
+          }
+
+          // Close-approach single-frame stepping when within ~2.5 steps of the target.
+          const closeDist = Math.max(onSurface ? 900 : 300, walkStep * 2.5);
+          if (dist < closeDist && !now.running) {
+            key('ArrowLeft', false);
+            key('ArrowRight', false);
+            // If a straight single-frame step of length `walkStep` would jump over the tolerance
+            // circle (`|dist - walkStep| > tolerance` while `dist < 2 * walkStep`), compute the
+            // isosceles triangle heading `desired + triSign * acos(dist / (2 * walkStep))` so one
+            // step lands at distance `walkStep` from the target and the next straight step lands at 0.
+            if (
+              walkStep > tolerance * 1.4 &&
+              dist < walkStep * 1.95 &&
+              Math.abs(dist - walkStep) > tolerance
+            ) {
+              const cosAlpha = Math.max(-1, Math.min(1, dist / (2 * walkStep)));
+              offAxisAim = wrap(desired + triSign * Math.acos(cosAlpha));
+              recordTrace(now, dt, dist, diff, 'tri-plan');
+              continue;
+            }
+            recordTrace(now, dt, dist, diff, 'step');
+            key('ArrowUp', true);
+            pulseKeyCode = 'ArrowUp';
+            continue;
+          }
+
+          // Cruise walking/running: hold ArrowUp and gently steer heading on-the-fly.
+          const steerDeadband = Math.max(0.08, turnStep * 0.55);
+          if (Math.abs(diff) > steerDeadband) {
+            key(diff > 0 ? 'ArrowLeft' : 'ArrowRight', true);
+            key(diff > 0 ? 'ArrowRight' : 'ArrowLeft', false);
+          } else {
+            key('ArrowLeft', false);
+            key('ArrowRight', false);
+          }
+          key('ArrowUp', true);
+          recordTrace(now, dt, dist, diff, 'walk');
         }
-        if (wantTurn !== null) {
-          await page.keyboard.down(wantTurn);
-        }
-        turnHeld = wantTurn;
+      } finally {
+        releaseAll();
       }
-      if (!forwardHeld) {
-        await page.keyboard.down('ArrowUp');
-        forwardHeld = true;
-      }
-      await page.waitForTimeout(dist < 250 ? 35 : 70);
+    },
+    {
+      halfModulus: HALF_MODULUS,
+      initialRoom,
+      onSurface,
+      surfaceModulus: SURFACE_MODULUS,
+      targetX,
+      targetZ,
+      timeoutMs,
+      tolerance,
+      wantRun
     }
-    const end = await readState(page);
-    throw new SteeringError(
-      `walkTo(${targetX}, ${targetZ}) timed out at (${Math.round(end.x)}, ${Math.round(end.z)}) in room=${end.room}`
-    );
-  } finally {
-    if (forwardHeld) {
-      await page.keyboard.up('ArrowUp');
-    }
-    if (turnHeld !== null) {
-      await page.keyboard.up(turnHeld);
-    }
+  );
+
+  if (!outcome.ok) {
+    throw new SteeringError(outcome.error);
   }
 };
 
@@ -261,48 +534,202 @@ export const crossDoorway = async (
   }
   const approach = doorwayApproach(room, doorway, world.doorwayRules);
 
-  // Approach just inside the wall centred on the doorway trigger window, then face squarely into
-  // the wall and push forward until the Room changes. Retry if momentum drifted off centre.
+  // Approach near the doorway first (generous tolerance so even 4–6 FPS catch-up steps arrive in
+  // one pass), then align along the doorway's corridor (`|offAxis| <= 42`) and push straight into
+  // the wall in-page on `rAF` until the Room changes.
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await walkTo(page, approach.approachX, approach.approachZ, {
       run: attempt === 0,
-      tolerance: 42
+      tolerance: 180
     });
     await ensureRunning(page, false);
-    await turnTo(page, approach.heading, 0.18);
 
-    const pushDeadline = Date.now() + 8000;
-    while (Date.now() < pushDeadline) {
-      await pulseKey(page, 'ArrowUp');
-      const now = await readState(page);
-      if (now.room !== start.room) {
-        await waitForSettled(page);
-        const settled = await readState(page);
-        if (settled.room === null) {
-          throw new SteeringError(
-            `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
+    const push = await page.evaluate(
+      async ({
+        approachHeading,
+        approachX,
+        approachZ,
+        plane,
+        startRoom,
+        wallX,
+        wallZ
+      }) => {
+        const frame = document.querySelector<HTMLElement>('#frame')!;
+        const read = () => {
+          const d = frame.dataset;
+          const roomText = d['room'] ?? '';
+          return {
+            benson: d['benson'] ?? '',
+            elapsed: Number(d['elapsed'] ?? '0'),
+            heading: Number(d['heading'] ?? '0'),
+            room: roomText === '' ? null : Number(roomText),
+            x: Number(d['x'] ?? '0'),
+            z: Number(d['z'] ?? '0')
+          };
+        };
+        const held = new Set<string>();
+        const key = (code: string, down: boolean) => {
+          if (down === held.has(code)) {
+            return;
+          }
+          if (down) {
+            held.add(code);
+          } else {
+            held.delete(code);
+          }
+          window.dispatchEvent(
+            new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code })
           );
+        };
+        const releaseAll = () => {
+          for (const code of held) {
+            key(code, false);
+          }
+        };
+        // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+        const nextFrame = () =>
+          new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+        const wrap = (angle: number) =>
+          Math.atan2(Math.sin(angle), Math.cos(angle));
+
+        const startState = read();
+        const startElapsed = startState.elapsed;
+        const wallDeadline = performance.now() + 30_000;
+        let prev = startState;
+        let walkStep = 60;
+        let turnStep = 0.1;
+        let pulseKeyCode: string | null = null;
+        let turnLastSign = 0;
+        let turnTol = 0.18;
+
+        try {
+          for (;;) {
+            await nextFrame();
+            if (pulseKeyCode !== null) {
+              key(pulseKeyCode, false);
+              pulseKeyCode = null;
+            }
+            const now = read();
+            if (now.room !== startRoom) {
+              return { kind: 'crossed' as const };
+            }
+            if (now.benson.includes('LOCKED')) {
+              return { benson: now.benson, kind: 'locked' as const };
+            }
+            if (
+              now.elapsed - startElapsed > 12 ||
+              performance.now() > wallDeadline
+            ) {
+              return { kind: 'timeout' as const };
+            }
+
+            const moved = Math.hypot(now.x - prev.x, now.z - prev.z);
+            const turned = Math.abs(wrap(now.heading - prev.heading));
+            if (moved > 1) {
+              walkStep = moved;
+            }
+            if (turned > 0.005) {
+              turnStep = turned;
+            }
+            prev = now;
+
+            // Signed lateral error along the wall from the doorway centre.
+            const offAxis = plane === 'xy' ? wallX - now.x : wallZ - now.z;
+            const absOff = Math.abs(offAxis);
+
+            let wantHeading = approachHeading;
+            if (absOff > 42) {
+              // Steer diagonally into the doorway corridor: aim toward `(approachX, approachZ)`
+              // if far, or pick an oblique angle whose lateral component equals `offAxis` so one
+              // step lands inside `|offAxis| <= 42` even when `walkStep` is 250–400 units at 4–6 FPS.
+              const dx = approachX - now.x;
+              const dz = approachZ - now.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist > walkStep * 0.9) {
+                wantHeading = Math.atan2(-dx, -dz);
+              } else {
+                const sinTheta = Math.max(
+                  -0.95,
+                  Math.min(0.95, absOff / Math.max(walkStep, absOff + 1))
+                );
+                const cosTheta = Math.sqrt(1 - sinTheta * sinTheta);
+                const stepDx =
+                  plane === 'xy'
+                    ? Math.sign(offAxis) * sinTheta
+                    : Math.sign(wallX - now.x || approachX - wallX) * cosTheta;
+                const stepDz =
+                  plane === 'xy'
+                    ? Math.sign(wallZ - now.z || approachZ - wallZ) * cosTheta
+                    : Math.sign(offAxis) * sinTheta;
+                wantHeading = Math.atan2(-stepDx, -stepDz);
+              }
+            }
+
+            const err = wrap(wantHeading - now.heading);
+            const effectiveTol = Math.max(turnTol, turnStep * 0.55);
+            if (Math.abs(err) > effectiveTol) {
+              key('ArrowUp', false);
+              const sign = Math.sign(err);
+              if (turnLastSign !== 0 && sign !== turnLastSign) {
+                turnTol = Math.min(0.45, turnTol + 0.08);
+              }
+              turnLastSign = sign;
+              const wantTurn = err > 0 ? 'ArrowLeft' : 'ArrowRight';
+              const otherTurn = err > 0 ? 'ArrowRight' : 'ArrowLeft';
+              key(otherTurn, false);
+              if (Math.abs(err) <= Math.max(0.4, turnStep * 1.6)) {
+                key(wantTurn, true);
+                pulseKeyCode = wantTurn;
+              } else {
+                key(wantTurn, true);
+              }
+              continue;
+            }
+
+            key('ArrowLeft', false);
+            key('ArrowRight', false);
+            turnLastSign = 0;
+            turnTol = 0.18;
+            key('ArrowUp', true);
+            if (absOff > 42) {
+              pulseKeyCode = 'ArrowUp';
+            }
+          }
+        } finally {
+          releaseAll();
         }
-        if (expectedRoom !== undefined && settled.room !== expectedRoom) {
-          throw new Error(
-            `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
-          );
-        }
-        return settled.room;
+      },
+      {
+        approachHeading: approach.heading,
+        approachX: approach.approachX,
+        approachZ: approach.approachZ,
+        plane: doorway.plane,
+        startRoom: start.room,
+        wallX: approach.wallX,
+        wallZ: approach.wallZ
       }
-      if (now.benson.includes('LOCKED')) {
-        throw new Error(
-          `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${now.benson}")`
+    );
+
+    if (push.kind === 'locked') {
+      throw new Error(
+        `doorway ${doorwayIndex} in Room ${start.room} reported locked ("${push.benson}")`
+      );
+    }
+    if (push.kind === 'crossed') {
+      await waitForSettled(page);
+      const settled = await readState(page);
+      if (settled.room === null) {
+        throw new SteeringError(
+          `crossing doorway ${doorwayIndex} from Room ${start.room} left underground`
         );
       }
-      const offAxis =
-        doorway.plane === 'xy'
-          ? Math.abs(now.x - approach.wallX)
-          : Math.abs(now.z - approach.wallZ);
-      if (offAxis > 56) {
-        // Slid off the doorway window along the wall; break to re-centre cleanly.
-        break;
+      if (expectedRoom !== undefined && settled.room !== expectedRoom) {
+        throw new Error(
+          `crossing doorway ${doorwayIndex} from Room ${start.room} landed in Room ${settled.room}, expected Room ${expectedRoom}`
+        );
       }
+      return settled.room;
     }
   }
   const stuck = await readState(page);

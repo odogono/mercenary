@@ -69,8 +69,64 @@ export const readState = async (page: Page): Promise<TargState> =>
     };
   });
 
+const simFpsInstalled = new WeakSet<Page>();
+
+/// When `PLAYTHROUGH_SIM_FPS` is set (e.g. `PLAYTHROUGH_SIM_FPS=6`), pace `requestAnimationFrame`
+/// callbacks to at most that cadence so `FixedStepClock` exercises multi-step catch-up frames
+/// (10–15 × 1/60 s per rAF) deterministically. Completely inert when the env var is unset.
+export const installSimFps = async (page: Page): Promise<void> => {
+  const raw = process.env['PLAYTHROUGH_SIM_FPS'];
+  if (raw === undefined || raw === '' || simFpsInstalled.has(page)) {
+    return;
+  }
+  const fps = Number(raw);
+  if (!Number.isFinite(fps) || fps <= 0) {
+    return;
+  }
+  simFpsInstalled.add(page);
+  await page.addInitScript(targetFps => {
+    const nativeRaf = window.requestAnimationFrame.bind(window);
+    const nativeCancel = window.cancelAnimationFrame.bind(window);
+    const frameMs = 1000 / targetFps;
+    let nextId = 1;
+    let lastDispatch = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const queue = new Map<number, FrameRequestCallback>();
+
+    const flush = () => {
+      timer = null;
+      nativeRaf(timestamp => {
+        lastDispatch = performance.now();
+        const batch = [...queue.values()];
+        queue.clear();
+        for (const cb of batch) {
+          cb(timestamp);
+        }
+      });
+    };
+
+    window.requestAnimationFrame = (callback: FrameRequestCallback): number => {
+      const id = nextId;
+      nextId += 1;
+      queue.set(id, callback);
+      if (timer === null) {
+        const wait = Math.max(0, lastDispatch + frameMs - performance.now());
+        timer = setTimeout(flush, wait);
+      }
+      return id;
+    };
+
+    window.cancelAnimationFrame = (id: number): void => {
+      if (!queue.delete(id)) {
+        nativeCancel(id);
+      }
+    };
+  }, fps);
+};
+
 /// A New Game: navigate to `/`, commit Departure and click Skip to land at the crash site (08-08).
 export const newGame = async (page: Page): Promise<void> => {
+  await installSimFps(page);
   await page.goto('/');
   await expect(surface(page)).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000
@@ -169,26 +225,6 @@ export const ensureRunning = async (
     await expect
       .poll(async () => (await readState(page)).running, { timeout: 3000 })
       .toBe(want);
-  }
-};
-
-/// Hold `key` until the session's `elapsed` clock advances by one rendered `requestAnimationFrame`
-/// tick, then release immediately. Reading `elapsed` *after* `keyboard.down` ensures an rAF tick
-/// arriving between the read and keydown can never turn the pulse into a 0-step no-op.
-export const pulseKey = async (page: Page, key: string): Promise<void> => {
-  await page.keyboard.down(key);
-  try {
-    const before = (await readState(page)).elapsed;
-    await page.waitForFunction(
-      prev => {
-        const el = document.querySelector<HTMLElement>('#frame');
-        return Number(el?.dataset['elapsed'] ?? 0) > prev;
-      },
-      before,
-      { polling: 'raf', timeout: 1000 }
-    );
-  } finally {
-    await page.keyboard.up(key);
   }
 };
 

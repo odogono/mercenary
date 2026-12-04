@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import type { Setup } from '../core/ledger.ts';
 import { liftPadPosition } from './planner.ts';
-import { readState, surface } from './session.ts';
+import { installSimFps, readState, surface } from './session.ts';
 
 /// A Targ Playthrough Chapter's built start: a fresh `GameplaySession` instantiated inside the
 /// browser page, driven through the real opening/state transitions so its opaque NorthTalk group
@@ -55,6 +55,7 @@ export const startFrom = async (
   page: Page,
   start: TargStart
 ): Promise<Setup> => {
+  await installSimFps(page);
   await page.goto('/');
   await expect(surface(page)).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000
