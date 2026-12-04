@@ -8,13 +8,8 @@ import {
   COLONY_CRAFT_Y_TARGET,
   liftPadPosition
 } from './planner.ts';
-import {
-  assertNoHostile,
-  pulseKey,
-  readState,
-  waitForSettled
-} from './session.ts';
-import { headingTo, releaseArrows, surfaceDelta, wrapPi } from './steering.ts';
+import { readState, waitForSettled } from './session.ts';
+import { surfaceDelta } from './steering.ts';
 
 /// Surface flight, landing on lift pads, and Colony Craft climb/landing/descent for Targ,
 /// driven purely by player keyboard inputs (`Arrow*`, `Digit0`–`Digit9`, `Space`).
@@ -24,6 +19,16 @@ import { headingTo, releaseArrows, surfaceDelta, wrapPi } from './steering.ts';
 /// - `ArrowLeft` increases heading; `ArrowRight` decreases heading.
 /// - `ArrowDown` pitches nose UP (positive pitch → climbs); `ArrowUp` pitches nose DOWN (dives).
 /// - Safe landing requires `|descentRate| < 256` and `pitch > -PI/4`.
+///
+/// Every flight loop runs in-page on `requestAnimationFrame` (matching Damocles and Dion) so keys
+/// release on the exact rendered frame without Playwright IPC lag. Because `FixedStepClock` can
+/// catch up to 0.25 s (15 × 1/60 s steps) in one `rAF` on slow software-rendered CI runners, each
+/// loop measures live per-frame `pitchStep` and `yawStep` from `#frame`, scales deadbands and
+/// pulse thresholds dynamically, budgets timeouts in simulation `elapsed` time with a stall
+/// detector and wall-clock backstop, and attaches a rolling trace to `SteeringError`.
+
+const SURFACE_MODULUS = 16_777_216;
+const HALF_MODULUS = SURFACE_MODULUS / 2;
 
 const THROTTLE_KEYS: readonly string[] = [
   'Space',
@@ -39,6 +44,47 @@ const THROTTLE_KEYS: readonly string[] = [
   'Digit0'
 ];
 
+interface DescentBand {
+  readonly brakeDeadband?: number;
+  readonly brakePitch?: number;
+  readonly brakeSpeed?: number;
+  readonly brakeThrottle?: number;
+  readonly deadband: number;
+  readonly minY: number;
+  readonly pitch: number;
+  readonly pullUpBelowPitch?: number;
+  readonly throttle: number;
+}
+
+/// Shared altitude/speed descent schedule for both `landOnSurface` (from the Colony Craft) and
+/// `flyToSurfacePoint`'s landing phase.
+const DESCENT_BANDS: readonly DescentBand[] = [
+  { deadband: 0.15, minY: 250_000, pitch: -1.3, throttle: 10 },
+  { deadband: 0.15, minY: 60_000, pitch: -0.65, throttle: 8 },
+  {
+    brakeDeadband: 0.12,
+    brakePitch: 0,
+    brakeSpeed: 450,
+    brakeThrottle: 4,
+    deadband: 0.2,
+    minY: 10_000,
+    pitch: -0.35,
+    pullUpBelowPitch: -0.5,
+    throttle: 5
+  },
+  {
+    brakeDeadband: 0.12,
+    brakePitch: 0,
+    brakeSpeed: 400,
+    brakeThrottle: 4,
+    deadband: 0.2,
+    minY: 0,
+    pitch: -0.25,
+    pullUpBelowPitch: -0.45,
+    throttle: 5
+  }
+];
+
 export const setThrottle = async (page: Page, notch: number): Promise<void> => {
   const clamped = Math.max(0, Math.min(10, Math.round(notch)));
   const key = THROTTLE_KEYS[clamped]!;
@@ -48,164 +94,17 @@ export const setThrottle = async (page: Page, notch: number): Promise<void> => {
   }
 };
 
-/// Adjust pitch toward `targetPitch` (radians: positive = nose up / climb, negative = nose down).
-///
-/// Craft pitch moves 0.049–0.074 rad per step, so holding `ArrowUp`/`ArrowDown` across a slow
-/// poll loop on software-rendered runners overshoots by 0.3–0.5 rad and can dive into the ground.
-/// When close to `targetPitch` (or whenever `allowHold` is false, e.g. near the surface), pulse
-/// the key for one rendered simulation tick via `pulseKey` so the input is neither missed between
-/// rAF callbacks nor left held across multiple callbacks.
-const adjustPitch = async (
-  page: Page,
-  currentPitch: number,
-  targetPitch: number,
-  heldPitch: 'ArrowDown' | 'ArrowUp' | null,
-  allowHold = true,
-  deadband = 0.05
-): Promise<'ArrowDown' | 'ArrowUp' | null> => {
-  const diff = targetPitch - currentPitch;
-  if (Math.abs(diff) <= deadband) {
-    if (heldPitch !== null) {
-      await page.keyboard.up(heldPitch);
-    }
-    return null;
-  }
-  const want: 'ArrowDown' | 'ArrowUp' = diff > 0 ? 'ArrowDown' : 'ArrowUp';
-  if (!allowHold || Math.abs(diff) < 0.35) {
-    if (heldPitch !== null) {
-      await page.keyboard.up(heldPitch);
-    }
-    await pulseKey(page, want);
-    return null;
-  }
-  if (heldPitch !== want) {
-    if (heldPitch !== null) {
-      await page.keyboard.up(heldPitch);
-    }
-    await page.keyboard.down(want);
-  }
-  return want;
-};
+type FlightOutcome =
+  | { readonly error: string; readonly kind: 'fatal' }
+  | { readonly error: string; readonly kind: 'steering' }
+  | { readonly kind: 'ok' };
 
-interface TurnOptions {
-  readonly deadband?: number;
-  readonly pulseBelow?: number;
-  readonly settleMs?: number;
-}
-
-/// Adjust heading toward `targetHeading`, using the same frame-aware `pulseKey` policy once within
-/// `pulseBelow` radians so high-yaw craft (e.g. slot 3, `yawAuthority = 2`) settle cleanly on slow
-/// runners without missing frames or oscillating. Optional `settleMs` pauses after a pulse so yaw
-/// velocity decays under `yawDamping` (`0.89–0.9375`) before the next turn decision.
-const adjustTurn = async (
-  page: Page,
-  currentHeading: number,
-  targetHeading: number,
-  heldTurn: 'ArrowLeft' | 'ArrowRight' | null,
-  options?: TurnOptions
-): Promise<'ArrowLeft' | 'ArrowRight' | null> => {
-  const deadband = options?.deadband ?? 0.06;
-  const pulseBelow = options?.pulseBelow ?? 0.45;
-  const settleMs = options?.settleMs ?? 0;
-  const diff = wrapPi(targetHeading - currentHeading);
-  if (Math.abs(diff) <= deadband) {
-    if (heldTurn !== null) {
-      await page.keyboard.up(heldTurn);
-    }
-    return null;
+const unwrapOutcome = (outcome: FlightOutcome): void => {
+  if (outcome.kind === 'fatal') {
+    throw new Error(outcome.error);
   }
-  const want: 'ArrowLeft' | 'ArrowRight' =
-    diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-  if (Math.abs(diff) < pulseBelow) {
-    if (heldTurn !== null) {
-      await page.keyboard.up(heldTurn);
-    }
-    await pulseKey(page, want);
-    if (settleMs > 0) {
-      await page.waitForTimeout(settleMs);
-    }
-    return null;
-  }
-  if (heldTurn !== want) {
-    if (heldTurn !== null) {
-      await page.keyboard.up(heldTurn);
-    }
-    await page.keyboard.down(want);
-  }
-  return want;
-};
-
-/// Shared altitude/speed descent schedule for `landOnSurface` (from the Colony Craft) and
-/// `flyToSurfacePoint`'s landing phase. Begins pulling out of steep Colony Craft dives at `300_000`
-/// (allowing held nose-UP whenever `currentPitch < -0.35` so craft slot 3 levels out quickly) and
-/// brakes to `speed <= 450` at level pitch before final touchdown below `10_000`, keeping descent
-/// strictly below `crashDescentRate` (256/frame) for every craft at any runner FPS.
-const descentControl = (
-  y: number,
-  speed: number,
-  currentPitch: number
-): {
-  readonly allowHold: boolean;
-  readonly deadband: number;
-  readonly pitch: number;
-  readonly throttle: number;
-} => {
-  const absSpeed = Math.abs(speed);
-  if (y > 250_000) {
-    return { allowHold: true, deadband: 0.15, pitch: -1.3, throttle: 10 };
-  }
-  if (y > 60_000) {
-    return { allowHold: true, deadband: 0.15, pitch: -0.65, throttle: 8 };
-  }
-  if (y > 10_000) {
-    // Allow holding ArrowDown (nose UP) to pull out of a steep Colony Craft dive immediately;
-    // nose-DOWN adjustments remain pulsed with a 0.20 rad deadband (`[-0.55, -0.15]`, wider than
-    // a 5-step slot-3 pitch pulse of 0.37 rad) at speed <= 450 so even craft slot 3 (liftFactor
-    // = 1.0) stays below crashDescentRate (450 * sin(0.55) = 235 < 256) without bouncing, while
-    // Dart+Poweramp (`liftFactor = 0.5`) descends briskly at notch 5 (`speed = 400`).
-    const pullUpHold = currentPitch < -0.5;
-    if (absSpeed > 450) {
-      return {
-        allowHold: pullUpHold,
-        deadband: 0.12,
-        pitch: 0,
-        throttle: 4
-      };
-    }
-    return {
-      allowHold: pullUpHold,
-      deadband: 0.2,
-      pitch: -0.35,
-      throttle: 5
-    };
-  }
-  // Below 10,000: bleed speed to <= 400 at level pitch before gently pitching down into
-  // `[-0.45, -0.05]` (`deadband: 0.20`) so slot 3 settles in one pulse (`400 * sin(0.45) = 174 < 256`).
-  const pullUpHold = currentPitch < -0.45;
-  if (absSpeed > 400) {
-    return {
-      allowHold: pullUpHold,
-      deadband: 0.12,
-      pitch: 0,
-      throttle: 4
-    };
-  }
-  return {
-    allowHold: pullUpHold,
-    deadband: 0.2,
-    pitch: -0.25,
-    throttle: 5
-  };
-};
-
-/// Assert we are still aboard the expected craft (fail immediately on crash ejection or attacker).
-const assertAboard = async (page: Page, craftSlot: number): Promise<void> => {
-  await assertNoHostile(page);
-  const state = await readState(page);
-  if (state.craft !== craftSlot) {
-    throw new Error(
-      `craft ejection during flight: expected craft ${craftSlot}, now craft=${state.craft}, mode=${state.mode}, benson="${state.benson}"`
-    );
+  if (outcome.kind === 'steering') {
+    throw new SteeringError(outcome.error);
   }
 };
 
@@ -214,19 +113,50 @@ export const stopCraft = async (
   page: Page,
   timeoutMs = 8000
 ): Promise<void> => {
-  await releaseArrows(page);
-  await setThrottle(page, 0);
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const state = await readState(page);
-    if (Math.abs(state.speed) < 2) {
-      return;
-    }
-    if (state.throttle !== 0) {
-      await page.keyboard.press('Space');
-    }
-    await page.waitForTimeout(50);
-  }
+  await page.evaluate(
+    async ({ timeoutMs }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => ({
+        elapsed: Number(frame.dataset['elapsed'] ?? '0'),
+        speed: Number(frame.dataset['speed'] ?? '0'),
+        throttle: Number(frame.dataset['throttle'] ?? '0')
+      });
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const dispatch = (code: string, down: boolean) => {
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code })
+        );
+      };
+      for (const arrow of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+        dispatch(arrow, false);
+      }
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      const startElapsed = read().elapsed;
+      const simBudget = timeoutMs / 1000;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 3, 30_000);
+      for (;;) {
+        const now = read();
+        if (Math.abs(now.speed) < 2) {
+          return;
+        }
+        if (now.throttle !== 0) {
+          dispatch('Space', true);
+          dispatch('Space', false);
+        }
+        if (
+          now.elapsed - startElapsed > simBudget ||
+          performance.now() > wallDeadline
+        ) {
+          return;
+        }
+        await nextFrame();
+      }
+    },
+    { timeoutMs }
+  );
 };
 
 /// Gently land a flying craft onto Targ's surface without exceeding the crash descent threshold.
@@ -235,35 +165,206 @@ export const landOnSurface = async (
   craftSlot: number,
   timeoutMs = 240_000
 ): Promise<void> => {
-  const deadline = Date.now() + timeoutMs;
-  let heldPitch: 'ArrowDown' | 'ArrowUp' | null = null;
-  try {
-    while (Date.now() < deadline) {
-      await assertAboard(page, craftSlot);
-      const state = await readState(page);
-      if (state.mode === 'grounded' && !state.colonyCraft) {
-        await setThrottle(page, 0);
-        return;
+  const outcome: FlightOutcome = await page.evaluate(
+    async ({ craftSlot, descentBands, throttleKeys, timeoutMs }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => {
+        const d = frame.dataset;
+        const craftText = d['craft'] ?? '';
+        return {
+          attacker: d['attacker'] === 'true',
+          benson: d['benson'] ?? '',
+          colonyCraft: d['colonyCraft'] === 'true',
+          craft: craftText === '' ? null : Number(craftText),
+          elapsed: Number(d['elapsed'] ?? '0'),
+          mode: d['mode'] ?? 'grounded',
+          pitch: Number(d['pitch'] ?? '0'),
+          speed: Number(d['speed'] ?? '0'),
+          throttle: Number(d['throttle'] ?? '0'),
+          worldFlipped: d['worldFlipped'] === 'true',
+          y: Number(d['y'] ?? '0')
+        };
+      };
+      const held = new Set<string>();
+      const key = (code: string, down: boolean) => {
+        if (down === held.has(code)) {
+          return;
+        }
+        if (down) {
+          held.add(code);
+        } else {
+          held.delete(code);
+        }
+        const name = code.startsWith('Digit') ? code.slice(5) : code;
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: name })
+        );
+      };
+      const tap = (code: string) => {
+        key(code, true);
+        key(code, false);
+      };
+      const releaseAll = () => {
+        for (const code of held) {
+          key(code, false);
+        }
+      };
+      const setNotch = (current: number, notch: number) => {
+        const clamped = Math.max(0, Math.min(10, Math.round(notch)));
+        if (current !== clamped) {
+          tap(throttleKeys[clamped]!);
+        }
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      const simBudget = timeoutMs / 1000;
+      const stallSimBudget = 30;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 2, 300_000);
+      const start = read();
+      const startElapsed = start.elapsed;
+      let prev = start;
+      let pitchStep = 0.06;
+      let bestY = start.y;
+      let bestAtElapsed = startElapsed;
+      let pulsePitchCode: string | null = null;
+      const trace: string[] = [];
+
+      try {
+        for (;;) {
+          await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const now = read();
+          if (now.attacker) {
+            releaseAll();
+            return {
+              error: 'a hostile attacking craft spawned during the run',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.worldFlipped) {
+            releaseAll();
+            return {
+              error: 'entered Room 127 and flipped world controls unexpectedly',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.craft !== craftSlot) {
+            releaseAll();
+            return {
+              error: `craft ejection during flight: expected craft ${craftSlot}, now craft=${now.craft}, mode=${now.mode}, benson="${now.benson}"`,
+              kind: 'fatal' as const
+            };
+          }
+
+          const dt = Math.max(0, now.elapsed - prev.elapsed);
+          const dPitch = Math.abs(now.pitch - prev.pitch);
+          if (
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
+            dPitch > 0.005
+          ) {
+            pitchStep = dPitch;
+          }
+          prev = now;
+
+          if (trace.length >= 10) {
+            trace.shift();
+          }
+          trace.push(
+            `t=${(now.elapsed - startElapsed).toFixed(1)}s dt=${Math.round(dt * 1000)}ms y=${Math.round(now.y)} p=${now.pitch.toFixed(2)} spd=${Math.round(now.speed)} pStep=${pitchStep.toFixed(2)}`
+          );
+
+          if (now.mode === 'grounded' && !now.colonyCraft) {
+            releaseAll();
+            setNotch(now.throttle, 0);
+            return { kind: 'ok' as const };
+          }
+
+          if (now.y < bestY - 500) {
+            bestY = now.y;
+            bestAtElapsed = now.elapsed;
+          }
+
+          const simElapsed = now.elapsed - startElapsed;
+          if (
+            simElapsed > simBudget ||
+            now.elapsed - bestAtElapsed > stallSimBudget ||
+            performance.now() > wallDeadline
+          ) {
+            const reason =
+              now.elapsed - bestAtElapsed > stallSimBudget
+                ? 'stalled'
+                : 'timed out';
+            releaseAll();
+            return {
+              error: `landOnSurface ${reason} at y=${Math.round(now.y)}, mode=${now.mode} (sim=${simElapsed.toFixed(1)}s, trace: ${trace.slice(-6).join(' | ')})`,
+              kind: 'steering' as const
+            };
+          }
+
+          const band =
+            descentBands.find(b => now.y > b.minY) ?? descentBands.at(-1)!;
+          const braking =
+            band.brakeSpeed !== undefined &&
+            Math.abs(now.speed) > band.brakeSpeed;
+          const allowHold =
+            band.pullUpBelowPitch === undefined
+              ? true
+              : now.pitch < band.pullUpBelowPitch;
+          const baseDeadband = braking
+            ? (band.brakeDeadband ?? band.deadband)
+            : band.deadband;
+          const targetPitch = braking
+            ? (band.brakePitch ?? band.pitch)
+            : band.pitch;
+          const throttle = braking
+            ? (band.brakeThrottle ?? band.throttle)
+            : band.throttle;
+
+          setNotch(now.throttle, throttle);
+          const wrongSign =
+            (targetPitch < -0.05 && now.pitch >= -0.02) ||
+            (targetPitch > 0.05 && now.pitch <= 0.02);
+          const deadband = wrongSign
+            ? 0.05
+            : Math.max(baseDeadband, pitchStep * 0.6);
+          const diff = targetPitch - now.pitch;
+          if (Math.abs(diff) <= deadband) {
+            key('ArrowDown', false);
+            key('ArrowUp', false);
+          } else {
+            const want = diff > 0 ? 'ArrowDown' : 'ArrowUp';
+            const other = diff > 0 ? 'ArrowUp' : 'ArrowDown';
+            key(other, false);
+            if (
+              !allowHold ||
+              Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)
+            ) {
+              key(want, true);
+              pulsePitchCode = want;
+            } else {
+              key(want, true);
+            }
+          }
+        }
+      } finally {
+        releaseAll();
       }
-      const control = descentControl(state.y, state.speed, state.pitch);
-      await setThrottle(page, control.throttle);
-      heldPitch = await adjustPitch(
-        page,
-        state.pitch,
-        control.pitch,
-        heldPitch,
-        control.allowHold,
-        control.deadband
-      );
-      await page.waitForTimeout(50);
+    },
+    {
+      craftSlot,
+      descentBands: DESCENT_BANDS,
+      throttleKeys: THROTTLE_KEYS,
+      timeoutMs
     }
-    const end = await readState(page);
-    throw new SteeringError(
-      `landOnSurface timed out at y=${Math.round(end.y)}, mode=${end.mode}`
-    );
-  } finally {
-    await releaseArrows(page);
-  }
+  );
+
+  unwrapOutcome(outcome);
 };
 
 /// Fly to surface coordinates `(targetX, targetZ)` (cruising airborne for longer hops, then landing
@@ -288,162 +389,394 @@ export const flyToSurfacePoint = async (
   const timeoutMs = options?.timeoutMs ?? 180_000;
   const wantAirborne = options?.airborneHop ?? false;
 
-  let heldTurn: 'ArrowLeft' | 'ArrowRight' | null = null;
-  let heldPitch: 'ArrowDown' | 'ArrowUp' | null = null;
-  let phase: 'cruise' | 'land' | 'taxi' = wantAirborne ? 'cruise' : 'taxi';
-  const deadline = Date.now() + timeoutMs;
-
-  try {
-    while (Date.now() < deadline) {
-      await assertAboard(page, craftSlot);
-      const state = await readState(page);
-      const dx = surfaceDelta(state.x, targetX);
-      const dz = surfaceDelta(state.z, targetZ);
-      const dist = Math.hypot(dx, dz);
-      const desiredHeading = headingTo(dx, dz);
-      const headingErr = Math.abs(wrapPi(desiredHeading - state.heading));
-
-      if (phase === 'cruise') {
-        if (dist < 14_000) {
-          phase = 'land';
-          if (heldPitch !== null) {
-            await page.keyboard.up(heldPitch);
-            heldPitch = null;
-          }
-          continue;
+  const outcome: FlightOutcome = await page.evaluate(
+    async ({
+      craftSlot,
+      descentBands,
+      halfModulus,
+      surfaceModulus,
+      targetX,
+      targetZ,
+      throttleKeys,
+      timeoutMs,
+      tolerance,
+      wantAirborne
+    }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => {
+        const d = frame.dataset;
+        const craftText = d['craft'] ?? '';
+        return {
+          attacker: d['attacker'] === 'true',
+          benson: d['benson'] ?? '',
+          colonyCraft: d['colonyCraft'] === 'true',
+          craft: craftText === '' ? null : Number(craftText),
+          elapsed: Number(d['elapsed'] ?? '0'),
+          heading: Number(d['heading'] ?? '0'),
+          mode: d['mode'] ?? 'grounded',
+          pitch: Number(d['pitch'] ?? '0'),
+          poweramp: d['poweramp'] === 'true',
+          speed: Number(d['speed'] ?? '0'),
+          throttle: Number(d['throttle'] ?? '0'),
+          worldFlipped: d['worldFlipped'] === 'true',
+          x: Number(d['x'] ?? '0'),
+          y: Number(d['y'] ?? '0'),
+          z: Number(d['z'] ?? '0')
+        };
+      };
+      const held = new Set<string>();
+      const key = (code: string, down: boolean) => {
+        if (down === held.has(code)) {
+          return;
         }
-        // Climb to >= 3,500 and level pitch into [0, 0.24] while still at safe low speed
-        // (<= 500) so a 20 FPS catch-up pulse on ArrowUp can never accelerate at negative pitch.
-        // The 0.24 rad window exceeds one 3-step pulse on craft slot 3 (0.22 rad) so levelling
-        // always converges. Once levelled and fast (speed > 500), never pitch nose-down in cruise.
-        // Note: Dart with Poweramp needs notch 4 (speed 200 > takeoffSpeed 128; notch 3 is 100).
-        const climbingOrLevelling =
-          state.y < 3500 || state.pitch < 0 || state.pitch > 0.24;
-        const notch = climbingOrLevelling
-          ? state.poweramp
-            ? 4
-            : 5
-          : headingErr > 0.6
-            ? 4
-            : dist > 400_000
+        if (down) {
+          held.add(code);
+        } else {
+          held.delete(code);
+        }
+        const name = code.startsWith('Digit') ? code.slice(5) : code;
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: name })
+        );
+      };
+      const tap = (code: string) => {
+        key(code, true);
+        key(code, false);
+      };
+      const releaseAll = () => {
+        for (const code of held) {
+          key(code, false);
+        }
+      };
+      const setNotch = (current: number, notch: number) => {
+        const clamped = Math.max(0, Math.min(10, Math.round(notch)));
+        if (current !== clamped) {
+          tap(throttleKeys[clamped]!);
+        }
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const wrap = (angle: number) =>
+        Math.atan2(Math.sin(angle), Math.cos(angle));
+      const delta = (from: number, to: number) => {
+        let d = (to - from) % surfaceModulus;
+        if (d > halfModulus) {
+          d -= surfaceModulus;
+        } else if (d < -halfModulus) {
+          d += surfaceModulus;
+        }
+        return d;
+      };
+
+      const simBudget = timeoutMs / 1000;
+      const stallSimBudget = 35;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 2, 300_000);
+      const startState = read();
+      const startElapsed = startState.elapsed;
+      let prev = startState;
+      let phase: 'cruise' | 'land' | 'taxi' = wantAirborne ? 'cruise' : 'taxi';
+      let pitchStep = 0.06;
+      let yawStep = 0.1;
+      let bestMetric = Infinity;
+      let bestAtElapsed = startElapsed;
+      let pulsePitchCode: string | null = null;
+      let pulseTurnCode: string | null = null;
+      let settleTurnFrames = 0;
+      let brakingToStop = false;
+      const trace: string[] = [];
+
+      const applyTurn = (
+        currentHeading: number,
+        desiredHeading: number,
+        baseDeadband: number,
+        basePulseBelow: number,
+        settleFrames: number
+      ) => {
+        const deadband = Math.max(baseDeadband, yawStep * 0.6);
+        const pulseBelow = Math.max(basePulseBelow, yawStep * 1.6);
+        const diff = wrap(desiredHeading - currentHeading);
+        if (Math.abs(diff) <= deadband) {
+          key('ArrowLeft', false);
+          key('ArrowRight', false);
+          return;
+        }
+        if (settleTurnFrames > 0) {
+          key('ArrowLeft', false);
+          key('ArrowRight', false);
+          settleTurnFrames -= 1;
+          return;
+        }
+        const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
+        const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+        key(other, false);
+        if (Math.abs(diff) < pulseBelow) {
+          key(want, true);
+          pulseTurnCode = want;
+          settleTurnFrames = settleFrames;
+        } else {
+          key(want, true);
+        }
+      };
+
+      const applyPitch = (
+        currentPitch: number,
+        targetPitch: number,
+        allowHold: boolean,
+        baseDeadband: number
+      ) => {
+        const wrongSign =
+          (targetPitch < -0.05 && currentPitch >= -0.02) ||
+          (targetPitch > 0.05 && currentPitch <= 0.02);
+        const deadband = wrongSign
+          ? Math.min(baseDeadband, 0.05)
+          : Math.max(baseDeadband, pitchStep * 0.6);
+        const diff = targetPitch - currentPitch;
+        if (Math.abs(diff) <= deadband) {
+          key('ArrowDown', false);
+          key('ArrowUp', false);
+          return;
+        }
+        const want = diff > 0 ? 'ArrowDown' : 'ArrowUp';
+        const other = diff > 0 ? 'ArrowUp' : 'ArrowDown';
+        key(other, false);
+        if (!allowHold || Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)) {
+          key(want, true);
+          pulsePitchCode = want;
+        } else {
+          key(want, true);
+        }
+      };
+
+      try {
+        for (;;) {
+          await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
+          const now = read();
+          if (now.attacker) {
+            releaseAll();
+            return {
+              error: 'a hostile attacking craft spawned during the run',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.worldFlipped) {
+            releaseAll();
+            return {
+              error: 'entered Room 127 and flipped world controls unexpectedly',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.craft !== craftSlot) {
+            releaseAll();
+            return {
+              error: `craft ejection during flight: expected craft ${craftSlot}, now craft=${now.craft}, mode=${now.mode}, benson="${now.benson}"`,
+              kind: 'fatal' as const
+            };
+          }
+
+          const dt = Math.max(0, now.elapsed - prev.elapsed);
+          const dPitch = Math.abs(now.pitch - prev.pitch);
+          const dYaw = Math.abs(wrap(now.heading - prev.heading));
+          if (
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
+            dPitch > 0.005
+          ) {
+            pitchStep = dPitch;
+          }
+          if (
+            (held.has('ArrowLeft') ||
+              held.has('ArrowRight') ||
+              wasTurnPulsed) &&
+            dYaw > 0.005
+          ) {
+            yawStep = dYaw;
+          }
+          prev = now;
+
+          const dx = delta(now.x, targetX);
+          const dz = delta(now.z, targetZ);
+          const dist = Math.hypot(dx, dz);
+          const desiredHeading = Math.atan2(-dx, -dz);
+          const headingErr = Math.abs(wrap(desiredHeading - now.heading));
+
+          if (trace.length >= 10) {
+            trace.shift();
+          }
+          trace.push(
+            `t=${(now.elapsed - startElapsed).toFixed(1)}s dt=${Math.round(dt * 1000)}ms ${phase} d=${Math.round(dist)} y=${Math.round(now.y)} err=${headingErr.toFixed(2)} p=${now.pitch.toFixed(2)} spd=${Math.round(now.speed)}`
+          );
+
+          const metric = phase === 'land' ? now.y : dist;
+          const progressThreshold =
+            phase === 'land' ? 500 : Math.min(100, tolerance * 0.4);
+          if (metric < bestMetric - progressThreshold) {
+            bestMetric = metric;
+            bestAtElapsed = now.elapsed;
+          }
+
+          const simElapsed = now.elapsed - startElapsed;
+          if (
+            simElapsed > simBudget ||
+            now.elapsed - bestAtElapsed > stallSimBudget ||
+            performance.now() > wallDeadline
+          ) {
+            const reason =
+              now.elapsed - bestAtElapsed > stallSimBudget
+                ? 'stalled'
+                : 'timed out';
+            releaseAll();
+            setNotch(now.throttle, 0);
+            return {
+              error: `flyToSurfacePoint(${targetX}, ${targetZ}) ${reason} at (${Math.round(now.x)}, ${Math.round(now.z)}, y=${Math.round(now.y)}) (phase=${phase}, d=${Math.round(dist)}, sim=${simElapsed.toFixed(1)}s, trace: ${trace.slice(-6).join(' | ')})`,
+              kind: 'steering' as const
+            };
+          }
+
+          if (phase === 'cruise') {
+            if (dist < 14_000) {
+              phase = 'land';
+              key('ArrowUp', false);
+              key('ArrowDown', false);
+              bestMetric = now.y;
+              bestAtElapsed = now.elapsed;
+              continue;
+            }
+            const levelUpper = Math.max(0.24, pitchStep * 1.1);
+            const climbingOrLevelling =
+              now.y < 3500 || now.pitch < 0 || now.pitch > levelUpper;
+            const notch = climbingOrLevelling
+              ? now.poweramp
+                ? 4
+                : 5
+              : headingErr > 0.6
+                ? 4
+                : dist > 400_000
+                  ? 10
+                  : dist > 120_000
+                    ? 9
+                    : dist > 40_000
+                      ? 7
+                      : 5;
+            setNotch(now.throttle, notch);
+            applyTurn(now.heading, desiredHeading, 0.12, 0.5, 0);
+            if (now.mode === 'flying' || Math.abs(now.speed) >= 130) {
+              const wantPitch = now.y < 3500 ? 0.14 : 0.08;
+              if (wantPitch >= now.pitch || Math.abs(now.speed) <= 500) {
+                applyPitch(now.pitch, wantPitch, false, 0.05);
+              }
+            }
+            continue;
+          }
+
+          if (phase === 'land') {
+            if (now.mode === 'grounded' && !now.colonyCraft) {
+              phase = 'taxi';
+              key('ArrowUp', false);
+              key('ArrowDown', false);
+              bestMetric = dist;
+              bestAtElapsed = now.elapsed;
+              continue;
+            }
+            const band =
+              descentBands.find(b => now.y > b.minY) ?? descentBands.at(-1)!;
+            const braking =
+              band.brakeSpeed !== undefined &&
+              Math.abs(now.speed) > band.brakeSpeed;
+            const allowHold =
+              band.pullUpBelowPitch === undefined
+                ? true
+                : now.pitch < band.pullUpBelowPitch;
+            const baseDeadband = braking
+              ? (band.brakeDeadband ?? band.deadband)
+              : band.deadband;
+            const targetPitch = braking
+              ? (band.brakePitch ?? band.pitch)
+              : band.pitch;
+            const throttle = braking
+              ? (band.brakeThrottle ?? band.throttle)
+              : band.throttle;
+            setNotch(now.throttle, throttle);
+            applyTurn(now.heading, desiredHeading, 0.08, 0.45, 0);
+            applyPitch(now.pitch, targetPitch, allowHold, baseDeadband);
+            continue;
+          }
+
+          // `phase === 'taxi'`: grounded final approach onto exact target point.
+          if (brakingToStop) {
+            releaseAll();
+            setNotch(now.throttle, 0);
+            if (Math.abs(now.speed) < 2) {
+              if (dist <= tolerance) {
+                return { kind: 'ok' as const };
+              }
+              brakingToStop = false;
+            }
+            continue;
+          }
+
+          if (dist <= tolerance) {
+            releaseAll();
+            setNotch(now.throttle, 0);
+            if (Math.abs(now.speed) < 2) {
+              return { kind: 'ok' as const };
+            }
+            brakingToStop = true;
+            continue;
+          }
+
+          const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
+          if (headingErr > stopTurnThreshold) {
+            setNotch(now.throttle, 0);
+            applyTurn(now.heading, desiredHeading, 0.3, 0.9, 1);
+            continue;
+          }
+
+          const notch =
+            dist > 400_000
               ? 10
               : dist > 120_000
                 ? 9
-                : dist > 40_000
+                : dist > 30_000
                   ? 7
-                  : 5;
-        await setThrottle(page, notch);
-        heldTurn = await adjustTurn(
-          page,
-          state.heading,
-          desiredHeading,
-          heldTurn,
-          { deadband: 0.12, pulseBelow: 0.5 }
-        );
-        if (state.mode === 'flying' || Math.abs(state.speed) >= 130) {
-          const wantPitch = state.y < 3500 ? 0.14 : 0.08;
-          // Only pitch nose-down (wantPitch < state.pitch) when speed is safely <= 500.
-          if (wantPitch >= state.pitch || Math.abs(state.speed) <= 500) {
-            heldPitch = await adjustPitch(
-              page,
-              state.pitch,
-              wantPitch,
-              heldPitch,
-              false
-            );
-          }
+                  : dist > 8000
+                    ? 5
+                    : dist > 3000
+                      ? 2
+                      : 1;
+          setNotch(now.throttle, notch);
+          applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
         }
-        await page.waitForTimeout(50);
-        continue;
+      } finally {
+        releaseAll();
+        const end = read();
+        setNotch(end.throttle, 0);
       }
-
-      if (phase === 'land') {
-        if (state.mode === 'grounded' && !state.colonyCraft) {
-          phase = 'taxi';
-          if (heldPitch !== null) {
-            await page.keyboard.up(heldPitch);
-            heldPitch = null;
-          }
-          continue;
-        }
-        const control = descentControl(state.y, state.speed, state.pitch);
-        await setThrottle(page, control.throttle);
-        heldTurn = await adjustTurn(
-          page,
-          state.heading,
-          desiredHeading,
-          heldTurn,
-          { deadband: 0.08 }
-        );
-        heldPitch = await adjustPitch(
-          page,
-          state.pitch,
-          control.pitch,
-          heldPitch,
-          control.allowHold
-        );
-        await page.waitForTimeout(50);
-        continue;
-      }
-
-      // `phase === 'taxi'`: grounded final approach onto exact target point.
-      if (dist <= tolerance) {
-        await stopCraft(page);
-        const stopped = await readState(page);
-        const stopDist = Math.hypot(
-          surfaceDelta(stopped.x, targetX),
-          surfaceDelta(stopped.z, targetZ)
-        );
-        if (stopDist <= tolerance) {
-          return;
-        }
-        continue;
-      }
-      // Craft slot 3 (`yawAuthority = 2.0`, `yawDamping = 0.89`) can rotate ~0.9 rad in one 6-step
-      // pulse + coast at ~10-12 FPS; keeping the stop-and-turn threshold at `0.65 rad` ensures a
-      // pulse cannot ping-pong symmetrically across `±threshold` while stationary.
-      if (headingErr > 0.65) {
-        await setThrottle(page, 0);
-        heldTurn = await adjustTurn(
-          page,
-          state.heading,
-          desiredHeading,
-          heldTurn,
-          { deadband: 0.3, pulseBelow: 0.9, settleMs: 120 }
-        );
-        await page.waitForTimeout(35);
-        continue;
-      }
-      const notch =
-        dist > 400_000
-          ? 10
-          : dist > 120_000
-            ? 9
-            : dist > 30_000
-              ? 7
-              : dist > 8000
-                ? 5
-                : dist > 3000
-                  ? 2
-                  : 1;
-      await setThrottle(page, notch);
-      heldTurn = await adjustTurn(
-        page,
-        state.heading,
-        desiredHeading,
-        heldTurn,
-        { deadband: 0.18, pulseBelow: 0.7 }
-      );
-      await page.waitForTimeout(40);
+    },
+    {
+      craftSlot,
+      descentBands: DESCENT_BANDS,
+      halfModulus: HALF_MODULUS,
+      surfaceModulus: SURFACE_MODULUS,
+      targetX,
+      targetZ,
+      throttleKeys: THROTTLE_KEYS,
+      timeoutMs,
+      tolerance,
+      wantAirborne
     }
-    const end = await readState(page);
-    throw new SteeringError(
-      `flyToSurfacePoint(${targetX}, ${targetZ}) timed out at (${Math.round(end.x)}, ${Math.round(end.z)}, y=${Math.round(end.y)})`
-    );
-  } finally {
-    await releaseArrows(page);
-    await setThrottle(page, 0);
-  }
+  );
+
+  unwrapOutcome(outcome);
 };
 
 /// Fly to a surface cell's lift pad and stop squarely on it.
@@ -489,155 +822,379 @@ export const flyToColonyCraft = async (
     );
   }
 
-  let heldTurn: 'ArrowLeft' | 'ArrowRight' | null = null;
-  let heldPitch: 'ArrowDown' | 'ArrowUp' | null = null;
-  const deadline = Date.now() + timeoutMs;
-
-  try {
-    while (Date.now() < deadline) {
-      await assertAboard(page, craftSlot);
-      const state = await readState(page);
-      if (state.colonyCraft && state.mode === 'grounded') {
-        await releaseArrows(page);
-        await stopCraft(page);
-        if (!(await readState(page)).colonyCraft) {
-          // Momentum coasted off the edge of the deck box while braking; re-approach.
-          continue;
-        }
-        // Taxi onto the Colony Craft lift pad (553472, 553472) while staying inside the deck box.
-        const parked = await taxiOnColonyDeck(
-          page,
-          COLONY_CRAFT_PAD,
-          COLONY_CRAFT_PAD
-        );
-        if (parked) {
+  const outcome: FlightOutcome = await page.evaluate(
+    async ({
+      colonyPad,
+      colonyYTarget,
+      craftSlot,
+      halfModulus,
+      surfaceModulus,
+      throttleKeys,
+      timeoutMs
+    }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => {
+        const d = frame.dataset;
+        const craftText = d['craft'] ?? '';
+        return {
+          attacker: d['attacker'] === 'true',
+          benson: d['benson'] ?? '',
+          colonyCraft: d['colonyCraft'] === 'true',
+          craft: craftText === '' ? null : Number(craftText),
+          elapsed: Number(d['elapsed'] ?? '0'),
+          heading: Number(d['heading'] ?? '0'),
+          mode: d['mode'] ?? 'grounded',
+          pitch: Number(d['pitch'] ?? '0'),
+          poweramp: d['poweramp'] === 'true',
+          speed: Number(d['speed'] ?? '0'),
+          throttle: Number(d['throttle'] ?? '0'),
+          worldFlipped: d['worldFlipped'] === 'true',
+          x: Number(d['x'] ?? '0'),
+          y: Number(d['y'] ?? '0'),
+          z: Number(d['z'] ?? '0')
+        };
+      };
+      const held = new Set<string>();
+      const key = (code: string, down: boolean) => {
+        if (down === held.has(code)) {
           return;
         }
-        continue;
-      }
-
-      const dx = surfaceDelta(state.x, COLONY_CRAFT_PAD);
-      const dz = surfaceDelta(state.z, COLONY_CRAFT_PAD);
-      const horizDist = Math.hypot(dx, dz);
-      const dy = COLONY_CRAFT_Y_TARGET - state.y;
-
-      // Steer horizontally toward the Colony Craft pad centre whenever we drift away.
-      const desiredHeading = headingTo(dx, dz);
-      const headingErr = Math.abs(wrapPi(desiredHeading - state.heading));
-      if (horizDist > 400) {
-        heldTurn = await adjustTurn(
-          page,
-          state.heading,
-          desiredHeading,
-          heldTurn,
-          {
-            deadband: 0.28,
-            pulseBelow: 0.9,
-            settleMs: headingErr > 0.85 ? 80 : 0
-          }
+        if (down) {
+          held.add(code);
+        } else {
+          held.delete(code);
+        }
+        const name = code.startsWith('Digit') ? code.slice(5) : code;
+        window.dispatchEvent(
+          new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: name })
         );
-      } else if (heldTurn !== null) {
-        await page.keyboard.up(heldTurn);
-        heldTurn = null;
-      }
+      };
+      const tap = (code: string) => {
+        key(code, true);
+        key(code, false);
+      };
+      const releaseAll = () => {
+        for (const code of held) {
+          key(code, false);
+        }
+      };
+      const setNotch = (current: number, notch: number) => {
+        const clamped = Math.max(0, Math.min(10, Math.round(notch)));
+        if (current !== clamped) {
+          tap(throttleKeys[clamped]!);
+        }
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const wrap = (angle: number) =>
+        Math.atan2(Math.sin(angle), Math.cos(angle));
+      const delta = (from: number, to: number) => {
+        let d = (to - from) % surfaceModulus;
+        if (d > halfModulus) {
+          d -= surfaceModulus;
+        } else if (d < -halfModulus) {
+          d += surfaceModulus;
+        }
+        return d;
+      };
 
-      // Altitude profile: climb steeply right over 08-08 until within 40k of the deck, then slow
-      // down so our per-frame vertical step is much smaller than the 1,024-unit landing band.
-      let notch: number;
-      let desiredPitch: number;
-      if (dy > 250_000) {
-        notch = 10;
-        desiredPitch = 1.45; // steep climb well clear of wrapPitch (±PI/2)
-      } else if (dy > 40_000) {
-        notch = 8;
-        desiredPitch = 1.35;
-      } else if (dy > 4000) {
-        notch = 5;
-        desiredPitch = 0.45;
-      } else if (dy < -4000) {
-        notch = 5;
-        desiredPitch = -0.35;
-      } else {
-        // Inside the altitude band [4258816, 4259840) — turn toward the pad at low throttle
-        // before accelerating, capping approach speed at notch 7 (1,600/step) so a 6-step CI
-        // frame stays narrower than the 24,576-wide Colony Craft deck box and never skips over
-        // or orbits past it.
-        notch =
-          headingErr > 0.65
-            ? 4
-            : horizDist > 40_000
-              ? 7
-              : horizDist > 8000
-                ? 5
-                : 4;
-        desiredPitch = Math.max(-0.18, Math.min(0.18, dy / 10_000));
-      }
-      await setThrottle(page, notch);
-      heldPitch = await adjustPitch(
-        page,
-        state.pitch,
-        desiredPitch,
-        heldPitch,
-        Math.abs(dy) > 40_000
-      );
-      await page.waitForTimeout(45);
-    }
-    const end = await readState(page);
-    throw new SteeringError(
-      `flyToColonyCraft timed out at (${Math.round(end.x)}, ${Math.round(end.y)}, ${Math.round(end.z)}), colonyCraft=${end.colonyCraft}`
-    );
-  } finally {
-    await releaseArrows(page);
-    await setThrottle(page, 0);
-  }
-};
+      const simBudget = timeoutMs / 1000;
+      const stallSimBudget = 45;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 2, 480_000);
+      const startState = read();
+      const startElapsed = startState.elapsed;
+      let prev = startState;
+      let pitchStep = 0.06;
+      let yawStep = 0.1;
+      let pulsePitchCode: string | null = null;
+      let pulseTurnCode: string | null = null;
+      let settleTurnFrames = 0;
+      let brakingOnDeck = false;
+      let deckTaxiing = false;
+      let bestProgress = Infinity;
+      let bestAtElapsed = startElapsed;
+      const trace: string[] = [];
 
-/// Taxi a grounded craft gently on the Colony Craft deck without crossing off its edge.
-const taxiOnColonyDeck = async (
-  page: Page,
-  targetX: number,
-  targetZ: number,
-  timeoutMs = 45_000
-): Promise<boolean> => {
-  const deadline = Date.now() + timeoutMs;
-  let heldTurn: 'ArrowLeft' | 'ArrowRight' | null = null;
-  try {
-    while (Date.now() < deadline) {
-      const state = await readState(page);
-      if (!state.colonyCraft) {
-        return false;
+      const applyTurn = (
+        currentHeading: number,
+        desiredHeading: number,
+        baseDeadband: number,
+        basePulseBelow: number,
+        settleFrames: number
+      ) => {
+        const deadband = Math.max(baseDeadband, yawStep * 0.6);
+        const pulseBelow = Math.max(basePulseBelow, yawStep * 1.6);
+        const diff = wrap(desiredHeading - currentHeading);
+        if (Math.abs(diff) <= deadband) {
+          key('ArrowLeft', false);
+          key('ArrowRight', false);
+          return;
+        }
+        if (settleTurnFrames > 0) {
+          key('ArrowLeft', false);
+          key('ArrowRight', false);
+          settleTurnFrames -= 1;
+          return;
+        }
+        const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
+        const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+        key(other, false);
+        if (Math.abs(diff) < pulseBelow) {
+          key(want, true);
+          pulseTurnCode = want;
+          settleTurnFrames = settleFrames;
+        } else {
+          key(want, true);
+        }
+      };
+
+      const applyPitch = (
+        currentPitch: number,
+        targetPitch: number,
+        allowHold: boolean,
+        baseDeadband: number
+      ) => {
+        const wrongSign =
+          (targetPitch < -0.05 && currentPitch >= -0.02) ||
+          (targetPitch > 0.05 && currentPitch <= 0.02);
+        const deadband = wrongSign
+          ? Math.min(baseDeadband, 0.05)
+          : Math.max(baseDeadband, pitchStep * 0.6);
+        const diff = targetPitch - currentPitch;
+        if (Math.abs(diff) <= deadband) {
+          key('ArrowDown', false);
+          key('ArrowUp', false);
+          return;
+        }
+        const want = diff > 0 ? 'ArrowDown' : 'ArrowUp';
+        const other = diff > 0 ? 'ArrowUp' : 'ArrowDown';
+        key(other, false);
+        if (!allowHold || Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)) {
+          key(want, true);
+          pulsePitchCode = want;
+        } else {
+          key(want, true);
+        }
+      };
+
+      try {
+        for (;;) {
+          await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
+          const now = read();
+          if (now.attacker) {
+            releaseAll();
+            return {
+              error: 'a hostile attacking craft spawned during the run',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.worldFlipped) {
+            releaseAll();
+            return {
+              error: 'entered Room 127 and flipped world controls unexpectedly',
+              kind: 'fatal' as const
+            };
+          }
+          if (now.craft !== craftSlot) {
+            releaseAll();
+            return {
+              error: `craft ejection during flight: expected craft ${craftSlot}, now craft=${now.craft}, mode=${now.mode}, benson="${now.benson}"`,
+              kind: 'fatal' as const
+            };
+          }
+
+          const dt = Math.max(0, now.elapsed - prev.elapsed);
+          const dPitch = Math.abs(now.pitch - prev.pitch);
+          const dYaw = Math.abs(wrap(now.heading - prev.heading));
+          if (
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
+            dPitch > 0.005
+          ) {
+            pitchStep = dPitch;
+          }
+          if (
+            (held.has('ArrowLeft') ||
+              held.has('ArrowRight') ||
+              wasTurnPulsed) &&
+            dYaw > 0.005
+          ) {
+            yawStep = dYaw;
+          }
+          prev = now;
+
+          const dx = delta(now.x, colonyPad);
+          const dz = delta(now.z, colonyPad);
+          const horizDist = Math.hypot(dx, dz);
+          const dy = colonyYTarget - now.y;
+          const dist3d = Math.hypot(horizDist, dy);
+          const desiredHeading = Math.atan2(-dx, -dz);
+          const headingErr = Math.abs(wrap(desiredHeading - now.heading));
+
+          if (trace.length >= 10) {
+            trace.shift();
+          }
+          trace.push(
+            `t=${(now.elapsed - startElapsed).toFixed(1)}s dt=${Math.round(dt * 1000)}ms ${deckTaxiing ? 'deck' : 'climb'} h=${Math.round(horizDist)} dy=${Math.round(dy)} err=${headingErr.toFixed(2)} p=${now.pitch.toFixed(2)} spd=${Math.round(now.speed)} cc=${now.colonyCraft ? 1 : 0}`
+          );
+
+          if (dist3d < bestProgress - 100) {
+            bestProgress = dist3d;
+            bestAtElapsed = now.elapsed;
+          }
+
+          const simElapsed = now.elapsed - startElapsed;
+          if (
+            simElapsed > simBudget ||
+            now.elapsed - bestAtElapsed > stallSimBudget ||
+            performance.now() > wallDeadline
+          ) {
+            const reason =
+              now.elapsed - bestAtElapsed > stallSimBudget
+                ? 'stalled'
+                : 'timed out';
+            releaseAll();
+            setNotch(now.throttle, 0);
+            return {
+              error: `flyToColonyCraft ${reason} at (${Math.round(now.x)}, ${Math.round(now.y)}, ${Math.round(now.z)}), colonyCraft=${now.colonyCraft} (h=${Math.round(horizDist)}, dy=${Math.round(dy)}, sim=${simElapsed.toFixed(1)}s, trace: ${trace.slice(-6).join(' | ')})`,
+              kind: 'steering' as const
+            };
+          }
+
+          // Grounded on the Colony Craft deck: brake to a stop, then taxi onto the lift pad.
+          if (now.colonyCraft && now.mode === 'grounded') {
+            key('ArrowUp', false);
+            key('ArrowDown', false);
+            if (!deckTaxiing) {
+              releaseAll();
+              setNotch(now.throttle, 0);
+              if (Math.abs(now.speed) < 2) {
+                deckTaxiing = true;
+                bestProgress = horizDist;
+                bestAtElapsed = now.elapsed;
+              }
+              continue;
+            }
+            if (brakingOnDeck) {
+              releaseAll();
+              setNotch(now.throttle, 0);
+              if (Math.abs(now.speed) < 2) {
+                if (horizDist <= 200) {
+                  return { kind: 'ok' as const };
+                }
+                brakingOnDeck = false;
+              }
+              continue;
+            }
+            if (horizDist <= 200) {
+              releaseAll();
+              setNotch(now.throttle, 0);
+              if (Math.abs(now.speed) < 2) {
+                return { kind: 'ok' as const };
+              }
+              brakingOnDeck = true;
+              continue;
+            }
+            const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
+            if (headingErr > stopTurnThreshold) {
+              setNotch(now.throttle, 0);
+              applyTurn(now.heading, desiredHeading, 0.28, 0.9, 1);
+              continue;
+            }
+            setNotch(now.throttle, horizDist > 600 ? 2 : 1);
+            applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
+            continue;
+          }
+
+          // If momentum carried us off the deck edge while braking/taxiing, resume airborne approach.
+          if (deckTaxiing || brakingOnDeck) {
+            deckTaxiing = false;
+            brakingOnDeck = false;
+            bestProgress = dist3d;
+            bestAtElapsed = now.elapsed;
+          }
+
+          // Steer horizontally toward the Colony Craft pad centre whenever we drift away.
+          if (horizDist > 400) {
+            applyTurn(
+              now.heading,
+              desiredHeading,
+              0.28,
+              0.9,
+              headingErr > 0.85 ? 1 : 0
+            );
+          } else {
+            key('ArrowLeft', false);
+            key('ArrowRight', false);
+          }
+
+          // Altitude profile: pitch steeply up at moderate throttle BEFORE ramping to notch 10 so
+          // we climb almost vertically over 08-08 instead of rocketing sideways while nose-level.
+          // Near deck altitude, allow brisk horizontal recovery if drifted far, slowing to notch 4
+          // as we enter the 24,576-wide deck box.
+          let notch: number;
+          let desiredPitch: number;
+          if (dy > 250_000) {
+            desiredPitch = 1.45;
+            notch = now.pitch < 1.15 ? (now.poweramp ? 5 : 6) : 10;
+          } else if (dy > 40_000) {
+            desiredPitch = 1.35;
+            notch = now.pitch < 1.0 ? 5 : 8;
+          } else if (dy > 4000) {
+            desiredPitch = 0.45;
+            notch = 5;
+          } else if (dy < -4000) {
+            desiredPitch = -0.35;
+            notch = 5;
+          } else {
+            notch =
+              headingErr > Math.max(0.65, yawStep * 1.1)
+                ? 4
+                : horizDist > 120_000
+                  ? 9
+                  : horizDist > 30_000
+                    ? 7
+                    : horizDist > 8000
+                      ? 5
+                      : 4;
+            desiredPitch =
+              dy > 400 && now.pitch <= 0.02
+                ? Math.max(0.2, pitchStep * 0.7)
+                : dy < -400 && now.pitch >= -0.02
+                  ? -Math.max(0.2, pitchStep * 0.7)
+                  : Math.max(-0.18, Math.min(0.18, dy / 10_000));
+          }
+          setNotch(now.throttle, notch);
+          applyPitch(now.pitch, desiredPitch, Math.abs(dy) > 40_000, 0.05);
+        }
+      } finally {
+        releaseAll();
+        const end = read();
+        setNotch(end.throttle, 0);
       }
-      const dx = targetX - state.x;
-      const dz = targetZ - state.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= 200) {
-        await stopCraft(page);
-        return (await readState(page)).colonyCraft;
-      }
-      const desired = headingTo(dx, dz);
-      const err = Math.abs(wrapPi(desired - state.heading));
-      if (err > 0.65) {
-        await setThrottle(page, 0);
-        heldTurn = await adjustTurn(page, state.heading, desired, heldTurn, {
-          deadband: 0.28,
-          pulseBelow: 0.9,
-          settleMs: 120
-        });
-        await page.waitForTimeout(35);
-        continue;
-      }
-      await setThrottle(page, dist > 600 ? 2 : 1);
-      heldTurn = await adjustTurn(page, state.heading, desired, heldTurn, {
-        deadband: 0.18,
-        pulseBelow: 0.7
-      });
-      await page.waitForTimeout(35);
+    },
+    {
+      colonyPad: COLONY_CRAFT_PAD,
+      colonyYTarget: COLONY_CRAFT_Y_TARGET,
+      craftSlot,
+      halfModulus: HALF_MODULUS,
+      surfaceModulus: SURFACE_MODULUS,
+      throttleKeys: THROTTLE_KEYS,
+      timeoutMs
     }
-    throw new SteeringError('taxiOnColonyDeck timed out');
-  } finally {
-    await releaseArrows(page);
-    await setThrottle(page, 0);
-  }
+  );
+
+  unwrapOutcome(outcome);
 };
 
 /// Leave the Colony Craft deck aboard a craft and fly smoothly down to Targ's surface.
@@ -651,20 +1208,78 @@ export const leaveColonyCraftToSurface = async (
     throw new SteeringError('leaveColonyCraftToSurface called while on foot');
   }
   const craftSlot = start.craft;
-  const deadline = Date.now() + timeoutMs;
-  // Drive straight off the deck edge so `releasedFromDeck` promotes us to flying.
-  await setThrottle(page, 6);
-  try {
-    while (Date.now() < deadline) {
-      await assertAboard(page, craftSlot);
-      const state = await readState(page);
-      if (!state.colonyCraft && state.mode === 'flying') {
-        break;
+
+  const outcome: FlightOutcome = await page.evaluate(
+    async ({ craftSlot, throttleKeys, timeoutMs }) => {
+      const frame = document.querySelector<HTMLElement>('#frame')!;
+      const read = () => {
+        const d = frame.dataset;
+        const craftText = d['craft'] ?? '';
+        return {
+          attacker: d['attacker'] === 'true',
+          benson: d['benson'] ?? '',
+          colonyCraft: d['colonyCraft'] === 'true',
+          craft: craftText === '' ? null : Number(craftText),
+          elapsed: Number(d['elapsed'] ?? '0'),
+          mode: d['mode'] ?? 'grounded',
+          throttle: Number(d['throttle'] ?? '0'),
+          worldFlipped: d['worldFlipped'] === 'true'
+        };
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const tap = (code: string) => {
+        const name = code.startsWith('Digit') ? code.slice(5) : code;
+        window.dispatchEvent(new KeyboardEvent('keydown', { code, key: name }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { code, key: name }));
+      };
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which sees no outer scope
+      const nextFrame = () =>
+        new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      const startElapsed = read().elapsed;
+      const simBudget = timeoutMs / 1000;
+      const wallDeadline = performance.now() + Math.max(timeoutMs * 2, 180_000);
+      for (;;) {
+        const now = read();
+        if (now.attacker) {
+          return {
+            error: 'a hostile attacking craft spawned during the run',
+            kind: 'fatal' as const
+          };
+        }
+        if (now.worldFlipped) {
+          return {
+            error: 'entered Room 127 and flipped world controls unexpectedly',
+            kind: 'fatal' as const
+          };
+        }
+        if (now.craft !== craftSlot) {
+          return {
+            error: `craft ejection during flight: expected craft ${craftSlot}, now craft=${now.craft}, mode=${now.mode}, benson="${now.benson}"`,
+            kind: 'fatal' as const
+          };
+        }
+        if (!now.colonyCraft && now.mode === 'flying') {
+          return { kind: 'ok' as const };
+        }
+        if (now.throttle !== 6) {
+          tap(throttleKeys[6]!);
+        }
+        if (
+          now.elapsed - startElapsed > simBudget ||
+          performance.now() > wallDeadline
+        ) {
+          return {
+            error: `leaveColonyCraftToSurface timed out before leaving deck (colonyCraft=${now.colonyCraft}, mode=${now.mode})`,
+            kind: 'steering' as const
+          };
+        }
+        await nextFrame();
       }
-      await page.waitForTimeout(50);
-    }
-  } finally {
-    await releaseArrows(page);
-  }
+    },
+    { craftSlot, throttleKeys: THROTTLE_KEYS, timeoutMs }
+  );
+
+  unwrapOutcome(outcome);
   await landOnSurface(page, craftSlot, timeoutMs);
 };
