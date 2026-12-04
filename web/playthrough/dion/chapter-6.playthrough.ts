@@ -79,8 +79,8 @@ test('Chapter 6: ERIS to CLOTHO, PCB Powergen and Explosive 4', async ({
       { action: 'settle' },
       // Park the Eagle outside MINERAL TRADING at cell 15-15's centre, walk north through door 596
       // to trigger `$9D` and accept the 250,000,000.00 credit Pulvin ore rights offer, then stand
-      // at EXPLOSIVE 77 inside region 9 and purchase it for 3,375.00 credits (leaving
-      // 301,005,625.00 credits from the opening 51,009,000.00 balance).
+      // at EXPLOSIVE 77 inside region 9 and purchase it for 3,600.00 credits (leaving
+      // 301,005,400.00 credits from the opening 51,009,000.00 balance).
       { action: 'place', slot: EXPLOSIVE_3 },
       { action: 'cell', x: 15, z: 15 },
       { action: 'fetch', slot: EAGLE },
@@ -101,7 +101,7 @@ test('Chapter 6: ERIS to CLOTHO, PCB Powergen and Explosive 4', async ({
       'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
       'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
       'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
-      'the Eagle 9SE parked outside MINERAL TRADING at the centre of ERIS Capital City 15-15 (the console’s goto 15 15 and fetch object), MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted on entry, and standing at EXPLOSIVE 3 (slot 77) inside MINERAL TRADING’s trading room with EXPLOSIVE 3 purchased for 3,375.00 credits (301,005,625.00 credits remaining), as Chapter 5 ends'
+      'the Eagle 9SE parked outside MINERAL TRADING at the centre of ERIS Capital City 15-15 (the console’s goto 15 15 and fetch object), MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted on entry, and standing at EXPLOSIVE 3 (slot 77) inside MINERAL TRADING’s trading room with EXPLOSIVE 3 purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends'
     ]
   });
   // `$18`’s election-win branch leaves flags 9, 21 and 22 set and flag 10 clear
@@ -114,8 +114,8 @@ test('Chapter 6: ERIS to CLOTHO, PCB Powergen and Explosive 4', async ({
   expect(setup.flags[22], 'Bil left the election (flag 22)').toBe(true);
   expect(
     setup.cash,
-    '301,005,625.00 credits after Mineral Trading offer and Explosive 3 purchase'
-  ).toBe('030100562500');
+    '301,005,400.00 credits after Mineral Trading offer and Explosive 3 purchase'
+  ).toBe('030100540000');
   const chapter = new Chapter(
     DION,
     page,
@@ -167,8 +167,8 @@ test('Chapter 6: ERIS to CLOTHO, PCB Powergen and Explosive 4', async ({
       'EXPLOSIVE 4 inside PCB POWERGEN'
     );
     const cashBefore = BigInt(await attribute(page, 'cash'));
-    expect(cashBefore, '301,005,625.00 credits carried into PCB POWERGEN').toBe(
-      30_100_562_500n
+    expect(cashBefore, '301,005,400.00 credits carried into PCB POWERGEN').toBe(
+      30_100_540_000n
     );
     // EXPLOSIVE 3 is currently at the head of the carried stack, so rotate it off the head
     // before Taking EXPLOSIVE 4 and confirming both explosives are carried.

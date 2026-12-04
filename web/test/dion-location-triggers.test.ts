@@ -147,21 +147,27 @@ const availability = (s: TourcraftSession, id: number) =>
 test('availability table is exported by rule and hostile $2A scripts stay gated', () => {
   const s = new TriggerSession(content);
   const table = new Map(scriptState(s).availabilityBytes);
-  // 28 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts = 39.
-  expect(table.size).toBe(39);
+  // 30 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts = 41.
+  expect(table.size).toBe(41);
   expect(table.get(4)).toBe(0xe0);
   expect(table.get(16)).toBe(0xa0);
   expect(table.get(30)).toBe(0xa0);
+  expect(table.get(114)).toBe(0xe0);
   expect(table.get(117)).toBe(0xa0);
   expect(table.get(130)).toBe(0x80);
   expect(table.get(153)).toBe(0xa0);
+  expect(table.get(156)).toBe(0xa0);
   expect(table.get(157)).toBe(0xa0);
   // Hostile `$2A` triggers (`136` ERIS ATC Alert, `137` GAEA Air Activity,
-  // `140` CLOTHO Bil Industries) are gated out.
+  // `140` CLOTHO Bil Industries, `142`/`143` DION Bil guards) are gated out.
   expect(table.has(136)).toBe(false);
   expect(table.has(137)).toBe(false);
   expect(table.has(140)).toBe(false);
-  expect(content.programmes['gatedLocationTriggers']).toEqual([136, 137, 140]);
+  expect(table.has(142)).toBe(false);
+  expect(table.has(143)).toBe(false);
+  expect(content.programmes['gatedLocationTriggers']).toEqual([
+    136, 137, 140, 142, 143
+  ]);
 });
 
 test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y accepts after Save/Resume', () => {
@@ -407,7 +413,7 @@ test('representative METIS, TOLOSA, ERIS, and GAEA Location Triggers run and sur
   expect(restore(gaea151).snapshot).toEqual(gaea151.snapshot);
 });
 
-test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO) stay inert without throwing', () => {
+test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) stay inert without throwing', () => {
   const s = idleSession();
   // Export omits hostile `$2A` scripts (`gatedLocationTriggers`), so `requestScript` returns
   // each script number as unported (ADR 0064) and leaves the session inert.
@@ -420,6 +426,10 @@ test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO) stay inert 
   expect(s.surfaceTriggerAt(15, 0x95)).toBe(137);
   // CLOTHO group 50 indoor cell 1 Floor 0 -> script 140 (`$8C`).
   expect(s.triggerAt(50, { cell: 1, floor: 0, region: 0 })).toBe(140);
+  // DION BIRMINGHAM ISLAND (2:AB, 2:9D) -> script 142 (`$8E`); DION EAST (28:44) -> script 143 (`$8F`).
+  expect(s.surfaceTriggerAt(2, 0xab)).toBe(142);
+  expect(s.surfaceTriggerAt(2, 0x9d)).toBe(142);
+  expect(s.surfaceTriggerAt(28, 0x44)).toBe(143);
   // Advancing frames must never throw 'Excluded encounter programme'.
   expect(() => messages(s, 30)).not.toThrow();
   expect(s.snapshot.narrative.flags[6]).toBe(false);

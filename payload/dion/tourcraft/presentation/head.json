@@ -5226,6 +5226,338 @@
       ],
       "sha256": "46423284781bc99aa39e734f40e3f7fe93d367984df093f2364c79afb1ac056d"
     },
+    "rates": {
+      "firstSelector": 32,
+      "pairs": [
+        {
+          "buy": 6,
+          "selector": 32,
+          "sell": 3
+        },
+        {
+          "buy": 9,
+          "selector": 34,
+          "sell": 3
+        },
+        {
+          "buy": 12,
+          "selector": 36,
+          "sell": 3
+        },
+        {
+          "buy": 15,
+          "selector": 38,
+          "sell": 3
+        },
+        {
+          "buy": 10,
+          "selector": 40,
+          "sell": 5
+        },
+        {
+          "buy": 15,
+          "selector": 42,
+          "sell": 5
+        },
+        {
+          "buy": 20,
+          "selector": 44,
+          "sell": 5
+        },
+        {
+          "buy": 10,
+          "selector": 46,
+          "sell": 7
+        },
+        {
+          "buy": 14,
+          "selector": 48,
+          "sell": 7
+        },
+        {
+          "buy": 20,
+          "selector": 50,
+          "sell": 7
+        },
+        {
+          "buy": 12,
+          "selector": 52,
+          "sell": 9
+        },
+        {
+          "buy": 15,
+          "selector": 54,
+          "sell": 9
+        },
+        {
+          "buy": 18,
+          "selector": 56,
+          "sell": 9
+        },
+        {
+          "buy": 12,
+          "selector": 58,
+          "sell": 10
+        },
+        {
+          "buy": 14,
+          "selector": 60,
+          "sell": 10
+        },
+        {
+          "buy": 16,
+          "selector": 62,
+          "sell": 10
+        },
+        {
+          "buy": 15,
+          "selector": 64,
+          "sell": 12
+        },
+        {
+          "buy": 18,
+          "selector": 66,
+          "sell": 12
+        },
+        {
+          "buy": 21,
+          "selector": 68,
+          "sell": 12
+        },
+        {
+          "buy": 20,
+          "selector": 70,
+          "sell": 15
+        },
+        {
+          "buy": 25,
+          "selector": 72,
+          "sell": 15
+        },
+        {
+          "buy": 30,
+          "selector": 74,
+          "sell": 15
+        },
+        {
+          "buy": 25,
+          "selector": 76,
+          "sell": 18
+        },
+        {
+          "buy": 30,
+          "selector": 78,
+          "sell": 18
+        },
+        {
+          "buy": 30,
+          "selector": 80,
+          "sell": 20
+        },
+        {
+          "buy": 40,
+          "selector": 82,
+          "sell": 20
+        },
+        {
+          "buy": 45,
+          "selector": 84,
+          "sell": 10
+        },
+        {
+          "buy": 200,
+          "selector": 86,
+          "sell": 255
+        },
+        {
+          "buy": 116,
+          "selector": 88,
+          "sell": 0
+        },
+        {
+          "buy": 130,
+          "selector": 90,
+          "sell": 0
+        },
+        {
+          "buy": 144,
+          "selector": 92,
+          "sell": 0
+        },
+        {
+          "buy": 84,
+          "selector": 94,
+          "sell": 7
+        },
+        {
+          "buy": 136,
+          "selector": 96,
+          "sell": 8
+        },
+        {
+          "buy": 197,
+          "selector": 98,
+          "sell": 8
+        },
+        {
+          "buy": 70,
+          "selector": 100,
+          "sell": 10
+        },
+        {
+          "buy": 214,
+          "selector": 102,
+          "sell": 11
+        },
+        {
+          "buy": 28,
+          "selector": 104,
+          "sell": 13
+        },
+        {
+          "buy": 139,
+          "selector": 106,
+          "sell": 14
+        },
+        {
+          "buy": 130,
+          "selector": 108,
+          "sell": 0
+        },
+        {
+          "buy": 52,
+          "selector": 110,
+          "sell": 15
+        },
+        {
+          "buy": 185,
+          "selector": 112,
+          "sell": 15
+        },
+        {
+          "buy": 130,
+          "selector": 114,
+          "sell": 0
+        },
+        {
+          "buy": 134,
+          "selector": 116,
+          "sell": 16
+        },
+        {
+          "buy": 178,
+          "selector": 118,
+          "sell": 16
+        },
+        {
+          "buy": 219,
+          "selector": 120,
+          "sell": 20
+        },
+        {
+          "buy": 204,
+          "selector": 122,
+          "sell": 21
+        },
+        {
+          "buy": 171,
+          "selector": 124,
+          "sell": 23
+        },
+        {
+          "buy": 130,
+          "selector": 126,
+          "sell": 0
+        },
+        {
+          "buy": 1,
+          "selector": 128,
+          "sell": 29
+        },
+        {
+          "buy": 141,
+          "selector": 130,
+          "sell": 30
+        },
+        {
+          "buy": 225,
+          "selector": 132,
+          "sell": 32
+        },
+        {
+          "buy": 159,
+          "selector": 134,
+          "sell": 33
+        },
+        {
+          "buy": 97,
+          "selector": 136,
+          "sell": 34
+        },
+        {
+          "buy": 130,
+          "selector": 138,
+          "sell": 0
+        },
+        {
+          "buy": 142,
+          "selector": 140,
+          "sell": 35
+        },
+        {
+          "buy": 100,
+          "selector": 142,
+          "sell": 36
+        },
+        {
+          "buy": 45,
+          "selector": 144,
+          "sell": 38
+        },
+        {
+          "buy": 36,
+          "selector": 146,
+          "sell": 40
+        },
+        {
+          "buy": 74,
+          "selector": 148,
+          "sell": 40
+        },
+        {
+          "buy": 154,
+          "selector": 150,
+          "sell": 40
+        },
+        {
+          "buy": 180,
+          "selector": 152,
+          "sell": 40
+        },
+        {
+          "buy": 254,
+          "selector": 154,
+          "sell": 40
+        },
+        {
+          "buy": 51,
+          "selector": 156,
+          "sell": 41
+        },
+        {
+          "buy": 101,
+          "selector": 158,
+          "sell": 41
+        }
+      ],
+      "provenance": {
+        "range": [
+          "$20C84",
+          "$20D04"
+        ],
+        "sha256": "f38f869a645cc2bfaae30e7761b424e70421e040239cac6898317e9ee4c1d46b"
+      }
+    },
     "sellMultiplier": 5
   },
   "random": {

@@ -100,8 +100,8 @@ const takeFreeExplosive = async (
   rotateFirst: boolean
 ): Promise<void> => {
   const cashBefore = BigInt(await attribute(page, 'cash'));
-  expect(cashBefore, `301,005,625.00 credits carried into ${building}`).toBe(
-    30_100_562_500n
+  expect(cashBefore, `301,005,400.00 credits carried into ${building}`).toBe(
+    30_100_540_000n
   );
   if (rotateFirst) {
     // EXPLOSIVE 4 is currently at the head of the carried stack, so rotate it off the head
@@ -180,7 +180,7 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
       'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
       'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
       'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
-      'MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,375.00 credits (301,005,625.00 credits remaining), as Chapter 5 ends',
+      'MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends',
       'the RED BEACON LOCATOR and CANDIDATE’S LOG (already used in Chapters 4–5) dropped on ERIS so the 10-slot carried stack has room for EXPLOSIVE 5 and EXPLOSIVE 6 alongside EXPLOSIVE 3 and EXPLOSIVE 4',
       'the Eagle 9SE parked outside PCB POWERGEN at the centre of CLOTHO NEW TOWN 01-01 (the console’s goto 1 1 and fetch object), and standing at EXPLOSIVE 4 (slot 76) inside PCB POWERGEN with EXPLOSIVE 4 taken, as Chapter 6 ends'
     ]
@@ -191,8 +191,8 @@ test('Chapter 7: CLOTHO to GAEA, Pyrotech Supplies 1 & 2 and Explosives 5 & 6', 
   );
   expect(setup.flags[21], 'Pulvin ore found (flag 21)').toBe(true);
   expect(setup.flags[22], 'Bil left the election (flag 22)').toBe(true);
-  expect(setup.cash, '301,005,625.00 credits carried out of Chapter 6').toBe(
-    '030100562500'
+  expect(setup.cash, '301,005,400.00 credits carried out of Chapter 6').toBe(
+    '030100540000'
   );
   const chapter = new Chapter(
     DION,

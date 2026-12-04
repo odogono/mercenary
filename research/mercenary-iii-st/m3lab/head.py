@@ -33,10 +33,16 @@ OPEN_ROW = 8
 DOCUMENT_BANK = 0x76C00
 ART_TABLE = 0x3BA00
 STRIPPED_MODES = (2, 5, 6)
+TRADING_POST_RATES = 0x20C84
+# `$5603A..$56060` guards selectors `$20..$9E` (64 pairs, `$20C84..$20D04`), reading past the
+# 26 authored pairs (`$20..$52`) for cells such as ERIS `18:$3C` (`$54` -> sell 10, buy 45).
+TRADING_POST_RATE_PAIRS = 64
 
 
 def pawn_prices(ram: Ram) -> dict:
-    """`$4E61E/$562C8`: the four BCD bytes before each named model's label.
+    """`$4E61E/$562C8`: the four BCD bytes before each named model's label,
+    plus `$5603A..$56060`'s 128-byte Trading Post rate window (`$20C84..$20D04`,
+    64 `(sell, buy)` pairs for cell selectors `$20..$9E`).
 
     Interior/driver-only model entries have no label/price header. They are
     not price records. Include BIL'S CHAIR and standing P C BIL model-swap entries as well.
@@ -53,6 +59,7 @@ def pawn_prices(ram: Ram) -> dict:
         row = prices.setdefault(address, {'entries': [], 'digits': digits,
                                          'provenance': ram.slice(address, address + 4)})
         row['entries'].append(entry)
+    rate_end = TRADING_POST_RATES + 2 * TRADING_POST_RATE_PAIRS
     return {
         'buyMultiplier': ram.word(0x6FF0),
         'sellMultiplier': ram.word(0x6FF2),
@@ -61,6 +68,16 @@ def pawn_prices(ram: Ram) -> dict:
                     'slot': ram.word(0x6FEC)},
         'provenance': ram.slice(0x6FE6, 0x6FF4),
         'prices': list(prices.values()),
+        'rates': {
+            'firstSelector': 0x20,
+            'pairs': [
+                {'buy': ram.byte(TRADING_POST_RATES + 2 * i + 1),
+                 'selector': 0x20 + 2 * i,
+                 'sell': ram.byte(TRADING_POST_RATES + 2 * i)}
+                for i in range(TRADING_POST_RATE_PAIRS)
+            ],
+            'provenance': ram.slice(TRADING_POST_RATES, rate_end),
+        },
     }
 
 

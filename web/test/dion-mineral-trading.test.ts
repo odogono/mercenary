@@ -13,9 +13,10 @@ import { IDLE } from '../src/gameCore/index.ts';
 import { frames } from './dion-journey.ts';
 
 /// #1130: ERIS Capital City MINERAL TRADING (`18:FF`, cell 15-15, Location Trigger script
-/// `$9D` / 157). Trading Post geometry `0x52` (alias slot 274 -> `structure-013d42` slot 82),
-/// offering `EXPLOSIVE` 77 (`association: 9`, displayed price `3,375.00` credits — debit
-/// `'000000337500'`, as the last two BCD digits are hundredths). Entering with `PULVIN ORE`
+/// `$9D` / 157). Trading Post geometry `0x52` (alias slot 274 -> `structure-013d42` slot 82,
+/// `keyByte = $3E` -> Buy Rate 16 / Sell Rate 10 from `$20C84..$20CB8`),
+/// offering `EXPLOSIVE` 77 (`association: 9`, displayed price `3,600.00` credits — debit
+/// `'000000360000'`, as the last two BCD digits are hundredths). Entering with `PULVIN ORE`
 /// (127 / `$7F`) held offers 250 million (`add_account $F8 '025000000000'`, 250,000,000.00
 /// credits) through the Key Latch (`Y` `$15` / `O` `$18` / `N` `$31`), once (`$A0`).
 
@@ -34,9 +35,9 @@ const O = 0x18;
 const N = 0x31;
 const QUESTION = "IF IT'S A DEAL - JUST SAY YES? - (OK?)";
 // 12-digit BCD amounts are stored in hundredths of a credit (`025000000000` = 250,000,000.00,
-// `000000337500` = 3,375.00).
+// `000000360000` = 3,600.00).
 const RIGHTS_PROCEEDS = 25_000_000_000n;
-const EXPLOSIVE_PRICE = 337_500n;
+const EXPLOSIVE_PRICE = 360_000n;
 
 class TradingSession extends TourcraftSession {
   setCash(cash: string): void {
@@ -266,14 +267,14 @@ test('MINERAL TRADING speaks once: availability $A0 clears bit 7 on first entry'
   );
 });
 
-test('EXPLOSIVE 77 at MINERAL TRADING costs 3,375.00 credits, refuses short cash, and buys from proceeds', () => {
+test('EXPLOSIVE 77 at MINERAL TRADING costs 3,600.00 credits, refuses short cash, and buys from proceeds', () => {
   const s = atMineralTrading(true);
-  // Entering MINERAL TRADING (`18:FF`, alias slot 274 -> Trading Post `0x52`) loads
-  // EXPLOSIVE 77 (`association: 9`) as its Offered Object at Base Price 22,500 * Buy Rate 15
-  // = 337,500 hundredths (`'000000337500'`, displayed as 3,375.00 credits).
+  // Entering MINERAL TRADING (`18:FF`, alias slot 274 -> Trading Post `0x52`, `keyByte = $3E`)
+  // loads EXPLOSIVE 77 (`association: 9`) as its Offered Object at Base Price 22,500 * Buy Rate 16
+  // = 360,000 hundredths (`'000000360000'`, displayed as 3,600.00 credits).
   expect(s.snapshot.tourcraft!.pawn).toEqual({
     previous: EXPLOSIVE,
-    price: '000000337500',
+    price: '000000360000',
     slot: EXPLOSIVE
   });
   // Before accepting the rights offer (0 cash), walking south in region 9 selects EXPLOSIVE 77
@@ -294,7 +295,7 @@ test('EXPLOSIVE 77 at MINERAL TRADING costs 3,375.00 credits, refuses short cash
   expect(s.snapshot.cash).toBe('025000000000');
   expect(s.snapshot.tourcraft!.pawn).toEqual({
     previous: EXPLOSIVE,
-    price: '000000337500',
+    price: '000000360000',
     slot: EXPLOSIVE
   });
 
@@ -310,11 +311,11 @@ test('EXPLOSIVE 77 at MINERAL TRADING costs 3,375.00 credits, refuses short cash
     expect(BigInt(session.snapshot.cash)).toBe(
       RIGHTS_PROCEEDS - EXPLOSIVE_PRICE
     );
-    expect(session.snapshot.cash).toBe('024999662500');
+    expect(session.snapshot.cash).toBe('024999640000');
     expect(session.snapshot.tourcraft!.carry.stack[0]).toBe(EXPLOSIVE);
     expect(session.snapshot.tourcraft!.pawn).toEqual({
       previous: EXPLOSIVE,
-      price: '000000337500',
+      price: '000000360000',
       slot: 0
     });
   }

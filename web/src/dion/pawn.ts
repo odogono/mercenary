@@ -14,6 +14,14 @@ export const repricePawn = (
   if (place.structure !== 0x52) {
     return current;
   }
+  // `$5603A..$56060`: bind per-cell Buy/Sell rates from `$20C84..$20D04` by the
+  // cell's masked key byte (`cell.key`, not `cell.keyBase`). In the original,
+  // selectors outside `$20..$9E` leave `$6FF0`/`$6FF2` at the last bound rates;
+  // every placed Trading Post carries a selector inside `$20..$9E`, and callers
+  // outside that guard fall back to the opening rates here.
+  const cellRates = prices.rates.get(place.cellKey);
+  const buyRate = cellRates?.buyRate ?? prices.buyMultiplier;
+  const sellRate = cellRates?.sellRate ?? prices.sellMultiplier;
   const price = (slot: number, multiplier: number) => {
     const resident = residents.find(r => r.slot === slot);
     // Unbound geometry retains the opening model's price identity. The two
@@ -45,15 +53,12 @@ export const repricePawn = (
           : highest,
       0
     );
-    pawn = { previous: slot, price: price(slot, prices.buyMultiplier), slot };
+    pawn = { previous: slot, price: price(slot, buyRate), slot };
   }
   if (pawn.slot === 0 && place.interior?.region === 9) {
     pawn = {
       ...pawn,
-      price: price(
-        head,
-        head === pawn.previous ? prices.buyMultiplier : prices.sellMultiplier
-      )
+      price: price(head, head === pawn.previous ? buyRate : sellRate)
     };
   }
   return pawn;

@@ -1,0 +1,183 @@
+{
+  "geometry": {
+    "entries": [
+      132
+    ],
+    "family": "model",
+    "header": null,
+    "id": "model-035844",
+    "name": "SCREEN",
+    "provenance": [
+      {
+        "range": [
+          "$35844",
+          "$3589D"
+        ],
+        "sha256": "89f03315fcd7c97d652e27f27368a99c944363eade8029ff997929c32a705b22"
+      }
+    ],
+    "record": "$35844",
+    "sha256": "124df0bfc699f730110114027136535b4b4516721fa52fab2aa2e45e77e1024b",
+    "variants": {
+      "form=default": {
+        "faces": [
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              4,
+              3,
+              2,
+              1
+            ],
+            "stColour": 820
+          },
+          {
+            "colour": 8,
+            "kind": "polygon",
+            "refs": [
+              1,
+              5,
+              8,
+              4
+            ],
+            "stColour": 1366
+          },
+          {
+            "colour": 8,
+            "kind": "polygon",
+            "refs": [
+              3,
+              7,
+              6,
+              2
+            ],
+            "stColour": 1366
+          },
+          {
+            "colour": 7,
+            "kind": "polygon",
+            "refs": [
+              2,
+              6,
+              5,
+              1
+            ],
+            "stColour": 1621
+          },
+          {
+            "colour": 7,
+            "kind": "polygon",
+            "refs": [
+              4,
+              8,
+              7,
+              3
+            ],
+            "stColour": 1621
+          },
+          {
+            "colour": 2,
+            "kind": "polygon",
+            "refs": [
+              5,
+              9,
+              10,
+              8
+            ],
+            "stColour": 32768
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              6,
+              9,
+              5
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 9,
+            "kind": "polygon",
+            "refs": [
+              8,
+              10,
+              7
+            ],
+            "stColour": 1093
+          },
+          {
+            "colour": 10,
+            "kind": "polygon",
+            "refs": [
+              7,
+              10,
+              9,
+              6
+            ],
+            "stColour": 820
+          }
+        ],
+        "turn": {
+          "kind": "fixed"
+        },
+        "vertices": [
+          [
+            -60,
+            0,
+            -10
+          ],
+          [
+            -60,
+            0,
+            15
+          ],
+          [
+            60,
+            0,
+            15
+          ],
+          [
+            60,
+            0,
+            -15
+          ],
+          [
+            -50,
+            10,
+            0
+          ],
+          [
+            -50,
+            10,
+            5
+          ],
+          [
+            50,
+            10,
+            5
+          ],
+          [
+            50,
+            10,
+            0
+          ],
+          [
+            -50,
+            70,
+            0
+          ],
+          [
+            50,
+            70,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

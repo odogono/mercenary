@@ -67,6 +67,7 @@ const held = (stack: readonly number[]) =>
 const place: CarryPlace = {
   body: 60,
   cell: 98,
+  cellKey: 0,
   contact: true,
   eye: [165_773_321, 63, 70_289_576],
   floor: 0,

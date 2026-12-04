@@ -176,6 +176,8 @@ const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
 > = new Map([
+  // docs/research/mercenary-iii-dion-body-landing.md, frame 1951, cell `$584/$EF8`.
+  [16, { eye: [92_536_832, 0, 251_133_952], heading: 1137 }],
   // docs/research/mercenary-iii-clotho-body-landing.md, frame 2012, cell `$CDC/$258`.
   [24, { eye: [215_744_512, 0, 39_321_600], heading: 1167 }],
   // docs/research/mercenary-iii-gaea-body-landing.md, frame 1765, cell `$768/$B00`.
@@ -1017,6 +1019,7 @@ export class TourcraftSession extends DionSession {
     return {
       body,
       cell,
+      cellKey: entry?.key ?? 0,
       // Authored: no capture shows a passenger's Drop; the taxi refuses it.
       contact: aboard ? f.craft.contact !== 0 : !this.state.taxi.passenger,
       eye,

@@ -58,12 +58,18 @@ const CAPTURES: Readonly<Record<string, string>> = {
     '2878158d99418f3007cc07075d8ca4d6929b4b7ac888521619e572341760e7b2',
   'catalogue-workspace-group-18':
     'b6e03236ab57beb42920be293af202385983919377026a37f3cd6534d3067392',
+  'catalogue-workspace-group-2':
+    '2e456be1a5b05c0973a94aaf03c4739b18f2641323d5f3ff88dcebd1f0d73f1c',
   'catalogue-workspace-group-20':
     'e6f64ad3148d5f629980d7feb670474baa02bff418895c0cf42e27dad57595b1',
   'catalogue-workspace-group-21':
     'e6503df10716306413ca98a4756991d1af536cf6167fde2820509861fa0668bd',
   'catalogue-workspace-group-23':
     '7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2',
+  'catalogue-workspace-group-27':
+    '730af73e20703c209ebf14338aca5e974bee14f2374a3f98a7eee3077d483f41',
+  'catalogue-workspace-group-28':
+    'cc69675f7340b239adc541f6d388681d40839ed2a7a862d33762fa894135b204',
   'catalogue-workspace-group-3':
     'eb324b2b354f70076b5dfe98d14ef09f700e99d323826aeeabb2e400e2dcbde0',
   'catalogue-workspace-group-5':
@@ -75,10 +81,11 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (CLOTHO, GAEA, ERIS, VESTA, METIS, TOLOSA, DAMOCLES) and their islands'
-/// workspace groups. DAMOCLES's one island is in group 0, the bare group, with no placed cells
-/// (#1111). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
+/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, TOLOSA, DAMOCLES) and their
+/// islands' workspace groups. DAMOCLES's one island is in group 0, the bare group, with no placed
+/// cells (#1111). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
+  [16, [2, 27, 28]],
   [24, [50]],
   [32, [7, 14, 15]],
   [44, [18, 16, 17, 20, 21]],
@@ -438,13 +445,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 439, `${PROMOTION}.placements.length`);
+  same(placements.length, 631, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 109, `${PROMOTION}.structures.length`);
+  same(structures.size, 140, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
@@ -667,6 +674,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const drawLists = new Map<number, readonly number[]>();
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
+    ['dion', 16],
     ['clotho', 24],
     ['gaea', 32],
     ['eris', 44],
@@ -789,7 +797,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 358, `${PROMOTION}.geometry.length`);
+  same(selected.length, 419, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -917,7 +925,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 359, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 420, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
