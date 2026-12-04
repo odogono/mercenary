@@ -1,4 +1,8 @@
 import type { CoastSurface } from '../coast/islands.ts';
+import {
+  structureRemoved,
+  type StructureDamage
+} from '../damocles/timedDetonator.ts';
 import type { CatalogueGeometry } from './catalogue.ts';
 import { type DionCoastIsland, type DionFrameWorld } from './frame.ts';
 import { playableModel } from './modelForms.ts';
@@ -70,7 +74,8 @@ export const bodyCoast = (
 /// campaign mutation or Save policy lives at this presentation boundary.
 export const tourcraftFrameWorld = (
   content: TourcraftContent,
-  group: number
+  group: number,
+  structureDamage: readonly StructureDamage[] = []
 ): DionFrameWorld => {
   const support = content.support;
   const base = content.legacy.world;
@@ -131,9 +136,11 @@ export const tourcraftFrameWorld = (
   for (const c of content.promotion.surfaceCells.filter(
     c => c.group === group
   )) {
-    const placement = content.promotion.placements.find(
-      p => p.group === group && p.cell === c.cell
-    );
+    const placement = structureRemoved(structureDamage, group, c.cell)
+      ? undefined
+      : content.promotion.placements.find(
+          p => p.group === group && p.cell === c.cell
+        );
     const slotRecord = placement
       ? slots.find(s => s['slot'] === placement.slot)!
       : undefined;

@@ -29,7 +29,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/promotion.json",
-      "sha256": "cb8dccebe09e5f780b693df6b79a59ed73d15ac79c752031dc47d26c576415f2"
+      "sha256": "005851f619ac959c663a95f3545f66bfa6be155adf0675a253a271797d1ec1b6"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/detail-023d0e.json",
@@ -872,6 +872,10 @@
       "sha256": "480558b832f42b70e27059e17e9bf3b2647cb8eeaec98044dd841e10093cd4fb"
     },
     {
+      "path": "/payload/dion/tourcraft/geometry/model-031140.json",
+      "sha256": "1a2ee3b22957ce6ac2ec24a6fdca7a9299c9a3cda2750a532a4165b4fd503373"
+    },
+    {
       "path": "/payload/dion/tourcraft/geometry/model-0313f2.json",
       "sha256": "6e0da4cc2ef6782c6d5e3b4690ce82d7b571b7b5ac4519f29fa3e84c9f04b238"
     },
@@ -898,6 +902,10 @@
     {
       "path": "/payload/dion/tourcraft/geometry/model-03180c.json",
       "sha256": "8142227dc94b476022e0021be5661f453ff50e574cdbc3ecd0a79938f3002fe4"
+    },
+    {
+      "path": "/payload/dion/tourcraft/geometry/model-031864.json",
+      "sha256": "618b5bf0d20c1c0c8229d14b9ed7063ebac45d378860f1c790026c7ae61f3a72"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/model-0318e0.json",
@@ -1717,7 +1725,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/gameplay.json",
-      "sha256": "87888f69ed3174ccafa2bb8f6eb0ba13a5b7bfc9fd8e539c9fc7402129864f74"
+      "sha256": "6acd84f7ceb4e10f102dc9f8bc9d041e5203235c8bbea1291fa7e28392f43bd6"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/head.json",
@@ -1725,11 +1733,11 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/programmes.json",
-      "sha256": "42344c752d60c6acb22bc01a21c8d8a1ac7b341fc7e520d314d66cf5e6287bdd"
+      "sha256": "45119321415c9ad74ec41c3f30339b4aa21cba7a258929eaf7ebdd441b668c31"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/support.json",
-      "sha256": "aba8a721eb3ff70b46bff6b03bad7cd63eae1ab3c8ed69b788ca5a63cd4c3ece"
+      "sha256": "ee5831d0723cf7d1e3eaed96a3fe6b2d6e3537421942a43fcefc0c0ef44d20fa"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/system.json",

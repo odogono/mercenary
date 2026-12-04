@@ -1,4 +1,16 @@
 import { craftDivide } from '../craft/pass.ts';
+import {
+  SAFE_GATE_CHARGE,
+  blastRadius,
+  fuseText,
+  initialTimedDetonator,
+  regionBlastFor,
+  stepFuse,
+  structureDamageFor,
+  withStructureDamage,
+  withinReach,
+  type StructureDamage
+} from '../damocles/timedDetonator.ts';
 import { IDLE, freeLook } from '../gameCore/index.ts';
 import { takeRefusal } from '../interaction/carriedStack.ts';
 import {
@@ -35,6 +47,7 @@ import {
   taxiSlots
 } from './buses.ts';
 import {
+  carriedLabel,
   drop,
   inventoryGauge,
   rotate,
@@ -78,8 +91,11 @@ import {
 import { requestSound, tickSound, type DionSoundState } from './sound.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import {
+  clearEncounter,
   encounterTail,
   initialEncounter,
+  isHostileEncounter,
+  isHostileRequest,
   resetEncounter
 } from './tourcraftEncounter.ts';
 import {
@@ -171,6 +187,63 @@ const signed12 = (v: number) => (v << 20) >> 20;
 const BUS_MODEL = 319;
 /// The TAXI model entry it gives every taxi: `($4BD10)+$27C` (#1086).
 const TAXI_MODEL = 318;
+/// Mercenary III's Timed Detonator (slot 145) and 7 EXPLOSIVE slots (75..81, #1173).
+const DION_TIMED_DETONATOR_SLOT = 145;
+const DION_EXPLOSIVE_FIRST_SLOT = 75;
+const DION_EXPLOSIVE_LAST_SLOT = 81;
+const DION_EXPLOSIVE_ARMED_MODEL = 257;
+const DION_ATTACK_SHIP_MODEL = 321;
+const DION_NOVAGEN_SAFE_SLOT = 102;
+const DION_CLOAKING_DEVICE_SLOT = 153;
+const DION_SHIELD_SLOT = 193;
+const DION_INITIAL_SHIELD_CHARGES = 5;
+
+const isDionExplosiveSlot = (slot: number | undefined): slot is number =>
+  slot !== undefined &&
+  slot >= DION_EXPLOSIVE_FIRST_SLOT &&
+  slot <= DION_EXPLOSIVE_LAST_SLOT;
+
+const extentEdges = (
+  pair: readonly [number, number],
+  scale: number,
+  origin: number
+): readonly [number, number] => {
+  const a = (pair[0] * scale + (origin & 0xff_ff)) & 0xff_ff;
+  const b = (pair[1] * scale + (origin & 0xff_ff)) & 0xff_ff;
+  return scale < 0 ? [b, a] : [a, b];
+};
+
+const extentAxisGap = (
+  value: number,
+  [low, high]: readonly [number, number]
+): number => (value < low ? low - value : value > high ? value - high : 0);
+
+/// `$5B910`: max X/Z word gap from the player's eye to the bound cell detail's scaled extent.
+const dionExtentGap = (
+  eye: readonly [number, number, number],
+  world: DionFrameWorld,
+  cellByte: number
+): number => {
+  const entry = world.cells.find(c => c.cell === cellByte);
+  const extent =
+    entry === undefined
+      ? null
+      : (world.details.get(entry.detail)?.extent ?? null);
+  if (entry === undefined || extent === null) {
+    return 0;
+  }
+  const [scaleX, scaleZ] = entry.scale;
+  return Math.max(
+    extentAxisGap(
+      Math.floor(eye[0]) & 0xff_ff,
+      extentEdges(extent.x, scaleX, entry.origin[0])
+    ),
+    extentAxisGap(
+      Math.floor(eye[2]) & 0xff_ff,
+      extentEdges(extent.z, scaleZ, entry.origin[1])
+    )
+  );
+};
 
 const ARRIVALS: ReadonlyMap<
   number,
@@ -196,9 +269,11 @@ export type TourcraftSwitchOutcome =
 
 const gameplayContent = (
   promoted: TourcraftContent,
-  group: number
+  group: number,
+  structureDamage: readonly StructureDamage[] = promoted.gameplay
+    .initialStructureDamage
 ): DionContent => {
-  const world = tourcraftFrameWorld(promoted, group);
+  const world = tourcraftFrameWorld(promoted, group, structureDamage);
   const narrative = tourcraftNarrativeContent(promoted);
   return {
     ...narrative,
@@ -253,13 +328,15 @@ export class TourcraftSession extends DionSession {
       const resident = this.state.tourcraft?.residents.find(
         r => r.slot === slot
       );
-      return slot === 97 && resident?.model === 316
-        ? 316
-        : slot === 218 && resident?.model === 317
-          ? 317
-          : slot === 218 && resident?.model === null
-            ? null
-            : slot;
+      return resident?.model === DION_EXPLOSIVE_ARMED_MODEL
+        ? DION_EXPLOSIVE_ARMED_MODEL
+        : slot === 97 && resident?.model === 316
+          ? 316
+          : slot === 218 && resident?.model === 317
+            ? 317
+            : slot === 218 && resident?.model === null
+              ? null
+              : slot;
     });
     this.metisContent = content;
     this.contents.set(3, content);
@@ -275,7 +352,12 @@ export class TourcraftSession extends DionSession {
       promoted.registrationSeed,
       promoted.keyLatchSeed,
       () => this.state.cash,
-      promoted.scriptAvailabilitySeed
+      promoted.scriptAvailabilitySeed,
+      () => ({
+        mineSites: this.state.tourcraft?.mineSitesRemaining ?? 6,
+        shields:
+          this.state.tourcraft?.shieldCharges ?? DION_INITIAL_SHIELD_CHARGES
+      })
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -300,9 +382,11 @@ export class TourcraftSession extends DionSession {
       },
       tourcraft: {
         armed: false,
+        blastPending: false,
         buses: null,
         carry: initialTourcraftCarry(promoted, this.carryWorld),
         collision: { nextPeriod: null, routine: 'idle' },
+        dead: false,
         devices: initialDevices(promoted.head),
         encounter: initialEncounter(promoted, this.state.eye),
         events: freshEvents(
@@ -326,13 +410,18 @@ export class TourcraftSession extends DionSession {
         },
         lift: { doorway: null, floor: 0, ride: null },
         liveIntent: IDLE,
+        mineSitesRemaining: promoted.gameplay.mineSites.remaining,
         owners,
         pawn: { ...promoted.head.pawn.initial },
         phases: initialTourcraftPhases(promoted),
         playerZone: Number(promoted.gameplay.initial['playerZone']),
         reading: null,
         residents: initialTourcraftResidents(promoted),
+        safeGate: false,
+        shieldCharges: DION_INITIAL_SHIELD_CHARGES,
+        structureDamage: [...promoted.gameplay.initialStructureDamage],
         switches: 0,
+        timedDetonator: initialTimedDetonator(),
         transporter: { latch: 0, sound: null }
       }
     };
@@ -349,6 +438,8 @@ export class TourcraftSession extends DionSession {
 
       this.intent = this.state.tourcraft!.liveIntent;
       this.runMode = this.intent.running;
+      this.contents.clear();
+      this.worlds.clear();
       if (this.state.location !== 65_535) {
         this.content = this.contentFor(
           activeGroup(promoted, this.state.location, this.state.eye)
@@ -368,7 +459,11 @@ export class TourcraftSession extends DionSession {
   private contentFor(group: number): DionContent {
     let content = this.contents.get(group);
     if (content === undefined) {
-      content = gameplayContent(this.promoted, group);
+      content = gameplayContent(
+        this.promoted,
+        group,
+        this.state.tourcraft?.structureDamage
+      );
       this.contents.set(group, content);
     }
     return content;
@@ -376,7 +471,11 @@ export class TourcraftSession extends DionSession {
   private worldFor(group: number): DionFrameWorld {
     let world = this.worlds.get(group);
     if (world === undefined) {
-      world = tourcraftFrameWorld(this.promoted, group);
+      world = tourcraftFrameWorld(
+        this.promoted,
+        group,
+        this.state.tourcraft?.structureDamage
+      );
       this.worlds.set(group, world);
     }
     return world;
@@ -850,6 +949,13 @@ export class TourcraftSession extends DionSession {
   protected override tick(): void {
     const previous = this.state;
     super.tick();
+    if (this.state.clock.seconds !== previous.clock.seconds) {
+      this.tickDetonatorCountdown();
+    }
+    if (this.expanded.dead && !this.narrative.state.message.busy) {
+      this.narrative.idMessage(0x21);
+      this.state = { ...this.state, narrative: this.narrative.state };
+    }
     this.state = {
       ...this.state,
       tourcraft: updateTourcraftOwners(this.promoted, this.state, previous)
@@ -922,6 +1028,8 @@ export class TourcraftSession extends DionSession {
     const e = this.expanded;
     this.state = { ...this.state, pending: null };
     const body = this.state.location === 65_535 ? 0x78 : this.state.location;
+    const droppedSlot = action === 'drop' ? e.carry.stack[0] : undefined;
+    const dropPlace = action === 'drop' ? this.carryPlace(body) : undefined;
     const outcome: CarryOutcome =
       action === 'take'
         ? take(
@@ -939,7 +1047,7 @@ export class TourcraftSession extends DionSession {
               e.residents,
               this.carryWorld,
               this.state.candidate,
-              this.carryPlace(body),
+              dropPlace!,
               { cash: this.state.cash, pawn: e.pawn }
             )
           : rotate(e.carry, e.residents, this.carryWorld, action);
@@ -948,6 +1056,22 @@ export class TourcraftSession extends DionSession {
       // `$558FA`: a drop writes -1 to the entry latch so a dropped Transporter does not fire
       // until a frame finds the player outside every cube.
       this.setTransporterLatch(-1);
+      // `$559C6` -> `$5B910`: dropping the armed EXPLOSIVE captures `regionBlast` at the Drop.
+      const detonator = this.expanded.timedDetonator;
+      if (detonator.armed && detonator.slot === droppedSlot && dropPlace) {
+        const regionBlast = regionBlastFor(
+          detonator.charge,
+          dropPlace.interior?.region ?? 0,
+          dionExtentGap(this.state.eye, this.content.world, dropPlace.cell)
+        );
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            timedDetonator: { ...detonator, regionBlast }
+          }
+        };
+      }
     }
     return true;
   }
@@ -1114,6 +1238,10 @@ export class TourcraftSession extends DionSession {
         if (outcome.panel === 'card') {
           return true;
         }
+        if (outcome.panel === 'timedDetonator') {
+          this.timedDetonatorKey(outcome.key);
+          return true;
+        }
         this.notes.push(
           `${outcome.panel} key ${outcome.key} on slot ${outcome.slot}`
         );
@@ -1157,6 +1285,369 @@ export class TourcraftSession extends DionSession {
         this.cue('key_click');
         return true;
     }
+  }
+
+  /// Keypad digits `0`–`9` (`$4DAB8..$4DAD3`): while TIMED DETONATOR (slot 145, mode 3) is
+  /// open and disarmed, sets the charge digit `0..9` (`$6F16`, #1173).
+  keypadDigit(digit: number): boolean {
+    const e = this.expanded;
+    if (
+      e.dead ||
+      e.head.box.steps !== 0 ||
+      !Number.isInteger(digit) ||
+      digit < 0 ||
+      digit > 9 ||
+      e.head.open?.slot !== DION_TIMED_DETONATOR_SLOT ||
+      e.timedDetonator.armed
+    ) {
+      return false;
+    }
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...e,
+        timedDetonator: { ...e.timedDetonator, charge: digit }
+      }
+    };
+    this.cue('key_click');
+    return true;
+  }
+
+  /// `$4DAA6..$4DB78`: `+`/`-` step the fuse by 5 s (`0..595`) while disarmed; `*` arms or
+  /// disarms the EXPLOSIVE (slots `75..81`) at the head of the Carried Stack.
+  private timedDetonatorKey(key: '*' | '+' | '-'): void {
+    const e = this.expanded;
+    if (e.dead) {
+      return;
+    }
+    if (key === '*') {
+      this.armExplosive();
+      return;
+    }
+    if (e.timedDetonator.armed) {
+      return;
+    }
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...e,
+        timedDetonator: {
+          ...e.timedDetonator,
+          fuse: stepFuse(e.timedDetonator.fuse, key)
+        }
+      }
+    };
+    this.cue('key_click');
+  }
+
+  private armExplosive(): void {
+    const e = this.expanded;
+    const detonator = e.timedDetonator;
+    const head = e.carry.stack[0];
+    if (
+      e.carry.scroll !== 0 ||
+      !isDionExplosiveSlot(head) ||
+      (detonator.armed && head !== detonator.slot)
+    ) {
+      this.narrative.idMessage(0x0d);
+      this.state = { ...this.state, narrative: this.narrative.state };
+      return;
+    }
+    const arming = !detonator.armed;
+    const nextModel = arming ? DION_EXPLOSIVE_ARMED_MODEL : head;
+    const residents = e.residents.map(r =>
+      r.slot === head ? { ...r, model: nextModel } : r
+    );
+    const nextDetonator = arming
+      ? {
+          ...detonator,
+          armed: true,
+          deadline:
+            ((this.state.clock.seconds & 0xff_ff) + detonator.fuse) & 0xff_ff,
+          slot: head
+        }
+      : { ...detonator, armed: false };
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...e,
+        residents,
+        timedDetonator: nextDetonator
+      }
+    };
+    const label = carriedLabel(this.carryWorld, head);
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.expanded,
+        carry: { ...this.expanded.carry, incoming: label, label }
+      }
+    };
+    this.cue('key_click');
+  }
+
+  /// `$5322E` -> `$4E028`: 1-second countdown while armed. On expiry: disarm (reusable, fuse
+  /// stays `1`), arm next-pass detonation (`blastPending = true`), and fire Script `$11` (`17`).
+  private tickDetonatorCountdown(): void {
+    const e = this.expanded;
+    const detonator = e.timedDetonator;
+    if (!detonator.armed) {
+      return;
+    }
+    const left =
+      (((detonator.deadline - (this.state.clock.seconds & 0xff_ff)) &
+        0xff_ff) <<
+        16) >>
+      16;
+    if (left > 0) {
+      if (left !== detonator.fuse) {
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...e,
+            timedDetonator: { ...detonator, fuse: left }
+          }
+        };
+      }
+      return;
+    }
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...e,
+        blastPending: true,
+        timedDetonator: { ...detonator, armed: false, fuse: 1 }
+      }
+    };
+    this.narrative.start(0x11);
+    this.state = { ...this.state, narrative: this.narrative.state };
+  }
+
+  /// `$4CEF4..$4D094`: detonate the armed EXPLOSIVE on the pass after countdown expiry.
+  private detonate(): void {
+    const e = this.expanded;
+    const detonator = e.timedDetonator;
+    this.state = {
+      ...this.state,
+      tourcraft: { ...e, blastPending: false }
+    };
+    const { charge, slot } = detonator;
+    if (slot === null) {
+      return;
+    }
+    const atPlayer = this.expanded.carry.stack.includes(slot);
+    let blast: {
+      readonly bodyOffset: number;
+      readonly cell: number;
+      readonly group: number;
+      readonly position: readonly [number, number, number];
+      readonly region: number;
+    } | null = null;
+    let effectiveRegionBlast = detonator.regionBlast;
+    let residents = this.expanded.residents;
+    let carry = this.expanded.carry;
+    let safeGate = this.expanded.safeGate;
+    let dead = this.expanded.dead;
+
+    if (atPlayer) {
+      const stack = carry.stack.filter(s => s !== slot);
+      const label =
+        stack[0] === undefined
+          ? ' '.repeat(16)
+          : carriedLabel(this.carryWorld, stack[0]);
+      carry = { ...carry, incoming: label, label, scroll: 0, stack };
+      residents = residents.map(r =>
+        r.slot === slot
+          ? {
+              ...r,
+              association: 0,
+              body: 0,
+              bodyOffset: 0,
+              cell: 0,
+              group: 0,
+              state: r.state & 0x7f
+            }
+          : r
+      );
+      if (this.state.location !== 65_535) {
+        const place = this.carryPlace(this.state.location);
+        effectiveRegionBlast = regionBlastFor(
+          charge,
+          place.interior?.region ?? 0,
+          dionExtentGap(this.state.eye, this.content.world, place.cell)
+        );
+        blast = {
+          bodyOffset: this.state.location,
+          cell: place.cell,
+          group: place.group,
+          position: [
+            this.state.eye[0],
+            this.state.eye[1] - 0x3f,
+            this.state.eye[2]
+          ],
+          region: place.interior?.region ?? 0
+        };
+      }
+      this.narrative.idMessage(0x22);
+      dead = true;
+    } else {
+      const exp = residents.find(r => r.slot === slot);
+      if (
+        exp !== undefined &&
+        exp.bodyOffset !== 0 &&
+        exp.bodyOffset !== VOID_BODY
+      ) {
+        blast = {
+          bodyOffset: exp.bodyOffset,
+          cell: exp.cell,
+          group: exp.group,
+          position: exp.position,
+          region: exp.association
+        };
+        residents = residents.map(r =>
+          r.slot === slot
+            ? {
+                ...r,
+                association: 0,
+                body: 0,
+                bodyOffset: 0,
+                cell: 0,
+                group: 0
+              }
+            : r
+        );
+      }
+    }
+
+    let playerCaught = false;
+    let structureDamage = this.expanded.structureDamage;
+    let mineSitesRemaining = this.expanded.mineSitesRemaining;
+    let mineScript: number | null = null;
+    let rebuiltWorkspace = false;
+
+    if (blast !== null) {
+      const radius = blastRadius(charge);
+      const inReach = (target: {
+        readonly bodyOffset: number;
+        readonly cell: number;
+        readonly position: readonly [number, number, number];
+        readonly region: number;
+      }): boolean =>
+        target.bodyOffset === blast.bodyOffset &&
+        (target.region !== 0 && effectiveRegionBlast
+          ? target.cell === blast.cell
+          : withinReach(
+              {
+                x: target.position[0] - blast.position[0],
+                y: target.position[1] - blast.position[1],
+                z: target.position[2] - blast.position[2]
+              },
+              radius
+            ));
+
+      residents = residents.map(r => {
+        if (
+          r.slot === slot ||
+          r.bodyOffset === 0 ||
+          r.bodyOffset === VOID_BODY ||
+          (r.state & 0x80) !== 0
+        ) {
+          return r;
+        }
+        if (
+          !inReach({
+            bodyOffset: r.bodyOffset,
+            cell: r.cell,
+            position: r.position,
+            region: r.association
+          })
+        ) {
+          return r;
+        }
+        if (r.slot === DION_NOVAGEN_SAFE_SLOT && charge <= SAFE_GATE_CHARGE) {
+          safeGate = true;
+          return r;
+        }
+        return {
+          ...r,
+          association: 0,
+          body: 0,
+          bodyOffset: 0,
+          cell: 0,
+          group: 0
+        };
+      });
+
+      if (!atPlayer && this.state.location !== 65_535) {
+        const playerPlace = this.carryPlace(this.state.location);
+        playerCaught = inReach({
+          bodyOffset: this.state.location,
+          cell: playerPlace.cell,
+          position: [
+            this.state.eye[0],
+            this.state.eye[1] - 0x3f,
+            this.state.eye[2]
+          ],
+          region: playerPlace.interior?.region ?? 0
+        });
+      }
+
+      const damageEntry = structureDamageFor(charge, blast.group, blast.cell, {
+        door: detonator.door,
+        regionBlast: effectiveRegionBlast
+      });
+      if (damageEntry !== null) {
+        const alreadyDamaged = structureDamage.some(
+          d => d.group === damageEntry.group && d.cell === damageEntry.cell
+        );
+        structureDamage = withStructureDamage(structureDamage, damageEntry);
+        rebuiltWorkspace = true;
+        const mineSites = this.promoted.gameplay.mineSites;
+        if (
+          damageEntry.word === 0 &&
+          !alreadyDamaged &&
+          damageEntry.group === mineSites.group &&
+          mineSites.cells.includes(damageEntry.cell)
+        ) {
+          mineSitesRemaining = Math.max(0, mineSitesRemaining - 1);
+          mineScript = mineSitesRemaining === 0 ? 0x7a : 0x79;
+        }
+      }
+    }
+
+    if (playerCaught) {
+      this.narrative.idMessage(0x23);
+      dead = true;
+    }
+
+    this.state = {
+      ...this.state,
+      gauges: { ...this.state.gauges, inventory: inventoryGauge(carry) },
+      tourcraft: {
+        ...this.expanded,
+        carry,
+        dead,
+        mineSitesRemaining,
+        residents,
+        safeGate,
+        structureDamage,
+        timedDetonator: { ...detonator, regionBlast: effectiveRegionBlast }
+      }
+    };
+
+    if (rebuiltWorkspace) {
+      this.contents.clear();
+      this.worlds.clear();
+      if (this.state.location !== 65_535) {
+        this.content = this.contentFor(
+          this.groupAt(this.state.location, this.state.eye)
+        );
+      }
+    }
+    if (mineScript !== null) {
+      this.narrative.start(mineScript);
+    }
+    this.state = { ...this.state, narrative: this.narrative.state };
   }
 
   /// `$52860`, once a VBL: a Read shows its rows one after another as the bar frees, and the
@@ -2313,6 +2804,10 @@ export class TourcraftSession extends DionSession {
   }
 
   protected override handleInput(): void {
+    if (this.expanded.dead) {
+      this.state = { ...this.state, pending: null };
+      return;
+    }
     if (this.handleEagle() || this.handleCarry() || this.handleHead()) {
       return;
     }
@@ -2468,7 +2963,15 @@ export class TourcraftSession extends DionSession {
     }
   }
   private worldFrame(): void {
-    const previous = this.expanded;
+    if (this.expanded.blastPending) {
+      this.detonate();
+    }
+    if (this.expanded.dead) {
+      this.narrative.frame();
+      this.state = { ...this.state, narrative: this.narrative.state };
+      return;
+    }
+    const previous = this.state.tourcraft!;
     if (this.state.frame > 0) {
       this.state = {
         ...this.state,
@@ -2479,40 +2982,83 @@ export class TourcraftSession extends DionSession {
           true
         )
       };
-      this.state = {
-        ...this.state,
-        tourcraft: {
-          ...this.expanded,
-          encounter:
-            (previous.flight?.pilot === 'eagle' &&
-              previous.flight.mode !== 'foot') ||
-            (!this.aboard &&
-              this.state.region > 0 &&
-              (this.regionFlags() & 0x80_00) === 0)
-              ? previous.encounter
-              : encounterTail(
-                  this.promoted,
-                  previous.encounter,
-                  previous.flight
-                    ? [
-                        previous.flight.craft.x,
-                        previous.flight.craft.y,
-                        previous.flight.craft.z
-                      ]
-                    : this.state.eye,
-                  previous.flight?.craft.trig.pitch ?? this.state.pitch,
-                  previous.flight?.craft.trig.yaw ?? this.state.heading,
-                  this.state.location,
-                  this.groupAt(this.state.location, this.state.eye),
-                  previous.flight?.mode === 'space',
-                  [
-                    previous.owners['view']!['eyeX']!,
-                    previous.owners['view']!['relativeY']!,
-                    previous.owners['view']!['eyeZ']!
-                  ]
-                )
+      const won = Boolean(this.narrative.state.flags[22]);
+      const indoors =
+        !this.aboard &&
+        this.state.region > 0 &&
+        (this.regionFlags() & 0xc0_00) === 0;
+      const cloaked = this.expanded.residents.some(
+        r => r.slot === DION_CLOAKING_DEVICE_SLOT && (r.state & 0x80) !== 0
+      );
+      const runEncounter =
+        won ||
+        isHostileEncounter(previous.encounter) ||
+        !(
+          (previous.flight?.pilot === 'eagle' &&
+            previous.flight.mode !== 'foot') ||
+          (!this.aboard &&
+            this.state.region > 0 &&
+            (this.regionFlags() & 0x80_00) === 0)
+        );
+      if (runEncounter) {
+        const stepped = encounterTail(
+          this.promoted,
+          previous.encounter,
+          previous.flight
+            ? [
+                previous.flight.craft.x,
+                previous.flight.craft.y,
+                previous.flight.craft.z
+              ]
+            : this.state.eye,
+          previous.flight?.craft.trig.pitch ?? this.state.pitch,
+          previous.flight?.craft.trig.yaw ?? this.state.heading,
+          this.state.location,
+          this.state.location === 65_535
+            ? 0
+            : this.groupAt(this.state.location, this.state.eye),
+          previous.flight?.mode === 'space',
+          [
+            previous.owners['view']!['eyeX']!,
+            previous.owners['view']!['relativeY']!,
+            previous.owners['view']!['eyeZ']!
+          ],
+          { cloaked, indoors, won }
+        );
+        let nextEncounter = stepped.encounter;
+        let shieldCharges = this.expanded.shieldCharges;
+        let dead: boolean = this.expanded.dead;
+        if (stepped.zapped) {
+          const holdsShield = this.expanded.residents.some(
+            r => r.slot === DION_SHIELD_SLOT && (r.state & 0x80) !== 0
+          );
+          if (holdsShield && shieldCharges > 0) {
+            shieldCharges -= 1;
+            this.state = {
+              ...this.state,
+              tourcraft: { ...this.expanded, shieldCharges }
+            };
+            this.narrative.idMessage(0x34);
+          } else {
+            this.narrative.idMessage(0x30);
+            dead = true;
+            nextEncounter = clearEncounter(nextEncounter);
+          }
         }
-      };
+        this.state = {
+          ...this.state,
+          narrative: this.narrative.state,
+          tourcraft: {
+            ...this.expanded,
+            dead,
+            encounter: nextEncounter,
+            shieldCharges
+          }
+        };
+        if (dead) {
+          return;
+        }
+      }
     }
     const e = this.expanded;
     this.narrative.top(this.state.clock.seconds);
@@ -2702,6 +3248,15 @@ export class TourcraftSession extends DionSession {
       this.animateDriver();
       this.animateFaces();
       if (before === 'surface' && flight.state.mode === 'space') {
+        // `$56B66` -> `$511A8`: launching into space clears active encounter and despawns
+        // slots 56..59 while preserving `$6E62` and `flag $19`.
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...this.expanded,
+            encounter: clearEncounter(this.expanded.encounter)
+          }
+        };
         this.cue('ambient');
         this.narrative.top(this.state.clock.seconds);
         this.narrative.frame();
@@ -3128,7 +3683,9 @@ export class TourcraftSession extends DionSession {
           body: a.floor,
           cell: a.cell,
           group: a.group,
-          model: 320,
+          model: isHostileRequest(this.expanded.encounter.request)
+            ? DION_ATTACK_SHIP_MODEL
+            : 320,
           position: [a.x, a.y, a.z] as const,
           slot: a.slot,
           state: a.objectState,
@@ -3387,6 +3944,17 @@ const tourcraftCentre = (
           item: {
             field: content.head.nameField,
             name: (state.narrative as TourcraftScriptState).name
+          }
+        }
+      : {}),
+    // The TIMED DETONATOR shows charge + `M.SS` fuse (`$4E022`/`$4E0CA`, #1173).
+    ...(open !== null &&
+    dionHeadTable(content.head, state.narrative.flags).kind(open.slot) ===
+      'timedDetonator'
+      ? {
+          item: {
+            field: content.head.itemField,
+            name: ` ${state.tourcraft!.timedDetonator.charge} ${fuseText(state.tourcraft!.timedDetonator.fuse)} `
           }
         }
       : {}),

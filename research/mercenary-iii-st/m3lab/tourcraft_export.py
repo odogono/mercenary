@@ -240,11 +240,12 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
             if len(matching) != 1:
                 raise ValueError(f'template entry {entry}: missing or ambiguous Geometry Identity')
             bindings[entry] = matching[0]
+    bindings[257] = 'model-031864'
     bindings[316] = 'model-032822'
     bindings[317] = 'model-036e00'
     if spec.get('busModel'):
         bindings[319] = spec['busModel']
-    bindings.update({279: 'model-0381de', 280: 'model-038282', 320: 'model-03108a'})
+    bindings.update({279: 'model-0381de', 280: 'model-038282', 320: 'model-03108a', 321: 'model-031140'})
     for entry, geometry in bindings.items():
         selection_row = next(g for g in spec['geometry'] if g['id'] == geometry)
         require_equal(hexaddr(model_record(ram, entry)), selection_row['record'], f'modelBindings.{entry}.record')
@@ -288,6 +289,23 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
                               for group, fields in FIELDS.items()}
     initial['soundRegisters'] = [1, 0, 1, 0, 1, 0, 31, 254, 0, 0, 0, 0, 0, 0]
     initial['beaconGates'] = {str(value): bool(ram.byte(at) & 128) for value, at in [(5, 0x64BE), (4, 0x64C2)]}
+    # `$4D05C..$4D061` DION NORTH mine-site cells (group 27), `$6E90` remaining count (6),
+    # and `$57DA` opening structure-damage entry 0 (`8:$32`, #1173).
+    initial['mineSites'] = {
+        'group': 27,
+        'cells': list(ram.bytes(0x4D05C, 0x4D062)),
+        'remaining': ram.word(0x6E90),
+        'source': ram.slice(0x4D05C, 0x4D062),
+        'remainingSource': ram.slice(0x6E90, 0x6E92),
+    }
+    initial['structureDamage'] = [{
+        'group': ram.byte(0x57DA),
+        'cell': ram.byte(0x57DB),
+        'word': ram.word(0x57DC),
+        'level': ram.byte(0x57DE),
+        'door': ram.byte(0x57DF),
+    }]
+    initial['structureDamageSource'] = ram.slice(0x57DA, 0x57E0)
     return {'initial': initial, 'modelBindings': bindings,
             'modelBindingSources': {str(e): ram.slice(ram.long(0x4BD10)+2*e, ram.long(0x4BD10)+2*e+2) for e in sorted(bindings)},
             'blinkPhase': {entry: ram.word(0x54400 + 4*int(entry)) for entry, key in bindings.items()
@@ -583,6 +601,8 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
             raise ValueError(f'{BUS_MODEL}: the bus model is not selected by a bus slot')
     spec['busModel'] = BUS_MODEL if services else None
     for key, reason in (
+        ('model-031140', 'hostile encounter ATTACK SHIP 321'),
+        ('model-031864', 'timed detonator armed explosive 257'),
         ('model-032822', 'pickup model-swap-B replacement 316'),
         ('model-036e00', 'location-trigger model-swap-A replacement 317'),
     ):
@@ -645,12 +665,16 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
 # Registration (`$0F`) is started by the REGISTRATION CARD (`$567AE`), not a location-trigger row;
 # its flag 10 makes the election result's candidate branch `$75BA6` reachable (#1086).
 VESTA_REGISTRATION_SCRIPTS = (0x0F,)
-# Encounter programmes currently implemented by `tourcraftEncounter.ts`: passive `0` and `36` (`$DB`).
-# Hostile `$2A` requests (e.g. ERIS ATC Alert `$88` -> `$FFD7` / 40, CLOTHO Bil Industries `$8C` ->
-# `$FFE3` / 28) stay gated until hostile ATTACK SHIP encounters are ported (#1131).
-ADMITTED_ENCOUNTER_PROGRAMMES = (0, 36)
+# Endgame scripts (#1173): `$11` (Timed Detonator detonation newsflash), `$79` (DION NORTH
+# mine-site destruction & Bil's pursuit), `$7A` (Blow it up game-won ending).
+ENDGAME_SCRIPTS = (0x11, 0x79, 0x7A)
+# Encounter programmes currently implemented by `tourcraftEncounter.ts`: passive `0` and `36` (`$DB`),
+# and hostile `16` (`$EF`, Bil's pursuit after the 2nd DION NORTH mine site, #1173).
+# Other hostile `$2A` requests (e.g. ERIS ATC Alert `$88` -> `$FFD7` / 40, CLOTHO Bil Industries
+# `$8C` -> `$FFE3` / 28) stay gated until those programmes are admitted (#1131).
+ADMITTED_ENCOUNTER_PROGRAMMES = (0, 16, 36)
 # Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
-BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS)
+BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *ENDGAME_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
 LOCATION_TRIGGER_HANDLER_PINS = (
     ('op $10 (set_flag)', 0x52CCA, 0x52D18, 'd15fdc2a62012949a825b87b8069ffebe9ba9b1f51fe4c01aca33c709af6c4af'),
@@ -843,6 +867,15 @@ def island_services(spec: dict, ram: Ram) -> dict:
             'heights': {'descent': descent[:-1], 'rise': rise[:-1], 'source': ram.slice(DESCENT, HEIGHTS_END)}}
 
 
+def _hostile_actor_list(ram: Ram, addr: int) -> list[dict]:
+    """`$523B4`/`$523BC`/`$523CA`: 6-byte `(word slotOffset, long trajectoryPtr)` rows to 0."""
+    out, p = [], addr
+    while (offset := ram.word(p)) != 0:
+        out.append({'slot': offset // 4, 'trajectory': hexaddr(ram.long(p + 2))})
+        p += 6
+    return out
+
+
 def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     for role, lo, hi, sha in LOCATION_TRIGGER_HANDLER_PINS:
         ram.require(lo, hi, sha, role)
@@ -859,9 +892,10 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     scripts.append(pickup_scripts(ram, statics))
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
     scripts.append(script_graph(ram, statics, VESTA_REGISTRATION_SCRIPTS, (0x75BA6,), 'vesta-election'))
+    scripts.append(script_graph(ram, statics, ENDGAME_SCRIPTS, (), 'dion-endgame'))
     admitted_triggers, gated_triggers, trigger_graph = location_trigger_scripts(ram, statics, triggers)
     scripts.append(trigger_graph)
-    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *admitted_triggers})
+    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
     availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers})
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):
@@ -903,10 +937,21 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
                               'periods': [ram.word(a) for a in range(0x7C90, 0x7CA2, 2)]},
             'encounter': {'pairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
                                     for a in (0x6E50, 0x6E74)],
+                          'hostilePairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
+                                           for a in (0x6E60, 0x6E62)],
                           'trajectories': [{'address': hexaddr(a), 'records': [
                               {'x': ram.sword(a+8*j), 'y': ram.sword(a+8*j+2), 'z': ram.sword(a+8*j+4),
                                'shift': ram.byte(a+8*j+6), 'count': ram.byte(a+8*j+7)}
-                              for j in range(4)]} for a in (0x522BC, 0x522E2, 0x52308)]}}
+                              for j in range(4)]} for a in (0x522BC, 0x522E2, 0x52308)],
+                          'hostileTrajectories': [{'address': hexaddr(a), 'records': [
+                              {'x': ram.sword(a+8*j), 'y': ram.sword(a+8*j+2), 'z': ram.sword(a+8*j+4),
+                               'shift': ram.byte(a+8*j+6) & 0x7F, 'fire': bool(ram.byte(a+8*j+6) & 0x80),
+                               'count': ram.byte(a+8*j+7)}
+                              for j in range(4)]} for a in (0x5232E, 0x52354, 0x5237A)],
+                          'hostileActorLists': {
+                              key: _hostile_actor_list(ram, addr)
+                              for key, addr in (('$FF', 0x523B4), ('$FE', 0x523BC), ('$FD', 0x523CA))
+                          }}}
 
 
 def system_records(spec: dict, ram: Ram) -> dict:

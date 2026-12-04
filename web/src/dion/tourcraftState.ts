@@ -1,3 +1,7 @@
+import type {
+  StructureDamage,
+  TimedDetonator
+} from '../damocles/timedDetonator.ts';
 import type { HeadCommandState } from '../interaction/headCommands.ts';
 import type { LiftRide } from '../structure/lift.ts';
 import type { DionBusService } from './buses.ts';
@@ -18,6 +22,8 @@ import type { DionResident } from './world.ts';
 
 export interface TourcraftState {
   readonly armed: boolean;
+  /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.
+  readonly blastPending: boolean;
   /// The bound Eris island's buses (#1067): installed by its bind, one pass a frame on foot
   /// or aboard over the Body. Null where the bound island has no exported island services.
   readonly buses: DionBusService | null;
@@ -26,6 +32,8 @@ export interface TourcraftState {
     readonly nextPeriod: number | null;
     readonly routine: 'idle' | 'start' | 'running';
   };
+  /// `$70F8 != 0`: player killed by detonation or hostile shot.
+  readonly dead: boolean;
   readonly devices: DionDevices;
   readonly encounter: TourcraftEncounter;
   readonly events: TourcraftEvents;
@@ -49,6 +57,8 @@ export interface TourcraftState {
     readonly ride: LiftRide | null;
   };
   readonly liveIntent: import('../gameCore/index.ts').Intent;
+  /// `$6E90`: remaining intact DION NORTH mine sites (`6 -> 0`, #1173).
+  readonly mineSitesRemaining: number;
   readonly owners: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly pawn: DionPawn;
   readonly phases: readonly number[];
@@ -62,8 +72,16 @@ export interface TourcraftState {
   readonly residents: readonly (DionResident & {
     readonly bodyOffset: number;
   })[];
+  /// `$70F6`: NOVAGEN SAFE gate opened by a charge <= 3 blast.
+  readonly safeGate: boolean;
+  /// `$6ECA`: SHIELD charges remaining (seeded to 5).
+  readonly shieldCharges: number;
+  /// `$57DA`: up to 9 structure-damage entries (seeded with `8:$32`).
+  readonly structureDamage: readonly StructureDamage[];
   /// `$6F22`: the switches' bits, by row index halved.
   readonly switches: number;
+  /// TIMED DETONATOR (slot 145, mode 3) state (#1173).
+  readonly timedDetonator: TimedDetonator;
   /// `$6F34` / `$4BFFA`: the Transporter entry latch (`0` clear, `64..73` entered, `-1` after Drop)
   /// and Channel B arrival sound, preserved in the Save so immediate restores match live futures.
   readonly transporter: {

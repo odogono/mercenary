@@ -22,6 +22,8 @@ export const dionControlActions = (options: {
   readonly extendedControls: () => boolean;
   /// A key's ST make code, for the last-key latch `$71FB` the scripts' `if_key` reads (#1099).
   readonly keyMake?: (code: number) => void;
+  /// Keypad digits `0`–`9` for mode 3 (TIMED DETONATOR, #1173).
+  readonly keypadDigit?: (digit: number) => void;
   readonly launch?: () => void;
   /// A Floor key: whether the lift took it (#835). Outside a lift it keeps its other meaning.
   readonly liftKey?: (floor: number) => boolean;
@@ -43,7 +45,7 @@ export const dionControlActions = (options: {
       options.keyMake?.(make);
     }
   },
-  keypadDigit: inert,
+  keypadDigit: options.keypadDigit ?? inert,
   launch: options.launch ?? inert,
   leaveCraft: () => options.act('leave'),
   liftKey: options.liftKey ?? (() => false),

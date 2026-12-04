@@ -49802,6 +49802,35 @@
       "sourceRecordSha256": "9ad4993cff0dc08d72168afdcb0299b7a5a2c9a2b1e89a40f47be76a4ccf21f4",
       "token": "$87"
     },
+    "$88": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E062->$0B2E0",
+        "$4E6A4->$0B2E5",
+        "$5443C->$0B2DE",
+        "$545A4->$0B2DE",
+        "$563D4->$0B2DD",
+        "$56D44->$0B2D0",
+        "$56D54->$0B2D0",
+        "$56D60->$0B2D0",
+        "$56DFA->$0B2D0",
+        "$56E28->$0B2D0"
+      ],
+      "pointer": "$0B2E0",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B250",
+          "$0B254"
+        ],
+        "sha256": "b88ce6704e30d4c1b7cec64899ab6f35eb3e575049ba045076a83704f1ea3153"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "7811fbb991fcd15485034a43c0e4b873784fa03d57848bbc725f4915bd033403",
+      "token": "$88"
+    },
     "$89": {
       "bindingSource": "gameplay-opening",
       "bindingSourceRange": {

@@ -64,6 +64,7 @@ import { DION_STORAGE } from './save.ts';
 import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
 import { dionTitle } from './title.ts';
+import { activeHostileCraftCount } from './tourcraftEncounter.ts';
 import { prepareTourcraftFrame } from './tourcraftPresentation.ts';
 import {
   createTourcraftResumePersistence,
@@ -220,6 +221,11 @@ try {
       act,
       extendedControls: () => preferences.current().extendedControls,
       keyMake: code => session.latchKey(code),
+      keypadDigit: digit => {
+        if (session.keypadDigit(digit)) {
+          checkpoint();
+        }
+      },
       launch: () => {
         session.launchCraft();
         checkpoint();
@@ -530,6 +536,15 @@ try {
     root['floor'] = String(lift.floor);
     root['floorLabel'] = String(lift.ride?.label ?? lift.floor);
     root['y'] = String(snapshot.eye[1]);
+    const tc = snapshot.tourcraft!;
+    root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
+    root['won'] = String(Boolean(snapshot.narrative.flags[22]));
+    root['blowItUpWon'] = String(Boolean(snapshot.narrative.flags[17]));
+    root['dead'] = String(tc.dead);
+    root['detonatorArmed'] = String(tc.timedDetonator.armed);
+    root['detonatorCharge'] = String(tc.timedDetonator.charge);
+    root['detonatorFuse'] = String(tc.timedDetonator.fuse);
+    root['hostileCraft'] = String(activeHostileCraftCount(tc.encounter));
     drawPanelControls();
   };
 
