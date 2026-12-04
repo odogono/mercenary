@@ -90,12 +90,12 @@ export const installSimFps = async (page: Page): Promise<void> => {
     const frameMs = 1000 / targetFps;
     let nextId = 1;
     let lastDispatch = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending = false;
     const queue = new Map<number, FrameRequestCallback>();
 
     const flush = () => {
-      timer = null;
       nativeRaf(timestamp => {
+        pending = false;
         lastDispatch = performance.now();
         const batch = [...queue.values()];
         queue.clear();
@@ -109,9 +109,10 @@ export const installSimFps = async (page: Page): Promise<void> => {
       const id = nextId;
       nextId += 1;
       queue.set(id, callback);
-      if (timer === null) {
+      if (!pending) {
+        pending = true;
         const wait = Math.max(0, lastDispatch + frameMs - performance.now());
-        timer = setTimeout(flush, wait);
+        setTimeout(flush, wait);
       }
       return id;
     };

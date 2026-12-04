@@ -467,6 +467,7 @@ export const walkTo = async (
               dist < walkStep * 1.95 &&
               Math.abs(dist - walkStep) > tolerance
             ) {
+              key('ArrowUp', false);
               const cosAlpha = Math.max(-1, Math.min(1, dist / (2 * walkStep)));
               offAxisAim = wrap(desired + triSign * Math.acos(cosAlpha));
               recordTrace(now, dt, dist, diff, 'tri-plan');

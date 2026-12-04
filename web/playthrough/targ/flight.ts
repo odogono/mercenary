@@ -44,6 +44,47 @@ const THROTTLE_KEYS: readonly string[] = [
   'Digit0'
 ];
 
+interface DescentBand {
+  readonly brakeDeadband?: number;
+  readonly brakePitch?: number;
+  readonly brakeSpeed?: number;
+  readonly brakeThrottle?: number;
+  readonly deadband: number;
+  readonly minY: number;
+  readonly pitch: number;
+  readonly pullUpBelowPitch?: number;
+  readonly throttle: number;
+}
+
+/// Shared altitude/speed descent schedule for both `landOnSurface` (from the Colony Craft) and
+/// `flyToSurfacePoint`'s landing phase.
+const DESCENT_BANDS: readonly DescentBand[] = [
+  { deadband: 0.15, minY: 250_000, pitch: -1.3, throttle: 10 },
+  { deadband: 0.15, minY: 60_000, pitch: -0.65, throttle: 8 },
+  {
+    brakeDeadband: 0.12,
+    brakePitch: 0,
+    brakeSpeed: 450,
+    brakeThrottle: 4,
+    deadband: 0.2,
+    minY: 10_000,
+    pitch: -0.35,
+    pullUpBelowPitch: -0.5,
+    throttle: 5
+  },
+  {
+    brakeDeadband: 0.12,
+    brakePitch: 0,
+    brakeSpeed: 400,
+    brakeThrottle: 4,
+    deadband: 0.2,
+    minY: 0,
+    pitch: -0.25,
+    pullUpBelowPitch: -0.45,
+    throttle: 5
+  }
+];
+
 export const setThrottle = async (page: Page, notch: number): Promise<void> => {
   const clamped = Math.max(0, Math.min(10, Math.round(notch)));
   const key = THROTTLE_KEYS[clamped]!;
@@ -125,7 +166,7 @@ export const landOnSurface = async (
   timeoutMs = 240_000
 ): Promise<void> => {
   const outcome: FlightOutcome = await page.evaluate(
-    async ({ craftSlot, throttleKeys, timeoutMs }) => {
+    async ({ craftSlot, descentBands, throttleKeys, timeoutMs }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
       const read = () => {
         const d = frame.dataset;
@@ -187,12 +228,17 @@ export const landOnSurface = async (
       let pitchStep = 0.06;
       let bestY = start.y;
       let bestAtElapsed = startElapsed;
-      let pulsedPitch = false;
+      let pulsePitchCode: string | null = null;
       const trace: string[] = [];
 
       try {
         for (;;) {
           await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
           const now = read();
           if (now.attacker) {
             releaseAll();
@@ -219,12 +265,11 @@ export const landOnSurface = async (
           const dt = Math.max(0, now.elapsed - prev.elapsed);
           const dPitch = Math.abs(now.pitch - prev.pitch);
           if (
-            (held.has('ArrowDown') || held.has('ArrowUp') || pulsedPitch) &&
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
             dPitch > 0.005
           ) {
             pitchStep = dPitch;
           }
-          pulsedPitch = false;
           prev = now;
 
           if (trace.length >= 10) {
@@ -262,44 +307,24 @@ export const landOnSurface = async (
             };
           }
 
-          const absSpeed = Math.abs(now.speed);
-          let allowHold: boolean;
-          let baseDeadband: number;
-          let targetPitch: number;
-          let throttle: number;
-          if (now.y > 250_000) {
-            allowHold = true;
-            baseDeadband = 0.15;
-            targetPitch = -1.3;
-            throttle = 10;
-          } else if (now.y > 60_000) {
-            allowHold = true;
-            baseDeadband = 0.15;
-            targetPitch = -0.65;
-            throttle = 8;
-          } else if (now.y > 10_000) {
-            allowHold = now.pitch < -0.5;
-            if (absSpeed > 450) {
-              baseDeadband = 0.12;
-              targetPitch = 0;
-              throttle = 4;
-            } else {
-              baseDeadband = 0.2;
-              targetPitch = -0.35;
-              throttle = 5;
-            }
-          } else {
-            allowHold = now.pitch < -0.45;
-            if (absSpeed > 400) {
-              baseDeadband = 0.12;
-              targetPitch = 0;
-              throttle = 4;
-            } else {
-              baseDeadband = 0.2;
-              targetPitch = -0.25;
-              throttle = 5;
-            }
-          }
+          const band =
+            descentBands.find(b => now.y > b.minY) ?? descentBands.at(-1)!;
+          const braking =
+            band.brakeSpeed !== undefined &&
+            Math.abs(now.speed) > band.brakeSpeed;
+          const allowHold =
+            band.pullUpBelowPitch === undefined
+              ? true
+              : now.pitch < band.pullUpBelowPitch;
+          const baseDeadband = braking
+            ? (band.brakeDeadband ?? band.deadband)
+            : band.deadband;
+          const targetPitch = braking
+            ? (band.brakePitch ?? band.pitch)
+            : band.pitch;
+          const throttle = braking
+            ? (band.brakeThrottle ?? band.throttle)
+            : band.throttle;
 
           setNotch(now.throttle, throttle);
           const wrongSign =
@@ -321,9 +346,7 @@ export const landOnSurface = async (
               Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)
             ) {
               key(want, true);
-              await nextFrame();
-              key(want, false);
-              pulsedPitch = true;
+              pulsePitchCode = want;
             } else {
               key(want, true);
             }
@@ -333,7 +356,12 @@ export const landOnSurface = async (
         releaseAll();
       }
     },
-    { craftSlot, throttleKeys: THROTTLE_KEYS, timeoutMs }
+    {
+      craftSlot,
+      descentBands: DESCENT_BANDS,
+      throttleKeys: THROTTLE_KEYS,
+      timeoutMs
+    }
   );
 
   unwrapOutcome(outcome);
@@ -364,6 +392,7 @@ export const flyToSurfacePoint = async (
   const outcome: FlightOutcome = await page.evaluate(
     async ({
       craftSlot,
+      descentBands,
       halfModulus,
       surfaceModulus,
       targetX,
@@ -451,13 +480,13 @@ export const flyToSurfacePoint = async (
       let yawStep = 0.1;
       let bestMetric = Infinity;
       let bestAtElapsed = startElapsed;
-      let pulsedPitch = false;
-      let pulsedTurn = false;
+      let pulsePitchCode: string | null = null;
+      let pulseTurnCode: string | null = null;
       let settleTurnFrames = 0;
       let brakingToStop = false;
       const trace: string[] = [];
 
-      const applyTurn = async (
+      const applyTurn = (
         currentHeading: number,
         desiredHeading: number,
         baseDeadband: number,
@@ -483,16 +512,14 @@ export const flyToSurfacePoint = async (
         key(other, false);
         if (Math.abs(diff) < pulseBelow) {
           key(want, true);
-          await nextFrame();
-          key(want, false);
-          pulsedTurn = true;
+          pulseTurnCode = want;
           settleTurnFrames = settleFrames;
         } else {
           key(want, true);
         }
       };
 
-      const applyPitch = async (
+      const applyPitch = (
         currentPitch: number,
         targetPitch: number,
         allowHold: boolean,
@@ -515,9 +542,7 @@ export const flyToSurfacePoint = async (
         key(other, false);
         if (!allowHold || Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)) {
           key(want, true);
-          await nextFrame();
-          key(want, false);
-          pulsedPitch = true;
+          pulsePitchCode = want;
         } else {
           key(want, true);
         }
@@ -526,6 +551,16 @@ export const flyToSurfacePoint = async (
       try {
         for (;;) {
           await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
           const now = read();
           if (now.attacker) {
             releaseAll();
@@ -553,19 +588,19 @@ export const flyToSurfacePoint = async (
           const dPitch = Math.abs(now.pitch - prev.pitch);
           const dYaw = Math.abs(wrap(now.heading - prev.heading));
           if (
-            (held.has('ArrowDown') || held.has('ArrowUp') || pulsedPitch) &&
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
             dPitch > 0.005
           ) {
             pitchStep = dPitch;
           }
           if (
-            (held.has('ArrowLeft') || held.has('ArrowRight') || pulsedTurn) &&
+            (held.has('ArrowLeft') ||
+              held.has('ArrowRight') ||
+              wasTurnPulsed) &&
             dYaw > 0.005
           ) {
             yawStep = dYaw;
           }
-          pulsedPitch = false;
-          pulsedTurn = false;
           prev = now;
 
           const dx = delta(now.x, targetX);
@@ -633,11 +668,11 @@ export const flyToSurfacePoint = async (
                       ? 7
                       : 5;
             setNotch(now.throttle, notch);
-            await applyTurn(now.heading, desiredHeading, 0.12, 0.5, 0);
+            applyTurn(now.heading, desiredHeading, 0.12, 0.5, 0);
             if (now.mode === 'flying' || Math.abs(now.speed) >= 130) {
               const wantPitch = now.y < 3500 ? 0.14 : 0.08;
               if (wantPitch >= now.pitch || Math.abs(now.speed) <= 500) {
-                await applyPitch(now.pitch, wantPitch, false, 0.05);
+                applyPitch(now.pitch, wantPitch, false, 0.05);
               }
             }
             continue;
@@ -652,47 +687,27 @@ export const flyToSurfacePoint = async (
               bestAtElapsed = now.elapsed;
               continue;
             }
-            const absSpeed = Math.abs(now.speed);
-            let allowHold: boolean;
-            let baseDeadband: number;
-            let targetPitch: number;
-            let throttle: number;
-            if (now.y > 250_000) {
-              allowHold = true;
-              baseDeadband = 0.15;
-              targetPitch = -1.3;
-              throttle = 10;
-            } else if (now.y > 60_000) {
-              allowHold = true;
-              baseDeadband = 0.15;
-              targetPitch = -0.65;
-              throttle = 8;
-            } else if (now.y > 10_000) {
-              allowHold = now.pitch < -0.5;
-              if (absSpeed > 450) {
-                baseDeadband = 0.12;
-                targetPitch = 0;
-                throttle = 4;
-              } else {
-                baseDeadband = 0.2;
-                targetPitch = -0.35;
-                throttle = 5;
-              }
-            } else {
-              allowHold = now.pitch < -0.45;
-              if (absSpeed > 400) {
-                baseDeadband = 0.12;
-                targetPitch = 0;
-                throttle = 4;
-              } else {
-                baseDeadband = 0.2;
-                targetPitch = -0.25;
-                throttle = 5;
-              }
-            }
+            const band =
+              descentBands.find(b => now.y > b.minY) ?? descentBands.at(-1)!;
+            const braking =
+              band.brakeSpeed !== undefined &&
+              Math.abs(now.speed) > band.brakeSpeed;
+            const allowHold =
+              band.pullUpBelowPitch === undefined
+                ? true
+                : now.pitch < band.pullUpBelowPitch;
+            const baseDeadband = braking
+              ? (band.brakeDeadband ?? band.deadband)
+              : band.deadband;
+            const targetPitch = braking
+              ? (band.brakePitch ?? band.pitch)
+              : band.pitch;
+            const throttle = braking
+              ? (band.brakeThrottle ?? band.throttle)
+              : band.throttle;
             setNotch(now.throttle, throttle);
-            await applyTurn(now.heading, desiredHeading, 0.08, 0.45, 0);
-            await applyPitch(now.pitch, targetPitch, allowHold, baseDeadband);
+            applyTurn(now.heading, desiredHeading, 0.08, 0.45, 0);
+            applyPitch(now.pitch, targetPitch, allowHold, baseDeadband);
             continue;
           }
 
@@ -722,7 +737,7 @@ export const flyToSurfacePoint = async (
           const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
           if (headingErr > stopTurnThreshold) {
             setNotch(now.throttle, 0);
-            await applyTurn(now.heading, desiredHeading, 0.3, 0.9, 1);
+            applyTurn(now.heading, desiredHeading, 0.3, 0.9, 1);
             continue;
           }
 
@@ -739,7 +754,7 @@ export const flyToSurfacePoint = async (
                       ? 2
                       : 1;
           setNotch(now.throttle, notch);
-          await applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
+          applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
         }
       } finally {
         releaseAll();
@@ -749,6 +764,7 @@ export const flyToSurfacePoint = async (
     },
     {
       craftSlot,
+      descentBands: DESCENT_BANDS,
       halfModulus: HALF_MODULUS,
       surfaceModulus: SURFACE_MODULUS,
       targetX,
@@ -891,8 +907,8 @@ export const flyToColonyCraft = async (
       let prev = startState;
       let pitchStep = 0.06;
       let yawStep = 0.1;
-      let pulsedPitch = false;
-      let pulsedTurn = false;
+      let pulsePitchCode: string | null = null;
+      let pulseTurnCode: string | null = null;
       let settleTurnFrames = 0;
       let brakingOnDeck = false;
       let deckTaxiing = false;
@@ -900,7 +916,7 @@ export const flyToColonyCraft = async (
       let bestAtElapsed = startElapsed;
       const trace: string[] = [];
 
-      const applyTurn = async (
+      const applyTurn = (
         currentHeading: number,
         desiredHeading: number,
         baseDeadband: number,
@@ -926,16 +942,14 @@ export const flyToColonyCraft = async (
         key(other, false);
         if (Math.abs(diff) < pulseBelow) {
           key(want, true);
-          await nextFrame();
-          key(want, false);
-          pulsedTurn = true;
+          pulseTurnCode = want;
           settleTurnFrames = settleFrames;
         } else {
           key(want, true);
         }
       };
 
-      const applyPitch = async (
+      const applyPitch = (
         currentPitch: number,
         targetPitch: number,
         allowHold: boolean,
@@ -958,9 +972,7 @@ export const flyToColonyCraft = async (
         key(other, false);
         if (!allowHold || Math.abs(diff) < Math.max(0.35, pitchStep * 1.5)) {
           key(want, true);
-          await nextFrame();
-          key(want, false);
-          pulsedPitch = true;
+          pulsePitchCode = want;
         } else {
           key(want, true);
         }
@@ -969,6 +981,16 @@ export const flyToColonyCraft = async (
       try {
         for (;;) {
           await nextFrame();
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
           const now = read();
           if (now.attacker) {
             releaseAll();
@@ -996,19 +1018,19 @@ export const flyToColonyCraft = async (
           const dPitch = Math.abs(now.pitch - prev.pitch);
           const dYaw = Math.abs(wrap(now.heading - prev.heading));
           if (
-            (held.has('ArrowDown') || held.has('ArrowUp') || pulsedPitch) &&
+            (held.has('ArrowDown') || held.has('ArrowUp') || wasPitchPulsed) &&
             dPitch > 0.005
           ) {
             pitchStep = dPitch;
           }
           if (
-            (held.has('ArrowLeft') || held.has('ArrowRight') || pulsedTurn) &&
+            (held.has('ArrowLeft') ||
+              held.has('ArrowRight') ||
+              wasTurnPulsed) &&
             dYaw > 0.005
           ) {
             yawStep = dYaw;
           }
-          pulsedPitch = false;
-          pulsedTurn = false;
           prev = now;
 
           const dx = delta(now.x, colonyPad);
@@ -1086,11 +1108,11 @@ export const flyToColonyCraft = async (
             const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
             if (headingErr > stopTurnThreshold) {
               setNotch(now.throttle, 0);
-              await applyTurn(now.heading, desiredHeading, 0.28, 0.9, 1);
+              applyTurn(now.heading, desiredHeading, 0.28, 0.9, 1);
               continue;
             }
             setNotch(now.throttle, horizDist > 600 ? 2 : 1);
-            await applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
+            applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
             continue;
           }
 
@@ -1104,7 +1126,7 @@ export const flyToColonyCraft = async (
 
           // Steer horizontally toward the Colony Craft pad centre whenever we drift away.
           if (horizDist > 400) {
-            await applyTurn(
+            applyTurn(
               now.heading,
               desiredHeading,
               0.28,
@@ -1153,12 +1175,7 @@ export const flyToColonyCraft = async (
                   : Math.max(-0.18, Math.min(0.18, dy / 10_000));
           }
           setNotch(now.throttle, notch);
-          await applyPitch(
-            now.pitch,
-            desiredPitch,
-            Math.abs(dy) > 40_000,
-            0.05
-          );
+          applyPitch(now.pitch, desiredPitch, Math.abs(dy) > 40_000, 0.05);
         }
       } finally {
         releaseAll();
