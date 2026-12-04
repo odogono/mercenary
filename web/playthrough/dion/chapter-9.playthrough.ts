@@ -1,18 +1,22 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { Chapter } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
-import { crossTo, expectLandedIn, flyTo, launch, reboard } from './flight.ts';
 import {
-  residentAt,
-  structureAt,
-  world,
-  type Place,
-  type Structure
-} from './places.ts';
+  crossTo,
+  exitAndReboard,
+  expectLandedIn,
+  flyTo,
+  launch
+} from './flight.ts';
+import { residentAt, structureAt, world, type Place } from './places.ts';
 import { CHAPTER_9 as STEP } from './route.ts';
 import { attribute, carried, head, pressUntil } from './session.ts';
-import { startFrom } from './starts.ts';
+import {
+  THROUGH_EXPLOSIVE_5_ACTIONS,
+  THROUGH_EXPLOSIVE_5_ASSUMES,
+  startFrom
+} from './starts.ts';
 import { face, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
@@ -24,18 +28,6 @@ import { DION } from './title.ts';
 /// the 10th carried slot with cash unchanged.
 
 const ERIS_BODY = 44;
-const BUS_PASS = 103;
-const TAXICARD = 104;
-const ACME_UNIVERSAL = 135;
-const KEY_EAGLE = 181;
-const A_TO_Z = 46;
-const RED_BEACON_LOCATOR = 41;
-const POWERGLOVE = 157;
-const CANDIDATES_LOG = 89;
-const PULVIN_ORE = 127;
-const EXPLOSIVE_3 = 77;
-const EXPLOSIVE_4 = 76;
-const EXPLOSIVE_5 = 78;
 const EXPLOSIVE_6 = 79;
 const EXPLOSIVE_1 = 81;
 const EXPLOSIVE_2 = 75;
@@ -67,87 +59,14 @@ const START_CASH = 30_095_957_500n;
 const CROSSING_SECONDS = 900;
 const SURFACE_SECONDS = 900;
 
-const exitAndReboard = async (
-  page: Page,
-  building: Structure,
-  outside: Point,
-  eagleAt: Point,
-  buildingLabel: string
-): Promise<void> => {
-  // Use the default 30-unit waypoint radius so narrow 78-unit doors (`structure-013d42`) are
-  // entered square on rather than clipping a jamb.
-  await walkThrough(page, building, outside, `outside ${buildingLabel}`);
-  // Route around the building through its exterior regions before approaching the Eagle to board.
-  await walkThrough(
-    page,
-    building,
-    {
-      x: eagleAt.x - building.origin.x,
-      z: eagleAt.z - building.origin.z
-    },
-    'towards the Eagle',
-    500
-  );
-  await reboard(page, eagleAt, { x: 400, z: 0 });
-};
-
 test('Chapter 9: DION to ERIS, the timed detonator', async ({
   page
 }, testInfo) => {
   test.setTimeout(3_600_000);
   const setup = await startFrom(page, {
     actions: [
-      // Drop BUS PASS (as Chapter 1 step 1.1 does), plus TAXICARD and ACME UNIVERSAL on METIS,
-      // matching Chapter 8's setup so the 10-slot carried stack holds 9 objects entering Chapter 9.
-      { action: 'rotate', slot: BUS_PASS },
-      { action: 'drop' },
-      { action: 'rotate', slot: TAXICARD },
-      { action: 'drop' },
-      { action: 'rotate', slot: ACME_UNIVERSAL },
-      { action: 'drop' },
-      { action: 'take', slot: KEY_EAGLE },
-      { action: 'take', slot: A_TO_Z },
-      { action: 'take', slot: RED_BEACON_LOCATOR },
-      { action: 'take', slot: POWERGLOVE },
-      { action: 'place', slot: CANDIDATES_LOG },
-      { action: 'take', slot: CANDIDATES_LOG },
-      { action: 'activate' },
-      { action: 'register', name: 'ACAR' },
-      { action: 'settle' },
-      { action: 'place', slot: PULVIN_ORE },
-      { action: 'take', slot: PULVIN_ORE },
-      { action: 'settle' },
-      { action: 'place', slot: EXPLOSIVE_3 },
-      { action: 'cell', x: 15, z: 15 },
-      { action: 'fetch', slot: EAGLE },
-      { action: 'region', region: 17 },
-      { action: 'walk', heading: 0, into: 2 },
-      {
-        action: 'answer',
-        key: 'KeyY',
-        prompt: "IF IT'S A DEAL - JUST SAY YES? - (OK?)"
-      },
-      { action: 'settle' },
-      { action: 'place', slot: EXPLOSIVE_3 },
-      { action: 'take', slot: EXPLOSIVE_3 },
-      { action: 'settle' },
-      // Drop RED BEACON LOCATOR, CANDIDATE'S LOG, PULVIN ORE and A TO Z COMPUTER on ERIS once
-      // Chapters 2–5 are done.
-      { action: 'rotate', slot: RED_BEACON_LOCATOR },
-      { action: 'drop' },
-      { action: 'rotate', slot: CANDIDATES_LOG },
-      { action: 'drop' },
-      { action: 'rotate', slot: PULVIN_ORE },
-      { action: 'drop' },
-      { action: 'rotate', slot: A_TO_Z },
-      { action: 'drop' },
-      // Take EXPLOSIVE 4 on CLOTHO and EXPLOSIVEs 5 and 6 on GAEA.
-      { action: 'place', slot: EXPLOSIVE_4 },
-      { action: 'take', slot: EXPLOSIVE_4 },
-      { action: 'settle' },
-      { action: 'place', slot: EXPLOSIVE_5 },
-      { action: 'take', slot: EXPLOSIVE_5 },
-      { action: 'settle' },
+      ...THROUGH_EXPLOSIVE_5_ACTIONS,
+      // Take EXPLOSIVE 6 on GAEA, as Chapter 7 ends.
       { action: 'place', slot: EXPLOSIVE_6 },
       { action: 'take', slot: EXPLOSIVE_6 },
       { action: 'settle' },
@@ -168,13 +87,9 @@ test('Chapter 9: DION to ERIS, the timed detonator', async ({
       { action: 'settle' }
     ],
     assumes: [
-      'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL dropped on METIS at the start, and the RED BEACON LOCATOR, CANDIDATE’S LOG, PULVIN ORE and A TO Z COMPUTER dropped on ERIS after MINERAL TRADING, so the 10-slot carried stack holds 9 objects entering Chapter 9 (leaving 1 free slot for the TIMED DETONATOR)',
-      'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
-      'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
-      'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
-      'MINERAL TRADING’s $9D offer of 250,000,000.00 credits accepted and EXPLOSIVE 3 (slot 77) purchased for 3,600.00 credits (301,005,400.00 credits remaining), as Chapter 5 ends',
-      'EXPLOSIVE 4 (slot 76) taken on CLOTHO and EXPLOSIVEs 5 and 6 (slots 78 and 79) taken on GAEA, as Chapters 6 and 7 do',
-      'EXPLOSIVE 1 (slot 81, 5,625.00), EXPLOSIVE 2 (slot 75, 2,700.00) and JULES TROPHY (slot 129, 37,500.00) purchased on DION (300,959,575.00 credits remaining), with the Eagle 9SE parked outside COMPANY STORE at the centre of DION NORTH 02-05 (the console’s goto 2 5 and fetch object) and standing at JULES TROPHY inside COMPANY STORE with it taken, as Chapter 8 ends'
+      ...THROUGH_EXPLOSIVE_5_ASSUMES,
+      'EXPLOSIVE 6 (slot 79) taken on GAEA, as Chapter 7 ends',
+      'EXPLOSIVE 1 (slot 81, 5,625.00), EXPLOSIVE 2 (slot 75, 2,700.00) and JULES TROPHY (slot 129, 37,500.00) purchased on DION (300,959,575.00 credits remaining, 9/10 carried slots filled), with the Eagle 9SE parked outside COMPANY STORE at the centre of DION NORTH 02-05 (the console’s goto 2 5 and fetch object) and standing at JULES TROPHY inside COMPANY STORE with it taken, as Chapter 8 ends'
     ]
   });
   expect(setup.flags[9], 'election finished (flag 9)').toBe(true);
