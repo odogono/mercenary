@@ -20,6 +20,11 @@ import type { TourcraftFlightState } from './tourcraftFlight.ts';
 import { tourcraftFrameWorld } from './tourcraftFrame.ts';
 import type { DionResident } from './world.ts';
 
+/// Mercenary III's 7 EXPLOSIVE slots (`$4B..$51`) and the armed model entry `257` (#1173).
+export const DION_EXPLOSIVE_FIRST_SLOT = 75;
+export const DION_EXPLOSIVE_LAST_SLOT = 81;
+export const DION_EXPLOSIVE_ARMED_MODEL = 257;
+
 export interface TourcraftState {
   readonly armed: boolean;
   /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.

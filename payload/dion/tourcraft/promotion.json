@@ -11759,6 +11759,30 @@
       ]
     },
     {
+      "catalogueRecordSha256": "f64d36dfed7265d8d5c2ec8125b6e486e255e45fc06bf7a53c1d05d2fb3ac4e8",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-031002",
+      "record": "$31002",
+      "selectedVariantsSha256": "a47eb67aa79d56f7780b68599ac89d32808196a7a6083898dfca609ab2d9bcbf",
+      "selectionReasons": [
+        "hostile encounter incoming shot 53"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$31002",
+            "$31075"
+          ],
+          "sha256": "f86377f3dd2f64b3bd253dd8d6e73462850f5f95a9b2dcbf9256da0749020932"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
       "catalogueRecordSha256": "783a75188cf7e2afbef6969bacff6d6a16c3371fb79eb7e159d410b7b3f4a92e",
       "disposition": "recovered",
       "family": "model",

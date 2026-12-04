@@ -40,10 +40,9 @@ export const HOSTILE_SHOT_LIFESPAN = 32;
 export const isHostileRequest = (request: number): boolean =>
   request >= 0x00_fd && request <= 0x00_ff;
 
+/// Whether the live encounter request (`$6FF48`) is a hostile programme (`$FFEF` or `$00FD..$00FF`).
 export const isHostileEncounter = (state: TourcraftEncounter): boolean =>
-  state.programme === 16 ||
-  state.request === 0xff_ef ||
-  isHostileRequest(state.request);
+  state.request === 0xff_ef || isHostileRequest(state.request);
 
 export const activeHostileCraftCount = (state: TourcraftEncounter): number =>
   isHostileRequest(state.request)
@@ -188,22 +187,27 @@ export const encounterTail = (
     };
   });
 
-  // `$524B8..$52544`: check active incoming shots (slots 53..55) against player `$40` box.
+  // `$524B8..$52544`: check active incoming shots (slots 53..55) against player `$40` box
+  // via `$552E2` (`relativeView`); non-hitting shots follow `$524D6 -> $52030` (eye delta).
   let zapped = false;
   if (!space && !options.indoors) {
     actors = actors.map(a => {
+      if (a.slot < 53 || a.slot > 55 || a.state <= 0 || a.bodyOffset !== body) {
+        return a;
+      }
       if (
         !zapped &&
-        a.slot >= 53 &&
-        a.slot <= 55 &&
-        a.state > 0 &&
-        a.bodyOffset === body &&
-        withinAxisBox([a.x, a.y, a.z], eye, HOSTILE_HIT_BOX)
+        withinAxisBox([a.x, a.y, a.z], relativeView, HOSTILE_HIT_BOX)
       ) {
         zapped = true;
         return { ...a, bodyOffset: 0, cell: 0, floor: 0, group: 0, state: 0 };
       }
-      return a;
+      return {
+        ...a,
+        x: (a.x + eye[0] - state.priorEye[0]) >>> 0,
+        y: (a.y + eye[1] - state.priorEye[1]) >>> 0,
+        z: (a.z + eye[2] - state.priorEye[2]) >>> 0
+      };
     });
   }
 
@@ -325,8 +329,7 @@ export const encounterTail = (
     if (timer === 0) {
       return a.state === 32_767 ? { ...a, incrementX: 0x8_00, state: 200 } : a;
     }
-    const spawning = a.state === 0;
-    if (spawning) {
+    if (a.state === 0) {
       budget--;
     }
     const pathRecord = hostile
@@ -336,39 +339,31 @@ export const encounterTail = (
     const cursor = trajectories[path] === 4 ? 0 : trajectories[path]!;
     const r = record(records[cursor], 'trajectory');
     trajectories[path] = cursor + 1;
-    // When spawning a fresh hostile craft from an idle slot (x=0,y=0,z=0), place it
-    // relative to the player's eye so it approaches from nearby on DION NORTH.
-    const basePos: readonly [number, number, number] =
-      hostile && spawning
-        ? [
-            (eye[0] + Number(r['x'])) >>> 0,
-            Math.max(201, (eye[1] + Number(r['y'])) | 0) >>> 0,
-            (eye[2] + Number(r['z'])) >>> 0
-          ]
-        : [a.x, a.y, a.z];
+    // `$520CC..$522B8`: both passive and hostile slots share the same trajectory stepper.
+    // `$52104 -> $552E2` measures the slot's existing position relative to `relativeView`,
+    // subtracts `forward`, adds the record's `(x, y, z)` once, shifts into increments
+    // (`$52576`), optionally fires (`$522A8 -> $52448`), and offsets by eye delta (`$52030`).
     const relative = [
-      basePos[0] - relativeView[0] - forward[0]! + Number(r['x']),
-      basePos[1] - relativeView[1] - forward[1]! + Number(r['y']),
-      basePos[2] - relativeView[2] - forward[2]! + Number(r['z'])
+      a.x - relativeView[0] - forward[0]! + Number(r['x']),
+      a.y - relativeView[1] - forward[1]! + Number(r['y']),
+      a.z - relativeView[2] - forward[2]! + Number(r['z'])
     ];
     const increments = relative.map(v => -(v >> Number(r['shift'])) >>> 0);
-    const nextX =
-      (basePos[0] + (spawning ? 0 : eye[0] - state.priorEye[0])) >>> 0;
-    const nextY =
-      (basePos[1] + (spawning ? 0 : eye[1] - state.priorEye[1])) >>> 0;
-    const nextZ =
-      (basePos[2] + (spawning ? 0 : eye[2] - state.priorEye[2])) >>> 0;
-    // `$522A4 -> $52448`: hostile trajectory records with `fire` (bit 7 of shift) fire an
+    // `$522A8 -> $52448`: hostile trajectory records with `fire` (bit 7 of shift) fire an
     // incoming shot when the player is outdoors, uncloaked, and within `$3000` per axis.
     if (
       hostile &&
       r['fire'] === true &&
       !options.indoors &&
       !options.cloaked &&
-      withinAxisBox([nextX, nextY, nextZ], eye, HOSTILE_FIRE_RANGE)
+      withinAxisBox([a.x, a.y, a.z], relativeView, HOSTILE_FIRE_RANGE)
     ) {
-      pendingShots.push({ position: [nextX, nextY, nextZ] });
+      pendingShots.push({ position: [a.x, a.y, a.z] });
     }
+    // `$522B4 -> $52030`: offset the actor slot by `eye - priorEye`.
+    const nextX = (a.x + eye[0] - state.priorEye[0]) >>> 0;
+    const nextY = (a.y + eye[1] - state.priorEye[1]) >>> 0;
+    const nextZ = (a.z + eye[2] - state.priorEye[2]) >>> 0;
     return {
       ...a,
       bodyOffset: body,
@@ -383,7 +378,8 @@ export const encounterTail = (
     };
   });
 
-  // Allocate pending incoming shots in slots 53..55 (`$D4..$DC`, lifespan 32, aimed at eye).
+  // `$52468..$524B4`: allocate pending incoming shots in slots 53..55 (`$D4..$DC`, lifespan 32,
+  // aimed at `relativeView` via `$552E2` + `$52576` with shift 4).
   for (const shot of pendingShots) {
     const freeIndex = actors.findIndex(
       a => a.slot >= 53 && a.slot <= 55 && a.state === 0
@@ -392,9 +388,9 @@ export const encounterTail = (
       break;
     }
     const target = actors[freeIndex]!;
-    const dx = (shot.position[0] - eye[0]) | 0;
-    const dy = (shot.position[1] - eye[1]) | 0;
-    const dz = (shot.position[2] - eye[2]) | 0;
+    const dx = (shot.position[0] - relativeView[0]) | 0;
+    const dy = (shot.position[1] - relativeView[1]) | 0;
+    const dz = (shot.position[2] - relativeView[2]) | 0;
     actors[freeIndex] = {
       ...target,
       bodyOffset: body,

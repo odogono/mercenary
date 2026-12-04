@@ -29,7 +29,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/promotion.json",
-      "sha256": "005851f619ac959c663a95f3545f66bfa6be155adf0675a253a271797d1ec1b6"
+      "sha256": "868bb6aaf1476dfe113e4b60c7106807008b9229bff7de6d412fdedba0dc4cc6"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/detail-023d0e.json",
@@ -866,6 +866,10 @@
     {
       "path": "/payload/dion/tourcraft/geometry/model-030db2.json",
       "sha256": "1cb55f71d41091148ea48bff9c37be92f7b9aef03582de5cad98e74a8e16fe05"
+    },
+    {
+      "path": "/payload/dion/tourcraft/geometry/model-031002.json",
+      "sha256": "412f882e74a5a7d73e6f769bd36a73f2ae5b54131febb5bf875d5e42e9b82784"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/model-03108a.json",
@@ -1725,7 +1729,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/gameplay.json",
-      "sha256": "6acd84f7ceb4e10f102dc9f8bc9d041e5203235c8bbea1291fa7e28392f43bd6"
+      "sha256": "e132b1a99a48c0f1b88985d21ec3bbd38abae171e8936a8fcef03d36750505df"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/head.json",

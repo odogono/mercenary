@@ -23,6 +23,9 @@ import {
 } from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
 import {
+  DION_EXPLOSIVE_ARMED_MODEL,
+  DION_EXPLOSIVE_FIRST_SLOT,
+  DION_EXPLOSIVE_LAST_SLOT,
   initialTourcraftOwners,
   initialTourcraftPhases,
   initialTourcraftResidents
@@ -506,24 +509,46 @@ export const readTourcraftResume = (
   bool(e['blastPending'], 'blastPending');
   bool(e['dead'], 'dead');
   bool(e['safeGate'], 'safeGate');
-  unsigned(e['mineSitesRemaining'], 'mineSitesRemaining', 6);
+  const mineSites = content.gameplay.mineSites;
+  const mineSitesRemaining = unsigned(
+    e['mineSitesRemaining'],
+    'mineSitesRemaining',
+    mineSites.remaining
+  );
   unsigned(e['shieldCharges'], 'shieldCharges', 255);
   const damageList = list(e['structureDamage'], 'structureDamage');
   if (damageList.length > 9) {
     throw new Error('structureDamage: exceeds nine entries');
   }
+  const destroyedMineSites = new Set<number>();
   damageList.forEach((v, i) => {
     const entry = keys(
       v,
       ['cell', 'door', 'group', 'level', 'word'],
       `structureDamage[${i}]`
     );
-    unsigned(entry['cell'], `structureDamage[${i}].cell`, 255);
+    const cell = unsigned(entry['cell'], `structureDamage[${i}].cell`, 255);
     unsigned(entry['door'], `structureDamage[${i}].door`, 255);
-    unsigned(entry['group'], `structureDamage[${i}].group`, 56);
+    const group = unsigned(entry['group'], `structureDamage[${i}].group`, 56);
     unsigned(entry['level'], `structureDamage[${i}].level`, 255);
-    unsigned(entry['word'], `structureDamage[${i}].word`, 65_535);
+    const word = unsigned(entry['word'], `structureDamage[${i}].word`, 65_535);
+    if (
+      word === 0 &&
+      group === mineSites.group &&
+      mineSites.cells.includes(cell)
+    ) {
+      destroyedMineSites.add(cell);
+    }
   });
+  const expectedMineSitesRemaining = Math.max(
+    0,
+    mineSites.remaining - destroyedMineSites.size
+  );
+  if (mineSitesRemaining !== expectedMineSitesRemaining) {
+    throw new Error(
+      'mineSitesRemaining disagrees with structureDamage mine-site entries'
+    );
+  }
   const detonator = keys(
     e['timedDetonator'],
     ['armed', 'charge', 'deadline', 'door', 'fuse', 'regionBlast', 'slot'],
@@ -545,8 +570,12 @@ export const readTourcraftResume = (
     unsigned(door['slot'], 'timedDetonator.door.slot', 255);
   }
   if (detonator['slot'] !== null) {
-    const slot = unsigned(detonator['slot'], 'timedDetonator.slot', 81);
-    if (slot < 75) {
+    const slot = unsigned(
+      detonator['slot'],
+      'timedDetonator.slot',
+      DION_EXPLOSIVE_LAST_SLOT
+    );
+    if (slot < DION_EXPLOSIVE_FIRST_SLOT) {
       throw new Error('timedDetonator.slot: not an EXPLOSIVE slot');
     }
   }
@@ -1091,11 +1120,14 @@ export const readTourcraftResume = (
           (a['slot'] === 218 && a['model'] === 317 && hqModelA) ||
           (a['slot'] === 218 && a['model'] === null && swapBApplied)
         ) &&
-        // Timed Detonator arming swaps an EXPLOSIVE (slots 75..81) to model 257 (#1173).
+        // Timed Detonator arming swaps the armed EXPLOSIVE (slots 75..81) to model 257 (#1173);
+        // while `blastPending` is true, `$70EA` has cleared but the blast has not yet run.
         !(
-          Number(a['slot']) >= 75 &&
-          Number(a['slot']) <= 81 &&
-          a['model'] === 257
+          Number(a['slot']) >= DION_EXPLOSIVE_FIRST_SLOT &&
+          Number(a['slot']) <= DION_EXPLOSIVE_LAST_SLOT &&
+          a['model'] === DION_EXPLOSIVE_ARMED_MODEL &&
+          (detonator['armed'] === true || e['blastPending'] === true) &&
+          detonator['slot'] === a['slot']
         ) &&
         // An island's bind gives each bus slot 16.. the BUS model word (#1067), and each taxi
         // slot the TAXI model word (#1086).

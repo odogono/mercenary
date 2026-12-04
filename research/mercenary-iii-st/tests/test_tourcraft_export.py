@@ -10,8 +10,9 @@ from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, 
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
                                    admit_sky, passenger_rows, service_list, island_services,
                                    location_triggers, location_trigger_scripts, KEYMAP,
-                                   ADMITTED_ENCOUNTER_PROGRAMMES, LOCATION_TRIGGER_HANDLER_PINS,
-                                   script_graph, static_strings)
+                                   ADMITTED_ENCOUNTER_PROGRAMMES, ENDGAME_SCRIPTS,
+                                   LOCATION_TRIGGER_HANDLER_PINS,
+                                   build_export, script_graph, static_strings)
 
 from m3lab.geometry import resolve_structure
 from m3lab.ram import Ram, RAM_SIZE
@@ -450,9 +451,10 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((keymap[0x0E], keymap[0x39], keymap[0x1C], keymap[0x01]), (8, 0x20, 13, 0))
 
     def test_location_trigger_scripts_export_by_rule_and_gate_hostile_encounters(self):
-        # All non-hostile Location Trigger scripts across admitted groups are exported by rule
-        # (ADR 0075, #1131), while hostile `$2A` encounters (`136` -> `$FFD7`, `137` -> `$FFD3`,
-        # `140` -> `$FFE3`) stay gated until hostile encounter programmes are ported.
+        # All Location Trigger scripts whose `$2A` requests stay within
+        # `ADMITTED_ENCOUNTER_PROGRAMMES` (`0`, `16`, `36`) are exported by rule (ADR 0075,
+        # #1131, #1173), while unported hostile location-trigger `$2A` encounters (`136` -> `$FFD7`,
+        # `137` -> `$FFD3`, `140` -> `$FFE3`, `142`, `143`) remain gated.
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
@@ -474,9 +476,12 @@ class TourcraftExportTests(unittest.TestCase):
             'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script',
             'set_71FA', 'model_swap_a', 'model_swap_b', 'set_6FF48'
         }, ops)
-        # Only passive encounter programmes (`0`, `36`) appear in the admitted graph.
+        # Programme 16 (`$EF`) is admitted for Bil's pursuit, while admitted Location Triggers only
+        # request passive programmes (`0`, `36`).
+        self.assertEqual(ADMITTED_ENCOUNTER_PROGRAMMES, (0, 16, 36))
         encounters = {0xFF ^ int(i['operands'][0][1:], 16)
                       for i in graph['instructions'] if i['op'] == '$2A'}
+        self.assertLessEqual(encounters, {0, 36})
         self.assertLessEqual(encounters, set(ADMITTED_ENCOUNTER_PROGRAMMES))
         # Every account op in the admitted Location Trigger closure targets cash `$F8`.
         accounts = {i['operands'][0] for i in graph['instructions']
@@ -486,6 +491,59 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(ram.byte(0x71FB), 0)
         self.assertEqual([ram.byte(0x7352 + s) for s in (0x10, 0x97, 0x98, 0x9D, 0x75, 0x04)],
                          [160, 160, 160, 160, 160, 224])
+
+    def test_endgame_exports_mine_sites_damage_hostile_tables_and_scripts(self):
+        # Endgame content (#1173): mineSites, opening $57DA structureDamage, hostile encounter
+        # pairs/trajectories/actor lists, endgame scripts ($11, $79, $7A), and models 53/257/321.
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        ram = Ram.load(opening)
+        docs = build_export(ROOT, opening)
+        gameplay = json.loads(docs['/payload/dion/tourcraft/presentation/gameplay.json'])
+        initial = gameplay['initial']
+        self.assertEqual(initial['mineSites']['group'], 27)
+        self.assertEqual(initial['mineSites']['cells'], [0x34, 0x53, 0x62, 0x45, 0x46, 0x26])
+        self.assertEqual(initial['mineSites']['remaining'], 6)
+        self.assertEqual(initial['structureDamage'], [{
+            'group': 8, 'cell': 0x32, 'word': 0, 'level': 0, 'door': 0,
+        }])
+        self.assertEqual(gameplay['modelBindings']['53'], 'model-031002')
+        self.assertEqual(gameplay['modelBindings']['257'], 'model-031864')
+        self.assertEqual(gameplay['modelBindings']['321'], 'model-031140')
+
+        programmes = json.loads(docs['/payload/dion/tourcraft/presentation/programmes.json'])
+        enc = programmes['encounter']
+        self.assertEqual(
+            [(p['address'], p['count'], p['request']) for p in enc['hostilePairs']],
+            [('$06E60', 0, 1), ('$06E62', 5, 0xFE)],
+        )
+        self.assertEqual([t['address'] for t in enc['hostileTrajectories']],
+                         ['$5232E', '$52354', '$5237A'])
+        self.assertTrue(all(len(t['records']) == 4 for t in enc['hostileTrajectories']))
+        self.assertTrue(any(r['fire'] for t in enc['hostileTrajectories'] for r in t['records']))
+        self.assertEqual(set(enc['hostileActorLists'].keys()), {'$FF', '$FE', '$FD'})
+        self.assertEqual(
+            [(a['slot'], a['trajectory']) for a in enc['hostileActorLists']['$FE']],
+            [(56, '$5232E'), (57, '$52354')],
+        )
+
+        # Endgame scripts ($11, $79, $7A) export cleanly with zero unknown opcodes.
+        self.assertEqual(ENDGAME_SCRIPTS, (0x11, 0x79, 0x7A))
+        endgame_graph = script_graph(ram, static_strings(ram), list(ENDGAME_SCRIPTS), [], 'endgame')
+        self.assertTrue(all(r['unknownOpcodes'] == [] for r in programmes['scripts']))
+        for script_id in ENDGAME_SCRIPTS:
+            self.assertIn(str(script_id), programmes['entries'])
+            self.assertIn(str(script_id), programmes['availability'])
+        self.assertEqual(programmes['availability'][str(0x11)], 0xA0)
+        self.assertEqual(programmes['availability'][str(0x79)], 0xE0)
+        self.assertEqual(programmes['availability'][str(0x7A)], 0xA0)
+        endgame_ops = {i['name'] for i in endgame_graph['instructions']}
+        self.assertIn('set_6FF48', endgame_ops)
+        self.assertIn('model_swap_b', endgame_ops)
+        enc_requests = {0xFF ^ int(i['operands'][0][1:], 16)
+                        for i in endgame_graph['instructions'] if i['op'] == '$2A'}
+        self.assertEqual(enc_requests, {16})
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

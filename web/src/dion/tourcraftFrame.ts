@@ -1,5 +1,6 @@
 import type { CoastSurface } from '../coast/islands.ts';
 import {
+  doorUnkeyed,
   structureRemoved,
   type StructureDamage
 } from '../damocles/timedDetonator.ts';
@@ -133,6 +134,30 @@ export const tourcraftFrameWorld = (
     content.promotion.raw['structures'],
     'promotion.structures'
   ).map(v => record(v, 'structure'));
+  const applyDoorDamage = (
+    structure: DionStructure,
+    level: number
+  ): DionStructure => {
+    if (
+      structure.attachments.length === 0 ||
+      !structureDamage.some(
+        entry =>
+          (entry.word & 0x80_00) !== 0 &&
+          entry.group === group &&
+          entry.level === level
+      )
+    ) {
+      return structure;
+    }
+    return {
+      ...structure,
+      attachments: structure.attachments.map(a =>
+        doorUnkeyed(structureDamage, group, level, a.slot)
+          ? { ...a, key: null }
+          : a
+      )
+    };
+  };
   for (const c of content.promotion.surfaceCells.filter(
     c => c.group === group
   )) {
@@ -157,9 +182,10 @@ export const tourcraftFrameWorld = (
     if (placement) {
       const g = content.geometry.get(placement.geometry)!;
       const byScale = new Map(structures.get(structureId));
+      // `$5AF26..$5AF6A`: door-unkey entries in `$57DA` strip the matching door's key on bind.
       byScale.set(
         scale.join(','),
-        readStructure(g.variants[placement.variant], g.id)
+        applyDoorDamage(readStructure(g.variants[placement.variant], g.id), 0)
       );
       structures.set(structureId, byScale);
       const d = content.geometry.get(placement.detail)!;
@@ -179,7 +205,10 @@ export const tourcraftFrameWorld = (
         floors.set(f.floor, {
           baseY: f.baseY,
           palette: f.palette,
-          structure: readStructure(g.variants[f.variant], g.id)
+          structure: applyDoorDamage(
+            readStructure(g.variants[f.variant], g.id),
+            f.floor
+          )
         });
       }
     }

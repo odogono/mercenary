@@ -245,7 +245,13 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
     bindings[317] = 'model-036e00'
     if spec.get('busModel'):
         bindings[319] = spec['busModel']
-    bindings.update({279: 'model-0381de', 280: 'model-038282', 320: 'model-03108a', 321: 'model-031140'})
+    bindings.update({
+        53: 'model-031002',
+        279: 'model-0381de',
+        280: 'model-038282',
+        320: 'model-03108a',
+        321: 'model-031140',
+    })
     for entry, geometry in bindings.items():
         selection_row = next(g for g in spec['geometry'] if g['id'] == geometry)
         require_equal(hexaddr(model_record(ram, entry)), selection_row['record'], f'modelBindings.{entry}.record')
@@ -601,6 +607,7 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
             raise ValueError(f'{BUS_MODEL}: the bus model is not selected by a bus slot')
     spec['busModel'] = BUS_MODEL if services else None
     for key, reason in (
+        ('model-031002', 'hostile encounter incoming shot 53'),
         ('model-031140', 'hostile encounter ATTACK SHIP 321'),
         ('model-031864', 'timed detonator armed explosive 257'),
         ('model-032822', 'pickup model-swap-B replacement 316'),

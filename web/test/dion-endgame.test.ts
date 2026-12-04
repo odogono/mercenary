@@ -4,7 +4,8 @@ import { describe, expect, test } from 'bun:test';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   HOSTILE_PERMANENT_TIMER,
-  activeHostileCraftCount
+  activeHostileCraftCount,
+  isHostileEncounter
 } from '../src/dion/tourcraftEncounter.ts';
 import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
 import {
@@ -13,6 +14,8 @@ import {
   tourcraftWhere
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { DION_EXPLOSIVE_ARMED_MODEL } from '../src/dion/tourcraftState.ts';
+import { IDLE } from '../src/gameCore/index.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
@@ -368,6 +371,11 @@ describe('Mercenary III endgame (#1173)', () => {
       z: pz
     });
     const shieldSession = new TourcraftSession(content, hitResume);
+    // Incoming shot in slot 53 is included in both drawn residents and frame-state poses for interpolation
+    const [shotWorld, shotFrameState] = shieldSession.frameInputs();
+    const drawnShot = shotWorld.residents.find(r => r.slot === 53);
+    expect(drawnShot?.model).toBe(53);
+    expect(shotFrameState.residents?.has(53)).toBe(true);
     const shieldMsgs = stepFrames(shieldSession, 3);
     expect(shieldSession.snapshot.tourcraft!.shieldCharges).toBe(4);
     expect(shieldSession.snapshot.tourcraft!.dead).toBe(false);
@@ -377,7 +385,8 @@ describe('Mercenary III endgame (#1173)', () => {
       )
     ).toBe(true);
 
-    // Incoming hostile shot without SHIELD kills player with $30
+    // Incoming hostile shot without SHIELD kills player with $30 and clears $6FF48 <- 0 only
+    // (surviving craft in slots 56..57 are not despawned by $511A8)
     const noShieldResume = {
       ...hitResume,
       snapshot: {
@@ -391,13 +400,83 @@ describe('Mercenary III endgame (#1173)', () => {
     const lethalSession = new TourcraftSession(content, noShieldResume);
     const lethalMsgs = stepFrames(lethalSession, 3);
     expect(lethalSession.snapshot.tourcraft!.dead).toBe(true);
+    expect(lethalSession.snapshot.tourcraft!.encounter.request).toBe(0);
+    expect(
+      lethalSession.snapshot
+        .tourcraft!.encounter.actors.filter(a => a.slot === 56 || a.slot === 57)
+        .every(a => a.state !== 0)
+    ).toBe(true);
     expect(lethalMsgs.some(m => m.includes("YOU'VE BEEN ZAPPED"))).toBe(true);
 
-    // Space launch clears active pursuit while preserving $6E62 and flag $19; site 3 re-triggers
-    expect(restored.switchToBody('metis').kind).toBe('switched');
+    // Real space-launch hook ($56B66 -> $511A8 via EAGLE airborne launch) clears active pursuit
+    // and clears isHostileEncounter while preserving $6E62 and flag $19; site 3 re-triggers
+    expect(restored.takeObject(181).kind).toBe('took');
+    stepFrames(restored, 2);
+    const eagleResume = structuredClone(restored.captureResume());
+    const eagleSlot = eagleResume.snapshot.tourcraft!.residents.find(
+      r => r.slot === 3
+    )!;
+    const [ex, , ez] = eagleResume.snapshot.eye;
+    Object.assign(eagleSlot, {
+      association: 0,
+      body: 0,
+      bodyOffset: 16,
+      cell: eagleResume.snapshot.cell,
+      group: 27,
+      position: [ex, 0, ez]
+    });
+    const eagleSession = new TourcraftSession(content, {
+      ...eagleResume,
+      snapshot: {
+        ...eagleResume.snapshot,
+        candidate: { distance: 0, exponent: 0, slot: 3 },
+        tourcraft: {
+          ...eagleResume.snapshot.tourcraft!,
+          owners: {
+            ...eagleResume.snapshot.tourcraft!.owners,
+            candidate: {
+              ...eagleResume.snapshot.tourcraft!.owners['candidate'],
+              regionFlags: 0x40_00
+            }
+          }
+        }
+      }
+    });
+    eagleSession.press('board');
+    stepFrames(eagleSession, 2);
+    expect(eagleSession.snapshot.tourcraft!.flight?.pilot).toBe('eagle');
+    expect(eagleSession.snapshot.tourcraft!.flight?.mode).toBe('surface');
     expect(
-      activeHostileCraftCount(restored.snapshot.tourcraft!.encounter)
-    ).toBe(0);
+      activeHostileCraftCount(eagleSession.snapshot.tourcraft!.encounter)
+    ).toBe(2);
+    eagleSession.throttleKey(11);
+    eagleSession.intent = { ...IDLE, pitch: 1 };
+    for (let i = 0; i < 10; i++) {
+      eagleSession.advance(4 / 50);
+      eagleSession.drainSound();
+    }
+    eagleSession.intent = IDLE;
+    eagleSession.launchCraft();
+    for (
+      let i = 0;
+      i < 1000 && eagleSession.snapshot.tourcraft!.flight?.mode !== 'space';
+      i++
+    ) {
+      eagleSession.advance(4 / 50);
+      eagleSession.drainSound();
+    }
+    expect(eagleSession.snapshot.tourcraft!.flight?.mode).toBe('space');
+    expect(eagleSession.snapshot.location).toBe(65_535);
+    const spaceEnc = eagleSession.snapshot.tourcraft!.encounter;
+    expect(spaceEnc.request).toBe(0);
+    expect(activeHostileCraftCount(spaceEnc)).toBe(0);
+    expect(isHostileEncounter(spaceEnc)).toBe(false);
+    // $6E62 pair bytes (count = 5, request = $FE) and flag $19 survive space launch
+    expect(spaceEnc.pairBytes[18]).toBe(5);
+    expect(spaceEnc.pairBytes[19]).toBe(0xfe);
+    expect(eagleSession.snapshot.narrative.flags[0x19]).toBe(true);
+
+    // Returning to DION and destroying site 3 re-triggers Bil's pursuit
     expect(restored.switchToBody('dion').kind).toBe('switched');
     armDropAndDetonate(restored, 77, MINE_SITES[2]!, 4, false);
     stepFrames(restored, 3);
@@ -539,5 +618,187 @@ describe('Mercenary III endgame (#1173)', () => {
     expect(
       allMsgs.some(m => m.includes('MY DEAR MERCENARY - CONGRATULATIONS'))
     ).toBe(true);
+  });
+
+  test('Keyed-door blast captures blastDoor at Drop and unkeys the door via $5AF26', () => {
+    // Clear keyA (DOOR KEY A / $26) so cell 0x62's door 0x254 is locked before the blast
+    const noKeyBase = structuredClone(settledBase);
+    const session = new TourcraftSession(content, {
+      ...noKeyBase,
+      snapshot: {
+        ...noKeyBase.snapshot,
+        narrative: {
+          ...noKeyBase.snapshot.narrative,
+          keyA: false
+        }
+      }
+    });
+    expect(session.takeObject(145).kind).toBe('took');
+    stepFrames(session, 2);
+    expect(session.takeObject(75).kind).toBe('took');
+    stepFrames(session, 2);
+
+    // Stand inside keyed door 0x254's proximity box in METIS cell 0x62 (local 0, 0)
+    const [world] = session.frameInputs();
+    const cell62 = world.cells.find(c => c.cell === 0x62)!;
+    const [gx, gz] = world.opening.groupOrigin;
+    const doorEye: readonly [number, number, number] = [
+      (gx + cell62.x) * 65_536 + cell62.origin[0],
+      63,
+      (gz + cell62.z) * 65_536 + cell62.origin[1]
+    ];
+    placeOnDion(session, doorEye);
+    // Without the key, door 0x254 stays shut
+    stepFrames(session, 4);
+    expect(session.snapshot.doors.get(0x2_54)).toBeUndefined();
+
+    // Arm EXPLOSIVE 75 at charge 3, fuse 5, and drop it in door 0x254's proximity box
+    openDetonator(session);
+    expect(session.keypadDigit(3)).toBe(true);
+    session.press('plus');
+    stepFrames(session, 1);
+    rotateTo(session, 75);
+    session.press('star');
+    stepFrames(session, 1);
+    session.press('drop');
+    stepFrames(session, 2);
+
+    const capturedDoor = session.snapshot.tourcraft!.timedDetonator.door;
+    expect(capturedDoor).not.toBeNull();
+    expect(capturedDoor!.slot).toBe(0x2_54);
+    expect(capturedDoor!.level).toBe(0);
+    expect(capturedDoor!.key).toBeGreaterThan(0);
+    expect(session.snapshot.tourcraft!.timedDetonator.regionBlast).toBe(false);
+
+    // Move clear of charge-3 blast radius (512 units) and wait for detonation
+    placeOnDion(session, [doorEye[0], 63, doorEye[2] + 2000]);
+    stepFrames(session, 30);
+    expect(session.snapshot.tourcraft!.dead).toBe(false);
+    const unkeyEntry = session.snapshot.tourcraft!.structureDamage.find(
+      d => (d.word & 0x80_00) !== 0
+    );
+    expect(unkeyEntry).toEqual({
+      cell: 0x62,
+      door: 0x2_54 & 0xff,
+      group: 3,
+      level: 0,
+      word: 0x80_00 | (capturedDoor!.key & 0xff)
+    });
+
+    // Return to door 0x254's box: the unkeyed door now opens without holding the key
+    placeOnDion(session, doorEye);
+    stepFrames(session, 4);
+    expect(session.snapshot.doors.get(0x2_54)?.openUnits).toBeGreaterThan(0);
+  });
+
+  test('Save/Resume preserves mid-countdown detonator, blastPending, dead, shieldCharges, safeGate, and rejects inconsistent saves', () => {
+    // 1. Mid-countdown armed timedDetonator (deadline, regionBlast, door) preserves exact future
+    const session = createDionSession([145, 75, 193]);
+    placeOnDion(session, MINE_SITES[0]!.dropEye);
+    openDetonator(session);
+    expect(session.keypadDigit(4)).toBe(true);
+    session.press('plus');
+    stepFrames(session, 1);
+    rotateTo(session, 75);
+    session.press('star');
+    stepFrames(session, 1);
+    session.press('drop');
+    stepFrames(session, 2);
+    placeOnDion(session, MINE_SITES[0]!.safeEye);
+
+    const midEncoded = encodeTourcraftRecord(
+      content,
+      session.captureResume(),
+      tourcraftWhere(session)
+    );
+    const midRestored = new TourcraftSession(
+      content,
+      decodeTourcraftRecord(midEncoded, content).snapshot
+    );
+    expect(midRestored.snapshot.tourcraft!.timedDetonator.armed).toBe(true);
+    expect(midRestored.snapshot.tourcraft!.timedDetonator.slot).toBe(75);
+    expect(midRestored.snapshot.tourcraft!.timedDetonator.regionBlast).toBe(
+      true
+    );
+    expect(midRestored.snapshot.tourcraft!.timedDetonator.deadline).toBe(
+      session.snapshot.tourcraft!.timedDetonator.deadline
+    );
+
+    // Step both until countdown reaches 0 (blastPending) and verify Save/Resume of blastPending
+    while (!session.snapshot.tourcraft!.blastPending) {
+      session.advance(1 / 50);
+      session.drainSound();
+      midRestored.advance(1 / 50);
+      midRestored.drainSound();
+    }
+    expect(midRestored.snapshot.tourcraft!.blastPending).toBe(true);
+    const pendingEncoded = encodeTourcraftRecord(
+      content,
+      midRestored.captureResume(),
+      tourcraftWhere(midRestored)
+    );
+    const pendingRestored = new TourcraftSession(
+      content,
+      decodeTourcraftRecord(pendingEncoded, content).snapshot
+    );
+    expect(pendingRestored.snapshot.tourcraft!.blastPending).toBe(true);
+
+    // Next frame detonates in both live and restored sessions identically
+    stepFrames(session, 3);
+    stepFrames(pendingRestored, 3);
+    expect(session.snapshot.tourcraft!.mineSitesRemaining).toBe(5);
+    expect(pendingRestored.snapshot.tourcraft!.mineSitesRemaining).toBe(5);
+
+    // 2. dead, shieldCharges, safeGate round-trip cleanly
+    const stateResume = structuredClone(session.captureResume());
+    Object.assign(stateResume.snapshot.tourcraft!, {
+      dead: true,
+      safeGate: true,
+      shieldCharges: 3
+    });
+    const stateEncoded = encodeTourcraftRecord(
+      content,
+      stateResume,
+      tourcraftWhere(session)
+    );
+    const stateRestored = new TourcraftSession(
+      content,
+      decodeTourcraftRecord(stateEncoded, content).snapshot
+    );
+    expect(stateRestored.snapshot.tourcraft!.dead).toBe(true);
+    expect(stateRestored.snapshot.tourcraft!.safeGate).toBe(true);
+    expect(stateRestored.snapshot.tourcraft!.shieldCharges).toBe(3);
+
+    // 3. Invalid saves are rejected:
+    // (a) EXPLOSIVE-ARMED! (model 257) on a slot when detonator is disarmed
+    const badModelDisarmed = structuredClone(session.captureResume());
+    const exp76 = badModelDisarmed.snapshot.tourcraft!.residents.find(
+      r => r.slot === 76
+    )!;
+    Object.assign(exp76, { model: DION_EXPLOSIVE_ARMED_MODEL });
+    expect(() => new TourcraftSession(content, badModelDisarmed)).toThrow(
+      'Wrong resident binding'
+    );
+
+    // (b) EXPLOSIVE-ARMED! (model 257) on wrong slot while another slot is armed
+    const badModelWrongSlot = structuredClone(
+      decodeTourcraftRecord(midEncoded, content).snapshot
+    );
+    const exp76Armed = badModelWrongSlot.snapshot.tourcraft!.residents.find(
+      r => r.slot === 76
+    )!;
+    Object.assign(exp76Armed, { model: DION_EXPLOSIVE_ARMED_MODEL });
+    expect(() => new TourcraftSession(content, badModelWrongSlot)).toThrow(
+      'Wrong resident binding'
+    );
+
+    // (c) mineSitesRemaining disagrees with structureDamage mine-site entries
+    const badMineCount = structuredClone(session.captureResume());
+    Object.assign(badMineCount.snapshot.tourcraft!, {
+      mineSitesRemaining: 6
+    });
+    expect(() => new TourcraftSession(content, badMineCount)).toThrow(
+      'mineSitesRemaining disagrees with structureDamage mine-site entries'
+    );
   });
 });

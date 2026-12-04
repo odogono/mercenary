@@ -804,7 +804,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 421, `${PROMOTION}.geometry.length`);
+  same(selected.length, 422, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -932,7 +932,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 422, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 423, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1040,11 +1040,14 @@ export const loadTourcraftContent = async (
     modelBindings.set(key, g.id);
   }
   const models = new Map<number, DionModel>();
+  // 53: incoming shot for hostile encounter slots 53..55 (#1173).
   // 257: EXPLOSIVE-ARMED! (#1173).
   // 319: the BUS model word `$51BEE` gives every bus an Eris island installs (#1067).
   // 316/317: BIL'S CHAIR and standing P C BIL model-swap entries (#1131).
   // 321: ATTACK SHIP hostile encounter craft (#1173).
-  const expectedEntries = new Set([13, 257, 279, 280, 316, 317, 319, 320, 321]);
+  const expectedEntries = new Set([
+    13, 53, 257, 279, 280, 316, 317, 319, 320, 321
+  ]);
   const colours = ints(
     record(support['modelColours'], 'support.modelColours')['words'],
     'support.modelColours.words',
@@ -1073,6 +1076,7 @@ export const loadTourcraftContent = async (
   }
   for (const [e, id] of [
     [13, 'model-03005c'],
+    [53, 'model-031002'],
     [257, 'model-031864'],
     [279, 'model-0381de'],
     [280, 'model-038282'],
