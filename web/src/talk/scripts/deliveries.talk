@@ -44,7 +44,7 @@ on receive delivery
   put the reward of delivery into reward
   show the heading of delivery and wait
   if the mechanoids of delivery then
-    ask world to lies "captured mechanoid"
+    ask world for lies "captured mechanoid"
     if it is not "mechanoid briefing" then
       report ["THE MECHANOIDS SAY", "PUT BACK OUR LEADER"] and wait
       clear and wait
@@ -56,9 +56,9 @@ on receive delivery
     clear and wait
     return
   end if
-  ask world to carries item
+  ask world for carries item
   put it into carried
-  ask world to lies item
+  ask world for lies item
   if not carried and it is not room then
     clear and wait
     return
@@ -66,17 +66,17 @@ on receive delivery
   report ["PLEASE LEAVE", the title of delivery, "HERE FOR " & reward & " REWARD"] and wait
   -- Benson waits for the object to lie here, or for the player to go.
   repeat forever
-    ask world to lies item
+    ask world for lies item
     if it is room then
       put [...paid, item] into paid
       ask world to fix item
       ask world to pay reward
-      ask world to credits
+      ask world for credits
       report [reward & " CREDITS PAID", "YOU HAVE " & it & " CREDITS"] and wait
       clear and wait
       return
     end if
-    ask world to here
+    ask world for here
     if it is not room then
       clear and wait
       return

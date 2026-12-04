@@ -591,7 +591,11 @@
     </main>
     <!-- The one package the browser imports by name: its own ES modules, served from disk. -->
     <script type="importmap">
-      { "imports": { "@northtalk/ts": "/node_modules/@northtalk/ts/index.js" } }
+      {
+        "imports": {
+          "@northtalk/ts/lean": "/node_modules/@northtalk/ts/lean.js"
+        }
+      }
     </script>
     <script type="module" src="/src/shell/boot.ts"></script>
   </body>

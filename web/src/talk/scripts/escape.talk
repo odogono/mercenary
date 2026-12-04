@@ -20,7 +20,7 @@ on boarded craft where craft = "ship"
       return
     end if
     -- A World Event isn't buffered, so look at the world before waiting on it.
-    ask world to here
+    ask world for here
     if it is not "surface" then
       wait for
         when entered room where room = "surface" then
@@ -49,13 +49,13 @@ on boarded craft where craft = "ship"
         clear and wait
         return
     end wait
-    ask world to here
+    ask world for here
     if it is "surface" then
       canLaunch and wait
       if it then exit repeat
     end if
   end repeat
-  ask world to advertIntact
+  ask world for advertIntact
   if not it then
     report ["THE AUTHOR WON'T LET", "YOU LEAVE UNTIL YOU", "FIX HIS ADVERT"] and wait
     clear and wait
@@ -91,7 +91,7 @@ on escape
 end escape
 
 function aboard
-  ask world to boarded
+  ask world for boarded
   return it = "ship"
 end aboard
 
@@ -100,6 +100,6 @@ end aboard
 on canLaunch
   send isHired to commerce and wait
   if it then return true
-  ask world to carries "novadrive"
+  ask world for carries "novadrive"
   return it
 end canLaunch

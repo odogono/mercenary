@@ -68,7 +68,7 @@ function statusReport
 end statusReport
 
 function creditsLine
-  ask world to credits
+  ask world for credits
   return "YOU HAVE " & it & " CREDITS"
 end creditsLine
 

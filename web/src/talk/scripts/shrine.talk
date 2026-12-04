@@ -7,7 +7,7 @@ use show, clear, report from benson
 -- The player came near. The Shrine is at peace once the energy crystal is
 -- fixed in it.
 on approached
-  ask world to fixed "energy crystal"
+  ask world for fixed "energy crystal"
   if it then
     show "THE SHRINE IS AT PEACE" and wait
   else

@@ -39,7 +39,7 @@ on entered room where room = "ship rental"
       return
   end wait
   -- The original asks for a million, though the ship costs 999999.
-  ask world to credits
+  ask world for credits
   if it < 1000000 then
     report ["INSUFFICIENT FUNDS", "YOU HAVE " & it & " CREDITS", "MESSAGE ENDS"] and wait
     clear and wait
@@ -52,9 +52,9 @@ on entered room where room = "ship rental"
 end entered
 
 function antennaHere
-  ask world to lies "antenna"
+  ask world for lies "antenna"
   if it is "ship rental" then return true
-  ask world to carries "antenna"
+  ask world for carries "antenna"
   return it
 end antennaHere
 
@@ -78,7 +78,7 @@ on boarded craft where craft = "dart"
     wait 2500 ms
     ask world to roll 256
     if it <= 81 then exit repeat
-    ask world to here
+    ask world for here
     if it is not "surface" then exit repeat
   end repeat
   report ["MESSAGE FROM PALYARS", "- - - JOB OFFER - - -", "FOR MORE INFORMATION", "GO TO THE BRIEFING ROOM", "IN COMPLEX AT LOC O9-O6", "MESSAGE ENDS"] and wait
@@ -87,7 +87,7 @@ end boarded
 
 -- Benson Script 12: at every taking of the captured Mechanoid.
 on took item where item = "captured mechanoid"
-  ask world to armed item
+  ask world for armed item
   if not it then return
   wait 167 ms
   report ["MECHANOID", "THE MECHANOID DEMANDS", "THAT YOU PUT HIM DOWN"] and wait
