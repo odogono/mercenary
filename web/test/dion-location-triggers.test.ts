@@ -370,7 +370,7 @@ test('buying all six ERIS advertising campaigns queues script $10 and drops the 
   expect(scriptState(restore(s)).poll).toEqual([0x36, 0x64]);
 });
 
-test('representative METIS, TOLOSA, ERIS, and GAEA Location Triggers run and survive Save/Resume', () => {
+test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run and survive Save/Resume', () => {
   // METIS group 3 cell 96 Floor 1 -> script 30 (`$1E`, Dooberrys Solicitors).
   const metis = idleSession();
   expect(metis.triggerAt(3, { cell: 96, floor: 1, region: 0 })).toBeNull();
@@ -411,6 +411,48 @@ test('representative METIS, TOLOSA, ERIS, and GAEA Location Triggers run and sur
     'WELCOME TO THE BANK OF GAEA'
   );
   expect(restore(gaea151).snapshot).toEqual(gaea151.snapshot);
+
+  // DION BIRMINGHAM ISLAND (group 2) cell $EF Floor 1 -> script 156 (`$9C`, LAND REGISTRY polling station).
+  const dion156 = idleSession();
+  expect(dion156.triggerAt(2, { cell: 0xef, floor: 1, region: 0 })).toBeNull();
+  const dion156Seen = until(dion156, 'THE LAND REGISTRY IS ON THE TOP FLOOR');
+  expect(dion156Seen).toContain('THIS FIRST FLOOR ROOM IS A POLLING STATION');
+  expect(availability(dion156, 156)).toBe(0x20);
+  expect(restore(dion156).snapshot).toEqual(dion156.snapshot);
+
+  // DION BIRMINGHAM ISLAND (group 2) cell $EF Floor 9 -> script 114 (`$72`, LAND REGISTRY registrar).
+  const dion114 = idleSession();
+  expect(dion114.triggerAt(2, { cell: 0xef, floor: 9, region: 0 })).toBeNull();
+  const dion114Seen = until(
+    dion114,
+    'WE REQUIRE SIGHT OF DEEDS TO REGISTER TITLE'
+  );
+  expect(dion114Seen).toContain("THIS IS THE LAND REGISTRAR'S OFFICE");
+  // Script 114 keeps bit 6 set (`$E0`), remaining re-enterable until deeds are registered.
+  expect(availability(dion114, 114)).toBe(0xe0);
+  expect(restore(dion114).snapshot).toEqual(dion114.snapshot);
+
+  // DION BIRMINGHAM ISLAND (group 2) cell $70 Floor 0 -> script 152 (`$98`, LAWSON BANK).
+  const dion152 = idleSession();
+  expect(dion152.triggerAt(2, { cell: 0x70, floor: 0, region: 0 })).toBeNull();
+  const dion152Seen = until(
+    dion152,
+    "I'M AFRAID WE ARE NOT TAKING ON NEW ACCOUNTS"
+  );
+  expect(dion152Seen).toContain('WELCOME TO LAWSON BANK');
+  expect(availability(dion152, 152)).toBe(0x20);
+  expect(restore(dion152).snapshot).toEqual(dion152.snapshot);
+
+  // DION BIRMINGHAM ISLAND (group 2) cell $B1 Floor 0 region 7 -> script 151 (`$97`, GAEA BANK).
+  const dion151 = idleSession();
+  expect(dion151.triggerAt(2, { cell: 0xb1, floor: 0, region: 7 })).toBeNull();
+  const dion151Seen = until(
+    dion151,
+    'WOULD AN ADVANCE OF 8 MILLION HELP? (OK?)'
+  );
+  expect(dion151Seen).toContain('WELCOME TO THE BANK OF GAEA');
+  expect(availability(dion151, 151)).toBe(0x20);
+  expect(restore(dion151).snapshot).toEqual(dion151.snapshot);
 });
 
 test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) stay inert without throwing', () => {

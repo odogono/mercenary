@@ -6,6 +6,8 @@ import {
   CLOTHO_ROUTE,
   DAMOCLES_CADENCE_SHIFT,
   DAMOCLES_ROUTE,
+  DION_CADENCE_SHIFT,
+  DION_ROUTE,
   ERIS_ROUTE,
   GAEA_CADENCE_SHIFT,
   GAEA_ROUTE,
@@ -293,5 +295,37 @@ test('the EAGLE flies on from ERIS to GAEA on the recorded route’s keys, lands
   expect([...held]).toEqual([]);
   // A Slot Save and Session Resume on GAEA (ADR 0073).
   await saveLoadAndResume(page, screen, landed, GAEA_ROUTE.landingFrame);
+  expect(errors).toEqual([]);
+});
+
+test('the EAGLE flies on from ERIS to DION on the recorded route’s keys, lands in DION EAST’s workspace, and Resumes there (#1163)', async ({
+  page
+}) => {
+  test.setTimeout(360_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installDionClock(page);
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000
+  });
+  await page.evaluate(() => window.dionClock.step(0));
+  const held = new Set<string>();
+  await replay(page, held, null, 0, DION_ROUTE);
+  await toFrame(page, DION_ROUTE.landingFrame + 1);
+  const [x, , z] = DION_ROUTE.trace.get(DION_ROUTE.landingFrame + 1)!;
+  const landed = await readouts(page);
+  expect(landed).toEqual({
+    frameWord: String(DION_ROUTE.landingFrame + 1),
+    location: '16',
+    playback: 'surface',
+    tick: '12098',
+    x: String((x - DION_CADENCE_SHIFT) >>> 0),
+    z: String(z)
+  });
+  expect([...held]).toEqual([]);
+  // A Slot Save and Session Resume on DION (ADR 0073).
+  await saveLoadAndResume(page, screen, landed, DION_ROUTE.landingFrame);
   expect(errors).toEqual([]);
 });

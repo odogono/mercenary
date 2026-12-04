@@ -2132,12 +2132,29 @@ export const captureDionParts = (
       plane: text.plane,
       primitives: capturing(view => drawWallText(view, bound, index))
     }));
+    // Only capture detail records referenced by a visibility group (`default` or a box):
+    // ROM detail tables can carry unreferenced dead records whose vertex refs exceed the
+    // table (for example detail 69 on DION NORTH / DION EAST), which Authentic never draws.
+    const referencedRecords = new Set<number>();
+    for (const group of bound.detail.groups) {
+      for (const record of group.default) {
+        referencedRecords.add(record);
+      }
+      for (const box of group.boxes) {
+        for (const record of box.records) {
+          referencedRecords.add(record);
+        }
+      }
+    }
     const details = new Map<number, DionCaptured[]>();
     for (
       let record = 1;
       record <= bound.detail.primitives.length;
       record += 1
     ) {
+      if (!referencedRecords.has(record)) {
+        continue;
+      }
       details.set(
         record,
         capturing(view => drawDetailRecord(view, bound, record))
