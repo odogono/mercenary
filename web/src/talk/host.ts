@@ -27,7 +27,7 @@ import {
   type Report,
   type TsGroup,
   type Value
-} from '@northtalk/ts';
+} from '@northtalk/ts/lean';
 
 import type { BensonChannel } from '../benson/channel.ts';
 import type { BensonEffect } from '../benson/effect.ts';
@@ -550,6 +550,7 @@ export class TalkHost {
     const world = this.world;
     const worldCapability = core.defineCapability('world', {
       advertIntact: {
+        ask: 'for',
         cost: { fuel: 1 },
         description: "Whether the author's advert on block 50 still stands.",
         do: () => bool(!world.destroyed(ADVERT_BLOCK)),
@@ -565,6 +566,7 @@ export class TalkHost {
       },
       armed: {
         args: [shape.text],
+        ask: 'for',
         cost: { fuel: 1 },
         description: 'Whether boarding or taking the object starts its Talk.',
         do: (_call, item) => bool(world.armed(objectSlot(item))),
@@ -572,6 +574,7 @@ export class TalkHost {
         result: shape.bool
       },
       boarded: {
+        ask: 'for',
         cost: { fuel: 1 },
         description: 'The craft the player is in, or nothing on foot.',
         do: () => {
@@ -583,12 +586,14 @@ export class TalkHost {
       },
       carries: {
         args: [shape.text],
+        ask: 'for',
         cost: { fuel: 1 },
         do: (_call, item) => bool(world.carries(objectSlot(item))),
         mode: 'immediate',
         result: shape.bool
       },
       credits: {
+        ask: 'for',
         cost: { fuel: 1 },
         do: () => num(world.credits()),
         mode: 'immediate',
@@ -617,6 +622,7 @@ export class TalkHost {
       },
       fixed: {
         args: [shape.text],
+        ask: 'for',
         cost: { fuel: 1 },
         description: 'Whether the object is fixed where it lies.',
         do: (_call, item) => bool(world.fixed(objectSlot(item))),
@@ -624,6 +630,7 @@ export class TalkHost {
         result: shape.bool
       },
       here: {
+        ask: 'for',
         cost: { fuel: 1 },
         description: 'The name of the Room the player is in.',
         do: () => text(locationName(world.here())),
@@ -632,6 +639,7 @@ export class TalkHost {
       },
       lies: {
         args: [shape.text],
+        ask: 'for',
         cost: { fuel: 1 },
         description:
           'The name of the Room the object lies in, or nothing while carried or gone.',

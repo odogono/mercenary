@@ -43,11 +43,11 @@ describe('the World Port', () => {
     world.places.set(PASS, room(HANGAR));
     const host = run(
       world,
-      `ask world to here
+      `ask world for here
 if it = "prison" then ask world to pay 1
-ask world to boarded
+ask world for boarded
 if it = "dart" then ask world to pay 10
-ask world to lies "pass"
+ask world for lies "pass"
 if it = "hangar" then ask world to pay 100`
     );
     expect(failures(host)).toEqual([]);
@@ -99,14 +99,14 @@ ask world to escape`
     const world = new FakeWorld();
     const standing = run(
       world,
-      `ask world to advertIntact
+      `ask world for advertIntact
 if it then ask world to pay 1`
     );
     expect(failures(standing)).toEqual([]);
     world.destroyedCells.add(50);
     run(
       world,
-      `ask world to advertIntact
+      `ask world for advertIntact
 if it then ask world to pay 1`
     );
     expect(world.balance).toBe(1);

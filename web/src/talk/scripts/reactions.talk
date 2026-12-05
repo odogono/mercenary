@@ -85,17 +85,17 @@ on gratitude faction
   end if
   report [heading, "WE ARE MOST PLEASED", "YOU HAVE DESTROYED ALL", "KEY OPPOSITION SITES"] and wait
   if faction = "palyar" then
-    ask world to lies "pass"
+    ask world for lies "pass"
     if it = "pass store" then
       report ["YOU WILL FIND A REWARD", "INSIDE THE RED HANGER"] and wait
       -- The player may have taken it while the hint was playing.
-      ask world to lies "pass"
+      ask world for lies "pass"
       if it = "pass store" then ask world to move "pass", "red hangar"
       show "MESSAGE ENDS" and wait
       return
     end if
     ask world to pay 500000
-    ask world to credits
+    ask world for credits
     report ["500000 CREDITS PAID", "YOU HAVE " & it & " CREDITS"] and wait
   else
     show "MESSAGE ENDS" and wait

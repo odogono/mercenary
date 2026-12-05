@@ -1,4 +1,4 @@
-import { createCore } from '@northtalk/ts';
+import { createCore } from '@northtalk/ts/lean';
 
 import type { SessionContent } from '../../src/session/index.ts';
 import type { SaveEnvironment, SaveSnapshot } from '../../src/session/save.ts';

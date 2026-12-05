@@ -8,7 +8,7 @@ use show, clear, report from benson
 
 on entered room where room = "bank"
   wait 167 ms
-  ask world to credits
+  ask world for credits
   report ["BANK", "YOU HAVE " & it & " CREDITS"] and wait
   clear and wait
 end entered
@@ -51,6 +51,6 @@ on entered room where room = "palyar briefing"
 end entered
 
 function stillIn place
-  ask world to here
+  ask world for here
   return it = place
 end stillIn

@@ -82,7 +82,7 @@ on begin
   ask world to move "energy crystal", "surface"
 end begin
 on lost item
-  ask world to lies item
+  ask world for lies item
   if it = "surface" then ask world to pay 1
 end lost
 on received item
