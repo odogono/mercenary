@@ -11759,6 +11759,79 @@
       ]
     },
     {
+      "catalogueRecordSha256": "f64d36dfed7265d8d5c2ec8125b6e486e255e45fc06bf7a53c1d05d2fb3ac4e8",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-031002",
+      "record": "$31002",
+      "selectedVariantsSha256": "a47eb67aa79d56f7780b68599ac89d32808196a7a6083898dfca609ab2d9bcbf",
+      "selectionReasons": [
+        "hostile encounter incoming shot 53"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$31002",
+            "$31075"
+          ],
+          "sha256": "f86377f3dd2f64b3bd253dd8d6e73462850f5f95a9b2dcbf9256da0749020932"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
+      "catalogueRecordSha256": "783a75188cf7e2afbef6969bacff6d6a16c3371fb79eb7e159d410b7b3f4a92e",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-031140",
+      "record": "$31140",
+      "selectedVariantsSha256": "01f470f389e4ba3feae400aa922949eaa7144320e808d9af910a9fe9edd780a3",
+      "selectionReasons": [
+        "hostile encounter ATTACK SHIP 321"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$31140",
+            "$313DD"
+          ],
+          "sha256": "a201422804b50526076e22e4981c3b96c123753f0bc13ce40e895c2d35c86f62"
+        }
+      ],
+      "variants": [
+        "form=default",
+        "form=view-1"
+      ]
+    },
+    {
+      "catalogueRecordSha256": "daaf15bfc59c78a8d0fceef7fc4d4e195a2311aec418832208c494b4e40d2e03",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-031864",
+      "record": "$31864",
+      "selectedVariantsSha256": "9f92be4c92391e916536b87fec6105e0cb34149882f4bba8a0c215135a87f4f1",
+      "selectionReasons": [
+        "timed detonator armed explosive 257"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$31864",
+            "$318CB"
+          ],
+          "sha256": "360ffbd8c35080e2046de099349f23d444880d280a8a5cc07e549f997dcf0b3d"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
       "catalogueRecordSha256": "e2063e7001fb645b2cf1f6ca08ce66ca447de6f62a958df9cb984f9e4616191c",
       "disposition": "recovered",
       "family": "model",
@@ -40153,6 +40226,35 @@
         "source": "catalogue-immutable",
         "sourceRecordSha256": "9ad4993cff0dc08d72168afdcb0299b7a5a2c9a2b1e89a40f47be76a4ccf21f4",
         "token": "$87"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [
+          "$4E062->$0B2E0",
+          "$4E6A4->$0B2E5",
+          "$5443C->$0B2DE",
+          "$545A4->$0B2DE",
+          "$563D4->$0B2DD",
+          "$56D44->$0B2D0",
+          "$56D54->$0B2D0",
+          "$56D60->$0B2D0",
+          "$56DFA->$0B2D0",
+          "$56E28->$0B2D0"
+        ],
+        "pointer": "$0B2E0",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B250",
+            "$0B254"
+          ],
+          "sha256": "b88ce6704e30d4c1b7cec64899ab6f35eb3e575049ba045076a83704f1ea3153"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "7811fbb991fcd15485034a43c0e4b873784fa03d57848bbc725f4915bd033403",
+        "token": "$88"
       },
       {
         "bindingSource": "gameplay-opening",

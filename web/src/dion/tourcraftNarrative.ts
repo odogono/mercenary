@@ -165,7 +165,11 @@ export class TourcraftNarrative extends DionNarrative {
     } = { cursor: 0, name: ' '.repeat(10), triggerCandidate: 0 },
     keyLatch = 0,
     private readonly cash: () => string = () => '000000000000',
-    seededAvailability: readonly (readonly [number, number])[] = []
+    seededAvailability: readonly (readonly [number, number])[] = [],
+    private readonly statusCounters: () => {
+      readonly mineSites: number;
+      readonly shields: number;
+    } = () => ({ mineSites: 6, shields: 5 })
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -222,10 +226,13 @@ export class TourcraftNarrative extends DionNarrative {
     hold: number,
     scrollsOut = false
   ): boolean {
+    const counters = this.statusCounters();
     return super.request(
       text
         .replaceAll('[', String(pollDecimal(this.state.poll[0])))
         .replaceAll('^0', String(pollDecimal(this.state.poll[1])))
+        .replaceAll('^1', String(counters.mineSites))
+        .replaceAll('^3', String(counters.shields))
         .replaceAll(']', this.state.name.trimEnd()),
       hold,
       scrollsOut

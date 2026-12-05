@@ -351,6 +351,12 @@
       "$87": [
         48
       ],
+      "$88": [
+        48,
+        46,
+        48,
+        48
+      ],
       "$8A": [
         48,
         48,
@@ -390,6 +396,32 @@
       "$A6": [
         32
       ]
+    },
+    "mineSites": {
+      "cells": [
+        52,
+        83,
+        98,
+        69,
+        70,
+        38
+      ],
+      "group": 27,
+      "remaining": 6,
+      "remainingSource": {
+        "range": [
+          "$06E90",
+          "$06E92"
+        ],
+        "sha256": "40d88127d4d31a3891f41598eeed41174e5bc89b1eb9bbd66a8cbfc09956a3fd"
+      },
+      "source": {
+        "range": [
+          "$4D05C",
+          "$4D062"
+        ],
+        "sha256": "3cefb29385001dc4393de5f8c52551a1ad11836cfee0c30a159e6f75c8cdf28a"
+      }
     },
     "opening": {
       "cash": "005100900000",
@@ -21787,6 +21819,22 @@
       0
     ],
     "source": "gameplay-opening",
+    "structureDamage": [
+      {
+        "cell": 50,
+        "door": 0,
+        "group": 8,
+        "level": 0,
+        "word": 0
+      }
+    ],
+    "structureDamageSource": {
+      "range": [
+        "$057DA",
+        "$057E0"
+      ],
+      "sha256": "f3c3120d314ffd5e31aa4cbef8fa0d8ebe6732cf5c5b9b6f26e953c8234ced0c"
+    },
     "view": {
       "eye": [
         165773321,
@@ -22747,6 +22795,13 @@
       ],
       "sha256": "8a7581186cce91bfcb258c8164b713525faca3bdaae8accf5aefa4030ecedaf1"
     },
+    "257": {
+      "range": [
+        "$2ECBA",
+        "$2ECBC"
+      ],
+      "sha256": "63a5243a42f05446ccf22905d1c0fbc66055fcfa5c84a05d18932349c191903c"
+    },
     "26": {
       "range": [
         "$2EAEC",
@@ -22886,6 +22941,13 @@
         "$2ED3A"
       ],
       "sha256": "215e703cd236ba252da94f2405a4f14c0e5c63590edf22e829a38b8ee16520bf"
+    },
+    "321": {
+      "range": [
+        "$2ED3A",
+        "$2ED3C"
+      ],
+      "sha256": "25d1a312815a7483ea3c5df1e5649c497d8e83b6d992354d19886337cdcea907"
     },
     "322": {
       "range": [
@@ -23237,6 +23299,13 @@
       ],
       "sha256": "4723b615355a86ae37d121b1b8238e545f26f18e8e8d5159399555b454aaa03c"
     },
+    "53": {
+      "range": [
+        "$2EB22",
+        "$2EB24"
+      ],
+      "sha256": "9d173cf652d2122d616277228cd1f1b2924906917bd7b5b42e9a3b5957103e5c"
+    },
     "56": {
       "range": [
         "$2EB28",
@@ -23563,6 +23632,7 @@
     "46": "model-030c42",
     "47": "model-030d48",
     "48": "model-030db2",
+    "53": "model-031002",
     "56": "model-03108a",
     "57": "model-03108a",
     "58": "model-03108a",
@@ -23717,6 +23787,7 @@
     "244": "model-0313f2",
     "245": "model-0313f2",
     "246": "model-031496",
+    "257": "model-031864",
     "263": "model-03772a",
     "264": "model-0377cc",
     "279": "model-0381de",
@@ -23729,6 +23800,7 @@
     "318": "model-02fa60",
     "319": "model-02f5d0",
     "320": "model-03108a",
+    "321": "model-031140",
     "322": "model-03974c",
     "323": "model-0397fc",
     "324": "model-0398ae",

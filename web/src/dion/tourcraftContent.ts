@@ -180,8 +180,15 @@ export interface TourcraftSystem {
   };
   readonly spaceScan: readonly number[];
 }
+export interface TourcraftMineSites {
+  readonly cells: readonly number[];
+  readonly group: number;
+  readonly remaining: number;
+}
 export interface TourcraftGameplay {
   readonly initial: Row & { readonly source: 'gameplay-opening' };
+  readonly initialStructureDamage: readonly import('../damocles/timedDetonator.ts').StructureDamage[];
+  readonly mineSites: TourcraftMineSites;
   readonly modelBindings: ReadonlyMap<number, string>;
   readonly models: ReadonlyMap<number, DionModel>;
   readonly raw: Row;
@@ -797,7 +804,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 419, `${PROMOTION}.geometry.length`);
+  same(selected.length, 422, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -925,7 +932,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 420, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 423, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1033,9 +1040,14 @@ export const loadTourcraftContent = async (
     modelBindings.set(key, g.id);
   }
   const models = new Map<number, DionModel>();
+  // 53: incoming shot for hostile encounter slots 53..55 (#1173).
+  // 257: EXPLOSIVE-ARMED! (#1173).
   // 319: the BUS model word `$51BEE` gives every bus an Eris island installs (#1067).
   // 316/317: BIL'S CHAIR and standing P C BIL model-swap entries (#1131).
-  const expectedEntries = new Set([13, 279, 280, 316, 317, 319, 320]);
+  // 321: ATTACK SHIP hostile encounter craft (#1173).
+  const expectedEntries = new Set([
+    13, 53, 257, 279, 280, 316, 317, 319, 320, 321
+  ]);
   const colours = ints(
     record(support['modelColours'], 'support.modelColours')['words'],
     'support.modelColours.words',
@@ -1064,9 +1076,12 @@ export const loadTourcraftContent = async (
   }
   for (const [e, id] of [
     [13, 'model-03005c'],
+    [53, 'model-031002'],
+    [257, 'model-031864'],
     [279, 'model-0381de'],
     [280, 'model-038282'],
     [320, 'model-03108a'],
+    [321, 'model-031140'],
     [316, 'model-032822'],
     [317, 'model-036e00'],
     [319, 'model-02f5d0']
@@ -1300,6 +1315,50 @@ export const loadTourcraftContent = async (
       int(p[k], `craft.parameters.${p['slot']}.${k}`, 0, 65_535);
     }
   }
+  const mineSitesRaw = record(
+    initial['mineSites'],
+    'gameplay.initial.mineSites'
+  );
+  provenance(mineSitesRaw['source'], 'gameplay.initial.mineSites.source');
+  provenance(
+    mineSitesRaw['remainingSource'],
+    'gameplay.initial.mineSites.remainingSource'
+  );
+  const mineSites: TourcraftMineSites = {
+    cells: ints(
+      mineSitesRaw['cells'],
+      'gameplay.initial.mineSites.cells',
+      6,
+      1,
+      255
+    ),
+    group: int(
+      mineSitesRaw['group'],
+      'gameplay.initial.mineSites.group',
+      0,
+      56
+    ),
+    remaining: int(
+      mineSitesRaw['remaining'],
+      'gameplay.initial.mineSites.remaining',
+      0,
+      6
+    )
+  };
+  provenance(
+    initial['structureDamageSource'],
+    'gameplay.initial.structureDamageSource'
+  );
+  const initialStructureDamage = rows(
+    initial['structureDamage'],
+    'gameplay.initial.structureDamage'
+  ).map((d, i) => ({
+    cell: int(d['cell'], `structureDamage[${i}].cell`, 0, 255),
+    door: int(d['door'], `structureDamage[${i}].door`, 0, 255),
+    group: int(d['group'], `structureDamage[${i}].group`, 0, 56),
+    level: int(d['level'], `structureDamage[${i}].level`, 0, 255),
+    word: int(d['word'], `structureDamage[${i}].word`, 0, 65_535)
+  }));
   const content: TourcraftContent = {
     arithmetic,
     contentSha256: await tourcraftContentIdentity([
@@ -1309,6 +1368,8 @@ export const loadTourcraftContent = async (
     craft,
     gameplay: {
       initial: initial as TourcraftGameplay['initial'],
+      initialStructureDamage,
+      mineSites,
       modelBindings,
       models,
       raw: gameplayRaw
@@ -1711,7 +1772,12 @@ const validateProgrammes = (
         ].includes(String(r['id']))
       )
       .map(r => r['id'])
-      .concat('pickup-responses', 'vesta-election', 'location-triggers'),
+      .concat(
+        'pickup-responses',
+        'vesta-election',
+        'dion-endgame',
+        'location-triggers'
+      ),
     'programmes.scripts.closure'
   );
   for (const r of routines) {
@@ -1727,7 +1793,7 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
-  const admittedEncounterProgrammes = new Set([0, 36]);
+  const admittedEncounterProgrammes = new Set([0, 16, 36]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -1818,12 +1884,15 @@ const validateProgrammes = (
       [
         15,
         ...(setsAdvertisingFlag ? [16] : []),
+        17,
         19,
         24,
         28,
         41,
         115,
         119,
+        121,
+        122,
         ...triggerScripts
       ].filter(id => !gatedSet.has(id))
     )
@@ -1971,6 +2040,67 @@ const validateProgrammes = (
       }
       int(r['shift'], 'trajectory.shift', 0, 127);
       int(r['count'], 'trajectory.count', 0, 255);
+    }
+  }
+  const hostilePairs = rows(
+    encounter['hostilePairs'],
+    'programmes.encounter.hostilePairs'
+  );
+  same(
+    hostilePairs.map(p => p['address']),
+    ['$06E60', '$06E62'],
+    'programmes.encounter.hostilePairs.address'
+  );
+  for (const p of hostilePairs) {
+    int(p['count'], 'programmes.encounter.hostilePairs.count', 0, 255);
+    int(p['request'], 'programmes.encounter.hostilePairs.request', 0, 255);
+  }
+  const hostilePaths = rows(
+    encounter['hostileTrajectories'],
+    'programmes.encounter.hostileTrajectories'
+  );
+  same(
+    hostilePaths.map(p => p['address']),
+    ['$5232E', '$52354', '$5237A'],
+    'programmes.encounter.hostileTrajectories.address'
+  );
+  for (const p of hostilePaths) {
+    const records = rows(
+      p['records'],
+      `programmes.encounter.${p['address']}.records`
+    );
+    same(
+      records.length,
+      4,
+      `programmes.encounter.${p['address']}.records.length`
+    );
+    for (const r of records) {
+      for (const axis of ['x', 'y', 'z']) {
+        int(r[axis], `hostileTrajectory.${axis}`, -32_768, 32_767);
+      }
+      int(r['shift'], 'hostileTrajectory.shift', 0, 127);
+      if (typeof r['fire'] !== 'boolean') {
+        fail('hostileTrajectory.fire: not a boolean');
+      }
+      int(r['count'], 'hostileTrajectory.count', 0, 255);
+    }
+  }
+  const hostileLists = record(
+    encounter['hostileActorLists'],
+    'programmes.encounter.hostileActorLists'
+  );
+  same(
+    Object.keys(hostileLists).sort(),
+    ['$FD', '$FE', '$FF'],
+    'programmes.encounter.hostileActorLists.keys'
+  );
+  for (const [key, value] of Object.entries(hostileLists)) {
+    for (const row of rows(
+      value,
+      `programmes.encounter.hostileActorLists.${key}`
+    )) {
+      int(row['slot'], `hostileActorLists.${key}.slot`, 56, 58);
+      address(row['trajectory'], `hostileActorLists.${key}.trajectory`);
     }
   }
   const actions = rows(playback['actions'], 'programmes.playback.actions');

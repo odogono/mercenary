@@ -23,6 +23,9 @@ import {
 } from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
 import {
+  DION_EXPLOSIVE_ARMED_MODEL,
+  DION_EXPLOSIVE_FIRST_SLOT,
+  DION_EXPLOSIVE_LAST_SLOT,
   initialTourcraftOwners,
   initialTourcraftPhases,
   initialTourcraftResidents
@@ -436,12 +439,19 @@ export const readTourcraftResume = (
           ? ['frameTicks']
           : []),
         'armed',
+        'blastPending',
         'buses',
         'carry',
+        'dead',
         'devices',
         'head',
+        'mineSitesRemaining',
         'reading',
+        'safeGate',
+        'shieldCharges',
+        'structureDamage',
         'switches',
+        'timedDetonator',
         'collision',
         'encounter',
         'events',
@@ -496,6 +506,87 @@ export const readTourcraftResume = (
     throw new Error('pawn.price: not twelve BCD digits');
   }
   bool(e['armed'], 'armed');
+  bool(e['blastPending'], 'blastPending');
+  bool(e['dead'], 'dead');
+  bool(e['safeGate'], 'safeGate');
+  const mineSites = content.gameplay.mineSites;
+  const mineSitesRemaining = unsigned(
+    e['mineSitesRemaining'],
+    'mineSitesRemaining',
+    mineSites.remaining
+  );
+  unsigned(e['shieldCharges'], 'shieldCharges', 255);
+  const damageList = list(e['structureDamage'], 'structureDamage');
+  if (damageList.length > 9) {
+    throw new Error('structureDamage: exceeds nine entries');
+  }
+  const destroyedMineSites = new Set<number>();
+  damageList.forEach((v, i) => {
+    const entry = keys(
+      v,
+      ['cell', 'door', 'group', 'level', 'word'],
+      `structureDamage[${i}]`
+    );
+    const cell = unsigned(entry['cell'], `structureDamage[${i}].cell`, 255);
+    unsigned(entry['door'], `structureDamage[${i}].door`, 255);
+    const group = unsigned(entry['group'], `structureDamage[${i}].group`, 56);
+    unsigned(entry['level'], `structureDamage[${i}].level`, 255);
+    const word = unsigned(entry['word'], `structureDamage[${i}].word`, 65_535);
+    if (
+      word === 0 &&
+      group === mineSites.group &&
+      mineSites.cells.includes(cell)
+    ) {
+      destroyedMineSites.add(cell);
+    }
+  });
+  const expectedMineSitesRemaining = Math.max(
+    0,
+    mineSites.remaining - destroyedMineSites.size
+  );
+  if (mineSitesRemaining !== expectedMineSitesRemaining) {
+    throw new Error(
+      'mineSitesRemaining disagrees with structureDamage mine-site entries'
+    );
+  }
+  const detonator = keys(
+    e['timedDetonator'],
+    ['armed', 'charge', 'deadline', 'door', 'fuse', 'regionBlast', 'slot'],
+    'timedDetonator'
+  );
+  bool(detonator['armed'], 'timedDetonator.armed');
+  unsigned(detonator['charge'], 'timedDetonator.charge', 9);
+  unsigned(detonator['deadline'], 'timedDetonator.deadline', 65_535);
+  unsigned(detonator['fuse'], 'timedDetonator.fuse', 595);
+  bool(detonator['regionBlast'], 'timedDetonator.regionBlast');
+  if (detonator['door'] !== null) {
+    const door = keys(
+      detonator['door'],
+      ['key', 'level', 'slot'],
+      'timedDetonator.door'
+    );
+    unsigned(door['key'], 'timedDetonator.door.key', 255);
+    unsigned(door['level'], 'timedDetonator.door.level', 255);
+    unsigned(door['slot'], 'timedDetonator.door.slot', 255);
+  }
+  if (detonator['slot'] !== null) {
+    const slot = unsigned(
+      detonator['slot'],
+      'timedDetonator.slot',
+      DION_EXPLOSIVE_LAST_SLOT
+    );
+    if (slot < DION_EXPLOSIVE_FIRST_SLOT) {
+      throw new Error('timedDetonator.slot: not an EXPLOSIVE slot');
+    }
+  }
+  if (
+    (detonator['armed'] === true || e['blastPending'] === true) &&
+    detonator['slot'] === null
+  ) {
+    throw new Error(
+      'timedDetonator: armed or pending blast without EXPLOSIVE slot'
+    );
+  }
   readBuses(e['buses'], content, base.snapshot.location, base.snapshot.eye);
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
@@ -718,21 +809,24 @@ export const readTourcraftResume = (
     'encounter'
   );
   if (
-    ![0, 1, 65_535, 65_499].includes(
+    ![0, 1, 253, 254, 255, 65_499, 65_519, 65_535].includes(
       unsigned(encounter['request'], 'encounter.request', 65_535)
     )
   ) {
     throw new Error('Excluded encounter request');
   }
   if (
-    ![0, 36].includes(
+    ![0, 16, 36].includes(
       unsigned(encounter['programme'], 'encounter.programme', 36)
     )
   ) {
     throw new Error('Unknown encounter pair');
   }
   unsigned(encounter['spawnBudget'], 'spawnBudget', 65_535);
-  unsigned(encounter['timer'], 'timer', 1000);
+  const encounterTimer = unsigned(encounter['timer'], 'timer', 65_535);
+  if (encounterTimer > 1000 && encounterTimer !== 65_535) {
+    throw new Error('Invalid encounter timer');
+  }
   const initial = record(content.gameplay.initial['owners'], 'initial');
   shape(encounter['actors'], initial['actors'], 'actors');
   shape(
@@ -770,10 +864,19 @@ export const readTourcraftResume = (
             : 0xff_ff_ff_ff
       );
     }
-    if ((i < 6 || i > 8) && state !== 0) {
+    if ((i < 3 || i > 8) && state !== 0) {
       throw new Error('Excluded active actor');
     }
-    if (state > 200 && state !== 32_767 && (state < 32_768 || state > 33_023)) {
+    if (i >= 3 && i <= 5 && state > 32) {
+      throw new Error('Invalid hostile shot state');
+    }
+    if (
+      i >= 6 &&
+      i <= 8 &&
+      state > 200 &&
+      state !== 32_767 &&
+      (state < 32_768 || state > 33_023)
+    ) {
       throw new Error('Invalid actor state');
     }
   });
@@ -1016,6 +1119,15 @@ export const readTourcraftResume = (
             (swapAApplied || swapBApplied)) ||
           (a['slot'] === 218 && a['model'] === 317 && hqModelA) ||
           (a['slot'] === 218 && a['model'] === null && swapBApplied)
+        ) &&
+        // Timed Detonator arming swaps the armed EXPLOSIVE (slots 75..81) to model 257 (#1173);
+        // while `blastPending` is true, `$70EA` has cleared but the blast has not yet run.
+        !(
+          Number(a['slot']) >= DION_EXPLOSIVE_FIRST_SLOT &&
+          Number(a['slot']) <= DION_EXPLOSIVE_LAST_SLOT &&
+          a['model'] === DION_EXPLOSIVE_ARMED_MODEL &&
+          (detonator['armed'] === true || e['blastPending'] === true) &&
+          detonator['slot'] === a['slot']
         ) &&
         // An island's bind gives each bus slot 16.. the BUS model word (#1067), and each taxi
         // slot the TAXI model word (#1086).
