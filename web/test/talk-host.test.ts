@@ -525,6 +525,42 @@ end begin
     expect(decodeSave(encodeSave(save), environment)).toEqual(save);
   });
 
+  test('restores a saveFormat 1 Group captured on @northtalk/ts 0.7.0 with Script Variables intact', () => {
+    // Captured on @northtalk/ts@0.7.0 (language 1.0-rc.3, saveFormat 1) after
+    // `begin` set `seen` to 2 using `ask world to credits`.
+    const saveFormat1Group = [
+      'TlRTVgEIMS4wLXJjLjMAE5Fkxj45Ve9ul6SM5Umxfla90cztKh4o+4c2hW1YUVEBBFzktkKzZWM+yK5YagpyzuDEdaI92oU97Ogtc7gCp81iE18FXmriAbhq0O9Tv/Txr+SZQZoVmp6dMKgCUIk5tQ0BAFnkCzFCX2qmgYE9MKVr0fdj8E3s67G7C/FaDrcwWhDodA0KY291bnRlci9yMQZiZW5zb24BMQdkaXNwbGF5BnByb21wdAZyZXBvcnQEc2hvdwVzb3VuZAdzaWxlbmNlBXdvcmxkB2NyZWRpdHMHY291bnRlcgRzZWVuAgAb9ILbNugsQyzvN3cI3VS2+SA2KA6V1arr0cLCjMwdqI8EdGFyZwAAAQEAAQCy2umlmMK7hBoBAAEBAQADACOUeZ0Y7daa46cmKSbL0Ct+zABmvmd/W5ZQq/PqxxjS/AEBAld1ZF/g/3lCa/n0VAHvMo9CHwj1xpSqfMjooSIoPSQjBAABbjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0ABQABbjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0ABgABbjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0ABwCmBQHIu+Qc2kTPCOblt3Eo4RKJh1ANp4eRulUS8UKPR4UvA6QCeyJjYXBhYmlsaXR5IjoiZGlzcGxheSIsIm9wZXJhdGlvbnMiOlt7Im5hbWUiOiJwcm9tcHQiLCJtb2RlIjoic3VzcGVuZGluZyIsImFyZ3MiOlsidGV4dCJdLCJjb3N0Ijp7ImZ1ZWwiOjEsImFsbG9jIjowfX0seyJuYW1lIjoicmVwb3J0IiwibW9kZSI6InN1c3BlbmRpbmciLCJhcmdzIjpbeyJsaXN0IjoidGV4dCJ9XSwiY29zdCI6eyJmdWVsIjoxLCJhbGxvYyI6MH19LHsibmFtZSI6InNob3ciLCJtb2RlIjoic3VzcGVuZGluZyIsImFyZ3MiOlsidGV4dCJdLCJjb3N0Ijp7ImZ1ZWwiOjEsImFsbG9jIjowfX1dfQMDBAEBAQAABQEBAQAABgEBAQAAfXsiY2FwYWJpbGl0eSI6InNvdW5kIiwib3BlcmF0aW9ucyI6W3sibmFtZSI6InNpbGVuY2UiLCJtb2RlIjoiZmlyZS1hbmQtZm9yZ2V0IiwiYXJncyI6WyJ0ZXh0Il0sImNvc3QiOnsiZnVlbCI6MSwiYWxsb2MiOjB9fV19BwEIAgEBAACDAXsiY2FwYWJpbGl0eSI6IndvcmxkIiwib3BlcmF0aW9ucyI6W3sibmFtZSI6ImNyZWRpdHMiLCJtb2RlIjoiaW1tZWRpYXRlIiwiYXJncyI6W10sInJlc3VsdCI6Im51bWJlciIsImNvc3QiOnsiZnVlbCI6MSwiYWxsb2MiOjB9fV19CQEKAAAAAAABC3yM7eIx5vJmbJ9su4hubAATGAUzlV1phaS4bpZXNBAGAAmAreIEgICACICAQMgBkE7oB7DqARCQTgMDAAAABwEAAAkCAAAAAAEMAQIAAgAAARcQAAAACAAEZ6vdchAk8P9OCz9ML8E7xbrULQt4UdRW2I0gPRWqpFABAAAACQACR9xUDJTOtwSiOHXBEnPha7C4qHrthN6RHyEzVoEV8lQBAAoAAW40C5z/s3qYnKVE5rt4Cix4kB0/szc4doURowYXr6AdAAsAAW40C5z/s3qYnKVE5rt4Cix4kB0/szc4doURowYXr6AdAAwAApailtIk8oXGe+6Tww+KMJFX8NqjXcW4fkELeGMKCc/HAAANAAKWopbSJPKFxnvuk8MPijCRV/Dao13FuH5BC3hjCgnPxwAA'
+    ].join('');
+    const currentScript = script(
+      'counter',
+      `use show from benson
+script variable seen = 0
+on begin
+  ask world for credits
+  put 2 into seen
+end begin
+on pressed key
+  ask world for credits
+  show "SEEN " & seen and wait
+end pressed
+`
+    );
+    const snapshot = withScripts([currentScript]).captureSaveSnapshot();
+    const restored = GameplaySession.restore(
+      content,
+      benson(),
+      {
+        ...snapshot,
+        talk: { ...snapshot.talk!, group: saveFormat1Group }
+      },
+      { scripts: [currentScript] }
+    );
+    restored.input('KeyQ');
+    afterLine(restored, 'SEEN 2');
+    expect(shown(restored)).toEqual(['SEEN 2']);
+    expect(failures(restored)).toEqual([]);
+  });
+
   test('refuses a Save whose Talk Scripts no longer load, rather than starting them fresh (#933)', () => {
     const session = withScripts([listener('one')]);
     const snapshot = session.captureSaveSnapshot();
