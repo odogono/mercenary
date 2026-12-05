@@ -13,8 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA and DION, so each chapter on another Body, or after one, is listed
-unplayed, as a missing feature. ACAR does not order the explosives it lists; the order here
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA and DION, covering the full route through the *Blow it up* ending. ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
 Steps are paraphrased with a citation; no solution text is copied here. An Evidence
@@ -190,19 +189,22 @@ None in this chapter.
 
 ## Dion North: the six mine sites (`chapter-10`)
 
-Not played: Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending.
+Run 2026-12-05T12:43:38.255Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapter 10 stays on breathable Bodies ERIS and DION where airless life-support warnings do not trigger) dropped on METIS at the start; KEY - EAGLE 9SE and the POWERGLOVE taken, as Chapters 1 and 2 do; Chapters 3–4’s CANDIDATE’S LOG registration and DAMOCLES PULVIN ORE pickup (which sets universal win flag $16, suppressing Bil’s hostile pursuit via $523E8 and causing Script $7A to short-circuit as already won) omitted so the Blow it up ending and Bil’s pursuit can play; all six EXPLOSIVEs (slots 77, 76, 78, 79, 81 and 75) and the JULES TROPHY (slot 129) collected across ERIS, CLOTHO, GAEA and DION out of the opening 51,009,000.00 credits (50,959,575.00 credits remaining), as Chapters 5–8 do; the Eagle 9SE parked outside ERIS POWER GENERATION at the centre of ERIS CAPITAL CITY 14-05 (the console’s goto 14 5 and fetch object) and standing at TIMED DETONATOR (slot 145) inside ERIS POWER GENERATION with it taken (10/10 carried slots filled), as Chapter 9 ends.
 
-| Step | Source | The step | Target |
-| --- | --- | --- | --- |
-| 10.1 | acar1 ¶4 | Fly back to Dion North and blow up two of the mine sites. | DION · DION NORTH |
-| 10.2 | acar1 ¶4 | After the second, fly off the planet: Bil’s forces come after you. | DION |
-| 10.3 | acar1 ¶4 | Fly back to Dion North and blow up another mine site; repeat until all six are destroyed. | DION · DION NORTH |
-| 10.4 | acar1 ¶5 | The game is won. | DION |
-| 10.5 | guyart Blow it up | The six explosives and the detonator put an end to Bil’s mining. |  |
+5 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | acar1 ¶4 | Fly back to Dion North and blow up two of the mine sites. | DION · DION NORTH | passed | 0:09:19 | 00-54-34 |
+| 10.2 | acar1 ¶4 | After the second, fly off the planet: Bil’s forces come after you. | DION | passed | 0:09:26 | 00-54-41 |
+| 10.3 | acar1 ¶4 | Fly back to Dion North and blow up another mine site; repeat until all six are destroyed. | DION · DION NORTH | passed | 0:34:03 | 01-22-36 |
+| 10.4 | acar1 ¶5 | The game is won. | DION | passed | 0:34:15 | 01-22-48 |
+| 10.5 | guyart Blow it up | The six explosives and the detonator put an end to Bil’s mining. |  | passed | 0:34:32 | 01-23-04 |
 
 ### Gaps
 
-- **chapter-10, missing feature.** Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending.
+None in this chapter.
 
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.

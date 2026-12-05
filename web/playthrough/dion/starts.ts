@@ -56,12 +56,14 @@ const PULVIN_ORE = 127;
 const EXPLOSIVE_3 = 77;
 const EXPLOSIVE_4 = 76;
 const EXPLOSIVE_5 = 78;
+const EXPLOSIVE_6 = 79;
+const EXPLOSIVE_1 = 81;
+const EXPLOSIVE_2 = 75;
+const JULES_TROPHY = 129;
+const TIMED_DETONATOR = 145;
 const EAGLE = 3;
 
-/// Shared built-start actions through Chapter 7 step 7.1 (taking `EXPLOSIVE` 5 on GAEA) for late
-/// chapters (Chapters 8+), including the inventory drops that keep the 10-slot carried stack under
-/// capacity. Callers append their own final purchases and positioning.
-export const THROUGH_EXPLOSIVE_5_ACTIONS: readonly DionStartAction[] = [
+const DROP_OPENING_ITEMS_ACTIONS: readonly DionStartAction[] = [
   // Drop BUS PASS (as Chapter 1 step 1.1 does), plus TAXICARD and ACME UNIVERSAL on METIS,
   // so the 10-slot carried stack has room for Chapters 6–9's explosives, trophy and detonator.
   { action: 'rotate', slot: BUS_PASS },
@@ -69,7 +71,24 @@ export const THROUGH_EXPLOSIVE_5_ACTIONS: readonly DionStartAction[] = [
   { action: 'rotate', slot: TAXICARD },
   { action: 'drop' },
   { action: 'rotate', slot: ACME_UNIVERSAL },
-  { action: 'drop' },
+  { action: 'drop' }
+];
+
+const EXPLOSIVES_4_AND_5_ACTIONS: readonly DionStartAction[] = [
+  // Take EXPLOSIVE 4 on CLOTHO and EXPLOSIVE 5 on GAEA.
+  { action: 'place', slot: EXPLOSIVE_4 },
+  { action: 'take', slot: EXPLOSIVE_4 },
+  { action: 'settle' },
+  { action: 'place', slot: EXPLOSIVE_5 },
+  { action: 'take', slot: EXPLOSIVE_5 },
+  { action: 'settle' }
+];
+
+/// Shared built-start actions through Chapter 7 step 7.1 (taking `EXPLOSIVE` 5 on GAEA) for late
+/// chapters (Chapters 8–9), including the inventory drops that keep the 10-slot carried stack
+/// under capacity. Callers append their own final purchases and positioning.
+export const THROUGH_EXPLOSIVE_5_ACTIONS: readonly DionStartAction[] = [
+  ...DROP_OPENING_ITEMS_ACTIONS,
   { action: 'take', slot: KEY_EAGLE },
   { action: 'take', slot: A_TO_Z },
   { action: 'take', slot: RED_BEACON_LOCATOR },
@@ -106,13 +125,53 @@ export const THROUGH_EXPLOSIVE_5_ACTIONS: readonly DionStartAction[] = [
   { action: 'drop' },
   { action: 'rotate', slot: A_TO_Z },
   { action: 'drop' },
-  // Take EXPLOSIVE 4 on CLOTHO and EXPLOSIVE 5 on GAEA.
-  { action: 'place', slot: EXPLOSIVE_4 },
-  { action: 'take', slot: EXPLOSIVE_4 },
+  ...EXPLOSIVES_4_AND_5_ACTIONS
+];
+
+/// Built-start actions for Chapter 10 (the Blow it up ending): standing inside
+/// `ERIS POWER GENERATION` (`18:5E`) with the `TIMED DETONATOR`, all 6 `EXPLOSIVE`s,
+/// `JULES TROPHY`, `POWERGLOVE` and `KEY - EAGLE 9SE` carried (10/10 slots), the Eagle 9SE parked
+/// outside `18:5E`, and universal win `flag $16` clear so Bil's hostile pursuit and Script `$7A`'s
+/// Blow it up ending can fire.
+export const CHAPTER_10_START_ACTIONS: readonly DionStartAction[] = [
+  ...DROP_OPENING_ITEMS_ACTIONS,
+  { action: 'take', slot: KEY_EAGLE },
+  { action: 'take', slot: POWERGLOVE },
+  // Buy EXPLOSIVE 3 (3,600.00) on ERIS, then take EXPLOSIVEs 4–6 on CLOTHO and GAEA.
+  { action: 'place', slot: EXPLOSIVE_3 },
+  { action: 'take', slot: EXPLOSIVE_3 },
   { action: 'settle' },
-  { action: 'place', slot: EXPLOSIVE_5 },
-  { action: 'take', slot: EXPLOSIVE_5 },
+  ...EXPLOSIVES_4_AND_5_ACTIONS,
+  { action: 'place', slot: EXPLOSIVE_6 },
+  { action: 'take', slot: EXPLOSIVE_6 },
+  { action: 'settle' },
+  // Buy EXPLOSIVE 1 (5,625.00), EXPLOSIVE 2 (2,700.00) and JULES TROPHY (37,500.00) on DION.
+  { action: 'place', slot: EXPLOSIVE_1 },
+  { action: 'take', slot: EXPLOSIVE_1 },
+  { action: 'settle' },
+  { action: 'place', slot: EXPLOSIVE_2 },
+  { action: 'take', slot: EXPLOSIVE_2 },
+  { action: 'settle' },
+  { action: 'place', slot: JULES_TROPHY },
+  { action: 'take', slot: JULES_TROPHY },
+  { action: 'settle' },
+  // Park the Eagle outside ERIS POWER GENERATION at ERIS Capital City 14-05's centre and stand
+  // at TIMED DETONATOR inside ERIS POWER GENERATION with it taken, as Chapter 9 ends.
+  { action: 'place', slot: TIMED_DETONATOR },
+  { action: 'cell', x: 14, z: 5 },
+  { action: 'fetch', slot: EAGLE },
+  { action: 'place', slot: TIMED_DETONATOR },
+  { action: 'take', slot: TIMED_DETONATOR },
   { action: 'settle' }
+];
+
+/// Ledger assumptions matching `CHAPTER_10_START_ACTIONS`.
+export const CHAPTER_10_START_ASSUMES: readonly string[] = [
+  'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapter 10 stays on breathable Bodies ERIS and DION where airless life-support warnings do not trigger) dropped on METIS at the start',
+  'KEY - EAGLE 9SE and the POWERGLOVE taken, as Chapters 1 and 2 do',
+  'Chapters 3–4’s CANDIDATE’S LOG registration and DAMOCLES PULVIN ORE pickup (which sets universal win flag $16, suppressing Bil’s hostile pursuit via $523E8 and causing Script $7A to short-circuit as already won) omitted so the Blow it up ending and Bil’s pursuit can play',
+  'all six EXPLOSIVEs (slots 77, 76, 78, 79, 81 and 75) and the JULES TROPHY (slot 129) collected across ERIS, CLOTHO, GAEA and DION out of the opening 51,009,000.00 credits (50,959,575.00 credits remaining), as Chapters 5–8 do',
+  'the Eagle 9SE parked outside ERIS POWER GENERATION at the centre of ERIS CAPITAL CITY 14-05 (the console’s goto 14 5 and fetch object) and standing at TIMED DETONATOR (slot 145) inside ERIS POWER GENERATION with it taken (10/10 carried slots filled), as Chapter 9 ends'
 ];
 
 /// Ledger assumptions matching `THROUGH_EXPLOSIVE_5_ACTIONS`.

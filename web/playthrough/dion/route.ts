@@ -261,47 +261,48 @@ export const CHAPTER_9 = {
   )
 } as const satisfies Record<string, SolutionStep>;
 
-/// Every chapter after Chapter 9: each waits on a built start or late-game mechanics Dion does
-/// not implement yet.
-export const PENDING: readonly PendingChapter[] = [
-  {
-    id: 'chapter-10',
-    missing:
-      'Dion does not yet implement timed detonation, mine-site destruction, Bil’s hostile pursuit forces or the winning ending',
-    steps: [
-      step(
-        '10.1',
-        '¶4',
-        'Fly back to Dion North and blow up two of the mine sites.',
-        'two mine sites are destroyed',
-        { body: 'DION', island: 'DION NORTH' }
-      ),
-      step(
-        '10.2',
-        '¶4',
-        'After the second, fly off the planet: Bil’s forces come after you.',
-        'the Eagle is in space with Bil’s forces left behind',
-        { body: 'DION' }
-      ),
-      step(
-        '10.3',
-        '¶4',
-        'Fly back to Dion North and blow up another mine site; repeat until all six are destroyed.',
-        'all six mine sites are destroyed',
-        { body: 'DION', island: 'DION NORTH' }
-      ),
-      step('10.4', '¶5', 'The game is won.', 'the session shows the game won', {
-        body: 'DION'
-      }),
-      step(
-        '10.5',
-        'Blow it up',
-        'The six explosives and the detonator put an end to Bil’s mining.',
-        'the ending that destroys Bil’s mining is the one shown',
-        undefined,
-        'guyart'
-      )
-    ],
-    title: 'Dion North: the six mine sites'
-  }
-];
+/// Chapter 10: back to DION NORTH to destroy the six mine sites, escape Bil’s hostile pursuit
+/// forces into space, and trigger the Blow it up game-won ending.
+export const CHAPTER_10 = {
+  blowItUp: step(
+    '10.5',
+    'Blow it up',
+    'The six explosives and the detonator put an end to Bil’s mining.',
+    'the ending that destroys Bil’s mining is the one shown',
+    undefined,
+    'guyart'
+  ),
+  escape: step(
+    '10.2',
+    '¶4',
+    'After the second, fly off the planet: Bil’s forces come after you.',
+    'the Eagle is in space with Bil’s forces left behind',
+    { body: 'DION' }
+  ),
+  firstTwo: step(
+    '10.1',
+    '¶4',
+    'Fly back to Dion North and blow up two of the mine sites.',
+    'two mine sites are destroyed',
+    { body: 'DION', island: 'DION NORTH' }
+  ),
+  remainingFour: step(
+    '10.3',
+    '¶4',
+    'Fly back to Dion North and blow up another mine site; repeat until all six are destroyed.',
+    'all six mine sites are destroyed',
+    { body: 'DION', island: 'DION NORTH' }
+  ),
+  won: step(
+    '10.4',
+    '¶5',
+    'The game is won.',
+    'the session shows the game won',
+    {
+      body: 'DION'
+    }
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Every chapter of the published route is now played.
+export const PENDING: readonly PendingChapter[] = [];
