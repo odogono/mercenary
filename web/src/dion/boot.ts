@@ -65,6 +65,10 @@ import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
 import { dionTitle } from './title.ts';
 import { activeHostileCraftCount } from './tourcraftEncounter.ts';
+import {
+  pollDecimal,
+  type TourcraftScriptState
+} from './tourcraftNarrative.ts';
 import { prepareTourcraftFrame } from './tourcraftPresentation.ts';
 import {
   createTourcraftResumePersistence,
@@ -537,9 +541,20 @@ try {
     root['floorLabel'] = String(lift.ride?.label ?? lift.floor);
     root['y'] = String(snapshot.eye[1]);
     const tc = snapshot.tourcraft!;
+    const narrative = snapshot.narrative as TourcraftScriptState;
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
-    root['won'] = String(Boolean(snapshot.narrative.flags[22]));
-    root['blowItUpWon'] = String(Boolean(snapshot.narrative.flags[17]));
+    root['won'] = String(Boolean(narrative.flags[22]));
+    root['blowItUpWon'] = String(Boolean(narrative.flags[17]));
+    root['electionDeclared'] = String(Boolean(narrative.flags[9]));
+    root['candidate'] = String(Boolean(narrative.flags[10]));
+    root['president'] = String(Boolean(narrative.flags[18]));
+    root['bilPresident'] = String(Boolean(narrative.flags[23]));
+    root['billDecided'] = String(Boolean(narrative.flags[39]));
+    root['vetoWon'] = String(
+      Boolean(narrative.flags[39] && narrative.flags[22])
+    );
+    root['poll'] = String(pollDecimal(narrative.poll[0]));
+    root['pollBil'] = String(pollDecimal(narrative.poll[1]));
     root['dead'] = String(tc.dead);
     root['detonatorArmed'] = String(tc.timedDetonator.armed);
     root['detonatorCharge'] = String(tc.timedDetonator.charge);

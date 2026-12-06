@@ -1709,7 +1709,7 @@ export class TourcraftSession extends DionSession {
   }
 
   /// `$52860`, once a VBL: a Read shows its rows one after another as the bar frees, and the
-  /// last one scrolls out. Reading a BALLOT PAPER then casts a vote (`$55AD8`), not ported.
+  /// last one scrolls out. Reading a BALLOT PAPER then casts a vote (`$55AD8..$55AFC`, #1182).
   private presentReading(): void {
     const reading = this.expanded.reading;
     if (reading === null || this.narrative.state.message.busy) {
@@ -1719,6 +1719,9 @@ export class TourcraftSession extends DionSession {
       documentItems(this.promoted.head, reading.slot)[reading.item]?.rows ?? [];
     const last = reading.row >= rows.length - 1;
     this.narrative.present(rows[reading.row] ?? '', last);
+    if (last && (reading.slot === 162 || reading.slot === 190)) {
+      this.narrative.start(reading.item === 0 ? 2 : 3);
+    }
     this.state = {
       ...this.state,
       narrative: this.narrative.state,
@@ -1727,9 +1730,6 @@ export class TourcraftSession extends DionSession {
         reading: last ? null : { ...reading, row: reading.row + 1 }
       }
     };
-    if (last && (reading.slot === 162 || reading.slot === 190)) {
-      this.notes.push(`ballot vote script ${reading.item === 0 ? 2 : 3}`);
-    }
   }
 
   /// Manual craft inputs use the current words, never the playback cursor.

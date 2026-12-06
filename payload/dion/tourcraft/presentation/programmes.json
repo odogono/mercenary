@@ -124,6 +124,7 @@
     "16": 160,
     "17": 160,
     "19": 160,
+    "2": 160,
     "20": 224,
     "21": 224,
     "22": 224,
@@ -132,6 +133,7 @@
     "25": 224,
     "27": 160,
     "28": 160,
+    "3": 224,
     "30": 160,
     "4": 224,
     "41": 192,
@@ -475,6 +477,7 @@
     "16": "$7571E",
     "17": "$7575E",
     "19": "$75A75",
+    "2": "$75257",
     "20": "$74727",
     "21": "$748D7",
     "22": "$74F85",
@@ -482,6 +485,7 @@
     "24": "$76243",
     "27": "$75335",
     "28": "$75467",
+    "3": "$752A7",
     "30": "$763D9",
     "4": "$749B0",
     "41": "$70579",
@@ -19908,6 +19912,512 @@
             "range": [
               "$75163",
               "$75166"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$75257",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$21"
+          ],
+          "source": {
+            "range": [
+              "$75257",
+              "$7525B"
+            ],
+            "sha256": "b1386098c650de7528ccbf2a9631b4fff0c972a3d7ee444935637d30cfae7617"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$7525B",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7525B",
+              "$7525D"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$7525D",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$08"
+          ],
+          "source": {
+            "range": [
+              "$7525D",
+              "$75261"
+            ],
+            "sha256": "571036c0b69a0407e23926035c07eebaa3f442ead3d926c1d3018c4d78e2826b"
+          },
+          "target": "$752B0"
+        },
+        {
+          "address": "$75261",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$08"
+          ],
+          "source": {
+            "range": [
+              "$75261",
+              "$75263"
+            ],
+            "sha256": "1627792883c540a7940bb400bc5496799f2b79da3bcce8325b2b43599a4e26ad"
+          }
+        },
+        {
+          "address": "$75263",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$75263",
+              "$75266"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$75266",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75266",
+              "$75277"
+            ],
+            "sha256": "ed6274f4010f5e4b7f440d1b0238ac0ab1419b1660f74b7ce9687c356ff3e410"
+          },
+          "text": {
+            "address": "$75267",
+            "centrePad": 6,
+            "length": 36,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " CANDIDATE SHOCK"
+              }
+            ],
+            "raw": "^4^9 CANDIDATE SHOCK",
+            "source": {
+              "range": [
+                "$75267",
+                "$75277"
+              ],
+              "sha256": "c71c463c8bad9da755a5718ceeba5fd43c0e3c526f07a7bab064cb85daa9536c"
+            },
+            "text": "NEWSFLASH - ELECTION CANDIDATE SHOCK"
+          }
+        },
+        {
+          "address": "$75277",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75277",
+              "$75284"
+            ],
+            "sha256": "c2efe847d8ef31a2f2d9ce1cfbe55005b74b0f637b89454a59515525915e0f22"
+          },
+          "text": {
+            "address": "$75278",
+            "parts": [
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " VOTES FOR "
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              }
+            ],
+            "raw": "] VOTES FOR ^5",
+            "source": {
+              "range": [
+                "$75278",
+                "$75284"
+              ],
+              "sha256": "029eb307cfdd22d06c60c5b127551eb7be1bb9e6040aff2af0210c87dd3c615c"
+            },
+            "text": "] VOTES FOR P C BIL"
+          }
+        },
+        {
+          "address": "$75284",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$85"
+          ],
+          "source": {
+            "range": [
+              "$75284",
+              "$75286"
+            ],
+            "sha256": "1d707427e164d319868946fb3244df66ffd907cd4c2b35883e534a299a5df4fb"
+          }
+        },
+        {
+          "address": "$75286",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$75286",
+              "$752A2"
+            ],
+            "sha256": "d49a44c76f087a685d3fc4dc6ddbbfab7e57ffe2a797d79d1ada6ce87eeb22ad"
+          },
+          "text": {
+            "address": "$75287",
+            "parts": [
+              {
+                "text": "POLL RATING SLASHED 15 POINTS TO "
+              },
+              {
+                "live": "BCD byte $6EAA, two digits, leading zero suppressed ($529AE)",
+                "token": "["
+              },
+              {
+                "text": "%"
+              }
+            ],
+            "raw": "POLL RATING SLASHED 15 POINTS TO [%",
+            "source": {
+              "range": [
+                "$75287",
+                "$752A2"
+              ],
+              "sha256": "45b903ae49531c4039dfab455529e68672ca2755f5591cab729f686e90f99cc1"
+            },
+            "text": "POLL RATING SLASHED 15 POINTS TO [%"
+          }
+        },
+        {
+          "address": "$752A2",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$21"
+          ],
+          "source": {
+            "range": [
+              "$752A2",
+              "$752A4"
+            ],
+            "sha256": "ba45ab77f353aaf84faca956d410e320cf1f0afdee9568bb7a4cbe2a4d956547"
+          }
+        },
+        {
+          "address": "$752A4",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$752A4",
+              "$752A7"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$752A7",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$08"
+          ],
+          "source": {
+            "range": [
+              "$752A7",
+              "$752AB"
+            ],
+            "sha256": "571036c0b69a0407e23926035c07eebaa3f442ead3d926c1d3018c4d78e2826b"
+          },
+          "target": "$752B0"
+        },
+        {
+          "address": "$752AB",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$08"
+          ],
+          "source": {
+            "range": [
+              "$752AB",
+              "$752AD"
+            ],
+            "sha256": "1627792883c540a7940bb400bc5496799f2b79da3bcce8325b2b43599a4e26ad"
+          }
+        },
+        {
+          "address": "$752AD",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$06"
+          ],
+          "source": {
+            "range": [
+              "$752AD",
+              "$752AF"
+            ],
+            "sha256": "83cc0c779806c41457a9e8768bb6fb774e4beb6d1042bb1471aae8f0e3b3ca9a"
+          }
+        },
+        {
+          "address": "$752AF",
+          "byte": "$05",
+          "name": "return",
+          "op": "$05",
+          "source": {
+            "range": [
+              "$752AF",
+              "$752B0"
+            ],
+            "sha256": "e77b9a9ae9e30b0dbdb6f510a264ef9de781501d7b6b92ae89eb059c5ab743db"
+          }
+        },
+        {
+          "address": "$752B0",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$21"
+          ],
+          "source": {
+            "range": [
+              "$752B0",
+              "$752B4"
+            ],
+            "sha256": "b1386098c650de7528ccbf2a9631b4fff0c972a3d7ee444935637d30cfae7617"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$752B4",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$752B4",
+              "$752B6"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$752B6",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$752B6",
+              "$752B9"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$752B9",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$752B9",
+              "$752CF"
+            ],
+            "sha256": "16c9443f9cfedda40db9f4122d7cdd46910a8bf5bd9bc9c9099146311c0b7ab2"
+          },
+          "text": {
+            "address": "$752BA",
+            "centrePad": 3,
+            "length": 43,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "expansion": "ELECTION",
+                "token": "^9"
+              },
+              {
+                "text": " SCANDAL - BALLOT FRAUD"
+              }
+            ],
+            "raw": "^4^9 SCANDAL - BALLOT FRAUD",
+            "source": {
+              "range": [
+                "$752BA",
+                "$752CF"
+              ],
+              "sha256": "a73a5d04cbe71c14a9e85e34288d042719c748ecae6d99998996ec3d5201fd8b"
+            },
+            "text": "NEWSFLASH - ELECTION SCANDAL - BALLOT FRAUD"
+          }
+        },
+        {
+          "address": "$752CF",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$752CF",
+              "$752E9"
+            ],
+            "sha256": "1c9dcb31ef21f0fe804d7156231f72992a73daed6d979ae2327da27320b4e639"
+          },
+          "text": {
+            "address": "$752D0",
+            "parts": [
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " DISQUALIFIED FOR MULTIPLE VOTE"
+              }
+            ],
+            "raw": "] DISQUALIFIED FOR MULTIPLE VOTE",
+            "source": {
+              "range": [
+                "$752D0",
+                "$752E9"
+              ],
+              "sha256": "542e8bb01775bf8f717ca1717f50efc6e83eff49de5810d1af2f8e93918f0c35"
+            },
+            "text": "] DISQUALIFIED FOR MULTIPLE VOTE"
+          }
+        },
+        {
+          "address": "$752E9",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$21"
+          ],
+          "source": {
+            "range": [
+              "$752E9",
+              "$752EB"
+            ],
+            "sha256": "ba45ab77f353aaf84faca956d410e320cf1f0afdee9568bb7a4cbe2a4d956547"
+          }
+        },
+        {
+          "address": "$752EB",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0A"
+          ],
+          "source": {
+            "range": [
+              "$752EB",
+              "$752ED"
+            ],
+            "sha256": "3e60aa79a49adc360cb6fd1b43cdeb4991832ab4216b3f2745dccbffa950fd17"
+          }
+        },
+        {
+          "address": "$752ED",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$752ED",
+              "$752F0"
             ],
             "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
           }

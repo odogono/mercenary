@@ -672,6 +672,9 @@ def pickup_scripts(ram: Ram, statics: dict) -> dict:
 # Registration (`$0F`) is started by the REGISTRATION CARD (`$567AE`), not a location-trigger row;
 # its flag 10 makes the election result's candidate branch `$75BA6` reachable (#1086).
 VESTA_REGISTRATION_SCRIPTS = (0x0F,)
+# BALLOT PAPER (`162`/`190`) vote dispatch (`$55AD8..$55AFC`, #1182): `$02` (vote for Bil, -15%)
+# and `$03` (other choices, or second-vote `BALLOT FRAUD` disqualification).
+BALLOT_SCRIPTS = (0x02, 0x03)
 # Endgame scripts (#1173): `$11` (Timed Detonator detonation newsflash), `$79` (DION NORTH
 # mine-site destruction & Bil's pursuit), `$7A` (Blow it up game-won ending).
 ENDGAME_SCRIPTS = (0x11, 0x79, 0x7A)
@@ -681,7 +684,7 @@ ENDGAME_SCRIPTS = (0x11, 0x79, 0x7A)
 # `$8C` -> `$FFE3` / 28) stay gated until those programmes are admitted (#1131).
 ADMITTED_ENCOUNTER_PROGRAMMES = (0, 16, 36)
 # Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
-BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *ENDGAME_SCRIPTS)
+BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
 LOCATION_TRIGGER_HANDLER_PINS = (
     ('op $10 (set_flag)', 0x52CCA, 0x52D18, 'd15fdc2a62012949a825b87b8069ffebe9ba9b1f51fe4c01aca33c709af6c4af'),
@@ -898,11 +901,11 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
             scripts.append({'id': row['id'], **routine, 'summary': _summarise(routine)})
     scripts.append(pickup_scripts(ram, statics))
     # Registration sets flag 10, so the election result's candidate branch `$75BA6` is reachable.
-    scripts.append(script_graph(ram, statics, VESTA_REGISTRATION_SCRIPTS, (0x75BA6,), 'vesta-election'))
+    scripts.append(script_graph(ram, statics, (*VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS), (0x75BA6,), 'vesta-election'))
     scripts.append(script_graph(ram, statics, ENDGAME_SCRIPTS, (), 'dion-endgame'))
     admitted_triggers, gated_triggers, trigger_graph = location_trigger_scripts(ram, statics, triggers)
     scripts.append(trigger_graph)
-    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
+    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
     availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers})
     actions, epoch, previous = [], 0, 0
     for at in range(0x66D40, 0x66E4C, 2):

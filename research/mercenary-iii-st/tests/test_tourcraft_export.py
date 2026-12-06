@@ -10,7 +10,7 @@ from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, 
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
                                    admit_sky, passenger_rows, service_list, island_services,
                                    location_triggers, location_trigger_scripts, KEYMAP,
-                                   ADMITTED_ENCOUNTER_PROGRAMMES, ENDGAME_SCRIPTS,
+                                   ADMITTED_ENCOUNTER_PROGRAMMES, BALLOT_SCRIPTS, ENDGAME_SCRIPTS,
                                    LOCATION_TRIGGER_HANDLER_PINS,
                                    build_export, script_graph, static_strings)
 
@@ -544,6 +544,19 @@ class TourcraftExportTests(unittest.TestCase):
         enc_requests = {0xFF ^ int(i['operands'][0][1:], 16)
                         for i in endgame_graph['instructions'] if i['op'] == '$2A'}
         self.assertEqual(enc_requests, {16})
+
+        # BALLOT PAPER scripts ($02, $03) export cleanly in vesta-election (#1182).
+        self.assertEqual(BALLOT_SCRIPTS, (0x02, 0x03))
+        for script_id in BALLOT_SCRIPTS:
+            self.assertIn(str(script_id), programmes['entries'])
+            self.assertIn(str(script_id), programmes['availability'])
+        self.assertEqual(programmes['availability'][str(0x02)], 0xA0)
+        self.assertEqual(programmes['availability'][str(0x03)], 0xE0)
+        vesta_election = next(r for r in programmes['scripts'] if r['id'] == 'vesta-election')
+        self.assertEqual(vesta_election['unknownOpcodes'], [])
+        vesta_addrs = {i['address'] for i in vesta_election['instructions']}
+        for script_id in BALLOT_SCRIPTS:
+            self.assertIn(programmes['entries'][str(script_id)], vesta_addrs)
 
     def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

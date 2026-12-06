@@ -8,7 +8,7 @@ import {
 } from './script.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 
-const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
+export const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
 
 const digits = (v: unknown, at: string): string => {
   if (typeof v !== 'string' || !/^\d{12}$/.test(v)) {
@@ -184,6 +184,8 @@ export class TourcraftNarrative extends DionNarrative {
       seededAvailability.length > 0
         ? seededAvailability.map(([id, v]) => [id, v] as const)
         : [
+            [2, 160],
+            [3, 224],
             [5, 160],
             [6, 160],
             [15, 160],
