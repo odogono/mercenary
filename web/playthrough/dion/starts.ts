@@ -33,9 +33,11 @@ export type DionStartAction =
   | { readonly action: 'activate' }
   | { readonly action: 'answer'; readonly key: string; readonly prompt: string }
   | { readonly action: 'cell'; readonly x: number; readonly z: number }
+  | { readonly action: 'clock'; readonly seconds: number }
+  | { readonly action: 'floor'; readonly floor: number }
   | { readonly action: 'region'; readonly region: number }
   | { readonly action: 'register'; readonly name: string }
-  | { readonly action: 'settle' }
+  | { readonly action: 'settle'; readonly timed?: boolean }
   | {
       readonly action: 'walk';
       readonly heading: number;
@@ -248,8 +250,12 @@ export const startFrom = async (
           session.snapshot.narrative.queued === null &&
           !session.snapshot.narrative.flags[6] &&
           !session.snapshot.narrative.message.busy &&
+          (!step.timed ||
+            ('timedTarget' in session.snapshot.narrative &&
+              session.snapshot.narrative.timedTarget === null)) &&
           session.snapshot.tourcraft!.carry.scroll === 0;
-        for (let i = 0; i < 4000; i += 1) {
+        const limit = step.timed ? 8000 : 4000;
+        for (let i = 0; i < limit; i += 1) {
           if (isSettled()) {
             break;
           }
@@ -283,6 +289,23 @@ export const startFrom = async (
         if (outcome.kind === 'refused') {
           throw new Error(
             `the built start's cell ${step.x}-${step.z} was refused: ${outcome.reason}`
+          );
+        }
+        session.advance(11 / 50);
+        continue;
+      }
+      if (step.action === 'clock') {
+        session.advance(11 / 50);
+        session.setPanelClock(step.seconds);
+        session.advance(11 / 50);
+        continue;
+      }
+      if (step.action === 'floor') {
+        session.advance(11 / 50);
+        const outcome = session.changeFloor(step.floor);
+        if (outcome.kind === 'refused') {
+          throw new Error(
+            `the built start's floor ${step.floor} was refused: ${outcome.reason}`
           );
         }
         session.advance(11 / 50);
