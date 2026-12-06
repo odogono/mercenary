@@ -11,6 +11,7 @@ import {
   type Landing
 } from './flight.ts';
 import {
+  DION_BODY,
   residentAt,
   structureAt,
   world,
@@ -35,7 +36,6 @@ import { DION } from './title.ts';
 /// `DION NORTH` to `02-05` (`COMPANY STORE`, `27:52`, Buy Rate 15) to buy `JULES TROPHY`
 /// (slot 129, `37,500.00` credits).
 
-const DION_BODY = 16;
 const EXPLOSIVE_6 = 79;
 const EXPLOSIVE_1 = 81;
 const EXPLOSIVE_2 = 75;

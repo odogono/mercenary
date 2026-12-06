@@ -440,18 +440,13 @@ export const reboard = async (
 const APPROACH_EAGLE_RADIUS = 500;
 const EAGLE_BOARDING_OFFSET: Point = { x: 400, z: 0 };
 
-/// Exit `building` via `outside`, route around its exterior regions towards the Eagle parked at
-/// `eagleAt`, and board it.
-export const exitAndReboard = async (
+/// Route around `building` through its exterior regions towards the Eagle parked at `eagleAt`,
+/// and board it.
+export const approachAndReboard = async (
   page: Page,
   building: Structure,
-  outside: Point,
-  eagleAt: Point,
-  buildingLabel: string
+  eagleAt: Point
 ): Promise<void> => {
-  // Use the default 30-unit waypoint radius so narrow 78-unit doors (`structure-013d42`) are
-  // entered square on rather than clipping a jamb.
-  await walkThrough(page, building, outside, `outside ${buildingLabel}`);
   // Route around the building through its exterior regions in case the Eagle landed on another
   // side before approaching it to board.
   await walkThrough(
@@ -465,6 +460,21 @@ export const exitAndReboard = async (
     APPROACH_EAGLE_RADIUS
   );
   await reboard(page, eagleAt, EAGLE_BOARDING_OFFSET);
+};
+
+/// Exit `building` via `outside`, route around its exterior regions towards the Eagle parked at
+/// `eagleAt`, and board it.
+export const exitAndReboard = async (
+  page: Page,
+  building: Structure,
+  outside: Point,
+  eagleAt: Point,
+  buildingLabel: string
+): Promise<void> => {
+  // Use the default 30-unit waypoint radius so narrow 78-unit doors (`structure-013d42`) are
+  // entered square on rather than clipping a jamb.
+  await walkThrough(page, building, outside, `outside ${buildingLabel}`);
+  await approachAndReboard(page, building, eagleAt);
 };
 
 /// Assert the craft landed in Body `offset` and `cell`, throwing a `SteeringError` with the

@@ -3,18 +3,26 @@ import { expect, test, type Page } from '@playwright/test';
 import { Chapter } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
 import {
+  approachAndReboard,
   crossTo,
   exitAndReboard,
   expectLandedIn,
   flyTo,
-  launch,
-  reboard
+  launch
 } from './flight.ts';
-import { structureAt, world, type Place } from './places.ts';
+import {
+  DION_BODY,
+  POWER_GEN,
+  POWER_GEN_OUTSIDE,
+  structureAt,
+  world,
+  type Place
+} from './places.ts';
 import { CHAPTER_10 as STEP } from './route.ts';
 import {
   attribute,
   awaitMessage,
+  carried,
   head,
   listenToMessages,
   number,
@@ -30,33 +38,28 @@ import { takeOff, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Chapter 10 of ACAR's solution: from `ERIS POWER GENERATION` (`ERIS CAPITAL CITY 14-05`,
-/// `18:5E`), where Chapter 9 ends with `TIMED DETONATOR` (slot 145) and all six `EXPLOSIVE`s
-/// carried, back to `DION NORTH` (Body offset 16, group 27) to destroy all six `BIL'S MINE SITE`s
-/// (`27:$34`, `27:$53`, `27:$62`, `27:$45`, `27:$46`, `27:$26`), escaping Bil's hostile pursuit
-/// into space after the 2nd (and 3rd–5th) mine sites, and reaching the *Blow it up* game-won
-/// ending (Script `$7A`, `flag $11` and universal win `flag $16`).
+/// `18:5E`) on the *Blow it up*-reachable pre-win branch (`flag $16` clear, `flag $0A` clear,
+/// `50,959,575.00` credits, with `TIMED DETONATOR` and all six `EXPLOSIVE`s carried) back to
+/// `DION NORTH` (Body offset 16, group 27) to destroy all six `BIL'S MINE SITE`s (`27:$34`,
+/// `27:$53`, `27:$62`, `27:$45`, `27:$46`, `27:$26`), escaping Bil's hostile pursuit into space
+/// after the 2nd (and 3rd–5th) mine sites, and reaching the *Blow it up* game-won ending
+/// (Script `$7A`, `flag $11` and universal win `flag $16`). ACAR Part 1's published route takes
+/// `PULVIN ORE` in Chapter 4 — which already sets universal win `flag $16` (`flags[22]`) via
+/// `$75F0A`, permanently suppressing Bil's pursuit (`$523E8`) and causing Script `$7A` (`$76094`)
+/// to print `NOT MUCH POINT REALLY - YOU'VE WON ALREADY` — so this chapter starts from the
+/// pre-win branch rather than where Chapter 9 ends.
 
-const DION_BODY = 16;
 const EAGLE = 3;
 
-/// ERIS POWER GENERATION, ERIS CAPITAL CITY 14-05 (`18:5E`, `structure-013464`, `scale=3,3`),
-/// where Chapter 9 ends.
-const POWER_GEN: Place = { cell: 0x5e, floor: 0, group: 18 };
-/// South doorway outside keyless door 596 (`x=[2201,2389], z=[-600,-540]`, exterior region 6
-/// `x=[1200,2850], z=[-3000,-600]`).
-const POWER_GEN_OUTSIDE: Point = { x: 2295, z: -750 };
-
 /// Charge 4 gives outdoor `regionBlast` within `gap < 256` (`$10 << 4`) of `detail-024bcc` and a
-/// `1,024`-unit `blastRadius` (`$40 << 4`). The fuse is sized from the measured game-clock time of
-/// the walk in to the mine site plus 35 s for boarding, takeoff, and climbing clear of
-/// `blastRadius`, so the player is always airborne before detonation and Bil's pursuit without
-/// waiting on an oversized fuse.
+/// `1,024`-unit `blastRadius` (`$40 << 4`). Detonation safety relies on the Eagle's landing point
+/// (`landLocal.x = 1800`, ~1,250 units from `dropLocal.x = 550`) being outside that `1,024`-unit
+/// blast radius; the fuse is sized from the measured walk-in time plus 35 s to give time to walk
+/// back and board before detonation without waiting on an oversized fuse.
 const CHARGE = 4;
 const MIN_FUSE_SECONDS = 45;
 const MAX_FUSE_SECONDS = 595;
 const SAFE_ALTITUDE = 1500;
-const APPROACH_EAGLE_RADIUS = 500;
-const EAGLE_BOARDING_OFFSET: Point = { x: 400, z: 0 };
 
 const fuseForWalkIn = (walkInSeconds: number): number =>
   Math.min(
@@ -145,13 +148,6 @@ const configureDetonator = async (
       `Set detonator charge ${CHARGE}`
     );
   }
-  const current = await number(page, 'detonator-fuse');
-  if (current < fuseSeconds) {
-    const steps = Math.ceil((fuseSeconds - current) / 5);
-    for (let i = 0; i < steps; i += 1) {
-      await page.keyboard.press('NumpadAdd');
-    }
-  }
   while ((await number(page, 'detonator-fuse')) < fuseSeconds) {
     const before = await number(page, 'detonator-fuse');
     await pressUntil(
@@ -201,30 +197,9 @@ const destroyMineSite = async (
     async () => (await head(page)) !== 'EXPLOSIVE-ARMED!',
     `Drop armed EXPLOSIVE at ${spec.label}`
   );
-  await walkThrough(
-    page,
-    site,
-    {
-      x: landing.at.x - site.origin.x,
-      z: landing.at.z - site.origin.z
-    },
-    'towards the Eagle',
-    APPROACH_EAGLE_RADIUS
-  );
-  await reboard(page, landing.at, EAGLE_BOARDING_OFFSET);
-  await takeOff(page);
+  await approachAndReboard(page, site, landing.at);
   // Climb clear of the charge-4 blast radius (1,024 units) and hover while waiting for detonation.
-  await page.keyboard.down('ArrowDown');
-  try {
-    await expect
-      .poll(async () => (await number(page, 'y')) > SAFE_ALTITUDE, {
-        intervals: [250],
-        timeout: 20_000
-      })
-      .toBe(true);
-  } finally {
-    await page.keyboard.up('ArrowDown');
-  }
+  await takeOff(page, SAFE_ALTITUDE);
   await page.keyboard.press('Space');
   await expect
     .poll(async () => number(page, 'mine-sites-remaining'), {
@@ -242,6 +217,11 @@ const destroyMineSite = async (
         timeout: 30_000
       })
       .toBeGreaterThan(0);
+  } else {
+    expect(
+      await number(page, 'hostile-craft'),
+      `no hostile pursuit after ${spec.label}`
+    ).toBe(0);
   }
 };
 
@@ -253,6 +233,9 @@ test('Chapter 10: DION NORTH, the six mine sites and Blow it up ending', async (
     actions: CHAPTER_10_START_ACTIONS,
     assumes: CHAPTER_10_START_ASSUMES
   });
+  expect(setup.flags[10], 'candidate flag clear at start (flag 10)').toBe(
+    false
+  );
   expect(setup.flags[17], 'Blow it up win clear at start (flag 17)').toBe(
     false
   );
@@ -260,6 +243,16 @@ test('Chapter 10: DION NORTH, the six mine sites and Blow it up ending', async (
   expect(setup.cash, '50,959,575.00 credits carried into Chapter 10').toBe(
     START_CASH
   );
+  const stack = await carried(page);
+  expect(stack, '10/10 carried slots filled').toHaveLength(10);
+  expect(stack, 'TIMED DETONATOR carried').toContain('TIMED DETONATOR');
+  expect(
+    stack.filter(name => name === 'EXPLOSIVE'),
+    'all 6 EXPLOSIVEs carried'
+  ).toHaveLength(6);
+  expect(stack, 'JULES TROPHY carried').toContain('JULES TROPHY');
+  expect(stack, 'POWERGLOVE carried').toContain('POWERGLOVE');
+  expect(stack, 'KEY - EAGLE 9SE carried').toContain('KEY - EAGLE 9SE');
   expect(await number(page, 'mine-sites-remaining')).toBe(6);
   expect(await attribute(page, 'won')).toBe('false');
   expect(await attribute(page, 'blow-it-up-won')).toBe('false');
@@ -277,6 +270,9 @@ test('Chapter 10: DION NORTH, the six mine sites and Blow it up ending', async (
   );
 
   await chapter.step(STEP.firstTwo, async () => {
+    chapter.note(
+      'solution error (ACAR Part 1): taking PULVIN ORE in Chapter 4 already sets universal win flag $16 (flags[22]) via $75F0A, which suppresses Bil’s hostile pursuit ($523E8) and makes Script $7A ($76094) print "NOT MUCH POINT REALLY - YOU\'VE WON ALREADY"; Chapter 10 therefore starts from the pre-win branch (without Chapters 3–4’s election/Pulvin win or Chapter 5’s 250M deal) so steps 10.2–10.5 can run'
+    );
     const powerGen = await structureAt(page, POWER_GEN);
     await exitAndReboard(
       page,
@@ -334,6 +330,9 @@ test('Chapter 10: DION NORTH, the six mine sites and Blow it up ending', async (
   });
 
   await chapter.step(STEP.blowItUp, async () => {
+    chapter.note(
+      'verifies Script $7A’s State Hero branch (flag $0A clear: "MERCENARY DECLARED STATE HERO" / "MERCENARY WINS FREEDOM OF GAMMA SYSTEM") rather than the candidate branch ($75F84), because ACAR’s candidate registration is omitted from the pre-win start'
+    );
     expect(await attribute(page, 'blow-it-up-won')).toBe('true');
     await awaitMessage(page, "NEWSFLASH - BOMBS BLAST BIL'S PLANS", 30_000);
     await awaitMessage(

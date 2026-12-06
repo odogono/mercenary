@@ -156,7 +156,8 @@ export const CHAPTER_10_START_ACTIONS: readonly DionStartAction[] = [
   { action: 'take', slot: JULES_TROPHY },
   { action: 'settle' },
   // Park the Eagle outside ERIS POWER GENERATION at ERIS Capital City 14-05's centre and stand
-  // at TIMED DETONATOR inside ERIS POWER GENERATION with it taken, as Chapter 9 ends.
+  // at TIMED DETONATOR inside ERIS POWER GENERATION with it taken, matching Chapter 9's position
+  // and carried stack on the pre-win branch.
   { action: 'place', slot: TIMED_DETONATOR },
   { action: 'cell', x: 14, z: 5 },
   { action: 'fetch', slot: EAGLE },
@@ -169,14 +170,14 @@ export const CHAPTER_10_START_ACTIONS: readonly DionStartAction[] = [
 export const CHAPTER_10_START_ASSUMES: readonly string[] = [
   'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapter 10 stays on breathable Bodies ERIS and DION where airless life-support warnings do not trigger) dropped on METIS at the start',
   'KEY - EAGLE 9SE and the POWERGLOVE taken, as Chapters 1 and 2 do',
-  'Chapters 3–4’s CANDIDATE’S LOG registration and DAMOCLES PULVIN ORE pickup (which sets universal win flag $16, suppressing Bil’s hostile pursuit via $523E8 and causing Script $7A to short-circuit as already won) omitted so the Blow it up ending and Bil’s pursuit can play',
-  'all six EXPLOSIVEs (slots 77, 76, 78, 79, 81 and 75) and the JULES TROPHY (slot 129) collected across ERIS, CLOTHO, GAEA and DION out of the opening 51,009,000.00 credits (50,959,575.00 credits remaining), as Chapters 5–8 do',
-  'the Eagle 9SE parked outside ERIS POWER GENERATION at the centre of ERIS CAPITAL CITY 14-05 (the console’s goto 14 5 and fetch object) and standing at TIMED DETONATOR (slot 145) inside ERIS POWER GENERATION with it taken (10/10 carried slots filled), as Chapter 9 ends'
+  'Chapters 3–4’s CANDIDATE’S LOG registration (flag $0A) and DAMOCLES PULVIN ORE pickup (which sets universal win flag $16 via $75F0A, permanently suppressing Bil’s hostile pursuit via $523E8 and causing Script $7A at $76094 to print "NOT MUCH POINT REALLY - YOU’VE WON ALREADY") and Chapter 5’s MINERAL TRADING 250,000,000.00-credit deal omitted so Chapter 10 starts on the Blow it up-reachable pre-win branch (flag $16 clear, flag $0A clear, 50,959,575.00 credits instead of Chapter 9’s 300,959,575.00)',
+  'all six EXPLOSIVEs (slots 77, 76, 78, 79, 81 and 75) and the JULES TROPHY (slot 129) collected across ERIS, CLOTHO, GAEA and DION out of the opening 51,009,000.00 credits (50,959,575.00 credits remaining), matching the item pickups of Chapters 5–8 without Chapter 5’s 250,000,000.00 MINERAL TRADING sale',
+  'the Eagle 9SE parked outside ERIS POWER GENERATION at the centre of ERIS CAPITAL CITY 14-05 (the console’s goto 14 5 and fetch object) and standing at TIMED DETONATOR (slot 145) inside ERIS POWER GENERATION with it taken (10/10 carried slots filled), matching Chapter 9’s location and carried stack on the pre-win branch'
 ];
 
 /// Ledger assumptions matching `THROUGH_EXPLOSIVE_5_ACTIONS`.
 export const THROUGH_EXPLOSIVE_5_ASSUMES: readonly string[] = [
-  'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapters 8–10 stay on breathable Bodies where airless life-support warnings do not trigger) dropped on METIS at the start',
+  'the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERSAL (Chapters 8–9 stay on breathable Bodies where airless life-support warnings do not trigger) dropped on METIS at the start',
   'KEY - EAGLE 9SE, the A TO Z COMPUTER, the RED BEACON LOCATOR and the POWERGLOVE taken, as Chapters 1 and 2 do',
   'registered as candidate ACAR with the CANDIDATE’S LOG carried, as Chapter 3 ends',
   'the PULVIN ORE taken on DAMOCLES, having won the election on Bil’s default, as Chapter 4 ends',
