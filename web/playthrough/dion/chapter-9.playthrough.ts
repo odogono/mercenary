@@ -9,7 +9,14 @@ import {
   flyTo,
   launch
 } from './flight.ts';
-import { residentAt, structureAt, world, type Place } from './places.ts';
+import {
+  POWER_GEN,
+  POWER_GEN_OUTSIDE,
+  residentAt,
+  structureAt,
+  world,
+  type Place
+} from './places.ts';
 import { CHAPTER_9 as STEP } from './route.ts';
 import { attribute, carried, head, pressUntil } from './session.ts';
 import {
@@ -41,12 +48,6 @@ const STORE_02_05: Place = { cell: 0x52, floor: 0, group: 27 };
 /// South doorway outside keyless door 596 (`x=[2061,2139], z=[960,990]`, exterior region 16
 /// `x=[2000,2200], z=[-600,960]`).
 const STORE_OUTSIDE: Point = { x: 2100, z: 700 };
-
-/// ERIS POWER GENERATION, ERIS CAPITAL CITY 14-05 (`18:5E`, `structure-013464`, `scale=3,3`).
-const POWER_GEN: Place = { cell: 0x5e, floor: 0, group: 18 };
-/// South doorway outside keyless door 596 (`x=[2201,2389], z=[-600,-540]`, exterior region 6
-/// `x=[1200,2850], z=[-3000,-600]`).
-const POWER_GEN_OUTSIDE: Point = { x: 2295, z: -750 };
 
 const LAND_OUT = 1500;
 const REACH = 90;

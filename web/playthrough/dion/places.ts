@@ -161,3 +161,12 @@ export const world = (structure: Structure, local: Point): Point => ({
   x: structure.origin.x + local.x,
   z: structure.origin.z + local.z
 });
+
+/// DION Body table offset.
+export const DION_BODY = 16;
+
+/// ERIS POWER GENERATION, ERIS CAPITAL CITY 14-05 (`18:5E`, `structure-013464`, `scale=3,3`).
+export const POWER_GEN: Place = { cell: 0x5e, floor: 0, group: 18 };
+/// South doorway outside keyless door 596 (`x=[2201,2389], z=[-600,-540]`, exterior region 6
+/// `x=[1200,2850], z=[-3000,-600]`).
+export const POWER_GEN_OUTSIDE: Point = { x: 2295, z: -750 };
