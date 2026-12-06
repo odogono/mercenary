@@ -62,6 +62,14 @@ class VetoSession extends TourcraftSession {
   setHeading(heading: number): void {
     this.state = { ...this.state, heading };
   }
+  standFor(x: number, z: number, heading: number): void {
+    this.state = { ...this.state, heading };
+    (
+      this as unknown as {
+        placeOnFoot(eye: readonly [number, number, number]): void;
+      }
+    ).placeOnFoot([x, this.state.eye[1], z]);
+  }
   hasDoorKey(key: number): boolean {
     return this.holdsKey(key);
   }
@@ -304,6 +312,87 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(fraudVoter).flags[0x21]).toBe(true);
     expect(narrativeOf(fraudVoter).flags[0x0a]).toBe(false);
     roundTripSave(fraudVoter);
+
+    // Branch 3: normal vote ($03, setting flag $08) followed by voting for Bil ($02)
+    // hits Script $02's own BALLOT FRAUD branch and clears candidate flag $0A.
+    const bilFraudVoter = freshCandidate();
+    bilFraudVoter.setPoll(50);
+    expect(bilFraudVoter.takeObject(162).kind).toBe('took');
+    frames(bilFraudVoter, 10);
+    press(bilFraudVoter, 'activate');
+    frames(bilFraudVoter, 6);
+    bilFraudVoter.press('plus');
+    frames(bilFraudVoter, 2);
+    bilFraudVoter.press('star');
+    collectMessages(bilFraudVoter, 800);
+    expect(narrativeOf(bilFraudVoter).flags[0x08]).toBe(true);
+    expect(narrativeOf(bilFraudVoter).flags[0x0a]).toBe(true);
+    expect(pollDecimal(narrativeOf(bilFraudVoter).poll[0])).toBe(50);
+
+    // Step back to CHOICE 1 (P C BIL) and vote again -> Script $02 BALLOT FRAUD.
+    bilFraudVoter.press('minus');
+    frames(bilFraudVoter, 2);
+    bilFraudVoter.press('star');
+    const bilFraudMessages = collectMessages(bilFraudVoter, 1500);
+    expect(bilFraudMessages).toContain(
+      'NEWSFLASH - ELECTION SCANDAL - BALLOT FRAUD'
+    );
+    expect(bilFraudMessages).toContain(
+      'MERCENARY DISQUALIFIED FOR MULTIPLE VOTE'
+    );
+    expect(narrativeOf(bilFraudVoter).flags[0x21]).toBe(true);
+    expect(narrativeOf(bilFraudVoter).flags[0x0a]).toBe(false);
+    expect(pollDecimal(narrativeOf(bilFraudVoter).poll[0])).toBe(50);
+    roundTripSave(bilFraudVoter);
+  });
+
+  test('BALLOT PAPER vote cast while another script is running queues until the script and bar finish, and survives Save/Resume', () => {
+    const s = freshCandidate();
+    s.setPoll(50);
+    expect(s.takeObject(162).kind).toBe('took');
+    frames(s, 10);
+    press(s, 'activate');
+    frames(s, 6);
+
+    // Start another running script (Script $10 newsflash, which sets flags[6] = true)
+    // and vote on BALLOT PAPER while it is active.
+    expect(s.startScript(0x10)).toBe(true);
+    frames(s);
+    expect(narrativeOf(s).flags[6]).toBe(true);
+    s.press('star');
+    frames(s);
+    expect(s.snapshot.tourcraft!.reading).toEqual({
+      item: 0,
+      row: 0,
+      slot: 162
+    });
+
+    // Advance until the ballot row is handed to the bar and queues pendingBallotScript === 2.
+    const seen: string[] = [];
+    for (
+      let i = 0;
+      i < 2000 && s.snapshot.tourcraft!.pendingBallotScript !== 2;
+      i += 1
+    ) {
+      seen.push(...collectMessages(s, 1));
+    }
+    expect(s.snapshot.tourcraft!.reading).toBeNull();
+    expect(s.snapshot.tourcraft!.pendingBallotScript).toBe(2);
+    expect(narrativeOf(s).flags[6]).toBe(true);
+
+    // Save/Resume while the ballot vote is still queued, then drain to completion.
+    const active = roundTripSave(s);
+    seen.push(...collectMessages(active, 2000));
+
+    expect(active.snapshot.tourcraft!.pendingBallotScript).toBeNull();
+    expect(seen).toContain('NEWSFLASH - BIL STANDING ADVAVCES 20%');
+    expect(seen).toContain('MERCENARY VOTES FOR P C BIL');
+    expect(seen).toContain('POLL RATING SLASHED 15 POINTS TO 15%');
+    // 50% - 20% (Script $10) - 15% (Script $02) = 15%
+    expect(pollDecimal(narrativeOf(active).poll[0])).toBe(15);
+    expect(narrativeOf(active).flags[0x08]).toBe(true);
+    expect(narrativeOf(active).flags[0x21]).toBe(true);
+    roundTripSave(active);
   });
 
   test("non-President carrying BIL'S BILL into VESTA PARLIAMENT Floor 2 NO'S LOBBY is rejected without setting flag $27 or $16", () => {
@@ -338,7 +427,36 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(s).flags[0x16]).toBe(false);
     expect(s.hasDoorKey(34)).toBe(true);
 
-    // Acquire BIL'S BILL (123) on Floor 3 of VESTA PARLIAMENT (`5:$64`) and walk into Floor 2 NO'S LOBBY (region 8).
+    // Verify outer door at VESTA PARLIAMENT (`5:$64`) is locked without DOOR KEY A (`34`).
+    const VESTA_PARLIAMENT_ORIGIN = [71_270_400, 20_547_620] as const;
+    const locked = freshCandidate();
+    expect(locked.hasDoorKey(34)).toBe(false);
+    locked.standFor(
+      VESTA_PARLIAMENT_ORIGIN[0],
+      VESTA_PARLIAMENT_ORIGIN[1] - 200,
+      0
+    );
+    expect(locked.snapshot.cell).toBe(0x64);
+    expect(locked.snapshot.region).toBe(9);
+    locked.intent = { ...IDLE, walk: -1 };
+    frames(locked, 30);
+    locked.intent = IDLE;
+    expect(locked.snapshot.region).toBe(9);
+    expect(locked.snapshot.doors.size).toBe(0);
+
+    // Walk through VESTA PARLIAMENT (`5:$64`) outer door with granted DOOR KEY A (`34`),
+    // verifying it opens and enters indoors before ascending to Floor 3 for BIL'S BILL (`123`).
+    s.standFor(VESTA_PARLIAMENT_ORIGIN[0], VESTA_PARLIAMENT_ORIGIN[1] - 200, 0);
+    expect(s.snapshot.cell).toBe(0x64);
+    expect(s.snapshot.region).toBe(9);
+    s.intent = { ...IDLE, walk: -1 };
+    frames(s, 30);
+    s.intent = IDLE;
+    expect(s.snapshot.cell).toBe(0x64);
+    expect(s.snapshot.region).toBe(6);
+    expect(s.snapshot.doors.get(580)?.latch).toBe('open');
+
+    // Ascend to Floor 3 and Take BIL'S BILL (123).
     expect(s.placeAtObject(123).kind).toBe('placed');
     s.target(123);
     press(s, 'take');

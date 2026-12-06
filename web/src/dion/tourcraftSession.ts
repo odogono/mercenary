@@ -420,6 +420,7 @@ export class TourcraftSession extends DionSession {
         mineSitesRemaining: promoted.gameplay.mineSites.remaining,
         owners,
         pawn: { ...promoted.head.pawn.initial },
+        pendingBallotScript: null,
         phases: initialTourcraftPhases(promoted),
         playerZone: Number(promoted.gameplay.initial['playerZone']),
         reading: null,
@@ -1709,27 +1710,51 @@ export class TourcraftSession extends DionSession {
   }
 
   /// `$52860`, once a VBL: a Read shows its rows one after another as the bar frees, and the
-  /// last one scrolls out. Reading a BALLOT PAPER then casts a vote (`$55AD8..$55AFC`, #1182).
+  /// last one scrolls out. Reading a BALLOT PAPER then queues its vote script (`$55AD8..$55AFC`,
+  /// #1182) and dispatches it once the bar finishes and no other script (`flags[6]`) is active.
   private presentReading(): void {
-    const reading = this.expanded.reading;
-    if (reading === null || this.narrative.state.message.busy) {
+    if (this.narrative.state.message.busy) {
       return;
     }
-    const rows =
-      documentItems(this.promoted.head, reading.slot)[reading.item]?.rows ?? [];
-    const last = reading.row >= rows.length - 1;
-    this.narrative.present(rows[reading.row] ?? '', last);
-    if (last && (reading.slot === 162 || reading.slot === 190)) {
-      this.narrative.start(reading.item === 0 ? 2 : 3);
+    const reading = this.expanded.reading;
+    if (reading !== null) {
+      const rows =
+        documentItems(this.promoted.head, reading.slot)[reading.item]?.rows ??
+        [];
+      const last = reading.row >= rows.length - 1;
+      this.narrative.present(rows[reading.row] ?? '', last);
+      const pendingBallotScript =
+        last && (reading.slot === 162 || reading.slot === 190)
+          ? reading.item === 0
+            ? 2
+            : 3
+          : this.expanded.pendingBallotScript;
+      this.state = {
+        ...this.state,
+        narrative: this.narrative.state,
+        tourcraft: {
+          ...this.expanded,
+          pendingBallotScript,
+          reading: last ? null : { ...reading, row: reading.row + 1 }
+        }
+      };
+      return;
     }
-    this.state = {
-      ...this.state,
-      narrative: this.narrative.state,
-      tourcraft: {
-        ...this.expanded,
-        reading: last ? null : { ...reading, row: reading.row + 1 }
-      }
-    };
+    const pending = this.expanded.pendingBallotScript;
+    if (pending === null || this.narrative.state.flags[6]) {
+      return;
+    }
+    const started = this.narrative.start(pending);
+    if (started || !this.narrative.state.available.includes(pending)) {
+      this.state = {
+        ...this.state,
+        narrative: this.narrative.state,
+        tourcraft: {
+          ...this.expanded,
+          pendingBallotScript: null
+        }
+      };
+    }
   }
 
   /// Manual craft inputs use the current words, never the playback cursor.

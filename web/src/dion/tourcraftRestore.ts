@@ -438,6 +438,9 @@ export const readTourcraftResume = (
         ...('frameTicks' in record(raw['tourcraft'], 'tourcraft')
           ? ['frameTicks']
           : []),
+        ...('pendingBallotScript' in record(raw['tourcraft'], 'tourcraft')
+          ? ['pendingBallotScript']
+          : []),
         'armed',
         'blastPending',
         'buses',
@@ -491,6 +494,15 @@ export const readTourcraftResume = (
     throw new Error('Simulation phase disagrees with frame');
   }
   e['frameTicks'] = frameTicks;
+  if (e['pendingBallotScript'] === undefined) {
+    e['pendingBallotScript'] = null;
+  } else if (
+    e['pendingBallotScript'] !== null &&
+    e['pendingBallotScript'] !== 2 &&
+    e['pendingBallotScript'] !== 3
+  ) {
+    throw new Error('pendingBallotScript: expected null, 2, or 3');
+  }
   const pawn = keys(e['pawn'], ['previous', 'price', 'slot'], 'pawn');
   unsigned(pawn['previous'], 'pawn.previous', 246);
   unsigned(pawn['slot'], 'pawn.slot', 246);
