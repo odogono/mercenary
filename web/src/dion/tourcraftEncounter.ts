@@ -25,7 +25,7 @@ export interface TourcraftEncounter {
   readonly actors: readonly TourcraftActor[];
   readonly pairBytes: readonly number[];
   readonly priorEye: readonly [number, number, number];
-  readonly programme: 0 | 16 | 36;
+  readonly programme: 0 | 16 | 36 | 48;
   readonly request: number;
   readonly spawnBudget: number;
   readonly timer: number;
@@ -40,9 +40,11 @@ export const HOSTILE_SHOT_LIFESPAN = 32;
 export const isHostileRequest = (request: number): boolean =>
   request >= 0x00_fd && request <= 0x00_ff;
 
-/// Whether the live encounter request (`$6FF48`) is a hostile programme (`$FFEF` or `$00FD..$00FF`).
+/// Whether the live encounter request (`$6FF48`) is a hostile programme (`$FFEF`, exhausted `$FFCF`, or `$00FD..$00FF`).
 export const isHostileEncounter = (state: TourcraftEncounter): boolean =>
-  state.request === 0xff_ef || isHostileRequest(state.request);
+  state.request === 0xff_ef ||
+  (state.request === 0xff_cf && state.pairBytes[48] === 0) ||
+  isHostileRequest(state.request);
 
 export const activeHostileCraftCount = (state: TourcraftEncounter): number =>
   isHostileRequest(state.request)
@@ -217,7 +219,12 @@ export const encounterTail = (
   }
   if (state.request >= 32_768) {
     const programme = ~state.request & 65_535;
-    if (programme !== 0 && programme !== 16 && programme !== 36) {
+    if (
+      programme !== 0 &&
+      programme !== 16 &&
+      programme !== 36 &&
+      programme !== 48
+    ) {
       throw new Error('Excluded encounter programme');
     }
     const passiveCount = state.pairBytes[programme]!;

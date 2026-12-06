@@ -78,10 +78,12 @@ const CAPTURES: Readonly<Record<string, string>> = {
     '88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a',
   'catalogue-workspace-group-7':
     'b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71',
+  'catalogue-workspace-group-8':
+    'd3456e86978dc67126d4e5fd1e1b3d88cb3df946779b766346d6b8fe43949ab0',
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, TOLOSA, DAMOCLES) and their
+/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, TOLOSA, DAMOCLES) and their
 /// islands' workspace groups. DAMOCLES's one island is in group 0, the bare group, with no placed
 /// cells (#1111). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
@@ -91,6 +93,7 @@ const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [44, [18, 16, 17, 20, 21]],
   [56, [5]],
   [60, [3]],
+  [68, [8]],
   [100, [23]],
   [116, [0]]
 ]);
@@ -452,13 +455,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 631, `${PROMOTION}.placements.length`);
+  same(placements.length, 655, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 140, `${PROMOTION}.structures.length`);
+  same(structures.size, 151, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
@@ -687,6 +690,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['eris', 44],
     ['vesta', 56],
     ['metis', 60],
+    ['logos', 68],
     ['tolosa', 100],
     ['damocles', 116]
   ] as const) {
@@ -804,7 +808,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 422, `${PROMOTION}.geometry.length`);
+  same(selected.length, 433, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -932,7 +936,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 423, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 434, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1793,7 +1797,7 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
-  const admittedEncounterProgrammes = new Set([0, 16, 36]);
+  const admittedEncounterProgrammes = new Set([0, 16, 36, 48]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -2010,7 +2014,7 @@ const validateProgrammes = (
   const pairs = rows(encounter['pairs'], 'programmes.encounter.pairs');
   same(
     pairs.map(p => p['address']),
-    ['$06E50', '$06E74'],
+    ['$06E50', '$06E74', '$06E80'],
     'programmes.encounter.pairs.address'
   );
   for (const p of pairs) {
@@ -2050,7 +2054,7 @@ const validateProgrammes = (
   );
   same(
     hostilePairs.map(p => p['address']),
-    ['$06E60', '$06E62'],
+    ['$06E60', '$06E62', '$06E82'],
     'programmes.encounter.hostilePairs.address'
   );
   for (const p of hostilePairs) {

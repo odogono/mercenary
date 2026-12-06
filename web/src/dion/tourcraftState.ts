@@ -53,6 +53,8 @@ export interface TourcraftState {
   readonly frameTicks: number;
   /// The open panel and the centre box (`$6F0E`, `$6F04`, `$53950`), shared with Damocles.
   readonly head: HeadCommandState;
+  /// `$6EDE`: INSTANT PRISON (slot 213) build timer (`0` idle, `1` armed on drop, `-50..-1` building).
+  readonly instantPrisonTimer: number;
   /// The lift (#835): the Floor whose structure the cell binds, a ride between the request
   /// and the arrival (`$6F3A`, `$6F3E`, `$7158`), and the attachment slot of the last door
   /// region the region scan reached (`$717E`), whose door a ride pins shut.
@@ -82,6 +84,8 @@ export interface TourcraftState {
   })[];
   /// `$70F6`: NOVAGEN SAFE gate opened by a charge <= 3 blast.
   readonly safeGate: boolean;
+  /// `$53020`: 16-bit screen flash shift register (e.g. `$AAAA` on Instant Prison completion).
+  readonly screenFlash: number;
   /// `$6ECA`: SHIELD charges remaining (seeded to 5).
   readonly shieldCharges: number;
   /// `$57DA`: up to 9 structure-damage entries (seeded with `8:$32`).

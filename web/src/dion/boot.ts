@@ -92,10 +92,14 @@ const failure = document.getElementById('failure')!;
 /// Mercenary III narrative flag indices (`$6EA4`, #1182).
 const FLAG_ELECTION_DECLARED = 0x09;
 const FLAG_REGISTERED_CANDIDATE = 0x0a;
+const FLAG_LAND_TITLE = 0x0b;
+const FLAG_PLANNING_PERMISSION = 0x0c;
 const FLAG_BLOW_IT_UP_WON = 0x11;
 const FLAG_PRESIDENT = 0x12;
+const FLAG_TAX_SWINDLE = 0x13;
 const FLAG_WON = 0x16;
 const FLAG_BIL_PRESIDENT = 0x17;
+const FLAG_DEPUTISED = 0x18;
 const FLAG_BILL_DECIDED = 0x27;
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const chrome = installShellChrome(surface, {
@@ -561,7 +565,18 @@ try {
       Boolean(narrative.flags[FLAG_REGISTERED_CANDIDATE])
     );
     root['president'] = String(Boolean(narrative.flags[FLAG_PRESIDENT]));
+    root['taxSwindle'] = String(Boolean(narrative.flags[FLAG_TAX_SWINDLE]));
     root['bilPresident'] = String(Boolean(narrative.flags[FLAG_BIL_PRESIDENT]));
+    root['deputised'] = String(Boolean(narrative.flags[FLAG_DEPUTISED]));
+    root['landTitle'] = String(Boolean(narrative.flags[FLAG_LAND_TITLE]));
+    root['planningPermission'] = String(
+      Boolean(narrative.flags[FLAG_PLANNING_PERMISSION])
+    );
+    root['instantPrisonBuilt'] = String(
+      !tc.structureDamage.some(
+        d => d.group === 8 && d.cell === 0x32 && d.word === 0
+      )
+    );
     root['billDecided'] = String(Boolean(narrative.flags[FLAG_BILL_DECIDED]));
     root['poll'] = String(pollDecimal(narrative.poll[0]));
     root['pollBil'] = String(pollDecimal(narrative.poll[1]));

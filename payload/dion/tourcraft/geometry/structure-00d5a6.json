@@ -1,0 +1,385 @@
+{
+  "geometry": {
+    "family": "structure",
+    "id": "structure-00d5a6",
+    "record": "$0D5A6",
+    "sha256": "0ba4fc9e828af248ec79a4d82d4b45c9487f0f37a115caa0bd8255e43f2f9674",
+    "variants": {
+      "scale=9,9": {
+        "associations": [
+          {
+            "hooks": [
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "id": 1
+          }
+        ],
+        "attachments": [
+          {
+            "box": {
+              "x": [
+                -270,
+                270
+              ],
+              "z": [
+                -1350,
+                -90
+              ]
+            },
+            "colours": [
+              36994,
+              36996,
+              36994
+            ],
+            "control": 16896,
+            "controlColour": 36996,
+            "firstVertex": 9,
+            "firstWall": 12,
+            "key": null,
+            "leaves": [
+              -135,
+              -720,
+              135,
+              -684
+            ],
+            "motionAxis": "x",
+            "slot": 596,
+            "twoLeaves": true
+          }
+        ],
+        "entry": [
+          -9,
+          0
+        ],
+        "heights": [
+          180,
+          120
+        ],
+        "plan": [
+          [
+            -531,
+            -675
+          ],
+          [
+            -135,
+            -675
+          ],
+          [
+            -135,
+            -729
+          ],
+          [
+            -531,
+            -729
+          ],
+          [
+            531,
+            -675
+          ],
+          [
+            135,
+            -675
+          ],
+          [
+            135,
+            -729
+          ],
+          [
+            531,
+            -729
+          ]
+        ],
+        "provenance": {
+          "range": [
+            "$0D59E",
+            "$0D6AF"
+          ],
+          "sha256": "8ae5668b432e904584b5bb095e2f345605b1be1b7aee1157adde1a454899df90"
+        },
+        "regions": [
+          {
+            "bounds": {
+              "x": [
+                -450,
+                450
+              ],
+              "z": [
+                -675,
+                450
+              ]
+            },
+            "flags": 32768,
+            "queue": [
+              10,
+              11,
+              2,
+              3,
+              6,
+              255,
+              5,
+              1,
+              4
+            ],
+            "queueAddress": "$0D626"
+          },
+          {
+            "bounds": {
+              "x": [
+                -124,
+                124
+              ],
+              "z": [
+                -729,
+                -675
+              ]
+            },
+            "flags": 33788,
+            "queue": [
+              2,
+              3,
+              6,
+              255
+            ],
+            "queueAddress": "$0D63A"
+          },
+          {
+            "bounds": {
+              "x": [
+                -720,
+                720
+              ],
+              "z": [
+                -4500,
+                -729
+              ]
+            },
+            "flags": 53248,
+            "queue": [
+              2,
+              3,
+              6,
+              255,
+              7,
+              8,
+              9
+            ],
+            "queueAddress": "$0D64A"
+          },
+          {
+            "bounds": {
+              "x": [
+                -1386,
+                -720
+              ],
+              "z": [
+                -4500,
+                -1179
+              ]
+            },
+            "flags": 49152,
+            "queue": [
+              2,
+              3,
+              6,
+              255,
+              7,
+              8,
+              9
+            ],
+            "queueAddress": "$0D65C"
+          },
+          {
+            "bounds": {
+              "x": [
+                720,
+                1386
+              ],
+              "z": [
+                -4500,
+                -1179
+              ]
+            },
+            "flags": 49152,
+            "queue": [
+              2,
+              3,
+              6,
+              255,
+              7,
+              8,
+              9
+            ],
+            "queueAddress": "$0D66E"
+          },
+          {
+            "bounds": {
+              "x": [
+                -1386,
+                1386
+              ],
+              "z": [
+                -32768,
+                -4500
+              ]
+            },
+            "flags": 49152,
+            "queue": [],
+            "queueAddress": "$0D680"
+          },
+          {
+            "bounds": {
+              "x": [
+                -32768,
+                -1386
+              ],
+              "z": [
+                -32768,
+                32767
+              ]
+            },
+            "flags": 49152,
+            "queue": [],
+            "queueAddress": "$0D68C"
+          },
+          {
+            "bounds": {
+              "x": [
+                -1386,
+                1386
+              ],
+              "z": [
+                1458,
+                32767
+              ]
+            },
+            "flags": 49152,
+            "queue": [],
+            "queueAddress": "$0D698"
+          },
+          {
+            "bounds": {
+              "x": [
+                1386,
+                32767
+              ],
+              "z": [
+                -32768,
+                32767
+              ]
+            },
+            "flags": 49152,
+            "queue": [],
+            "queueAddress": "$0D6A4"
+          }
+        ],
+        "sceneColours": [
+          32898,
+          32896
+        ],
+        "wallTexts": [],
+        "walls": [
+          {
+            "colour": 32902,
+            "form": 0,
+            "refs": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": 32912,
+            "form": 0,
+            "refs": [
+              3,
+              2
+            ]
+          },
+          {
+            "colour": 32912,
+            "form": 0,
+            "refs": [
+              6,
+              7
+            ]
+          },
+          {
+            "colour": 32902,
+            "form": 0,
+            "refs": [
+              5,
+              6
+            ]
+          },
+          {
+            "colour": 61574,
+            "form": 7,
+            "refs": [
+              6,
+              2
+            ]
+          },
+          {
+            "colour": 53390,
+            "form": 5,
+            "refs": [
+              6,
+              2,
+              3,
+              7
+            ]
+          },
+          {
+            "colour": 61574,
+            "form": 7,
+            "refs": [
+              3,
+              7
+            ]
+          },
+          {
+            "colour": 32902,
+            "form": 0,
+            "refs": [
+              4,
+              3
+            ]
+          },
+          {
+            "colour": 32902,
+            "form": 0,
+            "refs": [
+              7,
+              8
+            ]
+          },
+          {
+            "colour": 32908,
+            "form": 0,
+            "refs": [
+              1,
+              4
+            ]
+          },
+          {
+            "colour": 32908,
+            "form": 0,
+            "refs": [
+              8,
+              5
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

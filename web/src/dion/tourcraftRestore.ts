@@ -448,9 +448,11 @@ export const readTourcraftResume = (
         'dead',
         'devices',
         'head',
+        'instantPrisonTimer',
         'mineSitesRemaining',
         'reading',
         'safeGate',
+        'screenFlash',
         'shieldCharges',
         'structureDamage',
         'switches',
@@ -521,6 +523,15 @@ export const readTourcraftResume = (
   bool(e['blastPending'], 'blastPending');
   bool(e['dead'], 'dead');
   bool(e['safeGate'], 'safeGate');
+  if (
+    typeof e['instantPrisonTimer'] !== 'number' ||
+    !Number.isInteger(e['instantPrisonTimer']) ||
+    e['instantPrisonTimer'] < -50 ||
+    e['instantPrisonTimer'] > 1
+  ) {
+    throw new Error('instantPrisonTimer: out of range');
+  }
+  unsigned(e['screenFlash'], 'screenFlash', 65_535);
   const mineSites = content.gameplay.mineSites;
   const mineSitesRemaining = unsigned(
     e['mineSitesRemaining'],
@@ -821,15 +832,15 @@ export const readTourcraftResume = (
     'encounter'
   );
   if (
-    ![0, 1, 253, 254, 255, 65_499, 65_519, 65_535].includes(
+    ![0, 1, 253, 254, 255, 65_487, 65_499, 65_519, 65_535].includes(
       unsigned(encounter['request'], 'encounter.request', 65_535)
     )
   ) {
     throw new Error('Excluded encounter request');
   }
   if (
-    ![0, 16, 36].includes(
-      unsigned(encounter['programme'], 'encounter.programme', 36)
+    ![0, 16, 36, 48].includes(
+      unsigned(encounter['programme'], 'encounter.programme', 48)
     )
   ) {
     throw new Error('Unknown encounter pair');

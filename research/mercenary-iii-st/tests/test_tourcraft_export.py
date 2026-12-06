@@ -64,12 +64,12 @@ class TourcraftExportTests(unittest.TestCase):
     def test_exact_reviewed_forms_and_complete_workspaces(self):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
-        self.assertEqual(len(geometry), 298)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 490)
-        self.assertEqual(len(metadata['surfaceCells']), 4096)
-        self.assertEqual(len(metadata['placements']), 631)
+        self.assertEqual(len(geometry), 304)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 499)
+        self.assertEqual(len(metadata['surfaceCells']), 4352)
+        self.assertEqual(len(metadata['placements']), 655)
         self.assertEqual(len(support['glyphs']), 385)
-        self.assertEqual(len(support['palettes']), 97)
+        self.assertEqual(len(support['palettes']), 109)
         self.assertNotIn('ledgerSha256', metadata['sources']['catalogue-immutable'])
         self.assertNotIn('catalogueFileSha256', metadata['geometry'][0])
         self.assertNotIn('surfaceYaw', support)
@@ -139,8 +139,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
         groups = [i['group'] for i in eris['islands']]
         self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
-        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 2, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
-        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 2, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 2, 3, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 2, 3, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
         self.assertEqual(len(placements), 221)
@@ -404,7 +404,9 @@ class TourcraftExportTests(unittest.TestCase):
         if not census.is_file():
             self.skipTest('Restricted Material is not linked')
         tables = {t['group']: t for t in location_triggers(self.spec, ROOT)}
-        self.assertEqual(sorted(tables), [0, 2, 3, 5, 7, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
+        self.assertEqual(sorted(tables), [0, 2, 3, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 23, 27, 28, 50])
+        self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[8]['rows']],
+                         [(0x32, 255, 0, 0x8A), (0x32, 3, 0, 0x78), (0x52, 0, 2, 0x96)])
         self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[2]['rows']],
                          [(0xEF, 0, 1, 0x9C), (0xEF, 0, 9, 0x72), (0x70, 0, 0, 0x98), (0xB1, 7, 0, 0x97),
                           (0xAB, 255, 0, 0x8E), (0x9D, 255, 0, 0x8E)])
@@ -467,21 +469,21 @@ class TourcraftExportTests(unittest.TestCase):
         triggers = location_triggers(spec, ROOT)
         admitted, gated, graph = location_trigger_scripts(ram, static_strings(ram), triggers)
         self.assertEqual(admitted, [
-            4, 5, 6, 14, 16, 20, 21, 22, 23, 27, 30, 111, 112, 113, 114, 117, 126, 130, 131, 132, 133,
-            135, 151, 152, 153, 154, 155, 156, 157, 158, 159
+            4, 5, 6, 14, 16, 20, 21, 22, 23, 27, 30, 111, 112, 113, 114, 117, 120, 126, 130, 131,
+            132, 133, 135, 138, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159
         ])
         self.assertEqual(gated, [136, 137, 140, 142, 143])
         ops = {i['name'] for i in graph['instructions']}
         self.assertLessEqual({
             'if_key', 'add_account', 'set_account', 'if_account_at_least', 'timed_script',
-            'set_71FA', 'model_swap_a', 'model_swap_b', 'set_6FF48'
+            'set_71FA', 'model_swap_a', 'model_swap_b', 'if_6B84', 'set_6FF48'
         }, ops)
-        # Programme 16 (`$EF`) is admitted for Bil's pursuit, while admitted Location Triggers only
-        # request passive programmes (`0`, `36`).
-        self.assertEqual(ADMITTED_ENCOUNTER_PROGRAMMES, (0, 16, 36))
+        # Programme 16 (`$EF`) is admitted for Bil's pursuit, and programme 48 (`$CF`) is admitted
+        # for LOGOS `8:$32` Script `$8A`.
+        self.assertEqual(ADMITTED_ENCOUNTER_PROGRAMMES, (0, 16, 36, 48))
         encounters = {0xFF ^ int(i['operands'][0][1:], 16)
                       for i in graph['instructions'] if i['op'] == '$2A'}
-        self.assertLessEqual(encounters, {0, 36})
+        self.assertLessEqual(encounters, {0, 36, 48})
         self.assertLessEqual(encounters, set(ADMITTED_ENCOUNTER_PROGRAMMES))
         # Every account op in the admitted Location Trigger closure targets cash `$F8`.
         accounts = {i['operands'][0] for i in graph['instructions']
@@ -516,7 +518,7 @@ class TourcraftExportTests(unittest.TestCase):
         enc = programmes['encounter']
         self.assertEqual(
             [(p['address'], p['count'], p['request']) for p in enc['hostilePairs']],
-            [('$06E60', 0, 1), ('$06E62', 5, 0xFE)],
+            [('$06E60', 0, 1), ('$06E62', 5, 0xFE), ('$06E82', 3, 0xFE)],
         )
         self.assertEqual([t['address'] for t in enc['hostileTrajectories']],
                          ['$5232E', '$52354', '$5237A'])
@@ -565,10 +567,10 @@ class TourcraftExportTests(unittest.TestCase):
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 5, 7, 14, 15, 16, 17, 18, 20, 21, 27, 28, 50])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1, 1, 1])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 3, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 2, 1, 0, 4, 0, 1, 2, 1, 1, 1, 1, 0])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 27, 28, 50])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1, 1, 1])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 3, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 2, 1, 1, 0, 4, 0, 1, 2, 1, 1, 1, 1, 0])
         clotho_bus = services['groups'][-1]['buses'][0]
         self.assertEqual((clotho_bus['slot'], clotho_bus['rate'], clotho_bus['routeNumber'], len(clotho_bus['route'])),
                          (16, 512, 13616, 28))
@@ -666,6 +668,19 @@ class TourcraftExportTests(unittest.TestCase):
         catalogue['source']['programSha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'source.programSha256'):
             select_catalogue(self.spec, catalogue, self.geometry, self.support)
+
+    def test_logos_is_admitted_whole(self):
+        logos = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-17')
+        self.assertEqual((logos['name'], logos['offset']), ('LOGOS', 68))
+        self.assertEqual([i['group'] for i in logos['islands']], [8])
+        placements = [p for p in self.spec['placements'] if p['body'] == 'body-17']
+        self.assertEqual(len(placements), 24)
+        prison = next(p for p in placements if p['id'] == 'placement-08-32')
+        self.assertEqual((prison['geometry'], prison['variant'], prison['detail'], prison['key'], prison['state']),
+                         ('structure-018dda', 'scale=6,3', 'detail-023e3e', 16, 'initially-absent'))
+        selected = {g['id']: g for g in self.spec['geometry']}
+        self.assertIn('scale=6,3', selected['structure-018dda']['variants'])
+        self.assertIn('detail-023e3e', selected)
 
     def test_identity_uses_paths_and_unambiguous_lengths(self):
         self.assertEqual(content_identity([('a', b'bc'), ('d', b'e')]),

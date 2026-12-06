@@ -54,7 +54,7 @@ export const auditTaxiEarlyInitialization = async (
     async ({ SourceSession, content, codec, resume, dionControlCaptures }) => {
       assert.equal(
         expanded.contentSha256,
-        "6fef2aa67bfe0e9060bf7ad0ceb5fffc0fdc1b584bd5bf64f6536b68d70fdd88",
+        "58be92f7232d82b621c3d575613c224d985c0afb281bed86865b865dd02caef3",
       );
       const identity = codec.dionRecordIdentity(content);
       const controls = dionControlCaptures(content);

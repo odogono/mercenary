@@ -738,6 +738,14 @@
       ],
       "pointer": "$78CF"
     },
+    "logos": {
+      "bodyIndices": [
+        0,
+        29,
+        18
+      ],
+      "pointer": "$790E"
+    },
     "metis": {
       "bodyIndices": [
         0,
