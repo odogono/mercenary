@@ -1882,6 +1882,8 @@ const validateProgrammes = (
   const expectedEntries = [
     ...new Set(
       [
+        2,
+        3,
         15,
         ...(setsAdvertisingFlag ? [16] : []),
         17,

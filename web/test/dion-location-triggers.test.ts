@@ -147,8 +147,8 @@ const availability = (s: TourcraftSession, id: number) =>
 test('availability table is exported by rule and hostile $2A scripts stay gated', () => {
   const s = new TriggerSession(content);
   const table = new Map(scriptState(s).availabilityBytes);
-  // 30 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts + 3 endgame scripts ($11, $79, $7A) = 44.
-  expect(table.size).toBe(44);
+  // 30 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts + 2 ballot scripts ($02, $03) + 3 endgame scripts ($11, $79, $7A) = 46.
+  expect(table.size).toBe(46);
   expect(table.get(4)).toBe(0xe0);
   expect(table.get(16)).toBe(0xa0);
   expect(table.get(30)).toBe(0xa0);

@@ -66,6 +66,9 @@ export interface TourcraftState {
   readonly mineSitesRemaining: number;
   readonly owners: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly pawn: DionPawn;
+  /// `$55AD8..$55AFC`: ballot vote script (`2` or `3`) queued when reading a BALLOT PAPER
+  /// finishes, waiting for the message bar to clear and no other script (`flags[6]`) to run.
+  readonly pendingBallotScript: 2 | 3 | null;
   readonly phases: readonly number[];
   readonly playerZone: number;
   /// A Read still presenting its rows (`$722C`, `$7230`): the next row to show.

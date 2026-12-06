@@ -65,6 +65,10 @@ import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
 import { dionTitle } from './title.ts';
 import { activeHostileCraftCount } from './tourcraftEncounter.ts';
+import {
+  pollDecimal,
+  type TourcraftScriptState
+} from './tourcraftNarrative.ts';
 import { prepareTourcraftFrame } from './tourcraftPresentation.ts';
 import {
   createTourcraftResumePersistence,
@@ -84,6 +88,15 @@ import { TourcraftSession } from './tourcraftSession.ts';
 const surface = document.getElementById('game-surface')!;
 const status = document.getElementById('status')!;
 const failure = document.getElementById('failure')!;
+
+/// Mercenary III narrative flag indices (`$6EA4`, #1182).
+const FLAG_ELECTION_DECLARED = 0x09;
+const FLAG_REGISTERED_CANDIDATE = 0x0a;
+const FLAG_BLOW_IT_UP_WON = 0x11;
+const FLAG_PRESIDENT = 0x12;
+const FLAG_WON = 0x16;
+const FLAG_BIL_PRESIDENT = 0x17;
+const FLAG_BILL_DECIDED = 0x27;
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const chrome = installShellChrome(surface, {
   catalogueLabel: 'CATALOGUE',
@@ -537,9 +550,21 @@ try {
     root['floorLabel'] = String(lift.ride?.label ?? lift.floor);
     root['y'] = String(snapshot.eye[1]);
     const tc = snapshot.tourcraft!;
+    const narrative = snapshot.narrative as TourcraftScriptState;
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
-    root['won'] = String(Boolean(snapshot.narrative.flags[22]));
-    root['blowItUpWon'] = String(Boolean(snapshot.narrative.flags[17]));
+    root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
+    root['blowItUpWon'] = String(Boolean(narrative.flags[FLAG_BLOW_IT_UP_WON]));
+    root['electionDeclared'] = String(
+      Boolean(narrative.flags[FLAG_ELECTION_DECLARED])
+    );
+    root['registeredCandidate'] = String(
+      Boolean(narrative.flags[FLAG_REGISTERED_CANDIDATE])
+    );
+    root['president'] = String(Boolean(narrative.flags[FLAG_PRESIDENT]));
+    root['bilPresident'] = String(Boolean(narrative.flags[FLAG_BIL_PRESIDENT]));
+    root['billDecided'] = String(Boolean(narrative.flags[FLAG_BILL_DECIDED]));
+    root['poll'] = String(pollDecimal(narrative.poll[0]));
+    root['pollBil'] = String(pollDecimal(narrative.poll[1]));
     root['dead'] = String(tc.dead);
     root['detonatorArmed'] = String(tc.timedDetonator.armed);
     root['detonatorCharge'] = String(tc.timedDetonator.charge);
