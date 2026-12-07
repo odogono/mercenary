@@ -58,6 +58,12 @@ const body = (
 ): GammaBody => ({
   baseColour: '#888888',
   drawList: [],
+  environment: {
+    dayTemperature: 24,
+    nightTemperature: 23,
+    sea: false,
+    surfacePressure: 36
+  },
   id,
   name: id.toUpperCase(),
   position: { x, y: 0, z },

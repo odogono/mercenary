@@ -374,6 +374,48 @@
           "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
         }
       ]
+    },
+    {
+      "body": "body-19",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1226,
+      "name": "TRITON",
+      "offset": 76,
+      "recordsSha256": "52a49ca881b02c8176f8f0d890d07eba7601a72f99bf3427fb0375af5e16e35e",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
+    },
+    {
+      "body": "body-22",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1226,
+      "name": "JUNO",
+      "offset": 88,
+      "recordsSha256": "9c736e4e278fb0b2875c62d0f72785c6dd5ba3b055f73972720099beedbd14bd",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
     }
   ],
   "bodyPlacements": [

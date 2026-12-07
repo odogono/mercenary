@@ -40,6 +40,7 @@ BODY_Z = 0x5FC0
 BODY_SIZE = 0x6040
 BODY_APPEARANCE = 0x60C0
 BODY_Y = 0x626A
+BODY_ENVIRONMENT = 0x865C
 BODY_NAMES = 0x81DC
 DRAW_LIST_POINTERS = 0x809C
 DRAW_LIST_AREA = 0x811C
@@ -97,6 +98,32 @@ STARFIELD_CODE = (
     (0x050516, b'\x04\x44\x01\x28\xd8\x44\xd8\x44\xc9\xfc\x6c\xcc', 'the flight pitch offset and scale'),
     (0x0506F6, b'\x04\x44\x01\xc0\xd8\x44\xd8\x44\xc9\xfc\x6c\xcc', 'the space pitch offset and scale'),
     (0x0504A8, b'\x30\x29\x00\x42', 'the colour loop reading the word $42 past each slot'),
+)
+
+# Environmental Hazards and T/P gauge constants (#1209):
+# `$0592DC` copies four bytes from `$00865C + 4*index` into `$794A..$794D`
+# (sea flag, day temperature, night temperature, surface pressure).
+# `$058F2C` scales pressure by `(256 - altHi) >> 8`, checks `> 64` for `$05581C`
+# emergency escape, and selects day/night temperature by `$7A4E`.
+# `$0543FA` checks carried protective items against pressure <= 10, temp <= 20, temp > 34.
+# `$050F0E` runs the 500-VBL survival countdown and kills with string `code + 26`.
+# `$0527CC` clamps T (`$787E`) and P (`$7880`) gauges to 48 rows.
+ENVIRONMENT_EVIDENCE = 'docs/research/damocles-environmental-hazards.md'
+ENVIRONMENT_CODE = (
+    (0x0592DC, b"!\xe9'\x1cyJ", 'Body entry loads $00865C + 4*index into $794A..$794D'),
+    (0x058F32, b'2<\x01\x00', 'pressure altitude ceiling 256'),
+    (0x058F46, b'\x0c@\x00@', 'emergency escape pressure threshold > 64'),
+    (0x05440A, b'Jxq\xc6', 'ACME UNIVERSAL slot 135 check'),
+    (0x054410, b'\x0cx\x00\nx\x80', 'no-air threshold pressure <= 10'),
+    (0x054418, b'Jxq\xc2k\nJxq\xeak\x04', 'PRESSURE SUIT slots 134 and 144 check'),
+    (0x054428, b'\x0cx\x00\x14x~', 'cold threshold temperature <= 20'),
+    (0x054430, b'Jxq\xcek\xdaJxq\x9ak\xd4', 'THERMAL UNDIES slot 137 and ELECTRIC FIRE slot 124 check'),
+    (0x054440, b'\x0cx\x00"x~', 'heat threshold temperature > 34'),
+    (0x054448, b'Jxq\xcak\nJxq\x1ak\x04', 'HEAT RESIST SUIT slot 136 and SUNSHADE slot 92 check'),
+    (0x050F76, b'\x0c@\x01\xf4', 'survival countdown 500 VBLs'),
+    (0x050F96, b'\x06A\x00\x1a', 'death string offset +26'),
+    (0x05581C, b'r\x08', 'emergency escape string index 8'),
+    (0x0527D0, b'\x0c@\x001e\x040<\x000', 'T/P gauge clamp 48'),
 )
 
 EVIDENCE = 'docs/research/damocles-gamma-system.md'
@@ -300,6 +327,56 @@ def starfield(data: bytes) -> dict:
     }
 
 
+def body_environment(data: bytes, index: int) -> dict:
+    sea, day_temp, night_temp, surface_pressure = data[
+        BODY_ENVIRONMENT + index * 4:BODY_ENVIRONMENT + index * 4 + 4
+    ]
+    if sea not in (0, 0xFF):
+        raise ValueError(f'Body {index} sea byte at $00865C is {sea:#x}, expected 0 or $ff')
+    return {
+        'sea': sea != 0,
+        'dayTemperature': day_temp,
+        'nightTemperature': night_temp,
+        'surfacePressure': surface_pressure,
+    }
+
+
+def environment(data: bytes) -> dict:
+    for address, code, what in ENVIRONMENT_CODE:
+        expect_code(data, address, code, what)
+    end = BODY_ENVIRONMENT + SLOTS * 4
+    return {
+        'evidence': ENVIRONMENT_EVIDENCE,
+        'table': {
+            'address': hex_address(BODY_ENVIRONMENT),
+            'end': hex_address(end),
+            'sha256': hashlib.sha256(data[BODY_ENVIRONMENT:end]).hexdigest(),
+        },
+        'altitudeCeiling': 256,
+        'emergencyEscapePressure': 64,
+        'thresholds': {
+            'noAirMaxPressure': 10,
+            'coldMaxTemperature': 20,
+            'hotMinTemperature': 35,
+        },
+        'countdownVbls': 500,
+        'gaugeMax': 48,
+        'protectiveSlots': {
+            'universal': [135],
+            'pressure': [134, 144],
+            'cold': [137, 124],
+            'heat': [136, 92],
+        },
+        'warningStrings': {
+            'cold': 4,
+            'hot': 5,
+            'noAir': 6,
+            'emergencyEscape': 8,
+        },
+        'deathStringOffset': 26,
+    }
+
+
 def body(data: bytes, index: int, ids: list[str]) -> dict:
     x, y, z = (struct.unpack_from('>i', data, table + index * 4)[0]
                for table in (BODY_X, BODY_Y, BODY_Z))
@@ -317,6 +394,7 @@ def body(data: bytes, index: int, ids: list[str]) -> dict:
         'size': number(decoded),
         'radius': number(decoded / 256),
         'drawList': [ids[entry] for entry in draw_list(data, index)],
+        'environment': body_environment(data, index),
     }
     if index == DAMOCLES:
         record['positionKind'] = 'capture-time-sample'
@@ -392,6 +470,9 @@ def extract(data: bytes, source: dict) -> dict:
                 '>> 16, both word arithmetic, with the pitch offset for flight or space. The list '
                 'at $05D8C0 also holds a per-yaw index and a repeat of the first 268 stars one '
                 'turn on; both follow from the stars and are not published.',
+                'environment and each Body\'s environment block carry the per-Body sea/temperature/'
+                'pressure table at $00865C + 4*sourceIndex ($794A..$794D) and the verified operands '
+                'of $058F2C, $0543FA, $050F0E, $05581C and $0527CC (#1209).',
             ],
         },
         'coordinateSystem': {
@@ -402,6 +483,7 @@ def extract(data: bytes, source: dict) -> dict:
         'sky': sky(data),
         'comet': comet(data),
         'starfield': starfield(data),
+        'environment': environment(data),
         'bodies': bodies,
     }
 

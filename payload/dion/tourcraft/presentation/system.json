@@ -768,6 +768,17 @@
       ],
       "pointer": "$7933"
     },
+    "juno": {
+      "bodyIndices": [
+        0,
+        29,
+        23,
+        24,
+        25,
+        26
+      ],
+      "pointer": "$7925"
+    },
     "logos": {
       "bodyIndices": [
         0,
@@ -835,6 +846,15 @@
         26
       ],
       "pointer": "$793A"
+    },
+    "triton": {
+      "bodyIndices": [
+        0,
+        29,
+        20,
+        21
+      ],
+      "pointer": "$7916"
     },
     "vesta": {
       "bodyIndices": [
