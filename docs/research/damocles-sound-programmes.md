@@ -269,7 +269,11 @@ resumes where it was switched off.
 The stop leaves channel A's tone off in the mixer, and only the reset `$0508BC` turns it
 back on: the channel B and C programmes edit their own bits only. So once the music has
 played, the message tone is silent until the next load. That is read in the listing; no
-message was recorded after a switch-off.
+message was recorded after a switch-off. *(Corrected by
+[damocles-devices-and-sights.md](damocles-devices-and-sights.md): live traces show the
+music player never modifies `$7C04`, so the key click `$054848` fired when dropping or
+switching off `GHETTOBLASTER` immediately writes `$7C04` (`$D8`) back to `R7` and
+re-enables channel A tone.)*
 
 Each voice reads a byte stream: `0 n` picks volume table *n* from `$034FB0`, `1 n` picks
 pitch table *n* from `$03501A`, `2` then a 24-bit address jumps, and any other byte *d*

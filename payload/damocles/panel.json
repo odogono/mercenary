@@ -7834,23 +7834,19 @@
           "VULCAN    ",
           "ISLAND    "
         ],
-        "places": {
-          "0f": [
-            "\u000f\u0002\u0001\r\u0003\u0006\b\u0004\u0006\b",
-            "\u0005\u0003\u000b\u0006\u0006\b\u0007\u0006\b\b"
-          ]
-        },
+        "places": {},
+        "missingTerminator": true,
         "provenance": {
           "file": "DAM0",
           "offsetRange": [
             "$2464B",
-            "$24675"
+            "$2465F"
           ],
           "loadedRange": [
             "$2478B",
-            "$247B5"
+            "$2479F"
           ],
-          "sha256": "3fa94a0cb850cb66063a70905f6d4d329d73b91f8b55b25bfbf0284a213cd82b"
+          "sha256": "7d64262dcc8140f6b17afc8d59b4bfa4910cd753a51f7e57bebf05ecb77f3ec4"
         }
       },
       "15": {

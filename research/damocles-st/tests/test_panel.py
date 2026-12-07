@@ -213,12 +213,18 @@ class CompletePanelTests(unittest.TestCase):
         groups = a_to_z['groups']
         self.assertEqual(len(groups), 23)
         total_places = sum(len(g['places']) for g in groups.values())
-        self.assertEqual(total_places, 78)
+        self.assertEqual(total_places, 77)
         for group in groups.values():
             self.assertEqual([len(row) for row in group['header']], [10, 10])
+            for row in group['header']:
+                self.assertTrue(all(32 <= ord(ch) < 127 for ch in row))
             for rows in group['places'].values():
                 self.assertEqual([len(row) for row in rows], [10, 10])
+                for row in rows:
+                    self.assertTrue(all(32 <= ord(ch) < 127 for ch in row))
         self.assertEqual(groups['18']['places']['87'], ['CAPITAL   ', 'SPACEPORT '])
+        self.assertTrue(groups['14'].get('missingTerminator'))
+        self.assertEqual(groups['14']['places'], {})
 
 
 if __name__ == '__main__':

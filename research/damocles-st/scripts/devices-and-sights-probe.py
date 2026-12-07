@@ -44,6 +44,7 @@ sys.path.insert(0, str(LAB_ROOT))
 
 from damocleslab.catalogue import hatari_memstate_ram, walk_group_record  # noqa: E402
 from damocleslab.core import LabError, validate_image  # noqa: E402
+from damocleslab.panel_writers import decode_a_to_z_table  # noqa: E402
 from damocleslab.laboratory import (  # noqa: E402
     WORK_ROOT,
     _fifo_send,
@@ -61,7 +62,7 @@ FIRST_WORLD_SHA256 = "b019301ec5ac355301613db8e2bf6cd6d4a0df41311b6efedacfea87f2
 # ST scancodes (sent as decimal to hatari-event).
 KEYPAD_ENTER, KEYPAD_STAR, KEYPAD_PLUS, KEYPAD_MINUS = 0x72, 0x66, 0x4E, 0x4A
 KEYPAD_1 = 0x6D
-UP, DOWN, HELP = 0x48, 0x50, 0x62
+UP, DOWN, HELP, KEY_L = 0x48, 0x50, 0x62, 0x26
 
 # Core RAM addresses.
 STACK_COUNT, STACK = 0x61CC, 0x61CE
@@ -104,6 +105,9 @@ INSTRUCTIONS = [
     (0x04D4BE, "0c000001668a42787a62", "switch - on bit 1 clears $7A62"),
     # Music gate ($0594A4)
     (0x0594A4, "4a787a6267184a38718e6a12", "music gate requires $7A62 != 0 and slot 121 ($718E) carried"),
+    # Drop key click ($0546A4 support, $0546CC direct) -> $054848 restores R7 from $7C04
+    (0x0546A4, "610001a2", "support drop calls key click $054848"),
+    (0x0546CC, "6100017a", "direct drop calls key click $054848"),
     # Geiger rate ($04C814) and caller ($04D90E)
     (0x04C814, "4a3871fe6a0000b0083800077875670000a630387aa8b03876346600009a",
      "Geiger rate requires slot 149 carried, $7875 bit 7 on, and $7AA8.b == NOVABOMB body $7634.b"),
@@ -191,28 +195,48 @@ def sights_bar_pixels(ram: bytes, screen_base: int) -> dict:
     right = [[decode_pixel(ram, screen_base, x, y) for x in range(168, 176)] for y in (67, 68)]
     left_all_12 = all(p == 12 for row in left for p in row)
     right_all_12 = all(p == 12 for row in right for p in row)
-    gap_all_12 = all(p == 12 for row in gap for p in row)
+    gap_any_12 = any(p == 12 for row in gap for p in row)
     return {
         "screenBase": f"${screen_base:06X}",
         "leftAll12": left_all_12,
         "rightAll12": right_all_12,
-        "gapAll12": gap_all_12,
-        "barsPresent": left_all_12 and right_all_12 and not gap_all_12,
+        "gapAny12": gap_any_12,
+        "barsPresent": left_all_12 and right_all_12 and not gap_any_12,
     }
 
 
-def centre5_plane2_ink(ram: bytes, screen_base: int) -> dict:
-    """Count clear pixels on plane 2 in the two A TO Z text bands (y=170..174, 177..181)."""
+def load_panel_glyphs() -> dict[str, list[str]]:
+    payload = json.loads((REPO / "payload/damocles/panel.json").read_text())
+    return payload["fonts"]["panel"]["glyphs"]
+
+
+def centre5_matches_rows(
+    ram: bytes, screen_base: int, rows: list[str], glyphs: dict[str, list[str]]
+) -> dict:
+    """Verify exact plane-2 glyph bitmaps in the two A TO Z text bands (y=170..174, 177..181)."""
     counts = []
-    for y0 in (170, 177):
+    mismatches = 0
+    for row_idx, (y0, text) in enumerate(zip((170, 177), rows)):
         clear_px = 0
-        for y in range(y0, y0 + 5):
-            for x in range(130, 190):
-                idx = decode_pixel(ram, screen_base, x, y)
-                if ((idx >> 2) & 1) == 0:
-                    clear_px += 1
+        for char_idx, ch in enumerate(text):
+            glyph = glyphs[ch]
+            x0 = 130 + char_idx * 6
+            for dy in range(5):
+                for dx in range(6):
+                    # 5-pixel glyph + 1-pixel spacing column; ink clears plane 2.
+                    expected_ink = dx < 5 and glyph[dy][dx] == "1"
+                    actual_ink = ((decode_pixel(ram, screen_base, x0 + dx, y0 + dy) >> 2) & 1) == 0
+                    if actual_ink:
+                        clear_px += 1
+                    if actual_ink != expected_ink:
+                        mismatches += 1
         counts.append(clear_px)
-    return {"row0ClearPlane2": counts[0], "row1ClearPlane2": counts[1]}
+    return {
+        "row0ClearPlane2": counts[0],
+        "row1ClearPlane2": counts[1],
+        "exactMatch": mismatches == 0,
+        "mismatches": mismatches,
+    }
 
 
 def decode(run_dir: Path) -> None:
@@ -238,23 +262,25 @@ def decode(run_dir: Path) -> None:
     for lo, hi, label in SOURCE_RANGES:
         print(f"  ${lo:06X}..${hi:06X} ({label}): {sha256(ram[lo:hi])}")
 
-    # 42-group $7A6C place-name census
+    # 42-group $7A6C place-name census using the shared panel_writers helper
     non_empty = 0
     empty_groups = []
+    missing_terminators = []
     total_places = 0
     for group in range(42):
         _, _, ptr = walk_group_record(ram, group)
-        if ram[ptr] == 0:
+        table = decode_a_to_z_table(ram, ptr)
+        if table is None:
             empty_groups.append(group)
             continue
         non_empty += 1
-        pos = ptr + 20
-        while ram[pos] != 0:
-            total_places += 1
-            pos += 21
+        total_places += len(table["places"])
+        if table.get("missingTerminator"):
+            missing_terminators.append(group)
     print(
         f"\n$7A6C place-name census: {non_empty} non-empty groups, "
-        f"{len(empty_groups)} empty groups {empty_groups}, {total_places} named cells"
+        f"{len(empty_groups)} empty groups {empty_groups}, "
+        f"{total_places} valid named cells, missing terminators: {missing_terminators}"
     )
 
 
@@ -366,12 +392,14 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
         "geiger-lifecycle": "eris-spaceport-onfoot",
         "geiger-music-clash": "eris-spaceport-onfoot",
         "a-to-z-spaceport": "eris-spaceport-onfoot",
+        "a-to-z-interior": "interior-window",
         "a-to-z-f10-out-of-range": "eris-spaceport-onfoot",
         "sights-onfoot": "eris-spaceport-onfoot",
         "sights-aboard": "boarded-limo",
     }
     if case_name not in snapshots:
         raise LabError(f"unknown case {case_name}")
+    panel_glyphs = load_panel_glyphs()
 
     authority, config = load_configuration()
     root = resolve_roms_root(roms_root)
@@ -471,28 +499,35 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                 rec = record_step("drop-while-on", ram, ym, {
                     "carried": bool(ram[handling_addr(SLOT_GHETTOBLASTER)] & 0x80),
                 })
-                if rec["panel"] != "00000000" or rec["musicState"] != "0000" or rec["musicSwitch"] != "ffff":
+                if (
+                    rec["panel"] != "00000000"
+                    or rec["musicState"] != "0000"
+                    or rec["musicSwitch"] != "ffff"
+                    or (int(rec["switchBits"], 16) & 0x02) == 0
+                ):
                     raise LabError(f"ghettoblaster drop-while-on unexpected: {rec}")
 
-                # Press Help ($62) to trigger a message after music stopped; check YM R7 bit 0
+                # Press Help ($62) to trigger a message after music stopped; assert R7 bit 0 is clear (tone A on)
                 press(handle, HELP)
                 time.sleep(0.35)
                 ram, ym = sample(handle, run_directory, log_path, "04-help-after-stop", capture_ym=True)
-                record_step("help-after-stop", ram, ym)
+                rec = record_step("help-after-stop", ram, ym)
+                if (ym.get("R7", 0xFF) & 0x01) != 0 or ym.get("R8", 0) != 0x0C:
+                    raise LabError(f"ghettoblaster help-after-stop channel A not audible: {rec}")
                 # Dismiss Help pause menu with Space ($39)
                 press(handle, 0x39)
                 time.sleep(0.6)
 
-                # Re-carry GHETTOBLASTER (simulating re-take) to verify music resumes automatically
+                # Simulated re-take (RAM poke of carried state) to verify music resumes automatically
                 _fifo_send(handle, ["hatari-stop", "hatari-debug setopt hex",
                                     *give_carried_pokes(ram, [SLOT_GHETTOBLASTER]), "hatari-cont"])
                 time.sleep(1.0)
-                ram, ym = sample(handle, run_directory, log_path, "05-retake-resumes", capture_ym=True)
-                rec = record_step("retake-resumes", ram, ym, {
+                ram, ym = sample(handle, run_directory, log_path, "05-simulated-retake-resumes", capture_ym=True)
+                rec = record_step("simulated-retake-resumes", ram, ym, {
                     "carried": bool(ram[handling_addr(SLOT_GHETTOBLASTER)] & 0x80),
                 })
                 if rec["musicState"] != "ffff":
-                    raise LabError(f"ghettoblaster retake did not resume music: {rec}")
+                    raise LabError(f"ghettoblaster simulated retake did not resume music: {rec}")
 
                 # Re-open and switch OFF with keypad -
                 press(handle, KEYPAD_ENTER)
@@ -585,7 +620,32 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                 if rec["panel"] != "00000000" or rec["geigerRate"] != 0 or (int(rec["switchBits"], 16) & 0x80) == 0:
                     raise LabError(f"geiger drop-while-on unexpected: {rec}")
 
+                # Simulated re-take (RAM poke of carried state) -> rate resumes to 3
+                _fifo_send(handle, [
+                    "hatari-stop", "hatari-debug setopt hex",
+                    *give_carried_pokes(ram, [SLOT_GEIGER]),
+                    "hatari-cont",
+                ])
+                time.sleep(1.0)
+                ram, _ = sample(handle, run_directory, log_path, "07-simulated-retake")
+                rec = record_step("simulated-retake", ram, extra={
+                    "carried": bool(ram[handling_addr(SLOT_GEIGER)] & 0x80),
+                })
+                if not rec["carried"] or rec["geigerRate"] != 3:
+                    raise LabError(f"geiger simulated retake did not resume ticking: {rec}")
+
+                # Re-open and switch OFF with keypad -
+                press(handle, KEYPAD_ENTER)
+                time.sleep(2.5)
+                press(handle, KEYPAD_MINUS)
+                time.sleep(1.0)
+                ram, _ = sample(handle, run_directory, log_path, "08-off")
+                rec = record_step("off", ram)
+                if (int(rec["switchBits"], 16) & 0x80) != 0 or rec["geigerRate"] != 0:
+                    raise LabError(f"geiger off failed: {rec}")
+
             elif case_name == "geiger-music-clash":
+                # Phase 1: GHETTOBLASTER playing alone -> assert YM2149 R7 == $F1
                 _fifo_send(handle, [
                     "hatari-stop", "hatari-debug setopt hex",
                     *give_carried_pokes(ram0, [SLOT_GHETTOBLASTER, SLOT_GEIGER]),
@@ -596,38 +656,65 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                     "hatari-stop", "hatari-debug setopt hex",
                     *place_novabomb_near_player_pokes(ram0, dx=64),
                     poke(MUSIC_SWITCH, bytes.fromhex("ffff")),
+                    poke(SWITCH_BITS, bytes.fromhex("00000002")),
+                    "hatari-cont",
+                ])
+                time.sleep(1.2)
+                ram, ym = sample(handle, run_directory, log_path, "00-music-only", capture_ym=True)
+                rec0 = record_step("music-only", ram, ym)
+                if rec0["musicState"] != "ffff" or rec0["geigerRate"] != 0 or ym.get("R7") != 0xF1:
+                    raise LabError(f"geiger-music-clash music-only unexpected: {rec0}")
+
+                # Phase 2: arm :trace breakpoint on $04C6B2 (Geiger click) and turn Geiger ON -> assert R7 == $D8
+                bp_log_offset = log_path.stat().st_size if log_path.is_file() else 0
+                _fifo_send(handle, [
+                    "hatari-stop", "hatari-debug setopt hex",
+                    "hatari-debug b pc = $4c6b2 :trace",
                     poke(SWITCH_BITS, bytes.fromhex("00000082")),
                     "hatari-cont",
                 ])
-                time.sleep(1.5)
-                ram, ym = sample(handle, run_directory, log_path, "00-both-active", capture_ym=True)
-                rec = record_step("both-active", ram, ym)
-                if rec["musicState"] != "ffff" or rec["geigerRate"] != 3:
-                    raise LabError(f"geiger-music-clash setup failed: {rec}")
+                time.sleep(1.2)
+                ram, ym = sample(handle, run_directory, log_path, "01-both-active", capture_ym=True)
+                bp_log = log_path.read_bytes()[bp_log_offset:].decode("latin1", errors="replace")
+                click_hits = len(re.findall(r"pc\s*=\s*\$4c6b2", bp_log, re.IGNORECASE))
+                rec1 = record_step("both-active", ram, ym, {"geigerClickTraceHits": click_hits})
+                if rec1["musicState"] != "ffff" or rec1["geigerRate"] != 3 or ym.get("R7") != 0xD8 or click_hits < 1:
+                    raise LabError(f"geiger-music-clash overwrite not observed: {rec1}")
 
-            elif case_name == "a-to-z-spaceport":
+            elif case_name in ("a-to-z-spaceport", "a-to-z-interior"):
+                expected_rows = ["CAPITAL   ", "SPACEPORT "]
                 _fifo_send(handle, ["hatari-stop", "hatari-debug setopt hex",
                                     *give_carried_pokes(ram0, [SLOT_A_TO_Z]), "hatari-cont"])
                 time.sleep(0.5)
                 press(handle, KEYPAD_ENTER)
                 time.sleep(2.5)
                 ram, _ = sample(handle, run_directory, log_path, "00-open")
+                ink68 = centre5_matches_rows(ram, 0x68000, expected_rows, panel_glyphs)
+                ink78 = centre5_matches_rows(ram, 0x78000, expected_rows, panel_glyphs)
                 rec = record_step("open", ram, extra={
-                    "ink68000": centre5_plane2_ink(ram, 0x68000),
-                    "ink78000": centre5_plane2_ink(ram, 0x78000),
+                    "indoor": (u16(ram, 0x7B34) & 0x4000) == 0,
+                    "ink68000": ink68,
+                    "ink78000": ink78,
                 })
-                if rec["panel"] != "38050000" or rec["placeText"] != ["CAPITAL   ", "SPACEPORT "]:
-                    raise LabError(f"a-to-z open unexpected: {rec}")
+                if (
+                    rec["panel"] != "38050000"
+                    or rec["placeText"] != expected_rows
+                    or not ink68["exactMatch"]
+                    or not ink78["exactMatch"]
+                ):
+                    raise LabError(f"{case_name} open unexpected: {rec}")
+                if case_name == "a-to-z-interior" and not rec["indoor"]:
+                    raise LabError(f"a-to-z-interior expected indoor flag: {rec}")
 
-                # Press +, -, *, 1 — all must be ignored
-                for label, key in [("plus", KEYPAD_PLUS), ("minus", KEYPAD_MINUS),
-                                   ("star", KEYPAD_STAR), ("digit1", KEYPAD_1)]:
-                    press(handle, key)
-                    time.sleep(0.4)
-                ram, _ = sample(handle, run_directory, log_path, "01-after-ignored-keys")
-                rec = record_step("after-ignored-keys", ram)
-                if rec["panel"] != "38050000" or rec["placeText"] != ["CAPITAL   ", "SPACEPORT "]:
-                    raise LabError(f"a-to-z keys not ignored: {rec}")
+                if case_name == "a-to-z-spaceport":
+                    # Press +, -, *, 1 — all must be ignored
+                    for key in (KEYPAD_PLUS, KEYPAD_MINUS, KEYPAD_STAR, KEYPAD_1):
+                        press(handle, key)
+                        time.sleep(0.4)
+                    ram, _ = sample(handle, run_directory, log_path, "01-after-ignored-keys")
+                    rec = record_step("after-ignored-keys", ram)
+                    if rec["panel"] != "38050000" or rec["placeText"] != expected_rows:
+                        raise LabError(f"a-to-z keys not ignored: {rec}")
 
             elif case_name == "a-to-z-f10-out-of-range":
                 _fifo_send(handle, ["hatari-stop", "hatari-debug setopt hex",
@@ -636,11 +723,15 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                 press(handle, KEYPAD_ENTER)
                 time.sleep(2.5)
                 ram, _ = sample(handle, run_directory, log_path, "00-open-spaceport")
-                rec0 = record_step("open-spaceport", ram, extra={
-                    "ink68000": centre5_plane2_ink(ram, 0x68000),
-                    "ink78000": centre5_plane2_ink(ram, 0x78000),
-                })
-                if rec0["panel"] != "38050000" or rec0["placeText"] != ["CAPITAL   ", "SPACEPORT "]:
+                ink68 = centre5_matches_rows(ram, 0x68000, ["CAPITAL   ", "SPACEPORT "], panel_glyphs)
+                ink78 = centre5_matches_rows(ram, 0x78000, ["CAPITAL   ", "SPACEPORT "], panel_glyphs)
+                rec0 = record_step("open-spaceport", ram, extra={"ink68000": ink68, "ink78000": ink78})
+                if (
+                    rec0["panel"] != "38050000"
+                    or rec0["placeText"] != ["CAPITAL   ", "SPACEPORT "]
+                    or not ink68["exactMatch"]
+                    or not ink78["exactMatch"]
+                ):
                     raise LabError(f"a-to-z-f10 initial open unexpected: {rec0}")
 
                 # Press Help ($62) then F10 ($44) to trigger $05591A -> $04E21E (OUT OF RANGE)
@@ -649,11 +740,15 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                 press(handle, 0x44)
                 time.sleep(1.2)
                 ram, _ = sample(handle, run_directory, log_path, "01-after-f10")
-                rec1 = record_step("after-f10", ram, extra={
-                    "ink68000": centre5_plane2_ink(ram, 0x68000),
-                    "ink78000": centre5_plane2_ink(ram, 0x78000),
-                })
-                if rec1["placePtr"] != "04d9f2" or rec1["placeText"] != ["  OUT OF  ", "  RANGE   "]:
+                ink68 = centre5_matches_rows(ram, 0x68000, ["  OUT OF  ", "  RANGE   "], panel_glyphs)
+                ink78 = centre5_matches_rows(ram, 0x78000, ["  OUT OF  ", "  RANGE   "], panel_glyphs)
+                rec1 = record_step("after-f10", ram, extra={"ink68000": ink68, "ink78000": ink78})
+                if (
+                    rec1["placePtr"] != "04d9f2"
+                    or rec1["placeText"] != ["  OUT OF  ", "  RANGE   "]
+                    or not ink68["exactMatch"]
+                    or not ink78["exactMatch"]
+                ):
                     raise LabError(f"a-to-z-f10 did not reset to OUT OF RANGE: {rec1}")
 
             elif case_name in ("sights-onfoot", "sights-aboard"):
@@ -665,13 +760,19 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
 
                 _fifo_send(handle, ["hatari-stop", "hatari-debug setopt hex",
                                     *give_carried_pokes(ram, [SLOT_SIGHTS], face_open=(case_name == "sights-onfoot")), "hatari-cont"])
-                time.sleep(1.2)
+                time.sleep(1.8)
                 ram, _ = sample(handle, run_directory, log_path, "01-carried")
                 s68 = sights_bar_pixels(ram, 0x68000)
                 s78 = sights_bar_pixels(ram, 0x78000)
-                rec = record_step("carried", ram, extra={"sights68000": s68, "sights78000": s78})
-                if not (s68["barsPresent"] and s78["barsPresent"]):
-                    raise LabError(f"{case_name} crosshair bars not present on both buffers: {rec}")
+                front = s78 if u32(ram, DRAW_BUFFER) == 0x68000 else s68
+                rec = record_step("carried", ram, extra={
+                    "drawBuffer": f"${u32(ram, DRAW_BUFFER):06X}",
+                    "frontBarsPresent": front["barsPresent"],
+                    "sights68000": s68,
+                    "sights78000": s78,
+                })
+                if not front["barsPresent"]:
+                    raise LabError(f"{case_name} crosshair bars not present on displayed front buffer: {rec}")
 
                 if case_name == "sights-onfoot":
                     press(handle, DOWN)
@@ -686,6 +787,23 @@ def run_case(case_name: str, roms_root: Path | None, settle: float) -> Path:
                     })
                     if rec["carried"] or s68["barsPresent"] or s78["barsPresent"]:
                         raise LabError(f"sights-onfoot drop did not clear crosshair: {rec}")
+                else:
+                    # Leave the V.I.P. LIMO (L = $26) -> occupancy 0 -> 1; crosshair must persist
+                    press(handle, KEY_L)
+                    time.sleep(1.5)
+                    ram, _ = sample(handle, run_directory, log_path, "02-after-leave")
+                    s68 = sights_bar_pixels(ram, 0x68000)
+                    s78 = sights_bar_pixels(ram, 0x78000)
+                    front = s78 if u32(ram, DRAW_BUFFER) == 0x68000 else s68
+                    rec = record_step("after-leave", ram, extra={
+                        "carried": bool(ram[handling_addr(SLOT_SIGHTS)] & 0x80),
+                        "drawBuffer": f"${u32(ram, DRAW_BUFFER):06X}",
+                        "frontBarsPresent": front["barsPresent"],
+                        "sights68000": s68,
+                        "sights78000": s78,
+                    })
+                    if rec["occupancy"] != 1 or not front["barsPresent"]:
+                        raise LabError(f"sights-aboard leave did not keep crosshair across occupancy change: {rec}")
 
             _fifo_send(handle, ["hatari-stop"])
             time.sleep(0.3)
@@ -729,6 +847,7 @@ def main() -> None:
             "geiger-lifecycle",
             "geiger-music-clash",
             "a-to-z-spaceport",
+            "a-to-z-interior",
             "a-to-z-f10-out-of-range",
             "sights-onfoot",
             "sights-aboard",
