@@ -1,3 +1,4 @@
+import { structureRemoved } from '../damocles/timedDetonator.ts';
 import { ViewInterpolator } from '../enhanced/interpolation.ts';
 import {
   describeWeather,
@@ -77,6 +78,7 @@ import {
   tourcraftWhere
 } from './tourcraftSave.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
+import { FLAG_LAND_TITLE, FLAG_PLANNING_PERMISSION } from './tourcraftState.ts';
 
 /// The Mercenary III Gameplay Session's document, `/dion` (#647).
 ///
@@ -94,8 +96,10 @@ const FLAG_ELECTION_DECLARED = 0x09;
 const FLAG_REGISTERED_CANDIDATE = 0x0a;
 const FLAG_BLOW_IT_UP_WON = 0x11;
 const FLAG_PRESIDENT = 0x12;
+const FLAG_TAX_SWINDLE = 0x13;
 const FLAG_WON = 0x16;
 const FLAG_BIL_PRESIDENT = 0x17;
+const FLAG_DEPUTISED = 0x18;
 const FLAG_BILL_DECIDED = 0x27;
 /// Resident slot for `DOOR KEY A` (`$22` / 34), whose bit 7 (`$80`) Script `$77` sets silently.
 const SLOT_DOOR_KEY_A = 34;
@@ -490,7 +494,8 @@ try {
     if (panelPixels !== undefined) {
       viewPresentation?.render(
         () => views.view(currentScene(), session.passPhase(clock.leftover)),
-        panelPixels
+        panelPixels,
+        session.flashWhite
       );
     }
   };
@@ -563,7 +568,16 @@ try {
       Boolean(narrative.flags[FLAG_REGISTERED_CANDIDATE])
     );
     root['president'] = String(Boolean(narrative.flags[FLAG_PRESIDENT]));
+    root['taxSwindle'] = String(Boolean(narrative.flags[FLAG_TAX_SWINDLE]));
     root['bilPresident'] = String(Boolean(narrative.flags[FLAG_BIL_PRESIDENT]));
+    root['deputised'] = String(Boolean(narrative.flags[FLAG_DEPUTISED]));
+    root['landTitle'] = String(Boolean(narrative.flags[FLAG_LAND_TITLE]));
+    root['planningPermission'] = String(
+      Boolean(narrative.flags[FLAG_PLANNING_PERMISSION])
+    );
+    root['instantPrisonBuilt'] = String(
+      !structureRemoved(tc.structureDamage, 8, 0x32)
+    );
     root['billDecided'] = String(Boolean(narrative.flags[FLAG_BILL_DECIDED]));
     root['doorKeyA'] = String(
       tc.residents.some(

@@ -10,9 +10,7 @@ import type { DionResident } from './world.ts';
 /// and `$55794` (Drop), the stack moves `$4E1FC`/`$4E230`/`$4E2A6`/`$4E2B8`, the panel label
 /// scroll `$4E3A6` and the storage staging `$53CC4`. The rules every Title shares are in
 /// `interaction/carriedStack.ts`; this file owns Mercenary III's resident records, Residence and
-/// effects.
-///
-/// The slot-213 flag (`$5591E`) remains `unported`.
+/// effects. Slot 213's `$6EDE` Instant Prison timer (`$5591E`) is armed by `TourcraftSession`.
 
 export type CarriedResident = DionResident & { readonly bodyOffset: number };
 
@@ -367,8 +365,7 @@ export const drop = (
     kind: 'done',
     ...(message === undefined ? {} : { message }),
     residents: staged(dropped, stack),
-    ...trade,
-    ...(head === 213 ? { unported: 'slot 213 drop flag $6EDE' } : {})
+    ...trade
   };
 };
 

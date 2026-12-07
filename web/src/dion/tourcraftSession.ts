@@ -120,6 +120,10 @@ import {
   DION_EXPLOSIVE_ARMED_MODEL,
   DION_EXPLOSIVE_FIRST_SLOT,
   DION_EXPLOSIVE_LAST_SLOT,
+  DION_INSTANT_PRISON_SLOT,
+  DION_RED_TAPE_SLOT,
+  FLAG_LAND_TITLE,
+  FLAG_PLANNING_PERMISSION,
   advanceFaces,
   faceOutputs,
   initialTourcraftCarry,
@@ -261,6 +265,8 @@ const ARRIVALS: ReadonlyMap<
   [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
   // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
+  // Derived from LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`) centre; no manual landing frame was recorded in #1189.
+  [68, { eye: [85_213_184, 0, 173_555_712], heading: 0 }],
   // docs/research/mercenary-iii-damocles-body-landing.md, frame 7294, cell `$694/$138`.
   [116, { eye: [110_362_624, 0, 20_447_232], heading: 4 }]
 ]);
@@ -320,6 +326,11 @@ export class TourcraftSession extends DionSession {
   private levelPitch = 0;
   /// `$52700..$5271E`: whether the death prompt (`$21`) has been queued once after death.
   private deathMessage = false;
+  /// `$53020` / `$051D74`: whether the bit shifted out of `screenFlash` this tick paints the view white.
+  private flashWhiteState = false;
+  get flashWhite(): boolean {
+    return this.flashWhiteState;
+  }
   constructor(
     readonly promoted: TourcraftContent,
     restore?: DionResumeRecord
@@ -364,7 +375,17 @@ export class TourcraftSession extends DionSession {
           promoted.gameplay.mineSites.remaining,
         shields:
           this.state.tourcraft?.shieldCharges ?? DION_INITIAL_SHIELD_CHARGES
-      })
+      }),
+      () => {
+        const bil = this.state.tourcraft?.residents.find(r => r.slot === 218);
+        return (
+          bil !== undefined &&
+          bil.bodyOffset === 0x44 &&
+          bil.association === 1 &&
+          bil.body === 0 &&
+          bil.cell === 0x32
+        );
+      }
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -415,6 +436,7 @@ export class TourcraftSession extends DionSession {
           ...initialHeadCommands(),
           box: { from: null, fromItem: null, steps: 49, to: null }
         },
+        instantPrisonTimer: 0,
         lift: { doorway: null, floor: 0, ride: null },
         liveIntent: IDLE,
         mineSitesRemaining: promoted.gameplay.mineSites.remaining,
@@ -426,6 +448,7 @@ export class TourcraftSession extends DionSession {
         reading: null,
         residents: initialTourcraftResidents(promoted),
         safeGate: false,
+        screenFlash: 0,
         shieldCharges: DION_INITIAL_SHIELD_CHARGES,
         structureDamage: [...promoted.gameplay.initialStructureDamage],
         switches: 0,
@@ -960,6 +983,17 @@ export class TourcraftSession extends DionSession {
     if (this.state.clock.seconds !== previous.clock.seconds) {
       this.tickDetonatorCountdown();
     }
+    const flash = this.expanded.screenFlash;
+    this.flashWhiteState = (flash & 0x80_00) !== 0;
+    if (flash !== 0) {
+      this.state = {
+        ...this.state,
+        tourcraft: {
+          ...this.expanded,
+          screenFlash: (flash << 1) & 0xff_ff
+        }
+      };
+    }
     // `$52700..$5271E`: once the cause message (`$22`, `$23`, or `$30`) clears, present `$21`
     // (`YOU'RE A BIT DEAD - TO QUIT OR LOAD PRESS HELP`) once and wait for HELP/Load.
     if (
@@ -1071,6 +1105,13 @@ export class TourcraftSession extends DionSession {
       // `$558FA`: a drop writes -1 to the entry latch so a dropped Transporter does not fire
       // until a frame finds the player outside every cube.
       this.setTransporterLatch(-1);
+      // `$5591E..$55928`: dropping INSTANT PRISON (slot 213) arms `$6EDE = 1`.
+      if (droppedSlot === 213) {
+        this.state = {
+          ...this.state,
+          tourcraft: { ...this.expanded, instantPrisonTimer: 1 }
+        };
+      }
       // `$559C6` -> `$5B910`: dropping the armed EXPLOSIVE captures `regionBlast` and `door`
       // (`$70EC/$70EE`) at the Drop.
       const detonator = this.expanded.timedDetonator;
@@ -1695,13 +1736,7 @@ export class TourcraftSession extends DionSession {
     };
 
     if (rebuiltWorkspace) {
-      this.contents.clear();
-      this.worlds.clear();
-      if (this.state.location !== 65_535) {
-        this.content = this.contentFor(
-          this.groupAt(this.state.location, this.state.eye)
-        );
-      }
+      this.rebuildWorkspace();
     }
     if (mineScript !== null) {
       this.narrative.start(mineScript);
@@ -3045,6 +3080,122 @@ export class TourcraftSession extends DionSession {
       this.notes.push('fruit-machine bankruptcy script $76 is not ported');
     }
   }
+  private rebuildWorkspace(): void {
+    this.contents.clear();
+    this.worlds.clear();
+    if (this.state.location !== 65_535) {
+      this.content = this.contentFor(
+        this.groupAt(this.state.location, this.state.eye)
+      );
+    }
+  }
+
+  private rejectPrison(messageId: number): void {
+    this.narrative.idMessage(messageId);
+    this.state = {
+      ...this.state,
+      narrative: this.narrative.state,
+      tourcraft: { ...this.expanded, instantPrisonTimer: 0 }
+    };
+  }
+
+  /// `$515DC..$516AC`: validate a dropped INSTANT PRISON (slot 213) on LOGOS `8:$32` and count
+  /// 50 passes (`$6EDE = -50 -> 0`) before removing `8:$32` from `$57DA`, consuming slot 213,
+  /// flashing `$AAAA`, and rebuilding the workspace so `8:$32` (`structure-018dda`, key 37) appears.
+  private stepInstantPrison(): void {
+    const timer = this.expanded.instantPrisonTimer;
+    if (timer === 0) {
+      return;
+    }
+    if (timer > 0) {
+      const prison = this.expanded.residents.find(
+        r => r.slot === DION_INSTANT_PRISON_SLOT
+      );
+      const group =
+        this.state.location === 65_535
+          ? -1
+          : this.groupAt(this.state.location, this.state.eye);
+      const xLo = prison ? Math.trunc(prison.position[0]) & 0xff_ff : -1;
+      const zLo = prison ? Math.trunc(prison.position[2]) & 0xff_ff : -1;
+      const validSite =
+        group === 8 &&
+        this.state.cell === 0x32 &&
+        prison !== undefined &&
+        prison.bodyOffset === 0x44 &&
+        Math.trunc(prison.position[1]) === 0 &&
+        xLo > 0x75_7e &&
+        xLo <= 0x77_fe &&
+        zLo > 0x7b_28 &&
+        zLo <= 0x7d_a8;
+      if (!validSite) {
+        this.rejectPrison(0x17);
+        return;
+      }
+      // `$51640`: holding RED TAPE (slot 126, `$6616` bit 7) bypasses both `flag $0B` and `flag $0C`.
+      const redTapeHeld =
+        (this.expanded.residents.find(r => r.slot === DION_RED_TAPE_SLOT)
+          ?.state ?? 0) >= 128;
+      if (!redTapeHeld) {
+        if (!this.narrative.state.flags[FLAG_LAND_TITLE]) {
+          this.rejectPrison(0x17);
+          return;
+        }
+        if (!this.narrative.state.flags[FLAG_PLANNING_PERMISSION]) {
+          this.rejectPrison(0x18);
+          return;
+        }
+      }
+      this.narrative.idMessage(0x19);
+      this.state = {
+        ...this.state,
+        narrative: this.narrative.state,
+        tourcraft: { ...this.expanded, instantPrisonTimer: -50 }
+      };
+      return;
+    }
+    const nextTimer = timer + 1;
+    if (nextTimer < 0) {
+      this.state = {
+        ...this.state,
+        tourcraft: { ...this.expanded, instantPrisonTimer: nextTimer }
+      };
+      return;
+    }
+    const first = this.expanded.structureDamage[0];
+    const structureDamage =
+      first !== undefined &&
+      first.group === 8 &&
+      first.cell === 0x32 &&
+      first.word === 0
+        ? this.expanded.structureDamage.slice(1)
+        : this.expanded.structureDamage.filter(
+            d => !(d.group === 8 && d.cell === 0x32 && d.word === 0)
+          );
+    const residents = this.expanded.residents.map(r =>
+      r.slot === DION_INSTANT_PRISON_SLOT
+        ? {
+            ...r,
+            association: 0,
+            body: 0,
+            bodyOffset: 0,
+            cell: 0,
+            group: 0
+          }
+        : r
+    );
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.expanded,
+        instantPrisonTimer: 0,
+        residents,
+        screenFlash: 0xaa_aa,
+        structureDamage
+      }
+    };
+    this.rebuildWorkspace();
+  }
+
   private worldFrame(): void {
     if (this.expanded.blastPending) {
       this.detonate();
@@ -3053,6 +3204,9 @@ export class TourcraftSession extends DionSession {
       this.narrative.frame();
       this.state = { ...this.state, narrative: this.narrative.state };
       return;
+    }
+    if (this.expanded.instantPrisonTimer !== 0) {
+      this.stepInstantPrison();
     }
     const previous = this.state.tourcraft!;
     if (this.state.frame > 0) {

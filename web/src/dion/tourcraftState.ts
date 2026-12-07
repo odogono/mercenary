@@ -25,6 +25,12 @@ export const DION_EXPLOSIVE_FIRST_SLOT = 75;
 export const DION_EXPLOSIVE_LAST_SLOT = 81;
 export const DION_EXPLOSIVE_ARMED_MODEL = 257;
 
+/// Instant Prison (`$6EDE`) item slots and narrative flags (`$6EA4`, #1190).
+export const DION_RED_TAPE_SLOT = 126;
+export const DION_INSTANT_PRISON_SLOT = 213;
+export const FLAG_LAND_TITLE = 0x0b;
+export const FLAG_PLANNING_PERMISSION = 0x0c;
+
 export interface TourcraftState {
   readonly armed: boolean;
   /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.
@@ -53,6 +59,8 @@ export interface TourcraftState {
   readonly frameTicks: number;
   /// The open panel and the centre box (`$6F0E`, `$6F04`, `$53950`), shared with Damocles.
   readonly head: HeadCommandState;
+  /// `$6EDE`: INSTANT PRISON (slot 213) build timer (`0` idle, `1` armed on drop, `-50..-1` building).
+  readonly instantPrisonTimer: number;
   /// The lift (#835): the Floor whose structure the cell binds, a ride between the request
   /// and the arrival (`$6F3A`, `$6F3E`, `$7158`), and the attachment slot of the last door
   /// region the region scan reached (`$717E`), whose door a ride pins shut.
@@ -82,6 +90,8 @@ export interface TourcraftState {
   })[];
   /// `$70F6`: NOVAGEN SAFE gate opened by a charge <= 3 blast.
   readonly safeGate: boolean;
+  /// `$53020`: 16-bit screen flash shift register (e.g. `$AAAA` on Instant Prison completion).
+  readonly screenFlash: number;
   /// `$6ECA`: SHIELD charges remaining (seeded to 5).
   readonly shieldCharges: number;
   /// `$57DA`: up to 9 structure-damage entries (seeded with `8:$32`).

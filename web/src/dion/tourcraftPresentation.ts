@@ -7,7 +7,7 @@ import type { TourcraftSession } from './tourcraftSession.ts';
 export const prepareTourcraftFrame = (session: TourcraftSession) => {
   const planned = session.planFrame();
   const rgba = new Uint8ClampedArray(320 * 200 * 4);
-  frameRgba(planned, rgba);
+  frameRgba(planned, rgba, session.flashWhite);
   const panel = drawDionPanel(
     session.promoted.legacy.panel,
     session.panelView()

@@ -169,7 +169,8 @@ export class TourcraftNarrative extends DionNarrative {
     private readonly statusCounters: () => {
       readonly mineSites: number;
       readonly shields: number;
-    } = () => ({ mineSites: 6, shields: 5 })
+    } = () => ({ mineSites: 6, shields: 5 }),
+    private readonly bilInLogosPrison: () => boolean = () => false
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -340,12 +341,15 @@ export class TourcraftNarrative extends DionNarrative {
       case 0x0c:
       case 0x12:
       case 0x17:
-      case 0x23: {
+      case 0x23:
+      case 0x29: {
         if (i.op === 0x23 && op[0] !== CASH) {
           throw new Error('Unsupported account');
         }
         // `$17`: the operand below the poll byte `$6EAA`, compared as BCD bytes. `$23`: the
-        // 48-bit account at least the long and word operands, as BCD digits.
+        // 48-bit account at least the long and word operands, as BCD digits. `$29` (`if_6B84`,
+        // `$52FE0`): `cmpi.l #$44010032, $6b84.l` (PCB SEATED slot 218 inside LOGOS `8:$32`
+        // Floor 0 Region 1).
         const condition =
           i.op === 0x0b
             ? op[0] === this.state.lastKey
@@ -359,7 +363,9 @@ export class TourcraftNarrative extends DionNarrative {
                       op[1]!.toString(16).padStart(8, '0') +
                         op[2]!.toString(16).padStart(4, '0')
                     )
-                  : Boolean(this.state.flags[op[0]!]);
+                  : i.op === 0x29
+                    ? this.bilInLogosPrison()
+                    : Boolean(this.state.flags[op[0]!]);
         if (i.op === 0x0b && condition) {
           this.effects.push({ kind: 'click' });
         }

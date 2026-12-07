@@ -206,6 +206,27 @@
           "sha256": "32d427931ab167828ef7ce5f937db0f47288aefb5f86a0d4e66f9b711c427eed"
         }
       ]
+    },
+    {
+      "body": "body-17",
+      "evidence": "docs/research/mercenary-iii-tax-swindle-ending.md",
+      "issue": 1190,
+      "name": "LOGOS",
+      "offset": 68,
+      "recordsSha256": "dee7c82a6fe9ea3e1351b6ec7bb302a41b587f413c333cde9ad4e8afe573d2ab",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 23,
+          "group": 8,
+          "ramSha256": "d3456e86978dc67126d4e5fd1e1b3d88cb3df946779b766346d6b8fe43949ab0",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "39cb8df23fe39b7227f12358a032fb1c795e62c9ac49e377728fbea0c289eaa8"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -9588,6 +9609,12 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-07.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-8": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-08.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "d3456e86978dc67126d4e5fd1e1b3d88cb3df946779b766346d6b8fe43949ab0",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "gameplay-opening": {

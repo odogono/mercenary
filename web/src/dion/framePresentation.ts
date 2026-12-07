@@ -1,3 +1,4 @@
+import { presentScreen } from '../damocles/screen.ts';
 import type { EnhancedStrokes } from '../enhanced/frame.ts';
 import { sceneLighting, sunlight } from '../enhanced/lighting.ts';
 import { placementUnderPointer } from '../enhanced/pointer.ts';
@@ -130,7 +131,8 @@ export const installDionPresentation = (options: {
     /// the view is Enhanced.
     render(
       sceneOf: () => DionEnhancedScene,
-      panelPixels: Uint8ClampedArray<ArrayBuffer>
+      panelPixels: Uint8ClampedArray<ArrayBuffer>,
+      flashWhite = false
     ): void {
       refresh();
       if (shown() === 'authentic') {
@@ -167,7 +169,7 @@ export const installDionPresentation = (options: {
           .getContext('2d')
           ?.putImageData(new ImageData(panelPixels, 320, 64), 0, 0);
         const scene = sceneOf();
-        const plan = planDionEnhancedFrame(
+        const basePlan = planDionEnhancedFrame(
           {
             ...scene,
             surface: {
@@ -181,6 +183,15 @@ export const installDionPresentation = (options: {
           renderer.outputHeight,
           options.strokes()
         );
+        const plan = flashWhite
+          ? presentScreen(basePlan, {
+              dead: false,
+              fade: 0,
+              mask: 0,
+              noise: false,
+              white: true
+            })
+          : basePlan;
         last = scene;
         // A Cast Shadow is Enhanced only, and the player may turn it off. Only Sunlight casts
         // one, and a frame without Sunlight draws every face in its recovered colour.
