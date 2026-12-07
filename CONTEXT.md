@@ -747,7 +747,7 @@ One of the four **Body**-environment conditions in Damocles — cold, heat, no a
 _Avoid_: atmosphere damage, weather hazard, status effect
 
 **Damocles Death State**:
-Where a zap leaves the Damocles player: the main loop stops, the view fades to black, the Body reads VOID, and only restoring a Save leaves it; a Save made in it restores into it (ADR 0055).
+Where a lethal outcome — a zap, an explosion, or an Environmental Hazard — leaves the Damocles player: the main loop stops, the view fades to black, the Body reads VOID, and only restoring a Save leaves it; a Save made in it restores into it (ADR 0055).
 _Avoid_: Game over, respawn, lives
 
 **Damocles Ending**:

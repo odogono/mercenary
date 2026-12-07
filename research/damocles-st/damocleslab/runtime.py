@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import os
 from pathlib import Path
 
 from .core import LabError
@@ -103,7 +104,14 @@ def headless_env() -> dict[str, str]:
     }
 
 
-def retarget_memstate(snapshot: Path, out: Path, *, tos: Path, program: Path) -> list[str]:
+def retarget_memstate(
+    snapshot: Path,
+    out: Path,
+    *,
+    tos: Path,
+    program: Path,
+    relative_to: Path | None = None,
+) -> list[str]:
     """Write a copy of a memstate whose stored image paths name the pinned images.
 
     Hatari reloads TOS and the floppy from the absolute paths a memstate stores,
@@ -112,12 +120,19 @@ def retarget_memstate(snapshot: Path, out: Path, *, tos: Path, program: Path) ->
     is byte-identical to the pinned `emutos206.img`, so pointing the field at the
     pinned file restores the same machine. Each path is a NUL-padded fixed-size
     field: the replacement is padded to the old field's extent, and refused if
-    it would not fit. Returns the paths it replaced.
+    it would not fit. Pass `relative_to` to encode paths relative to a working
+    directory when resolved worktree paths exceed the fixed field width.
+    Returns the paths it replaced.
     """
     data = bytearray(gzip.decompress(snapshot.read_bytes()))
     replaced = []
     for suffix, target in ((b"tos.img", tos), (b"emutos206.img", tos), (b".stx", program)):
-        new = str(target.resolve()).encode()
+        encoded = (
+            os.path.relpath(target, relative_to)
+            if relative_to is not None
+            else str(target.resolve())
+        )
+        new = encoded.encode()
         start = 0
         while (end := data.find(suffix + b"\x00", start)) >= 0:
             end += len(suffix)

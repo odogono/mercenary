@@ -95,6 +95,8 @@ The per-VBL gauge writer `$527CC..$52937` moves one row towards its value each c
 - P: `$7880`, clamped to 48; x 313, rows 142–189, plane 1.
 - Inventory: `$787C`; x 202, rows 159–178, plane 1. This reader has no explicit clamp.
 
+Live value formulas for `T` (day/night Body temperature) and `P` (altitude-scaled atmospheric pressure, never craft power) and dual-buffer pixel confirmation across 28 memstates and live Hatari stepping are documented in [Environmental Hazards and T/P gauges](damocles-environmental-hazards.md#live-temperature-t-and-pressure-p-panel-gauges-0527cc).
+
 An increasing level clears its plane bits from the bottom upwards; a decreasing level sets
 them again. The source-dependent cache words live at `$527C6/$527C8/$527CA`.
 The five-pixel lamp interiors are x 199–203, 213–217 and 227–231 on rows 186–192.
