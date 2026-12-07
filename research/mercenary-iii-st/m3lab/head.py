@@ -146,8 +146,12 @@ def extract_head(ram: Ram) -> dict:
             strips[f"{row['mode']}:{row['index']}"] = [strip(ram, row['mode'], row['index'], line) for line in lines]
     return {
         'pawn': pawn_prices(ram),
+        'casinoBankroll': {'value': ram.word(0x731E),
+                           'provenance': ram.slice(0x731E, 0x7320)},
         'fruitReels': {'values': [ram.byte(0xB330 + i) for i in range(3)],
                        'provenance': ram.slice(0xB330, 0xB333)},
+        'wheelText': {'value': ram.bytes(0xB334, 0xB336).decode('ascii'),
+                      'provenance': ram.slice(0xB334, 0xB336)},
         # `$4DE54` copies two words into plane 2 at x144..175, y175..179.
         'switchField': {
             'off': [format(ram.long(0x4DE2C + 4 * i), '032b') for i in range(5)],

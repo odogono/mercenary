@@ -78,7 +78,11 @@ import {
   tourcraftWhere
 } from './tourcraftSave.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
-import { FLAG_LAND_TITLE, FLAG_PLANNING_PERMISSION } from './tourcraftState.ts';
+import {
+  FLAG_BANKRUPT_BIL,
+  FLAG_LAND_TITLE,
+  FLAG_PLANNING_PERMISSION
+} from './tourcraftState.ts';
 
 /// The Mercenary III Gameplay Session's document, `/dion` (#647).
 ///
@@ -560,6 +564,12 @@ try {
     const narrative = snapshot.narrative as TourcraftScriptState;
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
     root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
+    root['bankruptBil'] = String(Boolean(narrative.flags[FLAG_BANKRUPT_BIL]));
+    root['casinoBankroll'] = String(
+      tc.devices.machine.credit < 32_768
+        ? tc.devices.machine.credit
+        : tc.devices.machine.credit - 65_536
+    );
     root['blowItUpWon'] = String(Boolean(narrative.flags[FLAG_BLOW_IT_UP_WON]));
     root['electionDeclared'] = String(
       Boolean(narrative.flags[FLAG_ELECTION_DECLARED])

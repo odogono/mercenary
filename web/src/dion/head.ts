@@ -29,6 +29,8 @@ export interface DionDocumentItem {
 export interface DionHead {
   /// Each mode's centre art, 32 rows of 64 palette indices.
   readonly art: ReadonlyMap<number, readonly Uint8Array[]>;
+  /// Initial shared casino bankroll (`$731E`, `150` in `start.ram`, #1195).
+  readonly casinoBankroll: number;
   /// Documents by their bank index.
   readonly documents: ReadonlyMap<number, readonly DionDocumentItem[]>;
   readonly fruitReels: readonly number[];
@@ -59,6 +61,8 @@ export interface DionHead {
     readonly { readonly line: number; readonly rows: readonly string[] }[]
   >;
   readonly switchField: Readonly<Record<'off' | 'on', readonly string[]>>;
+  /// Initial WHEEL OF FORTUNE 2-char payout display (`$B334..$B335`, `" 0"`, #1195).
+  readonly wheelText: string;
 }
 
 const TRADING_POST_FIRST_SELECTOR = 0x20;
@@ -226,8 +230,21 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
   ) {
     fail('head.pawn.rates.provenance: expected $20C84..$20D04');
   }
+  const wheelTextValue = text(
+    record(raw['wheelText'], 'head.wheelText')['value'],
+    'head.wheelText.value'
+  );
+  if (wheelTextValue.length !== 2) {
+    fail('head.wheelText.value: expected two characters');
+  }
   return {
     art,
+    casinoBankroll: int(
+      record(raw['casinoBankroll'], 'head.casinoBankroll')['value'],
+      'head.casinoBankroll.value',
+      0,
+      65_535
+    ),
     documents,
     fruitReels: ints(
       record(raw['fruitReels'], 'head.fruitReels')['values'],
@@ -299,7 +316,8 @@ export const readDionHead = (raw: Record<string, unknown>): DionHead => {
     ),
     rows,
     strips,
-    switchField: { off: switchRows('off'), on: switchRows('on') }
+    switchField: { off: switchRows('off'), on: switchRows('on') },
+    wheelText: wheelTextValue
   };
 };
 

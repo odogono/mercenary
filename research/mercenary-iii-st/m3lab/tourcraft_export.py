@@ -675,15 +675,17 @@ VESTA_REGISTRATION_SCRIPTS = (0x0F,)
 # BALLOT PAPER (`162`/`190`) vote dispatch (`$55AD8..$55AFC`, #1182): `$02` (vote for Bil, -15%)
 # and `$03` (other choices, or second-vote `BALLOT FRAUD` disqualification).
 BALLOT_SCRIPTS = (0x02, 0x03)
-# Endgame scripts (#1173): `$11` (Timed Detonator detonation newsflash), `$79` (DION NORTH
-# mine-site destruction & Bil's pursuit), `$7A` (Blow it up game-won ending).
-ENDGAME_SCRIPTS = (0x11, 0x79, 0x7A)
+# Endgame scripts (#1173, #1195): `$11` (Timed Detonator detonation newsflash), `$76`
+# (Bankrupt Bil / Bacchus Casino ending), `$79` (DION NORTH mine-site destruction & Bil's
+# pursuit), `$7A` (Blow it up game-won ending).
+ENDGAME_SCRIPTS = (0x11, 0x76, 0x79, 0x7A)
 # Encounter programmes currently implemented by `tourcraftEncounter.ts`: passive `0` and `36` (`$DB`),
 # hostile `16` (`$EF`, Bil's pursuit after the 2nd DION NORTH mine site, #1173), and passive-then-hostile
-# `48` (`$CF`, Bil's forces over LOGOS `8:$32` from Script `$8A`, #1190).
+# `32` (`$DF`, BACCHUS `24:$31` surface from Script `$8D`, #1195) and `48` (`$CF`, Bil's forces over
+# LOGOS `8:$32` from Script `$8A`, #1190).
 # Other hostile `$2A` requests (e.g. ERIS ATC Alert `$88` -> `$FFD7` / 40, CLOTHO Bil Industries
 # `$8C` -> `$FFE3` / 28) stay gated until those programmes are admitted (#1131).
-ADMITTED_ENCOUNTER_PROGRAMMES = (0, 16, 36, 48)
+ADMITTED_ENCOUNTER_PROGRAMMES = (0, 16, 32, 36, 48)
 # Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
 BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
@@ -947,9 +949,9 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
             'collisionTone': {'entry': '$4C8A0', 'channel': 'B', 'registers': [[9, 31], [11, 0x21], [12, 0x30], [13, 9]],
                               'periods': [ram.word(a) for a in range(0x7C90, 0x7CA2, 2)]},
             'encounter': {'pairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
-                                    for a in (0x6E50, 0x6E74, 0x6E80)],
+                                    for a in (0x6E50, 0x6E70, 0x6E74, 0x6E80)],
                           'hostilePairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
-                                           for a in (0x6E60, 0x6E62, 0x6E82)],
+                                           for a in (0x6E60, 0x6E62, 0x6E72, 0x6E82)],
                           'trajectories': [{'address': hexaddr(a), 'records': [
                               {'x': ram.sword(a+8*j), 'y': ram.sword(a+8*j+2), 'z': ram.sword(a+8*j+4),
                                'shift': ram.byte(a+8*j+6), 'count': ram.byte(a+8*j+7)}

@@ -66,8 +66,10 @@ import {
   initialDevices,
   locationCardLines,
   startFruitMachine,
+  startWheelOfFortune,
   stepDetector,
-  stepFruitMachine
+  stepFruitMachine,
+  stepWheelOfFortune
 } from './devices.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
@@ -121,6 +123,7 @@ import {
   DION_EXPLOSIVE_FIRST_SLOT,
   DION_EXPLOSIVE_LAST_SLOT,
   DION_INSTANT_PRISON_SLOT,
+  DION_LUCKY_CHARM_SLOT,
   DION_RED_TAPE_SLOT,
   FLAG_LAND_TITLE,
   FLAG_PLANNING_PERMISSION,
@@ -267,6 +270,8 @@ const ARRIVALS: ReadonlyMap<
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
   // Derived from LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`) centre; no manual landing frame was recorded in #1189.
   [68, { eye: [85_213_184, 0, 173_555_712], heading: 0 }],
+  // Derived from BACCHUS WAYSTATION (`group 24`), cell `24:$81` (`EAST STRIP SPACEPORT`) centre; no manual landing frame was recorded in #1194.
+  [92, { eye: [108_953_600, 0, 104_497_152], heading: 0 }],
   // docs/research/mercenary-iii-damocles-body-landing.md, frame 7294, cell `$694/$138`.
   [116, { eye: [110_362_624, 0, 20_447_232], heading: 4 }]
 ]);
@@ -1820,24 +1825,29 @@ export class TourcraftSession extends DionSession {
     };
   }
   throttleKey(key: number): void {
-    // `$56894`: Space on foot, selected FRUIT MACHINE146 within exponent9.
+    // `$56894..$568BE`: Space on foot, selected FRUIT MACHINE (`146`) or WHEEL OF FORTUNE (`147`) within exponent 9.
     if (
       key === 57 &&
       !this.aboard &&
       this.state.location !== 65_535 &&
-      this.state.candidate?.slot === 146 &&
+      (this.state.candidate?.slot === 146 ||
+        this.state.candidate?.slot === 147) &&
       this.state.candidate.exponent < 9
     ) {
-      if (BigInt(this.state.cash) < 100_000_000n) {
+      const wheel = this.state.candidate.slot === 147;
+      const stake = wheel ? 200_000_000n : 100_000_000n;
+      if (BigInt(this.state.cash) < stake) {
         this.narrative.idMessage(12);
         return;
       }
       this.state = {
         ...this.state,
-        cash: String(BigInt(this.state.cash) - 100_000_000n).padStart(12, '0'),
+        cash: String(BigInt(this.state.cash) - stake).padStart(12, '0'),
         tourcraft: {
           ...this.expanded,
-          devices: startFruitMachine(this.expanded.devices)
+          devices: wheel
+            ? startWheelOfFortune(this.expanded.devices)
+            : startFruitMachine(this.expanded.devices)
         }
       };
       this.cue('key_click');
@@ -3054,31 +3064,70 @@ export class TourcraftSession extends DionSession {
     }
   }
   private deviceFrame(): void {
-    const outcome = stepFruitMachine(this.expanded.devices);
+    // `$515CC..$515DC`: if `$6E9A != 0`, step Fruit Machine & shared stage 5;
+    // else if `$6E94 != 0`, step Wheel of Fortune (`$513EC`).
+    if (this.expanded.devices.machine.stage !== 0) {
+      const outcome = stepFruitMachine(this.expanded.devices);
+      this.state = {
+        ...this.state,
+        tourcraft: {
+          ...this.expanded,
+          devices: {
+            ...outcome.state,
+            // `$5A426`: the main frame advances the shared cursor even without a device draw.
+            randomCursor: (outcome.state.randomCursor + 1) & 511
+          }
+        },
+        ...(outcome.pays
+          ? {
+              cash: String(
+                (BigInt(this.state.cash) + 100_000_000n) % 1_000_000_000_000n
+              ).padStart(12, '0')
+            }
+          : {})
+      };
+      if (outcome.pays) {
+        this.cue('key_click');
+      }
+      if (outcome.bankrupt) {
+        this.narrative.start(0x76);
+        this.state = {
+          ...this.state,
+          narrative: this.narrative.state
+        };
+      }
+      return;
+    }
+    if (this.expanded.devices.wheel.speed !== 0) {
+      const luckyCharmHeld = this.expanded.residents.some(
+        r => r.slot === DION_LUCKY_CHARM_SLOT && (r.state & 0x80) !== 0
+      );
+      const outcome = stepWheelOfFortune(this.expanded.devices, luckyCharmHeld);
+      this.state = {
+        ...this.state,
+        tourcraft: {
+          ...this.expanded,
+          devices: {
+            ...outcome.state,
+            randomCursor: (outcome.state.randomCursor + 1) & 511
+          }
+        }
+      };
+      if (outcome.tick) {
+        this.cue('key_click');
+      }
+      return;
+    }
     this.state = {
       ...this.state,
       tourcraft: {
         ...this.expanded,
         devices: {
-          ...outcome.state,
-          // `$5A426`: the main frame advances the shared cursor even without a device draw.
-          randomCursor: (outcome.state.randomCursor + 1) & 511
+          ...this.expanded.devices,
+          randomCursor: (this.expanded.devices.randomCursor + 1) & 511
         }
-      },
-      ...(outcome.pays
-        ? {
-            cash: String(
-              (BigInt(this.state.cash) + 100_000_000n) % 1_000_000_000_000n
-            ).padStart(12, '0')
-          }
-        : {})
+      }
     };
-    if (outcome.pays) {
-      this.cue('key_click');
-    }
-    if (outcome.bankrupt) {
-      this.notes.push('fruit-machine bankruptcy script $76 is not ported');
-    }
   }
   private rebuildWorkspace(): void {
     this.contents.clear();
@@ -3897,11 +3946,19 @@ export class TourcraftSession extends DionSession {
       tokens: new Map([
         ...faceOutputs(this.promoted, e),
         [0x99, e.devices.machine.reels],
+        [
+          0x9a,
+          [
+            e.devices.wheel.text.charCodeAt(0),
+            e.devices.wheel.text.charCodeAt(1)
+          ]
+        ],
         // Tokens `$80` and `$81` both name `$B2D0`, the Floor Label's buffer, which every
         // step and arrival rewrites.
         [0x80, [floorLabelCode(this.labelFloor)]],
         [0x81, [floorLabelCode(this.labelFloor)]]
-      ])
+      ]),
+      wheelAngle: e.devices.wheel.angle
     };
   }
   private drawnResidents() {

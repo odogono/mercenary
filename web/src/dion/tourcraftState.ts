@@ -31,6 +31,10 @@ export const DION_INSTANT_PRISON_SLOT = 213;
 export const FLAG_LAND_TITLE = 0x0b;
 export const FLAG_PLANNING_PERMISSION = 0x0c;
 
+/// Bacchus Casino ending (`$76`, #1195): `LUCKY CHARM` slot (`192`) and `flag $10` (`16`).
+export const DION_LUCKY_CHARM_SLOT = 192;
+export const FLAG_BANKRUPT_BIL = 0x10;
+
 export interface TourcraftState {
   readonly armed: boolean;
   /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.
