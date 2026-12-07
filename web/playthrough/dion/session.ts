@@ -178,3 +178,48 @@ export const awaitMessage = async (
     );
   }
 };
+
+/// Track the peak numeric value of one or more `#screen` `data-*` attributes across every frame
+/// until the returned stop callback is called.
+export const watchPeaks = async <K extends string>(
+  page: Page,
+  attributes: readonly K[]
+): Promise<() => Promise<Record<K, number>>> => {
+  const id = `dionPeaks_${Math.random().toString(36).slice(2)}`;
+  await screen(page).evaluate(
+    (node: HTMLElement, { attrs, key }) => {
+      const read = (attr: string) =>
+        Number(node.getAttribute(`data-${attr}`) ?? 0);
+      const peaks: Record<string, number> = {};
+      for (const attr of attrs) {
+        peaks[attr] = read(attr);
+      }
+      const observer = new MutationObserver(() => {
+        for (const attr of attrs) {
+          peaks[attr] = Math.max(peaks[attr]!, read(attr));
+        }
+      });
+      observer.observe(node, {
+        attributeFilter: attrs.map(a => `data-${a}`)
+      });
+      (
+        window as unknown as Record<
+          string,
+          { peaks: Record<string, number>; stop: () => void }
+        >
+      )[key] = { peaks, stop: () => observer.disconnect() };
+    },
+    { attrs: [...attributes], key: id }
+  );
+  return () =>
+    screen(page).evaluate((_node: HTMLElement, key: string) => {
+      const scope = window as unknown as Record<
+        string,
+        { peaks: Record<string, number>; stop: () => void } | undefined
+      >;
+      const entry = scope[key];
+      entry?.stop();
+      delete scope[key];
+      return (entry?.peaks ?? {}) as Record<K, number>;
+    }, id);
+};

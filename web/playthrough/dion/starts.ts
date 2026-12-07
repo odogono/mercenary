@@ -16,10 +16,14 @@ export interface DionStart {
   /// directly onto the ground when `slot` is omitted), `rotate` the carried stack until `slot` is
   /// its head, or `board` it. `activate` opens the carried head, `register` types a name on the
   /// open REGISTRATION CARD and presses Return, as Chapter 3 does, and `settle` advances until
-  /// any running or queued narrative script and carried-label scroll finish. Three are the Shell
+  /// any running or queued narrative script and carried-label scroll finish. Four are the Shell
   /// Console's: `place` stands the player where the object lies (`goto object`), switching Body
-  /// if it lies on another; `cell` stands them at a cell's centre on the bound Body (`goto <x>
-  /// <z>`); and `fetch` brings the object to where the player stands (`fetch object`).
+  /// if it lies on another; `body` switches to a named promoted Body (`switch <Body>`); `cell`
+  /// stands them at a cell's centre on the bound Body (`goto <x> <z>`); and `fetch` brings the
+  /// object to where the player stands (`fetch object`). `fleet` is direct state seeding on
+  /// `encounter.pairBytes` (keyed by 4-aligned programme byte offset `0, 4, …, 48`) so an ending
+  /// playthrough can start near the final encounter; every seeded programme is disclosed in
+  /// `assumes`.
   readonly actions: readonly DionStartAction[];
   /// One line per assumption, for the ledger.
   readonly assumes: readonly string[];
@@ -33,8 +37,13 @@ export type DionStartAction =
   | { readonly action: 'drop'; readonly slot?: number }
   | { readonly action: 'activate' }
   | { readonly action: 'answer'; readonly key: string; readonly prompt: string }
+  | { readonly action: 'body'; readonly name: string }
   | { readonly action: 'cell'; readonly x: number; readonly z: number }
   | { readonly action: 'clock'; readonly seconds: number }
+  | {
+      readonly action: 'fleet';
+      readonly pairs: Readonly<Record<number, readonly [number, number]>>;
+    }
   | { readonly action: 'floor'; readonly floor: number }
   | { readonly action: 'region'; readonly region: number }
   | { readonly action: 'register'; readonly name: string }
@@ -237,6 +246,39 @@ export const startFrom = async (
           }
         };
       }
+      setFleetPairs(
+        pairs: Readonly<Record<number, readonly [number, number]>>
+      ) {
+        const tc = this.state.tourcraft!;
+        const nextPairs = [...tc.encounter.pairBytes];
+        for (let i = 0; i < 52; i += 2) {
+          nextPairs[i] = 0;
+        }
+        for (const [programmeOffsetKey, [passive, hostile]] of Object.entries(
+          pairs
+        )) {
+          const offset = Number(programmeOffsetKey);
+          if (
+            !Number.isInteger(offset) ||
+            offset < 0 ||
+            offset > 48 ||
+            offset % 4 !== 0
+          ) {
+            throw new Error(
+              `fleet start key ${programmeOffsetKey} must be a 4-aligned encounter programme byte offset (0..48)`
+            );
+          }
+          nextPairs[offset] = passive;
+          nextPairs[offset + 2] = hostile;
+        }
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...tc,
+            encounter: { ...tc.encounter, pairBytes: nextPairs }
+          }
+        };
+      }
     }
     const session = new Seed(content);
     const fetched: Record<number, { x: number; z: number }> = {};
@@ -282,6 +324,21 @@ export const startFrom = async (
         if (!session.snapshot.narrative.flags[10]) {
           throw new Error("the built start's register did not set flag 10");
         }
+        continue;
+      }
+      if (step.action === 'body') {
+        session.advance(11 / 50);
+        const outcome = session.switchToBody(step.name);
+        if (outcome.kind === 'declined') {
+          throw new Error(
+            `the built start's body ${step.name} was declined: ${outcome.reason}`
+          );
+        }
+        session.advance(11 / 50);
+        continue;
+      }
+      if (step.action === 'fleet') {
+        session.setFleetPairs(step.pairs);
         continue;
       }
       if (step.action === 'cell') {

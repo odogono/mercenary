@@ -556,6 +556,9 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     expect(fleetRemaining(s.snapshot.tourcraft!.encounter.pairBytes)).toBe(0);
     expect(msgs).toContain('ENEMY SHIP DESTROYED    -    0 LEFT');
     expect(msgs).toContain("NEWSFLASH - BIL'S BATTLERS BLASTED");
+    expect(msgs.indexOf('ENEMY SHIP DESTROYED    -    0 LEFT')).toBeLessThan(
+      msgs.indexOf("NEWSFLASH - BIL'S BATTLERS BLASTED")
+    );
     expect(msgs).toContain('BATTLE CRAFT FLEET TOTALLY WIPED OUT');
     expect(msgs).toContain("MERCENARY DESTROYS P C BIL'S POWER BASE");
     expect(msgs).toContain('P C BIL FLEES AS CREDITORS MOVE IN');

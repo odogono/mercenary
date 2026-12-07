@@ -91,6 +91,14 @@
       "C.3": "passed"
     }
   },
+  "ending-fleet": {
+    "started": "2026-12-07T14:54:05.895Z",
+    "steps": {
+      "F.1": "passed",
+      "F.2": "passed",
+      "F.3": "passed"
+    }
+  },
   "ending-tax-swindle": {
     "started": "2026-12-07T11:16:36.619Z",
     "steps": {

@@ -72,7 +72,10 @@ export const OFFERED_BODIES = [
   'GAEA',
   'DION',
   'LOGOS',
-  'BACCHUS'
+  'BACCHUS',
+  'PAN',
+  'THALIA',
+  'PERSEUS'
 ] as const;
 
 export const OFFERED_BODIES_LIST = `${OFFERED_BODIES.slice(0, -1).join(', ')} and ${OFFERED_BODIES.at(-1)}`;
