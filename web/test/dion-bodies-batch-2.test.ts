@@ -347,7 +347,7 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
       };
     };
 
-    // 1. Indoors (`outdoors = false`) does not trigger escape.
+    // 1. Indoors (`outdoors = false`) still prints `$08` (`$56ADC`) but refuses launch (`$56AE2`).
     const indoor = new TourcraftFlight(content);
     setupOnTriton(indoor);
     indoor.frame(
@@ -357,19 +357,20 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
       0,
       false
     );
-    expect(indoor.pressureEscaped).toBe(false);
+    expect(indoor.pressureEscaped).toBe(true);
     expect(indoor.state.craft.swing).toBe(false);
 
     // 2. Ground contact (`contact !== 0`) at ground level (`y = 63`, `alt_hi = 0`, `pressure = 120 > 64`)
-    // does not trigger escape.
+    // still prints `$08` (`$56ADC`) but refuses launch (`$56AE8`).
     const grounded = new TourcraftFlight(content);
     setupOnTriton(grounded, { contact: 63, y: 63 });
     grounded.frame(0);
     expect(grounded.state.craft.contact).toBe(63);
-    expect(grounded.pressureEscaped).toBe(false);
+    expect(grounded.pressureEscaped).toBe(true);
     expect(grounded.state.craft.swing).toBe(false);
 
-    // 3. Non-space-capable craft (`ceiling < 100`, below `+$1A` launch gate) does not trigger escape.
+    // 3. Non-space-capable craft (`ceiling < 100`, below `+$1A` launch gate) still prints `$08`
+    // (`$56ADC`) but refuses launch (`$56AFC..$56B02`).
     const lowCeilingContent = {
       ...content,
       craft: {
@@ -382,17 +383,19 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
     const atmosphericCraft = new TourcraftFlight(lowCeilingContent);
     setupOnTriton(atmosphericCraft);
     atmosphericCraft.frame(0);
-    expect(atmosphericCraft.pressureEscaped).toBe(false);
+    expect(atmosphericCraft.pressureEscaped).toBe(true);
     expect(atmosphericCraft.state.craft.swing).toBe(false);
 
-    // 4. Eligible airborne craft triggers once, and subsequent passes while swinging do not re-trigger.
+    // 4. Eligible airborne craft prints `$08` and engages the launch swing; subsequent passes
+    // while pressure stays > 64 re-enter `$56ADC` (message `$08` is naturally ignored while
+    // `message.busy`) without restarting the swing.
     const eligible = new TourcraftFlight(content);
     setupOnTriton(eligible);
     eligible.frame(0);
     expect(eligible.pressureEscaped).toBe(true);
     expect(eligible.state.craft.swing).toBe(true);
     eligible.frame(0);
-    expect(eligible.pressureEscaped).toBe(false);
+    expect(eligible.pressureEscaped).toBe(true);
     expect(eligible.state.craft.swing).toBe(true);
   });
 

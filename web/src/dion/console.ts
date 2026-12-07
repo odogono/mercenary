@@ -11,7 +11,7 @@ import {
 import { describePads, type PadDescription } from '../shell/gamepad.ts';
 import type { SavePersistence } from '../shell/saves.ts';
 import { formatTargTime, parseTargTime } from '../sky/time.ts';
-import { isGasGiantBody } from './tourcraftFlight.ts';
+import { switchableBodies } from './tourcraftFlight.ts';
 import { tourcraftWhere } from './tourcraftSave.ts';
 import type {
   TourcraftFetchObjectOutcome,
@@ -137,12 +137,7 @@ export const executeDionConsoleCommand = (
   switch (command.kind) {
     case 'help': {
       // The Bodies `switchToBody` accepts: every admitted one with an on-foot arrival, by name.
-      const switchable = session.promoted.promotion.bodyPlacements.filter(b => {
-        const body = session.promoted.system.bodies.find(
-          s => s.offset === b.offset
-        );
-        return body === undefined || !isGasGiantBody(body);
-      });
+      const switchable = switchableBodies(session.promoted);
       return [
         ...HELP,
         `switch <${switchable.map(b => b.name.toLowerCase()).join('|')}> · floor <n>`

@@ -114,7 +114,7 @@ import {
   freshEvents,
   type TourcraftBatch
 } from './tourcraftEvents.ts';
-import { TourcraftFlight, isGasGiantBody } from './tourcraftFlight.ts';
+import { TourcraftFlight, switchableBodies } from './tourcraftFlight.ts';
 import {
   REGION_EXTERIOR_BIT,
   surfaceBody,
@@ -2679,13 +2679,14 @@ export class TourcraftSession extends DionSession {
         reason: `no Body or Pose named '${name}'`
       };
     }
-    const targetBody = this.promoted.system.bodies.find(
-      b => b.offset === offset
-    );
-    if (targetBody && isGasGiantBody(targetBody)) {
+    const allowed = switchableBodies(this.promoted);
+    if (!allowed.some(b => b.offset === offset)) {
+      const targetBody = this.promoted.system.bodies.find(
+        b => b.offset === offset
+      );
       return {
         kind: 'declined',
-        reason: `${targetBody.name} is a high-pressure gas giant with no on-foot arrival; fly there from space`
+        reason: `${targetBody?.name ?? name} is a high-pressure gas giant with no on-foot arrival; fly there from space`
       };
     }
     this.enterBody(offset);

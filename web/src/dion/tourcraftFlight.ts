@@ -105,10 +105,24 @@ export const atmosphericPressure = (
   return altHi > 256 ? 0 : (basePressure * (256 - altHi)) >> 8;
 };
 
+/// Base atmospheric pressure byte (`$6FDD`, byte 3 of the Body's `environment` longword).
+export const basePressure = (body: Pick<TourcraftBody, 'flags'>): number =>
+  body.flags[3] ?? 0;
+
 /// Whether a Body's sea-level pressure (`alt_hi = 0`, `$6FDD`) exceeds the
 /// emergency escape threshold (`64`), making it a fly-in-only gas giant (`TRITON`, `JUNO`).
 export const isGasGiantBody = (body: Pick<TourcraftBody, 'flags'>): boolean =>
-  (body.flags[3] ?? 0) > PRESSURE_ESCAPE_THRESHOLD;
+  basePressure(body) > PRESSURE_ESCAPE_THRESHOLD;
+
+/// Promoted Bodies that the Dion Console `switch` command can place the player on foot on
+/// (every promoted Body except fly-in-only gas giants whose sea-level pressure exceeds 64).
+export const switchableBodies = (
+  content: TourcraftContent
+): readonly TourcraftContent['promotion']['bodyPlacements'][number][] =>
+  content.promotion.bodyPlacements.filter(b => {
+    const body = content.system.bodies.find(s => s.offset === b.offset);
+    return body === undefined || !isGasGiantBody(body);
+  });
 
 const bodyForPass = (body: TourcraftBody): CraftBody => ({
   extent: body.encodedSize,
@@ -525,22 +539,26 @@ export class TourcraftFlight {
         };
         collision();
       }
-      if (mode === 'surface' && outdoors && !craft.swing) {
-        const basePressure =
-          this.content.system.bodies.find(b => b.offset === body)?.flags[3] ??
-          0;
+      if (mode === 'surface') {
+        const boundBody = this.content.system.bodies.find(
+          b => b.offset === body
+        );
         if (
-          atmosphericPressure(basePressure, craft.y) > PRESSURE_ESCAPE_THRESHOLD
+          boundBody !== undefined &&
+          atmosphericPressure(basePressure(boundBody), craft.y) >
+            PRESSURE_ESCAPE_THRESHOLD
         ) {
-          // ROM `$59CAC..$59CCA -> $56ADC`: live atmospheric pressure `$6F30 > $40`
-          // prints system message `$08` and triggers the emergency space-launch swing
-          // whenever the craft is outdoors, airborne (`contact === 0`), and
-          // space-capable (`+$1A >= 100`, checked by `launch`). Carrying ACME UNIVERSAL
-          // does not bypass this check.
-          const escaped = launch(this.program, slot, craft, false);
-          if (escaped.outcome === 'launched') {
-            craft = escaped.state;
-            this.pressureEscaped = true;
+          // ROM `$59CAC..$59CCA -> $56ADC`: live atmospheric pressure `$6F30 > $40` prints
+          // system message `$08` unconditionally (`$56ADC`, `$55B00` drops repeats while the
+          // bar is busy), then `$56AE2..$56B0E` triggers the emergency space-launch swing
+          // when outdoors, airborne (`contact === 0`), and space-capable (`+$1A >= 100`,
+          // checked by `launch`). Carrying ACME UNIVERSAL does not bypass this check.
+          this.pressureEscaped = true;
+          if (outdoors && !craft.swing) {
+            const escaped = launch(this.program, slot, craft, false);
+            if (escaped.outcome === 'launched') {
+              craft = escaped.state;
+            }
           }
         }
       }
