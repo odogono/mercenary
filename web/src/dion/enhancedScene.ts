@@ -31,6 +31,7 @@ import type { CarriedSlot } from '../structure/selection.ts';
 import {
   debrisColour,
   debrisParticleOffsets,
+  type DionDebrisSpec,
   type DionDebrisState
 } from './debris.ts';
 import {
@@ -678,41 +679,52 @@ const sceneIslands = (
 };
 
 const DEBRIS_SHARD_RADIUS = 14;
+const DEBRIS_SHARD_VERTICES: readonly Vec3[] = [
+  [-DEBRIS_SHARD_RADIUS, -DEBRIS_SHARD_RADIUS, 0],
+  [DEBRIS_SHARD_RADIUS, 0, DEBRIS_SHARD_RADIUS],
+  [0, DEBRIS_SHARD_RADIUS, -DEBRIS_SHARD_RADIUS]
+];
 
-/// `$4CF6E` explosion debris burst as a decoded placement of 64 glowing shards about the
-/// blast centre, coloured with `$4D2D8`'s ST fade ramp.
-const debrisPlacement = (debris: DionDebrisState): ScenePlacement => {
-  const word = debrisColour(debris.passes);
+/// `$4CF6E` explosion debris burst as individual per-shard placements about the blast centre,
+/// coloured with `$4D2D8`'s ST fade ramp. Stable shard ids (`dion-debris-<i>`) let
+/// `ViewInterpolator`'s `blendPlacements` smoothly interpolate each shard's expansion between
+/// simulation passes (ADR 0078).
+const debrisPlacements = (
+  debris: DionDebrisState,
+  spec: DionDebrisSpec
+): readonly ScenePlacement[] => {
+  const word = debrisColour(debris.passes, spec.colours);
   const colour = hex(word);
-  const vertices: Vec3[] = [];
-  const faces: Primitive[] = [];
-  for (const [dx, dy, dz] of debrisParticleOffsets(debris)) {
-    const first = vertices.length;
-    vertices.push(
-      [dx - DEBRIS_SHARD_RADIUS, dy - DEBRIS_SHARD_RADIUS, dz],
-      [dx + DEBRIS_SHARD_RADIUS, dy, dz + DEBRIS_SHARD_RADIUS],
-      [dx, dy + DEBRIS_SHARD_RADIUS, dz - DEBRIS_SHARD_RADIUS]
-    );
-    faces.push({
-      colour,
-      doubleSided: true,
-      sourceColour: word,
-      vertices: [first, first + 1, first + 2]
-    });
-  }
-  const mesh: Mesh = { faces, lines: [], vertices };
-  return {
-    faceCount: faces.length,
-    heading: 0,
-    id: 'dion-debris',
-    keyBase: null,
-    kind: 'object',
-    mesh,
-    modelId: 'dion-debris',
-    name: 'Explosion debris',
-    position: { x: debris.x, y: debris.y, z: debris.z },
-    status: 'decoded'
+  const mesh: Mesh = {
+    faces: [
+      {
+        colour,
+        doubleSided: true,
+        sourceColour: word,
+        vertices: [0, 1, 2]
+      }
+    ],
+    lines: [],
+    vertices: DEBRIS_SHARD_VERTICES
   };
+  return debrisParticleOffsets(debris, spec.particles).map(
+    ([dx, dy, dz], i) => ({
+      faceCount: 1,
+      heading: 0,
+      id: `dion-debris-${i}`,
+      keyBase: null,
+      kind: 'object',
+      mesh,
+      modelId: 'dion-debris',
+      name: 'Explosion debris',
+      position: {
+        x: debris.x + dx,
+        y: debris.y + dy,
+        z: debris.z + dz
+      },
+      status: 'decoded'
+    })
+  );
 };
 
 export const dionEnhancedScene = (
@@ -777,8 +789,12 @@ export const dionEnhancedScene = (
     .map(resident =>
       residentPlacement(resident, palettes, state.articulationAngle)
     );
-  if (state.debris !== undefined && state.debris !== null) {
-    residents.push(debrisPlacement(state.debris));
+  if (
+    state.debris !== undefined &&
+    state.debris !== null &&
+    world.tourcraft !== undefined
+  ) {
+    residents.push(...debrisPlacements(state.debris, world.tourcraft.debris));
   }
   const viewFixed = parts.residents
     .filter(resident => resident.viewFixed)

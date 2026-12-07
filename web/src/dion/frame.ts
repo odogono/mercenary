@@ -22,6 +22,7 @@ import {
 import {
   debrisColour,
   debrisParticleOffsets,
+  type DionDebrisSpec,
   type DionDebrisState
 } from './debris.ts';
 import { DION_PROJECTION } from './projection.ts';
@@ -179,6 +180,7 @@ export type DionFrameWorld = Omit<DionWorld, 'source' | 'opening' | 'roads'> & {
         readonly lit: DionModel;
       }
     >;
+    readonly debris: DionDebrisSpec;
     readonly tail: {
       readonly colour: number;
       readonly faces: readonly (readonly number[])[];
@@ -1927,9 +1929,16 @@ export const planDionFrame = (
     }
   };
   paintFrom(0);
-  if (state.debris !== undefined && state.debris !== null) {
-    const colourIndex = palette.literal(debrisColour(state.debris.passes));
-    for (const [dx, dy, dz] of debrisParticleOffsets(state.debris)) {
+  if (
+    state.debris !== undefined &&
+    state.debris !== null &&
+    world.tourcraft !== undefined
+  ) {
+    const { colours, particles } = world.tourcraft.debris;
+    const colourIndex = palette.literal(
+      debrisColour(state.debris.passes, colours)
+    );
+    for (const [dx, dy, dz] of debrisParticleOffsets(state.debris, particles)) {
       const rx = (state.debris.x + Math.round(dx) - state.eye[0]) | 0;
       const ry = (state.debris.y + Math.round(dy) - state.eye[1]) | 0;
       const rz = (state.debris.z + Math.round(dz) - state.eye[2]) | 0;

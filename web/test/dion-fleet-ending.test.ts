@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
 import {
-  DION_DEBRIS_COLOURS,
   DION_DEBRIS_PASSES,
   debrisColour,
   debrisParticleOffsets,
@@ -48,6 +47,7 @@ import {
   FLAG_CANDIDATE,
   FLAG_FLEET_WIPED
 } from '../src/dion/tourcraftState.ts';
+import { blendPlacements } from '../src/enhanced/interpolation.ts';
 import { press } from './dion-journey.ts';
 
 const content = await loadTourcraftContent(async path => {
@@ -1062,22 +1062,24 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
     expect(s.snapshot.tourcraft!.devices.priority).toBe(3);
 
     // Authentic frame emits 'debris' point primitives in the starting white colour ($777).
+    const debrisSpec = content.gameplay.debris;
     const authFrame = s.planFrame();
     const debrisPoints = authFrame.description.primitives.filter(
       p => p.source === 'debris'
     );
     expect(debrisPoints.length).toBeGreaterThan(0);
-    expect(authFrame.palette).toContain(DION_DEBRIS_COLOURS[0]!);
+    expect(authFrame.palette).toContain(debrisSpec.colours[0]!);
 
-    // Enhanced scene emits the 'dion-debris' placement with 64 shard faces in $777.
+    // Enhanced scene emits 64 individual 'dion-debris-<i>' shard placements in $777 so
+    // `ViewInterpolator`'s `blendPlacements` smoothly interpolates their expansion (ADR 0078).
     const enhanced = s.enhancedScene();
-    const debrisPlacement = enhanced.residents.find(
-      r => r.id === 'dion-debris'
+    const debrisShards = enhanced.residents.filter(r =>
+      r.id.startsWith('dion-debris-')
     );
-    expect(debrisPlacement).toBeDefined();
-    expect(debrisPlacement!.faceCount).toBe(64);
-    expect(debrisPlacement!.mesh!.faces[0]!.sourceColour).toBe(
-      DION_DEBRIS_COLOURS[0]!
+    expect(debrisShards).toHaveLength(debrisSpec.particles);
+    expect(debrisShards[0]!.faceCount).toBe(1);
+    expect(debrisShards[0]!.mesh!.faces[0]!.sourceColour).toBe(
+      debrisSpec.colours[0]!
     );
 
     // Save/Resume v18 preserves active debris burst and identical future decay.
@@ -1091,6 +1093,22 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
       s.snapshot.tourcraft!.debris
     );
 
+    // Between passes, `blendPlacements` linearly interpolates each shard's world position.
+    const enhancedNext = s.enhancedScene();
+    const blended = blendPlacements(
+      enhanced.residents,
+      enhancedNext.residents,
+      0.5
+    );
+    const shard0Before = debrisShards[0]!.position;
+    const shard0After = enhancedNext.residents.find(
+      r => r.id === 'dion-debris-0'
+    )!.position;
+    const shard0Mid = blended.find(r => r.id === 'dion-debris-0')!.position;
+    expect(shard0Mid.x).toBeCloseTo((shard0Before.x + shard0After.x) / 2, 6);
+    expect(shard0Mid.y).toBeCloseTo((shard0Before.y + shard0After.y) / 2, 6);
+    expect(shard0Mid.z).toBeCloseTo((shard0Before.z + shard0After.z) / 2, 6);
+
     // Step remaining 63 passes: debris fades through $4D2D8 and clears to null.
     frames(s, DION_DEBRIS_PASSES - 1);
     expect(s.snapshot.tourcraft!.debris).toBeNull();
@@ -1098,15 +1116,17 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
       s.planFrame().description.primitives.filter(p => p.source === 'debris')
     ).toHaveLength(0);
     expect(
-      s.enhancedScene().residents.find(r => r.id === 'dion-debris')
-    ).toBeUndefined();
+      s.enhancedScene().residents.filter(r => r.id.startsWith('dion-debris-'))
+    ).toHaveLength(0);
   });
 
   test('debris helper colours and deterministic offsets match $4D2D8 ramp', () => {
-    expect(DION_DEBRIS_COLOURS).toHaveLength(DION_DEBRIS_PASSES);
-    expect(debrisColour(64)).toBe(0x7_77);
-    expect(debrisColour(33)).toBe(0x7_70);
-    expect(debrisColour(1)).toBe(0x0_00);
+    const { colours, particles } = content.gameplay.debris;
+    expect(colours).toHaveLength(DION_DEBRIS_PASSES);
+    expect(particles).toBe(64);
+    expect(debrisColour(64, colours)).toBe(0x7_77);
+    expect(debrisColour(33, colours)).toBe(0x7_70);
+    expect(debrisColour(1, colours)).toBe(0x0_00);
 
     const start = startDebris(60, [1000, 500, 2000]);
     expect(start.passes).toBe(64);
@@ -1115,9 +1135,9 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
     expect(stepDebris({ ...start, passes: 1 })).toBeNull();
     expect(stepDebris(null)).toBeNull();
 
-    const offsets1 = debrisParticleOffsets(start);
-    const offsets2 = debrisParticleOffsets(next!);
-    expect(offsets1).toHaveLength(64);
+    const offsets1 = debrisParticleOffsets(start, particles);
+    const offsets2 = debrisParticleOffsets(next!, particles);
+    expect(offsets1).toHaveLength(particles);
     // Step 2 expands linearly to 2x step 1's displacement (zero-G `$6EE6 = 0`).
     expect(offsets2[0]![0]).toBeCloseTo(offsets1[0]![0] * 2, 6);
     expect(offsets2[0]![1]).toBeCloseTo(offsets1[0]![1] * 2, 6);

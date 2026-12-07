@@ -3,22 +3,19 @@
 /// On encounter craft destruction (`$51110..$51196`), `$4CF6E` copies the destroyed craft's
 /// `(X, Y, Z, body)` into debris slot 74, sets velocity mask `$6EE2 ← $03FF`, shift `d4 = 5`,
 /// zero gravity `$6EE6 ← 0`, and `$4D2C8` arms `$6EE4 ← 64` passes fading through the 64 Atari ST
-/// RGB444 colours at `$4D2D8..$4D358` (white → yellow → orange → red → dark red → black).
+/// RGB444 colours at `$4D2D8..$4D358` (loaded from the Data Payload, ADR 0029), drawing `$6EEE`
+/// (`64` in opening RAM, read by `$4D0F0` `move.w ($6EEE).w, d6`) particles.
 
 export const DION_DEBRIS_PASSES = 64;
 export const DION_DEBRIS_MASK = 0x03_ff;
-export const DION_DEBRIS_PARTICLES = 64;
 
-/// Recovered 64-entry Atari ST RGB444 colour ramp at `$4D2D8..$4D358`.
-export const DION_DEBRIS_COLOURS: readonly number[] = [
-  0x7_77, 0x7_77, 0x7_77, 0x7_77, 0x7_77, 0x7_77, 0x7_76, 0x7_76, 0x7_76,
-  0x7_76, 0x7_75, 0x7_75, 0x7_75, 0x7_74, 0x7_74, 0x7_74, 0x7_73, 0x7_73,
-  0x7_73, 0x7_72, 0x7_72, 0x7_72, 0x7_72, 0x7_71, 0x7_71, 0x7_71, 0x7_71,
-  0x7_71, 0x7_70, 0x7_70, 0x7_70, 0x7_70, 0x7_60, 0x7_60, 0x7_50, 0x7_50,
-  0x7_50, 0x7_40, 0x7_40, 0x7_30, 0x7_30, 0x7_30, 0x7_30, 0x7_20, 0x7_20,
-  0x7_20, 0x7_10, 0x7_10, 0x7_00, 0x7_00, 0x6_00, 0x6_00, 0x6_00, 0x5_00,
-  0x5_00, 0x4_00, 0x4_00, 0x3_00, 0x3_00, 0x2_00, 0x2_00, 0x1_00, 0x1_00, 0x0_00
-];
+/// Payload-backed debris parameters (`presentation/gameplay.json`, `initial.debris`).
+export interface DionDebrisSpec {
+  /// 64-entry Atari ST RGB444 colour fade ramp at `$4D2D8..$4D358`.
+  readonly colours: readonly number[];
+  /// Opening particle count at `$6EEE` (`64`, read by `$4D0F0`).
+  readonly particles: number;
+}
 
 export interface DionDebrisState {
   /// Body offset (`$6944`) where the explosion occurred, or `65_535` in space.
@@ -48,18 +45,26 @@ export const stepDebris = (
     ? null
     : { ...state, passes: state.passes - 1 };
 
-export const debrisColour = (passes: number): number => {
+export const debrisColour = (
+  passes: number,
+  colours: readonly number[]
+): number => {
   const index = Math.max(
     0,
-    Math.min(DION_DEBRIS_COLOURS.length - 1, DION_DEBRIS_PASSES - passes)
+    Math.min(colours.length - 1, DION_DEBRIS_PASSES - passes)
   );
-  return DION_DEBRIS_COLOURS[index]!;
+  return colours[index]!;
 };
 
 /// Deterministic 3D particle displacements from `(debris.x, debris.y, debris.z)` at the current
-/// pass (`step = 65 - debris.passes`), matching `$4CF6E`'s `$03FF` spread and zero-G expansion.
+/// pass (`step = 65 - debris.passes`).
+///
+/// Approximation until `$4D0BA` and `$4D2C8` are fully recovered from ROM: uses a deterministic
+/// xorshift32 spread masked by `$6EE2` (`$03FF`) and scaled by `d4 = 5` (`>> 5`) under zero
+/// gravity (`$6EE6 = 0`) rather than the exact 68000 PRNG and velocity-shift loop in `$4D0BA`.
 export const debrisParticleOffsets = (
-  debris: DionDebrisState
+  debris: DionDebrisState,
+  particles: number
 ): readonly (readonly [number, number, number])[] => {
   const step = Math.max(1, DION_DEBRIS_PASSES - debris.passes + 1);
   let seed =
@@ -78,9 +83,9 @@ export const debrisParticleOffsets = (
     return seed >>> 0;
   };
   const offsets: (readonly [number, number, number])[] = [];
-  for (let i = 0; i < DION_DEBRIS_PARTICLES; i += 1) {
-    // Signed velocity components in `[-512, 511]` scaled by `d4 = 5` (`>> 5` -> `[-16, 15.97]`
-    // units/pass), giving an expanding spherical-like burst up to ~1024 units across 64 passes.
+  for (let i = 0; i < particles; i += 1) {
+    // Approximate signed velocity components in `[-512, 511]` scaled by `d4 = 5` (`>> 5` ->
+    // `[-16, 15.97]` units/pass), giving an expanding burst up to ~1024 units across 64 passes.
     const vx = ((next() & DION_DEBRIS_MASK) - 512) / 32;
     const vy = ((next() & DION_DEBRIS_MASK) - 512) / 32;
     const vz = ((next() & DION_DEBRIS_MASK) - 512) / 32;

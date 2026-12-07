@@ -187,6 +187,18 @@ export type TourcraftFetchObjectOutcome =
       readonly slot: number;
     };
 
+/// Priority-3 channel-B one-shots (`$4CA40` shot, key click) preempt collision and
+/// transporter channel-B programmes and record priority 3 in `$6F4E`.
+const preemptChannelBPriority3 = (
+  collision: TourcraftState['collision'],
+  devices: TourcraftState['devices'],
+  transporter: TourcraftState['transporter']
+) => ({
+  collision: { ...collision, routine: 'idle' as const },
+  devices: { ...devices, priority: 3 },
+  transporter: { ...transporter, sound: null }
+});
+
 /// A console placement's outcome: a cell, a region, or a Body switch refused whole.
 export type TourcraftPlaceOutcome =
   | { readonly kind: 'moved' }
@@ -881,12 +893,11 @@ export class TourcraftSession extends DionSession {
         ...this.state,
         tourcraft: {
           ...this.expanded,
-          collision: {
-            ...this.expanded.collision,
-            routine: 'idle'
-          },
-          devices: { ...this.expanded.devices, priority: 3 },
-          transporter: { ...this.expanded.transporter, sound: null }
+          ...preemptChannelBPriority3(
+            this.expanded.collision,
+            this.expanded.devices,
+            this.expanded.transporter
+          )
         }
       };
     }
@@ -3366,9 +3377,11 @@ export class TourcraftSession extends DionSession {
         if (launched.fired) {
           // `$51226`: authentic `$4CA40` priority-3 shot sound on channel B.
           sound = requestSound(sound, 'shot');
-          collision = { ...collision, routine: 'idle' };
-          devices = { ...devices, priority: 3 };
-          transporter = { ...transporter, sound: null };
+          ({ collision, devices, transporter } = preemptChannelBPriority3(
+            collision,
+            devices,
+            transporter
+          ));
           if (this.narrative.state.flags[FLAG_CANDIDATE]) {
             this.narrative.start(0x12);
           }
@@ -3414,9 +3427,11 @@ export class TourcraftSession extends DionSession {
           // `$51110..$51196`: authentic `$4CA40` priority-3 kill sound, `$AA00` flash,
           // and `$4CF6E` (`$6EE2 <- $03FF`, 64-pass) explosion debris burst.
           sound = requestSound(sound, 'shot');
-          collision = { ...collision, routine: 'idle' };
-          devices = { ...devices, priority: 3 };
-          transporter = { ...transporter, sound: null };
+          ({ collision, devices, transporter } = preemptChannelBPriority3(
+            collision,
+            devices,
+            transporter
+          ));
           screenFlash = DION_KILL_FLASH;
           if (stepped.killPosition !== null) {
             debris = startDebris(this.state.location, stepped.killPosition);
