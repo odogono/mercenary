@@ -28,6 +28,7 @@ const damocles = (
   recentreLook: none,
   rotateStack: none,
   shutThrottle: none,
+  skipMessage: none,
   throttleNotchStep: none,
   throttleNotchValue: none,
   throttleReverseNotch: none,
@@ -146,4 +147,30 @@ test('manual craft bindings send forward/reverse throttle, stop, scaling and lau
     'launch',
     'leave'
   ]);
+});
+
+test('Space reaches throttleKey(57) on foot for casino machines without double-firing aboard', () => {
+  const onFootCalls: number[] = [];
+  const onFoot = new BrowserControlProfile(
+    dionControlActions({
+      act: () => undefined,
+      extendedControls: () => false,
+      passenger: () => false,
+      throttleKey: value => onFootCalls.push(value)
+    })
+  );
+  expect(onFoot.keyDown(key('Space'))).toBeTrue();
+  expect(onFootCalls).toEqual([57]);
+
+  const aboardCalls: number[] = [];
+  const aboard = new BrowserControlProfile(
+    dionControlActions({
+      act: () => undefined,
+      extendedControls: () => false,
+      passenger: () => true,
+      throttleKey: value => aboardCalls.push(value)
+    })
+  );
+  expect(aboard.keyDown(key('Space'))).toBeTrue();
+  expect(aboardCalls).toEqual([57]);
 });

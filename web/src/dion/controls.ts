@@ -61,6 +61,10 @@ export const dionControlActions = (options: {
   recentreLook: options.recentreLook ?? inert,
   rotateStack: direction => options.act(direction),
   shutThrottle: () => options.throttleKey?.(57),
+  // On foot, Space (`$39` / 57) and pad `BACK` route through the shared `SKIP MESSAGE` binding
+  // so `FRUIT MACHINE` and `WHEEL OF FORTUNE` (`$56894..$568BE`) work on keyboard and gamepad
+  // alike and `keyDown` claims the key cleanly.
+  skipMessage: () => options.throttleKey?.(57),
   throttleNotchStep: options.throttleNotchStep ?? inert,
   throttleNotchValue: notch => options.throttleKey?.(notch + 1),
   throttleReverseNotch: notch => options.throttleKey?.(notch + 58),

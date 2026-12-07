@@ -567,6 +567,8 @@ try {
     root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
     root['bankruptBil'] = String(Boolean(narrative.flags[FLAG_BANKRUPT_BIL]));
     root['casinoBankroll'] = String(signed16(tc.devices.machine.credit));
+    root['fruitStage'] = String(tc.devices.machine.stage);
+    root['fruitReels'] = tc.devices.machine.reels.join(',');
     root['blowItUpWon'] = String(Boolean(narrative.flags[FLAG_BLOW_IT_UP_WON]));
     root['electionDeclared'] = String(
       Boolean(narrative.flags[FLAG_ELECTION_DECLARED])
