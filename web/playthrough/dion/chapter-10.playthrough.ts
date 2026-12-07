@@ -23,7 +23,7 @@ import {
   attribute,
   awaitMessage,
   carried,
-  head,
+  drop,
   listenToMessages,
   number,
   pressUntil,
@@ -191,12 +191,7 @@ const destroyMineSite = async (
     async () => (await attribute(page, 'detonator-armed')) === 'true',
     `Arm EXPLOSIVE at ${spec.label}`
   );
-  await pressUntil(
-    page,
-    'KeyD',
-    async () => (await head(page)) !== 'EXPLOSIVE-ARMED!',
-    `Drop armed EXPLOSIVE at ${spec.label}`
-  );
+  await drop(page, 'EXPLOSIVE-ARMED!');
   await approachAndReboard(page, site, landing.at);
   // Climb clear of the charge-4 blast radius (1,024 units) and hover while waiting for detonation.
   await takeOff(page, SAFE_ALTITUDE);

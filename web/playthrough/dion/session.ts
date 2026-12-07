@@ -119,6 +119,22 @@ export const rotateTo = async (page: Page, name: string): Promise<void> => {
   throw new Error(`${name} is not carried; the head is "${await head(page)}"`);
 };
 
+/// Rotate the named object to the head of the carried stack and press Drop until it leaves the head.
+export const drop = async (
+  page: Page,
+  name: string,
+  timeout = 15_000
+): Promise<void> => {
+  await rotateTo(page, name);
+  await pressUntil(
+    page,
+    'KeyD',
+    async () => (await head(page)) !== name,
+    `Drop ${name}`,
+    timeout
+  );
+};
+
 /// Every message the bar shows from now on, as `#screen` publishes them: a message can be
 /// replaced before a poll would read it, so an observer keeps them all. Idempotent.
 export const listenToMessages = (page: Page): Promise<void> =>

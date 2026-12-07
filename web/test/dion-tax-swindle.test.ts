@@ -385,13 +385,13 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(resumedHostile.snapshot.tourcraft!.encounter.request).toBe(0xfe);
   });
 
-  test('2a. Instant Prison ($6EDE): coordinate-window refusal, missing title ($17), missing permission ($18), and legal build with Save/Resume + DOOR KEY A (37)', () => {
+  test('2a. Instant Prison ($6EDE): coordinate-window refusal, missing title ($17), missing permission ($18), and legal build with Save/Resume + DOOR KEY H (37)', () => {
     const s = idleSession();
-    // Carry LAND DEED (138), INSTANT PRISON (213), and DOOR KEY A (37).
+    // Carry LAND DEED (138), INSTANT PRISON (213), and DOOR KEY H (37).
     s.giveObject(138);
     s.giveObject(213);
     s.giveObject(37);
-    expect(s.hasDoorKey(37)).toBe(true); // key 16 -> DOOR KEY A slot 37
+    expect(s.hasDoorKey(37)).toBe(true); // key 16 -> DOOR KEY H slot 37
 
     // Register LAND DEED at DION LAND REGISTRY (2:$EF Floor 9, Script $72 -> flag $0B).
     s.switchToBody('DION');
@@ -531,7 +531,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     )!;
     expect(prisonItem.bodyOffset).toBe(0);
     expect(prisonItem.cell).toBe(0);
-    // Workspace rebuilt immediately: 8:$32 (`structure-018dda`, key 16 -> DOOR KEY A 37) present!
+    // Workspace rebuilt immediately: 8:$32 (`structure-018dda`, key 16 -> DOOR KEY H 37) present!
     const builtCell = resumed.worldCell(LOGOS_PRISON_CELL)!;
     expect(builtCell.slot).toBe(136);
     expect(builtCell.key).toBe(16);
@@ -703,11 +703,11 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(narrativeOf(s).flags[FLAG_ELECTION_DECLARED]).toBe(true);
   });
 
-  test('5. End-to-end: open 8:$32 keyed door with DOOR KEY A (37), drop PCB SEATED (218) in Region 1, walk out to Region 3 -> Location Trigger fires Script $78', () => {
+  test('5. End-to-end: open 8:$32 keyed door with DOOR KEY H (37), drop PCB SEATED (218) in Region 1, walk out to Region 3 -> Location Trigger fires Script $78', () => {
     const s = idleSession();
     s.giveObject(126); // RED TAPE (fast build)
     s.giveObject(213); // INSTANT PRISON
-    s.giveObject(37); // DOOR KEY A (key 16 -> 8:$32 prison door)
+    s.giveObject(37); // DOOR KEY H (key 16 -> 8:$32 prison door)
     s.giveObject(218); // PCB SEATED (P C BIL)
     s.switchToBody('LOGOS');
     s.setFlags({
@@ -733,7 +733,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(s.snapshot.cell).toBe(LOGOS_PRISON_CELL);
     expect(s.snapshot.region).toBe(3);
 
-    // Walk forward through the keyed door (Region 2) into Region 1 using DOOR KEY A (37).
+    // Walk forward through the keyed door (Region 2) into Region 1 using DOOR KEY H (37).
     s.intent = { ...IDLE, walk: 1 };
     until(s, () => s.snapshot.region === 1, 200);
     s.intent = IDLE;

@@ -10,6 +10,7 @@ import {
 import { generalCamera, toCamera } from '../src/dion/raster.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
+  REGION_EXTERIOR_BIT,
   tourcraftFrameWorld,
   tourcraftOpeningFrameState
 } from '../src/dion/tourcraftFrame.ts';
@@ -252,4 +253,22 @@ test('aliased placements bind Floor 0 recovered geometrySlot even when the targe
     slot: cellFf.slot,
     structure: cellFf.structure
   }).toEqual({ alias: 274, slot: 274, structure: 82 });
+});
+
+test('empty workspace cells report exterior region flags so on-foot Drop is permitted', async () => {
+  const content = await admitted();
+  const logos = tourcraftFrameWorld(content, 8, [
+    { cell: 0x32, door: 0, group: 8, level: 0, word: 0 }
+  ]);
+  const empty = logos.structures.get(0)!.get('1,1')!;
+  expect(empty.regions[0]!.flags & REGION_EXTERIOR_BIT).not.toBe(0);
+
+  const session = new TourcraftSession(content);
+  frames(session);
+  expect(session.switchToBody('LOGOS')).toMatchObject({ kind: 'switched' });
+  expect(session.teleportToCell(2, 3)).toEqual({ kind: 'moved' });
+  frames(session, 2);
+  const flags =
+    session.snapshot.tourcraft!.owners['candidate']!['regionFlags']!;
+  expect(flags & REGION_EXTERIOR_BIT).not.toBe(0);
 });
