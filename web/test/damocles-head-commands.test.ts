@@ -29,6 +29,7 @@ import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
+  OTHER_LOCATION_TRIGGERS,
   TRIGGER_FOR_RESIDENT
 } from '../src/damocles/scripts.ts';
 import {
@@ -45,7 +46,8 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 const OLDER_ENDINGS = [
   ...ENDING_TRIGGERS,
   ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS
+  ...COMPUTER_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 
 const DAMOCLES_FILE = 'object-slot-151';

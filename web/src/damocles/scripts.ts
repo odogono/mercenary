@@ -13,7 +13,10 @@ import type { DamoclesMessageId } from './display.ts';
 
 export const SCRIPT_IDS = [
   'damocles.script.slot-1',
+  'damocles.script.slot-10',
   'damocles.script.slot-11',
+  'damocles.script.slot-12',
+  'damocles.script.slot-13',
   'damocles.script.slot-14',
   'damocles.script.slot-15',
   'damocles.script.slot-16',
@@ -29,7 +32,11 @@ export const SCRIPT_IDS = [
   'damocles.script.slot-25',
   'damocles.script.slot-26',
   'damocles.script.slot-27',
+  'damocles.script.slot-28',
+  'damocles.script.slot-29',
   'damocles.script.slot-3',
+  'damocles.script.slot-30',
+  'damocles.script.slot-31',
   'damocles.script.slot-32',
   'damocles.script.slot-33',
   'damocles.script.slot-34',
@@ -62,7 +69,12 @@ export const SCRIPT_IDS = [
   'damocles.script.slot-59',
   'damocles.script.slot-6',
   'damocles.script.slot-60',
-  'damocles.script.slot-62'
+  'damocles.script.slot-61',
+  'damocles.script.slot-62',
+  'damocles.script.slot-63',
+  'damocles.script.slot-7',
+  'damocles.script.slot-8',
+  'damocles.script.slot-9'
 ] as const;
 
 export type ScriptId = (typeof SCRIPT_IDS)[number];
@@ -95,6 +107,12 @@ export const isScriptId = (value: unknown): value is ScriptId =>
 /// `record.bcd.add $00F8`, six `abcd` steps of `amount` into it. `pay-reward` is
 /// `record.bcd.three $00F8 $00F8 $00F9`, which adds the proposed reward. Each asks for the key
 /// effect `$054848` first (`$051AEE`, `$051BAA`), as the handlers do for record `$00F8` alone.
+///
+/// The remaining twelve location triggers add three (#1207). `if-carried` is `word.write $00FE`
+/// and `if.record.bits $0080` (`$051A8C`): it goes to `to` when bit 7 of `$6FAA + 4 * slot` is
+/// set. `zero-balance` is `record.write $00F8 0 0 0` (`$051AA6`), which zeroes the balance with
+/// no sound request. `double-balance` is `record.bcd.three $00F8 $00F8 $00F8` (`$051BAA`), which
+/// doubles the balance modulo twelve digits and asks for the key effect `$054848`.
 export type Op =
   | { readonly amount: number; readonly kind: 'add-balance' }
   | { readonly below: number; readonly kind: 'if-wait'; readonly to: Step }
@@ -105,6 +123,8 @@ export type Op =
   | { readonly id: DamoclesMessageId; readonly kind: 'message' }
   | { readonly kind: 'clear-busy' }
   | { readonly kind: 'clear-key' }
+  | { readonly kind: 'double-balance' }
+  | { readonly kind: 'if-carried'; readonly slot: number; readonly to: Step }
   | { readonly kind: 'if-flag'; readonly mask: number; readonly to: Step }
   | { readonly kind: 'pay-reward' }
   | { readonly kind: 'reset-wait' }
@@ -112,7 +132,8 @@ export type Op =
   | { readonly kind: 'set-carried'; readonly slot: number }
   | { readonly kind: 'set-encounter'; readonly value: number }
   | { readonly kind: 'set-flag'; readonly mask: number }
-  | { readonly kind: 'set-reward'; readonly reward: number };
+  | { readonly kind: 'set-reward'; readonly reward: number }
+  | { readonly kind: 'zero-balance' };
 
 export type Step = number;
 
@@ -318,10 +339,20 @@ export const BALANCE_MODULUS = 1_000_000_000_000;
 export const leadingWordDigits = (word: number): number =>
   Number.parseInt(word.toString(16).padStart(4, '0'), 10) * 100_000_000;
 
-/// `record.bcd.add $00F8 $0001 $0000 $0000` in `$16`: one million credits.
+/// `record.bcd.add $00F8 $0001 $0000 $0000` in `$16` and `$0D`: one million credits.
 export const MILLION_CREDITS = leadingWordDigits(0x00_01);
 /// `record.bcd.add $00F8 $0025 $0000 $0000` in `$3C`: twenty-five million, Lloyds' reward.
 export const SPECIAL_REWARD = leadingWordDigits(0x00_25);
+/// `record.bcd.add $00F8 $0000 $0100 $0000` in `$07`: ten thousand credits, GUM's gift.
+export const GUM_GIFT_CREDITS = 1_000_000;
+/// `record.bcd.add $00F8 $0000 $0010 $0000` in `$0D`: one thousand credits, second lottery prize.
+export const LOTTERY_SECOND_PRIZE = 100_000;
+/// Resident slot `$DA`, LOTTERY TICKET, whose carried flag `$0D` tests (`$070FB6`).
+export const LOTTERY_TICKET_SLOT = 0xda;
+/// `$070FF0` and `$071038`: a drawn word below `$C000` misses the prize.
+export const LOTTERY_DRAW_BELOW = 0xc0_00;
+/// `$071F9A`: a drawn word below `$8000` wins Uncles Casino's double-or-quits bet.
+export const CASINO_WIN_BELOW = 0x80_00;
 
 /// `$072CFE`, the 250-frame member of the delay family.
 const WISH_WAIT_FRAMES = 0x00_fa;
@@ -511,6 +542,100 @@ const computerMessage = (
   revision: 1
 });
 
+/// A location trigger that presents its inline messages and ends on the shared epilogue
+/// (`$08`, `$09`, `$0A`, `$0C`, `$1C`, `$3D`), optionally followed by a balance op (`$07`,
+/// `$1D`, `$1E`, `$1F`) before the epilogue (docs/research/damocles-location-triggers.md).
+const locationNotice = (
+  entry: number,
+  trigger: number,
+  lines: number,
+  after: readonly Op[] = []
+): Script => ({
+  entry,
+  ops: [
+    ...Array.from({ length: lines }, (_, index) =>
+      message(`script${trigger}-inline-${index + 1}` as DamoclesMessageId)
+    ),
+    ...after,
+    ...sharedEpilogue()
+  ],
+  revision: 1
+});
+
+/// `$070F88`, location trigger `$0D`: the Cyclopes state lottery. Shows the draw line, tests
+/// LOTTERY TICKET (slot `$DA`) via `if.record.bits $0080`, then draws `if.random $C000` twice:
+/// first prize 1,000,000, second prize 1,000, or the winning number with no payout.
+const stateLottery = (): Script => {
+  const epilogue = sharedEpilogue();
+  const hasTicket = 3 + epilogue.length;
+  const secondDraw = hasTicket + 3 + epilogue.length;
+  const noPrize = secondDraw + 3 + epilogue.length;
+  const ops: readonly Op[] = [
+    message('script13-inline-1'),
+    { kind: 'if-carried', slot: LOTTERY_TICKET_SLOT, to: hasTicket },
+    message('script13-inline-2'),
+    ...epilogue,
+    // $070FF0
+    { below: LOTTERY_DRAW_BELOW, kind: 'random-skip', to: secondDraw },
+    message('script13-inline-3'),
+    { amount: MILLION_CREDITS, kind: 'add-balance' },
+    ...epilogue,
+    // $071038
+    { below: LOTTERY_DRAW_BELOW, kind: 'random-skip', to: noPrize },
+    message('script13-inline-4'),
+    { amount: LOTTERY_SECOND_PRIZE, kind: 'add-balance' },
+    ...epilogue,
+    // $071080
+    message('script13-inline-5'),
+    ...epilogue
+  ];
+  if (
+    ops[hasTicket]?.kind !== 'random-skip' ||
+    ops[secondDraw]?.kind !== 'random-skip' ||
+    ops[noPrize]?.kind !== 'message'
+  ) {
+    throw new Error("the state lottery's branch targets do not line up");
+  }
+  return { entry: 0x07_0f_88, ops, revision: 1 };
+};
+
+/// `$071F20`, location trigger `$3F`: Uncles Casino's double-or-quits bet on Bacchus. Welcomes
+/// the player, clears the key latch, asks, and polls Y/O/N against 500 ticks. N declines with
+/// one line. Y, O, or timeout enters `if.random $8000`: below `$8000` doubles the balance, at
+/// or above zeroes it.
+const unclesCasino = (): Script => {
+  const epilogue = sharedEpilogue();
+  const bet = 3 + 5;
+  const win = bet + 3 + epilogue.length;
+  const decline = win + 2 + epilogue.length;
+  const ops: readonly Op[] = [
+    message('script63-inline-1'),
+    { kind: 'clear-key' },
+    message('script63-inline-2'),
+    ...answer(3, bet, decline),
+    // $071F9A
+    { below: CASINO_WIN_BELOW, kind: 'random-skip', to: win },
+    message('script63-inline-3'),
+    { kind: 'zero-balance' },
+    ...epilogue,
+    // $071FDE
+    message('script63-inline-4'),
+    { kind: 'double-balance' },
+    ...epilogue,
+    // $072016
+    message('script63-inline-5'),
+    ...epilogue
+  ];
+  if (
+    ops[bet]?.kind !== 'random-skip' ||
+    ops[win]?.kind !== 'message' ||
+    ops[decline]?.kind !== 'message'
+  ) {
+    throw new Error("Uncles Casino's branch targets do not line up");
+  }
+  return { entry: 0x07_1f_20, ops, revision: 1 };
+};
+
 export interface Script {
   readonly entry: number;
   readonly ops: readonly Op[];
@@ -531,6 +656,9 @@ export const SCRIPTS: Readonly<Record<ScriptId, Script>> = {
   // $07169E, trigger $0F: zero on the impact clock. After the 150-frame wait the State President
   // answers according to the first offer's accepted bit; neither branch changes the balance.
   'damocles.script.slot-1': computerMessage(0x07_0c_3c, 1, 3),
+  'damocles.script.slot-10': locationNotice(0x07_0b_80, 10, 2),
+  'damocles.script.slot-12': locationNotice(0x07_0e_4e, 12, 1),
+  'damocles.script.slot-13': stateLottery(),
   'damocles.script.slot-14': report(0x07_18_80, 14),
   'damocles.script.slot-15': {
     entry: 0x07_16_9e,
@@ -594,7 +722,24 @@ export const SCRIPTS: Readonly<Record<ScriptId, Script>> = {
   },
   'damocles.script.slot-26': everythingDestroyed(),
   'damocles.script.slot-27': report(0x07_1a_08, 27),
+  'damocles.script.slot-28': locationNotice(0x07_1a_ce, 28, 3),
+  'damocles.script.slot-29': locationNotice(0x07_1b_64, 29, 4, [
+    { kind: 'zero-balance' }
+  ]),
+  'damocles.script.slot-30': locationNotice(0x07_1c_2a, 30, 4, [
+    { kind: 'zero-balance' }
+  ]),
+  'damocles.script.slot-31': locationNotice(0x07_1c_fc, 31, 4, [
+    { kind: 'zero-balance' }
+  ]),
   'damocles.script.slot-60': bothSaved(),
+  'damocles.script.slot-61': locationNotice(0x07_1d_ce, 61, 4),
+  'damocles.script.slot-63': unclesCasino(),
+  'damocles.script.slot-7': locationNotice(0x07_0e_82, 7, 3, [
+    { amount: GUM_GIFT_CREDITS, kind: 'add-balance' }
+  ]),
+  'damocles.script.slot-8': locationNotice(0x07_0f_24, 8, 2),
+  'damocles.script.slot-9': locationNotice(0x07_0e_22, 9, 1),
   // $07042A. KEY- V.I.P. LIMO, resident slot 183.
   'damocles.script.slot-2': {
     entry: 0x07_04_2a,
@@ -833,11 +978,19 @@ export const TRIGGER_FOR_RESIDENT: Readonly<Record<string, number>> = {
   'object-slot-95': 20
 };
 
-/// The location triggers the port runs (docs/research/damocles-location-triggers.md): the State
-/// President's welcome and the first offer. The tables name twelve more, whose scripts are not
-/// yet authored. The walk still finds their entries; with no trigger here the launcher refuses
-/// them.
-export const LOCATION_TRIGGERS: readonly number[] = [3, 4];
+/// The twelve further location triggers beyond the State Office's welcome and first offer,
+/// ported together in #1207 (docs/research/damocles-location-triggers.md).
+export const OTHER_LOCATION_TRIGGERS: readonly number[] = [
+  7, 8, 9, 10, 12, 13, 28, 29, 30, 31, 61, 63
+];
+
+/// Every location trigger the port runs (docs/research/damocles-location-triggers.md): all
+/// fourteen entries across seven Bodies' structure-group location tables.
+export const LOCATION_TRIGGERS: readonly number[] = [
+  3,
+  4,
+  ...OTHER_LOCATION_TRIGGERS
+];
 
 /// The landing triggers `body + $1F` the port runs: `$20`-`$3B` without ERIS's `$2A`, which the
 /// landing skips and whose script is the author's computer's (#576). DAMOCLES's `$3C` is the
@@ -869,7 +1022,10 @@ export const COMPUTER_TRIGGERS: readonly number[] = [
 
 export const SCRIPT_FOR_TRIGGER: Readonly<Record<number, ScriptId>> = {
   1: 'damocles.script.slot-1',
+  10: 'damocles.script.slot-10',
   11: 'damocles.script.slot-11',
+  12: 'damocles.script.slot-12',
+  13: 'damocles.script.slot-13',
   14: 'damocles.script.slot-14',
   15: 'damocles.script.slot-15',
   16: 'damocles.script.slot-16',
@@ -885,13 +1041,22 @@ export const SCRIPT_FOR_TRIGGER: Readonly<Record<number, ScriptId>> = {
   25: 'damocles.script.slot-25',
   26: 'damocles.script.slot-26',
   27: 'damocles.script.slot-27',
+  28: 'damocles.script.slot-28',
+  29: 'damocles.script.slot-29',
   3: 'damocles.script.slot-3',
+  30: 'damocles.script.slot-30',
+  31: 'damocles.script.slot-31',
   4: 'damocles.script.slot-4',
   42: 'damocles.script.slot-42',
   5: 'damocles.script.slot-5',
   6: 'damocles.script.slot-6',
   60: 'damocles.script.slot-60',
+  61: 'damocles.script.slot-61',
   62: 'damocles.script.slot-62',
+  63: 'damocles.script.slot-63',
+  7: 'damocles.script.slot-7',
+  8: 'damocles.script.slot-8',
+  9: 'damocles.script.slot-9',
   ...Object.fromEntries(
     LANDING_TRIGGERS.map(index => [
       index,
@@ -900,8 +1065,9 @@ export const SCRIPT_FOR_TRIGGER: Readonly<Record<number, ScriptId>> = {
   )
 };
 
-/// The arming table at `$7CB4` as the pinned capture holds it, for the six pickup triggers, the
-/// two State Office location triggers and the 27 landing triggers.
+/// The arming table at `$7CB4` as the pinned capture holds it, for all 63 active triggers: the
+/// six pickup triggers, the fourteen location triggers, the endings and computer triggers, and
+/// the 27 landing triggers.
 ///
 /// Bit 7 is armed, bit 5 queues while busy and bit 6 is sticky. Triggers 4 and 5 are queueable
 /// (`$A0`): the first offer waits in `$7A88` behind the State President's welcome. The whole 64-byte table holds exactly one sticky byte, TOLOSA's `$38` (`$C0`), so
@@ -922,6 +1088,7 @@ export const TRIGGER_ARMING: readonly {
   { byte: 0x80, index: 62 },
   { byte: 0x80, index: 3 },
   { byte: 0xa0, index: 4 },
+  ...OTHER_LOCATION_TRIGGERS.map(index => ({ byte: 0x80, index })),
   ...ENDING_TRIGGERS.map(index => ({ byte: 0xa0, index })),
   ...DESTRUCTION_TRIGGERS.map(index => ({ byte: 0xa0, index })),
   { byte: 0xa0, index: UNRAVELLING_TRIGGER },

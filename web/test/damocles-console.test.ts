@@ -14,6 +14,7 @@ import {
   decodeDamoclesSave,
   encodeDamoclesSave
 } from '../src/damocles/save.ts';
+import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -636,7 +637,16 @@ describe('Damocles console clocks', () => {
     const migrated = decode({
       ...record,
       schemaVersion: 26,
-      snapshot: { ...record.snapshot, bodyTurnOrigins: undefined }
+      snapshot: {
+        ...record.snapshot,
+        bodyTurnOrigins: undefined,
+        script: {
+          ...record.snapshot.script,
+          triggers: record.snapshot.script.triggers.filter(
+            item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
+          )
+        }
+      }
     });
     expect(migrated.bodyTurnOrigins).toBeNull();
     expect(new DamoclesSession(content, migrated).captureResume()).toEqual(

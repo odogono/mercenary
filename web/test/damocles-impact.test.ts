@@ -10,7 +10,8 @@ import {
 import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS
+  ENDING_TRIGGERS,
+  OTHER_LOCATION_TRIGGERS
 } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
@@ -26,7 +27,8 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 const OLDER_ENDINGS = [
   ...ENDING_TRIGGERS,
   ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS
+  ...COMPUTER_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 
 let content: DamoclesContent;

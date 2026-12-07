@@ -21,7 +21,10 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
-import { COMPUTER_TRIGGERS } from '../src/damocles/scripts.ts';
+import {
+  COMPUTER_TRIGGERS,
+  OTHER_LOCATION_TRIGGERS
+} from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   NOVABOMB,
@@ -547,7 +550,9 @@ describe('the computer Save', () => {
       script: {
         ...saved.script,
         triggers: saved.script.triggers.filter(
-          item => !COMPUTER_TRIGGERS.includes(item.index)
+          item =>
+            !COMPUTER_TRIGGERS.includes(item.index) &&
+            !OTHER_LOCATION_TRIGGERS.includes(item.index)
         )
       }
     };

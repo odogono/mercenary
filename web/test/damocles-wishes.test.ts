@@ -17,6 +17,7 @@ import {
   ENDING_TRIGGERS,
   MAGIC_CRYSTAL_SLOT,
   NEW_GAME_BALANCE,
+  OTHER_LOCATION_TRIGGERS,
   WISH_DRIFT
 } from '../src/damocles/scripts.ts';
 import {
@@ -33,7 +34,8 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 const OLDER_ENDINGS = [
   ...ENDING_TRIGGERS,
   ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS
+  ...COMPUTER_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 
 /// The BOOK's wishes with the MAGIC CRYSTAL carried (#625), against the note's two live runs

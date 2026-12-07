@@ -8,6 +8,7 @@ import {
   damoclesWhere,
   decodeDamoclesSave
 } from '../src/damocles/save.ts';
+import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -409,7 +410,17 @@ describe('a Damocles Trading Post', () => {
       );
       // A schema 27 Save rebinds: the FRIDGE is carried, so the bind offers nothing, and
       // entering quotes it at the Sell Rate.
-      const migrated = decode(saved(27, older));
+      const migrated = decode(
+        saved(27, {
+          ...older,
+          script: {
+            ...older.script,
+            triggers: older.script.triggers.filter(
+              item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
+            )
+          }
+        })
+      );
       expect(migrated.tradingPost).toBeUndefined();
       expect(words(new DamoclesSession(content, migrated))).toEqual({
         buyRate: 18,

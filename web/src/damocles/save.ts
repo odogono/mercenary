@@ -62,13 +62,13 @@ import {
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
   LANDING_TRIGGERS,
-  LOCATION_TRIGGERS,
   NEW_GAME_BALANCE,
   NO_KEY,
   OFFER_ACCEPTED_FLAG,
   OFFER_KEY_SLOT,
   OFFER_REWARDS,
   ORDINARY_DISPLAY_FRAMES,
+  OTHER_LOCATION_TRIGGERS,
   SCRIPTS,
   SCRIPT_FOR_TRIGGER,
   TOLOSA_VISITED_FLAG,
@@ -232,7 +232,10 @@ import { residentSlot, type Pose } from './world.ts';
 /// prices with empty hands: the Stale Head. A record without them, as every older one is,
 /// resumes with its carried slots, its BRIEFCASE contents from byte 10, and the fresh start's
 /// bytes elsewhere.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 29 as const;
+/// Version 30 carries the remaining twelve Location Triggers (#1207): `$07`–`$0A`, `$0C`–`$0D`,
+/// `$1C`–`$1F`, `$3D` and `$3F`. A schema-29 record or older migrates with all twelve armed: no
+/// earlier port ran them.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 30 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -251,7 +254,7 @@ export const NEW_GAME_FORM_CLOCK: SavedFormClock = {
 };
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 ];
 export const DAMOCLES_DESTINATION = 'damocles' as const;
 
@@ -800,9 +803,47 @@ const messageIds = new Set<DamoclesMessageId>([
   'script5-inline-3',
   'script6-inline-1',
   'script6-inline-2',
+  'script61-inline-1',
+  'script61-inline-2',
+  'script61-inline-3',
+  'script61-inline-4',
   'script62-inline-1',
   'script62-inline-2',
   'script62-inline-3',
+  'script63-inline-1',
+  'script63-inline-2',
+  'script63-inline-3',
+  'script63-inline-4',
+  'script63-inline-5',
+  'script7-inline-1',
+  'script7-inline-2',
+  'script7-inline-3',
+  'script8-inline-1',
+  'script8-inline-2',
+  'script9-inline-1',
+  'script10-inline-1',
+  'script10-inline-2',
+  'script12-inline-1',
+  'script13-inline-1',
+  'script13-inline-2',
+  'script13-inline-3',
+  'script13-inline-4',
+  'script13-inline-5',
+  'script28-inline-1',
+  'script28-inline-2',
+  'script28-inline-3',
+  'script29-inline-1',
+  'script29-inline-2',
+  'script29-inline-3',
+  'script29-inline-4',
+  'script30-inline-1',
+  'script30-inline-2',
+  'script30-inline-3',
+  'script30-inline-4',
+  'script31-inline-1',
+  'script31-inline-2',
+  'script31-inline-3',
+  'script31-inline-4',
   'system-string-1',
   'system-string-11',
   'system-string-12',
@@ -1075,11 +1116,8 @@ const LANDED_TRIGGERS: readonly number[] = [
 ];
 /// Every trigger a schema-19 record carries: the State President's beside those.
 const WELCOMED_TRIGGERS: readonly number[] = [...LANDED_TRIGGERS, 3];
-/// Every trigger a current record carries: pickups, landings and location triggers.
-const SAVED_TRIGGERS: readonly number[] = [
-  ...LANDED_TRIGGERS,
-  ...LOCATION_TRIGGERS
-];
+/// Every trigger a schema-20 record carries: pickups, landings and the State Office triggers.
+const SAVED_TRIGGERS: readonly number[] = [...LANDED_TRIGGERS, 3, 4];
 /// Every trigger a schema-21 record carries: the clock's `$0F` beside those.
 const IMPACT_TRIGGERS: readonly number[] = [...SAVED_TRIGGERS, 15];
 /// Every trigger a schema-22 record carries: the endings the BOOK fires beside those.
@@ -1092,10 +1130,15 @@ const DESTROYED_TRIGGERS: readonly number[] = [
   ...WISHED_TRIGGERS,
   ...DESTRUCTION_TRIGGERS
 ];
-/// Every trigger a current record carries: the computer's beside those.
+/// Every trigger a schema-24 to schema-29 record carries: the computer's beside those.
 const COMPUTED_TRIGGERS: readonly number[] = [
   ...DESTROYED_TRIGGERS,
   ...COMPUTER_TRIGGERS
+];
+/// Every trigger a current record carries: the remaining twelve location triggers beside those.
+const ALL_TRIGGERS: readonly number[] = [
+  ...COMPUTED_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 /// The steps schema 22 put in front of `$0F`'s script: its 150-frame wait.
 const IMPACT_WAIT_STEPS = 2;
@@ -1253,7 +1296,8 @@ const scriptOf = (
   impactSaved: boolean,
   wishSaved: boolean,
   destructionSaved: boolean,
-  computerSaved: boolean
+  computerSaved: boolean,
+  allLocationsSaved: boolean
 ): DamoclesSaveScript => {
   const script = object(value, 'snapshot.script');
   const counter = integer(
@@ -1301,21 +1345,23 @@ const scriptOf = (
       index
     };
   });
-  const expected = computerSaved
-    ? COMPUTED_TRIGGERS
-    : destructionSaved
-      ? DESTROYED_TRIGGERS
-      : wishSaved
-        ? WISHED_TRIGGERS
-        : impactSaved
-          ? IMPACT_TRIGGERS
-          : migrated
-            ? PICKUP_TRIGGERS
-            : offerSaved
-              ? SAVED_TRIGGERS
-              : locationSaved
-                ? WELCOMED_TRIGGERS
-                : LANDED_TRIGGERS;
+  const expected = allLocationsSaved
+    ? ALL_TRIGGERS
+    : computerSaved
+      ? COMPUTED_TRIGGERS
+      : destructionSaved
+        ? DESTROYED_TRIGGERS
+        : wishSaved
+          ? WISHED_TRIGGERS
+          : impactSaved
+            ? IMPACT_TRIGGERS
+            : migrated
+              ? PICKUP_TRIGGERS
+              : offerSaved
+                ? SAVED_TRIGGERS
+                : locationSaved
+                  ? WELCOMED_TRIGGERS
+                  : LANDED_TRIGGERS;
   if (
     new Set(triggers.map(trigger => trigger.index)).size !== triggers.length ||
     triggers.length !== expected.length ||
@@ -2267,7 +2313,8 @@ export const decodeDamoclesSave = (
     impactSaved,
     wishSaved,
     destructionSaved,
-    computerRecord
+    computerRecord,
+    schema >= 30
   );
   const running = runSaved ? snapshot['running'] : false;
   if (typeof running !== 'boolean') {

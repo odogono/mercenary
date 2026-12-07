@@ -29,6 +29,7 @@ import {
   NO_KEY,
   OFFER_ACCEPTED_FLAG,
   OFFER_KEY_SLOT,
+  OTHER_LOCATION_TRIGGERS,
   SCRIPTS
 } from '../src/damocles/scripts.ts';
 import {
@@ -47,7 +48,8 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 const OLDER_ENDINGS = [
   ...ENDING_TRIGGERS,
   ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS
+  ...COMPUTER_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 
 /// Location trigger 4, script slot `$04` at `$070650` (#612): the first work offer on Floor 2 of
