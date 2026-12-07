@@ -162,6 +162,49 @@ class PinnedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'do not repeat'):
             starfield(bytes(data))
 
+    def test_the_environment_block_and_per_body_records_match_1209(self):
+        env = self.payload['environment']
+        self.assertEqual(env['table']['address'], '0x00865c')
+        self.assertEqual(env['table']['end'], '0x0086d8')
+        self.assertEqual(
+            env['table']['sha256'],
+            'b7905a19407e6207b2648386fb78677e6b9566a68364568295b89e07025791f6',
+        )
+        self.assertEqual(env['altitudeCeiling'], 256)
+        self.assertEqual(env['emergencyEscapePressure'], 64)
+        self.assertEqual(env['thresholds'], {
+            'noAirMaxPressure': 10,
+            'coldMaxTemperature': 20,
+            'hotMinTemperature': 35,
+        })
+        self.assertEqual(env['countdownVbls'], 500)
+        self.assertEqual(env['gaugeMax'], 48)
+        self.assertEqual(env['protectiveSlots'], {
+            'universal': [135],
+            'pressure': [134, 144],
+            'cold': [137, 124],
+            'heat': [136, 92],
+        })
+        self.assertEqual(self.bodies['eris']['environment'], {
+            'sea': True, 'dayTemperature': 24, 'nightTemperature': 23, 'surfacePressure': 36,
+        })
+        self.assertEqual(self.bodies['icarus']['environment'], {
+            'sea': False, 'dayTemperature': 64, 'nightTemperature': 39, 'surfacePressure': 0,
+        })
+        self.assertEqual(self.bodies['triton']['environment'], {
+            'sea': False, 'dayTemperature': 14, 'nightTemperature': 14, 'surfacePressure': 120,
+        })
+        self.assertEqual(self.bodies['juno']['environment'], {
+            'sea': False, 'dayTemperature': 4, 'nightTemperature': 4, 'surfacePressure': 180,
+        })
+        self.assertEqual(self.bodies['bacchus']['environment'], {
+            'sea': False, 'dayTemperature': 17, 'nightTemperature': 16, 'surfacePressure': 11,
+        })
+        self.assertEqual(
+            sorted(b['id'] for b in self.payload['bodies'] if b['environment']['sea']),
+            ['dion', 'eris', 'gaea', 'perseus', 'vesta'],
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

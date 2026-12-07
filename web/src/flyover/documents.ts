@@ -98,6 +98,44 @@ export interface GammaPresentationDocument extends PresentationBase {
 export type FlyoverPresentationDocument =
   GammaPresentationDocument | TargPresentationDocument;
 
+export interface GammaBodyEnvironment {
+  readonly dayTemperature: number;
+  readonly nightTemperature: number;
+  readonly sea: boolean;
+  readonly surfacePressure: number;
+}
+
+export interface GammaEnvironment {
+  readonly altitudeCeiling: number;
+  readonly countdownVbls: number;
+  readonly deathStringOffset: number;
+  readonly emergencyEscapePressure: number;
+  readonly evidence: string;
+  readonly gaugeMax: number;
+  readonly protectiveSlots: {
+    readonly cold: readonly number[];
+    readonly heat: readonly number[];
+    readonly pressure: readonly number[];
+    readonly universal: readonly number[];
+  };
+  readonly table: {
+    readonly address: string;
+    readonly end: string;
+    readonly sha256: string;
+  };
+  readonly thresholds: {
+    readonly coldMaxTemperature: number;
+    readonly hotMinTemperature: number;
+    readonly noAirMaxPressure: number;
+  };
+  readonly warningStrings: {
+    readonly cold: number;
+    readonly emergencyEscape: number;
+    readonly hot: number;
+    readonly noAir: number;
+  };
+}
+
 export interface GammaBody {
   /// The `$0060C0` slot's low word masked to twelve bits, expanded as catalogue.json expands it.
   readonly baseColour: string;
@@ -105,6 +143,8 @@ export interface GammaBody {
   /// order, read from `$00809C + 4 * sourceIndex`. The engine draws them in this order with no
   /// depth sort, so a later entry covers an earlier one.
   readonly drawList: readonly string[];
+  /// Per-Body sea/temperature/pressure record from `$00865C + 4 * sourceIndex` (#1209).
+  readonly environment: GammaBodyEnvironment;
   readonly id: string;
   readonly name: string;
   readonly position: {
@@ -233,6 +273,7 @@ export interface GammaSystemDocument {
     readonly complete: boolean;
     readonly notes: readonly string[];
   };
+  readonly environment: GammaEnvironment;
   readonly schemaVersion: 1;
   readonly sky: GammaSky;
   readonly source: {
@@ -797,6 +838,127 @@ export const readTargSystem = (value: unknown): TargSystemDocument => {
   };
 };
 
+const readGammaBodyEnvironment = (
+  value: unknown,
+  path: string
+): GammaBodyEnvironment => {
+  const raw = object(value, path, [
+    'sea',
+    'dayTemperature',
+    'nightTemperature',
+    'surfacePressure'
+  ]);
+  const byte = (field: string): number => {
+    const n = integer(raw[field], `${path}.${field}`);
+    if (n > 255) {
+      fail(`${path}.${field}`, 'should be an unsigned byte');
+    }
+    return n;
+  };
+  return {
+    dayTemperature: byte('dayTemperature'),
+    nightTemperature: byte('nightTemperature'),
+    sea: boolean(raw['sea'], `${path}.sea`),
+    surfacePressure: byte('surfacePressure')
+  };
+};
+
+const readGammaEnvironment = (value: unknown): GammaEnvironment => {
+  const path = 'environment';
+  const raw = object(value, path, [
+    'evidence',
+    'table',
+    'altitudeCeiling',
+    'emergencyEscapePressure',
+    'thresholds',
+    'countdownVbls',
+    'gaugeMax',
+    'protectiveSlots',
+    'warningStrings',
+    'deathStringOffset'
+  ]);
+  const table = object(raw['table'], `${path}.table`, [
+    'address',
+    'end',
+    'sha256'
+  ]);
+  const thresholds = object(raw['thresholds'], `${path}.thresholds`, [
+    'noAirMaxPressure',
+    'coldMaxTemperature',
+    'hotMinTemperature'
+  ]);
+  const slots = object(raw['protectiveSlots'], `${path}.protectiveSlots`, [
+    'universal',
+    'pressure',
+    'cold',
+    'heat'
+  ]);
+  const readSlots = (key: string) =>
+    array(slots[key], `${path}.protectiveSlots.${key}`).map((entry, index) =>
+      integer(entry, `${path}.protectiveSlots.${key}[${index}]`)
+    );
+  const warnings = object(raw['warningStrings'], `${path}.warningStrings`, [
+    'cold',
+    'hot',
+    'noAir',
+    'emergencyEscape'
+  ]);
+  return {
+    altitudeCeiling: positiveInteger(
+      raw['altitudeCeiling'],
+      `${path}.altitudeCeiling`
+    ),
+    countdownVbls: positiveInteger(
+      raw['countdownVbls'],
+      `${path}.countdownVbls`
+    ),
+    deathStringOffset: integer(
+      raw['deathStringOffset'],
+      `${path}.deathStringOffset`
+    ),
+    emergencyEscapePressure: positiveInteger(
+      raw['emergencyEscapePressure'],
+      `${path}.emergencyEscapePressure`
+    ),
+    evidence: text(raw['evidence'], `${path}.evidence`),
+    gaugeMax: positiveInteger(raw['gaugeMax'], `${path}.gaugeMax`),
+    protectiveSlots: {
+      cold: readSlots('cold'),
+      heat: readSlots('heat'),
+      pressure: readSlots('pressure'),
+      universal: readSlots('universal')
+    },
+    table: {
+      address: text(table['address'], `${path}.table.address`),
+      end: text(table['end'], `${path}.table.end`),
+      sha256: sha256(table['sha256'], `${path}.table.sha256`)
+    },
+    thresholds: {
+      coldMaxTemperature: integer(
+        thresholds['coldMaxTemperature'],
+        `${path}.thresholds.coldMaxTemperature`
+      ),
+      hotMinTemperature: integer(
+        thresholds['hotMinTemperature'],
+        `${path}.thresholds.hotMinTemperature`
+      ),
+      noAirMaxPressure: integer(
+        thresholds['noAirMaxPressure'],
+        `${path}.thresholds.noAirMaxPressure`
+      )
+    },
+    warningStrings: {
+      cold: integer(warnings['cold'], `${path}.warningStrings.cold`),
+      emergencyEscape: integer(
+        warnings['emergencyEscape'],
+        `${path}.warningStrings.emergencyEscape`
+      ),
+      hot: integer(warnings['hot'], `${path}.warningStrings.hot`),
+      noAir: integer(warnings['noAir'], `${path}.warningStrings.noAir`)
+    }
+  };
+};
+
 export const readGammaSystem = (value: unknown): GammaSystemDocument => {
   const root = object(value, '$', [
     'schemaVersion',
@@ -807,6 +969,7 @@ export const readGammaSystem = (value: unknown): GammaSystemDocument => {
     'sky',
     'comet',
     'starfield',
+    'environment',
     'bodies'
   ]);
   const source = object(root['source'], 'source', [
@@ -833,6 +996,7 @@ export const readGammaSystem = (value: unknown): GammaSystemDocument => {
   const sky = readGammaSky(root['sky']);
   const comet = readGammaComet(root['comet']);
   const starfield = readGammaStarfield(root['starfield']);
+  const environment = readGammaEnvironment(root['environment']);
   const bodies = array(root['bodies'], 'bodies').map(
     (raw, index): GammaBody => {
       const path = `bodies[${index}]`;
@@ -851,6 +1015,7 @@ export const readGammaSystem = (value: unknown): GammaSystemDocument => {
         'size',
         'radius',
         'drawList',
+        'environment',
         ...(hasPositionKind ? ['positionKind'] : [])
       ]);
       const id = identifier(body['id'], `${path}.id`);
@@ -892,6 +1057,10 @@ export const readGammaSystem = (value: unknown): GammaSystemDocument => {
         drawList: array(body['drawList'], `${path}.drawList`).map(
           (entry, entryIndex) =>
             identifier(entry, `${path}.drawList[${entryIndex}]`)
+        ),
+        environment: readGammaBodyEnvironment(
+          body['environment'],
+          `${path}.environment`
         ),
         id,
         name: text(body['name'], `${path}.name`),
@@ -947,6 +1116,7 @@ export const readGammaSystem = (value: unknown): GammaSystemDocument => {
       complete: boolean(coverage['complete'], 'coverage.complete'),
       notes: strings(coverage['notes'], 'coverage.notes')
     },
+    environment,
     schemaVersion: literal(root['schemaVersion'], 1, 'schemaVersion'),
     sky,
     source: {

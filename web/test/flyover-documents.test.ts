@@ -620,6 +620,39 @@ describe('the recovered Gamma System document', () => {
     unstable.bodies[0].positionKind = 'capture-time-sample';
     expect(() => readGammaSystem(unstable)).toThrow('must mark only damocles');
   });
+
+  test('reads per-Body environmental constants and evaluator rules (#1209)', async () => {
+    const raw = await Bun.file('../payload/damocles/system.json').json();
+    const document = readGammaSystem(raw);
+    expect(document.environment.altitudeCeiling).toBe(256);
+    expect(document.environment.emergencyEscapePressure).toBe(64);
+    expect(document.environment.countdownVbls).toBe(500);
+    expect(document.environment.gaugeMax).toBe(48);
+    expect(document.environment.thresholds).toEqual({
+      coldMaxTemperature: 20,
+      hotMinTemperature: 35,
+      noAirMaxPressure: 10
+    });
+    expect(document.environment.protectiveSlots).toEqual({
+      cold: [137, 124],
+      heat: [136, 92],
+      pressure: [134, 144],
+      universal: [135]
+    });
+    const eris = document.bodies.find(body => body.id === 'eris');
+    expect(eris?.environment).toEqual({
+      dayTemperature: 24,
+      nightTemperature: 23,
+      sea: true,
+      surfacePressure: 36
+    });
+
+    const badTemp = structuredClone(raw);
+    badTemp.bodies[0].environment.dayTemperature = 256;
+    expect(() => readGammaSystem(badTemp)).toThrow(
+      'bodies[0].environment.dayTemperature'
+    );
+  });
 });
 
 describe('the canonical Flyover presentation documents', () => {
