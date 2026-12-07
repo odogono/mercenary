@@ -203,6 +203,35 @@
       "skyDay": 1383,
       "skyNight": 1
     },
+    "body-18": {
+      "land": 1041,
+      "provenance": [
+        {
+          "range": [
+            "$07BB2",
+            "$07BB6"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$0551A",
+            "$0551C"
+          ],
+          "sha256": "5aed7c4675fb4d97c356f6682b813e0a75dd0070b53bdfc98dcc1d6693b84126"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        }
+      ],
+      "road": 546,
+      "skyDay": 1,
+      "skyNight": 1
+    },
     "body-20": {
       "land": 546,
       "provenance": [
@@ -290,6 +319,35 @@
       "skyDay": 64,
       "skyNight": 16
     },
+    "body-24": {
+      "land": 1092,
+      "provenance": [
+        {
+          "range": [
+            "$07BCA",
+            "$07BCE"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$05532",
+            "$05534"
+          ],
+          "sha256": "6efa00c7715cf548c1672b9b01cbce856cbc67e5d65b2182b9f08969bb6abcc3"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        }
+      ],
+      "road": 546,
+      "skyDay": 1,
+      "skyNight": 1
+    },
     "body-25": {
       "land": 1041,
       "provenance": [
@@ -347,6 +405,35 @@
       "road": 546,
       "skyDay": 1093,
       "skyNight": 273
+    },
+    "body-28": {
+      "land": 582,
+      "provenance": [
+        {
+          "range": [
+            "$07BDA",
+            "$07BDE"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$05542",
+            "$05544"
+          ],
+          "sha256": "2fbfb79e658f517e3de024056ee67edbe223626665324b3a53822f838c5085c5"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        }
+      ],
+      "road": 546,
+      "skyDay": 1,
+      "skyNight": 1
     },
     "body-29": {
       "land": 0,

@@ -66,7 +66,10 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.system.drawLists.get(24)).toEqual([0, 29, 7, 5, 4]);
     expect(content.system.drawLists.get(32)).toEqual([0, 29, 9, 10]);
     expect(content.system.drawLists.get(68)).toEqual([0, 29, 18]);
+    expect(content.system.drawLists.get(72)).toEqual([0, 29, 17]);
     expect(content.system.drawLists.get(92)).toEqual([0, 29, 22, 24, 25, 26]);
+    expect(content.system.drawLists.get(96)).toEqual([0, 29, 22, 23, 25, 26]);
+    expect(content.system.drawLists.get(112)).toEqual([0, 29, 27]);
     expect(content.locationTriggers.get(2)).toEqual([
       { cell: 0xef, floor: 1, region: 0, script: 156 },
       { cell: 0xef, floor: 9, region: 0, script: 114 },

@@ -448,17 +448,35 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
         require_equal(sorted(p['group'] for p in admission['workspaceSourcePins']),
                       sorted(g['group'] for g in r['groups']), f'{body}.workspaceSourcePins')
         spec['bodyPlacements'] = sorted([*spec['bodyPlacements'], r['bodyPlacement']], key=lambda b: b['offset'])
-        spec['groups'] = sorted([*spec['groups'], *r['groups']], key=lambda g: g['group'])
+        existing_groups = {g['group']: g for g in spec['groups']}
+        for g in r['groups']:
+            if g['group'] in existing_groups:
+                require_equal(existing_groups[g['group']], g, f"{body}.groups.{g['group']}")
+            else:
+                existing_groups[g['group']] = g
+        spec['groups'] = [existing_groups[k] for k in sorted(existing_groups)]
         spec['placements'] = sorted([*spec['placements'], *r['placements']], key=lambda p: p['id'])
         slots = {s['slot'] for s in spec['structures']}
         spec['structures'] = sorted([*spec['structures'], *(s for s in r['structures'] if s['slot'] not in slots)],
                                     key=lambda s: s['slot'])
-        spec['surfaceCells'] = sorted([*spec['surfaceCells'], *r['surfaceCells']], key=lambda c: (c['group'], c['cell']))
-        spec['workspaceSourcePins'] = sorted([*spec['workspaceSourcePins'], *copy.deepcopy(admission['workspaceSourcePins'])],
-                                             key=lambda p: p['group'])
+        existing_cells = {(c['group'], c['cell']): c for c in spec['surfaceCells']}
+        for c in r['surfaceCells']:
+            cell_key = (c['group'], c['cell'])
+            if cell_key in existing_cells:
+                require_equal(existing_cells[cell_key], c, f"{body}.surfaceCells.{c['group']}.{c['cell']}")
+            else:
+                existing_cells[cell_key] = c
+        spec['surfaceCells'] = [existing_cells[k] for k in sorted(existing_cells)]
+        existing_pins = {p['group']: p for p in spec['workspaceSourcePins']}
+        for pin in copy.deepcopy(admission['workspaceSourcePins']):
+            if pin['group'] in existing_pins:
+                require_equal(existing_pins[pin['group']], pin, f"{body}.workspaceSourcePins.{pin['group']}")
+            else:
+                existing_pins[pin['group']] = pin
+        spec['workspaceSourcePins'] = [existing_pins[k] for k in sorted(existing_pins)]
         scope = spec['scope']
         scope['drawableBodies'] = sorted([*scope['drawableBodies'], body])
-        scope['workspaceGroups'] = sorted([*scope['workspaceGroups'], *(g['group'] for g in r['groups'])])
+        scope['workspaceGroups'] = sorted(set(scope['workspaceGroups']) | {g['group'] for g in r['groups']})
         selected = {g['id']: g for g in spec['geometry']}
         for key, row in r['geometry'].items():
             old = selected.get(key)
@@ -485,8 +503,13 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
             selection['palettes'].append(palette_row(support, index))
         selection['palettes'].sort(key=lambda p: p['index'])
         selection['bodySupportRecords'] = sorted([*selection['bodySupportRecords'], r['bodySupport']], key=lambda b: b['body'])
-        selection['groupSupportRecords'] = sorted([*selection['groupSupportRecords'], *r['groupSupport']],
-                                                  key=lambda g: g['group'])
+        existing_group_support = {g['group']: g for g in selection['groupSupportRecords']}
+        for gs in r['groupSupport']:
+            if gs['group'] in existing_group_support:
+                require_equal(existing_group_support[gs['group']], gs, f"{body}.groupSupport.{gs['group']}")
+            else:
+                existing_group_support[gs['group']] = gs
+        selection['groupSupportRecords'] = [existing_group_support[k] for k in sorted(existing_group_support)]
 
 
 def sky_draw_list(ram: Ram, offset: int) -> dict:

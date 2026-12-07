@@ -311,6 +311,69 @@
           "sha256": "1ff8edc921e38977a41ed8fc576a2b873ab04e4823822c3a9993c3b291b0338c"
         }
       ]
+    },
+    {
+      "body": "body-18",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1225,
+      "name": "AURORA",
+      "offset": 72,
+      "recordsSha256": "c10558f219ec8a35040775b33999e1a1f9190eba44b1d1f0f8241754a75e00bf",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
+    },
+    {
+      "body": "body-24",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1225,
+      "name": "JASON",
+      "offset": 96,
+      "recordsSha256": "3688eb1b9ebcf3a08aef96a0741c64b167661c506c4882a3d1c90b3f62f61330",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
+    },
+    {
+      "body": "body-28",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1225,
+      "name": "SAPPHIRE",
+      "offset": 112,
+      "recordsSha256": "876528f024073d42bf114e41157253a7a90b518c7313daa4a966f39ea4eb0791",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
     }
   ],
   "bodyPlacements": [

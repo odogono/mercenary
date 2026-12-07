@@ -684,6 +684,14 @@
     }
   ],
   "drawLists": {
+    "aurora": {
+      "bodyIndices": [
+        0,
+        29,
+        17
+      ],
+      "pointer": "$7912"
+    },
     "bacchus": {
       "bodyIndices": [
         0,
@@ -749,6 +757,17 @@
       ],
       "pointer": "$78CF"
     },
+    "jason": {
+      "bodyIndices": [
+        0,
+        29,
+        22,
+        23,
+        25,
+        26
+      ],
+      "pointer": "$7933"
+    },
     "logos": {
       "bodyIndices": [
         0,
@@ -788,6 +807,14 @@
         25
       ],
       "pointer": "$7941"
+    },
+    "sapphire": {
+      "bodyIndices": [
+        0,
+        29,
+        27
+      ],
+      "pointer": "$794C"
     },
     "thalia": {
       "bodyIndices": [

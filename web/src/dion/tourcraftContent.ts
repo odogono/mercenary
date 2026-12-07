@@ -92,10 +92,11 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, PAN, THALIA, BACCHUS,
-/// TOLOSA, PERSEUS, DAMOCLES) and their islands' workspace groups. DAMOCLES's one island is in
-/// group 0, the bare group, with no placed cells (#1111). Each admitted Body's islands' workspace
-/// groups, in island-list order (ADR 0065).
+/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, AURORA, PAN, THALIA,
+/// BACCHUS, JASON, TOLOSA, PERSEUS, SAPPHIRE, DAMOCLES) and their islands' workspace groups.
+/// AURORA, JASON, SAPPHIRE, and DAMOCLES each bind a bare island in the shared group 0 with no
+/// placed cells (#1111, #1225). Each admitted Body's islands' workspace groups, in island-list
+/// order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [16, [2, 27, 28]],
   [24, [50]],
@@ -104,14 +105,19 @@ const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [56, [5]],
   [60, [3]],
   [68, [8]],
+  [72, [0]],
   [80, [12]],
   [84, [11]],
   [92, [24]],
+  [96, [0]],
   [100, [23]],
   [104, [22]],
+  [112, [0]],
   [116, [0]]
 ]);
-const WORKSPACE_GROUPS = [...BODY_GROUPS.values()].flat().sort((a, b) => a - b);
+const WORKSPACE_GROUPS = [...new Set([...BODY_GROUPS.values()].flat())].sort(
+  (a, b) => a - b
+);
 const TOS = '154803e3ff4851f3dc358b91b16d6b6110d187a81d8132ecb665af49878939d5';
 
 export interface PromotedGeometry {
@@ -705,11 +711,14 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['vesta', 56],
     ['metis', 60],
     ['logos', 68],
+    ['aurora', 72],
     ['pan', 80],
     ['thalia', 84],
     ['bacchus', 92],
+    ['jason', 96],
     ['tolosa', 100],
     ['perseus', 104],
+    ['sapphire', 112],
     ['damocles', 116]
   ] as const) {
     const row = record(rawLists[name], `system.drawLists.${name}`);

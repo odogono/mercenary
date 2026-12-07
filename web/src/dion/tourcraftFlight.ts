@@ -568,6 +568,9 @@ export class TourcraftFlight {
       if (space.hold !== 0) {
         space = { ...space, hold: space.hold - 1 };
       } else if (nearest !== 0) {
+        // ROM `$53F54`: `move.w a0, d0; beq.w $53f70` unconditionally excludes DIALIS
+        // (`body-00`, offset 0) from Body Landing; approaching DIALIS keeps the craft
+        // in space with no heat death (docs/research/mercenary-iii-remaining-bodies.md).
         const b = this.content.system.bodies.find(b => b.offset === nearest)!;
         if ((range >>> 16) - (b.encodedSize >>> 16) < CONSTANTS.arrivalGap) {
           this.state = { ...this.state, arrival: b.offset };

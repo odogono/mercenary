@@ -250,6 +250,29 @@
       "sha256": "ea203cf0fac6578d6af1dacaa2a8a5fc4afb14e6d0cb8eaafdc7cbc039a013cc"
     },
     {
+      "id": "body-18",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 0,
+          "id": "island-18-00",
+          "landColour": 1041,
+          "origin": [
+            1214,
+            683
+          ],
+          "source": "$6325A"
+        }
+      ],
+      "name": "AURORA",
+      "offset": 72,
+      "range": [
+        "$6325A",
+        "$63266"
+      ],
+      "sha256": "68b98ab8e943022773a78dda11034afce06108de0d76a7171d863459a4ac2526"
+    },
+    {
       "id": "body-20",
       "islands": [
         {
@@ -319,6 +342,29 @@
       "sha256": "5f8dc5b2c560071de574966e0c335e47f690ac0253c869f557305c9ac92da227"
     },
     {
+      "id": "body-24",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 0,
+          "id": "island-24-00",
+          "landColour": 1092,
+          "origin": [
+            366,
+            2187
+          ],
+          "source": "$632A2"
+        }
+      ],
+      "name": "JASON",
+      "offset": 96,
+      "range": [
+        "$632A2",
+        "$632AE"
+      ],
+      "sha256": "e4bb087f798db08ae554964b898dc6369a2c6384d3ea481a82d78461e37dcb90"
+    },
+    {
       "id": "body-25",
       "islands": [
         {
@@ -363,6 +409,29 @@
         "$632C6"
       ],
       "sha256": "f071b9e7a9e2630798567c0d34871475f76cd53a295e86bb749261f3789373a6"
+    },
+    {
+      "id": "body-28",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 0,
+          "id": "island-28-00",
+          "landColour": 582,
+          "origin": [
+            3444,
+            2273
+          ],
+          "source": "$632D2"
+        }
+      ],
+      "name": "SAPPHIRE",
+      "offset": 112,
+      "range": [
+        "$632D2",
+        "$632DE"
+      ],
+      "sha256": "79bcbf4963bdc241de0a690115a4d21745d42e8fcc10f76a105ca31c3a8e10ab"
     },
     {
       "id": "body-29",
@@ -5864,10 +5933,13 @@
       "selectionReasons": [
         "island-15-00",
         "island-17-00",
+        "island-18-00",
         "island-20-00",
         "island-21-00",
         "island-23-00",
+        "island-24-00",
         "island-25-00",
+        "island-28-00",
         "island-29-00"
       ],
       "source": "catalogue-immutable",
@@ -35096,6 +35168,44 @@
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
+        "body": "body-18",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07BB2",
+                "$07BB6"
+              ],
+              "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$0551A",
+                "$0551C"
+              ],
+              "sha256": "5aed7c4675fb4d97c356f6682b813e0a75dd0070b53bdfc98dcc1d6693b84126"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "cab42db551be186f5b488c643c7b9e143188255b535c53653b822965ae264c16",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
         "body": "body-20",
         "disposition": "recovered",
         "sourceRanges": [
@@ -35210,6 +35320,44 @@
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
+        "body": "body-24",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07BCA",
+                "$07BCE"
+              ],
+              "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$05532",
+                "$05534"
+              ],
+              "sha256": "6efa00c7715cf548c1672b9b01cbce856cbc67e5d65b2182b9f08969bb6abcc3"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "941a16a175bd8e5d179a853c3b338175046c695def6cc63936ca5ab35a9fe49e",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
         "body": "body-25",
         "disposition": "recovered",
         "sourceRanges": [
@@ -35283,6 +35431,44 @@
           }
         ],
         "sourceRecordSha256": "5027237caab4cf1add683676a17f391a666096be3cf399b5fc0b48277102b4a6",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
+        "body": "body-28",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07BDA",
+                "$07BDE"
+              ],
+              "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$05542",
+                "$05544"
+              ],
+              "sha256": "2fbfb79e658f517e3de024056ee67edbe223626665324b3a53822f838c5085c5"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "bea23cf4ddd131a23b62f1f3fbe7595df405d87521c979b211057b1f329bad06",
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
@@ -47077,11 +47263,14 @@
       "body-14",
       "body-15",
       "body-17",
+      "body-18",
       "body-20",
       "body-21",
       "body-23",
+      "body-24",
       "body-25",
       "body-26",
+      "body-28",
       "body-29"
     ],
     "drawingDoesNotAdmitInteraction": true,
@@ -49090,6 +49279,14 @@
     }
   ],
   "skyDrawLists": {
+    "aurora": {
+      "bodyIndices": [
+        0,
+        29,
+        17
+      ],
+      "pointer": "$7912"
+    },
     "bacchus": {
       "bodyIndices": [
         0,
@@ -49155,6 +49352,17 @@
       ],
       "pointer": "$78CF"
     },
+    "jason": {
+      "bodyIndices": [
+        0,
+        29,
+        22,
+        23,
+        25,
+        26
+      ],
+      "pointer": "$7933"
+    },
     "logos": {
       "bodyIndices": [
         0,
@@ -49194,6 +49402,14 @@
         25
       ],
       "pointer": "$7941"
+    },
+    "sapphire": {
+      "bodyIndices": [
+        0,
+        29,
+        27
+      ],
+      "pointer": "$794C"
     },
     "thalia": {
       "bodyIndices": [

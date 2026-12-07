@@ -1403,7 +1403,9 @@ export const readTourcraftResume = (
     content,
     base.snapshot.location === 65_535
       ? 3
-      : activeGroup(content, base.snapshot.location, base.snapshot.eye)
+      : activeGroup(content, base.snapshot.location, base.snapshot.eye),
+    undefined,
+    base.snapshot.location === 65_535 ? 60 : base.snapshot.location
   );
   const cell = world.cells.find(c => c.cell === base.snapshot.cell);
   const lift = keys(e['lift'], ['doorway', 'floor', 'ride'], 'lift');
@@ -1713,7 +1715,9 @@ export const readTourcraftResume = (
                     content,
                     candidateState.location,
                     candidateState.eye
-                  )
+                  ),
+              undefined,
+              candidateState.location === 65_535 ? 60 : candidateState.location
             ).rotationTable,
             flight
           )

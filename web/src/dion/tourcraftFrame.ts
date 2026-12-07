@@ -83,13 +83,20 @@ export const bodyCoast = (
 export const tourcraftFrameWorld = (
   content: TourcraftContent,
   group: number,
-  structureDamage: readonly StructureDamage[] = []
+  structureDamage: readonly StructureDamage[] = [],
+  bodyOffset?: number
 ): DionFrameWorld => {
   const support = content.support;
   const base = content.legacy.world;
-  const body = content.promotion.bodyPlacements.find(b =>
-    b.islands.some(i => i.group === group)
-  )!;
+  const body =
+    bodyOffset !== undefined
+      ? promotedBody(
+          content,
+          bodyOffset === 65_535 || bodyOffset === -1 ? 60 : bodyOffset
+        )
+      : content.promotion.bodyPlacements.find(b =>
+          b.islands.some(i => i.group === group)
+        )!;
   const home = body.islands.find(i => i.group === group)!;
   const sky = content.system.bodies.find(b => b.offset === body.offset)!;
   const environment = record(
