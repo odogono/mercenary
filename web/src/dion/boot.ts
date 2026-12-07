@@ -61,6 +61,7 @@ import {
 import { installDionPresentation } from './framePresentation.ts';
 import { PANEL_TOP, dionLogoRgba } from './panel.ts';
 import { dionTakeTargetAt } from './pointer.ts';
+import { signed16 } from './read.ts';
 import { DION_STORAGE } from './save.ts';
 import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
@@ -78,7 +79,11 @@ import {
   tourcraftWhere
 } from './tourcraftSave.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
-import { FLAG_LAND_TITLE, FLAG_PLANNING_PERMISSION } from './tourcraftState.ts';
+import {
+  FLAG_BANKRUPT_BIL,
+  FLAG_LAND_TITLE,
+  FLAG_PLANNING_PERMISSION
+} from './tourcraftState.ts';
 
 /// The Mercenary III Gameplay Session's document, `/dion` (#647).
 ///
@@ -560,6 +565,8 @@ try {
     const narrative = snapshot.narrative as TourcraftScriptState;
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
     root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
+    root['bankruptBil'] = String(Boolean(narrative.flags[FLAG_BANKRUPT_BIL]));
+    root['casinoBankroll'] = String(signed16(tc.devices.machine.credit));
     root['blowItUpWon'] = String(Boolean(narrative.flags[FLAG_BLOW_IT_UP_WON]));
     root['electionDeclared'] = String(
       Boolean(narrative.flags[FLAG_ELECTION_DECLARED])

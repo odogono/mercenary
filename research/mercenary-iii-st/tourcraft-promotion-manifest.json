@@ -227,6 +227,27 @@
           "sha256": "39cb8df23fe39b7227f12358a032fb1c795e62c9ac49e377728fbea0c289eaa8"
         }
       ]
+    },
+    {
+      "body": "body-23",
+      "evidence": "docs/research/mercenary-iii-casino-ending.md",
+      "issue": 1195,
+      "name": "BACCHUS",
+      "offset": 92,
+      "recordsSha256": "b6b19d3f47b029c8cd655503cc9d0a9e167910db10d6d912bad6ebdb1891fa06",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 19,
+          "group": 24,
+          "ramSha256": "bd09672322ee9b5529b9dde2b0c1c8e17526418e62b0cf203ecb6e74dc7010d0",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "e5792b4eaf377e41bbabaca251d585cb6f79f8139a041b8a8254c068f7cd4045"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -9561,6 +9582,12 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-23.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-24": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-24.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "bd09672322ee9b5529b9dde2b0c1c8e17526418e62b0cf203ecb6e74dc7010d0",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "catalogue-workspace-group-2": {

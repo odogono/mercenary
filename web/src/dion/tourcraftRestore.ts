@@ -4,6 +4,7 @@ import {
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
 import { serviceRecords } from './buses.ts';
+import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
 import { documentItems, openRow } from './head.ts';
 import { bool, int, list, record } from './read.ts';
@@ -832,14 +833,14 @@ export const readTourcraftResume = (
     'encounter'
   );
   if (
-    ![0, 1, 253, 254, 255, 65_487, 65_499, 65_519, 65_535].includes(
+    ![0, 1, 253, 254, 255, 65_487, 65_499, 65_503, 65_519, 65_535].includes(
       unsigned(encounter['request'], 'encounter.request', 65_535)
     )
   ) {
     throw new Error('Excluded encounter request');
   }
   if (
-    ![0, 16, 36, 48].includes(
+    ![0, 16, 32, 36, 48].includes(
       unsigned(encounter['programme'], 'encounter.programme', 48)
     )
   ) {
@@ -937,7 +938,7 @@ export const readTourcraftResume = (
   unsigned(e['switches'], 'switches');
   const devices = keys(
     e['devices'],
-    ['counter', 'priority', 'randomCursor', 'randomWords', 'machine'],
+    ['counter', 'priority', 'randomCursor', 'randomWords', 'machine', 'wheel'],
     'devices'
   );
   unsigned(devices['counter'], 'devices.counter', 65_535);
@@ -950,12 +951,12 @@ export const readTourcraftResume = (
   randomWords.forEach(v => unsigned(v, 'random word', 65_535));
   const machine = keys(
     devices['machine'],
-    ['stage', 'delay', 'count', 'payout', 'credit', 'reels'],
+    ['stage', 'delay', 'count', 'payout', 'payoutDelay', 'credit', 'reels'],
     'devices.machine'
   );
   unsigned(machine['stage'], 'machine.stage', 5);
   unsigned(machine['delay'], 'machine.delay', 255);
-  for (const key of ['count', 'payout', 'credit']) {
+  for (const key of ['count', 'payout', 'payoutDelay', 'credit']) {
     unsigned(machine[key], `machine.${key}`, 65_535);
   }
   const reels = list(machine['reels'], 'machine.reels');
@@ -963,6 +964,23 @@ export const readTourcraftResume = (
     throw new Error('Need three fruit-machine reels');
   }
   reels.forEach(v => int(v, 'machine.reel', 34, 39));
+  const wheel = keys(
+    devices['wheel'],
+    ['angle', 'sector', 'speed', 'text'],
+    'devices.wheel'
+  );
+  unsigned(wheel['angle'], 'wheel.angle', 65_535);
+  const wheelSector = unsigned(wheel['sector'], 'wheel.sector', 0xf0);
+  if ((wheelSector & 0x0f) !== 0) {
+    throw new Error('wheel.sector: not a $10 sector boundary');
+  }
+  int(wheel['speed'], 'wheel.speed', -32_768, 32_767);
+  if (
+    typeof wheel['text'] !== 'string' ||
+    wheel['text'] !== wheelPayoutText(wheelPayout(wheelSector))
+  ) {
+    throw new Error('wheel.text: does not match wheel.sector payout');
+  }
   const headState = keys(e['head'], ['box', 'lastRead', 'open'], 'head');
   const box = keys(
     headState['box'],

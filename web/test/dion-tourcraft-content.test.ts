@@ -57,15 +57,16 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(434);
-    expect(content.promotion.placements).toHaveLength(655);
-    expect(content.promotion.surfaceCells).toHaveLength(4352);
+    expect(content.geometry.size).toBe(439);
+    expect(content.promotion.placements).toHaveLength(674);
+    expect(content.promotion.surfaceCells).toHaveLength(4608);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.system.drawLists.get(16)).toEqual([0, 29, 7, 6, 5]);
     expect(content.system.drawLists.get(24)).toEqual([0, 29, 7, 5, 4]);
     expect(content.system.drawLists.get(32)).toEqual([0, 29, 9, 10]);
     expect(content.system.drawLists.get(68)).toEqual([0, 29, 18]);
+    expect(content.system.drawLists.get(92)).toEqual([0, 29, 22, 24, 25, 26]);
     expect(content.locationTriggers.get(2)).toEqual([
       { cell: 0xef, floor: 1, region: 0, script: 156 },
       { cell: 0xef, floor: 9, region: 0, script: 114 },
@@ -99,13 +100,13 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 2, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 27, 28, 50
+      0, 2, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 24, 27, 28, 50
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 9, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 1, 1, 1
+      0, 9, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 1, 1, 1
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 2, 1, 1, 0, 4, 0, 1, 2, 1, 1, 1, 1, 0]
+      [0, 2, 2, 1, 1, 0, 4, 0, 1, 2, 1, 1, 0, 1, 1, 0]
     );
     // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
     // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
@@ -164,7 +165,8 @@ describe('bounded TOURCRAFT content admission', () => {
     const expectedTaxis = new Map<number, number>([
       [5, 3],
       [8, 1],
-      [15, 10]
+      [15, 10],
+      [24, 1]
     ]);
     expect(
       [...services.groups.values()].every(

@@ -684,6 +684,17 @@
     }
   ],
   "drawLists": {
+    "bacchus": {
+      "bodyIndices": [
+        0,
+        29,
+        22,
+        24,
+        25,
+        26
+      ],
+      "pointer": "$792C"
+    },
     "clotho": {
       "bodyIndices": [
         0,

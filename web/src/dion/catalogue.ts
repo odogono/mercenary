@@ -11,6 +11,7 @@ import {
   nullable,
   provenance,
   record,
+  signed16,
   text
 } from './read.ts';
 
@@ -164,8 +165,6 @@ export interface CatalogueGeometry {
   readonly variants: Readonly<Record<string, Row>>;
 }
 
-const signed16 = (value: number): number =>
-  ((value & 65_535) ^ 32_768) - 32_768;
 const sha = (value: unknown, path: string): string => {
   const result = text(value, path);
   return /^[\da-f]{64}$/.test(result)

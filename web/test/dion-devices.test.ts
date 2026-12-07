@@ -218,7 +218,13 @@ test('fruit-machine reels stop automatically, pay matching pairs and enforce the
   expect(state.machine.stage).toBe(0);
   const pair = {
     ...state,
-    machine: { ...state.machine, credit: 0, reels: [35, 35, 36], stage: 4 }
+    machine: {
+      ...state.machine,
+      credit: 0,
+      payoutDelay: 5,
+      reels: [35, 35, 36],
+      stage: 4
+    }
   };
   let payout = stepFruitMachine(pair).state;
   expect(payout.machine.payout).toBe(3);

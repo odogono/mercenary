@@ -265,6 +265,16 @@
       }
     }
   },
+  "casinoBankroll": {
+    "provenance": {
+      "range": [
+        "$0731E",
+        "$07320"
+      ],
+      "sha256": "a0f0e5927a4de4f5f340c279dd347f10dd88adebfbaa84961700c132ec37c366"
+    },
+    "value": 150
+  },
   "documents": [
     {
       "index": 0,
@@ -6768,5 +6778,15 @@
       ],
       "sha256": "a08c54d72179ce4be59ab9cb55f4d22042188ae0e9e59ed4cb4bf5699c424b3e"
     }
+  },
+  "wheelText": {
+    "provenance": {
+      "range": [
+        "$0B334",
+        "$0B336"
+      ],
+      "sha256": "f00d9ca07f97df0310dc4cf04a2eb3a328a0e370b65a73ec10b58d91c2e870d4"
+    },
+    "value": " 0"
   }
 }

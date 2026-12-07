@@ -25,7 +25,7 @@ export interface TourcraftEncounter {
   readonly actors: readonly TourcraftActor[];
   readonly pairBytes: readonly number[];
   readonly priorEye: readonly [number, number, number];
-  readonly programme: 0 | 16 | 36 | 48;
+  readonly programme: 0 | 16 | 32 | 36 | 48;
   readonly request: number;
   readonly spawnBudget: number;
   readonly timer: number;
@@ -46,6 +46,7 @@ export const isHostileRequest = (request: number): boolean =>
 /// `destroyEncounterCraft`) decrements `pairBytes[programme]` and advances to the hostile pair.
 export const isHostileEncounter = (state: TourcraftEncounter): boolean =>
   state.request === 0xff_ef ||
+  (state.request === 0xff_df && state.pairBytes[32] === 0) ||
   (state.request === 0xff_cf && state.pairBytes[48] === 0) ||
   isHostileRequest(state.request);
 
@@ -263,6 +264,7 @@ export const encounterTail = (
     if (
       programme !== 0 &&
       programme !== 16 &&
+      programme !== 32 &&
       programme !== 36 &&
       programme !== 48
     ) {

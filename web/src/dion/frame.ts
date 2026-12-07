@@ -111,6 +111,8 @@ export interface DionFrameState {
   readonly signCode: number;
   readonly skyView?: TourcraftSkyView;
   readonly tokens?: ReadonlyMap<number, readonly number[]>;
+  /// `$6E96`: WHEEL OF FORTUNE (`147`, header `mode === 254`) 16-bit angle (`0..65535`).
+  readonly wheelAngle?: number;
 }
 
 export interface DionFrameStats {
@@ -906,11 +908,16 @@ const turnVertex = (
     return [x, y, z];
   }
   if (mode & 0x80) {
-    // Articulated: a tagged vertex (negative Y) holds ~Y and turns by an angle the
-    // slice's models never set, so it is drawn at its rest pose.
+    // Articulated: a tagged vertex (negative Y) holds ~Y and turns by `$6E96` (`wheelAngle`)
+    // for WHEEL OF FORTUNE (`mode === 254` / `$FE`, `$5458A`), or `articulationAngle` otherwise.
     if (y < 0) {
       y = ~y;
-      const angle = view.state.articulationAngle;
+      const angle =
+        mode === 254
+          ? view.state.wheelAngle === undefined
+            ? undefined
+            : (view.state.wheelAngle >>> 6) & 1023
+          : view.state.articulationAngle;
       if (angle === undefined) {
         view.paint.gaps.add(
           'an articulated model turns by an angle the slice does not track'
@@ -2286,7 +2293,7 @@ export const captureDionParts = (
                 ],
                 min: alternative.min
               })),
-              articulated: (mode & 0x80) !== 0,
+              articulated: (mode & 0x80) !== 0 && mode !== 254,
               drawn: () =>
                 capturing(view => drawModel(view, bound, slot, model, pose)),
               ...(flashes

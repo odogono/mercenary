@@ -66,6 +66,8 @@ const CAPTURES: Readonly<Record<string, string>> = {
     'e6503df10716306413ca98a4756991d1af536cf6167fde2820509861fa0668bd',
   'catalogue-workspace-group-23':
     '7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2',
+  'catalogue-workspace-group-24':
+    'bd09672322ee9b5529b9dde2b0c1c8e17526418e62b0cf203ecb6e74dc7010d0',
   'catalogue-workspace-group-27':
     '730af73e20703c209ebf14338aca5e974bee14f2374a3f98a7eee3077d483f41',
   'catalogue-workspace-group-28':
@@ -83,7 +85,7 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, TOLOSA, DAMOCLES) and their
+/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, BACCHUS, TOLOSA, DAMOCLES) and their
 /// islands' workspace groups. DAMOCLES's one island is in group 0, the bare group, with no placed
 /// cells (#1111). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
@@ -94,6 +96,7 @@ const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [56, [5]],
   [60, [3]],
   [68, [8]],
+  [92, [24]],
   [100, [23]],
   [116, [0]]
 ]);
@@ -455,13 +458,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 655, `${PROMOTION}.placements.length`);
+  same(placements.length, 674, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 151, `${PROMOTION}.structures.length`);
+  same(structures.size, 156, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
@@ -691,6 +694,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['vesta', 56],
     ['metis', 60],
     ['logos', 68],
+    ['bacchus', 92],
     ['tolosa', 100],
     ['damocles', 116]
   ] as const) {
@@ -808,7 +812,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 433, `${PROMOTION}.geometry.length`);
+  same(selected.length, 438, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -936,7 +940,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 434, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 439, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,
@@ -1797,7 +1801,7 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
-  const admittedEncounterProgrammes = new Set([0, 16, 36, 48]);
+  const admittedEncounterProgrammes = new Set([0, 16, 32, 36, 48]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -1896,6 +1900,7 @@ const validateProgrammes = (
         28,
         41,
         115,
+        118,
         119,
         121,
         122,
@@ -2014,7 +2019,7 @@ const validateProgrammes = (
   const pairs = rows(encounter['pairs'], 'programmes.encounter.pairs');
   same(
     pairs.map(p => p['address']),
-    ['$06E50', '$06E74', '$06E80'],
+    ['$06E50', '$06E70', '$06E74', '$06E80'],
     'programmes.encounter.pairs.address'
   );
   for (const p of pairs) {
@@ -2054,7 +2059,7 @@ const validateProgrammes = (
   );
   same(
     hostilePairs.map(p => p['address']),
-    ['$06E60', '$06E62', '$06E82'],
+    ['$06E60', '$06E62', '$06E72', '$06E82'],
     'programmes.encounter.hostilePairs.address'
   );
   for (const p of hostilePairs) {
