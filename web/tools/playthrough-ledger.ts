@@ -154,14 +154,14 @@ const write = async (title: PlaythroughTitle): Promise<void> => {
   ]) {
     if ('note' in step.cite) {
       const cited = join(dirname(notePath(title.id)), step.cite.note);
-      // A file name, not a path: the note must sit directly beside the ledger note.
+      // Either a research note directly beside the ledger note or an ADR under `docs/adr/`.
       if (
-        !/^[\w-][\w.-]*\.md$/.test(step.cite.note) ||
+        !/^(?:\.\.\/adr\/)?[\w-][\w.-]*\.md$/.test(step.cite.note) ||
         !existsSync(cited) ||
         !statSync(cited).isFile()
       ) {
         throw new Error(
-          `${step.id} cites ${step.cite.note}, which is not a Markdown file directly under docs/research/`
+          `${step.id} cites ${step.cite.note}, which is not a Markdown file directly under docs/research/ or docs/adr/`
         );
       }
     } else if (!Object.hasOwn(title.solutions, step.cite.solution)) {

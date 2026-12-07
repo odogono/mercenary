@@ -165,14 +165,17 @@ export const waitForSettled = async (
   return readState(page);
 };
 
-/// Wait for the Benson Display to show `substring`, polling on animation frames.
+/// Wait for the Benson Display to show `substring` (or match it exactly when `exact` is true),
+/// polling on animation frames.
 export const waitForBenson = async (
   page: Page,
   substring: string,
-  timeoutSeconds = 60
+  timeoutSeconds = 60,
+  options?: { readonly exact?: boolean }
 ): Promise<void> => {
+  const exact = options?.exact ?? false;
   const seen = await page.evaluate(
-    ({ substring, timeout }) =>
+    ({ exact, substring, timeout }) =>
       new Promise<boolean>(resolve => {
         const frameNode = document.querySelector<HTMLElement>('#frame')!;
         const panelNode = document.querySelector<HTMLElement>(
@@ -180,11 +183,12 @@ export const waitForBenson = async (
         );
         const deadline = performance.now() + timeout;
         const tick = () => {
-          const text =
-            (frameNode.dataset['benson'] ?? '') +
-            ' ' +
-            (panelNode?.textContent ?? '');
-          if (text.includes(substring)) {
+          const frameText = (frameNode.dataset['benson'] ?? '').trim();
+          const panelText = (panelNode?.textContent ?? '').trim();
+          const matched = exact
+            ? frameText === substring || panelText === substring
+            : `${frameText} ${panelText}`.includes(substring);
+          if (matched) {
             resolve(true);
           } else if (performance.now() > deadline) {
             resolve(false);
@@ -194,7 +198,7 @@ export const waitForBenson = async (
         };
         tick();
       }),
-    { substring, timeout: timeoutSeconds * 1000 }
+    { exact, substring, timeout: timeoutSeconds * 1000 }
   );
   if (!seen) {
     const state = await readState(page);
@@ -202,6 +206,21 @@ export const waitForBenson = async (
       `the Benson Display never showed "${substring}"; it reads "${state.benson}"`
     );
   }
+};
+
+/// Wait for the session's simulation clock (`#frame[data-elapsed]`) to advance by `seconds`.
+export const waitForSimSeconds = async (
+  page: Page,
+  seconds: number,
+  wallTimeoutMs = 30_000
+): Promise<void> => {
+  const start = (await readState(page)).elapsed;
+  await expect
+    .poll(async () => (await readState(page)).elapsed - start, {
+      intervals: [100],
+      timeout: wallTimeoutMs
+    })
+    .toBeGreaterThanOrEqual(seconds);
 };
 
 /// Hurry Benson messages along on foot with Space (on foot only: aboard, Space shuts throttle).
@@ -259,13 +278,24 @@ export const pressUntil = async (
   }
 };
 
-/// Fail fast if a hostile attacking craft spawned or Room 127 flipped world controls.
-export const assertNoHostile = async (page: Page): Promise<void> => {
+/// Opt-in overrides for Evidence Playthroughs that intentionally trigger a hostile craft or Room
+/// 127's World Flip. Both default to `false` so Solution Playthroughs fail fast.
+export interface SafetyOverrides {
+  readonly allowHostile?: boolean;
+  readonly allowWorldFlip?: boolean;
+}
+
+/// Fail fast if a hostile attacking craft spawned or Room 127 flipped world controls, unless the
+/// corresponding override is explicitly enabled.
+export const assertNoHostile = async (
+  page: Page,
+  options?: SafetyOverrides
+): Promise<void> => {
   const state = await readState(page);
-  if (state.attacker) {
+  if (state.attacker && !options?.allowHostile) {
     throw new Error('a hostile attacking craft spawned during the run');
   }
-  if (state.worldFlipped) {
+  if (state.worldFlipped && !options?.allowWorldFlip) {
     throw new Error('entered Room 127 and flipped world controls unexpectedly');
   }
 };

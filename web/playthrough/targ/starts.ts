@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import type { Setup } from '../core/ledger.ts';
-import { liftPadPosition } from './planner.ts';
+import { CELL_SIZE, liftPadPosition } from './planner.ts';
 import { installSimFps, readState, surface } from './session.ts';
 
 /// A Targ Playthrough Chapter's built start: a fresh `GameplaySession` instantiated inside the
@@ -24,6 +24,19 @@ export interface TargStart {
   readonly carried?: readonly number[];
   /// Override credit balance after the opening purchase.
   readonly credits?: number;
+  /// Pre-destroy this many Mechanoid sites via real `fire()` calls (excluding `excludeCells`) so
+  /// an Evidence Playthrough can trigger Palyar gratitude (105th site) by player input alone.
+  readonly destroyMechanoidSites?: {
+    readonly count: number;
+    readonly excludeCells?: readonly number[];
+  };
+  /// Non-craft objects dropped at specific surface coordinates so a chapter can pick them up in
+  /// order by player input alone.
+  readonly dropOnSurface?: readonly {
+    readonly slot: number;
+    readonly x: number;
+    readonly z: number;
+  }[];
   /// Heading in radians (defaults to PI).
   readonly heading?: number;
   /// Craft/objects parked at specific surface cells (e.g. leaving the Dart outside a lift pad).
@@ -31,6 +44,8 @@ export interface TargStart {
     readonly cellX: number;
     readonly cellZ: number;
     readonly slot: number;
+    readonly x?: number;
+    readonly z?: number;
   }[];
   /// Where the player stands: either inside a Room or on the surface.
   readonly place:
@@ -62,7 +77,7 @@ export const startFrom = async (
   });
 
   const built = await page.evaluate(
-    async ({ padOf, parkedPads, start }) => {
+    async ({ cellSize, padOf, parkedPads, start }) => {
       const { fetchAssets, fetchReader, load } =
         await import('../../src/payload/load.ts');
       const { decodeSave, encodeSave, SAVE_SCHEMA_VERSION } =
@@ -115,6 +130,54 @@ export const startFrom = async (
         session.advance(10);
         session.leaveCraft();
         session.advance(15);
+      }
+
+      if (start.destroyMechanoidSites !== undefined) {
+        const rules = bundle.endgame.combat.siteDestruction;
+        const excluded = new Set(
+          start.destroyMechanoidSites.excludeCells ?? []
+        );
+        const mechanoidCells: number[] = [];
+        for (let cell = 0; cell < rules.initialTable.length; cell += 1) {
+          const entry = rules.initialTable[cell]!;
+          if ((entry & rules.mechanoidMask) !== 0 && !excluded.has(cell)) {
+            mechanoidCells.push(cell);
+          }
+        }
+        const savedLoc = session.location;
+        session.teleport(SURFACE);
+        session.board(1);
+        let bombed = 0;
+        for (const cell of mechanoidCells) {
+          if (bombed >= start.destroyMechanoidSites.count) {
+            break;
+          }
+          const across = cell & 0x0f;
+          const depth = (cell >> 4) & 0x0f;
+          session.game = {
+            ...session.game,
+            player: {
+              ...session.game.player,
+              heading: 0,
+              pitch: 0,
+              position: {
+                x: across * cellSize + 32_768,
+                y: 63,
+                z: depth * cellSize + 36_000
+              },
+              speed: 0
+            }
+          };
+          session.fire();
+          for (let t = 0; t < 20; t += 1) {
+            session.advance(0.1);
+            session.skipMessage();
+          }
+          session.adjust({ attackingShip: false });
+          bombed += 1;
+        }
+        session.leaveCraft();
+        session.teleport(savedLoc);
       }
 
       if (start.credits !== undefined) {
@@ -208,6 +271,33 @@ export const startFrom = async (
         }
       }
 
+      for (const dropped of start.dropOnSurface ?? []) {
+        const savedLoc = session.location;
+        const savedGame = session.game;
+        const savedCraft =
+          session.snapshot.occupancy.kind === 'aboard'
+            ? session.snapshot.occupancy.slot
+            : undefined;
+        if (savedCraft !== undefined) {
+          session.leaveCraft();
+        }
+        session.teleport(SURFACE);
+        session.game = {
+          ...session.game,
+          player: {
+            ...session.game.player,
+            position: { x: dropped.x, y: 0, z: dropped.z }
+          }
+        };
+        session.carry(dropped.slot);
+        session.drop();
+        session.teleport(savedLoc);
+        session.game = savedGame;
+        if (savedCraft !== undefined) {
+          session.board(savedCraft);
+        }
+      }
+
       // Settle any triggered room messages briefly without advancing far.
       session.advance(0.1);
 
@@ -230,14 +320,19 @@ export const startFrom = async (
       };
     },
     {
+      cellSize: CELL_SIZE,
       padOf:
         start.place.kind === 'surface'
           ? liftPadPosition(start.place.cellX, start.place.cellZ)
           : { x: 0, z: 0 },
-      parkedPads: (start.parkOnSurface ?? []).map(parked => ({
-        ...liftPadPosition(parked.cellX, parked.cellZ),
-        slot: parked.slot
-      })),
+      parkedPads: (start.parkOnSurface ?? []).map(parked => {
+        const pad = liftPadPosition(parked.cellX, parked.cellZ);
+        return {
+          slot: parked.slot,
+          x: parked.x ?? pad.x,
+          z: parked.z ?? pad.z
+        };
+      }),
       start
     }
   );
