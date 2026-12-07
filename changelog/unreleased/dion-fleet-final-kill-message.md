@@ -1,6 +1,6 @@
 ---
 type: fix
-section: Fixed
+section: fixed
 scope: dion
 ---
 
