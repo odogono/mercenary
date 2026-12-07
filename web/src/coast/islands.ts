@@ -34,11 +34,19 @@ const bodyCellOf = (p: Vector3, grid: CoastGrid) => ({
   x: wrapSurface(Math.floor(p.x / grid.cellUnits)),
   z: wrapSurface(Math.floor(p.z / grid.cellUnits))
 });
+/// The record `$056490` keeps in `$7894`: the one whose origin is nearest by straight-line
+/// distance from the position itself, sub-cell part included. Measuring from the whole cell
+/// instead ties at points the engine does not tie: the #395 sweep of DION found four such
+/// points, and the fractional distance picks the engine's record at all of them
+/// (docs/research/damocles-island-census.md).
 export const nearestIsland = <T extends CoastIsland>(
   surface: CoastSurface<T>,
   position: Vector3
 ): T | undefined => {
-  const here = bodyCellOf(position, surface.grid);
+  const here = {
+    x: wrapSurface(position.x / surface.grid.cellUnits),
+    z: wrapSurface(position.z / surface.grid.cellUnits)
+  };
   let nearest: T | undefined;
   let best = Number.POSITIVE_INFINITY;
   for (const island of surface.islands) {

@@ -317,18 +317,97 @@ island.
   Outside points read `$00FF` after `$059694`'s `and.b $794a, $78a6` clears the
   high byte (or `$FFFF` before that pass runs).
 
+## Live sweep of DION (#395)
+
+The first classifying sweep off Eris. A sweep needs a pose whose frame path
+recomputes `$78A6` — in a vehicle or in flight, since on foot only the disembark
+path at `$057D1A` does — and `research/damocles-st/snapshots/dion-north-airborne.sav`
+is one: EAGLE NINE S E in flight on DION. No new capture was needed.
+
+| Item | Value |
+| --- | --- |
+| Memstate | `dion-north-airborne.sav` (SHA-256 `71d0a1224672551e4a0ddcefa32903007b3a284a123012d6e83cd68261064c64`), paths retargeted to the pinned TOS and STX |
+| Points | `research/damocles-st/scenarios/dion-island-points.json`, from `island-points.py generate --body body-4` |
+| Engine answers | `research/damocles-st/scenarios/dion-island-sweep.json` |
+| Run | `island-classification-20261207T182633Z-99e88d9c` |
+
+```sh
+python3 research/damocles-st/scripts/island-classification-probe.py --roms roms \
+    --snapshot research/damocles-st/snapshots/dion-north-airborne.sav \
+    --points research/damocles-st/scenarios/dion-island-points.json --json > dion.json
+python3 research/damocles-st/scripts/island-points.py score \
+    --points research/damocles-st/scenarios/dion-island-points.json --observed dion.json
+```
+
+The point set is Eris's recipe per record — core, four offshore points six cells
+beyond the extent box, and a pair three cells either side of every coastline
+edge's midpoint — plus 39 *contest* points, because DION's three origins are
+only 64 to 80 cells apart: positions inside one island's polygon but nearer
+another's origin (`steal`), positions where Euclidean, Manhattan and Chebyshev
+distance pick different records (`metric`), and pairs either side of each
+Euclidean bisector (`bisector`). The engine republished every point within
+tolerance; two needed a second attempt.
+
+| Group | Points | `0` core | `1` land | `$FFFF` sea | `$7894` agrees | `$78A6` agrees |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `BIRMINGHAM ISLAND` | 19 | 1 | 7 | 11 | 19 | 19 |
+| `DION NORTH` | 17 | 1 | 6 | 10 | 17 | 17 |
+| `DION EAST` | 17 | 1 | 6 | 10 | 17 | 17 |
+| steal | 3 | 0 | 0 | 3 | 3 | 3 |
+| metric | 18 | 0 | 1 | 17 | 18 | 18 |
+| bisector | 18 | 0 | 3 | 15 | 18 | 18 |
+| **total** | **92** | **3** | **23** | **66** | **92** | **92** |
+
+DION's shapes are `A`, `B` and `C` — the outlines of Capital City, Snow Island
+and Velos City — so the coastline test itself repeats what Eris established.
+What DION adds is records close enough to compete, and three findings come from
+that.
+
+**The nearest record is measured from the exact position, by straight-line
+distance.** Measured from the whole cell, as the census and the port both read
+it until now, four points are exact Euclidean ties — whole cell (3291,1339) is
+39² + 25² from both BIRMINGHAM ISLAND and DION NORTH — and the engine is not
+consistent with any tie rule: BIRMINGHAM ISLAND loses all three of its ties but
+DION NORTH, listed before DION EAST, wins theirs. From the position itself,
+fractional part included, there are no ties, and Euclidean distance picks the
+engine's `$7894` at **92 of 92**, the closest call decided by 0.17 cells. Manhattan
+distance misses 12 and Chebyshev 11, so neither is the metric. Eris's 115 points
+cannot tell the three apart. This constrains `$056490` without decoding it: what
+its tables at `$60000`/`$64000` and `$4BD34` compute behaves like Euclidean
+distance to within a fifth of a cell at every point measured.
+
+**A position inside one island can be at sea.** BIRMINGHAM ISLAND's east coast
+is nearer DION EAST's origin than its own. All three `steal` points lie inside
+BIRMINGHAM ISLAND's polygon, and at each the engine selected DION EAST, measured
+the position against DION EAST's coastline, and answered `$FFFF`. Three of
+BIRMINGHAM ISLAND's own offshore and edge points are selected against a
+neighbour the same way. So on DION the land the classifier accepts is smaller than the union of the
+three polygons. That is the recovered behaviour, not a defect in the sweep; how
+the original draws that strip is not established here.
+
+**The port picked the wrong record at the ties.** `nearestIsland` in
+`web/src/coast/islands.ts` measured from the whole cell; it now measures from the
+position, and `web/test/damocles-islands.test.ts` replays the 92 engine answers.
+
+Nothing disagreed. No point's `$78A6` differs from the transcription once the
+selected record is right.
+
 ## Gaps
 
-- **Limited live classification sweep off Eris.** Beyond Eris's 115-point sweep,
-  Lachesis now has a boarded capture (`lachesis-boarded.sav`) and a 20-point
-  live check covering shapes `E` and `F` (#1211). Dion, Gaea and Lucan remain
-  validated only at their arrival poses pending #395.
+- **No live sweep of Lucan or Gaea.** Eris (115 points), DION (92, above) and
+  Lachesis (20, #1211) are now swept live. Lucan's ring of twelve `D` octagons,
+  three crossing the seam, still has only its arrival pose, and Gaea's three
+  records likewise. A vehicle or flight capture on either would close it; the
+  probe needs no change. `island-points.py generate --body <id>` builds the
+  point set, contest points included, scanning each record where it lies on the
+  torus.
 - ~~**Shapes `E` and `F` are unlike anything on Eris**~~ — **closed by #1211**
   (see above).
 - **Why some shapes are shared by pointer and others duplicated** is not
   recovered, and nothing in the record distinguishes the two cases.
-- **The nearest-record metric** remains the open item the Eris note records.
-  Every one of the thirteen selection checks (plus Lachesis's 20-point sweep
-  between `2644,153` and `2644,253`) matches a plain nearest-origin reading,
-  and Lucan's ring is the tightest case at 4 against 96, but the exact distance
-  function at `$056490` is still undecoded.
+- **The nearest-record metric** is constrained but not decoded. The DION sweep
+  rules out Manhattan and Chebyshev distance and whole-cell measurement, and
+  sub-cell Euclidean distance matches all 92 points to within 0.17 cells;
+  Lachesis's 20 points agree. The function at `$056490` is still undecoded, so
+  whether it is exact or a table approximation that differs below that margin
+  is open.

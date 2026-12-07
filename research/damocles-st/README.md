@@ -182,6 +182,30 @@ Booting needs the **rehosted** container (`snapshots/rehosted/`). The un-rehoste
 memstates the catalogue recipe names are fine as extractor inputs, which only read
 their RAM, but Hatari abandons the restore and exits.
 
+## Island classification sweeps (#391, #395)
+
+```sh
+# build a body's point set from the catalogue: core, offshore and coast-edge
+# points per record, plus contest points where records compete
+python3 research/damocles-st/scripts/island-points.py generate \
+    --body body-4 --out research/damocles-st/scenarios/dion-island-points.json
+
+# restore a classifying pose once per point and read $7894/$78A6 back
+python3 research/damocles-st/scripts/island-classification-probe.py --roms roms \
+    --snapshot research/damocles-st/snapshots/dion-north-airborne.sav \
+    --points research/damocles-st/scenarios/dion-island-points.json --json > dion.json
+
+# score the engine's answers against the transcription of $056490 and $0560F2
+python3 research/damocles-st/scripts/island-points.py score \
+    --points research/damocles-st/scenarios/dion-island-points.json --observed dion.json
+```
+
+The pose must be in a vehicle or in flight: on foot nothing recomputes `$78A6`
+between frames. The probe retargets the memstate's stored TOS and STX paths to
+the pinned images, so a capture from another checkout restores. `score` also
+accepts a probe run directory and re-reads its captures, which is how the Eris
+runs were rescored. See [the island census](../../docs/research/damocles-island-census.md).
+
 ## Arrival route probe (#326)
 
 ```sh
