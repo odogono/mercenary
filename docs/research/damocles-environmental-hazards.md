@@ -11,8 +11,8 @@ Primary inputs:
 - All 28 rehosted ordinary-route memstates under `research/damocles-st/snapshots/rehosted/`.
 - Probe script `research/damocles-st/scripts/environmental-hazard-probe.py` (`decode`, `checkpoint`, `timeline`).
 - Pinned evidence logs in main-checkout-linked `restricted/damocles-1209/`:
-  - `restricted/damocles-1209/decode.json` (`2a4795bd2cc6aa5c049d6e86e75782bfd830142366c1e902b69a798c3522f3c5`)
-  - `restricted/damocles-1209/checkpoint-result.json` (`8587bd0dd8fb2bb7b8a00ac24b4497deaa121bcbf5747ea0fd9903bbd0b1e3ea`, 21/21 passing 68000 cases, run `env-hazard-checkpoint-20261207T164938Z-650bc337`)
+  - `restricted/damocles-1209/decode.json` (`5123d965c9706aac92cad5a165d1587cb60ba1f53131e1b9620f48f4e411248f`)
+  - `restricted/damocles-1209/checkpoint-result.json` (`e7787bfae4fced3656106c3e6df21a4ba984a891a3de72366dca91df0639628d`, 22/22 passing 68000 cases, run `env-hazard-checkpoint-20261207T181652Z-94ae1362`)
   - `restricted/damocles-1209/timeline-result.json` (`95386710f9fee2d270c1ba7434381e895b10aad9bbbfef1b0043a88f2fe01f50`, 3/3 passing live-interrupt Hatari runs, run `env-hazard-timeline-20261207T165115Z-c78f5723`)
 
 Code and table window hashes in `observed.ram`:
@@ -82,27 +82,28 @@ Exact arithmetic:
 
 - **Pressure (`$7880`)**:
   - `altHi = u16($7AB6)` (the high word of the player's 32-bit Y coordinate `$7AB6..$7AB9`).
-  - If `256 - altHi < 0` (i.e. `altHi > 256`), `P = 0`.
-  - Otherwise `P = (surfacePressure * (256 - altHi)) >> 8` (unsigned word multiply, `asl.l #8`, `swap`).
+  - `$058F32..$058F3A` computes `d1 = (0x0100 - altHi) & 0xFFFF` (16-bit wrapped `SUB.W`) and branches on `BMI` (bit 15 of `d1` set, i.e. `d1 >= 0x8000`, which corresponds to `257 <= altHi <= 0x8100` unsigned, or signed `altHi > 256`).
+  - When `BMI` is taken, `d0` stays `surfacePressure` in its low word (`0` in its high word), so `SWAP` yields `P = 0`.
+  - Otherwise `mulu.w d1, d0; asl.l #8, d0; swap d0` computes `P = (surfacePressure * d1) >> 8` (unsigned 16×16 multiply, shifted left 8 and swapped). Because `SUB.W` wraps in 16 bits, negative signed `altHi` values (such as `altHi = $FFFF`) produce `d1 = 257` (positive), yielding `(36 * 257) >> 8 = 36` on ERIS rather than `0`.
   - Stored in `$7880`.
   - If `P > 64` (`cmpi.w #$40, d0; bgt.w $5581c`), jumps to **Emergency Escape** (`$05581C`) and returns from there (note: temperature `$787F` is not updated on the escape path).
 - **Temperature (`$787E`)**:
   - Day/night selector `$7A4E` is written by the sky pass (`$050586` sets `$FFFF` for day, `$0505A0` clears to `$0000` for night). There are no interior or altitude temperature modifiers.
   - `$058F54`/`$058F5C` writes `$794B` (when `$7A4E ≠ 0`) or `$794C` (when `$7A4E = 0`) into the low byte `$787F` of word `$787E` (high byte stays `0`).
 
-Confirmed by Hatari checkpoints `calc-altitude-halves-pressure` (`36 * (256 - 128) >> 8 = 18`), `calc-altitude-above-256-zero` (`altHi = 257 -> 0`), and `calc-pressure-64-safe`.
+Confirmed by Hatari checkpoints `calc-altitude-halves-pressure` (`36 * (256 - 128) >> 8 = 18`), `calc-altitude-above-256-zero` (`altHi = 257 -> 0`), `calc-altitude-wrap-ffff` (`altHi = $FFFF -> d1 = 257 -> 36` on ERIS), and `calc-triton-alt-118-safe` (`120 * 138 >> 8 = 64`).
 
 ## High-pressure emergency escape (`$05581C`)
 
-When `$058F2C` computes `P > 64` (possible on **TRITON**, surface pressure 120, below `altHi = 119`; and **JUNO**, surface pressure 180, below `altHi = 165`):
+When `$058F2C` computes `P > 64` (possible on **TRITON**, surface pressure 120, at `altHi <= 117` — at `118`, `120 * 138 >> 8 = 64` is safe; and **JUNO**, surface pressure 180, at `altHi <= 163` — at `164`, `180 * 92 >> 8 = 64` is safe):
 
-1. Presents system string `8` (`moveq #$8, d1; bsr.w $54808`): `PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED`. (System string slots `7` and `8` share the same offset in the `$070000` table; nothing in resident code passes `7`.)
+1. Requests system string `8` (`moveq #$8, d1; bsr.w $54808`): `PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED`. (System string slots `7` and `8` share the same offset in the `$070000` table; nothing in resident code passes `7`.) When `$7BA0` is clear, `$054808` accepts string `8` and immediately sets `$7BA0 = 1`.
 2. Returns immediately if not aboard (`$7AAE ≠ 0`) or if on the ground (`$7ACA ≠ 0`).
 3. Looks up the boarded craft's record at `$055C80 + craftSlot * 32` and tests `word[$1A] >= $64` (space-flight capability).
-   - If `< $64`: presents system string `21` (`$15`: `VEHICLE NOT EQUIPPED FOR SPACE TRAVEL`) and returns without launching.
+   - If `< $64`: branches to `$055862` (`moveq #$15, d1; bra.w $54808`), **requesting** system string `21` (`$15`: `VEHICLE NOT EQUIPPED FOR SPACE TRAVEL`) and returning without launching. Because `$054808` gates on `$7BA0 = 0` and step 1 just set `$7BA0 = 1` when accepting string `8`, that second request returns immediately without overwriting the **visible** string `8` (unless `$7BA0` was cleared between the two calls).
    - If `>= $64`: engages automatic space launch (`$7B0C = $FFFF`, `$7BAC = $000EF000`, `$797A = $F000`, `$7A1C = 0`, sound `$054848`).
 
-Confirmed by Hatari checkpoints `calc-pressure-65-aboard-space-capable`, `calc-pressure-65-aboard-non-space`, and `calc-pressure-65-onfoot-no-launch`.
+Confirmed by Hatari checkpoints `calc-triton-alt-118-safe` (`P = 64`, no escape) and `calc-pressure-65-aboard-space-capable`, `calc-pressure-65-aboard-non-space`, and `calc-pressure-65-onfoot-no-launch` (all at TRITON `altHi = 117`, `P = 65`; note the non-space checkpoint stops at `$055862`, confirming the branch to request string `21` after string `8` raised `$7BA0`).
 
 ## Hazard evaluator (`$0543FA`), its four callers, and protective items
 
@@ -179,5 +180,5 @@ The `P` gauge on the **Benson Panel** is **purely atmospheric pressure (`$7880`)
 
 Dual-buffer pixel verification:
 
-- Offline `decode` verified all 28 rehosted memstates across 20+ Bodies (including ICARUS clamped from `T = 64` to `48`, ERIS day `24/36` vs night `23/36`, BACCHUS `17/11`, MENTOR `2/0`): in every capture, both screen buffers match `$527C6` and `$527C8` row-for-row.
-- Live Hatari timeline `eris-gauge-step-to-48` poked `$794B = $794C = $794D = 48` on ERIS and confirmed `$0527CC` stepped both `$527C6`/`$527C8` and both screen buffers to 48 lit rows.
+- Offline `decode` verified exact bottom-aligned filled and unfilled rows in both screen buffers for all three gauges — `T` (48 rows), `P` (48 rows), and `Inventory` (`$787C`, 20 rows, drawn cache `$527CA`) — across all 28 rehosted memstates (including ICARUS clamped from `T = 64` to `48`, ERIS day `24/36` vs night `23/36`, BACCHUS `17/11`, MENTOR `2/0`).
+- Live Hatari timeline `eris-gauge-step-to-48` poked `$794B = $794C = $794D = 48` on ERIS and confirmed `$0527CC` stepped both `$527C6`/`$527C8` and both screen buffers to 48 exact filled rows.

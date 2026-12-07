@@ -16,11 +16,12 @@ All generated debugger scripts, RAM captures, and results stay in ignored work/.
 from __future__ import annotations
 
 import argparse
-import gzip
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
+import select
 import struct
 import subprocess
 import sys
@@ -33,9 +34,11 @@ sys.path.insert(0, str(LAB_ROOT))
 from damocleslab.catalogue import hatari_memstate_ram  # noqa: E402
 from damocleslab.core import LabError, file_hash, validate_image  # noqa: E402
 from damocleslab.laboratory import (  # noqa: E402
-    WORK_ROOT, _fifo_send, _run_id, load_configuration, resolve_images,
+    WORK_ROOT, _run_id, load_configuration, resolve_images,
 )
-from damocleslab.runtime import build_hatari_command, headless_env  # noqa: E402
+from damocleslab.runtime import (  # noqa: E402
+    build_hatari_command, headless_env, retarget_memstate,
+)
 from damocleslab.toolchain import discover_toolchain  # noqa: E402
 
 FIRST_WORLD_RAM = (
@@ -74,10 +77,11 @@ PROTECTIVE_SLOTS = (
     SLOT_PRESSURE_SUIT_B,
 )
 
-# Row offset table and dual framebuffer bases for T and P gauges ($0527CC).
+# Row offset table and dual framebuffer bases for T, P, and Inventory gauges ($0527CC).
 ROW_OFFSET_TABLE = 0x043190
-T_BUF0, T_BUF1, T_BIT = 0x07D8C2, 0x06D8C2, 1   # planes 1 & 2 (+0 and +2), x=6
-P_BUF0, P_BUF1, P_BIT = 0x07D95B, 0x06D95B, 6   # plane 1, x=313
+T_BUF0, T_BUF1, T_BIT, T_ROWS = 0x07D8C2, 0x06D8C2, 1, 48    # planes 1 & 2 (+0 and +2), x=6
+P_BUF0, P_BUF1, P_BIT, P_ROWS = 0x07D95B, 0x06D95B, 6, 48    # plane 1, x=313
+INV_BUF0, INV_BUF1, INV_BIT, INV_ROWS = 0x07E3C3, 0x06E3C3, 5, 20  # plane 1, x=202
 
 WORDS = {
     "temp": 0x787E,
@@ -125,20 +129,44 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def count_gauge_pixels(ram: bytes) -> dict[str, int]:
-    """Count lit rows (0..48) in both screen buffers for T and P gauges."""
-    t0 = t1 = p0 = p1 = 0
-    for row in range(48):
+def _gauge_bar_level(
+    ram: bytes, buf_base: int, bit: int, rows: int, *, two_planes: bool = False,
+) -> tuple[int, bool]:
+    """Return (lit_count, exact_bottom_aligned_pattern) for one gauge in one buffer.
+
+    `$0527CC` clears bits from the bottom up (`rows - level .. rows - 1`) and leaves
+    `0 .. rows - level - 1` set. A shifted or broken bar returns `exact = False`.
+    """
+    mask = 1 << bit
+    lit = []
+    for row in range(rows):
         off = _u16(ram, ROW_OFFSET_TABLE + row * 2)
-        if not (ram[T_BUF0 + off] & (1 << T_BIT)) and not (ram[T_BUF0 + off + 2] & (1 << T_BIT)):
-            t0 += 1
-        if not (ram[T_BUF1 + off] & (1 << T_BIT)) and not (ram[T_BUF1 + off + 2] & (1 << T_BIT)):
-            t1 += 1
-        if not (ram[P_BUF0 + off] & (1 << P_BIT)):
-            p0 += 1
-        if not (ram[P_BUF1 + off] & (1 << P_BIT)):
-            p1 += 1
-    return {"tBuf0": t0, "tBuf1": t1, "pBuf0": p0, "pBuf1": p1}
+        if two_planes:
+            b0 = bool(ram[buf_base + off] & mask)
+            b1 = bool(ram[buf_base + off + 2] & mask)
+            if b0 != b1:
+                return (sum(lit), False)
+            lit.append(not b0)
+        else:
+            lit.append(not bool(ram[buf_base + off] & mask))
+    count = sum(lit)
+    expected = [row >= rows - count for row in range(rows)]
+    return (count, lit == expected)
+
+
+def verify_gauge_rows(ram: bytes) -> dict[str, int | bool]:
+    """Verify exact filled and unfilled rows in both buffers for T, P, and Inventory."""
+    t0, t0_ok = _gauge_bar_level(ram, T_BUF0, T_BIT, T_ROWS, two_planes=True)
+    t1, t1_ok = _gauge_bar_level(ram, T_BUF1, T_BIT, T_ROWS, two_planes=True)
+    p0, p0_ok = _gauge_bar_level(ram, P_BUF0, P_BIT, P_ROWS)
+    p1, p1_ok = _gauge_bar_level(ram, P_BUF1, P_BIT, P_ROWS)
+    i0, i0_ok = _gauge_bar_level(ram, INV_BUF0, INV_BIT, INV_ROWS)
+    i1, i1_ok = _gauge_bar_level(ram, INV_BUF1, INV_BIT, INV_ROWS)
+    return {
+        "tBuf0": t0, "tBuf1": t1, "tExact": t0_ok and t1_ok and t0 == t1,
+        "pBuf0": p0, "pBuf1": p1, "pExact": p0_ok and p1_ok and p0 == p1,
+        "invBuf0": i0, "invBuf1": i1, "invExact": i0_ok and i1_ok and i0 == i1,
+    }
 
 
 def read_state(ram: bytes) -> dict:
@@ -155,7 +183,7 @@ def read_state(ram: bytes) -> dict:
         slot for slot in PROTECTIVE_SLOTS
         if ram[ASSOC_A + slot * 4 + 2] & 0x80
     ]
-    state["gauges"] = count_gauge_pixels(ram)
+    state["gauges"] = verify_gauge_rows(ram)
     state["stringIndex"] = next(
         (idx for idx in range(64)
          if (STRING_TABLE | _u16(ram, STRING_TABLE + idx * 2)) == state["messagePointer"]),
@@ -164,7 +192,7 @@ def read_state(ram: bytes) -> dict:
     return state
 
 
-def run_decode(out_path: Path | None) -> dict:
+def run_decode(out_path: Path | None, *, skip_memstates: bool = False) -> dict:
     if not FIRST_WORLD_RAM.exists():
         raise LabError(f"Pinned first-world RAM missing: {FIRST_WORLD_RAM}")
     ram = FIRST_WORLD_RAM.read_bytes()
@@ -210,15 +238,25 @@ def run_decode(out_path: Path | None) -> dict:
         raise LabError(f"Unexpected branch bytes at $054434/$05443A: {bug_bytes}")
 
     memstates = []
-    if REHOSTED_DIR.exists():
-        for snap in sorted(REHOSTED_DIR.glob("*.sav")):
+    if not skip_memstates:
+        snaps = sorted(REHOSTED_DIR.glob("*.sav")) if REHOSTED_DIR.exists() else []
+        if not snaps:
+            raise LabError(
+                f"No rehosted memstates found in {REHOSTED_DIR} "
+                "(pass --skip-memstates to run offline decode without pixel verification)"
+            )
+        for snap in snaps:
             mram = hatari_memstate_ram(snap.read_bytes())
             st = read_state(mram)
             g = st["gauges"]
-            if g["tBuf0"] != st["tempDrawn"] or g["tBuf1"] != st["tempDrawn"]:
-                raise LabError(f"{snap.stem}: T gauge mismatch {g} vs {st['tempDrawn']}")
-            if g["pBuf0"] != st["pressureDrawn"] or g["pBuf1"] != st["pressureDrawn"]:
-                raise LabError(f"{snap.stem}: P gauge mismatch {g} vs {st['pressureDrawn']}")
+            if not g["tExact"] or g["tBuf0"] != st["tempDrawn"]:
+                raise LabError(f"{snap.stem}: T gauge row mismatch {g} vs {st['tempDrawn']}")
+            if not g["pExact"] or g["pBuf0"] != st["pressureDrawn"]:
+                raise LabError(f"{snap.stem}: P gauge row mismatch {g} vs {st['pressureDrawn']}")
+            if not g["invExact"] or g["invBuf0"] != st["inventoryDrawn"]:
+                raise LabError(
+                    f"{snap.stem}: Inventory gauge row mismatch {g} vs {st['inventoryDrawn']}"
+                )
             memstates.append({
                 "snapshot": snap.stem,
                 "bodyIndex": st["body"] // 4,
@@ -229,10 +267,13 @@ def run_decode(out_path: Path | None) -> dict:
                 "tempDrawn": st["tempDrawn"],
                 "pressure": st["pressure"],
                 "pressureDrawn": st["pressureDrawn"],
+                "inventoryGauge": st["inventoryGauge"],
+                "inventoryDrawn": st["inventoryDrawn"],
                 "hazardState": f"${st['hazardState']:04x}",
                 "hazardCode": st["hazardCode"],
-                "tPixelsBothBuffers": g["tBuf0"],
-                "pPixelsBothBuffers": g["pBuf0"],
+                "tRowsExactBothBuffers": g["tBuf0"],
+                "pRowsExactBothBuffers": g["pBuf0"],
+                "invRowsExactBothBuffers": g["invBuf0"],
             })
 
     report = {
@@ -378,21 +419,31 @@ def checkpoint_cases() -> list[dict]:
             "expect": {"exit": "calc-night-rts", "pressure": 0, "temp": 14},
         },
         {
-            "name": "calc-pressure-64-safe",
+            # 16-bit wrapped SUB.W: ($0100 - $FFFF) & $FFFF = 257 (positive) -> (36 * 257) >> 8 = 36.
+            "name": "calc-altitude-wrap-ffff",
             "entry": CALC_ENTRY,
-            "mode": 0, "dayFlag": 1, "dayTemp": 14, "nightTemp": 14, "surfacePressure": 64,
-            "altHi": 0, "carried": [], "hazardState": 0, "hazardCode": 0,
+            "mode": 0, "dayFlag": 1, "dayTemp": 24, "nightTemp": 23, "surfacePressure": 36,
+            "altHi": 0xFFFF, "carried": [], "hazardState": 0, "hazardCode": 0,
+            "expect": {"exit": "calc-day-rts", "pressure": 36, "temp": 24},
+        },
+        {
+            # TRITON (surfacePressure=120) at altHi=118: (120 * 138) >> 8 = 64 (safe).
+            "name": "calc-triton-alt-118-safe",
+            "entry": CALC_ENTRY,
+            "mode": 0, "dayFlag": 1, "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120,
+            "altHi": 118, "carried": [], "hazardState": 0, "hazardCode": 0,
             "expect": {"exit": "calc-day-rts", "pressure": 64, "escapeFlag": 0},
         },
         {
+            # TRITON (surfacePressure=120) at altHi=117: (120 * 139) >> 8 = 65 (triggers escape).
             "name": "calc-pressure-65-aboard-space-capable",
             "entry": CALC_ENTRY,
             "mode": 0, "contact": 0, "craftSlot": 7, "dayFlag": 1,
-            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 0,
+            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 117,
             "carried": [], "hazardState": 0, "hazardCode": 0, "gate": 0,
             "expect": {
                 "exit": "escape-launch",
-                "pressure": 120,
+                "pressure": 65,
                 "escapeFlag": 0xFFFF,
                 "thrust": 0x000EF000,
                 "speedExp": 0xF000,
@@ -404,17 +455,17 @@ def checkpoint_cases() -> list[dict]:
             "name": "calc-pressure-65-aboard-non-space",
             "entry": CALC_ENTRY,
             "mode": 0, "contact": 0, "craftSlot": 0, "dayFlag": 1,
-            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 0,
+            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 117,
             "carried": [], "hazardState": 0, "hazardCode": 0, "gate": 0,
-            "expect": {"exit": "escape-not-space", "pressure": 120, "escapeFlag": 0, "stringIndex": 7},
+            "expect": {"exit": "escape-not-space", "pressure": 65, "escapeFlag": 0, "stringIndex": 7},
         },
         {
             "name": "calc-pressure-65-onfoot-no-launch",
             "entry": CALC_ENTRY,
             "mode": 1, "contact": 1, "craftSlot": 0x8000, "dayFlag": 1,
-            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 0,
+            "dayTemp": 14, "nightTemp": 14, "surfacePressure": 120, "altHi": 117,
             "carried": [], "hazardState": 0, "hazardCode": 0, "gate": 0,
-            "expect": {"exit": "escape-rts", "pressure": 120, "escapeFlag": 0, "stringIndex": 7},
+            "expect": {"exit": "escape-rts", "pressure": 65, "escapeFlag": 0, "stringIndex": 7},
         },
     ]
 
@@ -497,6 +548,43 @@ def _exit_taken(log: str) -> str | None:
     return None
 
 
+def _open_fifo_nonblocking(fifo: Path, proc: subprocess.Popen, deadline: float) -> int:
+    """Open Hatari's command FIFO nonblockingly so an early emulator exit cannot hang."""
+    while True:
+        if proc.poll() is not None:
+            raise LabError("Hatari exited before opening its command FIFO")
+        if time.monotonic() >= deadline:
+            raise LabError("Timed out waiting for Hatari to open its command FIFO")
+        try:
+            return os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+        except OSError as err:
+            if err.errno in (errno.ENOENT, errno.ENXIO):
+                time.sleep(0.02)
+                continue
+            raise
+
+
+def _send_fifo_bounded(fd: int, commands: list[str], proc: subprocess.Popen, timeout: float = 5.0) -> None:
+    payload = "".join(f"{cmd}\n" for cmd in commands).encode("utf-8")
+    view = memoryview(payload)
+    written = 0
+    deadline = time.monotonic() + timeout
+    while written < len(payload):
+        if proc.poll() is not None:
+            raise LabError("Hatari exited while writing to command FIFO")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise LabError("Timed out writing to Hatari command FIFO")
+        _, writable, _ = select.select([], [fd], [], min(0.1, remaining))
+        if not writable:
+            continue
+        try:
+            n = os.write(fd, view[written:])
+            written += n
+        except BlockingIOError:
+            continue
+
+
 def _drive_checkpoint(
     run: Path, index: int, command: list[str], fifo: Path, script: Path,
     done: Path, timeout: float,
@@ -506,52 +594,25 @@ def _drive_checkpoint(
             command, stdout=log, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, env=os.environ | headless_env(),
         )
+        fd: int | None = None
         try:
-            deadline = time.monotonic() + 20
-            while not fifo.exists():
-                if proc.poll() is not None or time.monotonic() >= deadline:
-                    raise LabError("Hatari did not create its command FIFO")
-                time.sleep(0.02)
-            with fifo.open("w", encoding="utf-8") as pipe:
-                time.sleep(2.5)
-                _fifo_send(pipe, [f"hatari-debug parse {script}"])
-                deadline = time.monotonic() + timeout
-                while not (done.exists() and done.stat().st_size == 0x100000):
-                    if proc.poll() is not None:
-                        raise LabError("Hatari exited before capture completed")
-                    if time.monotonic() >= deadline:
-                        raise LabError("Case timed out waiting for exit breakpoint")
-                    time.sleep(0.05)
+            fd = _open_fifo_nonblocking(fifo, proc, time.monotonic() + 20)
+            time.sleep(2.5)
+            _send_fifo_bounded(fd, [f"hatari-debug parse {script}"], proc)
+            deadline = time.monotonic() + timeout
+            while not (done.exists() and done.stat().st_size == 0x100000):
+                if proc.poll() is not None:
+                    raise LabError("Hatari exited before capture completed")
+                if time.monotonic() >= deadline:
+                    raise LabError("Case timed out waiting for exit breakpoint")
+                time.sleep(0.05)
         finally:
+            if fd is not None:
+                os.close(fd)
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
             fifo.unlink(missing_ok=True)
-
-
-def _retarget_memstate_rel(snapshot: Path, out: Path, *, tos: Path, program: Path) -> None:
-    """Copy a memstate with relative paths under CWD so it fits Hatari's fixed-width fields."""
-    data = bytearray(gzip.decompress(snapshot.read_bytes()))
-    rel_tos = os.path.relpath(tos, Path.cwd()).encode()
-    rel_prog = os.path.relpath(program, Path.cwd()).encode()
-    for suffix, new in ((b"tos.img", rel_tos), (b"emutos206.img", rel_tos), (b".stx", rel_prog)):
-        start = 0
-        while (end := data.find(suffix + b"\x00", start)) >= 0:
-            end += len(suffix)
-            begin = data.rfind(b"\x00", 0, end) + 1
-            while begin < end and data[begin] < 0x20:
-                begin += 1
-            old = bytes(data[begin:end])
-            start = end
-            if not old.startswith(b"/") or old == new:
-                continue
-            pad = end
-            while pad < len(data) and data[pad] == 0:
-                pad += 1
-            if len(new) > pad - begin - 1:
-                raise LabError(f"path {new!r} does not fit stored field for {old!r}")
-            data[begin:pad] = new + b"\x00" * (pad - begin - len(new))
-    out.write_bytes(gzip.compress(bytes(data), mtime=0))
 
 
 def _prepare_hatari(roms: Path) -> tuple[Path, Path, Path, dict]:
@@ -572,7 +633,7 @@ def run_checkpoints(
     run.mkdir(parents=True, exist_ok=True)
     snap_src = REHOSTED_DIR / "eris-spaceport-onfoot.sav"
     snap = run / "eris-retargeted.sav"
-    _retarget_memstate_rel(snap_src, snap, tos=tos, program=program)
+    retarget_memstate(snap_src, snap, tos=tos, program=program, relative_to=Path.cwd())
 
     all_cases = checkpoint_cases()
     if selected:
@@ -657,7 +718,7 @@ def _run_timeline_case(
     keep_ram: bool, unpause_key: int | None = None,
 ) -> dict:
     snap = run / f"{name}.sav"
-    _retarget_memstate_rel(snap_src, snap, tos=tos, program=program)
+    retarget_memstate(snap_src, snap, tos=tos, program=program, relative_to=Path.cwd())
     fifo = run / f"{name}.fifo"
     boot = run / f"{name}-boot.txt"
     boot.write_text("c\n", encoding="utf-8")
@@ -684,30 +745,28 @@ def _run_timeline_case(
             cmd, stdout=log, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, env=os.environ | headless_env(),
         )
+        fd: int | None = None
         try:
-            deadline = time.monotonic() + 20
-            while not fifo.exists():
-                if proc.poll() is not None or time.monotonic() >= deadline:
-                    raise LabError(f"{name}: Hatari did not create FIFO")
-                time.sleep(0.02)
-            with fifo.open("w", encoding="utf-8") as pipe:
-                time.sleep(2.5)
-                _fifo_send(pipe, [f"hatari-debug parse {before_script}"])
-                dl = time.monotonic() + 15
-                while not (before_ram.exists() and before_ram.stat().st_size == 0x100000):
-                    if time.monotonic() >= dl:
-                        raise LabError(f"{name}: before capture timed out")
-                    time.sleep(0.05)
-                if unpause_key is not None:
-                    _fifo_send(pipe, [f"hatari-event keypress {unpause_key}"])
-                time.sleep(wait_seconds)
-                _fifo_send(pipe, [f"hatari-debug parse {after_script}"])
-                dl = time.monotonic() + 15
-                while not (after_ram.exists() and after_ram.stat().st_size == 0x100000):
-                    if time.monotonic() >= dl:
-                        raise LabError(f"{name}: after capture timed out")
-                    time.sleep(0.05)
+            fd = _open_fifo_nonblocking(fifo, proc, time.monotonic() + 20)
+            time.sleep(2.5)
+            _send_fifo_bounded(fd, [f"hatari-debug parse {before_script}"], proc)
+            dl = time.monotonic() + 15
+            while not (before_ram.exists() and before_ram.stat().st_size == 0x100000):
+                if time.monotonic() >= dl:
+                    raise LabError(f"{name}: before capture timed out")
+                time.sleep(0.05)
+            if unpause_key is not None:
+                _send_fifo_bounded(fd, [f"hatari-event keypress {unpause_key}"], proc)
+            time.sleep(wait_seconds)
+            _send_fifo_bounded(fd, [f"hatari-debug parse {after_script}"], proc)
+            dl = time.monotonic() + 15
+            while not (after_ram.exists() and after_ram.stat().st_size == 0x100000):
+                if time.monotonic() >= dl:
+                    raise LabError(f"{name}: after capture timed out")
+                time.sleep(0.05)
         finally:
+            if fd is not None:
+                os.close(fd)
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
@@ -773,13 +832,15 @@ def run_timelines(*, roms: Path, keep_ram: bool) -> dict:
         wait_seconds=2.5, keep_ram=keep_ram,
     )
     ga = gauge["after"]
+    gg = ga["gauges"]
     if (
         ga["temp"] != 48 or ga["pressure"] != 48
         or ga["tempDrawn"] != 48 or ga["pressureDrawn"] != 48
-        or ga["gauges"] != {"tBuf0": 48, "tBuf1": 48, "pBuf0": 48, "pBuf1": 48}
+        or not gg["tExact"] or not gg["pExact"] or not gg["invExact"]
+        or gg["tBuf0"] != 48 or gg["pBuf0"] != 48
     ):
         raise LabError(f"eris-gauge-step-to-48 mismatch: {ga}")
-    print(f"  PASS eris-gauge-step-to-48 (T=48, P=48, both buffers 48 lit rows)")
+    print(f"  PASS eris-gauge-step-to-48 (T=48, P=48, exact rows in both buffers)")
 
     summary = {"run": run.name, "cases": [death, indoors, gauge]}
     (run / "result.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -793,6 +854,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_dec = sub.add_parser("decode", help="Offline decode and memstate gauge check")
     p_dec.add_argument("--output", type=Path, help="Optional JSON output path")
+    p_dec.add_argument(
+        "--skip-memstates", action="store_true",
+        help="Skip verifying the 28 rehosted memstates' dual-buffer gauge rows",
+    )
 
     p_chk = sub.add_parser("checkpoint", help="Live Hatari 68000 checkpoint cases")
     p_chk.add_argument("--roms", type=Path, default=REPO_ROOT / "roms")
@@ -806,7 +871,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "decode":
-        run_decode(args.output)
+        run_decode(args.output, skip_memstates=args.skip_memstates)
     elif args.cmd == "checkpoint":
         run_checkpoints(roms=args.roms, selected=args.case, timeout=args.timeout, keep_ram=args.keep_ram)
     elif args.cmd == "timeline":

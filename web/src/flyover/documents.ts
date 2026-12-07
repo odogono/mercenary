@@ -118,11 +118,7 @@ export interface GammaEnvironment {
     readonly pressure: readonly number[];
     readonly universal: readonly number[];
   };
-  readonly table: {
-    readonly address: string;
-    readonly end: string;
-    readonly sha256: string;
-  };
+  readonly table: GammaSourceWindow;
   readonly thresholds: {
     readonly coldMaxTemperature: number;
     readonly hotMinTemperature: number;
@@ -877,11 +873,6 @@ const readGammaEnvironment = (value: unknown): GammaEnvironment => {
     'warningStrings',
     'deathStringOffset'
   ]);
-  const table = object(raw['table'], `${path}.table`, [
-    'address',
-    'end',
-    'sha256'
-  ]);
   const thresholds = object(raw['thresholds'], `${path}.thresholds`, [
     'noAirMaxPressure',
     'coldMaxTemperature',
@@ -928,11 +919,7 @@ const readGammaEnvironment = (value: unknown): GammaEnvironment => {
       pressure: readSlots('pressure'),
       universal: readSlots('universal')
     },
-    table: {
-      address: text(table['address'], `${path}.table.address`),
-      end: text(table['end'], `${path}.table.end`),
-      sha256: sha256(table['sha256'], `${path}.table.sha256`)
-    },
+    table: sourceWindow(raw['table'], `${path}.table`),
     thresholds: {
       coldMaxTemperature: integer(
         thresholds['coldMaxTemperature'],

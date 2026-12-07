@@ -937,10 +937,13 @@ research/damocles-st/.venv/bin/python research/damocles-st/scripts/environmental
 
 `decode` hashes the per-Body environmental table (`$00865C..$0086D8`) and the hazard/gauge
 routines (`$0543FA`, `$058F2C`, `$050F0E`, `$05581C`, `$0527CC`) in the pinned first-world
-RAM and checks both screen buffers' `T` and `P` gauge pixels across all 28 rehosted memstates.
-`checkpoint` runs 21 controlled 68000 cases on Hatari (all four hazard conditions, all six
-protective items, priority order, the `$054434`/`$05443A` cold-protection infinite-loop bug,
-altitude scaling, and high-pressure emergency escape). `timeline` runs three live-interrupt
-Hatari captures: natural 500-VBL cold death on `bacchus-transporter.sav`, indoor pause on
-`metis-transporter.sav`, and live `$0527CC` stepping to 48 rows on `eris-spaceport-onfoot.sav`.
+RAM and verifies exact filled and unfilled rows in both screen buffers for `T`, `P`, and
+`Inventory` (`$787C`) across all 28 rehosted memstates (failing if `snapshots/rehosted/` is
+missing or empty unless `--skip-memstates` is passed). `checkpoint` runs 22 controlled
+68000 cases on Hatari (all four hazard conditions, all six protective items, priority order,
+the `$054434`/`$05443A` cold-protection infinite-loop bug, 16-bit wrapped altitude scaling,
+and the exact TRITON `altHi = 118/117` high-pressure emergency escape boundary). `timeline`
+runs three live-interrupt Hatari captures: natural 500-VBL cold death on
+`bacchus-transporter.sav`, indoor pause on `metis-transporter.sav`, and live `$0527CC`
+stepping to 48 rows on `eris-spaceport-onfoot.sav`.
 Findings are in [Environmental Hazards and T/P gauges](../../docs/research/damocles-environmental-hazards.md).
