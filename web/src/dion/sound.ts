@@ -2,6 +2,7 @@ import {
   ST_RESET_REGISTERS,
   messageCharacter,
   playKeyClick,
+  playShot,
   playStreams,
   startDoor,
   tickDoor,
@@ -26,6 +27,7 @@ export interface DionSoundState {
   readonly keyClick: boolean;
   readonly mixer: number;
   readonly registers: readonly number[];
+  readonly shot?: boolean;
   readonly slew: number;
   readonly streams?: Readonly<
     Record<'doorTone' | 'doorLevel' | 'cLevel', DionSoundCursor>
@@ -48,7 +50,14 @@ export const requestSound = (
     return freshSound();
   }
   if (name === 'key_click') {
-    return { ...state, keyClick: true };
+    return {
+      ...state,
+      keyClick: true,
+      ...(state.shot !== undefined ? { shot: false } : {})
+    };
+  }
+  if (name === 'shot') {
+    return { ...state, keyClick: false, shot: true };
   }
   if (name === 'cut') {
     const registers = [...state.registers];
@@ -68,7 +77,10 @@ export const soundRegisterChanges = (
 ): readonly (readonly [number, number])[] =>
   next.registers.flatMap((value, index) =>
     value !== previous.registers[index] ||
-    (index === 13 && previous.keyClick && !next.keyClick && next.clickAge === 0)
+    (index === 13 &&
+      ((previous.keyClick && !next.keyClick) ||
+        (Boolean(previous.shot) && !next.shot)) &&
+      next.clickAge === 0)
       ? [[index, value] as const]
       : []
   );
@@ -95,7 +107,10 @@ export const tickSound = (
   };
   const setup = (name: string): DionSoundProgramme =>
     programmes.find(item => item.name === name)!;
-  if (state.keyClick) {
+  if (state.shot) {
+    mixer = playShot(sink, mixer);
+    state = { ...state, clickAge: -1, shot: false };
+  } else if (state.keyClick) {
     mixer = playKeyClick(sink, mixer, setup('key_click').registers);
     state = { ...state, clickAge: -1, keyClick: false };
   }
@@ -254,7 +269,11 @@ export const tickSound = (
   }
   return {
     ...state,
-    ...(options ? { cLevelLatch, streams } : {}),
+    ...(options
+      ? { cLevelLatch, shot: Boolean(state.shot), streams }
+      : state.shot !== undefined
+        ? { shot: false }
+        : {}),
     c,
     clickAge: Math.min(255, state.clickAge + 1),
     elapsed,

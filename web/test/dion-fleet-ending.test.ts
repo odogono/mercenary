@@ -1,6 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
+import {
+  DION_DEBRIS_COLOURS,
+  DION_DEBRIS_PASSES,
+  debrisColour,
+  debrisParticleOffsets,
+  startDebris,
+  stepDebris
+} from '../src/dion/debris.ts';
+import { emptyNarrative } from '../src/dion/script.ts';
+import {
+  freshSound,
+  requestSound,
+  soundRegisterChanges,
+  tickSound
+} from '../src/dion/sound.ts';
+import { createDionChip } from '../src/dion/soundChip.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   DION_KILL_FLASH,
@@ -797,9 +813,9 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
   });
 });
 
-describe('Save/Resume v17 mid-combat persistence and validation (#1201)', () => {
-  test('Save/Resume v17 preserves active Player Projectiles, fireCooldown, and decremented pairBytes', () => {
-    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(17);
+describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)', () => {
+  test('Save/Resume v18 preserves active Player Projectiles, fireCooldown, debris burst, shot flag, and pairBytes', () => {
+    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(18);
     const s = boardEagle();
     s.fire(true);
     frames(s, 1);
@@ -816,12 +832,12 @@ describe('Save/Resume v17 mid-combat persistence and validation (#1201)', () => 
     expect(resumed.snapshot).toEqual(s.snapshot);
   });
 
-  test('Save v17 decoder rejects invalid fireCooldown, projectile state > 6, unsupported programme, and schema v16', () => {
+  test('Save v18 decoder rejects invalid fireCooldown, projectile state > 6, unsupported programme, invalid debris/shot, and schema v17', () => {
     const s = boardEagle();
     const valid = encodeTourcraftRecord(content, s.captureResume(), 'test');
 
     const badSchema = JSON.parse(valid) as Record<string, unknown>;
-    badSchema['schemaVersion'] = 16;
+    badSchema['schemaVersion'] = 17;
     expect(() =>
       decodeTourcraftRecord(JSON.stringify(badSchema), content)
     ).toThrow(/Incompatible prototype Save/);
@@ -859,5 +875,252 @@ describe('Save/Resume v17 mid-combat persistence and validation (#1201)', () => 
     expect(() =>
       decodeTourcraftRecord(JSON.stringify(badProg), content)
     ).toThrow(/programme/);
+
+    const badDebrisZero = JSON.parse(valid) as {
+      snapshot: { snapshot: { tourcraft: Record<string, unknown> } };
+    };
+    badDebrisZero.snapshot.snapshot.tourcraft['debris'] = {
+      body: 60,
+      passes: 0,
+      x: 1000,
+      y: 500,
+      z: 1000
+    };
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(badDebrisZero), content)
+    ).toThrow(/debris\.passes/);
+
+    const badDebrisOver = JSON.parse(valid) as {
+      snapshot: { snapshot: { tourcraft: Record<string, unknown> } };
+    };
+    badDebrisOver.snapshot.snapshot.tourcraft['debris'] = {
+      body: 60,
+      passes: DION_DEBRIS_PASSES + 1,
+      x: 1000,
+      y: 500,
+      z: 1000
+    };
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(badDebrisOver), content)
+    ).toThrow(/debris\.passes/);
+
+    const badDebrisBody = JSON.parse(valid) as {
+      snapshot: { snapshot: { tourcraft: Record<string, unknown> } };
+    };
+    badDebrisBody.snapshot.snapshot.tourcraft['debris'] = {
+      body: 999,
+      passes: 10,
+      x: 1000,
+      y: 500,
+      z: 1000
+    };
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(badDebrisBody), content)
+    ).toThrow(/debris\.body/);
+
+    const badShotFlag = JSON.parse(valid) as {
+      snapshot: { snapshot: { sound: Record<string, unknown> } };
+    };
+    badShotFlag.snapshot.snapshot.sound['shot'] = 'yes';
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(badShotFlag), content)
+    ).toThrow(/sound\.shot/);
+  });
+});
+
+describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#1224)', () => {
+  test('$4CA40 shot sound writes authentic channel-B noise decay registers and re-triggers R13', () => {
+    const message = emptyNarrative().message;
+    const writes: (readonly [number, number])[] = [];
+    const requested = requestSound(freshSound(), 'shot');
+    expect(requested.shot).toBe(true);
+    expect(requested.keyClick).toBe(false);
+
+    const played = tickSound(content.legacy.sound, requested, 0, message, {
+      onWrite: (r, v) => writes.push([r, v]),
+      speed: 0xff_00_10_00
+    });
+    expect(played.shot).toBe(false);
+    expect(played.clickAge).toBe(0);
+    // `$4CA40`: envelope period $0F00, noise period $1F, noise B on / tone B off, level $1F, shape 9.
+    expect(played.registers[11]).toBe(0x00);
+    expect(played.registers[12]).toBe(0x0f);
+    expect(played.registers[6]).toBe(0x1f);
+    expect(played.registers[7]! & 0x12).toBe(0x02);
+    expect(played.registers[9]).toBe(0x1f);
+    expect(played.registers[13]).toBe(0x09);
+    expect(writes).toEqual([
+      [11, 0x00],
+      [12, 0x0f],
+      [6, 0x1f],
+      [7, played.mixer],
+      [9, 0x1f],
+      [13, 0x09]
+    ]);
+
+    // A second shot re-emits R13=9 even when the register value is unchanged.
+    const secondReq = requestSound(played, 'shot');
+    const secondPlayed = tickSound(content.legacy.sound, secondReq, 0, message);
+    expect(soundRegisterChanges(secondReq, secondPlayed)).toContainEqual([
+      13, 9
+    ]);
+
+    // Audio chip respects the $0F00 envelope duration (~0.49s): active at clickAge 0, silent at 255.
+    const chip = createDionChip(48_000);
+    chip.reset({ kind: 'reset', state: played });
+    expect(Math.max(...chip.chip.render(960).map(Math.abs))).toBeGreaterThan(0);
+    chip.reset({ kind: 'reset', state: { ...played, clickAge: 255 } });
+    expect(Math.max(...chip.chip.render(960).map(Math.abs))).toBe(0);
+  });
+
+  test('firing in EAGLE requests $4CA40 shot sound (priority 3) instead of key_click', () => {
+    const s = boardEagle();
+    s.fire(true);
+    frames(s, 1);
+    s.fire(false);
+    // Firing arms `$4CA40` (`sound.shot === true`) with priority 3, replacing any key_click.
+    expect(s.snapshot.sound.shot).toBe(true);
+    expect(s.snapshot.sound.keyClick).toBe(false);
+    expect(s.snapshot.tourcraft!.devices.priority).toBe(3);
+
+    // Next VBL tick executes `$4CA40` on the PSG.
+    s.advance(0.02);
+    expect(s.snapshot.sound.shot).toBe(false);
+    expect(s.snapshot.sound.registers[11]).toBe(0x00);
+    expect(s.snapshot.sound.registers[12]).toBe(0x0f);
+    expect(s.snapshot.sound.registers[6]).toBe(0x1f);
+    expect(s.snapshot.sound.registers[7]! & 0x12).toBe(0x02);
+    expect(s.snapshot.sound.registers[9]).toBe(0x1f);
+    expect(s.snapshot.sound.registers[13]).toBe(0x09);
+  });
+
+  test('destroying an encounter craft triggers $4CF6E debris burst, decays over 64 passes, renders in Authentic & Enhanced views, and round-trips through Save v18', () => {
+    const s = boardEagle();
+    const flight = s.snapshot.tourcraft!.flight!;
+    const eye: readonly [number, number, number] = [
+      flight.craft.x,
+      flight.craft.y,
+      flight.craft.z
+    ];
+    // Place an encounter craft directly in front of the player's camera along its forward
+    // vector (above ground bounce altitude), with a Player Projectile on top of it so the
+    // next pass destroys it in full view.
+    const viewYaw = s.snapshot.tourcraft!.owners['view']!['yaw']!;
+    const yawRad = (((viewYaw & 1023) + 0.5) * 2 * Math.PI) / 1024;
+    const targetPos: readonly [number, number, number] = [
+      (eye[0] - Math.round(Math.sin(yawRad) * 2048)) >>> 0,
+      Math.max(250, eye[1] + 180),
+      (eye[2] - Math.round(Math.cos(yawRad) * 2048)) >>> 0
+    ];
+    s.setEncounter(enc => ({
+      ...enc,
+      actors: enc.actors.map(a => {
+        if (a.slot === 50) {
+          return {
+            ...a,
+            bodyOffset: s.snapshot.location,
+            incrementX: 0,
+            incrementY: 0,
+            incrementZ: 0,
+            state: PLAYER_PROJECTILE_LIFESPAN,
+            x: targetPos[0],
+            y: targetPos[1],
+            z: targetPos[2]
+          };
+        }
+        if (a.slot === 56) {
+          return {
+            ...a,
+            bodyOffset: s.snapshot.location,
+            incrementX: 0,
+            incrementY: 0,
+            incrementZ: 0,
+            state: 20,
+            x: targetPos[0],
+            y: targetPos[1],
+            z: targetPos[2]
+          };
+        }
+        return a;
+      }),
+      request: 0
+    }));
+
+    expect(s.snapshot.tourcraft!.debris).toBeNull();
+    frames(s, 1);
+
+    // Debris burst started at the destroyed craft's position with 64 passes and $4CA40 kill sound.
+    const debris = s.snapshot.tourcraft!.debris;
+    expect(debris).toEqual({
+      body: s.snapshot.location,
+      passes: DION_DEBRIS_PASSES,
+      x: targetPos[0],
+      y: targetPos[1],
+      z: targetPos[2]
+    });
+    expect(s.snapshot.sound.shot).toBe(true);
+    expect(s.snapshot.tourcraft!.devices.priority).toBe(3);
+
+    // Authentic frame emits 'debris' point primitives in the starting white colour ($777).
+    const authFrame = s.planFrame();
+    const debrisPoints = authFrame.description.primitives.filter(
+      p => p.source === 'debris'
+    );
+    expect(debrisPoints.length).toBeGreaterThan(0);
+    expect(authFrame.palette).toContain(DION_DEBRIS_COLOURS[0]!);
+
+    // Enhanced scene emits the 'dion-debris' placement with 64 shard faces in $777.
+    const enhanced = s.enhancedScene();
+    const debrisPlacement = enhanced.residents.find(
+      r => r.id === 'dion-debris'
+    );
+    expect(debrisPlacement).toBeDefined();
+    expect(debrisPlacement!.faceCount).toBe(64);
+    expect(debrisPlacement!.mesh!.faces[0]!.sourceColour).toBe(
+      DION_DEBRIS_COLOURS[0]!
+    );
+
+    // Save/Resume v18 preserves active debris burst and identical future decay.
+    const resumed = roundTrip(s);
+    expect(resumed.snapshot.tourcraft!.debris).toEqual(debris);
+
+    frames(s, 1);
+    frames(resumed, 1);
+    expect(s.snapshot.tourcraft!.debris!.passes).toBe(DION_DEBRIS_PASSES - 1);
+    expect(resumed.snapshot.tourcraft!.debris).toEqual(
+      s.snapshot.tourcraft!.debris
+    );
+
+    // Step remaining 63 passes: debris fades through $4D2D8 and clears to null.
+    frames(s, DION_DEBRIS_PASSES - 1);
+    expect(s.snapshot.tourcraft!.debris).toBeNull();
+    expect(
+      s.planFrame().description.primitives.filter(p => p.source === 'debris')
+    ).toHaveLength(0);
+    expect(
+      s.enhancedScene().residents.find(r => r.id === 'dion-debris')
+    ).toBeUndefined();
+  });
+
+  test('debris helper colours and deterministic offsets match $4D2D8 ramp', () => {
+    expect(DION_DEBRIS_COLOURS).toHaveLength(DION_DEBRIS_PASSES);
+    expect(debrisColour(64)).toBe(0x7_77);
+    expect(debrisColour(33)).toBe(0x7_70);
+    expect(debrisColour(1)).toBe(0x0_00);
+
+    const start = startDebris(60, [1000, 500, 2000]);
+    expect(start.passes).toBe(64);
+    const next = stepDebris(start);
+    expect(next!.passes).toBe(63);
+    expect(stepDebris({ ...start, passes: 1 })).toBeNull();
+    expect(stepDebris(null)).toBeNull();
+
+    const offsets1 = debrisParticleOffsets(start);
+    const offsets2 = debrisParticleOffsets(next!);
+    expect(offsets1).toHaveLength(64);
+    // Step 2 expands linearly to 2x step 1's displacement (zero-G `$6EE6 = 0`).
+    expect(offsets2[0]![0]).toBeCloseTo(offsets1[0]![0] * 2, 6);
+    expect(offsets2[0]![1]).toBeCloseTo(offsets1[0]![1] * 2, 6);
+    expect(offsets2[0]![2]).toBeCloseTo(offsets1[0]![2] * 2, 6);
   });
 });

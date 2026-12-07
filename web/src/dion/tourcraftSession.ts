@@ -60,6 +60,7 @@ import {
   type CarryWorld
 } from './carry.ts';
 import type { DionContent } from './content.ts';
+import { startDebris, stepDebris } from './debris.ts';
 import {
   detectorRate,
   electromagnet,
@@ -443,6 +444,7 @@ export class TourcraftSession extends DionSession {
           promoted.gameplay.initial['soundRegisters'],
           'soundRegisters'
         ) as number[],
+        shot: false,
         slew: 3840,
         streams: {
           cLevel: { count: 0, cursor: null },
@@ -457,6 +459,7 @@ export class TourcraftSession extends DionSession {
         carry: initialTourcraftCarry(promoted, this.carryWorld),
         collision: { nextPeriod: null, routine: 'idle' },
         dead: false,
+        debris: null,
         devices: initialDevices(promoted.head),
         encounter: initialEncounter(promoted, this.state.eye),
         events: freshEvents(
@@ -873,7 +876,7 @@ export class TourcraftSession extends DionSession {
       };
       return;
     }
-    if (name === 'key_click') {
+    if (name === 'key_click' || name === 'shot') {
       this.state = {
         ...this.state,
         tourcraft: {
@@ -3329,6 +3332,10 @@ export class TourcraftSession extends DionSession {
       const flightYaw = previous.flight?.craft.trig.yaw ?? this.state.heading;
       let encounterForStep = previous.encounter;
       let sound = this.state.sound;
+      let collision = this.expanded.collision;
+      let debris = stepDebris(this.expanded.debris);
+      let devices = this.expanded.devices;
+      let transporter = this.expanded.transporter;
       let screenFlash = this.expanded.screenFlash;
 
       // `$511D2..$513E8`: Player Projectile launcher runs outdoors (`$7142 == 0`) and in
@@ -3357,8 +3364,11 @@ export class TourcraftSession extends DionSession {
         );
         encounterForStep = launched.encounter;
         if (launched.fired) {
-          // Temporary stand-in for `$4CA40` priority-3 fire sound (tracked in #1224).
-          sound = requestSound(sound, 'key_click');
+          // `$51226`: authentic `$4CA40` priority-3 shot sound on channel B.
+          sound = requestSound(sound, 'shot');
+          collision = { ...collision, routine: 'idle' };
+          devices = { ...devices, priority: 3 };
+          transporter = { ...transporter, sound: null };
           if (this.narrative.state.flags[FLAG_CANDIDATE]) {
             this.narrative.start(0x12);
           }
@@ -3401,17 +3411,28 @@ export class TourcraftSession extends DionSession {
         let shieldCharges = this.expanded.shieldCharges;
         let dead: boolean = this.expanded.dead;
         if (stepped.kills > 0) {
-          // Temporary stand-in for `$4CA40` priority-3 kill sound & `$4CF6E` debris burst (#1224).
-          sound = requestSound(sound, 'key_click');
+          // `$51110..$51196`: authentic `$4CA40` priority-3 kill sound, `$AA00` flash,
+          // and `$4CF6E` (`$6EE2 <- $03FF`, 64-pass) explosion debris burst.
+          sound = requestSound(sound, 'shot');
+          collision = { ...collision, routine: 'idle' };
+          devices = { ...devices, priority: 3 };
+          transporter = { ...transporter, sound: null };
           screenFlash = DION_KILL_FLASH;
+          if (stepped.killPosition !== null) {
+            debris = startDebris(this.state.location, stepped.killPosition);
+          }
           // Update encounter first so `^2` in message `$31` reads the post-kill fleet total.
           this.state = {
             ...this.state,
             sound,
             tourcraft: {
               ...this.expanded,
+              collision,
+              debris,
+              devices,
               encounter: nextEncounter,
-              screenFlash
+              screenFlash,
+              transporter
             }
           };
           // `$51176..$51188`: show `$31` (`ENEMY SHIP DESTROYED - 0 LEFT`) first so Script `$81`
@@ -3446,21 +3467,36 @@ export class TourcraftSession extends DionSession {
           sound,
           tourcraft: {
             ...this.expanded,
+            collision,
             dead,
+            debris,
+            devices,
             encounter: nextEncounter,
             screenFlash,
-            shieldCharges
+            shieldCharges,
+            transporter
           }
         };
         if (dead) {
           return;
         }
-      } else if (encounterForStep !== previous.encounter) {
+      } else if (
+        encounterForStep !== previous.encounter ||
+        debris !== this.expanded.debris ||
+        sound !== this.state.sound
+      ) {
         this.state = {
           ...this.state,
           narrative: this.narrative.state,
           sound,
-          tourcraft: { ...this.expanded, encounter: encounterForStep }
+          tourcraft: {
+            ...this.expanded,
+            collision,
+            debris,
+            devices,
+            encounter: encounterForStep,
+            transporter
+          }
         };
       }
     }
@@ -4002,6 +4038,10 @@ export class TourcraftSession extends DionSession {
         [4, held(41)]
       ]),
       cameraAngles: { pitch, roll, yaw },
+      debris:
+        e.debris !== null && e.debris.body === this.state.location
+          ? e.debris
+          : null,
       driverProfile: this.narrative.state.flags[15]
         ? this.state.driver.profile
         : this.narrative.state.message.busy &&

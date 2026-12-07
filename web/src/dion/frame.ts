@@ -19,6 +19,11 @@ import {
   screenLine,
   screenPolygon
 } from '../rendering/raster.ts';
+import {
+  debrisColour,
+  debrisParticleOffsets,
+  type DionDebrisState
+} from './debris.ts';
 import { DION_PROJECTION } from './projection.ts';
 import {
   generalCamera,
@@ -89,6 +94,7 @@ export interface DionFrameState {
   };
   readonly cell: number;
   readonly day: boolean;
+  readonly debris?: DionDebrisState | null;
   readonly doors: ReadonlyMap<number, DionDoorState>;
   /// The driver's head shows its profile (`$6EA4`, or the message state).
   readonly driverProfile: boolean;
@@ -1921,6 +1927,33 @@ export const planDionFrame = (
     }
   };
   paintFrom(0);
+  if (state.debris !== undefined && state.debris !== null) {
+    const colourIndex = palette.literal(debrisColour(state.debris.passes));
+    for (const [dx, dy, dz] of debrisParticleOffsets(state.debris)) {
+      const rx = (state.debris.x + Math.round(dx) - state.eye[0]) | 0;
+      const ry = (state.debris.y + Math.round(dy) - state.eye[1]) | 0;
+      const rz = (state.debris.z + Math.round(dz) - state.eye[2]) | 0;
+      const at = toCamera(view.camera, rx, ry, rz);
+      if (at.d < DION_PROJECTION.near) {
+        continue;
+      }
+      const screen = project(at);
+      if (
+        screen[0] >= 0 &&
+        screen[0] < DION_PROJECTION.width &&
+        screen[1] >= 0 &&
+        screen[1] < DION_PROJECTION.height
+      ) {
+        primitives.push({
+          colour: { index: colourIndex },
+          kind: 'point',
+          order: primitives.length,
+          screen,
+          source: 'debris'
+        });
+      }
+    }
+  }
   const entries = palette.entries.map(entry => (entry & FREE ? 0 : entry));
   const upper = entries.map(stRgb);
   const lower = upper.slice();

@@ -11,6 +11,7 @@ import {
   type DionCarry,
   type DionPawn
 } from './carry.ts';
+import type { DionDebrisState } from './debris.ts';
 import type { DionDevices } from './devices.ts';
 import { int, ints, list, record, text } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
@@ -54,6 +55,8 @@ export interface TourcraftState {
   };
   /// `$70F8 != 0`: player killed by detonation or hostile shot.
   readonly dead: boolean;
+  /// `$4CF6E` / `$6EE4`: active explosion debris burst (`64 -> 1` passes), null when idle.
+  readonly debris: DionDebrisState | null;
   readonly devices: DionDevices;
   readonly encounter: TourcraftEncounter;
   readonly events: TourcraftEvents;

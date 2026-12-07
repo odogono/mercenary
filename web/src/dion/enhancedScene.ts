@@ -29,6 +29,11 @@ import type {
 import type { SkyItem, SkyPass, StarPixel } from '../enhanced/sky.ts';
 import type { CarriedSlot } from '../structure/selection.ts';
 import {
+  debrisColour,
+  debrisParticleOffsets,
+  type DionDebrisState
+} from './debris.ts';
+import {
   captureDionParts,
   stRgb,
   type DionCaptured,
@@ -672,6 +677,44 @@ const sceneIslands = (
   return islands;
 };
 
+const DEBRIS_SHARD_RADIUS = 14;
+
+/// `$4CF6E` explosion debris burst as a decoded placement of 64 glowing shards about the
+/// blast centre, coloured with `$4D2D8`'s ST fade ramp.
+const debrisPlacement = (debris: DionDebrisState): ScenePlacement => {
+  const word = debrisColour(debris.passes);
+  const colour = hex(word);
+  const vertices: Vec3[] = [];
+  const faces: Primitive[] = [];
+  for (const [dx, dy, dz] of debrisParticleOffsets(debris)) {
+    const first = vertices.length;
+    vertices.push(
+      [dx - DEBRIS_SHARD_RADIUS, dy - DEBRIS_SHARD_RADIUS, dz],
+      [dx + DEBRIS_SHARD_RADIUS, dy, dz + DEBRIS_SHARD_RADIUS],
+      [dx, dy + DEBRIS_SHARD_RADIUS, dz - DEBRIS_SHARD_RADIUS]
+    );
+    faces.push({
+      colour,
+      doubleSided: true,
+      sourceColour: word,
+      vertices: [first, first + 1, first + 2]
+    });
+  }
+  const mesh: Mesh = { faces, lines: [], vertices };
+  return {
+    faceCount: faces.length,
+    heading: 0,
+    id: 'dion-debris',
+    keyBase: null,
+    kind: 'object',
+    mesh,
+    modelId: 'dion-debris',
+    name: 'Explosion debris',
+    position: { x: debris.x, y: debris.y, z: debris.z },
+    status: 'decoded'
+  };
+};
+
 export const dionEnhancedScene = (
   world: DionFrameWorld,
   state: DionFrameState
@@ -734,6 +777,9 @@ export const dionEnhancedScene = (
     .map(resident =>
       residentPlacement(resident, palettes, state.articulationAngle)
     );
+  if (state.debris !== undefined && state.debris !== null) {
+    residents.push(debrisPlacement(state.debris));
+  }
   const viewFixed = parts.residents
     .filter(resident => resident.viewFixed)
     .map(resident => residentPlacement(resident, palettes, undefined));
