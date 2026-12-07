@@ -13,7 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION, LOGOS, BACCHUS, PAN, THALIA and PERSEUS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS, *Bankrupt Bil / Bacchus Casino* on BACCHUS, and *Blast Bil's Battle Craft Fleet* across all 13 encounter programmes). ACAR does not order the explosives it lists; the order here
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION, LOGOS, BACCHUS, PAN, THALIA and PERSEUS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS, *Bankrupt Bil / Bacchus Casino* on BACCHUS, and *Blast Bil's Battle Craft Fleet* — last encounter on TOLOSA; the rest seeded as cleared). ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
 Steps are paraphrased with a citation; no solution text is copied here. An Evidence

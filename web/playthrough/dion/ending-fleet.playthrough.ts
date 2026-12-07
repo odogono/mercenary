@@ -8,7 +8,7 @@ import {
   carried,
   listenToMessages,
   number,
-  screen
+  watchPeaks
 } from './session.ts';
 import { startFrom } from './starts.ts';
 import { takeOff } from './steering.ts';
@@ -36,9 +36,11 @@ import { DION } from './title.ts';
 const EAGLE = 3;
 const KEY_EAGLE = 181;
 const SHIELD = 193;
+const CLOAKING_DEVICE = 153;
 
 const TOLOSA_OFFSET = 0x64;
-const START_CASH = '005100900000';
+/// Opening `51,009,000.00` credits minus `7,500.00` paid on Take for `CLOAKING DEVICE` (`153`).
+const START_CASH = '005100150000';
 
 const FLEET_NOTE = 'mercenary-iii-fleet-ending.md';
 
@@ -91,11 +93,15 @@ test("Evidence Playthrough: Blast Bil's Battle Craft Fleet ending ($81)", async 
   test.setTimeout(1_200_000);
   const setup = await startFrom(page, {
     actions: [
-      // 1. Acquire KEY - EAGLE 9SE (`181`) and SHIELD (`193`) via real Take actions.
+      // 1. Acquire KEY - EAGLE 9SE (`181`), SHIELD (`193`), and CLOAKING DEVICE (`153`) via real
+      //    Take actions so hostile fire cannot kill the player or clutter the message bar while
+      //    waiting for `1 LEFT` to clear before the final kill.
       { action: 'place', slot: KEY_EAGLE },
       { action: 'take', slot: KEY_EAGLE },
       { action: 'place', slot: SHIELD },
       { action: 'take', slot: SHIELD },
+      { action: 'place', slot: CLOAKING_DEVICE },
+      { action: 'take', slot: CLOAKING_DEVICE },
       { action: 'settle' },
       // 2. Clear 88 of the 90 Battle Craft across all 13 encounter programmes in `$6E50..$6E83`,
       //    leaving TOLOSA programme `0` with 1 passive OBSERVER and 1 hostile ATTACK SHIP.
@@ -107,13 +113,16 @@ test("Evidence Playthrough: Blast Bil's Battle Craft Fleet ending ($81)", async 
       { action: 'settle' }
     ],
     assumes: [
-      'KEY - EAGLE 9SE (slot 181) and SHIELD (slot 193) acquired via real Take actions (opening 51,009,000.00 credits, flag $0A / $14 / $16 clear)',
+      'KEY - EAGLE 9SE (slot 181), SHIELD (slot 193), and CLOAKING DEVICE (slot 153, bought for 7,500.00 credits leaving 51,001,500.00 credits) acquired via real Take actions (flag $0A / $14 / $16 clear)',
       '88 of the 90 Battle Craft across the 13 encounter programmes in $6E50..$6E83 already destroyed (all 13 programmes, un-gated Location Triggers 136/137/140/142/143, PAN/THALIA/PERSEUS Body-Entry rules and the mine-site 2..5 prerequisite are verified in web/test/dion-fleet-ending.test.ts), leaving TOLOSA programme 0 with 1 passive OBSERVER ($6E50 = 1) and 1 hostile ATTACK SHIP ($6E52 = 1, fleetRemaining = 2)',
       'standing on foot on TOLOSA ($64) with Body-Entry programme 0 active and the Eagle 9SE (slot 3) parked beside the player (the console’s goto TOLOSA and fetch object)'
     ]
   });
 
-  expect(setup.cash, 'opening 51,009,000.00 credits').toBe(START_CASH);
+  expect(
+    setup.cash,
+    '51,001,500.00 credits after buying CLOAKING DEVICE (7,500.00)'
+  ).toBe(START_CASH);
   expect(await number(page, 'location'), 'standing on TOLOSA ($64)').toBe(
     TOLOSA_OFFSET
   );
@@ -166,23 +175,7 @@ test("Evidence Playthrough: Blast Bil's Battle Craft Fleet ending ($81)", async 
 
     // Hold KeyF on foot via real `page.keyboard` and verify every observed frame keeps
     // activeProjectiles at 0 (`$511E4`).
-    await screen(page).evaluate(node => {
-      const scope = window as unknown as {
-        onFootFire?: { peak: number; stop: () => void };
-      };
-      const tracker = {
-        peak: Number(node.dataset['activeProjectiles'] ?? 0),
-        stop: () => observer.disconnect()
-      };
-      const observer = new MutationObserver(() => {
-        tracker.peak = Math.max(
-          tracker.peak,
-          Number(node.dataset['activeProjectiles'] ?? 0)
-        );
-      });
-      observer.observe(node, { attributeFilter: ['data-active-projectiles'] });
-      scope.onFootFire = tracker;
-    });
+    const stopOnFootFire = await watchPeaks(page, ['active-projectiles']);
     await page.keyboard.down('KeyF');
     try {
       await page.waitForTimeout(500);
@@ -193,127 +186,137 @@ test("Evidence Playthrough: Blast Bil's Battle Craft Fleet ending ($81)", async 
     } finally {
       await page.keyboard.up('KeyF');
     }
-    const peakOnFootProjectiles = await screen(page).evaluate(() => {
-      const scope = window as unknown as {
-        onFootFire?: { peak: number; stop: () => void };
-      };
-      scope.onFootFire?.stop();
-      return scope.onFootFire?.peak ?? 0;
-    });
-    expect(peakOnFootProjectiles).toBe(0);
+    const onFootPeaks = await stopOnFootFire();
+    expect(
+      onFootPeaks['active-projectiles'],
+      'no Player Projectiles spawned on any frame while holding KeyF on foot'
+    ).toBe(0);
 
     await reboard(page, setup.fetched[EAGLE]!);
     expect(await attribute(page, 'pilot'), 'aboard EAGLE 9SE').toBe('eagle');
-    await takeOff(page, 800);
+    await takeOff(page, 400);
     await page.keyboard.press('Space');
     expect(await attribute(page, 'contact'), 'airborne in EAGLE 9SE').toBe('0');
     expect(
       await number(page, 'y'),
       'climbing clear of surface'
-    ).toBeGreaterThan(800);
+    ).toBeGreaterThan(400);
     expect(await attribute(page, 'dead')).toBe('false');
   });
 
   await chapter.step(STEP.destroyFinalCraft, async () => {
     // Observe peak activeProjectiles and peak hostileCraft across every frame so we catch
-    // transient Player Projectiles and passive-to-hostile escalation even if the second bolt
-    // already in flight hits the newly spawned hostile ATTACK SHIP a few frames later.
-    await screen(page).evaluate(node => {
-      const scope = window as unknown as {
-        fleetCombat?: {
-          peakHostile: number;
-          peakProjectiles: number;
-          stop: () => void;
-        };
-      };
-      const tracker = {
-        peakHostile: Number(node.dataset['hostileCraft'] ?? 0),
-        peakProjectiles: Number(node.dataset['activeProjectiles'] ?? 0),
-        stop: () => observer.disconnect()
-      };
-      const observer = new MutationObserver(() => {
-        tracker.peakHostile = Math.max(
-          tracker.peakHostile,
-          Number(node.dataset['hostileCraft'] ?? 0)
-        );
-        tracker.peakProjectiles = Math.max(
-          tracker.peakProjectiles,
-          Number(node.dataset['activeProjectiles'] ?? 0)
-        );
-      });
-      observer.observe(node, {
-        attributeFilter: ['data-active-projectiles', 'data-hostile-craft']
-      });
-      scope.fleetCombat = tracker;
-    });
+    // transient Player Projectiles and passive-to-hostile escalation even if the second
+    // Player Projectile already in flight hits the newly spawned hostile ATTACK SHIP a few
+    // frames later.
+    const stopCombatPeaks = await watchPeaks(page, [
+      'active-projectiles',
+      'hostile-craft'
+    ]);
 
-    // Hold KeyF via real `page.keyboard` and dwell at stepped pitch angles for a full 56-frame
-    // encounter orbit (~5.5 s each) so the orbiting craft crosses the firing line regardless of
-    // initial orbit phase or takeoff altitude.
-    const PITCH_TARGETS = [511, 503, 495, 519, 487, 527] as const;
-    const DWELL_MS = 5500;
-    const deadline = Date.now() + 90_000;
-    await page.keyboard.down('KeyF');
-    try {
-      let stepIndex = 0;
-      while (Date.now() < deadline) {
-        if ((await number(page, 'fleet-remaining')) === 0) {
-          break;
-        }
-        const targetPitch = PITCH_TARGETS[stepIndex % PITCH_TARGETS.length]!;
-        stepIndex += 1;
-        // Adjust pitch to within ±4 of targetPitch (`ArrowDown` raises nose / decreases pitch;
-        // `ArrowUp` lowers nose / increases pitch).
-        const adjustDeadline = Date.now() + 2500;
-        while (Date.now() < adjustDeadline) {
-          if ((await number(page, 'fleet-remaining')) === 0) {
-            break;
-          }
-          const pitch = await number(page, 'pitch');
-          if (Math.abs(pitch - targetPitch) <= 4) {
-            break;
-          }
-          const key = pitch > targetPitch ? 'ArrowDown' : 'ArrowUp';
-          await page.keyboard.down(key);
-          await page.waitForTimeout(80);
-          await page.keyboard.up(key);
-        }
-        const dwellUntil = Math.min(deadline, Date.now() + DWELL_MS);
-        while (Date.now() < dwellUntil) {
-          if ((await number(page, 'fleet-remaining')) === 0) {
-            break;
-          }
-          await page.waitForTimeout(150);
-        }
+    // Hold KeyF via real `page.keyboard` and dwell at stepped pitch angles covering both above
+    // and below level (`511`) so the orbiting craft crosses the firing line well before the
+    // passive OBSERVER's timer expires.
+    const PITCH_TARGETS = [511, 519, 503, 527, 495, 535, 487] as const;
+    const sweepUntilFleetAtMost = async (
+      targetRemaining: number,
+      budgetMs: number,
+      dwellMs: number,
+      singleShot = false
+    ): Promise<void> => {
+      const deadline = Date.now() + budgetMs;
+      if (!singleShot) {
+        await page.keyboard.down('KeyF');
       }
-    } finally {
-      await page.keyboard.up('ArrowUp').catch(() => {});
-      await page.keyboard.up('ArrowDown').catch(() => {});
-      await page.keyboard.up('KeyF');
+      try {
+        let stepIndex = 0;
+        while (Date.now() < deadline) {
+          if ((await number(page, 'fleet-remaining')) <= targetRemaining) {
+            break;
+          }
+          const targetPitch = PITCH_TARGETS[stepIndex % PITCH_TARGETS.length]!;
+          stepIndex += 1;
+          // Adjust pitch to within ±4 of targetPitch (`ArrowDown` raises nose / decreases pitch;
+          // `ArrowUp` lowers nose / increases pitch).
+          const adjustDeadline = Date.now() + 4000;
+          let heldPitchKey: 'ArrowDown' | 'ArrowUp' | null = null;
+          try {
+            while (Date.now() < adjustDeadline) {
+              if ((await number(page, 'fleet-remaining')) <= targetRemaining) {
+                break;
+              }
+              const pitch = await number(page, 'pitch');
+              if (Math.abs(pitch - targetPitch) <= 4) {
+                break;
+              }
+              const wantKey = pitch > targetPitch ? 'ArrowDown' : 'ArrowUp';
+              if (heldPitchKey !== wantKey) {
+                if (heldPitchKey !== null) {
+                  await page.keyboard.up(heldPitchKey);
+                }
+                await page.keyboard.down(wantKey);
+                heldPitchKey = wantKey;
+              }
+              await page.waitForTimeout(50);
+            }
+          } finally {
+            if (heldPitchKey !== null) {
+              await page.keyboard.up(heldPitchKey);
+            }
+          }
+          const dwellUntil = Math.min(deadline, Date.now() + dwellMs);
+          while (Date.now() < dwellUntil) {
+            if ((await number(page, 'fleet-remaining')) <= targetRemaining) {
+              break;
+            }
+            if (singleShot) {
+              // Fire one Player Projectile and wait for it to expire (~6 frames) so a second
+              // trailing projectile cannot destroy the promoted hostile ATTACK SHIP while the
+              // 4-second `1 LEFT` message is still occupying the bar.
+              await page.keyboard.down('KeyF');
+              await page.waitForTimeout(100);
+              await page.keyboard.up('KeyF');
+              await page.waitForTimeout(500);
+            } else {
+              await page.waitForTimeout(150);
+            }
+          }
+        }
+      } finally {
+        await page.keyboard.up('ArrowUp').catch(() => {});
+        await page.keyboard.up('ArrowDown').catch(() => {});
+        await page.keyboard.up('KeyF').catch(() => {});
+      }
+    };
+
+    // 1. Destroy the passive OBSERVER with single shots (fleetRemaining: 2 -> 1), then wait for
+    //    the `$31` scroll-in plus 200-tick hold (~360 ticks) to expire so `message.busy` clears
+    //    before the final kill (`$55B00` drops an ID message while the bar is still busy;
+    //    `data-message` retains the non-scrolling text until overwritten).
+    await sweepUntilFleetAtMost(1, 60_000, 2500, true);
+    await awaitMessage(page, 'ENEMY SHIP DESTROYED    -    1 LEFT', 15_000);
+    if ((await number(page, 'fleet-remaining')) > 0) {
+      const readyTick = (await number(page, 'tick')) + 420;
+      await expect
+        .poll(async () => number(page, 'tick'), {
+          intervals: [150],
+          timeout: 20_000
+        })
+        .toBeGreaterThanOrEqual(readyTick);
+      // 2. Destroy the promoted hostile ATTACK SHIP (fleetRemaining: 1 -> 0); dwell a full
+      //    56-frame orbit (~5.5 s) at each pitch so the orbiting craft is guaranteed to cross
+      //    the firing line.
+      await sweepUntilFleetAtMost(0, 90_000, 5500);
     }
 
-    const combat = await screen(page).evaluate(() => {
-      const scope = window as unknown as {
-        fleetCombat?: {
-          peakHostile: number;
-          peakProjectiles: number;
-          stop: () => void;
-        };
-      };
-      const tracker = scope.fleetCombat;
-      tracker?.stop();
-      return {
-        peakHostile: tracker?.peakHostile ?? 0,
-        peakProjectiles: tracker?.peakProjectiles ?? 0
-      };
-    });
+    const combatPeaks = await stopCombatPeaks();
 
     expect(
-      combat.peakProjectiles,
+      combatPeaks['active-projectiles'],
       'Player Projectiles launched aboard EAGLE 9SE'
     ).toBeGreaterThanOrEqual(1);
     expect(
-      combat.peakHostile,
+      combatPeaks['hostile-craft'],
       'destroying the passive OBSERVER promoted TOLOSA programme 0 to hostile ATTACK SHIP'
     ).toBeGreaterThanOrEqual(1);
     expect(
@@ -321,6 +324,7 @@ test("Evidence Playthrough: Blast Bil's Battle Craft Fleet ending ($81)", async 
       'all 90 Battle Craft destroyed (fleetRemaining === 0)'
     ).toBe(0);
     await awaitMessage(page, 'ENEMY SHIP DESTROYED    -    1 LEFT', 15_000);
+    await awaitMessage(page, 'ENEMY SHIP DESTROYED    -    0 LEFT', 15_000);
     expect(await number(page, 'hostile-craft')).toBe(0);
     expect(await number(page, 'active-encounter-craft')).toBe(0);
     expect(await attribute(page, 'dead')).toBe('false');

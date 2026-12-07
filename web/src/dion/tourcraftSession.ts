@@ -3384,10 +3384,12 @@ export class TourcraftSession extends DionSession {
               screenFlash
             }
           };
+          // `$51176..$51188`: show `$31` (`ENEMY SHIP DESTROYED - 0 LEFT`) first so Script `$81`
+          // queues behind it rather than overwriting the bar synchronously on the final kill.
+          this.narrative.idMessage(0x31);
           if (fleetRemaining(nextEncounter.pairBytes) === 0) {
             this.narrative.start(0x81);
           }
-          this.narrative.idMessage(0x31);
         }
         if (stepped.zapped) {
           const holdsShield = this.expanded.residents.some(
