@@ -64,12 +64,12 @@ class TourcraftExportTests(unittest.TestCase):
     def test_exact_reviewed_forms_and_complete_workspaces(self):
         unchanged = copy.deepcopy(self.catalogue)
         metadata, geometry, support = select_catalogue(self.spec, self.catalogue, self.geometry, self.support)
-        self.assertEqual(len(geometry), 324)
-        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 553)
-        self.assertEqual(len(metadata['surfaceCells']), 6656)
-        self.assertEqual(len(metadata['placements']), 721)
+        self.assertEqual(len(geometry), 353)
+        self.assertEqual(sum(len(g['geometry']['variants']) for g in geometry.values()), 602)
+        self.assertEqual(len(metadata['surfaceCells']), 10752)
+        self.assertEqual(len(metadata['placements']), 792)
         self.assertEqual(len(support['glyphs']), 385)
-        self.assertEqual(len(support['palettes']), 121)
+        self.assertEqual(len(support['palettes']), 129)
         self.assertNotIn('ledgerSha256', metadata['sources']['catalogue-immutable'])
         self.assertNotIn('catalogueFileSha256', metadata['geometry'][0])
         self.assertNotIn('surfaceYaw', support)
@@ -139,8 +139,8 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual((eris['name'], eris['offset']), ('ERIS', 44))
         groups = [i['group'] for i in eris['islands']]
         self.assertEqual(sorted(groups), [16, 17, 18, 20, 21])
-        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 27, 28, 50, 51, 54, 55])
-        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 27, 28, 50, 51, 54, 55])
+        self.assertEqual(self.spec['scope']['workspaceGroups'], [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55])
+        self.assertEqual(sorted(p['group'] for p in self.spec['workspaceSourcePins']), [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55])
         self.assertEqual(sum(c['group'] in groups for c in self.spec['surfaceCells']), 1280)
         placements = [p for p in self.spec['placements'] if p['body'] == 'body-11']
         self.assertEqual(len(placements), 221)
@@ -453,7 +453,7 @@ class TourcraftExportTests(unittest.TestCase):
         if not census.is_file():
             self.skipTest('Restricted Material is not linked')
         tables = {t['group']: t for t in location_triggers(self.spec, ROOT)}
-        self.assertEqual(sorted(tables), [0, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 27, 28, 50, 51, 54, 55])
+        self.assertEqual(sorted(tables), [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55])
         for empty_group in (11, 12, 22):
             self.assertEqual(tables[empty_group]['rows'], [])
         self.assertEqual([(r['cell'], r['region'], r['floor'], r['script']) for r in tables[24]['rows']],
@@ -643,10 +643,10 @@ class TourcraftExportTests(unittest.TestCase):
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 27, 28, 50, 51, 54, 55])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 1, 1, 1, 0, 0, 0])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 0, 3, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 2, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
         clotho_bus = next(g for g in services['groups'] if g['group'] == 50)['buses'][0]
         self.assertEqual((clotho_bus['slot'], clotho_bus['rate'], clotho_bus['routeNumber'], len(clotho_bus['route'])),
                          (16, 512, 13616, 28))
@@ -786,6 +786,21 @@ class TourcraftExportTests(unittest.TestCase):
             body = next(b for b in self.spec['bodyPlacements'] if b['id'] == body_id)
             self.assertEqual((body['name'], body['offset']), (name, offset))
             self.assertEqual([i['group'] for i in body['islands']], [group])
+            placements = [p for p in self.spec['placements'] if p['body'] == body_id]
+            self.assertEqual(len(placements), count)
+
+    def test_batch_4_bodies_are_admitted_whole(self):
+        expected = [
+            ('body-03', 'ACHERON', 12, [6], 28),
+            ('body-07', 'LACHESIS', 28, [52, 0, 0, 0, 0, 0, 0, 0, 0, 0], 5),
+            ('body-10', 'CYCLOPES', 40, [53, 0, 0, 0, 0], 15),
+            ('body-16', 'LUCAN', 64, list(range(29, 41)), 0),
+            ('body-27', 'MENTOR', 108, [26], 23),
+        ]
+        for body_id, name, offset, groups, count in expected:
+            body = next(b for b in self.spec['bodyPlacements'] if b['id'] == body_id)
+            self.assertEqual((body['name'], body['offset']), (name, offset))
+            self.assertEqual([i['group'] for i in body['islands']], groups)
             placements = [p for p in self.spec['placements'] if p['body'] == body_id]
             self.assertEqual(len(placements), count)
 

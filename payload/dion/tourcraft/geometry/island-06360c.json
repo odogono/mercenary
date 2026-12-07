@@ -1,0 +1,107 @@
+{
+  "geometry": {
+    "family": "island",
+    "id": "island-06360c",
+    "record": "$6360C",
+    "sha256": "6efa94b375437c59a9fadf7beee698a4bcb923b7913344bd0089d968ebf2965f",
+    "variants": {
+      "base": {
+        "core": {
+          "x": [
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "edges": [
+          {
+            "from": 4,
+            "steep": false,
+            "swap": true,
+            "to": 1
+          },
+          {
+            "from": 3,
+            "steep": true,
+            "swap": false,
+            "to": 4
+          },
+          {
+            "from": 2,
+            "steep": false,
+            "swap": false,
+            "to": 3
+          },
+          {
+            "from": 1,
+            "steep": true,
+            "swap": true,
+            "to": 2
+          }
+        ],
+        "outer": {
+          "x": [
+            -140,
+            140
+          ],
+          "z": [
+            -4,
+            4
+          ]
+        },
+        "primitives": [
+          {
+            "colour": 529,
+            "kind": "polygon",
+            "refs": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "colour": 529,
+            "kind": "line",
+            "refs": [
+              2,
+              4
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$635F0",
+            "$6362B"
+          ],
+          "sha256": "e21ae467d18e20ec22c70304df02aa1e63c65a14c7d58e6f684932a3f7ffb040"
+        },
+        "sea": [],
+        "vertices": [
+          [
+            136,
+            -4
+          ],
+          [
+            -140,
+            0
+          ],
+          [
+            -136,
+            4
+          ],
+          [
+            140,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

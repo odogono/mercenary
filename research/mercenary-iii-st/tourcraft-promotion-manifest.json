@@ -521,6 +521,241 @@
           "sha256": "6c4d264cc8cce298b9c74fb541681843406e4fd71a192a29b87d9de8e35e8994"
         }
       ]
+    },
+    {
+      "body": "body-03",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1228,
+      "name": "ACHERON",
+      "offset": 12,
+      "recordsSha256": "8b2da713fe4975bebc004f3173386db4775291504cd45ad7a0becb047977506d",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 28,
+          "group": 6,
+          "ramSha256": "955c7e288151e949472e0600b27360dfeacd8094eb9b9157cbf0ea54692d515e",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "75dc5baed81421158be634a1b52bcff7692f8ac8f0f7364b0b1e086019b21421"
+        }
+      ]
+    },
+    {
+      "body": "body-07",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1228,
+      "name": "LACHESIS",
+      "offset": 28,
+      "recordsSha256": "c8dfec0587f074997ef3dc863b873c08ede16ca77532d29a293e59bef66cca1b",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 5,
+          "group": 52,
+          "ramSha256": "ff6aa96c5cd61bb6655359356d92bdaeb181dc182e3babcfe70872c156fe36c4",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "0668fa5b3ced55f70108bb5db4e9a5529da5fc62e6ec17eebcd6edbc1053cc8c"
+        }
+      ]
+    },
+    {
+      "body": "body-10",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1228,
+      "name": "CYCLOPES",
+      "offset": 40,
+      "recordsSha256": "ef9c28e4ad133f69f5bbee20c5dd1ccc939426454894c1847ce129b835eaa43d",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 0,
+          "ramSha256": "e51e0695c555bec16d60e9e3a3020aa3929035ed1ee18841a319135cbe40cb36",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 15,
+          "group": 53,
+          "ramSha256": "1d5247b62f4b7df7b0027f038a201c89b2768822736ead6aa84d912b744837b3",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "a50ffe315635c1d2b5dfe20085bcb3ca3772e5ddb11ca591b5c07c8d5c5d26d9"
+        }
+      ]
+    },
+    {
+      "body": "body-16",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1228,
+      "name": "LUCAN",
+      "offset": 64,
+      "recordsSha256": "62056d8e6d78f83f50799f85c18fb288236dfa6d5ce151c8d9debac000980def",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 0,
+          "group": 29,
+          "ramSha256": "1031529be0833e992ae317888332ea1e345d7ff36e6969a27a37e1536391d559",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 30,
+          "ramSha256": "e7b98c658ff8f52c32935b2e66d17c074e9ff1861ca18357e0d1c49f1f97b9e8",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 31,
+          "ramSha256": "02f7ae6fbec99f95aef983f0839653f4c10444ccced6b394b3843608bf28725a",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 32,
+          "ramSha256": "92be78d889ee17bee83207ad6570348ff092f6feb808e55ae6f10082af6a3a98",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 33,
+          "ramSha256": "23210295fa7165972c0f98ed4721c05193489125bc4334e0e21ffbb898cdbf43",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 34,
+          "ramSha256": "784c4bf913dba6802ae3f537a7cfc8b01d2e8c6ab3746125224f4e0cf07d9713",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 35,
+          "ramSha256": "df0076d3219c3e322dcefdd57e2a94cca370aa4b64100c899586f6df9c337d4f",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 36,
+          "ramSha256": "fbd1fa4ec9d4dc50bf0835eac51f184d00331d154c30ffe1393d10ce9a015290",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 37,
+          "ramSha256": "c1ca61a520fd3539890ec0372f1c660d276fcf0f532ea2d9abd631981bc71cb2",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 38,
+          "ramSha256": "ed37146a7902153c8cd95ee7be4b57c93cb72772294078761aec6d275ce61fe2",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 39,
+          "ramSha256": "e7bc4c3f8ead0570fec86cd7a316ee3f49525a9803bf04df2d850240ce748379",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        },
+        {
+          "cells": 0,
+          "group": 40,
+          "ramSha256": "685fc131f7e5cbd22df65aa42ce2967ad38c0f7ea5e3f1507f9d0cf2d9f36322",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        }
+      ]
+    },
+    {
+      "body": "body-27",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1228,
+      "name": "MENTOR",
+      "offset": 108,
+      "recordsSha256": "58567bd119254c538c02318d9d86aa4b70892a45e60f637f53409eb7928eb8f9",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 23,
+          "group": 26,
+          "ramSha256": "1f2490d3e98d8a70e8de433451af733b2bfa032fac9d845e53f9324c1e41c886",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "9c428f86c2fcc8ef8d6af841ec59e2c319de4268ae24becc64a3f7f46dcbc174"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -9963,6 +10198,102 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-55.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-6": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-06.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "955c7e288151e949472e0600b27360dfeacd8094eb9b9157cbf0ea54692d515e",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-26": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-26.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "1f2490d3e98d8a70e8de433451af733b2bfa032fac9d845e53f9324c1e41c886",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-29": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-29.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "1031529be0833e992ae317888332ea1e345d7ff36e6969a27a37e1536391d559",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-30": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-30.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "e7b98c658ff8f52c32935b2e66d17c074e9ff1861ca18357e0d1c49f1f97b9e8",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-31": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-31.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "02f7ae6fbec99f95aef983f0839653f4c10444ccced6b394b3843608bf28725a",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-32": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-32.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "92be78d889ee17bee83207ad6570348ff092f6feb808e55ae6f10082af6a3a98",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-33": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-33.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "23210295fa7165972c0f98ed4721c05193489125bc4334e0e21ffbb898cdbf43",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-34": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-34.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "784c4bf913dba6802ae3f537a7cfc8b01d2e8c6ab3746125224f4e0cf07d9713",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-35": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-35.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "df0076d3219c3e322dcefdd57e2a94cca370aa4b64100c899586f6df9c337d4f",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-36": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-36.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "fbd1fa4ec9d4dc50bf0835eac51f184d00331d154c30ffe1393d10ce9a015290",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-37": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-37.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "c1ca61a520fd3539890ec0372f1c660d276fcf0f532ea2d9abd631981bc71cb2",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-38": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-38.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "ed37146a7902153c8cd95ee7be4b57c93cb72772294078761aec6d275ce61fe2",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-39": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-39.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "e7bc4c3f8ead0570fec86cd7a316ee3f49525a9803bf04df2d850240ce748379",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-40": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-40.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "685fc131f7e5cbd22df65aa42ce2967ad38c0f7ea5e3f1507f9d0cf2d9f36322",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-52": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-52.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "ff6aa96c5cd61bb6655359356d92bdaeb181dc182e3babcfe70872c156fe36c4",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-53": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-53.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "1d5247b62f4b7df7b0027f038a201c89b2768822736ead6aa84d912b744837b3",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "gameplay-opening": {

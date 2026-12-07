@@ -684,6 +684,14 @@
     }
   ],
   "drawLists": {
+    "acheron": {
+      "bodyIndices": [
+        0,
+        29,
+        2
+      ],
+      "pointer": "$78B3"
+    },
     "atropos": {
       "bodyIndices": [
         0,
@@ -731,6 +739,15 @@
         10
       ],
       "pointer": "$78D4"
+    },
+    "cyclopes": {
+      "bodyIndices": [
+        0,
+        29,
+        8,
+        9
+      ],
+      "pointer": "$78D9"
     },
     "damocles": {
       "bodyIndices": [
@@ -805,6 +822,16 @@
       ],
       "pointer": "$7925"
     },
+    "lachesis": {
+      "bodyIndices": [
+        0,
+        29,
+        6,
+        5,
+        4
+      ],
+      "pointer": "$78C9"
+    },
     "logos": {
       "bodyIndices": [
         0,
@@ -812,6 +839,26 @@
         18
       ],
       "pointer": "$790E"
+    },
+    "lucan": {
+      "bodyIndices": [
+        0,
+        29,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "pointer": "$7906"
+    },
+    "mentor": {
+      "bodyIndices": [
+        0,
+        29,
+        28
+      ],
+      "pointer": "$7948"
     },
     "metis": {
       "bodyIndices": [

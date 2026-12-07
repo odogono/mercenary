@@ -57,9 +57,9 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(465);
-    expect(content.promotion.placements).toHaveLength(721);
-    expect(content.promotion.surfaceCells).toHaveLength(6656);
+    expect(content.geometry.size).toBe(495);
+    expect(content.promotion.placements).toHaveLength(792);
+    expect(content.promotion.surfaceCells).toHaveLength(10_752);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.system.drawLists.get(16)).toEqual([0, 29, 7, 6, 5]);
@@ -105,14 +105,19 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 27, 28,
-      50, 51, 54, 55
+      0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26,
+      27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53,
+      54, 55
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 1, 1, 1, 0, 0, 0
+      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 1, 1, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 0, 2, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0]
+      [
+        0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 0, 1, 1, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      ]
     );
     // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
     // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
