@@ -1,0 +1,60 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01d1ee",
+    "record": "$1D1EE",
+    "sha256": "a6d980526640cebba13a5775603aed18960ce690d05c054efaa1f610cd84f06a",
+    "variants": {
+      "transform=3": {
+        "primitives": [
+          {
+            "kind": "template",
+            "model": 360,
+            "word": 28672,
+            "x": -6768,
+            "z": -6768
+          },
+          {
+            "kind": "template",
+            "model": 360,
+            "word": 28672,
+            "x": 6768,
+            "z": -6768
+          },
+          {
+            "kind": "template",
+            "model": 360,
+            "word": 28672,
+            "x": 6768,
+            "z": 6768
+          },
+          {
+            "kind": "template",
+            "model": 360,
+            "word": 28672,
+            "x": -6768,
+            "z": 6768
+          },
+          {
+            "kind": "template",
+            "model": 360,
+            "word": 28672,
+            "x": -32768,
+            "z": -32768
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1D1F0",
+            "$1D21C"
+          ],
+          "sha256": "fe6242ed2e826516daae6a301cfb062c9e3f78d8be24a8326978f8154f307616"
+        },
+        "vertices": []
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}

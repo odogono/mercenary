@@ -284,13 +284,23 @@ const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
 > = new Map([
+  // Derived from ICARUS (`body-01`, `group 51`), open cell `(0, 0)` centre at island origin `[624, 688]`; no manual landing frame was recorded in #1227.
+  [4, { eye: [40_927_232, 0, 45_121_536], heading: 0 }],
   // docs/research/mercenary-iii-dion-body-landing.md, frame 1951, cell `$584/$EF8`.
   [16, { eye: [92_536_832, 0, 251_133_952], heading: 1137 }],
+  // Derived from ATROPOS (`body-05`, `group 55`), open cell `(0, 0)` centre at island origin `[42, 225]`; no manual landing frame was recorded in #1227.
+  [20, { eye: [2_785_280, 0, 14_778_368], heading: 0 }],
   // docs/research/mercenary-iii-clotho-body-landing.md, frame 2012, cell `$CDC/$258`.
   [24, { eye: [215_744_512, 0, 39_321_600], heading: 1167 }],
   // docs/research/mercenary-iii-gaea-body-landing.md, frame 1765, cell `$768/$B00`.
   [32, { eye: [124_256_256, 0, 184_549_376], heading: 1069 }],
+  // Derived from CRONUS (`body-09`, `group 54`), open cell `(0, 0)` centre at island origin `[2564, 873]`; no manual landing frame was recorded in #1227.
+  [36, { eye: [168_067_072, 0, 57_245_696], heading: 0 }],
   [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
+  // Derived from SOLON (`body-12`, `group 4`), open cell `(0, 0)` centre at island origin `[3974, 1396]`; no manual landing frame was recorded in #1227.
+  [48, { eye: [260_472_832, 0, 91_521_024], heading: 0 }],
+  // Derived from THEON (`body-13`, `group 9`), open cell `(0, 0)` centre at island origin `[2546, 3334]`; no manual landing frame was recorded in #1227.
+  [52, { eye: [166_887_424, 0, 218_529_792], heading: 0 }],
   // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
   // Derived from LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`) centre; no manual landing frame was recorded in #1189.

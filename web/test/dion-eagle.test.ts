@@ -265,8 +265,9 @@ test('manual arrival binds promoted Bodies and refuses unpromoted content with a
     frames(s);
     s.drainSound();
   }
+  const promoted = new Set(content.promotion.bodyPlacements.map(b => b.offset));
   const unpromoted = content.system.bodies.find(
-    b => ![0, 60, 100].includes(b.offset)
+    b => b.offset !== 0 && !promoted.has(b.offset)
   )!.offset;
   s.arrive(unpromoted);
   expect(flight(restore(s))!.arrival).toBe(unpromoted);

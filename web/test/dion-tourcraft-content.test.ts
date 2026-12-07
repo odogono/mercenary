@@ -57,9 +57,9 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(451);
-    expect(content.promotion.placements).toHaveLength(702);
-    expect(content.promotion.surfaceCells).toHaveLength(5376);
+    expect(content.geometry.size).toBe(465);
+    expect(content.promotion.placements).toHaveLength(721);
+    expect(content.promotion.surfaceCells).toHaveLength(6656);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.system.drawLists.get(16)).toEqual([0, 29, 7, 6, 5]);
@@ -105,13 +105,14 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 2, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 27, 28, 50
+      0, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 27, 28,
+      50, 51, 54, 55
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 1, 1, 1
+      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 1, 1, 1, 0, 0, 0
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 2, 1, 1, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0]
+      [0, 2, 0, 2, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0]
     );
     // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
     // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
@@ -398,8 +399,9 @@ test.each([
       const services = record(v['islandServices'], 'services');
       const groups = services['groups'] as {
         buses: { route: { x: number }[] }[];
+        group: number;
       }[];
-      groups[11]!.buses[0]!.route[5]!.x += 2;
+      groups.find(g => g.group === 18)!.buses[0]!.route[5]!.x += 2;
     },
     'islandServices.18.buses[0].route[4]'
   ],
@@ -410,8 +412,9 @@ test.each([
       const services = record(v['islandServices'], 'services');
       const groups = services['groups'] as {
         buses: { route: { z: number }[] }[];
+        group: number;
       }[];
-      groups[10]!.buses[1]!.route[0]!.z = 16;
+      groups.find(g => g.group === 17)!.buses[1]!.route[0]!.z = 16;
     },
     'islandServices.17.buses[1].route[0].z'
   ],
@@ -422,9 +425,10 @@ test.each([
       const services = record(v['islandServices'], 'services');
       const groups = services['groups'] as {
         buses: { source: { range: string[] } }[];
+        group: number;
       }[];
       // One route point fewer than the record's bytes hold.
-      groups[12]!.buses[0]!.source.range[1] = '$42490';
+      groups.find(g => g.group === 20)!.buses[0]!.source.range[1] = '$42490';
     },
     'islandServices.20.buses[0].source.length'
   ],
@@ -433,10 +437,11 @@ test.each([
     'programmes',
     (v: Record<string, unknown>) => {
       const groups = record(v['islandServices'], 'services')['groups'] as {
+        group: number;
         taxis: { source: { range: string[] } }[];
       }[];
       // Politburo City's (5) first taxi record, `$41F5A..$41FA6`, one route point short.
-      groups[2]!.taxis[0]!.source.range[1] = '$41FA4';
+      groups.find(g => g.group === 5)!.taxis[0]!.source.range[1] = '$41FA4';
     },
     'islandServices.5.taxis[0].source.length'
   ],
@@ -445,9 +450,10 @@ test.each([
     'programmes',
     (v: Record<string, unknown>) => {
       const groups = record(v['islandServices'], 'services')['groups'] as {
+        group: number;
         taxis: { rate: number }[];
       }[];
-      groups[2]!.taxis[1]!.rate = 1024;
+      groups.find(g => g.group === 5)!.taxis[1]!.rate = 1024;
     },
     'islandServices.5.taxis[1].rate'
   ],
@@ -456,10 +462,13 @@ test.each([
     'programmes',
     (v: Record<string, unknown>) => {
       const groups = record(v['islandServices'], 'services')['groups'] as {
+        group: number;
         pointerSource: unknown;
       }[];
       // Velos City (17) claims Snow Island's (16) pointer word.
-      groups[10]!.pointerSource = groups[9]!.pointerSource;
+      groups.find(g => g.group === 17)!.pointerSource = groups.find(
+        g => g.group === 16
+      )!.pointerSource;
     },
     'islandServices.17.pointerSource.start'
   ],
@@ -469,8 +478,10 @@ test.each([
     (v: Record<string, unknown>) => {
       const groups = record(v['islandServices'], 'services')['groups'] as {
         buses: { source: unknown }[];
+        group: number;
       }[];
-      groups[10]!.buses[1]!.source = groups[10]!.buses[0]!.source;
+      const velos = groups.find(g => g.group === 17)!;
+      velos.buses[1]!.source = velos.buses[0]!.source;
     },
     'islandServices.17.buses[1].source.start'
   ],
