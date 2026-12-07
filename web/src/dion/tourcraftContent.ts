@@ -124,6 +124,8 @@ const CAPTURES: Readonly<Record<string, string>> = {
     'fdc57d659b891fda062bc8b1b81b18bc0c0a0c9fb463aca4e18185175e5e93f0',
   'catalogue-workspace-group-55':
     '993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6',
+  'catalogue-workspace-group-56':
+    '3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217',
   'catalogue-workspace-group-6':
     '955c7e288151e949472e0600b27360dfeacd8094eb9b9157cbf0ea54692d515e',
   'catalogue-workspace-group-7':
@@ -135,14 +137,14 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (ICARUS, ACHERON, DION, ATROPOS, CLOTHO, LACHESIS, GAEA, CRONUS,
-/// CYCLOPES, ERIS, SOLON, THEON, VESTA, METIS, LUCAN, LOGOS, AURORA, TRITON, PAN, THALIA,
-/// JUNO, BACCHUS, JASON, TOLOSA, PERSEUS, MENTOR, SAPPHIRE, DAMOCLES) and their islands'
-/// workspace groups. AURORA, TRITON, JUNO, JASON, SAPPHIRE, DAMOCLES, LACHESIS's 9 bare
-/// islands, and CYCLOPES's 4 bare islands reuse the shared group 0 (#1111, #1225, #1226,
-/// #1228). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
+/// All 29 ROM-landable Gamma System Bodies (ICARUS, MIDAS, ACHERON, DION, ATROPOS, CLOTHO,
+/// LACHESIS, GAEA, CRONUS, CYCLOPES, ERIS, SOLON, THEON, VESTA, METIS, LUCAN, LOGOS, AURORA,
+/// TRITON, PAN, THALIA, JUNO, BACCHUS, JASON, TOLOSA, PERSEUS, MENTOR, SAPPHIRE, DAMOCLES)
+/// and their islands' workspace groups, in island-list order (ADR 0065). DIALIS (star, offset
+/// 0) and VOID (off-world limbo, offset 120) are non-landable in ROM.
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [4, [51]],
+  [8, [56]],
   [12, [6]],
   [16, [2, 27, 28]],
   [20, [55]],
@@ -532,7 +534,7 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 792, `${PROMOTION}.placements.length`);
+  same(placements.length, 793, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
@@ -763,6 +765,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
     ['icarus', 4],
+    ['midas', 8],
     ['acheron', 12],
     ['dion', 16],
     ['atropos', 20],
@@ -905,7 +908,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 494, `${PROMOTION}.geometry.length`);
+  same(selected.length, 498, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -1033,7 +1036,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 495, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 499, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,

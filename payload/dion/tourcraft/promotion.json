@@ -24,6 +24,29 @@
       "sha256": "629c5d40212a0b633be0c3a9c906c333e8fd10dfa08d26b11267559e6331debc"
     },
     {
+      "id": "body-02",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 56,
+          "id": "island-02-00",
+          "landColour": 1344,
+          "origin": [
+            1729,
+            938
+          ],
+          "source": "$6305A"
+        }
+      ],
+      "name": "MIDAS",
+      "offset": 8,
+      "range": [
+        "$6305A",
+        "$63066"
+      ],
+      "sha256": "3a75b4b08aff6a3776c4e4f39a31d58f8b9c52529da4759f242aa2016a4dff93"
+    },
+    {
       "id": "body-03",
       "islands": [
         {
@@ -1941,7 +1964,8 @@
       "record": "$283CE",
       "selectedVariantsSha256": "d1417c3e8fd0ccbea6edc629961e7e6f754e5b396fb5b8ee3860df7df7f1a014",
       "selectionReasons": [
-        "placement-06-44 detail"
+        "placement-06-44 detail",
+        "placement-56-00 detail"
       ],
       "source": "catalogue-immutable",
       "sourceRanges": [
@@ -5158,6 +5182,31 @@
       ]
     },
     {
+      "catalogueRecordSha256": "1e73b911691af89450ec255739698177f89eb095a3c538e9d6cff3f4d3234df6",
+      "disposition": "recovered",
+      "family": "ground",
+      "id": "ground-01d2d4",
+      "record": "$1D2D4",
+      "selectedVariantsSha256": "e0c88080e766026a609a3ff3c1bc52b759dbe91b5f6a1ea56379e71730ad2166",
+      "selectionReasons": [
+        "group 56 surfaceCells ground",
+        "group 56 surfaceCells selected"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$1D2D6",
+            "$1D366"
+          ],
+          "sha256": "f477956216dd3cfae1f0056fa31d0c8852ce8463765a191d7987c671a49d479b"
+        }
+      ],
+      "variants": [
+        "transform=0"
+      ]
+    },
+    {
       "catalogueRecordSha256": "edb3cab76bb05336621fea82d3664c4e0278e49369407a3b46007b34cdce05c1",
       "disposition": "recovered",
       "family": "ground",
@@ -7385,6 +7434,7 @@
       "selectedVariantsSha256": "2f253b99920b487d0f60ac4cefce17fb0c4ca82143764de081b45541e1ac5f84",
       "selectionReasons": [
         "island-01-00",
+        "island-02-00",
         "island-03-00",
         "island-05-00",
         "island-09-00",
@@ -8565,6 +8615,30 @@
             "$39E16"
           ],
           "sha256": "dba6bfcae9208f31c90a675057f4c0d0aa4445a7d4d9c75490b0618b421b64f1"
+        }
+      ],
+      "variants": [
+        "base"
+      ]
+    },
+    {
+      "catalogueRecordSha256": "ebf70862d4b85fc1e6745470221b12236e3154cc14ef28cfd8f6d22d4dde4132",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-039e16",
+      "record": "$39E16",
+      "selectedVariantsSha256": "d0987878a5f48615f3a17487321db1695e0308bcfc0ac41ea7b9afabc2902b38",
+      "selectionReasons": [
+        "group 56 surfaceCells template models"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$39E16",
+            "$39E5D"
+          ],
+          "sha256": "d63aba29fc50243dbca75ac8231ff35c1c2492c96c6d4a792057eebf61891c4b"
         }
       ],
       "variants": [
@@ -10028,7 +10102,8 @@
         "placement-50-64 Floor 0",
         "placement-50-65 Floor 0",
         "placement-50-66 Floor 0",
-        "placement-50-67 Floor 0"
+        "placement-50-67 Floor 0",
+        "placement-56-00 Floor 0"
       ],
       "source": "catalogue-immutable",
       "sourceRanges": [
@@ -12449,6 +12524,30 @@
       ]
     },
     {
+      "catalogueRecordSha256": "8cbd55920e8071e686024ee8510e370edf9e486af3eb3cdbeb95b6c9f01f4a33",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-032a60",
+      "record": "$32A60",
+      "selectedVariantsSha256": "01d392d5035277ec071ef992579be816c6d650f33d276a1344a438a5e699e450",
+      "selectionReasons": [
+        "resident 101 model"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$32A60",
+            "$32B2B"
+          ],
+          "sha256": "a5c1aeb254f130ea05c4d3c0ae6fa7729b4315768d7748b75a86016562207c89"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
       "catalogueRecordSha256": "06686fc83df2cfaf45f53424ce338f60005f0c51ce42c5caccd0ae9e7af4b295",
       "disposition": "recovered",
       "family": "model",
@@ -12777,6 +12876,37 @@
             "$39651"
           ],
           "sha256": "06ba32cfbda4802716b500df6c95958701539e05fc6e734b3fa6f8bed48dbe6d"
+        }
+      ],
+      "variants": [
+        "form=default"
+      ]
+    },
+    {
+      "catalogueRecordSha256": "e63d0eb330882a9f1753a3b08e28adfbdd85d9d4c6d5ad14f6e51cb6dfaaa128",
+      "disposition": "recovered",
+      "family": "model",
+      "id": "model-0333be",
+      "record": "$333BE",
+      "selectedVariantsSha256": "fd09d689f43fe0b428c07fae276f54ae2b6e22f301be5cebdd06e2e53bf962e2",
+      "selectionReasons": [
+        "resident 118 model"
+      ],
+      "source": "catalogue-immutable",
+      "sourceRanges": [
+        {
+          "range": [
+            "$333BE",
+            "$333C6"
+          ],
+          "sha256": "631fcdcf8b8ee48603ef877dde872a51b9119eb5d757a1ff4749b09cb7035a2b"
+        },
+        {
+          "range": [
+            "$333E2",
+            "$3348B"
+          ],
+          "sha256": "de0de6a04c321aa2af838631141c547674588f0777533f4b4a2fc244f17ca3dd"
         }
       ],
       "variants": [
@@ -16229,6 +16359,23 @@
       ],
       "sha256": "1ed74524db4ca3694555ceb8cd3601be9f6d6d523544069ae75e67c688fd358d",
       "stream": "$23A3A"
+    },
+    {
+      "area": "THE MIDAS PROJECT",
+      "authoredBindings": 1,
+      "disposition": "repeating-field",
+      "group": 56,
+      "id": "area-56",
+      "initialBindings": 1,
+      "islands": [
+        "island-02-00"
+      ],
+      "range": [
+        "$23A95",
+        "$23ABC"
+      ],
+      "sha256": "147048cce28409530cfd157de09c2b4b20179223042e95d82f59f5bbae1f086b",
+      "stream": "$23A95"
     }
   ],
   "kind": "dion-play-promotion",
@@ -38843,6 +38990,34 @@
       "state": "present",
       "structure": "slot-185",
       "variant": "scale=3,3"
+    },
+    {
+      "body": "body-02",
+      "bodyCell": [
+        1729,
+        938
+      ],
+      "cell": 0,
+      "detail": "detail-0283ce",
+      "disposition": "recovered",
+      "dx": 0,
+      "dz": 0,
+      "floor": 0,
+      "geometry": "structure-012c96",
+      "group": 56,
+      "id": "placement-56-00",
+      "key": 0,
+      "origin": [
+        32768,
+        32768
+      ],
+      "palette": 37,
+      "slot": 68,
+      "source": "$23AA0",
+      "sourceRecordSha256": "1a5df8f729e0a8f300f12afe1381bfe986bd29e103cb9541b7b89fcaf4ed073e",
+      "state": "field-seed",
+      "structure": "slot-068",
+      "variant": "scale=1,1"
     }
   ],
   "postArrivalServiceBinding": {
@@ -39813,6 +39988,44 @@
           }
         ],
         "sourceRecordSha256": "e981ee092ec9ec8158b8921823b6ee59e0d779b8e7822a721238879c0eb947e5",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
+        "body": "body-02",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07B72",
+                "$07B76"
+              ],
+              "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$054DA",
+                "$054DC"
+              ],
+              "sha256": "4a092eda277e2cd5ac78afdc99416dfacd395dccb3aa7c5f9c1ac56ae2996ac4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "bd08e80374467a1fd2c3eb5f40a5f66a89740d9c12c8b057e571e96c3849328d",
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
@@ -48650,6 +48863,54 @@
         ],
         "sourceRecordSha256": "834c0deda5671c7fdc5840bbdb52a7578597834abfbc4932b335d356e8b1478f",
         "usage": "own recovered group land/road/sky binding; do not copy workspace mutable residence/state into play"
+      },
+      {
+        "disposition": "recovered",
+        "group": 56,
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07B72",
+                "$07B76"
+              ],
+              "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$054DA",
+                "$054DC"
+              ],
+              "sha256": "4a092eda277e2cd5ac78afdc99416dfacd395dccb3aa7c5f9c1ac56ae2996ac4"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          },
+          {
+            "source": "catalogue-workspace-group-56",
+            "sourceRange": {
+              "range": [
+                "$07186",
+                "$07188"
+              ],
+              "sha256": "808427f82f6c099366e347b833a7ed01e57e209c7449c5f35dc379f2304515d9"
+            }
+          }
+        ],
+        "sourceRecordSha256": "26a5dfd2d7000f89f588687d821244bd8fc27d632b193c53d8ac122e00c3add7",
+        "usage": "own recovered group land/road/sky binding; do not copy workspace mutable residence/state into play"
       }
     ],
     "headerTokenDependencies": {
@@ -50748,6 +51009,120 @@
         "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
         "operands": [
           "$4E062->$0B2E0",
+          "$5443C->$0B2DE",
+          "$545A4->$0B2DE",
+          "$563D4->$0B2DD",
+          "$56D44->$0B2D0",
+          "$56D54->$0B2D0",
+          "$56D60->$0B2D0",
+          "$56DFA->$0B2D0",
+          "$56E28->$0B2D0"
+        ],
+        "pointer": "$0B2D2",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B23C",
+            "$0B240"
+          ],
+          "sha256": "98b3e45dfcb9669a0937d1b8b274d07685de9bb7f7d30904e8aa37e47364acf7"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "bb445aa2146f688ae440036706c9233b51100dea93002a3ff9d0d71f01ed16af",
+        "token": "$83"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [
+          "$4E062->$0B2E0",
+          "$5443C->$0B2DE",
+          "$545A4->$0B2DE",
+          "$563D4->$0B2DD",
+          "$56D44->$0B2D0",
+          "$56D54->$0B2D0",
+          "$56D60->$0B2D0",
+          "$56DFA->$0B2D0",
+          "$56E28->$0B2D0"
+        ],
+        "pointer": "$0B2D5",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B240",
+            "$0B244"
+          ],
+          "sha256": "56755b6e25ba5db68cdf995e853115d8e5a2d432e4fa667c70875d41468b377e"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "14c369cef933149345e150e133749ca27d48c92474744d3ec4ec6ec01e414669",
+        "token": "$84"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [
+          "$4E062->$0B2E0",
+          "$4E6A4->$0B2E5",
+          "$5443C->$0B2DE",
+          "$545A4->$0B2DE",
+          "$563D4->$0B2DD",
+          "$56D44->$0B2D0",
+          "$56D54->$0B2D0",
+          "$56D60->$0B2D0",
+          "$56DFA->$0B2D0",
+          "$56E28->$0B2D0"
+        ],
+        "pointer": "$0B2D8",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B244",
+            "$0B248"
+          ],
+          "sha256": "4c726b161593f6a711c63330ea189e8a30b7d7dae91e2a8e40d6ba2981f47753"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "8ae0e657962bcbb4c081794df862cb30b0995d4ba060bbf9fe01dfd6186a66ec",
+        "token": "$85"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [
+          "$4E062->$0B2E0",
+          "$4E6A4->$0B2E5",
+          "$5443C->$0B2DE",
+          "$545A4->$0B2DE",
+          "$563D4->$0B2DD",
+          "$56D44->$0B2D0",
+          "$56D54->$0B2D0",
+          "$56D60->$0B2D0",
+          "$56DFA->$0B2D0",
+          "$56E28->$0B2D0"
+        ],
+        "pointer": "$0B2DB",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B248",
+            "$0B24C"
+          ],
+          "sha256": "bfbd5dd725dad630cfd5843dedf5ab523ee5954943024b463954525a6cdcefce"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "d488cd4df2582cd5893f6e6eef80d1407ab65d1aa5522226ada6d29ef4956b02",
+        "token": "$86"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [
+          "$4E062->$0B2E0",
           "$4E6A4->$0B2E5",
           "$5443C->$0B2DE",
           "$545A4->$0B2DE",
@@ -50929,6 +51304,24 @@
         "source": "catalogue-immutable",
         "sourceRecordSha256": "8544f891fcea6ad77e62c9f92d9ef9a684b265abfe44d32da269e06a7f360ddc",
         "token": "$8B"
+      },
+      {
+        "disposition": "recovered",
+        "kind": "live",
+        "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+        "operands": [],
+        "pointer": "$0B3B6",
+        "pointerSource": "gameplay-opening",
+        "pointerSourceRange": {
+          "range": [
+            "$0B260",
+            "$0B264"
+          ],
+          "sha256": "871037621711878fed5bf7e126282813fefa6d6d91fdbab806d9b4211e96e1ca"
+        },
+        "source": "catalogue-immutable",
+        "sourceRecordSha256": "062d465014573eb35ad8f44acfebf21f232acaba436ea18eecc9e028d6d2d033",
+        "token": "$8C"
       },
       {
         "disposition": "recovered",
@@ -51801,6 +52194,10 @@
       "slot": 100
     },
     {
+      "geometry": "model-032a60",
+      "slot": 101
+    },
+    {
       "geometry": "model-032b40",
       "slot": 102
     },
@@ -51859,6 +52256,10 @@
     {
       "geometry": "model-036974",
       "slot": 117
+    },
+    {
+      "geometry": "model-0333be",
+      "slot": 118
     },
     {
       "geometry": "model-0334a0",
@@ -52079,6 +52480,10 @@
     {
       "geometry": "model-035438",
       "slot": 176
+    },
+    {
+      "geometry": "model-035438",
+      "slot": 177
     },
     {
       "geometry": "model-035438",
@@ -53813,6 +54218,7 @@
     ],
     "drawableBodies": [
       "body-01",
+      "body-02",
       "body-03",
       "body-04",
       "body-05",
@@ -53899,7 +54305,8 @@
       52,
       53,
       54,
-      55
+      55,
+      56
     ]
   },
   "services": [
@@ -56056,6 +56463,14 @@
       ],
       "pointer": "$78FE"
     },
+    "midas": {
+      "bodyIndices": [
+        0,
+        29,
+        3
+      ],
+      "pointer": "$78AF"
+    },
     "pan": {
       "bodyIndices": [
         0,
@@ -56345,6 +56760,11 @@
     "catalogue-workspace-group-55": {
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6",
+      "title": "dion"
+    },
+    "catalogue-workspace-group-56": {
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217",
       "title": "dion"
     },
     "catalogue-workspace-group-6": {
@@ -269242,6 +269662,6918 @@
       "sourceRecordSha256": "4e612e12c42ffc1ef97826e42033b0cef9147d58f604214ba4adf9c5ca0e2e6e",
       "templates": [],
       "transform": 0
+    },
+    {
+      "cell": 0,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "002b043f61f916063e631e9c61d47da9f43148559a948bb8c0f0b93c501bc68c",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 1,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7a14cbd5a90556be966480208935742c56ab675e5114eaec123368d02e479475",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 2,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cd78746a30fe5364342beae64e8b761c92780090496f7c1fb13bab44b7b12f7f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 3,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "23301569943d29253d7972da8a63093766bc29906098776ed50b21b04e77fc98",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 4,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7db7b6fa1084d59fa9ee7423ac6d3aa48a206c0c560a8afb5f594bdffa0accbb",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 5,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "8b708e2924842f20a7ff19637f5e4ef96f6414ae66b9c183f3e64fb6fb11c9c7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 6,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "bdef143bfeff68fdef0352b9870a28ffd202ea30adc55ec4ab953d1ca77c3dfd",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 7,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e01f250d41a1a524efd14405ad6b36201b4b8e5c58296a3afb3b70c7f867414f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 8,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b84a37bf0e316b8d327e2da4dbc312cb6d0f113dc7cd13dbed16be1555339ae8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 9,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "14381059c89351ac5293573a806ec5267fdfb0fdc6d48a3e4d31acacec53c466",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 10,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b929a6b87f5fda62d11bf2f5f66bf76eb32ef686844a9078f524364c971864e5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 11,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2cfe8ec9774c20126dada4a6fcf7803896d4e619a2e384e9f13484399298674d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 12,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "15ea32292a5edc42423d2f6da96c7eb727d7ab793461670f013db8916ad44e46",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 13,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a96fac48ca52199f491bc49e7ae203ce2f3493cf4f68a9c2a104ec1c870f9c97",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 14,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e9e23bb9396d5276a4a2dd41b6f47b1987dd99850e189a5735d6e2276ae7d6ec",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 15,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "687879ba5b76fe8bb5f2f2d3c83ff58f2b35ef39bc9317f310d6bc6669a8fa03",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 16,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3f444f25055ea353211b11611d8d58c55376d3e451a47747b8895a6bf9e339b6",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 17,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c2fbf253cc43213a145b86702fae3848c0c5af7ff67b57644372bf39778ef131",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 18,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "93623194f3d62778e614c57be64826d46c42ed22b287bc860b18414132196677",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 19,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6a7cdc20509ace59b1e9d985bfbfbe7597c560e733eb5ea66a6aef6758c4c878",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 20,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c6c18ff295c57f4c6b0066a2e6997351625efbef0cfa5bbd9b49fa9daac4a60b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 21,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4f15f46ee399665fe12acd5b9703372c4a800db1061773b8cfc7c32c6486e1c4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 22,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e11dbd0a6ad6fb2a73e6fdf3888774afdec093ce8dcebdbd515698519f994026",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 23,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6385eb2d691bcc62110db7626c386a571f5bce18bc8941d468962937fdc935dc",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 24,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2796a9ee54b4aa7df7a484dae08c4dcba2284d3f43d1f664e9a017e6026d558d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 25,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "114996fe93403ba977d04a9f5c08e2d1167846cc85283d15151349d6322bd19d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 26,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "59adca3f4e8db69f67c52f03c8cd31fbe62eae7460af1955e65c496ee68ed232",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 27,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3fef4be328ec72be24da52b3bf5511f9d1db5d13908f67b8e563bef88baf9d9b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 28,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d8f92016f715bba35f4744f5a35ec6f924262e07ef2510778f090513f4cc72b2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 29,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9d9b1564cbe3b96f6edcd610a0d6fece4eab3b201bc53d968b76d7e4cb683dea",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 30,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "43f876e58d153e4b29a6258271cba49a669baff99a9b8d4fae36df7f854d4784",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 31,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9dc46a90e860aa12ea36266fc18bd104a92edb2874c30376e62db3a8cb4b3927",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 32,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1aa8501ec86cac556efaadec72e91d90891268c4b60a298d3eccc7c9ca083a69",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 33,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7fd42de91615e8ba652b191e7e2efb2bf4fab89be9cb879f380576ef0121aa21",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 34,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3a142e0182af7e517b44293efac7f29ee6dd55b3de277edcc4fcd2b531aa88ac",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 35,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "8e169409ba41eb975e98ca302f22aee8a546ea4e7c2be41cf69a664527e3646b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 36,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "125644a35d9ea9d65cabda16575f2f727cb63b99eda95b9dab12d9a4a99d8c29",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 37,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2235aa8523f3e62d748e1e57a3a7603bdb7d6e16b652866d0181f7f1475db426",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 38,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b74b8fbc88600097f9ee5696699e9b12001d0acb233a8b3f9929462867779fc0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 39,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a3ad6932ced5f41097c5cf004aad0ac636fd4d75ab9d6c20609e2f6c8e9c8a00",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 40,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b3bd9e17f366976a30a9f125dd9996a4779f1cd7de504ae6402682910c65169e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 41,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "57bb13c08031566c78e0fe76490a8f35281a72a424a5bdb09044b337734e07a0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 42,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4b00e5b0ddc2d4058329d5d135f535bacd4d661d9c6f61307bba665323f8a7d5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 43,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b2b7759553ea0124e5ad8321597dcfa8a7aed4b8e904b58ea9efa298cbfdd13f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 44,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d5ce6c333672d0e1fec255f0aaf38e8f9e2382c73bf6c610dfbc9ce792b005b4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 45,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "08dba1dfc542299edd8684142896070477aa58e85ad419b61bef6f22241a6902",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 46,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e206871fa0d32f66f63e7ecc3c2e62e13f147deeec9bfd1d30ee5827e09602ec",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 47,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "71b0badd9098ea39f0a207480150da1965d0cac85115b8fa096f534c40f7ff7e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 48,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ac86898ca5016f0befc7e4a85fc5fbe6e9ef5846531c8128afd4debf162dba97",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 49,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4e7e9b865d18ec382a44f60d9a29b04e9bdfb717b19cae7c1a3e341894ec45da",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 50,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "11fd53704c24dac43cba291fc3ee6aea50e94e1a94cafc290f952f835dbb37d0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 51,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "624a56acea94ac437b311bc282d61e33326d81f75a71593f565cbdac8738bdb0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 52,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4fe5b65f919a2e35796807868c15397b6b4feebc24c8e059af6a615c6b312743",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 53,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b2efe02913f978c4e3d071e81f48c12a5911ce32def453a4cd74eb452a6d0aa8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 54,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "fac8f91279d4c5de54940e4f651bfbfed427586eaed003f3c523f2d659c9d1fb",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 55,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "86fdad6b3de04da82557b8a9077e62aff1f7a1ac0b5f35a2311be773a3392755",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 56,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c1e535183769e7108af1ea45206b620970cddce28bdca91da003a0aba15ab3e7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 57,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2ada4a47bca03ca0241c61a9cf8047769823c3080c21c9295e361a73c8f9f771",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 58,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "177611fb4acc41cbc519bb8e98849afe91e3b01cade992e2bb7681735e4cf128",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 59,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5925748d992e8140431be9eee977228e99157d656f400b1b0156b67b0579d846",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 60,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2da9684826c976fc0ce08587cd0417174d945175b3d1702686be36eaf9311f31",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 61,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "49a372b12012d153f6a840f290d3371f58803e71fa00d50e64f7ef1ef2f9b3b5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 62,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "bfd2b79c840818aea23d682a77d9990ee9529423b41fd6da97d0989e0d152d47",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 63,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1c1c956755d99d367a039d5dc4a4de6621d082b96d3aacb2ccb5f676d0d9e1b9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 64,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "095d174ca3d5e2867dee371cf7a6b1df13e1af7ca845de387296844cdaf25442",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 65,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "21ecdcd25cf9176b25897354824111e79e550c6eb1aa872f6729392693f0509b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 66,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4dad4bdd0e65ffa3aacd4121cffd5727178fc6e976373d752f62c5c690c05582",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 67,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7918f1ebf79ca094d367784669fd87711d1cdc4a5a4ceb304b0ef1db6a0e8391",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 68,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "895d15f9301cf16610aebdf94fa276f3889b471417e4f2a0e1141bf3d0b5bc4b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 69,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "34fa940583e5db3c3afdadc95a712776987042fb29d83d0000fbb005be926756",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 70,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6bbc6a815b69ad9fc026f30a105afe30880eef1e2178286f555637ad643e8c6d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 71,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "fb04cd9ecd800d8b746cdc29b89ee5d98092c9234dbc8f7d813b5e69e34639bb",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 72,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c134748dfefa08c608f558b880051dbf35858118de8320f59e7dd4c1f30a69bd",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 73,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b9ee3a0b39618465d1600a3dfeb516c3aefec5ef157b3a0d93e0e7486865a4cc",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 74,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b6ccc29e5792a396122e1b4c30fa359e847570ba6cf032e7d2226c228eeb6f88",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 75,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c8cc1e607277d1aec133fbc6c797cb449a06987a1c597ebb778c3293042e7816",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 76,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b79d0cbaa2d9f4938a61c1a6c1013b56021f3bebd090b5bd24400c46207916e5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 77,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c2eb3df5730fe6a0d61ff1dd4e18392c005eccf72726ceaaa98b10f01ec28c99",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 78,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d4ea32e16a61111e0b17866349b0b4f8b917c7a08f3d1bcf05d9e4416b2f7640",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 79,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "44d7200ce2d7ccde443932c2cc9c9be29858e79587f027cb60a2611971ebc54b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 80,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c27473e9abe715c49004a9f8ced59f8abfe83c5296b849db49c95a8e7aa8918b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 81,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2e360a1f6ffcbed2bdd74a96d125252f8d660b69030a808ab147e1a777f6cae0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 82,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f685f132b8ea15e518261c022dbb87a38904b1fcf6587d6b6259bd3076bb6b92",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 83,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "edaa4f9c907d2a21354b829e1ff52730b0687d2f9fcbfdb9aac2dd0ce81ce64d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 84,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1a92180286a21cce3ef38183d949dae0d34573d37f965511935ac5f6d1e3c042",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 85,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "0d4d86d8ae75826f09742347997693ed1cc77f6290727059718120b50dbaee1b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 86,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a56e555eac3b9396f6960309383b831d98e0a03aedb90b36ee864619d698c979",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 87,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "dff4800fcb35d97093fdec1c1be4c31d0f7e45065c99f19a5e82aa0b209ae934",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 88,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5c997a027e7e27e2377a801898390ab989c0a1916fe8427520d577a0f47f0247",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 89,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1264aa22a522ff6f4a8430ad5a32310773fad1eda05f9f3b2c508ab445b460e0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 90,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d8277b3be972b7a79fff8b903efc974e0aa3f8309c8755f75f28d3327006da95",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 91,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "273b78a9fb49b4af78993d22e83d2f54e18b52d4026c04e48b9cdab8d0eb09e4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 92,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a2e497cc6cfcf026313bd9793521ea8e7b9c8bb3ea86a6d8b7afc2d08b7bd5a4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 93,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cadc4103e8a5e3a585a232d930f5b875eb37374e939edb5199485fe50ff6777f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 94,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5acf6f206680c77b03e94a5b54e10db7695ae91e993095f17f5f297a0c03e8f7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 95,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "011c3ece7b1ed27df34ed07c98664e165dfc184c68f109009f752684aaa0011d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 96,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c818f39c4ea124498b6234ffbb4c5edcb1326504f1df3a8eeb28a9dd237690d2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 97,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cf67c6829b99534d1992252235e3654a34d86c8b056bac04bbec2e63f8af7997",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 98,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ffee2b0e8952322f735b998d529deab5d35a3cb79ffc7f41846c69bf8e8ca588",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 99,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7de9d79928b993a89cfdc771eacd7fa177483313492efb2329cf1cc7749b2cf7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 100,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "127b85b0c98c6886b924302f47ffef99f0e1b8046fec3097f9721e5023250e4b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 101,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "808292183a9f0d8a88858bc150d1aeb7de132f8f135167299467e4710e75ab72",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 102,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "0aed78627807f0b6d2523200000aaa32924d7097f2356ad6995628cbadbb4e64",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 103,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e8daa6ddd1d6074a88f54b9a918c2f3316ca38ceef93dacca1ef08d05572c523",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 104,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c85401276b1ee1b646c5a88121eaaf6ae528028806c0ea9a6824643d954e41a0",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 105,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "53a1cbece42490bf240eb63f2a1dc25a2fb940d2cf9ed5b0550966452a9c13b1",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 106,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "64606c7adc1f433719162e2c959f5cfffafaba301a7f77a0ec00a342448b4983",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 107,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ad9da44f8c4908bfe950960ce297acc40dbc5c3b00dcc3496ec9aa3fca66878e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 108,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d74b1183366b478e2306020ff92993ba51e35914dc24f0ebf03a70aabdd41039",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 109,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cf515662d31497b7c769cbb27687081ff08effd594462643d06eeb916ca3b0e6",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 110,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "06686e7ad18d59fdf05fb5723b3944ee77cd0a63a17db85a62a2490d818cf3b5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 111,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "646dc588b4aee38abea13324207b9f2312a725d8fe6d65eca0f0d21db381484f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 112,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a6dd2eae0a7564c2527cf5cca86936703b0b36564eb6fc10c3cfcb4f7313d63b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 113,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "75ce6df0cd69d32a7c1988477e13528eba3eeaeb3244fc71b8135e7460666b55",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 114,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7201fd896df3b4773b0aa1be060fc1b8a866c7f2840e44fd4726aca1eee95ae1",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 115,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9f912db2e9a3488ce671e1ac20d85b6fa66f15c09792c149f611442537150d35",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 116,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "96a7cbed2fe7f88a45acc4eea7072a87c1d0fb2f4ed3ca0ab7ad156dca7057f9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 117,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "0598a869f631cb868649f660c52b85f5eac8bd19d282018e9ee787c2bfe2f4c7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 118,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "542cb0bdb7e46b7abef5df38293333d570523a1e2e441b8627d54e038878be11",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 119,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "69efb551b33c5f781389290d6f6278a3366dbfa54759c0d0fb9e3c7708f59097",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 120,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "28a02cc5ecba10249b2f382365394ce21b3b0f724716ab8b4c985d549786a9a5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 121,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "16d10e7df08b0a3999339003871efeb08ef7e49abcfc71387542139026c057be",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 122,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d2aa5b404971b8d126fce0bd98d8e13b4133677cadc5b4d84ea2c893dc632de6",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 123,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e108ad22b53fef4a67bb9591bb2bd5dab15862b1a480a52e100bfd842c305861",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 124,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "fb76911c857a6a4b77739294fab7edd12799c427fcd1934c2dd3b0bd03070831",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 125,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "641bd9fc3c90c37ce4bb2e2f889dd69e4012b73ed714fc06121253a705a6a3ee",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 126,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "10e4c33c42672ab193dfe65d19b66304f466443cde4dd94d6c9c7597beca771d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 127,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2c0e74674d9401e2e6c54e9023904350b935255d674cb5503f00325cef7d24c9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 128,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "45ec7d29ea0fadb382066b424c75f5c0bf74a5a362d608d501c3ff2f0eadab51",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 129,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "151eb8510b985b55bb3bdf60dfedca47c5fb37b2ac885a7a0e52942f26d8c424",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 130,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "593a05b6c9784efebf17ecbb77ca7e6c54daf61ff47ec63ca7d7065419b5f479",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 131,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "83ccdd65c71f113daf828ef3e5a7896442cfcd4e5328cff0d8507e134b1b8b5b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 132,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b8df53490d42b62b18eb92959cb34d0162629a19925eb1f2196c0901ae180144",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 133,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "530ffccb9592b66067f05f82340a6c91c6e86db2215817afe910a407e3ab70d5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 134,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "710c2acb182bfa1700841770ae2f86ba5bdfa7c7f211ddb07e938148c67a5f0d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 135,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "dc953af67cd97a3ffd7fc34d60746c21ef9c08710051463bc0dc3ae759f786e4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 136,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9dfbad6b51723925002c4fbb2213dc8fe8fa4662d15d2ff0883810958dc8b1cd",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 137,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9ff0d9cd3226ebb1591b17e64aa9a81b0e5b122f0beae5f2ec6bb0bd41c326b7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 138,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "55b8b7a0ad1ad16ca3407b22b3d1cad62bf2194e5fc329366ec56b1891c0f4ec",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 139,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "17abd7b1460635a540205c73466422b5432fd2adf41bb00dc6e55fba1c6742e4",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 140,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1887d560e69e2049bf7019380b67072442b357ca5cc9cba829521ae56225c94e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 141,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "257e1ae7e086c4fc1c32f6569789bf78cd98364925a09996f6cb47d5f15329a1",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 142,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "641217fd9791642bd3f5f5abee155b0c90fceba8a143c4a9b5b6a8f40e55be38",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 143,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5b38e388c5e86a559e86db7b87a32b15b2462e684679787956f507db6f88bc3c",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 144,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9a3c756da4280ee5eaf5b8c4ab56c66e4ab1cebd32f2e57af91a948d8f08c991",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 145,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1f51290d33cfd12873c5f81e281f0ab5a74bd28ab492358bb3a4fbbffeb17593",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 146,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d6c1b36452b8e84e118dfcb665d93c343c9745cca000d210180a6cc2abb6ee91",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 147,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7ab98b1888fd4b9b9a3852021971d9d52375290d2478c410798b076da50e4952",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 148,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a81af63be02d1171fa378114a55fa2f92b57ef39bba0ae4736a03b79b682a5c1",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 149,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "de5d7104e692095ed1cc146cc25e192bc21e88463f879edea6cbb1cd70fbe0f2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 150,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5afd0310c5793790ee32d4ae51693bcd103fd5f750c2bba989f1de6fe53497ba",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 151,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "13a56348c9ac47e2c69fc0ea4378b4b674c4f5a69f6a1ef95263059ae435969d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 152,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "40a43f38632b7b1d4573204558cdc0a867cd126229e54ce5c6653af690628f7e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 153,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3632d1de1e91d26be815945f34a062d19f6fcd955468d6ddaf102dd56b1c3394",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 154,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1aa143c79c162fbb39608ae055dd8492cf43acdb9a63ea581e5d134704e55629",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 155,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "be621ffada400473038abaaf36cbbad95b8708c844b7ac283ca848e35260461b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 156,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3f0d6bc06a0ca0693b850d1e13f89414dead5c4a24c5a6254893b5aa5000fd4e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 157,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "125e8e8e33017ff60ca10a9368ab61119f3647fcba4452e587e752c710e2304e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 158,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "03cac1dfb6871045cd45c60469824b5bae98708ecafd23b183fb96af654ceba9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 159,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7a575fce6d1ddb20126e5f3d7819a86a6387a9bf5ad4165475807089d2192657",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 160,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "71ddaa8d6c493a7aadf158b67c66248203d441da2bba1aabbeed476c49b4b937",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 161,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "099828045fdd35050acb0e0568de9557a3a48c38ff80ca6dd1d2a320b08b8b54",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 162,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9557157b99ce9c52a0e76760121ea96444b20289da65a762ca0328974be2d652",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 163,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "272e421100d317b3fab33644a6585cf352eed854e135a15b02ec9d8787ef374a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 164,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d723cf092879f6468ed2c84fc31fa5b0676009f5a81cbb46954917dcb1680f49",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 165,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cfd16197304019dedfe75b1ada2831518a352ef79dbfe00b7622d95753972b20",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 166,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6554974896e5b620c546ed6e85ed53dbd099baefba422421b6e402d6f65fcd37",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 167,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "eb9dca415ee18cd59ca9d4561916566bf6fb9d129350c7880c5d7eda2397f50a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 168,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f878b738ce899ae0f9d78d2e99f407caebd2f34f574d34ba837bf89c252786cf",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 169,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "652d43fa96a2fdfe09f4406e2fb4cdb4dc3167bbbb41453d895606292667943d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 170,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b7a874d14891bd27c9cece46a24b57b588479bca974c592e5c04899ef9f30eb7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 171,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "24e0f82c7d06c622d8185be123973a0b8d7bcc4ab4aadddbba9a66d3c93b0326",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 172,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "db0ae20e0193ae1cf27a86ab4ef3313d1ac4319d989910f6aa11e59636ed0685",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 173,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "fbb2c0f86fc9d0ebba3ce71c9084e5d9949da7485fc0bfa0cf5ef7534c6092ab",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 174,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ae50adff839d0a9b282530a495eed0a7dea57c39b7c9712ed229b2dd119b9f2f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 175,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1f9147cebd8425ed3a0f7ae3d4f7d6555e2c9f031e4d4653deef1ce8ddcaee86",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 176,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "8fbb782fae3777b41f3ac6b645742930bd0cf893ab0e6f251b9154e6f486b938",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 177,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "38973e27be257c13d4fe87dc7d672aea79bbfee3115219ef3e6f8f5204f2353d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 178,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5b1213d11452322826ac2642dcac5eae5e4ce02d68f167c836d4e91dd7fc89ee",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 179,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "779643d96afc04f2b62d76c55960f7444462858ddd58bf92c9763c005356e7fc",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 180,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "0d39017317fddbf086b90fe77cb5529b00cc10b946de45bcdcd51a5080cf65fc",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 181,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "79e914c3a9e1c4c5d5c5a520993c5931506a1f49a0b520f4a200d7970cebb825",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 182,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b256986f534f1aac7d92a146da478a7002fb78d54ae499ceb22b0b8b905db54a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 183,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3bed146155950283e56f90377003757ae4b46a9fdbe94d43e7b22c70783798a6",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 184,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d552d28cd3e2530357c33bca41ca0202a2867183c3b9e01aa997231d665dea1a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 185,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7f77b787e3e5941b7e04ba32f1203a69b7766e1b27fd1b2b8bb3b82167d08130",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 186,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2d278540948cd9cefe73ca422d484cfdc593b4e8b8fd0f90ccbd299d31f22607",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 187,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d3b3c160664039bded5d39850d7b8adb94e410e4a142e05d9ff54d578ba6811f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 188,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7eccb93a07cc761ccbe1e5ff015df61b61f1b01692a5985f9c49217ca1cd00ce",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 189,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "24e0870985606255946333e7c5184e7cfb6f8ddd80205c36b519369d0b46c5f8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 190,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3592138415a4cff210dcfa6dceebf826f00e172bf2e964ec9d1bb6e99199dc14",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 191,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b3aaa8c5a01b1841095599510fdd70f4ca9cb99d98107e199e192d8260c5d59e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 192,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "eb26bec9f429500688b0eae25e34667113df48d2252130f0c559daa50160fc93",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 193,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "894ffe09dff9964bbe2d97e52761dd61e0709e1fe5b61a35322076a9f814cb8c",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 194,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d660529648e1199d2a6ad037e7223a3367d83df76ec3389556b6350d41a697af",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 195,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f53f2afc2007630d05d4908b8d7354c15b7af0bdfd8c38e9844fa11639764cd3",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 196,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c6399df81b3995e7fde56f9853c49cff7cb386b893d7a0ad6ad54431a814cf6f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 197,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1f3a8026834300a4e90baf440e709636153ef9e90e9b4a7871acc9f76505c514",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 198,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a671390392b405edf98211a5169946c7f58abca76c648ba1c333af2c226268ff",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 199,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5b73b0317f6562ffdf33f8a6eec72213defb3dd459a25e0c87a2d7deeef10aed",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 200,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f38327c6f69b1e2b0326233c932c1c5b399377067dc5a1c4386d5196faa3de1b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 201,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d5cf3ab1132079b2bd7773989c990844e5fa3b5e3ae33445930040ecfc773b8d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 202,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "968b506b7d0ea2398744a24219ab9215a333b91f504ca5b1ec5cb301c5945d34",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 203,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "a937cc8299a9688073f4ee106616aa1fe458818c530d033418ff0fac395fb4c7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 204,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4728d8da4e8b9a5e920c8c4298ecb814cd6a859b41a947142b931230d006621a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 205,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "554f57b23a8b1f638cdb2c00f30560b3823ba5324c5dc797266d7e38e7f9c007",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 206,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cd86bdebf289f6801e54578919cdda6ac0ab1faf351fc136e8abbfd0b89b8556",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 207,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f1e5b8db4adf438d3c455847d6032a134447b0f8df1b0f80196e932c1e19bbe2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 208,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "60a53e5f5c7f7bb602f2ba803ddcb192255fd65f9e75f334fe6af9680dc8fd27",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 209,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "dec88a9e47c2346fd27966f9b7dfbb424c0b21f9c488a68130ce47c01e65fc22",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 210,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b584b886b5693a3cdf51b9f39bfd762ba59af310af140cfd3b19b1b9e669c58f",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 211,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1ae69c571c9e2b9e03fd96e7da08ee8a62e6b8d481f4d0319206fa7bbf170227",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 212,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7ad4140a021e42c3f60275307ddb089a2b8c9ce248ea3bf730cf366a9f94eb4b",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 213,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7fca71656946b59dd507e1e2148dbe5f0c7d2fd7b6411d5fc87798d0f3a61f2c",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 214,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1bced581e9707b28e1b77574e435c395f648af08ca25a59017ea56db00b97435",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 215,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "29950857a9bbd5407fb048980598a5b1acf777baa32492330344151948806533",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 216,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1d5eb7ac9a4a878b0268bd5c07ab3ad06d7767f0a16aa33f9763dc00d5d83eca",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 217,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "e4d2613298742e900e8c1cc84ddf2bb44d31509ba6bbdf07e2b3ab4f028220e2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 218,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "4ff7adf478cd7ab2ecab35ac253ea2991e1161abc6af9af99832789939c119e8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 219,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "82ca487cb2f990befc31b9a5abedfebade7423f0ca97a4bca7cfd0492fca748a",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 220,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "15c1183f9897979490cdea59e8e7fc1653d912c02515c556dd15b00632031752",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 221,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d2378d506847ccf9cfcae13669e7d6c99152d7da7994fdc707d438d10b239414",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 222,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "b3c077a7fbf6e2e5f74a97cd367cc8dfa4a782213ba40037b53e09b68bfe90eb",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 223,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "cabbe88b68827f7695d9905e951a73f25fa706df6dd899b51d01b3474fba0438",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 224,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "20edc0d5f4eb882fd0b030345aee89d81b9eb82f477bac62bc0a3824c819dff2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 225,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ea52d110d21aa007a275e85da97879460dfd5cad5ca34b17e94a6f5a993078ef",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 226,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d005f3f0c4f890aba42139477aa71926af21490e14a0a2c25dbcd7c46fb110f8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 227,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "c124e0220137b4fa6c1af866e4f24ae000f6eddb4607575177b8e9b95d86719d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 228,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "07baf667269bdb8cb70093ccb3527bef9341ea8c6b79d8ee08bd4b79e388ecd8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 229,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9b2c1b918f2264d2cab19485a4f3dfa339bdaf2171fa22a428dd1083e27670fc",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 230,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "2e1f65e10058072e746e709d15199b09dadc0f6c97eedcd84fb6b5a2d7de81f5",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 231,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "de3dc34ec83747e9fae2b283e2c5e536ca69fc127303ace34af69390665dddb7",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 232,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "93854fa080f0ed95cf9f81f44ee7b46e840ed81c4fcc3bd0d5a9a0f399bfa0dd",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 233,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1b355e1e4b23e115c94132e25289a4b9f2e4e002111eb8b10d8e555180696947",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 234,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "25f518340ad1fff3c4f26bc9c24e6dddd851fc512b21f3ac4cc9f7d77078a31d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 235,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "5afd514965d81dfedcd9f46e94e51fac14973692dc2a5b3da0afb59c156dc979",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 236,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "627776c5bdd01bc664181ff3b60cc07a0f3e52a5242ed111e10cc767706f3366",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 237,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "436178eb44c333a7dff75e8710e41061f598679b0eb85467e6a7dd2b7cd631ba",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 238,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6f38bb324e5b4d73d507d32f656c26a0430adf3755ea060e38910793f40848ea",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 239,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "41afe6fcaa2bd49d6690102211588e4a37f467fa1e082f65be387aeae10781b9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 240,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "757d0d5af90625c306e3fff9c4aaec90bc6fd45fc50caffcf297e64579dc992d",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 241,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3b70dd298d68624bfa95c5b58435d1e5d670e6effa1b79efba63d4120efeedb3",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 242,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "3b783adace2815ba2ca50e528b0e75a5ac24a1a163b23ee98eb1b3227e1a3f71",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 243,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7beba3a48691ef2b8f8ceaf6eb4b703fb8febf7bced4de2db08547cd38a060c8",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 244,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "ad794a37d6103dcfabab66f26733dd6f1f00c3de09ba75953b77f9fd119e0509",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 245,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "6df1255e5ca7817523fb472afa3dfc4d5bb499d035b026c5cd6d3c4bf1b6c540",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 246,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "9ace19bef616639c89afce09a8e3535f7a9b689a534b527308eef74ee71471f2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 247,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "f0136f824bb1e765fe45ddf6f440eda97a31e0d12a473f3f304f5b25cd6ed3a2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 248,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "24df932c036d4542549bb315c592e5b9a314e2cc7b4516266e488006c49bdd2e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 249,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "108aff4e380d18ccfebbe339a0959c6c403911e7785cb388dcb98302c14e625e",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 250,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "1641861d025811d1fad090e26ac802c777add666528bb3b9d58794b13b95f95c",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 251,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "d1665a9ffd214b87dd8ef389ed5faecfba2f06522f78ea4c2183020e756ce0e2",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 252,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "7cd5868bdd39d9e6d6b2de8d573a889f10b5f94db729647b43bee49f459a7318",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 253,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "786cdd7064aeea8873ef04f0433ed9eb301829798248ba8c3900bb85b9fe3fb9",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 254,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "8f6db444b1ace127e1778ad079090e92c6b5c58221bfc19b4c3bd9bfe17de5eb",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
+    },
+    {
+      "cell": 255,
+      "class": 0,
+      "disposition": "recovered",
+      "ground": "ground-01d2d4",
+      "group": 56,
+      "orientation": 0,
+      "roadPoints": {
+        "240": 0,
+        "244": 0,
+        "248": 0,
+        "252": 0
+      },
+      "selected": "ground-01d2d4",
+      "sourceRecordSha256": "fb985579416148af9151036d9e9cd94881b52fadf21317d4630f57b57a43e005",
+      "templates": [
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332,
+        332
+      ],
+      "transform": 0
     }
   ],
   "workspaceSourcePins": [
@@ -269664,6 +276996,16 @@
         "$050F0"
       ],
       "sha256": "9abd4bd24c5cc1521704c83a900d9560225b3b1be9da83fc1b90719319c1adeb"
+    },
+    {
+      "cells": 1,
+      "group": 56,
+      "ramSha256": "3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217",
+      "range": [
+        "$04CF0",
+        "$050F0"
+      ],
+      "sha256": "c6c6273c25c5af809ad3d3c6946b667807f9fbf5945344a643dc45c85e82b5fd"
     }
   ]
 }

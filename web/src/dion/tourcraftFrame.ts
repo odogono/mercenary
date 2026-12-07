@@ -187,14 +187,20 @@ export const tourcraftFrameWorld = (
       )
     };
   };
+  // `$5A1C6..$5A1DC`: `seq.b $70c0.w` raises the uniform repeating-field flag iff Body is MIDAS
+  // (offset 8); `$4F2BE` then copies cell 0's placement over all 256 cells of group 56.
+  const uniformField = body.offset === 8;
+  const cell0Placement = uniformField
+    ? content.promotion.placements.find(p => p.group === group && p.cell === 0)
+    : undefined;
   for (const c of content.promotion.surfaceCells.filter(
     c => c.group === group
   )) {
     const placement = structureRemoved(structureDamage, group, c.cell)
       ? undefined
-      : content.promotion.placements.find(
+      : (content.promotion.placements.find(
           p => p.group === group && p.cell === c.cell
-        );
+        ) ?? cell0Placement);
     const slotRecord = placement
       ? slots.find(s => s['slot'] === placement.slot)!
       : undefined;
@@ -467,7 +473,8 @@ export const tourcraftFrameWorld = (
           triple(v, 'sky-tail.vertex')
         )
       }
-    }
+    },
+    ...(uniformField ? { uniformField: true } : {})
   };
 };
 

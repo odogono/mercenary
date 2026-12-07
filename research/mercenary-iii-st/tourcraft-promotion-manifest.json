@@ -756,6 +756,27 @@
           "sha256": "9c428f86c2fcc8ef8d6af841ec59e2c319de4268ae24becc64a3f7f46dcbc174"
         }
       ]
+    },
+    {
+      "body": "body-02",
+      "evidence": "docs/research/mercenary-iii-remaining-bodies.md",
+      "issue": 1229,
+      "name": "MIDAS",
+      "offset": 8,
+      "recordsSha256": "5d79e1fdd42e2a624afaab5a834d19b4db87a3101680d866619448159c624d62",
+      "rule": "whole Body by m3lab.tourcraft_export.body_records (ADR 0075); Floors, resident models and live tokens by their existing rules",
+      "workspaceSourcePins": [
+        {
+          "cells": 1,
+          "group": 56,
+          "ramSha256": "3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217",
+          "range": [
+            "$04CF0",
+            "$050F0"
+          ],
+          "sha256": "c6c6273c25c5af809ad3d3c6946b667807f9fbf5945344a643dc45c85e82b5fd"
+        }
+      ]
     }
   ],
   "bodyPlacements": [
@@ -10294,6 +10315,12 @@
       "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-53.ram",
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "1d5247b62f4b7df7b0027f038a201c89b2768822736ead6aa84d912b744837b3",
+      "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
+    },
+    "catalogue-workspace-group-56": {
+      "path": "restricted/mercenary-iii-647/runs/location-census-334983y7/all-groups/group-56.ram",
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217",
       "usage": "immutable recovered group binding/builder evidence; not initial gameplay state"
     },
     "gameplay-opening": {

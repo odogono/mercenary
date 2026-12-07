@@ -872,6 +872,14 @@
       ],
       "pointer": "$78FE"
     },
+    "midas": {
+      "bodyIndices": [
+        0,
+        29,
+        3
+      ],
+      "pointer": "$78AF"
+    },
     "pan": {
       "bodyIndices": [
         0,

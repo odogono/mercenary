@@ -1,0 +1,182 @@
+{
+  "geometry": {
+    "family": "ground",
+    "id": "ground-01d2d4",
+    "record": "$1D2D4",
+    "sha256": "1e73b911691af89450ec255739698177f89eb095a3c538e9d6cff3f4d3234df6",
+    "variants": {
+      "transform=0": {
+        "primitives": [
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": -1,
+            "z": -1
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": -1,
+            "z": -32768
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": -1,
+            "z": 1
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": -32768,
+            "z": -1
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": -32768,
+            "z": 1
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": 1,
+            "z": -1
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": 1,
+            "z": -32768
+          },
+          {
+            "kind": "template",
+            "model": 332,
+            "word": 28672,
+            "x": 1,
+            "z": 1
+          },
+          {
+            "address": "$1D31E",
+            "colour": 24576,
+            "header": [
+              121,
+              192,
+              0,
+              0,
+              120,
+              248,
+              128,
+              67,
+              252,
+              224,
+              156,
+              156,
+              4,
+              17
+            ],
+            "kind": "text",
+            "text": [
+              131
+            ]
+          },
+          {
+            "address": "$1D330",
+            "colour": 24576,
+            "header": [
+              137,
+              96,
+              0,
+              0,
+              120,
+              248,
+              128,
+              67,
+              252,
+              224,
+              156,
+              156,
+              4,
+              17
+            ],
+            "kind": "text",
+            "text": [
+              132
+            ]
+          },
+          {
+            "address": "$1D342",
+            "colour": 24576,
+            "header": [
+              121,
+              192,
+              0,
+              0,
+              136,
+              152,
+              128,
+              67,
+              252,
+              224,
+              156,
+              156,
+              4,
+              17
+            ],
+            "kind": "text",
+            "text": [
+              133
+            ]
+          },
+          {
+            "address": "$1D354",
+            "colour": 24576,
+            "header": [
+              137,
+              96,
+              0,
+              0,
+              136,
+              152,
+              128,
+              67,
+              252,
+              224,
+              156,
+              156,
+              4,
+              17
+            ],
+            "kind": "text",
+            "text": [
+              134
+            ]
+          }
+        ],
+        "provenance": {
+          "range": [
+            "$1D2D6",
+            "$1D366"
+          ],
+          "sha256": "f477956216dd3cfae1f0056fa31d0c8852ce8463765a191d7987c671a49d479b"
+        },
+        "vertices": [
+          [
+            -32768,
+            -32768
+          ]
+        ]
+      }
+    }
+  },
+  "kind": "dion-play-geometry",
+  "schemaVersion": 1,
+  "source": "catalogue-immutable"
+}
