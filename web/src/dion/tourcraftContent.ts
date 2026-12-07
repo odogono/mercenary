@@ -16,6 +16,7 @@ import {
   record,
   text
 } from './read.ts';
+import { isValidEncounterProgramme } from './tourcraftEncounter.ts';
 import {
   tourcraftFrameWorld,
   tourcraftOpeningFrameState
@@ -1816,9 +1817,6 @@ const validateProgrammes = (
     ...routines,
     record(raw['sharedReturn'], 'programmes.sharedReturn')
   ].flatMap(r => rows(r['instructions'], 'programmes.instructions'));
-  const admittedEncounterProgrammes = new Set([
-    0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48
-  ]);
   for (const ins of instructions) {
     boundaries.add(address(ins['address'], 'programmes.instruction.address'));
     same(
@@ -1838,7 +1836,7 @@ const validateProgrammes = (
         `programmes.${ins['address']}.operand`
       );
       const programme = 0xff ^ operand;
-      if (operand > 0xff || !admittedEncounterProgrammes.has(programme)) {
+      if (operand > 0xff || !isValidEncounterProgramme(programme)) {
         fail(
           `programmes.${ins['address']}.encounter: unsupported programme ${programme}`
         );

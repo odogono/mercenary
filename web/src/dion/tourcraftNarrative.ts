@@ -7,6 +7,7 @@ import {
   type DionScriptState
 } from './script.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { FLEET_TOTAL } from './tourcraftEncounter.ts';
 
 export const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
 
@@ -170,7 +171,7 @@ export class TourcraftNarrative extends DionNarrative {
       readonly fleetRemaining?: number;
       readonly mineSites: number;
       readonly shields: number;
-    } = () => ({ fleetRemaining: 90, mineSites: 6, shields: 5 }),
+    } = () => ({ fleetRemaining: FLEET_TOTAL, mineSites: 6, shields: 5 }),
     private readonly bilInLogosPrison: () => boolean = () => false
   ) {
     super(content);
@@ -238,7 +239,7 @@ export class TourcraftNarrative extends DionNarrative {
         .replaceAll('[', String(pollDecimal(this.state.poll[0])))
         .replaceAll('^0', String(pollDecimal(this.state.poll[1])))
         .replaceAll('^1', String(counters.mineSites))
-        .replaceAll('^2', String(counters.fleetRemaining ?? 90))
+        .replaceAll('^2', String(counters.fleetRemaining ?? FLEET_TOTAL))
         .replaceAll('^3', String(counters.shields))
         .replaceAll(']', this.state.name.trimEnd()),
       hold,

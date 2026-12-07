@@ -96,6 +96,7 @@ import { requestSound, tickSound, type DionSoundState } from './sound.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import {
   DION_KILL_FLASH,
+  FLEET_TOTAL,
   activeEncounterCraftCount,
   activePlayerProjectileCount,
   clearEncounter,
@@ -130,6 +131,7 @@ import {
   DION_INSTANT_PRISON_SLOT,
   DION_LUCKY_CHARM_SLOT,
   DION_RED_TAPE_SLOT,
+  FLAG_CANDIDATE,
   FLAG_LAND_TITLE,
   FLAG_PLANNING_PERMISSION,
   advanceFaces,
@@ -389,7 +391,7 @@ export class TourcraftSession extends DionSession {
       () => ({
         fleetRemaining: this.state.tourcraft
           ? fleetRemaining(this.state.tourcraft.encounter.pairBytes)
-          : 90,
+          : FLEET_TOTAL,
         mineSites:
           this.state.tourcraft?.mineSitesRemaining ??
           promoted.gameplay.mineSites.remaining,
@@ -1881,12 +1883,16 @@ export class TourcraftSession extends DionSession {
   }
   private firing = false;
   fire(held = true): void {
+    const flight = this.expanded.flight;
     const firing =
       held &&
-      this.expanded.flight?.pilot === 'eagle' &&
-      this.expanded.flight.mode !== 'foot';
+      flight !== null &&
+      flight.mode !== 'foot' &&
+      !this.state.taxi.passenger;
     if (firing && !this.firing) {
-      this.notes.push('EAGLE firing');
+      this.notes.push(
+        flight.pilot === 'eagle' ? 'EAGLE firing' : 'TOURCRAFT firing'
+      );
     }
     this.firing = firing;
   }
@@ -3296,13 +3302,13 @@ export class TourcraftSession extends DionSession {
       let screenFlash = this.expanded.screenFlash;
 
       // `$511D2..$513E8`: Player Projectile launcher runs outdoors (`$7142 == 0`) and in
-      // space (`$7142 == 2`), never indoors (`$7142 == 1`). Requires aboard a pilotable craft
-      // (`$7144 >= 0`, `$6EB2 == 0`). Firing while registered as an election candidate
-      // (`flag $0A`) fires one-shot Script `$12` (`GUN CRAZY CANDIDATE`, `-6%` poll).
+      // space (`$7142 == 2`), never indoors (`$7142 == 1`). Requires aboard any pilotable craft
+      // (`$7144 >= 0`, `$6EB2 == 0`; firing guard `$725A` is not yet modelled in `/dion` and is
+      // `0` in all playable states). Firing while registered as an election candidate
+      // (`FLAG_CANDIDATE`) fires one-shot Script `$12` (`GUN CRAZY CANDIDATE`, `-6%` poll).
       if (!indoors) {
         const canFire =
           previous.flight !== null &&
-          previous.flight.pilot === 'eagle' &&
           previous.flight.mode !== 'foot' &&
           !this.state.taxi.passenger;
         const launched = launchPlayerProjectile(
@@ -3321,8 +3327,9 @@ export class TourcraftSession extends DionSession {
         );
         encounterForStep = launched.encounter;
         if (launched.fired) {
+          // Temporary stand-in for `$4CA40` priority-3 fire sound (tracked in #1224).
           sound = requestSound(sound, 'key_click');
-          if (this.narrative.state.flags[0x0a]) {
+          if (this.narrative.state.flags[FLAG_CANDIDATE]) {
             this.narrative.start(0x12);
           }
         }
@@ -3364,6 +3371,7 @@ export class TourcraftSession extends DionSession {
         let shieldCharges = this.expanded.shieldCharges;
         let dead: boolean = this.expanded.dead;
         if (stepped.kills > 0) {
+          // Temporary stand-in for `$4CA40` priority-3 kill sound & `$4CF6E` debris burst (#1224).
           sound = requestSound(sound, 'key_click');
           screenFlash = DION_KILL_FLASH;
           // Update encounter first so `^2` in message `$31` reads the post-kill fleet total.

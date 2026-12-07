@@ -35,7 +35,9 @@ export const FLAG_PLANNING_PERMISSION = 0x0c;
 export const DION_LUCKY_CHARM_SLOT = 192;
 export const FLAG_BANKRUPT_BIL = 0x10;
 
-/// Blast Bil's Battle Craft Fleet ending (`$81`, #1201): `flag $14` (`20`).
+/// Blast Bil's Battle Craft Fleet ending (`$81`, #1201): `flag $0A` (`10`, registered election
+/// candidate) and `flag $14` (`20`, fleet wiped).
+export const FLAG_CANDIDATE = 0x0a;
 export const FLAG_FLEET_WIPED = 0x14;
 
 export interface TourcraftState {

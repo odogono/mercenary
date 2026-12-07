@@ -4,12 +4,14 @@ import { describe, expect, test } from 'bun:test';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   DION_KILL_FLASH,
+  FLEET_TOTAL,
   PLAYER_PROJECTILE_GROUND_BOUNCE_Y,
   PLAYER_PROJECTILE_HIT_BOX,
   PLAYER_PROJECTILE_LIFESPAN,
   activeEncounterCraftCount,
   activePlayerProjectileCount,
   bodyEntryEncounterRequest,
+  clearEncounter,
   destroyEncounterCraft,
   encounterTail,
   fleetRemaining,
@@ -26,7 +28,10 @@ import {
   encodeTourcraftRecord
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { FLAG_FLEET_WIPED } from '../src/dion/tourcraftState.ts';
+import {
+  FLAG_CANDIDATE,
+  FLAG_FLEET_WIPED
+} from '../src/dion/tourcraftState.ts';
 import { press } from './dion-journey.ts';
 
 const content = await loadTourcraftContent(async path => {
@@ -35,7 +40,6 @@ const content = await loadTourcraftContent(async path => {
 });
 
 const FLAG_ELECTED = 0x09;
-const FLAG_CANDIDATE = 0x0a;
 const FLAG_WON = 0x16;
 
 class FleetTestSession extends TourcraftSession {
@@ -110,6 +114,14 @@ class FleetTestSession extends TourcraftSession {
       ...this.state,
       candidate: { distance: 0, exponent: 0, slot }
     };
+  }
+  startScript(id: number): boolean {
+    const started = this.narrative.start(id);
+    this.state = { ...this.state, narrative: this.narrative.state };
+    return started;
+  }
+  enterIndoorRegion(): void {
+    this.state = { ...this.state, region: 1 };
   }
 }
 
@@ -226,7 +238,8 @@ describe('PAN, THALIA, PERSEUS admission and full 90-craft fleet counter (#1201)
 });
 
 describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', () => {
-  test('refused on foot and indoors, works in EAGLE 9SE with 3-bolt cap and cooldown 1', () => {
+  test('refused on foot and indoors, works in EAGLE 9SE and tourcraft with 3-projectile cap and cooldown 1', () => {
+    // 1. On foot (outdoors) refuses firing.
     const onFoot = new FleetTestSession(content);
     onFoot.idleNarrative();
     onFoot.fire(true);
@@ -235,8 +248,34 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
       activePlayerProjectileCount(onFoot.snapshot.tourcraft!.encounter)
     ).toBe(0);
 
+    // 2. Indoors (`!aboard && region > 0`) refuses firing even when `fire(true)` is held.
+    const indoor = new FleetTestSession(content);
+    indoor.idleNarrative();
+    indoor.enterIndoorRegion();
+    indoor.fire(true);
+    frames(indoor, 4);
+    expect(
+      activePlayerProjectileCount(indoor.snapshot.tourcraft!.encounter)
+    ).toBe(0);
+
+    // 3. Piloting the tourcraft (`pilot === 'tourcraft'`, `mode !== 'foot'`) can fire.
+    const tourcraft = new FleetTestSession(content);
+    frames(tourcraft, 1);
+    tourcraft.idleNarrative();
+    tourcraft.target(13);
+    press(tourcraft, 'board');
+    frames(tourcraft, 1);
+    expect(tourcraft.snapshot.tourcraft?.flight?.pilot).toBe('tourcraft');
+    expect(tourcraft.snapshot.tourcraft?.flight?.mode).not.toBe('foot');
+    tourcraft.fire(true);
+    frames(tourcraft, 1);
+    expect(
+      activePlayerProjectileCount(tourcraft.snapshot.tourcraft!.encounter)
+    ).toBe(1);
+    tourcraft.fire(false);
+
+    // 4. Piloting EAGLE 9SE: cooldown 1 fires every 2nd pass up to 3 active Player Projectiles (slots 50..52).
     const s = boardEagle();
-    // Hold fire across frames: cooldown 1 fires every 2nd pass up to 3 active bolts (slots 50..52).
     s.fire(true);
     frames(s, 1);
     expect(activePlayerProjectileCount(s.snapshot.tourcraft!.encounter)).toBe(
@@ -244,14 +283,14 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     );
     expect(s.snapshot.tourcraft!.encounter.fireCooldown).toBe(1);
 
-    // Next pass decrements cooldown to 0 without spawning a 2nd bolt yet.
+    // Next pass decrements cooldown to 0 without spawning a 2nd Player Projectile yet.
     frames(s, 1);
     expect(activePlayerProjectileCount(s.snapshot.tourcraft!.encounter)).toBe(
       1
     );
     expect(s.snapshot.tourcraft!.encounter.fireCooldown).toBe(0);
 
-    // 3rd pass spawns bolt 2; 5th pass spawns bolt 3 (all 3 slots active).
+    // 3rd pass spawns Player Projectile 2; 5th pass spawns Player Projectile 3 (all 3 slots active).
     frames(s, 1);
     expect(activePlayerProjectileCount(s.snapshot.tourcraft!.encounter)).toBe(
       2
@@ -265,7 +304,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     expect(() => s.planFrame()).not.toThrow();
     expect(() => s.enhancedScene()).not.toThrow();
 
-    // Releasing fire lets all 3 bolts expire within 6 passes.
+    // Releasing fire lets all 3 Player Projectiles expire within 6 passes.
     s.fire(false);
     frames(s, 7);
     expect(activePlayerProjectileCount(s.snapshot.tourcraft!.encounter)).toBe(
@@ -276,7 +315,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
   test('Player Projectiles bounce off the ground at Y <= 200 on a Body, but not in space', () => {
     const s = new FleetTestSession(content);
     const enc = s.snapshot.tourcraft!.encounter;
-    const downwardBolt: TourcraftEncounter = {
+    const downwardProjectile: TourcraftEncounter = {
       ...enc,
       actors: enc.actors.map(a =>
         a.slot === 50
@@ -296,7 +335,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     };
     const surfaceStep = encounterTail(
       content,
-      downwardBolt,
+      downwardProjectile,
       [1000, 500, 1000],
       0,
       0,
@@ -311,8 +350,8 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     const spaceStep = encounterTail(
       content,
       {
-        ...downwardBolt,
-        actors: downwardBolt.actors.map(a =>
+        ...downwardProjectile,
+        actors: downwardProjectile.actors.map(a =>
           a.slot === 50 ? { ...a, bodyOffset: 65_535 } : a
         )
       },
@@ -644,6 +683,114 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
       frames(s, 20);
       expect(s.snapshot.tourcraft!.encounter.programme).toBe(c.programme);
     }
+  });
+
+  test('mine-site Script $79 arms programme 16 without setting flag $16, and space launch preserves pairBytes on re-trigger', () => {
+    const s = new FleetTestSession(content);
+    s.idleNarrative();
+    expect(fleetRemaining(s.snapshot.tourcraft!.encounter.pairBytes)).toBe(
+      FLEET_TOTAL
+    );
+
+    const runUntilProg16 = (maxFrames = 600): void => {
+      for (let i = 0; i < maxFrames; i += 1) {
+        frames(s, 1);
+        if (
+          s.snapshot.tourcraft!.encounter.programme === 16 &&
+          s.snapshot.tourcraft!.encounter.request === 0xfe
+        ) {
+          return;
+        }
+      }
+    };
+
+    // Mine site 1 sets flag $19 (no pursuit yet); mine sites 2..5 fire Script $79's pursuit
+    // branch, arming prog 16 (5 hostile craft) while leaving universal win flag $16 clear.
+    expect(s.startScript(0x79)).toBeTrue();
+    frames(s, 300);
+    expect(s.snapshot.narrative.flags[0x19]).toBeTrue();
+    expect(s.snapshot.tourcraft!.encounter.request).toBe(0);
+    expect(s.snapshot.narrative.flags[FLAG_WON]).toBeFalse();
+
+    s.idleNarrative();
+    expect(s.startScript(0x79)).toBeTrue();
+    runUntilProg16();
+    expect(s.snapshot.narrative.flags[FLAG_WON]).toBeFalse();
+    expect(s.snapshot.tourcraft!.encounter.programme).toBe(16);
+    expect(s.snapshot.tourcraft!.encounter.request).toBe(0xfe);
+    expect(s.snapshot.tourcraft!.encounter.pairBytes[18]).toBe(5);
+
+    // Destroy one craft from prog 16, then simulate space launch clearing `$6FF48` (`request = 0`).
+    s.setEncounter(enc => {
+      const withCraft: TourcraftEncounter = {
+        ...enc,
+        actors: enc.actors.map(a =>
+          a.slot === 56 ? { ...a, bodyOffset: 0x10, state: 20 } : a
+        )
+      };
+      return clearEncounter(destroyEncounterCraft(withCraft, 56));
+    });
+    expect(s.snapshot.tourcraft!.encounter.request).toBe(0);
+    expect(s.snapshot.tourcraft!.encounter.pairBytes[18]).toBe(4);
+    expect(fleetRemaining(s.snapshot.tourcraft!.encounter.pairBytes)).toBe(
+      FLEET_TOTAL - 1
+    );
+
+    // Re-triggering prog 16 (mine site 3) re-arms `$6FF48` with the preserved count (4, not 5).
+    s.idleNarrative();
+    expect(s.startScript(0x79)).toBeTrue();
+    runUntilProg16();
+    expect(s.snapshot.tourcraft!.encounter.programme).toBe(16);
+    expect(s.snapshot.tourcraft!.encounter.request).toBe(0xfe);
+    expect(s.snapshot.tourcraft!.encounter.pairBytes[18]).toBe(4);
+  });
+
+  test('Player Projectile hit clears an active encounter craft slot even when request === 0', () => {
+    const s = new FleetTestSession(content);
+    const enc = s.snapshot.tourcraft!.encounter;
+    const staleCraft: TourcraftEncounter = {
+      ...enc,
+      actors: enc.actors.map(a => {
+        if (a.slot === 50) {
+          return {
+            ...a,
+            bodyOffset: 60,
+            incrementX: 0,
+            incrementY: 0,
+            incrementZ: 0,
+            state: PLAYER_PROJECTILE_LIFESPAN,
+            x: 2000,
+            y: 500,
+            z: 2000
+          };
+        }
+        if (a.slot === 56) {
+          return {
+            ...a,
+            bodyOffset: 60,
+            state: 20,
+            x: 2000,
+            y: 500,
+            z: 2000
+          };
+        }
+        return a;
+      }),
+      request: 0
+    };
+    const stepped = encounterTail(
+      content,
+      staleCraft,
+      [1000, 500, 1000],
+      0,
+      0,
+      60,
+      3,
+      false
+    );
+    expect(stepped.kills).toBe(1);
+    expect(stepped.encounter.actors.find(a => a.slot === 56)!.state).toBe(0);
+    expect(stepped.encounter.actors.find(a => a.slot === 50)!.state).toBe(0);
   });
 });
 

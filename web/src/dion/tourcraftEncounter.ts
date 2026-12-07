@@ -43,6 +43,8 @@ export const PLAYER_PROJECTILE_LAST_SLOT = 52;
 export const PLAYER_PROJECTILE_LIFESPAN = 6;
 export const PLAYER_PROJECTILE_SPEED_BIAS = 0x00_0a_1f_00;
 export const PLAYER_PROJECTILE_HIT_BOX = 0x1_80;
+/// Total craft across all 13 encounter programmes in `$6E50..$6E83` (`30` passive + `60` hostile).
+export const FLEET_TOTAL = 90;
 export const PLAYER_PROJECTILE_GROUND_BOUNCE_Y = 200;
 export const DION_KILL_FLASH = 0xaa_00;
 
@@ -93,15 +95,20 @@ export const isHostileEncounter = (state: TourcraftEncounter): boolean => {
   return false;
 };
 
-/// `$51130..$51158`: an encounter craft (slots `56..59`) is destroyed by player laser fire.
-/// Clears the actor slot, decrements the active pair count in `$6E50..$6E83`, and when that count
-/// hits 0 either clears `$6FF48` (if hostile, `$51152`) or immediately advances to the hostile pair
-/// at `programme + 2` (`$51140..$5114A`, updating `spawnBudget` and `request`).
+/// `$51130..$51158`: an encounter craft (slots `56..59`) is destroyed by a Player Projectile.
+/// Always clears the actor slot (`$51174`); when `state.request !== 0`, also decrements the
+/// active pair count in `$6E50..$6E83` and when that count hits 0 either clears `$6FF48` (if
+/// hostile, `$51152`) or immediately advances to the hostile pair at `programme + 2`
+/// (`$51140..$5114A`, updating `spawnBudget` and `request`).
 export const destroyEncounterCraft = (
   state: TourcraftEncounter,
   slot: number
 ): TourcraftEncounter => {
-  if (slot < 56 || slot > 59 || state.request === 0) {
+  if (slot < 56 || slot > 59) {
+    return state;
+  }
+  const target = state.actors.find(a => a.slot === slot);
+  if (!target || target.state === 0) {
     return state;
   }
   const actors = state.actors.map(a =>
@@ -109,6 +116,9 @@ export const destroyEncounterCraft = (
       ? { ...a, bodyOffset: 0, cell: 0, floor: 0, group: 0, state: 0 }
       : a
   );
+  if (state.request === 0) {
+    return { ...state, actors };
+  }
   const hostile = isHostileRequest(state.request);
   const pairIndex = hostile ? state.programme + 2 : state.programme;
   const pairBytes = [...state.pairBytes];
@@ -387,12 +397,16 @@ export const encounterTail = (
   let working: TourcraftEncounter = { ...state, actors };
   let kills = 0;
   for (
-    let boltSlot = PLAYER_PROJECTILE_LAST_SLOT;
-    boltSlot >= PLAYER_PROJECTILE_FIRST_SLOT;
-    boltSlot -= 1
+    let projectileSlot = PLAYER_PROJECTILE_LAST_SLOT;
+    projectileSlot >= PLAYER_PROJECTILE_FIRST_SLOT;
+    projectileSlot -= 1
   ) {
-    const bolt = working.actors.find(a => a.slot === boltSlot);
-    if (!bolt || bolt.state === 0 || bolt.bodyOffset !== body) {
+    const projectile = working.actors.find(a => a.slot === projectileSlot);
+    if (
+      !projectile ||
+      projectile.state === 0 ||
+      projectile.bodyOffset !== body
+    ) {
       continue;
     }
     const hitTarget = working.actors.find(
@@ -402,22 +416,27 @@ export const encounterTail = (
         a.state !== 0 &&
         a.bodyOffset === body &&
         withinWrappedBox(
-          [bolt.x, bolt.y, bolt.z],
+          [projectile.x, projectile.y, projectile.z],
           [a.x, a.y, a.z],
           PLAYER_PROJECTILE_HIT_BOX
         )
     );
     if (hitTarget) {
-      kills += 1;
-      working = destroyEncounterCraft(working, hitTarget.slot);
-      working = {
-        ...working,
-        actors: working.actors.map(a =>
-          a.slot === boltSlot
-            ? { ...a, bodyOffset: 0, cell: 0, floor: 0, group: 0, state: 0 }
-            : a
-        )
-      };
+      const next = destroyEncounterCraft(working, hitTarget.slot);
+      const cleared = next.actors.some(
+        a => a.slot === hitTarget.slot && a.state === 0
+      );
+      if (cleared) {
+        kills += 1;
+        working = {
+          ...next,
+          actors: next.actors.map(a =>
+            a.slot === projectileSlot
+              ? { ...a, bodyOffset: 0, cell: 0, floor: 0, group: 0, state: 0 }
+              : a
+          )
+        };
+      }
     }
   }
   actors = [...working.actors];
