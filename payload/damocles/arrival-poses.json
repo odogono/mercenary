@@ -324,6 +324,47 @@
    }
   },
   {
+   "id": "lachesis",
+   "body": "body-7",
+   "name": "LACHESIS",
+   "bodySelector": 28,
+   "onFoot": true,
+   "position": {
+    "x": 173435243,
+    "y": 63,
+    "z": 10120040
+   },
+   "floor": 0,
+   "yaw": 514,
+   "bodyTurn": 153482956,
+   "subStellarLongitude": 220,
+   "cell": 18,
+   "localCell": {
+    "x": 2,
+    "z": 1
+   },
+   "workspaceOrigin": {
+    "x": 2644,
+    "z": 153
+   },
+   "impliedWorkspaceOrigin": {
+    "x": 2644,
+    "z": 153
+   },
+   "captureEnvironment": {
+    "messageGate": 65535,
+    "presenting": true,
+    "systemStringSlot": 6,
+    "text": "NO AIR! YOU CAN SURVIVE FOR TEN SECONDS",
+    "hazardWarning": true
+   },
+   "evidence": {
+    "memstateSha256": "71db8a602ceebadc1c375fbc1cbd6d528fd1c018dce7e73d2241eae22aa781b1",
+    "ramSha256": "ca563c757ce124e821e5ca0dc3b1a9c2ab4764af74d147ddabe63273737ddf88",
+    "cell": "Read from the engine cell word $7B5C and independently confirmed by the camera longwords against the workspace origin 2644,153 (docs/research/damocles-island-census.md)."
+   }
+  },
+  {
    "id": "gaea-ur-city-4-2",
    "body": "body-8",
    "name": "GAEA",

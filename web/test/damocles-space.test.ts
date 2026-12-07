@@ -434,7 +434,7 @@ describe('the landing (#567)', () => {
     const poses = (await arrivalPoses()).poses.filter(
       pose => pose.body !== 'body-29'
     );
-    expect(poses).toHaveLength(26);
+    expect(poses).toHaveLength(27);
     for (const pose of poses) {
       const index = Number(pose.body.slice('body-'.length));
       expect(

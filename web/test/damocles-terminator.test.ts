@@ -57,6 +57,7 @@ const CAPTURED_BY_DAY = [
   'dion-2-3',
   'gaea-transporter',
   'icarus',
+  'lachesis',
   'logos-transporter',
   'lucan',
   'metis-transporter',

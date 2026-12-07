@@ -376,6 +376,52 @@ describe('the recovered shape of each Eris island', () => {
     }
   });
 
+  test('reproduces the #1211 live LACHESIS probe sweep across shapes E and F', async () => {
+    const [catalogue, presentation] = await Promise.all([
+      loadCatalogue(),
+      Bun.file(new URL('../damocles/eris.json', import.meta.url)).json()
+    ]);
+    const surface = erisSurfaceFrom(
+      catalogue,
+      modelsOf(catalogue),
+      readErisPresentation(presentation),
+      { bodyId: 'body-7', origin: { x: 2644, z: 153 } }
+    );
+    expect(surface.islands).toHaveLength(10);
+    expect(surface.baseColour).toBe('#882222');
+    // Live Hatari points from runs island-classification-20261207T183846Z-21620e3b and
+    // island-classification-20261207T183947Z-148cbd26 (#1211): shapes E and F carry empty
+    // [0, 0) core boxes so interior points classify as land (1), never core (0), and both
+    // strips are slightly skewed parallelograms sloping south toward their east end.
+    const live = [
+      ['island-lachesis-0631ac', 2644.0, 153.0, 'land'],
+      ['island-lachesis-0631ac', 2646.5, 154.48, 'land'],
+      ['island-lachesis-0631ac', 2641.5, 153.5, 'land'],
+      ['island-lachesis-0631ac', 2638.5, 153.5, 'sea'],
+      ['island-lachesis-0631ac', 2780.5, 153.5, 'sea'],
+      ['island-lachesis-0631ac', 2780.5, 151.5, 'land'],
+      ['island-lachesis-0631ac', 2785.5, 153.5, 'sea'],
+      ['island-lachesis-0631ac', 2646.5, 147.5, 'sea'],
+      ['island-lachesis-0631ac', 2646.5, 158.5, 'sea'],
+      ['island-lachesis-0631ac', 2690.0, 115.0, 'sea'],
+      ['island-lachesis-0631ac', 2644.0, 195.0, 'sea'],
+      ['island-lachesis-0631b6', 2644.0, 253.0, 'land'],
+      ['island-lachesis-0631b6', 2644.5, 253.5, 'land'],
+      ['island-lachesis-0631b6', 2508.5, 253.5, 'land'],
+      ['island-lachesis-0631b6', 2501.5, 253.5, 'sea'],
+      ['island-lachesis-0631b6', 2780.5, 253.5, 'sea'],
+      ['island-lachesis-0631b6', 2780.5, 251.5, 'land'],
+      ['island-lachesis-0631b6', 2785.5, 253.5, 'sea'],
+      ['island-lachesis-0631b6', 2644.5, 247.5, 'sea'],
+      ['island-lachesis-0631b6', 2644.5, 258.5, 'sea']
+    ] as const;
+    for (const [islandId, x, z, want] of live) {
+      const answer = answerAt(surface, x, z);
+      expect(answer.island?.id).toBe(islandId);
+      expect(answer.kind).toBe(want);
+    }
+  });
+
   test('keeps the two islands the research names concave concave', async () => {
     const surface = await load();
     // A convex hull would swallow BARE ISLAND's central V and both of KEY WEST's bays, and

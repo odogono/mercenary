@@ -127,6 +127,7 @@ WORKSPACE_ORIGINS = {
     4: [((3252, 1314), 'docs/research/damocles-dion-workspace.md')],
     5: [((42, 225), SWEEP)],
     6: [((2421, 300), SWEEP)],
+    7: [((2644, 153), 'docs/research/damocles-island-census.md')],
     8: [((512, 1792), 'docs/research/damocles-gaea-ur-city-workspace.md'),
         ((256, 768), SWEEP)],
     9: [((2564, 873), SWEEP)],

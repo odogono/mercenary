@@ -207,9 +207,32 @@ surface; Dion's are `$0030`, `$0040`, `$0040` on `$055`.
 whole-plane core box invisible: 20 of the 21 stub records carry exactly their
 body's base colour, so the surface reads uniform whichever of the two the frame
 builder picks. **Triton is the single exception** — record colour `$0214` against
-base colour `$740` — which predicts an orange surface seen from altitude and a
-dark blue-green one underfoot. Triton has no capture, so that is a prediction
-from the decode and not an observation.
+base colour `$740`. Live Hatari verification ([#1211](https://github.com/odogono/mercenary/issues/1211),
+evidence at `restricted/damocles-1211/`) settles both halves of that prediction:
+
+- **On any ordinary route, Triton is unlandable and always renders solid orange
+  `$740` (`#ee8800`)** under its `$505` (`#aa00aa`) magenta day sky while
+  `script50` prints `TRITON IS A GAS PLANET UNSUITABLE FOR HABITATION`. At
+  `$058F2C`–`$058F4E`, the engine reads the per-body atmospheric pressure byte
+  `$794D` (loaded from `$00865C + 4·body`, where Triton carries `$78` = 120 and
+  Juno carries `$B4` = 180; every other body is ≤ 36), computes live pressure
+  `$7880 = ($794D × (256 − Y.hi)) >> 8`, and above `$40` (64) branches to
+  `$05581C`, which raises system string 8
+  (`PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED`) and falls directly into
+  the launch handler `$055822` (`$7B0C = $FFFF`, `$7BAC = $000EF000`). On
+  Triton that cutoff fires at `Y.hi ≤ 117` (`$75`, ~7.73M units — observed live
+  in `verify-triton-pressure-20261207T183538Z-49fef6e5`, flipping between pass
+  601 at `Y = 7,999,825`, `$7880 = 62` and pass 602 at `Y = 7,601,233`,
+  `$7880 = 66`), forcibly launching the craft back toward space more than 117×
+  above the `Y.hi == 0` (`65,536`) colour-switch threshold.
+- **Controlled checkpoint at `Y.hi == 0` (not an ordinary route):** restoring
+  `triton-altitude.sav`, suppressing `$794D` to `0`, and poking `Y` across
+  `65,536` (`verify-triton-colour-checkpoint-20261207T183542Z-abe500c3`)
+  confirms the frame builder does switch at `Y.hi == 0` — `Y = 70,000` draws
+  orange `#ee8800` (`$740`), while `Y = 50,000` and `Y = 63` draw **dark
+  indigo-violet `#442288`** (`$0214`, ST RGB `R=2, G=1, B=4`). Earlier text
+  here misread `$0214` as "dark blue-green"; live pixels confirm dark
+  indigo-violet.
 
 ### The base colour is #382's Body colour, and the engine masks it
 
@@ -262,19 +285,52 @@ island.
   `eris-transporter-11-8`'s exact position gives `0`, which is what the
   recovered classifier predicts for both.
 
+- **Live verification on Lachesis (`PULVIN MINES`, shapes `E` and `F`)
+  ([#1211](https://github.com/odogono/mercenary/issues/1211)):** A deterministic
+  ordinary-route flight from `dion-north-airborne.sav`
+  (`verify-lachesis-20261207T183840Z-39a0cd54`, archived under
+  `restricted/damocles-1211/`) landed on foot in `PULVIN MINES` cell `$12`
+  (`2646.41, 154.42`, `yaw = $0202`, `floor = 0`, `NO AIR! YOU CAN SURVIVE FOR
+  TEN SECONDS`; `lachesis.sav` SHA-256 `71db8a60…781b1`, RAM SHA-256
+  `ca563c75…7ddf88`). Every live word matches the static decode: `$794E = $34`,
+  `$789A/$789E = (2644, 153)`, `$7894 = $0631AC`, `$7A6C = $025CF2`
+  (`PULVIN MINES`), `$7C88 = $0411` (`#882222`), `$7A1A = $0211` (`#442222`),
+  `$794A = $001F` (high byte `$00`, so `$057D2E`/`$059690` masks off the sea
+  sign bit and Lachesis has no sea barrier off its strips), and `$ABDC` is
+  byte-identical to the static decode with cell `$12` level 0 binding slot `205`
+  (`$01D860` = `$7B0E`, `structure-01d820`, one of the five tracked mining
+  excavators).
+- **How shapes `E` and `F` present:** Approach and overhead frames
+  (`restricted/damocles-1211/lachesis-approach-*.png`, `lachesis-shape-e-overhead.png`,
+  `lachesis-shape-f-overhead.png`, `lachesis-pulvin-excavator.png`) show the ten
+  strips as parallel, slightly skewed dark-maroon (`$0211`) strip-mine furrows
+  across Lachesis's dark-red (`$0411`) surface, with five red road runs and five
+  abandoned mining excavators at the west end of shape `E` (`HISLER - SOLD IN
+  1879 FOR PULVIN EXTRACTION` / `THE WORKINGS ARE NOW ABANDONED`). Because both
+  shapes carry an empty core box `[0, 0) × [0, 0)`, `$78A6` answers `1` (land),
+  never `0` (core), so even on foot inside shape `E` the engine paints the
+  `$0411` base plane to the horizon with the narrow `$0211` strip drawn over it.
+- **Live Lachesis classification sweep:** Driving `island-classification-probe.py`
+  against `lachesis-boarded.sav` (`island-classification-20261207T183846Z-21620e3b`
+  and `…-148cbd26`, 20 points across shape `E` `$0631AC` and shape `F` `$0631B6`)
+  agrees with the recovered classifier on 20 of 20 points, including both
+  origins (`$78A6 = 1`), all four sides, and the skewed east tips (`2780.5, 153.5`
+  and `2780.5, 253.5` outside vs `2780.5, 151.5` and `2780.5, 251.5` inside).
+  Outside points read `$00FF` after `$059694`'s `and.b $794a, $78a6` clears the
+  high byte (or `$FFFF` before that pass runs).
+
 ## Gaps
 
-- **No live classification sweep off Eris.** The 115-point sweep behind the Eris
-  note needs a pose whose frame path recomputes `$78A6`, and the only vehicle and
-  flight captures in the set are on Eris. Other bodies are validated at one point
-  each, by their arrival pose. A vehicle capture on Dion, Gaea, Lucan or
-  Lachesis would close it, and the probe would need no change.
-- **Shapes `E` and `F` are unlike anything on Eris** — 144 × 8 and 280 × 8
-  slivers — and no capture stands on one. They decode cleanly and their boxes
-  match their vertex bounds, but nothing confirms how they present.
+- **Limited live classification sweep off Eris.** Beyond Eris's 115-point sweep,
+  Lachesis now has a boarded capture (`lachesis-boarded.sav`) and a 20-point
+  live check covering shapes `E` and `F` (#1211). Dion, Gaea and Lucan remain
+  validated only at their arrival poses pending #395.
+- ~~**Shapes `E` and `F` are unlike anything on Eris**~~ — **closed by #1211**
+  (see above).
 - **Why some shapes are shared by pointer and others duplicated** is not
   recovered, and nothing in the record distinguishes the two cases.
 - **The nearest-record metric** remains the open item the Eris note records.
-  Every one of the thirteen selection checks matches a plain nearest-origin
-  reading, and Lucan's ring is the tightest case at 4 against 96, but the exact
-  distance function at `$056490` is still undecoded.
+  Every one of the thirteen selection checks (plus Lachesis's 20-point sweep
+  between `2644,153` and `2644,253`) matches a plain nearest-origin reading,
+  and Lucan's ring is the tightest case at 4 against 96, but the exact distance
+  function at `$056490` is still undecoded.
