@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import type { Setup } from '../core/ledger.ts';
-import { liftPadPosition } from './planner.ts';
+import { CELL_SIZE, liftPadPosition } from './planner.ts';
 import { installSimFps, readState, surface } from './session.ts';
 
 /// A Targ Playthrough Chapter's built start: a fresh `GameplaySession` instantiated inside the
@@ -77,7 +77,7 @@ export const startFrom = async (
   });
 
   const built = await page.evaluate(
-    async ({ padOf, parkedPads, start }) => {
+    async ({ cellSize, padOf, parkedPads, start }) => {
       const { fetchAssets, fetchReader, load } =
         await import('../../src/payload/load.ts');
       const { decodeSave, encodeSave, SAVE_SCHEMA_VERSION } =
@@ -161,9 +161,9 @@ export const startFrom = async (
               heading: 0,
               pitch: 0,
               position: {
-                x: across * 65_536 + 32_768,
+                x: across * cellSize + 32_768,
                 y: 63,
-                z: depth * 65_536 + 36_000
+                z: depth * cellSize + 36_000
               },
               speed: 0
             }
@@ -320,6 +320,7 @@ export const startFrom = async (
       };
     },
     {
+      cellSize: CELL_SIZE,
       padOf:
         start.place.kind === 'surface'
           ? liftPadPosition(start.place.cellX, start.place.cellZ)

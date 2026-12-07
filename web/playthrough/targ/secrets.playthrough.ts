@@ -4,7 +4,12 @@ import { flyToColonyCraft } from './flight.ts';
 import { CELL_SIZE, liftPadPosition } from './planner.ts';
 import { SECRETS_SHRINE, SECRETS_WORLD_FLIP } from './route.ts';
 import { recordRun } from './run.ts';
-import { pressUntil, readState, waitForBenson } from './session.ts';
+import {
+  pressUntil,
+  readState,
+  waitForBenson,
+  waitForSimSeconds
+} from './session.ts';
 import { startFrom, type TargStart } from './starts.ts';
 import {
   boardCraftAt,
@@ -116,9 +121,13 @@ test('Evidence Playthrough: surface Shrine at 20-20', async ({
         );
         await waitForBenson(page, 'ACCEPTS THE CRYSTAL', 30);
         await waitForBenson(page, 'IT WILL NOT BE MOVED', 30);
-        // Crystal is now FIXED: pressing KeyT must not pick it back up.
-        await page.keyboard.press('KeyT');
-        await page.waitForTimeout(300);
+        // Crystal is now FIXED (`fixedInPlace` is silent): press KeyT repeatedly across 1.5 s of
+        // simulation time so the key is guaranteed to register even at low FPS, and verify the
+        // crystal remains un-carried.
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          await page.keyboard.press('KeyT');
+          await waitForSimSeconds(page, 0.5);
+        }
         expect((await readState(page)).carried).not.toContain(CRYSTAL_SLOT);
         // Re-approaching the Shrine now announces peace.
         await walkTo(page, SHRINE_X, SHRINE_OUTSIDE_Z, {

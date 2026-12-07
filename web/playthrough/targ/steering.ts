@@ -12,7 +12,8 @@ import {
   ensureRunning,
   pressUntil,
   readState,
-  waitForSettled
+  waitForSettled,
+  type SafetyOverrides
 } from './session.ts';
 
 /// Steering Targ on foot and across Rooms by player inputs alone.
@@ -760,10 +761,7 @@ export const navigateRooms = async (
   world: TargWorldData,
   targetRoom: number,
   initialPreviousRoom?: number,
-  options?: {
-    readonly allowHostile?: boolean;
-    readonly allowWorldFlip?: boolean;
-  }
+  options?: SafetyOverrides
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
@@ -799,9 +797,7 @@ export const navigateRooms = async (
       );
     }
     await crossDoorway(page, world, index, hop.to);
-    if (!options?.allowHostile && !options?.allowWorldFlip) {
-      await assertNoHostile(page);
-    }
+    await assertNoHostile(page, options);
   }
 };
 

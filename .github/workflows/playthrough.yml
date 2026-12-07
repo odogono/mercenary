@@ -79,7 +79,7 @@ jobs:
           filtered=$(printf '%s\n' "$all" | jq -c --arg t "$TITLE" 'if $t == "all" then . else map(select(.title == $t)) end')
           echo "matrix={\"include\":$filtered}" >> "$GITHUB_OUTPUT"
 
-  # A chapter starts from its own declared Save, so each runs in its own job.
+  # Each spec starts from its own declared Save(s), so each runs in its own job.
   playthrough:
     needs: select
     runs-on: ubuntu-latest

@@ -6,9 +6,10 @@ import {
   COLONY_CRAFT_BOX_CENTRE,
   COLONY_CRAFT_PAD,
   COLONY_CRAFT_Y_TARGET,
-  liftPadPosition
+  liftPadPosition,
+  siteFiringPosition
 } from './planner.ts';
-import { readState, waitForSettled } from './session.ts';
+import { readState, waitForSettled, type SafetyOverrides } from './session.ts';
 import { surfaceDelta, turnTo } from './steering.ts';
 
 /// Surface flight, landing on lift pads, and Colony Craft climb/landing/descent for Targ,
@@ -164,10 +165,7 @@ export const landOnSurface = async (
   page: Page,
   craftSlot: number,
   timeoutMs = 240_000,
-  options?: {
-    readonly allowHostile?: boolean;
-    readonly allowWorldFlip?: boolean;
-  }
+  options?: SafetyOverrides
 ): Promise<void> => {
   const allowHostile = options?.allowHostile ?? false;
   const allowWorldFlip = options?.allowWorldFlip ?? false;
@@ -388,10 +386,8 @@ export const flyToSurfacePoint = async (
   page: Page,
   targetX: number,
   targetZ: number,
-  options?: {
+  options?: SafetyOverrides & {
     readonly airborneHop?: boolean;
-    readonly allowHostile?: boolean;
-    readonly allowWorldFlip?: boolean;
     readonly timeoutMs?: number;
     readonly tolerance?: number;
   }
@@ -851,10 +847,7 @@ export const flyToLiftPad = async (
 export const flyToColonyCraft = async (
   page: Page,
   timeoutMs = 360_000,
-  options?: {
-    readonly allowHostile?: boolean;
-    readonly allowWorldFlip?: boolean;
-  }
+  options?: SafetyOverrides
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
@@ -1373,17 +1366,14 @@ export const shootSurfaceSite = async (
   page: Page,
   cellX: number,
   cellZ: number,
-  options?: {
-    readonly allowHostile?: boolean;
-    readonly allowWorldFlip?: boolean;
+  options?: SafetyOverrides & {
     readonly timeoutMs?: number;
   }
 ): Promise<void> => {
-  const targetX = cellX * CELL_SIZE + 32_768;
-  const targetZ = cellZ * CELL_SIZE + 36_000;
-  await flyToSurfacePoint(page, targetX, targetZ, {
+  const target = siteFiringPosition(cellX, cellZ);
+  await flyToSurfacePoint(page, target.x, target.z, {
     airborneHop: false,
-    allowHostile: options?.allowHostile ?? true,
+    allowHostile: options?.allowHostile ?? false,
     allowWorldFlip: options?.allowWorldFlip ?? false,
     timeoutMs: options?.timeoutMs ?? 180_000,
     tolerance: 600

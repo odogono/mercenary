@@ -1,6 +1,6 @@
 {
   "advert-and-endings": {
-    "started": "2026-12-07T12:15:00.964Z",
+    "started": "2026-12-07T12:45:38.406Z",
     "steps": {
       "E2.1": "passed",
       "E2.2": "passed",
@@ -9,7 +9,7 @@
     }
   },
   "combat-and-sites": {
-    "started": "2026-12-07T12:17:07.151Z",
+    "started": "2026-12-07T12:47:44.963Z",
     "steps": {
       "E1.1": "passed",
       "E1.2": "passed",
@@ -60,7 +60,7 @@
     }
   },
   "secrets-shrine": {
-    "started": "2026-12-07T12:20:31.310Z",
+    "started": "2026-12-07T12:51:12.668Z",
     "steps": {
       "E3.1": "passed",
       "E3.2": "passed",
@@ -68,7 +68,7 @@
     }
   },
   "secrets-world-flip": {
-    "started": "2026-12-07T12:21:43.722Z",
+    "started": "2026-12-07T12:52:24.546Z",
     "steps": {
       "E4.1": "passed",
       "E4.2": "passed",

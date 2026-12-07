@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { shootSurfaceSite } from './flight.ts';
-import { CELL_SIZE } from './planner.ts';
+import { CELL_SIZE, siteFiringPosition } from './planner.ts';
 import { COMBAT_AND_SITES } from './route.ts';
 import { recordRun } from './run.ts';
 import { readState, waitForBenson } from './session.ts';
@@ -35,8 +35,7 @@ const COMBAT_START: TargStart = {
     cellX: 3,
     cellZ: 8,
     kind: 'surface',
-    x: 3 * CELL_SIZE + 32_768,
-    z: 8 * CELL_SIZE + 36_000
+    ...siteFiringPosition(3, 8)
   }
 };
 
@@ -77,7 +76,8 @@ test('Evidence Playthrough: site bounties, hostile combat and annoyed-commander 
 
       await chapter.step(COMBAT_AND_SITES.hostileEncounter, async () => {
         // Remain aboard the Dart while the hostile craft closes in and fires its inbound shot.
-        await waitForBenson(page, 'SHIP DESTROYED', 120);
+        // Exact match distinguishes `SHIP DESTROYED` from `ENEMY SHIP DESTROYED`.
+        await waitForBenson(page, 'SHIP DESTROYED', 120, { exact: true });
         await expect
           .poll(
             async () => {
@@ -94,7 +94,7 @@ test('Evidence Playthrough: site bounties, hostile combat and annoyed-commander 
         await boardCraftAt(page, SHIP_SLOT, SHIP_X, SHIP_Z, true);
         await waitForBenson(page, 'PRESS Y TO LAUNCH', 45);
         await page.keyboard.press('KeyY');
-        await waitForBenson(page, 'BROTHER-IN-LAW', 60);
+        await waitForBenson(page, 'IS PLEASED YOU,VE GONE', 60);
         await expect
           .poll(async () => (await readState(page)).ending, {
             timeout: 60_000

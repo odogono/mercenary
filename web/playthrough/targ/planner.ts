@@ -243,3 +243,13 @@ export const liftPadPosition = (
   x: cellX * CELL_SIZE + PAD_OFFSET,
   z: cellZ * CELL_SIZE + PAD_OFFSET
 });
+
+/// Surface coordinates inside cell `(cellX, cellZ)` just south of its site hit band
+/// (`[28672, 36864)`), so firing north (`heading = 0`) hits the site with `requiresPlayerCell`.
+export const siteFiringPosition = (
+  cellX: number,
+  cellZ: number
+): { readonly x: number; readonly z: number } => ({
+  x: cellX * CELL_SIZE + 32_768,
+  z: cellZ * CELL_SIZE + 36_000
+});

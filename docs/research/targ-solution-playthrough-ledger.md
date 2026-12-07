@@ -22,17 +22,17 @@ Playthrough chapter cites a research note beside this one instead. Sources:
 
 ## Evidence: Novagen advert destruction, Restoration and Escape (`advert-and-endings`)
 
-Run 2026-12-07T12:15:00.964Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-07T12:45:38.406Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and boarded at surface cell 02-03 (Novagen advert, block 50); Interstellar Ship (slot 7) parked at 02-03 south of the site window; Novadrive (slot 25) and Restoration (slot 24) placed on the surface at 02-03 well outside takeRange (511).
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| E2.1 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Escape | Board the Interstellar Ship on the surface without a Novadrive or hire. | TARG · 02-03 | passed | 0:00:16 | 11-03-00 |
-| E2.2 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Site 37 (the author’s advert) | Shoot the Novagen advert (cell 02-03, block 50) from aboard the Dominion Dart. | TARG · 02-03 | passed | 0:01:14 | 12-00-51 |
-| E2.3 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Escape | Take the Novadrive, board the Interstellar Ship and press Y while block 50 is destroyed. | TARG · 02-03 | passed | 0:01:40 | 12-27-24 |
-| E2.4 | [targ-story-state-survey.md](targ-story-state-survey.md) advertIntact and Restoration | Take Restoration (slot 24), shoot block 50 again to restore it, then launch the Interstellar Ship with the Novadrive. | TARG · 02-03 | passed | 0:02:06 | 12-47-56 |
+| E2.1 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Script 7: the Escape | Board the Interstellar Ship on the surface without a Novadrive or hire. | TARG · 02-03 | passed | 0:00:16 | 11-02-57 |
+| E2.2 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Scripts 34–50: Faction Reactions | Shoot the Novagen advert (cell 02-03, block 50) from aboard the Dominion Dart. | TARG · 02-03 | passed | 0:01:14 | 12-00-46 |
+| E2.3 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Script 7: the Escape | Take the Novadrive, board the Interstellar Ship and press Y while block 50 is destroyed. | TARG · 02-03 | passed | 0:01:43 | 12-30-37 |
+| E2.4 | [targ-story-state-survey.md](targ-story-state-survey.md) Engine flags | Take Restoration (slot 24), shoot block 50 again to restore it, then launch the Interstellar Ship with the Novadrive. | TARG · 02-03 | passed | 0:02:06 | 12-48-35 |
 
 ### Gaps
 
@@ -40,17 +40,17 @@ None in this chapter.
 
 ## Evidence: site bounties, hostile craft combat and annoyed Escape (`combat-and-sites`)
 
-Run 2026-12-07T12:17:07.151Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-07T12:47:44.963Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and boarded at surface cell 03-08 (Novabill); 104 other Mechanoid sites already destroyed via real fire() calls so Novabill is the 105th; carrying Pass (46) so Palyar gratitude pays 500,000 CR, plus Novadrive (25) for Escape; Interstellar Ship (slot 7) parked on surface cell 07-09 clear of the site window.
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1.1 | [targ-story-state-survey.md](targ-story-state-survey.md) Faction counters | Shoot Novabill (cell 03-08) as the 105th destroyed Mechanoid site while carrying the Pass. | TARG · 03-08 | passed | 0:00:27 | 14-42-24 |
-| E1.2 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Site reactions | Fly to 07-09 (brother-in-law house, cell 151) and destroy the Palyar site. | TARG · 07-09 | passed | 0:01:14 | 15-29-34 |
-| E1.3 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Attack State | Stay aboard the Dominion Dart until the pursuing hostile craft closes in and fires. | TARG · 07-09 | passed | 0:02:52 | 17-07-19 |
-| E1.4 | [targ-talk-scripts.md](targ-talk-scripts.md) Escape | Board the Interstellar Ship carrying the Novadrive and launch after annoying the Palyar Commander. | TARG · 07-09 | passed | 0:03:24 | 17-18-24 |
+| E1.1 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Scripts 10 and 26: gratitude | Shoot Novabill (cell 03-08) as the 105th destroyed Mechanoid site while carrying the Pass. | TARG · 03-08 | passed | 0:00:27 | 14-42-20 |
+| E1.2 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Scripts 34–50: Faction Reactions | Fly to 07-09 (brother-in-law house, cell 151) and destroy the Palyar site. | TARG · 07-09 | passed | 0:01:14 | 15-29-00 |
+| E1.3 | [targ-story-state-survey.md](targ-story-state-survey.md) Other rule and narrative facts | Stay aboard the Dominion Dart until the pursuing hostile craft closes in and fires. | TARG · 07-09 | passed | 0:02:52 | 17-06-44 |
+| E1.4 | [targ-benson-script-survey.md](targ-benson-script-survey.md) Script 7: the Escape | Board the Interstellar Ship carrying the Novadrive and launch after annoying the Palyar Commander. | TARG · 07-09 | passed | 0:03:27 | 17-17-53 |
 
 ### Gaps
 
@@ -145,16 +145,16 @@ None in this chapter.
 
 ## Evidence: authored surface Shrine at 20-20 (`secrets-shrine`)
 
-Run 2026-12-07T12:20:31.310Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-07T12:51:12.668Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and player standing on foot just outside the Shrine region at 20-20; carrying Energy Crystal (31) below Key 18 (18) in the LIFO Carried Stack.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| E3.1 | [targ-talk-scripts.md](targ-talk-scripts.md) Shrine | Walk into the Shrine surface region at cell 20-20. | TARG · 20-20 | passed | 0:00:09 | 10-56-31 |
-| E3.2 | [targ-talk-scripts.md](targ-talk-scripts.md) Shrine | Drop a non-crystal object (Key 18) inside the Shrine region. | TARG · 20-20 | passed | 0:00:26 | 11-12-35 |
-| E3.3 | [targ-talk-scripts.md](targ-talk-scripts.md) Shrine | Drop the Energy Crystal (slot 31) inside the Shrine region. | TARG · 20-20 | passed | 0:01:12 | 11-58-58 |
+| E3.1 | [../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md](../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md) Decision | Walk into the Shrine surface region at cell 20-20. | TARG · 20-20 | passed | 0:00:09 | 10-56-02 |
+| E3.2 | [../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md](../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md) Decision | Drop a non-crystal object (Key 18) inside the Shrine region. | TARG · 20-20 | passed | 0:00:24 | 11-11-15 |
+| E3.3 | [../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md](../adr/0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md) Decision | Drop the Energy Crystal (slot 31) inside the Shrine region. | TARG · 20-20 | passed | 0:01:11 | 11-58-28 |
 
 ### Gaps
 
@@ -162,16 +162,16 @@ None in this chapter.
 
 ## Evidence: Room 127 World Flip and recovery (`secrets-world-flip`)
 
-Run 2026-12-07T12:21:43.722Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
+Run 2026-12-07T12:52:24.546Z. Start: a built Session Resume record: a fresh GameplaySession moved through the stated assumptions and round-tripped through the schema-24 Save codec.
 It assumes: Dominion Dart bought (4,000 CR) and player standing in Colony Craft Room 144; carrying Skeleton Key (48) so every doorway on the recovery path opens cleanly; high-altitude craft slot 3 parked on the 09-06 surface lift pad for the return climb.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| E4.1 | [targ-story-state-survey.md](targ-story-state-survey.md) game.worldFlipped | Cross from Colony Craft Room 144 into Room 127. | COLONY CRAFT · Room 127 | passed | 0:00:04 | 10-51-03 |
-| E4.2 | [targ-story-state-survey.md](targ-story-state-survey.md) game.worldFlipped | Exit Room 127 into Room 86, return to 09-06 surface, fly back to the Colony Craft and descend to Room 8 under flipped controls. | COLONY CRAFT · Room 8 | passed | 0:02:00 | 12-46-38 |
-| E4.3 | [targ-story-state-survey.md](targ-story-state-survey.md) game.worldFlipped | Walk back to Room 144 under flipped controls and cross into Room 127 a second time. | COLONY CRAFT · Room 127 | passed | 0:02:17 | 13-04-32 |
+| E4.1 | [targ-story-state-survey.md](targ-story-state-survey.md) Other rule and narrative facts | Cross from Colony Craft Room 144 into Room 127. | COLONY CRAFT · Room 127 | passed | 0:00:03 | 10-49-52 |
+| E4.2 | [targ-story-state-survey.md](targ-story-state-survey.md) Other rule and narrative facts | Exit Room 127 into Room 86, return to 09-06 surface, fly back to the Colony Craft and descend to Room 8 under flipped controls. | COLONY CRAFT · Room 8 | passed | 0:01:35 | 12-22-29 |
+| E4.3 | [targ-story-state-survey.md](targ-story-state-survey.md) Other rule and narrative facts | Walk back to Room 144 under flipped controls and cross into Room 127 a second time. | COLONY CRAFT · Room 127 | passed | 0:01:44 | 12-30-51 |
 
 ### Gaps
 

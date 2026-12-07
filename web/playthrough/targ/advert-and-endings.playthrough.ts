@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 import { shootSurfaceSite } from './flight.ts';
-import { CELL_SIZE } from './planner.ts';
+import { CELL_SIZE, siteFiringPosition } from './planner.ts';
 import { ADVERT_AND_ENDINGS } from './route.ts';
 import { recordRun } from './run.ts';
-import { pressUntil, readState, waitForBenson } from './session.ts';
+import {
+  pressUntil,
+  readState,
+  waitForBenson,
+  waitForSimSeconds
+} from './session.ts';
 import { startFrom, type TargStart } from './starts.ts';
 import { boardCraftAt, leaveCraft, walkTo } from './steering.ts';
 
@@ -16,8 +21,9 @@ const SHIP_SLOT = 7;
 const RESTORATION_SLOT = 24;
 const NOVADRIVE_SLOT = 25;
 
-const DART_X = 2 * CELL_SIZE + 32_768;
-const DART_Z = 3 * CELL_SIZE + 36_000;
+const DART_POS = siteFiringPosition(2, 3);
+const DART_X = DART_POS.x;
+const DART_Z = DART_POS.z;
 const SHIP_X = 2 * CELL_SIZE + 32_768;
 const SHIP_Z = 3 * CELL_SIZE + 39_000;
 const NOVADRIVE_X = 2 * CELL_SIZE + 30_000;
@@ -129,8 +135,9 @@ test('Evidence Playthrough: Novagen advert destruction, Restoration and Escape r
           );
           await boardCraftAt(page, DART_SLOT, DART_X, DART_Z, true);
           await shootSurfaceSite(page, 2, 3, { allowHostile: true });
-          // Give the restoration projectile time to impact block 50 and clear its destroyed flag.
-          await page.waitForTimeout(1000);
+          // Wait 1.5 s of simulation time so the 0.8 s restoration projectile finishes its flight
+          // and clears block 50's destroyed bit even on slow 4–6 FPS runners.
+          await waitForSimSeconds(page, 1.5);
           await leaveCraft(page);
           await boardCraftAt(page, SHIP_SLOT, SHIP_X, SHIP_Z, true);
           await waitForBenson(page, 'PRESS Y TO LAUNCH', 45);
