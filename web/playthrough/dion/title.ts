@@ -45,7 +45,7 @@ export const DION: PlaythroughTitle = {
     'steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.',
     'Triage turns a lead into a missing feature, a confirmed divergence or a solution error.',
     '',
-    `Chapters split where the solution moves to another Body. Dion offers ${OFFERED_BODIES_LIST}, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS and *Bankrupt Bil / Bacchus Casino* on BACCHUS). ACAR does not order the explosives it lists; the order here`,
+    `Chapters split where the solution moves to another Body. Dion offers ${OFFERED_BODIES_LIST}, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS, *Bankrupt Bil / Bacchus Casino* on BACCHUS, and *Blast Bil's Battle Craft Fleet* across all 13 encounter programmes). ACAR does not order the explosives it lists; the order here`,
     'is the harness’s own.'
   ],
   name: 'Mercenary III',

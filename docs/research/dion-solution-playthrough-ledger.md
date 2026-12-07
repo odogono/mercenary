@@ -13,7 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION, LOGOS and BACCHUS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS and *Bankrupt Bil / Bacchus Casino* on BACCHUS). ACAR does not order the explosives it lists; the order here
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION, LOGOS, BACCHUS, PAN, THALIA and PERSEUS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS, *Bankrupt Bil / Bacchus Casino* on BACCHUS, and *Blast Bil's Battle Craft Fleet* across all 13 encounter programmes). ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
 Steps are paraphrased with a citation; no solution text is copied here. An Evidence
@@ -219,6 +219,23 @@ It assumes: ELECTROMAGNET (slot 131, CLOTHO AMPLIN ELECTONICS 50:$56) acquired v
 | C.1 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 1. Unoffered Body: BACCHUS (body-23, offset $5C, group 24) | Enter BOSHERS BAR (24:$30) on BACCHUS, walk up to the FRUIT MACHINE (146) and open ELECTROMAGNET (131). | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:01:37 | 00-03-30 |
 | C.2 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 2. Casino Minigames & Rigging Mechanics (ROM Disassembly) | Play FRUIT MACHINE with Space and use ELECTROMAGNET (+) to lock three Bells for the first 50M Magic Jackpot. | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:01:51 | 00-03-44 |
 | C.3 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 3. Script $76 (118, $75E9D, avail = $E0) — Complete Flow | Continue rigging 50M Magic Jackpots on the FRUIT MACHINE until the casino bankroll ($731E) goes negative and triggers Script $76. | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:03:06 | 00-04-59 |
+
+### Gaps
+
+None in this chapter.
+
+## Blast Bil's Battle Craft Fleet ending ($81) (`ending-fleet`)
+
+Run 2026-12-07T14:54:05.895Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: KEY - EAGLE 9SE (slot 181) and SHIELD (slot 193) acquired via real Take actions (opening 51,009,000.00 credits, flag $0A / $14 / $16 clear); 88 of the 90 Battle Craft across the 13 encounter programmes in $6E50..$6E83 already destroyed (all 13 programmes, un-gated Location Triggers 136/137/140/142/143, PAN/THALIA/PERSEUS Body-Entry rules and the mine-site 2..5 prerequisite are verified in web/test/dion-fleet-ending.test.ts), leaving TOLOSA programme 0 with 1 passive OBSERVER ($6E50 = 1) and 1 hostile ATTACK SHIP ($6E52 = 1, fleetRemaining = 2); standing on foot on TOLOSA ($64) with Body-Entry programme 0 active and the Eagle 9SE (slot 3) parked beside the player (the console’s goto TOLOSA and fetch object).
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| F.1 | [mercenary-iii-fleet-ending.md](mercenary-iii-fleet-ending.md) 1. Player Projectiles, Firing & Hit Detection (ROM Disassembly) | Verify firing (KeyF) is refused on foot, then board the parked EAGLE 9SE on TOLOSA, take off and hover. | TOLOSA | passed | 0:00:11 | 00-02-05 |
+| F.2 | [mercenary-iii-fleet-ending.md](mercenary-iii-fleet-ending.md) 2. Complete Encounter Pair Table ($6E50..$6E83) & Battle Craft Fleet Counter ($52964) | Hold KeyF while sweeping pitch (ArrowDown / ArrowUp) to fire Player Projectiles, destroy the passive OBSERVER and promote the encounter to hostile ATTACK SHIP, and destroy the final Battle Craft. | TOLOSA | passed | 0:00:33 | 00-02-28 |
+| F.3 | [mercenary-iii-fleet-ending.md](mercenary-iii-fleet-ending.md) 4. Script $81 (129, $761EC) & Unoffered Bodies Required | Observe Script $81 set flag $14 and universal win flag $16 and play the Blast Bil’s Battle Craft Fleet and State Hero newsflash. | TOLOSA | passed | 0:01:23 | 00-03-17 |
 
 ### Gaps
 

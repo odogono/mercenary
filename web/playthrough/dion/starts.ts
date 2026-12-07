@@ -33,8 +33,13 @@ export type DionStartAction =
   | { readonly action: 'drop'; readonly slot?: number }
   | { readonly action: 'activate' }
   | { readonly action: 'answer'; readonly key: string; readonly prompt: string }
+  | { readonly action: 'body'; readonly name: string }
   | { readonly action: 'cell'; readonly x: number; readonly z: number }
   | { readonly action: 'clock'; readonly seconds: number }
+  | {
+      readonly action: 'fleet';
+      readonly pairs: Readonly<Record<number, readonly [number, number]>>;
+    }
   | { readonly action: 'floor'; readonly floor: number }
   | { readonly action: 'region'; readonly region: number }
   | { readonly action: 'register'; readonly name: string }
@@ -237,6 +242,29 @@ export const startFrom = async (
           }
         };
       }
+      setFleetPairs(
+        pairs: Readonly<Record<number, readonly [number, number]>>
+      ) {
+        const tc = this.state.tourcraft!;
+        const nextPairs = [...tc.encounter.pairBytes];
+        for (let i = 0; i < 52; i += 2) {
+          nextPairs[i] = 0;
+        }
+        for (const [programmeKey, [passive, hostile]] of Object.entries(
+          pairs
+        )) {
+          const programme = Number(programmeKey);
+          nextPairs[programme] = passive;
+          nextPairs[programme + 2] = hostile;
+        }
+        this.state = {
+          ...this.state,
+          tourcraft: {
+            ...tc,
+            encounter: { ...tc.encounter, pairBytes: nextPairs }
+          }
+        };
+      }
     }
     const session = new Seed(content);
     const fetched: Record<number, { x: number; z: number }> = {};
@@ -282,6 +310,21 @@ export const startFrom = async (
         if (!session.snapshot.narrative.flags[10]) {
           throw new Error("the built start's register did not set flag 10");
         }
+        continue;
+      }
+      if (step.action === 'body') {
+        session.advance(11 / 50);
+        const outcome = session.switchToBody(step.name);
+        if (outcome.kind === 'declined') {
+          throw new Error(
+            `the built start's body ${step.name} was declined: ${outcome.reason}`
+          );
+        }
+        session.advance(11 / 50);
+        continue;
+      }
+      if (step.action === 'fleet') {
+        session.setFleetPairs(step.pairs);
         continue;
       }
       if (step.action === 'cell') {
