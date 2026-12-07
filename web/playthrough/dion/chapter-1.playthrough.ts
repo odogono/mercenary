@@ -6,11 +6,11 @@ import { CHAPTER_1 as STEP } from './route.ts';
 import {
   attribute,
   carried,
+  drop,
   head,
   newGame,
   number,
-  pressUntil,
-  rotateTo
+  pressUntil
 } from './session.ts';
 import { face, takeOff, walk } from './steering.ts';
 import { DION } from './title.ts';
@@ -56,18 +56,16 @@ test('Chapter 1: the METIS prison to airborne in the Eagle 9SE', async ({
         `the New Game shows no BUS PASS carried: ${before.join(', ')}`
       );
     }
-    await rotateTo(page, 'BUS PASS');
-    const dropped = async () => (await head(page)) !== 'BUS PASS';
     let refused: string | null = null;
     try {
-      await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS', 5000);
+      await drop(page, 'BUS PASS', 5000);
     } catch {
       // Where the game starts, the nearest drawn resident is NULL (slot 10), close enough to be
       // the support a Drop lands on, and it supports nothing. The original's opening has the same
       // candidate (#772's key-back route), so a player steps clear of it and drops again.
       refused = await attribute(page, 'message');
       await walk(page, [{ name: 'clear of NULL', radius: 40, to: at(0, 250) }]);
-      await pressUntil(page, 'KeyD', dropped, 'Drop the BUS PASS');
+      await drop(page, 'BUS PASS');
     }
     const after = await carried(page);
     expect(after).not.toContain('BUS PASS');

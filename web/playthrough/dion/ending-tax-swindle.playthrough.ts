@@ -7,11 +7,9 @@ import {
   attribute,
   awaitMessage,
   carried,
-  head,
+  drop,
   listenToMessages,
-  number,
-  pressUntil,
-  rotateTo
+  number
 } from './session.ts';
 import { startFrom } from './starts.ts';
 import { walk, walkThrough } from './steering.ts';
@@ -43,12 +41,14 @@ const ACME_UNIVERSAL = 135;
 const POWERGLOVE = 157;
 const PC_BIL_REPORT = 188;
 const RED_TAPE = 126;
-const DOOR_KEY_PRISON = 37;
+const DOOR_KEY_H = 37;
 const INSTANT_PRISON = 213;
-const DOOR_KEY_HQ_OUTER = 31;
-const DOOR_KEY_HQ_INNER = 32;
+const DOOR_KEY_B = 31;
+const DOOR_KEY_C = 32;
 const PCB_SEATED = 218;
-const LAND_DEED = 138;
+/// Surface object on `LOGOS` (`8:$06`, `LOGOS SPACEPORT`), used only as a `place` anchor to switch
+/// to `LOGOS` before moving to `8:$32` — the `RED TAPE` route does not use `LAND DEED`.
+const BLACK_BEACON_LOGOS = 164;
 
 const LOGOS_OFFSET = 0x44;
 
@@ -151,8 +151,8 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
       //    and INSTANT PRISON (`213`, ERIS `18:$BE` Floor 9).
       { action: 'place', slot: RED_TAPE },
       { action: 'take', slot: RED_TAPE },
-      { action: 'place', slot: DOOR_KEY_PRISON },
-      { action: 'take', slot: DOOR_KEY_PRISON },
+      { action: 'place', slot: DOOR_KEY_H },
+      { action: 'take', slot: DOOR_KEY_H },
       { action: 'place', slot: INSTANT_PRISON },
       { action: 'take', slot: INSTANT_PRISON },
       { action: 'settle' },
@@ -164,16 +164,17 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
       { action: 'walk', heading: 256, into: 4 },
       { action: 'settle', timed: true },
       // 5. P C BIL HQ keys: DOOR KEY B (`31`, CLOTHO `50:$01`) and DOOR KEY C (`32`, DION EAST `28:$44`).
-      { action: 'place', slot: DOOR_KEY_HQ_OUTER },
-      { action: 'take', slot: DOOR_KEY_HQ_OUTER },
-      { action: 'place', slot: DOOR_KEY_HQ_INNER },
-      { action: 'take', slot: DOOR_KEY_HQ_INNER },
+      { action: 'place', slot: DOOR_KEY_B },
+      { action: 'take', slot: DOOR_KEY_B },
+      { action: 'place', slot: DOOR_KEY_C },
+      { action: 'take', slot: DOOR_KEY_C },
       // 6. Take PCB SEATED (`218`) in TOLOSA P C BIL HQ (`23:$12` Floor 10), firing Script `$73`.
       { action: 'place', slot: PCB_SEATED },
       { action: 'take', slot: PCB_SEATED },
       { action: 'settle' },
-      // 7. Stand on LOGOS at `8:$32` (`BUILDING SITE`, cell `02-03`).
-      { action: 'place', slot: LAND_DEED },
+      // 7. Stand on LOGOS at `8:$32` (`BUILDING SITE`, cell `02-03`), using BLACK BEACON (`164`)
+      //    only as a placement anchor to switch to LOGOS.
+      { action: 'place', slot: BLACK_BEACON_LOGOS },
       { action: 'cell', x: 2, z: 3 },
       { action: 'settle' }
     ],
@@ -208,6 +209,14 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
   expect(
     await attribute(page, 'planning-permission'),
     'flag $0C clear (using RED TAPE bypass)'
+  ).toBe('false');
+  expect(
+    setup.flags[0x0a],
+    'flag $0A clear so Script $78 takes the Hero epilogue branch'
+  ).toBe(false);
+  expect(
+    await attribute(page, 'registered-candidate'),
+    'not registered as election candidate (flag $0A clear)'
   ).toBe('false');
   expect(
     await attribute(page, 'tax-swindle'),
@@ -251,13 +260,7 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
         to: world(prison, BUILD_SITE_DROP)
       }
     ]);
-    await rotateTo(page, 'INSTANT PRISON');
-    await pressUntil(
-      page,
-      'KeyD',
-      async () => (await head(page)) !== 'INSTANT PRISON',
-      'Drop INSTANT PRISON'
-    );
+    await drop(page, 'INSTANT PRISON');
     await awaitMessage(
       page,
       'DANGER!   BUILDERS AT WORK   STAND WELL BACK',
@@ -288,7 +291,7 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
     expect(
       prison.doorKeys,
       'LOGOS INSTANT PRISON Floor 0 door requires DOOR KEY H (slot 37)'
-    ).toContain(DOOR_KEY_PRISON);
+    ).toContain(DOOR_KEY_H);
     const stackBefore = await carried(page);
     expect(stackBefore, 'DOOR KEY H is carried').toContain('DOOR KEY H');
     expect(stackBefore, 'PCB SEATED is carried').toContain('PCB SEATED');
@@ -296,13 +299,7 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
     await walkThrough(page, prison, CELL_INTERIOR, 'INSTANT PRISON cell');
     expect(await number(page, 'region'), 'inside prison cell Region 1').toBe(1);
 
-    await rotateTo(page, 'PCB SEATED');
-    await pressUntil(
-      page,
-      'KeyD',
-      async () => (await head(page)) !== 'PCB SEATED',
-      'Drop PCB SEATED'
-    );
+    await drop(page, 'PCB SEATED');
     expect(
       await carried(page),
       'PCB SEATED dropped inside prison cell'
@@ -349,6 +346,21 @@ test('Evidence Playthrough: Discredit / Tax Swindle ending ($78)', async ({
     expect(await attribute(page, 'deputised')).toBe('true');
     expect(await attribute(page, 'instant-prison-built')).toBe('true');
     expect(await attribute(page, 'dead')).toBe('false');
+
+    // `$20 object_bit $DA $84` sets fixed bit 4 (`0x10`) on slot 218 so Bil cannot be taken back out.
+    await expect
+      .poll(async () => attribute(page, 'script-active'), {
+        intervals: [250],
+        timeout: 30_000
+      })
+      .toBe('false');
+    await page.keyboard.press('Backquote');
+    await page.locator('#console-input').fill(`get ${PCB_SEATED}`);
+    await page.locator('#console-input').press('Enter');
+    await expect(page.locator('#console-log')).toContainText(
+      `object ${PCB_SEATED} is fixed in place`
+    );
+    await page.keyboard.press('Backquote');
   });
 
   await chapter.finish();

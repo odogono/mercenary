@@ -32,6 +32,13 @@ import {
   type DionStructure
 } from './world.ts';
 
+/// Region flag bit 14 (`$4000`): marks an exterior surface region where on-foot Drop and
+/// outdoor boarding are permitted.
+export const REGION_EXTERIOR_BIT = 0x40_00;
+
+/// Region flags for an empty workspace cell (bit 15 terminal + exterior bit 14).
+const EMPTY_REGION_FLAGS = 0x80_00 | REGION_EXTERIOR_BIT;
+
 const box = (v: unknown) => {
   const r = record(v, 'island.box');
   return { x: pair(r['x'], 'island.box.x'), z: pair(r['z'], 'island.box.z') };
@@ -107,7 +114,7 @@ export const tourcraftFrameWorld = (
     regions: [
       {
         bounds: { x: [-32_768, 32_767], z: [-32_768, 32_767] },
-        flags: 0xc0_00,
+        flags: EMPTY_REGION_FLAGS,
         queue: []
       }
     ],

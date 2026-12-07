@@ -13,7 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION and LOGOS, covering the full route through the *Blow it up* ending. ACAR does not order the explosives it lists; the order here
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION and LOGOS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS). ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
 Steps are paraphrased with a citation; no solution text is copied here. An Evidence
@@ -209,7 +209,7 @@ It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERS
 
 ## Discredit / Tax Swindle ending ($78) (`ending-tax-swindle`)
 
-Run 2026-12-07T09:55:39.407Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+Run 2026-12-07T11:16:36.619Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
 It assumes: the BUS PASS, TAXICARD and ACME UNIVERSAL dropped on METIS at the start so the 10-slot carried stack holds the Tax Swindle items; POWERGLOVE (slot 157), P C BIL REPORT (slot 188, DION EAST 28:$15), RED TAPE (slot 126, ERIS BARE ISLAND 20:$66), DOOR KEY H (slot 37, ERIS 18:$BE Floor 8) and INSTANT PRISON (slot 213, ERIS 18:$BE Floor 9) acquired via real Take actions; deputised at ERIS EXCHEQUER DISTRICT A (18:$11 Floor 4) carrying P C BIL REPORT via Script $9F (flag $18 set, 6,000,000.00 back taxes paid leaving 45,009,000.00 credits, flag $16 clear); DOOR KEY B (slot 31, CLOTHO 50:$01), DOOR KEY C (slot 32, DION EAST 28:$44) and PCB SEATED (slot 218, TOLOSA P C BIL HQ 23:$12 Floor 10, firing Script $73) acquired via real Take actions; standing on LOGOS at BUILDING SITE 02-03 (8:$32, unbuilt with $57DA entry 0 still present, flag $0B and flag $0C clear).
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -217,8 +217,8 @@ It assumes: the BUS PASS, TAXICARD and ACME UNIVERSAL dropped on METIS at the st
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | T.1 | [mercenary-iii-tax-swindle-ending.md](mercenary-iii-tax-swindle-ending.md) 2. Constructing the LOGOS Instant Prison ($5591E..$55928, $515DC..$516AC) | Walk into 8:$32’s build window on LOGOS, Drop INSTANT PRISON with RED TAPE carried, stand back and wait for construction to finish. | LOGOS · LOGOS CITY · 02-03 · Floor 0 | passed | 0:00:43 | 00-05-42 |
-| T.2 | [mercenary-iii-tax-swindle-ending.md](mercenary-iii-tax-swindle-ending.md) 2. Constructing the LOGOS Instant Prison ($5591E..$55928, $515DC..$516AC) | Enter the constructed Instant Prison (8:$32) using DOOR KEY H (slot 37) into Region 1 and Drop PCB SEATED. | LOGOS · LOGOS CITY · 02-03 · Floor 0 | passed | 0:01:22 | 00-06-21 |
-| T.3 | [mercenary-iii-tax-swindle-ending.md](mercenary-iii-tax-swindle-ending.md) 3. Script $78 (120, $75FA1) and the authority check (flag $18) | Walk out of the Instant Prison into exterior Region 3 to trigger Script $78 and discredit P C Bil. | LOGOS · LOGOS CITY · 02-03 · Floor 0 | passed | 0:01:56 | 00-06-55 |
+| T.2 | [mercenary-iii-tax-swindle-ending.md](mercenary-iii-tax-swindle-ending.md) 2. Constructing the LOGOS Instant Prison ($5591E..$55928, $515DC..$516AC) | Enter the constructed Instant Prison (8:$32) using DOOR KEY H (slot 37) into Region 1 and Drop PCB SEATED. | LOGOS · LOGOS CITY · 02-03 · Floor 0 | passed | 0:01:23 | 00-06-22 |
+| T.3 | [mercenary-iii-tax-swindle-ending.md](mercenary-iii-tax-swindle-ending.md) 3. Script $78 (120, $75FA1) and the authority check (flag $18) | Walk out of the Instant Prison into exterior Region 3 to trigger Script $78 and discredit P C Bil. | LOGOS · LOGOS CITY · 02-03 · Floor 0 | passed | 0:02:07 | 00-07-06 |
 
 ### Gaps
 

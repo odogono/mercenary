@@ -107,7 +107,7 @@ import {
   type TourcraftBatch
 } from './tourcraftEvents.ts';
 import { TourcraftFlight } from './tourcraftFlight.ts';
-import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { REGION_EXTERIOR_BIT, tourcraftFrameWorld } from './tourcraftFrame.ts';
 import { activeGroup, activeIsland, bodyName } from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
@@ -1192,7 +1192,7 @@ export class TourcraftSession extends DionSession {
     const interior =
       !aboard &&
       !this.state.taxi.passenger &&
-      (this.admissionFlags() & 0x40_00) === 0
+      (this.admissionFlags() & REGION_EXTERIOR_BIT) === 0
         ? {
             associations: structure?.associations.map(a => a.id) ?? [],
             region
@@ -2878,7 +2878,7 @@ export class TourcraftSession extends DionSession {
     const header = this.content.world.models.get(resident.model ?? -1)?.header;
     if (
       this.aboard ||
-      !(e.owners['candidate']!['regionFlags']! & 0x40_00) ||
+      !(e.owners['candidate']!['regionFlags']! & REGION_EXTERIOR_BIT) ||
       candidate.exponent > 9 ||
       resident.bodyOffset !== this.state.location ||
       ![1, 13].includes(header?.op ?? 0) ||
@@ -2949,7 +2949,10 @@ export class TourcraftSession extends DionSession {
       this.state = { ...this.state, pending: null };
       const header = this.content.world.models.get(13)?.header;
       if (
-        !(this.expanded.owners['candidate']!['regionFlags']! & 0x40_00) ||
+        !(
+          this.expanded.owners['candidate']!['regionFlags']! &
+          REGION_EXTERIOR_BIT
+        ) ||
         this.expanded.flight?.mode === 'surface' ||
         this.expanded.flight?.mode === 'space' ||
         candidate.exponent > 9 ||
