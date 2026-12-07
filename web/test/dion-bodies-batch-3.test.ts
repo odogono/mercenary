@@ -156,16 +156,16 @@ describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () =
     for (const expected of BATCH_3_BODIES) {
       const cmd = parseDionConsoleCommand(
         `switch ${expected.name.toLowerCase()}`
-      )!;
+      );
       expect(cmd).toBeDefined();
-      const lines = executeDionConsoleCommand(cmd, host);
+      const lines = executeDionConsoleCommand(cmd!, host);
       expect(lines[0]).not.toMatch(/^switch declined:/);
       expect(session.snapshot.location).toBe(expected.offset);
       expect(tourcraftWhere(session)).toContain(expected.name);
 
       // Both renderers produce valid output on the Body.
       const frame = session.planFrame();
-      expect(frame.description.primitives.length).toBeGreaterThanOrEqual(0);
+      expect(frame.description.primitives.length).toBeGreaterThan(0);
       const enhanced = session.enhancedScene();
       expect(enhanced.inSpace).toBe(false);
       expect(enhanced.pose.body).toBe(`dion-${expected.offset}`);
