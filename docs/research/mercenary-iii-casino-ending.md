@@ -81,7 +81,7 @@ Under [ADR 0002](../adr/0002-separate-rom-research-from-implementation.md), the 
 - **Location Triggers (`group-24.ram` at `$2303D`):**
   - `24:$30` (`BOSHERS BAR`), `region = 0` (any indoor), `floor = 0` → **Script `$3E` (`62`, `avail = $E0`, `$765AD`)**: introduces the `50M` jackpot and Space bar play; if `flag $0A == 1` (registered candidate), branches at `$766B8` to **`$757E2`** (waits `500` VBL, `adjust_6EAA $90` = **`-10%`**, prints `NEWSFLASH - ] IN VICE SCANDAL` / `ELECTION CANDIDATE SEEN IN GAMBLING DEN` / `] POLL PLUMMETS TO [%`).
   - `24:$31` (`UNCLES CASINO`), `region = 0` (any indoor), `floor = 0` → **Script `$3F` (`63`, `avail = $E0`, `$76495`)**: introduces the Wheel of Fortune (`2M` stake, Space bar play); if `flag $0A == 1`, branches at `$765A6` to the same **`$757E2`** `-10%` vice-scandal penalty.
-  - `24:$31` (`UNCLES CASINO`), `region = $FF` (surface), `floor = 0` → **Script `$8D` (`141`, `avail = $E0`, `$761D1`)**: if `flag $16 == 0`, executes **`$2A $DF`** (`$6FF48 ← $FFDF`, encounter programme `~$DF = $20 = 32` at **`$6E70`**: `(6 × $01)` → `(3 × $FE)` → `(4 × $01)` → `(4 × $FD)` → `(6 × $01)` → `(0 × $FE)`).
+  - `24:$31` (`UNCLES CASINO`), `region = $FF` (surface), `floor = 0` → **Script `$8D` (`141`, `avail = $E0`, `$761D1`)**: if `flag $16 == 0`, executes **`$2A $DF`** (`$6FF48 ← $FFDF`, encounter programme `~$DF = $20 = 32` at **`$6E70`**: passive `(6 × $01)` → hostile `$6E72` `(3 × $FE)`; when the hostile count reaches `0`, `$51152` clears `$6FF48` and ends the encounter).
 
 ---
 
