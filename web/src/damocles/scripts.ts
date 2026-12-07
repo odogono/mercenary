@@ -339,14 +339,19 @@ export const BALANCE_MODULUS = 1_000_000_000_000;
 export const leadingWordDigits = (word: number): number =>
   Number.parseInt(word.toString(16).padStart(4, '0'), 10) * 100_000_000;
 
+/// The middle BCD word of a six-byte `record.bcd.add` operand (bytes 2–3, hundreds through
+/// hundreds of thousands, with two decimal places below).
+export const middleWordDigits = (word: number): number =>
+  Number.parseInt(word.toString(16).padStart(4, '0'), 10) * 10_000;
+
 /// `record.bcd.add $00F8 $0001 $0000 $0000` in `$16` and `$0D`: one million credits.
 export const MILLION_CREDITS = leadingWordDigits(0x00_01);
 /// `record.bcd.add $00F8 $0025 $0000 $0000` in `$3C`: twenty-five million, Lloyds' reward.
 export const SPECIAL_REWARD = leadingWordDigits(0x00_25);
 /// `record.bcd.add $00F8 $0000 $0100 $0000` in `$07`: ten thousand credits, GUM's gift.
-export const GUM_GIFT_CREDITS = 1_000_000;
+export const GUM_GIFT_CREDITS = middleWordDigits(0x01_00);
 /// `record.bcd.add $00F8 $0000 $0010 $0000` in `$0D`: one thousand credits, second lottery prize.
-export const LOTTERY_SECOND_PRIZE = 100_000;
+export const LOTTERY_SECOND_PRIZE = middleWordDigits(0x00_10);
 /// Resident slot `$DA`, LOTTERY TICKET, whose carried flag `$0D` tests (`$070FB6`).
 export const LOTTERY_TICKET_SLOT = 0xda;
 /// `$070FF0` and `$071038`: a drawn word below `$C000` misses the prize.
@@ -567,27 +572,36 @@ const locationNotice = (
 /// first prize 1,000,000, second prize 1,000, or the winning number with no payout.
 const stateLottery = (): Script => {
   const epilogue = sharedEpilogue();
-  const hasTicket = 3 + epilogue.length;
-  const secondDraw = hasTicket + 3 + epilogue.length;
-  const noPrize = secondDraw + 3 + epilogue.length;
+  const noTicket: readonly Op[] = [message('script13-inline-2'), ...epilogue];
+  const firstPrize: readonly Op[] = [
+    message('script13-inline-3'),
+    { amount: MILLION_CREDITS, kind: 'add-balance' },
+    ...epilogue
+  ];
+  const secondPrize: readonly Op[] = [
+    message('script13-inline-4'),
+    { amount: LOTTERY_SECOND_PRIZE, kind: 'add-balance' },
+    ...epilogue
+  ];
+  const noPrizeBody: readonly Op[] = [
+    message('script13-inline-5'),
+    ...epilogue
+  ];
+  const hasTicket = 2 + noTicket.length;
+  const secondDraw = hasTicket + 1 + firstPrize.length;
+  const noPrize = secondDraw + 1 + secondPrize.length;
   const ops: readonly Op[] = [
     message('script13-inline-1'),
     { kind: 'if-carried', slot: LOTTERY_TICKET_SLOT, to: hasTicket },
-    message('script13-inline-2'),
-    ...epilogue,
+    ...noTicket,
     // $070FF0
     { below: LOTTERY_DRAW_BELOW, kind: 'random-skip', to: secondDraw },
-    message('script13-inline-3'),
-    { amount: MILLION_CREDITS, kind: 'add-balance' },
-    ...epilogue,
+    ...firstPrize,
     // $071038
     { below: LOTTERY_DRAW_BELOW, kind: 'random-skip', to: noPrize },
-    message('script13-inline-4'),
-    { amount: LOTTERY_SECOND_PRIZE, kind: 'add-balance' },
-    ...epilogue,
+    ...secondPrize,
     // $071080
-    message('script13-inline-5'),
-    ...epilogue
+    ...noPrizeBody
   ];
   if (
     ops[hasTicket]?.kind !== 'random-skip' ||
@@ -605,26 +619,39 @@ const stateLottery = (): Script => {
 /// or above zeroes it.
 const unclesCasino = (): Script => {
   const epilogue = sharedEpilogue();
-  const bet = 3 + 5;
-  const win = bet + 3 + epilogue.length;
-  const decline = win + 2 + epilogue.length;
-  const ops: readonly Op[] = [
+  const preamble: readonly Op[] = [
     message('script63-inline-1'),
     { kind: 'clear-key' },
-    message('script63-inline-2'),
-    ...answer(3, bet, decline),
-    // $071F9A
-    { below: CASINO_WIN_BELOW, kind: 'random-skip', to: win },
+    message('script63-inline-2')
+  ];
+  const lossBody: readonly Op[] = [
     message('script63-inline-3'),
     { kind: 'zero-balance' },
-    ...epilogue,
-    // $071FDE
+    ...epilogue
+  ];
+  const winBody: readonly Op[] = [
     message('script63-inline-4'),
     { kind: 'double-balance' },
-    ...epilogue,
-    // $072016
+    ...epilogue
+  ];
+  const declineBody: readonly Op[] = [
     message('script63-inline-5'),
     ...epilogue
+  ];
+  const pollLength = answer(0, 0, 0).length;
+  const bet = preamble.length + pollLength;
+  const win = bet + 1 + lossBody.length;
+  const decline = win + winBody.length;
+  const ops: readonly Op[] = [
+    ...preamble,
+    ...answer(preamble.length, bet, decline),
+    // $071F9A
+    { below: CASINO_WIN_BELOW, kind: 'random-skip', to: win },
+    ...lossBody,
+    // $071FDE
+    ...winBody,
+    // $072016
+    ...declineBody
   ];
   if (
     ops[bet]?.kind !== 'random-skip' ||

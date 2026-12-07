@@ -441,8 +441,8 @@ const scriptRules = (
   };
 };
 
-/// Run a trigger to completion, returning every message presented, sound cues requested and
-/// the final script state.
+/// Run a trigger to completion, returning every message presented (with the frame it appeared on),
+/// sound cues requested and the final script state.
 const runToEnd = (
   initial: ScriptState,
   trigger: number,
@@ -450,10 +450,12 @@ const runToEnd = (
   onFrame?: (frame: number, state: ScriptState) => ScriptState | undefined
 ): {
   readonly cues: readonly string[];
+  readonly frames: readonly (readonly [number, string])[];
   readonly messages: readonly string[];
   readonly state: ScriptState;
 } => {
   const cues: string[] = [];
+  const frames: [number, string][] = [];
   const messages: string[] = [];
   const collect = (effects: readonly Effect[]) => {
     for (const effect of effects) {
@@ -467,6 +469,7 @@ const runToEnd = (
   let state = launch.state;
   let last = state.message?.id ?? null;
   if (last !== null) {
+    frames.push([0, last]);
     messages.push(last);
   }
   for (let frame = 1; frame <= 2000; frame += 1) {
@@ -479,11 +482,12 @@ const runToEnd = (
     state = step.state;
     const current = state.message?.id ?? null;
     if (current !== null && current !== last) {
+      frames.push([frame, current]);
       messages.push(current);
     }
     last = current;
     if (state.execution === null && state.message === null) {
-      return { cues, messages, state };
+      return { cues, frames, messages, state };
     }
   }
   throw new Error(`trigger ${trigger} did not finish`);
@@ -664,7 +668,9 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
     expect(lostO.state.balance).toBe(0);
     expect(lostO.cues).toEqual(['answer']);
 
-    // Timing out (500 ticks, no key pressed) falls through into the bet and wraps modulo 12 digits.
+    // Timing out (500 ticks, no key pressed) falls through into the bet after the full 500-frame
+    // poll window (200 + 200 frames for the two lines, then ANSWER_FRAMES waiting) and wraps
+    // modulo 12 digits.
     const huge = {
       ...initialScriptState(),
       balance: BALANCE_MODULUS - 100,
@@ -675,17 +681,16 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
       0x3f,
       scriptRules({ noiseWord: CASINO_WIN_BELOW - 1 })
     );
-    expect(timedOut.messages).toEqual([
-      'script63-inline-1',
-      'script63-inline-2',
-      'script63-inline-4',
-      'system-string-50'
+    expect(timedOut.frames).toEqual([
+      [0, 'script63-inline-1'],
+      [200, 'script63-inline-2'],
+      [400 + ANSWER_FRAMES, 'script63-inline-4'],
+      [400 + ANSWER_FRAMES + 200, 'system-string-50']
     ]);
     expect(timedOut.state.balance).toBe(
       ((BALANCE_MODULUS - 100) * 2) % BALANCE_MODULUS
     );
     expect(timedOut.cues).toEqual(['credit']);
-    expect(ANSWER_FRAMES).toBe(500);
   });
 
   test('a schema-29 record migrates with all twelve new location triggers armed, and a schema-30 record must carry them', () => {
