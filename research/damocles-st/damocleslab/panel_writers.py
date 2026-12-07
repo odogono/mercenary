@@ -227,11 +227,49 @@ def centre(sources) -> dict:
     }
 
 
+def a_to_z(sources) -> dict:
+    from .catalogue import walk_group_record
+    fallback_bytes, fallback_provenance = sources.disk_slice('DAM0', 0x4D9F2, 0x4DA06)
+    fallback_text = fallback_bytes.decode('ascii')
+    groups = {}
+    for group in range(42):
+        _, _, ptr = walk_group_record(sources.ram, group)
+        if sources.ram[ptr] == 0:
+            continue
+        pos = ptr + 20
+        places = {}
+        while sources.ram[pos] != 0:
+            cell = sources.ram[pos]
+            raw = sources.ram[pos + 1:pos + 21].decode('ascii')
+            places[f'{cell:02x}'] = [raw[:10], raw[10:]]
+            pos += 21
+        table_bytes, table_provenance = sources.disk_slice('DAM0', ptr, pos + 1)
+        header_raw = table_bytes[:20].decode('ascii')
+        groups[str(group)] = {
+            'address': f'${ptr:05X}',
+            'header': [header_raw[:10], header_raw[10:]],
+            'places': places,
+            'provenance': table_provenance,
+        }
+    return {
+        'writer': '$4DA06',
+        'updater': '$54BF8',
+        'reset': '$4E21E',
+        'tablePointer': '$7A6C',
+        'currentPointer': '$7A70',
+        'fallback': [fallback_text[:10], fallback_text[10:]],
+        'fallbackProvenance': fallback_provenance,
+        'groups': groups,
+        'evidence': 'docs/research/damocles-devices-and-sights.md',
+    }
+
+
 def writer_data(sources) -> dict:
     pairs, pair_provenance = sources.disk_slice('DAM0', 0x526C2, 0x5278A)
     return {
         'fonts': fonts(sources), 'palette': palette(sources),
         'fields': fields(sources), 'centre': centre(sources),
+        'aToZ': a_to_z(sources),
         'decimalPairs': {'address': '$526C2', 'pairs': [list(pairs[i:i + 2]) for i in range(0, len(pairs), 2)],
                          'provenance': pair_provenance},
         'gaps': [
