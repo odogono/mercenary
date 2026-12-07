@@ -186,17 +186,23 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.transporterKey(1)).toEqual({ kind: 'hop', slot: 65 });
     expect(session.snapshot.location).toBe(92);
 
-    // Relocate slot 65 to an unadmitted non-DIALIS, non-VOID Body (MIDAS, offset 8) to verify
-    // port-boundary refusal: digit `1` stays in slot 67, logs a console note, and does not raise
-    // in-game string 20.
+    // Relocate slot 65 to an unadmitted non-DIALIS, non-VOID Body to verify port-boundary
+    // refusal: digit `1` stays in slot 67, logs a console note, and does not raise in-game
+    // string 20.
+    const DIALIS_OFFSET = 0;
+    const VOID_OFFSET = 120;
     const admitted = new Set(
       content.promotion.bodyPlacements.map(b => b.offset)
     );
     const unadmitted = content.system.bodies.find(
-      b => b.offset !== 0 && b.offset !== 120 && !admitted.has(b.offset)
-    )!;
+      b =>
+        b.offset !== DIALIS_OFFSET &&
+        b.offset !== VOID_OFFSET &&
+        !admitted.has(b.offset)
+    );
+    expect(unadmitted).toBeDefined();
     expect(session.placeAtObject(67).kind).toBe('placed');
-    session.relocate(65, unadmitted.offset);
+    session.relocate(65, unadmitted!.offset);
     session.drainNotes();
     expect(session.transporterKey(1)).toEqual({ kind: 'refused' });
     expect(session.snapshot.location).toBe(60);
@@ -204,7 +210,7 @@ describe('Mercenary III Transporters (#1055)', () => {
       'TRANSPORTER NOT AVAILABLE'
     );
     expect(session.drainNotes()).toContain(
-      `transporter 1 (${unadmitted.name} is not admitted)`
+      `transporter 1 (${unadmitted!.name} is not admitted)`
     );
 
     // Ring hop from slot 64 (TOLOSA) stepping up targets slot 65 (relocated to unadmitted Body):
@@ -221,7 +227,7 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.snapshot.location).toBe(100);
     expect(session.inTransporter).toBe(true);
     expect(notes).toContain(
-      `transporter 1 (${unadmitted.name} is not admitted)`
+      `transporter 1 (${unadmitted!.name} is not admitted)`
     );
     // Latch stays held across idle frames (no loop), and digit `3` still hops to METIS.
     frames(session, 3);

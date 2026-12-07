@@ -1,30 +1,26 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
+import { dionEnhancedScene } from '../src/dion/enhancedScene.ts';
+import { planDionFrame } from '../src/dion/frame.ts';
 import {
-  executeDionConsoleCommand,
-  parseDionConsoleCommand,
-  type DionConsoleHost
-} from '../src/dion/console.ts';
-import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
-import {
-  decodeTourcraftRecord,
-  encodeTourcraftRecord,
-  tourcraftWhere
-} from '../src/dion/tourcraftSave.ts';
+  tourcraftFrameWorld,
+  tourcraftOpeningFrameState
+} from '../src/dion/tourcraftFrame.ts';
+import { activeIsland } from '../src/dion/tourcraftIslands.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { frames } from './dion-journey.ts';
+import {
+  assertBodiesSwitchRenderAndSave,
+  frames,
+  loadTestTourcraftContent
+} from './dion-journey.ts';
 
 /// #1228 (Map 5 Batch 4): offer 5 multi-island and large Bodies — ACHERON (`body-03`,
-/// group 6, 28 cells, 7-floor tombs/sphynxes), LACHESIS (`body-07`, group 52 + 9 bare
+/// group 6, 28 cells, 5- and 7-Floor tombs/sphynxes), LACHESIS (`body-07`, group 52 + 9 bare
 /// `group 0` islands), CYCLOPES (`body-10`, group 53 + 4 bare `group 0` islands,
-/// `KARAOKE MACHINE` 94), LUCAN (`body-16`, 12 empty-workspace islands groups 29..40),
-/// and MENTOR (`body-27`, group 26, 23 cells).
+/// `KARAOKE MACHINE` 94), LUCAN (`body-16`, 12 empty-workspace terrain islands in groups
+/// 29..40), and MENTOR (`body-27`, group 26, 23 cells).
 
-const content = await loadTourcraftContent(async path => {
-  const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
-  return { text, value: JSON.parse(text) };
-});
+const content = await loadTestTourcraftContent();
 
 const BATCH_4_BODIES = [
   {
@@ -79,22 +75,8 @@ const BATCH_4_BODIES = [
   }
 ] as const;
 
-const consoleHost = (session: TourcraftSession): DionConsoleHost =>
-  ({
-    persistence: {
-      disarm: () => undefined,
-      load: () => ({ kind: 'done' }),
-      save: () => ({ kind: 'done' })
-    },
-    preferences: {
-      update: () => undefined
-    },
-    session: () => session,
-    typeface: () => undefined
-  }) as unknown as DionConsoleHost;
-
 describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)', () => {
-  test('all 5 Bodies are admitted whole with exact sky draw lists, multi-island groups, placements, ACHERON lifts, and empty services', () => {
+  test('all 5 Bodies are admitted whole with exact sky draw lists, island group lists, placements, ACHERON Floor counts, and empty services', () => {
     for (const expected of BATCH_4_BODIES) {
       const body = content.promotion.bodyPlacements.find(
         b => b.id === expected.id
@@ -129,7 +111,16 @@ describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)',
       expect(sysBody!.skyNight).toBe(expected.skyNight);
     }
 
-    // Verify ACHERON's multi-floor sphynxes (5 floors) and tombs (7 floors).
+    // Pin LUCAN's signed negative-origin islands in the 12-island ring (groups 34..36).
+    const lucan = content.promotion.bodyPlacements.find(
+      b => b.id === 'body-16'
+    )!;
+    expect(lucan.islands.find(i => i.group === 34)!.origin).toEqual([0, -200]);
+    expect(lucan.islands.find(i => i.group === 35)!.origin).toEqual([
+      -100, -173
+    ]);
+
+    // Verify ACHERON's multi-Floor sphynxes (5 Floors) and tombs (7 Floors).
     const floorCount = (group: number, cell: number): number => {
       const placement = content.promotion.placements.find(
         p => p.group === group && p.cell === cell
@@ -144,40 +135,34 @@ describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)',
   });
 
   test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', () => {
-    const session = new TourcraftSession(content);
-    frames(session);
-    const host = consoleHost(session);
+    assertBodiesSwitchRenderAndSave(content, BATCH_4_BODIES);
+  });
 
-    for (const expected of BATCH_4_BODIES) {
-      const cmd = parseDionConsoleCommand(
-        `switch ${expected.name.toLowerCase()}`
-      );
-      expect(cmd).toBeDefined();
-      const lines = executeDionConsoleCommand(cmd!, host);
-      expect(lines[0]).not.toMatch(/^switch declined:/);
-      expect(session.snapshot.location).toBe(expected.offset);
-      expect(tourcraftWhere(session)).toContain(expected.name);
+  test('negative-origin LUCAN island (group 35, [-100, -173]) resolves via activeIsland and renders Authentic & Enhanced', () => {
+    // Signed origin [-100, -173] maps to unsigned 12-bit cells [3996, 3923] in Body Coordinates.
+    const eye = [
+      ((-100 & 0xf_ff) << 16) + 0x80_00,
+      63,
+      ((-173 & 0xf_ff) << 16) + 0x80_00
+    ] as const;
+    const island = activeIsland(content, 64, { x: eye[0], z: eye[2] });
+    expect(island.group).toBe(35);
+    expect(island.origin).toEqual([-100, -173]);
 
-      // Both renderers produce valid output on the Body.
-      const frame = session.planFrame();
-      expect(frame.description.primitives.length).toBeGreaterThan(0);
-      const enhanced = session.enhancedScene();
-      expect(enhanced.inSpace).toBe(false);
-      expect(enhanced.pose.body).toBe(`dion-${expected.offset}`);
-
-      // Save/Resume round-trip preserves Body and pose.
-      const record = decodeTourcraftRecord(
-        encodeTourcraftRecord(
-          content,
-          session.captureResume(),
-          tourcraftWhere(session)
-        ),
-        content
-      );
-      const restored = new TourcraftSession(content, record.snapshot);
-      expect(restored.snapshot.location).toBe(expected.offset);
-      expect(restored.snapshot.eye).toEqual(session.snapshot.eye);
-    }
+    const world = tourcraftFrameWorld(content, 35, [], 64);
+    const opening = tourcraftOpeningFrameState(content);
+    const state = {
+      ...opening,
+      cell: 0,
+      eye,
+      passenger: null,
+      region: 0
+    };
+    const frame = planDionFrame(world, state);
+    expect(frame.description.primitives.length).toBeGreaterThan(0);
+    const enhanced = dionEnhancedScene(world, state);
+    expect(enhanced.inSpace).toBe(false);
+    expect(enhanced.surface.islands).toHaveLength(12);
   });
 
   test('KARAOKE MACHINE (94 inside IDI PALACE OF FUN on CYCLOPES) can be visited and taken', () => {

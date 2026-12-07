@@ -705,6 +705,7 @@ const readPromotion = (
     );
     for (const i of islands) {
       selectedForm(geometry, i['geometry'], 'base', `island.${i['id']}`);
+      // Island origins are signed 16-bit words (matching `catalogue.ts`, e.g. LUCAN's ring).
       ints(i['origin'], `island.${i['id']}.origin`, 2, -32_768, 32_767);
     }
   }
