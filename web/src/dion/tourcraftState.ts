@@ -25,6 +25,12 @@ export const DION_EXPLOSIVE_FIRST_SLOT = 75;
 export const DION_EXPLOSIVE_LAST_SLOT = 81;
 export const DION_EXPLOSIVE_ARMED_MODEL = 257;
 
+/// Instant Prison (`$6EDE`) item slots and narrative flags (`$6EA4`, #1190).
+export const DION_RED_TAPE_SLOT = 126;
+export const DION_INSTANT_PRISON_SLOT = 213;
+export const FLAG_LAND_TITLE = 0x0b;
+export const FLAG_PLANNING_PERMISSION = 0x0c;
+
 export interface TourcraftState {
   readonly armed: boolean;
   /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.

@@ -1956,13 +1956,26 @@ export const stRgb = (word: number): readonly [number, number, number] => {
   return [gun(8), gun(4), gun(0)];
 };
 
+const FLASH_WHITE_PALETTE: readonly (readonly [number, number, number])[] = [
+  [0, 0, 0],
+  ...Array.from({ length: 15 }, () => [255, 255, 255] as const)
+];
+
 /// The indexed frame as RGBA, with the horizon split writing the land colour into
-/// entry 8 from its row down.
+/// entry 8 from its row down. When `flashWhite` is set (`$53020` / `$051D74`), colours
+/// 1..15 paint white (`$777`) and colour 0 paints black (`$000`).
 export const frameRgba = (
   planned: DionFrame,
-  target: Uint8ClampedArray
+  target: Uint8ClampedArray,
+  flashWhite = false
 ): void => {
-  rgbaFromIndexed(planned.description, planned.frame, target);
+  const description = flashWhite
+    ? {
+        ...planned.description,
+        paletteBands: [{ colours: FLASH_WHITE_PALETTE, fromRow: 0 }]
+      }
+    : planned.description;
+  rgbaFromIndexed(description, planned.frame, target);
 };
 
 export const openingFrameState = (world: DionFrameWorld): DionFrameState => ({

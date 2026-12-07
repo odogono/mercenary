@@ -41,10 +41,51 @@ export const isHostileRequest = (request: number): boolean =>
   request >= 0x00_fd && request <= 0x00_ff;
 
 /// Whether the live encounter request (`$6FF48`) is a hostile programme (`$FFEF`, exhausted `$FFCF`, or `$00FD..$00FF`).
+/// Note: in the ST ROM, passive timer expiry (`$520B6..$520CA`) clears `$6FF48` without touching
+/// `pairBytes` (`$6E50..$6E83`); only shooting down an encounter craft (`$51130..$51158`,
+/// `destroyEncounterCraft`) decrements `pairBytes[programme]` and advances to the hostile pair.
 export const isHostileEncounter = (state: TourcraftEncounter): boolean =>
   state.request === 0xff_ef ||
   (state.request === 0xff_cf && state.pairBytes[48] === 0) ||
   isHostileRequest(state.request);
+
+/// `$51130..$51158`: an encounter craft (slots `56..59`) is destroyed by player laser fire.
+/// Clears the actor slot, decrements the active pair count in `$6E50..$6E83`, and when that count
+/// hits 0 either clears `$6FF48` (if hostile, `$51152`) or immediately advances to the hostile pair
+/// at `programme + 2` (`$51140..$5114A`, updating `spawnBudget` and `request`).
+export const destroyEncounterCraft = (
+  state: TourcraftEncounter,
+  slot: number
+): TourcraftEncounter => {
+  if (slot < 56 || slot > 59 || state.request === 0) {
+    return state;
+  }
+  const actors = state.actors.map(a =>
+    a.slot === slot
+      ? { ...a, bodyOffset: 0, cell: 0, floor: 0, group: 0, state: 0 }
+      : a
+  );
+  const hostile = isHostileRequest(state.request);
+  const pairIndex = hostile ? state.programme + 2 : state.programme;
+  const pairBytes = [...state.pairBytes];
+  const remaining = Math.max(0, (pairBytes[pairIndex] ?? 0) - 1);
+  pairBytes[pairIndex] = remaining;
+  if (remaining > 0) {
+    return { ...state, actors, pairBytes };
+  }
+  if (hostile) {
+    return { ...state, actors, pairBytes, request: 0 };
+  }
+  const hostileCount = pairBytes[state.programme + 2] ?? 0;
+  const hostileType = pairBytes[state.programme + 3] ?? 0;
+  return {
+    ...state,
+    actors,
+    pairBytes,
+    request: hostileType,
+    spawnBudget: (state.spawnBudget & 0xff_00) | hostileCount
+  };
+};
 
 export const activeHostileCraftCount = (state: TourcraftEncounter): number =>
   isHostileRequest(state.request)

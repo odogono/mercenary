@@ -1,3 +1,4 @@
+import { structureRemoved } from '../damocles/timedDetonator.ts';
 import { ViewInterpolator } from '../enhanced/interpolation.ts';
 import {
   describeWeather,
@@ -77,6 +78,7 @@ import {
   tourcraftWhere
 } from './tourcraftSave.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
+import { FLAG_LAND_TITLE, FLAG_PLANNING_PERMISSION } from './tourcraftState.ts';
 
 /// The Mercenary III Gameplay Session's document, `/dion` (#647).
 ///
@@ -92,8 +94,6 @@ const failure = document.getElementById('failure')!;
 /// Mercenary III narrative flag indices (`$6EA4`, #1182).
 const FLAG_ELECTION_DECLARED = 0x09;
 const FLAG_REGISTERED_CANDIDATE = 0x0a;
-const FLAG_LAND_TITLE = 0x0b;
-const FLAG_PLANNING_PERMISSION = 0x0c;
 const FLAG_BLOW_IT_UP_WON = 0x11;
 const FLAG_PRESIDENT = 0x12;
 const FLAG_TAX_SWINDLE = 0x13;
@@ -492,7 +492,8 @@ try {
     if (panelPixels !== undefined) {
       viewPresentation?.render(
         () => views.view(currentScene(), session.passPhase(clock.leftover)),
-        panelPixels
+        panelPixels,
+        session.flashWhite
       );
     }
   };
@@ -573,9 +574,7 @@ try {
       Boolean(narrative.flags[FLAG_PLANNING_PERMISSION])
     );
     root['instantPrisonBuilt'] = String(
-      !tc.structureDamage.some(
-        d => d.group === 8 && d.cell === 0x32 && d.word === 0
-      )
+      !structureRemoved(tc.structureDamage, 8, 0x32)
     );
     root['billDecided'] = String(Boolean(narrative.flags[FLAG_BILL_DECIDED]));
     root['poll'] = String(pollDecimal(narrative.poll[0]));

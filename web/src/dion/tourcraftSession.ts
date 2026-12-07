@@ -120,6 +120,10 @@ import {
   DION_EXPLOSIVE_ARMED_MODEL,
   DION_EXPLOSIVE_FIRST_SLOT,
   DION_EXPLOSIVE_LAST_SLOT,
+  DION_INSTANT_PRISON_SLOT,
+  DION_RED_TAPE_SLOT,
+  FLAG_LAND_TITLE,
+  FLAG_PLANNING_PERMISSION,
   advanceFaces,
   faceOutputs,
   initialTourcraftCarry,
@@ -261,7 +265,7 @@ const ARRIVALS: ReadonlyMap<
   [44, { eye: [30_146_560, 0, 261_619_712], heading: 683 }],
   // docs/research/mercenary-iii-vesta-body-landing.md, frame 1247, cell `$998/$F18`.
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
-  // docs/research/mercenary-iii-tax-swindle-ending.md, LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`).
+  // Derived from LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`) centre; no manual landing frame was recorded in #1189.
   [68, { eye: [85_213_184, 0, 173_555_712], heading: 0 }],
   // docs/research/mercenary-iii-damocles-body-landing.md, frame 7294, cell `$694/$138`.
   [116, { eye: [110_362_624, 0, 20_447_232], heading: 4 }]
@@ -322,6 +326,11 @@ export class TourcraftSession extends DionSession {
   private levelPitch = 0;
   /// `$52700..$5271E`: whether the death prompt (`$21`) has been queued once after death.
   private deathMessage = false;
+  /// `$53020` / `$051D74`: whether the bit shifted out of `screenFlash` this tick paints the view white.
+  private flashWhiteState = false;
+  get flashWhite(): boolean {
+    return this.flashWhiteState;
+  }
   constructor(
     readonly promoted: TourcraftContent,
     restore?: DionResumeRecord
@@ -974,12 +983,14 @@ export class TourcraftSession extends DionSession {
     if (this.state.clock.seconds !== previous.clock.seconds) {
       this.tickDetonatorCountdown();
     }
-    if (this.expanded.screenFlash !== 0) {
+    const flash = this.expanded.screenFlash;
+    this.flashWhiteState = (flash & 0x80_00) !== 0;
+    if (flash !== 0) {
       this.state = {
         ...this.state,
         tourcraft: {
           ...this.expanded,
-          screenFlash: (this.expanded.screenFlash << 1) & 0xff_ff
+          screenFlash: (flash << 1) & 0xff_ff
         }
       };
     }
@@ -1725,13 +1736,7 @@ export class TourcraftSession extends DionSession {
     };
 
     if (rebuiltWorkspace) {
-      this.contents.clear();
-      this.worlds.clear();
-      if (this.state.location !== 65_535) {
-        this.content = this.contentFor(
-          this.groupAt(this.state.location, this.state.eye)
-        );
-      }
+      this.rebuildWorkspace();
     }
     if (mineScript !== null) {
       this.narrative.start(mineScript);
@@ -3075,16 +3080,37 @@ export class TourcraftSession extends DionSession {
       this.notes.push('fruit-machine bankruptcy script $76 is not ported');
     }
   }
+  private rebuildWorkspace(): void {
+    this.contents.clear();
+    this.worlds.clear();
+    if (this.state.location !== 65_535) {
+      this.content = this.contentFor(
+        this.groupAt(this.state.location, this.state.eye)
+      );
+    }
+  }
+
+  private rejectPrison(messageId: number): void {
+    this.narrative.idMessage(messageId);
+    this.state = {
+      ...this.state,
+      narrative: this.narrative.state,
+      tourcraft: { ...this.expanded, instantPrisonTimer: 0 }
+    };
+  }
+
   /// `$515DC..$516AC`: validate a dropped INSTANT PRISON (slot 213) on LOGOS `8:$32` and count
-  /// 50 passes (`$6EDE = -50 -> 0`) before removing `$57DA` entry 0, consuming slot 213, flashing
-  /// `$AAAA`, and rebuilding the workspace so `8:$32` (`structure-018dda`, key 37) appears.
+  /// 50 passes (`$6EDE = -50 -> 0`) before removing `8:$32` from `$57DA`, consuming slot 213,
+  /// flashing `$AAAA`, and rebuilding the workspace so `8:$32` (`structure-018dda`, key 37) appears.
   private stepInstantPrison(): void {
     const timer = this.expanded.instantPrisonTimer;
     if (timer === 0) {
       return;
     }
     if (timer > 0) {
-      const prison = this.expanded.residents.find(r => r.slot === 213);
+      const prison = this.expanded.residents.find(
+        r => r.slot === DION_INSTANT_PRISON_SLOT
+      );
       const group =
         this.state.location === 65_535
           ? -1
@@ -3102,34 +3128,20 @@ export class TourcraftSession extends DionSession {
         zLo > 0x7b_28 &&
         zLo <= 0x7d_a8;
       if (!validSite) {
-        this.narrative.idMessage(0x17);
-        this.state = {
-          ...this.state,
-          narrative: this.narrative.state,
-          tourcraft: { ...this.expanded, instantPrisonTimer: 0 }
-        };
+        this.rejectPrison(0x17);
         return;
       }
       // `$51640`: holding RED TAPE (slot 126, `$6616` bit 7) bypasses both `flag $0B` and `flag $0C`.
       const redTapeHeld =
-        (this.expanded.residents.find(r => r.slot === 126)?.state ?? 0) >= 128;
+        (this.expanded.residents.find(r => r.slot === DION_RED_TAPE_SLOT)
+          ?.state ?? 0) >= 128;
       if (!redTapeHeld) {
-        if (!this.narrative.state.flags[0x0b]) {
-          this.narrative.idMessage(0x17);
-          this.state = {
-            ...this.state,
-            narrative: this.narrative.state,
-            tourcraft: { ...this.expanded, instantPrisonTimer: 0 }
-          };
+        if (!this.narrative.state.flags[FLAG_LAND_TITLE]) {
+          this.rejectPrison(0x17);
           return;
         }
-        if (!this.narrative.state.flags[0x0c]) {
-          this.narrative.idMessage(0x18);
-          this.state = {
-            ...this.state,
-            narrative: this.narrative.state,
-            tourcraft: { ...this.expanded, instantPrisonTimer: 0 }
-          };
+        if (!this.narrative.state.flags[FLAG_PLANNING_PERMISSION]) {
+          this.rejectPrison(0x18);
           return;
         }
       }
@@ -3149,9 +3161,18 @@ export class TourcraftSession extends DionSession {
       };
       return;
     }
-    const structureDamage = this.expanded.structureDamage.slice(1);
+    const first = this.expanded.structureDamage[0];
+    const structureDamage =
+      first !== undefined &&
+      first.group === 8 &&
+      first.cell === 0x32 &&
+      first.word === 0
+        ? this.expanded.structureDamage.slice(1)
+        : this.expanded.structureDamage.filter(
+            d => !(d.group === 8 && d.cell === 0x32 && d.word === 0)
+          );
     const residents = this.expanded.residents.map(r =>
-      r.slot === 213
+      r.slot === DION_INSTANT_PRISON_SLOT
         ? {
             ...r,
             association: 0,
@@ -3172,13 +3193,7 @@ export class TourcraftSession extends DionSession {
         structureDamage
       }
     };
-    this.contents.clear();
-    this.worlds.clear();
-    if (this.state.location !== 65_535) {
-      this.content = this.contentFor(
-        this.groupAt(this.state.location, this.state.eye)
-      );
-    }
+    this.rebuildWorkspace();
   }
 
   private worldFrame(): void {

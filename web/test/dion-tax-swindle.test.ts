@@ -3,20 +3,25 @@ import { describe, expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
+  HOSTILE_PERMANENT_TIMER,
   activeHostileCraftCount,
+  clearEncounter,
+  destroyEncounterCraft,
   isHostileEncounter
 } from '../src/dion/tourcraftEncounter.ts';
 import {
   pollDecimal,
   type TourcraftScriptState
 } from '../src/dion/tourcraftNarrative.ts';
+import { prepareTourcraftFrame } from '../src/dion/tourcraftPresentation.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
   tourcraftWhere
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { frames, press } from './dion-journey.ts';
+import { IDLE } from '../src/gameCore/index.ts';
+import { frames, press, until } from './dion-journey.ts';
 
 /// #1190: `LOGOS` (`body-17`, offset `$44`, group `8`), Instant Prison construction
 /// (`$6EDE`, `$515DC..$516AC`), opcode `$29` (`if_6B84`, `$52FE0`), encounter programme `$CF`
@@ -134,14 +139,33 @@ class TaxSwindleSession extends TourcraftSession {
     this.narrative.surfaceTrigger(rows, cell);
     this.state = { ...this.state, narrative: this.narrative.state };
   }
-  setPassiveCount(programme: number, count: number): void {
-    const pairBytes = [...this.state.tourcraft!.encounter.pairBytes];
-    pairBytes[programme] = count;
+  shootDownEncounterCraft(slot: number): void {
     this.state = {
       ...this.state,
       tourcraft: {
         ...this.state.tourcraft!,
-        encounter: { ...this.state.tourcraft!.encounter, pairBytes }
+        encounter: destroyEncounterCraft(this.state.tourcraft!.encounter, slot)
+      }
+    };
+  }
+  clearActiveEncounter(): void {
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.state.tourcraft!,
+        encounter: clearEncounter(this.state.tourcraft!.encounter)
+      }
+    };
+  }
+  prependDamageEntry(group: number, cell: number): void {
+    this.state = {
+      ...this.state,
+      tourcraft: {
+        ...this.state.tourcraft!,
+        structureDamage: [
+          { cell, door: 0, group, level: 0, word: 0 },
+          ...this.state.tourcraft!.structureDamage
+        ]
       }
     };
   }
@@ -327,14 +351,29 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     const resumed = roundTrip(s);
     expect(resumed.snapshot.tourcraft!.encounter.programme).toBe(48);
 
-    // Exhaust passive half (`pairBytes[48] = 0`) and re-trigger Script $8A -> immediate hostile
-    // transition to `$6E82` (`count = 3`, `type = $FE`, permanent timer `$FFFF`, ATTACK SHIPs).
+    // Destroy both passive craft (`$51130..$51158`): decrements `pairBytes[48]` (`2 -> 1 -> 0`)
+    // and immediately advances to hostile pair `$6E82` (`count = 3`, `type = $FE`).
     drainIdle(resumed, 200);
-    resumed.setPassiveCount(48, 0);
+    expect(resumed.snapshot.tourcraft!.encounter.pairBytes[48]).toBe(2);
+    resumed.shootDownEncounterCraft(56);
+    expect(resumed.snapshot.tourcraft!.encounter.pairBytes[48]).toBe(1);
+    expect(resumed.snapshot.tourcraft!.encounter.request).toBe(1);
+    resumed.shootDownEncounterCraft(57);
+    expect(resumed.snapshot.tourcraft!.encounter.pairBytes[48]).toBe(0);
+    expect(resumed.snapshot.tourcraft!.encounter.programme).toBe(48);
+    expect(resumed.snapshot.tourcraft!.encounter.request).toBe(0xfe);
+    expect(resumed.snapshot.tourcraft!.encounter.spawnBudget & 0xff).toBe(3);
+
+    // Clearing and re-triggering Script $8A when `pairBytes[48] === 0` enters hostile `$6E82`
+    // immediately with permanent timer `$FFFF` and spawns 2 simultaneous ATTACK SHIPs.
+    resumed.clearActiveEncounter();
     resumed.triggerSurface(LOGOS_PRISON_CELL);
     collectMessages(resumed, 6);
     expect(resumed.snapshot.tourcraft!.encounter.programme).toBe(48);
     expect(resumed.snapshot.tourcraft!.encounter.request).toBe(0xfe);
+    expect(resumed.snapshot.tourcraft!.encounter.timer).toBe(
+      HOSTILE_PERMANENT_TIMER
+    );
     expect(isHostileEncounter(resumed.snapshot.tourcraft!.encounter)).toBe(
       true
     );
@@ -441,12 +480,35 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     const resumed = roundTrip(s);
     expect(resumed.snapshot.tourcraft!.instantPrisonTimer).toBe(midTimer);
 
-    // Advance remaining passes until countdown finishes.
+    // Advance remaining passes until countdown finishes, checking one tick at a time once
+    // `screenFlash` is loaded so we observe `flashWhite` and white-painted view pixels.
     let sawFlash = false;
+    let sawWhiteRender = false;
     for (let i = 0; i < 60; i += 1) {
       frames(resumed, 1);
       if (resumed.snapshot.tourcraft!.screenFlash !== 0) {
         sawFlash = true;
+        // Advance ticks while `screenFlash` shifts out so we observe `flashWhite` and white-painted view pixels.
+        while (
+          resumed.snapshot.tourcraft!.screenFlash !== 0 &&
+          !sawWhiteRender
+        ) {
+          resumed.advance(1 / 50);
+          if (resumed.flashWhite) {
+            const { rgba } = prepareTourcraftFrame(resumed);
+            // View pixels (row 0..135) paint white `[255, 255, 255]` for colours 1..15.
+            for (let px = 0; px < 320 * 136 * 4; px += 4) {
+              if (
+                rgba[px] === 255 &&
+                rgba[px + 1] === 255 &&
+                rgba[px + 2] === 255
+              ) {
+                sawWhiteRender = true;
+                break;
+              }
+            }
+          }
+        }
       }
       if (
         resumed.snapshot.tourcraft!.instantPrisonTimer === 0 &&
@@ -458,6 +520,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
 
     expect(resumed.snapshot.tourcraft!.instantPrisonTimer).toBe(0);
     expect(sawFlash).toBe(true);
+    expect(sawWhiteRender).toBe(true);
     // Entry 0 (`8:$32`) removed, later damage entry (`27:$34`) preserved!
     expect(resumed.snapshot.tourcraft!.structureDamage).toEqual([
       { cell: 0x34, door: 0, group: 27, level: 0, word: 0 }
@@ -475,10 +538,12 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(resumed.hasDoorKey((builtCell.key >> 1) + 0x1d)).toBe(true);
   });
 
-  test('2b. Instant Prison ($6EDE): RED TAPE (126) bypasses both flag $0B and flag $0C', () => {
+  test('2b. Instant Prison ($6EDE): RED TAPE (126) bypasses both flag $0B and flag $0C and removes 8:$32 even if reordered', () => {
     const s = idleSession();
     s.giveObject(126); // RED TAPE
     s.giveObject(213); // INSTANT PRISON
+    // Reorder structureDamage so `8:$32` is no longer entry 0; completion must still remove `8:$32`.
+    s.prependDamageEntry(27, 0x34);
     s.switchToBody('LOGOS');
     s.setFlags({ [FLAG_LAND_TITLE]: false, [FLAG_PLANNING_PERMISSION]: false });
     s.standFor(LOGOS_SITE_X, LOGOS_SITE_Z);
@@ -489,6 +554,9 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(msgs.some(m => m.includes('BUILDERS AT WORK'))).toBe(true);
     expect(s.snapshot.tourcraft!.instantPrisonTimer).toBe(0);
     expect(s.worldCell(LOGOS_PRISON_CELL)!.slot).toBe(136);
+    expect(s.snapshot.tourcraft!.structureDamage).toEqual([
+      { cell: 0x34, door: 0, group: 27, level: 0, word: 0 }
+    ]);
   });
 
   test('3. Exchequer deputisation (Script $9F with P C BIL REPORT 188 -> flag $18) & P C BIL HQ keys 31+32 -> Take PCB SEATED (218, Script $73)', () => {
@@ -633,5 +701,66 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(narrativeOf(s).flags[FLAG_TAX_SWINDLE]).toBe(true);
     expect(narrativeOf(s).flags[FLAG_REGISTERED_CANDIDATE]).toBe(false);
     expect(narrativeOf(s).flags[FLAG_ELECTION_DECLARED]).toBe(true);
+  });
+
+  test('5. End-to-end: open 8:$32 keyed door with DOOR KEY A (37), drop PCB SEATED (218) in Region 1, walk out to Region 3 -> Location Trigger fires Script $78', () => {
+    const s = idleSession();
+    s.giveObject(126); // RED TAPE (fast build)
+    s.giveObject(213); // INSTANT PRISON
+    s.giveObject(37); // DOOR KEY A (key 16 -> 8:$32 prison door)
+    s.giveObject(218); // PCB SEATED (P C BIL)
+    s.switchToBody('LOGOS');
+    s.setFlags({
+      [FLAG_DEPUTISED]: true,
+      [FLAG_REGISTERED_CANDIDATE]: false,
+      [FLAG_TAX_SWINDLE]: false,
+      [FLAG_WON]: false
+    });
+
+    // Build the Instant Prison on 8:$32 so `structure-018dda` (key 16 -> slot 37) is live.
+    s.standFor(LOGOS_SITE_X, LOGOS_SITE_Z);
+    drainIdle(s, 150);
+    s.bringToHead(213);
+    s.press('drop');
+    collectMessages(s, 65);
+    expect(s.worldCell(LOGOS_PRISON_CELL)!.slot).toBe(136);
+
+    // Stand outside the prison door in Region 3 (`z = z0 + 1150`), facing south (`-Z`, heading `0`).
+    const originX = 84_965_174;
+    const originZ = 173_767_504;
+    s.standFor(originX, originZ + 1150, 0);
+    frames(s, 4);
+    expect(s.snapshot.cell).toBe(LOGOS_PRISON_CELL);
+    expect(s.snapshot.region).toBe(3);
+
+    // Walk forward through the keyed door (Region 2) into Region 1 using DOOR KEY A (37).
+    s.intent = { ...IDLE, walk: 1 };
+    until(s, () => s.snapshot.region === 1, 200);
+    s.intent = IDLE;
+    expect(s.snapshot.doors.size).toBeGreaterThan(0);
+
+    // Drop PCB SEATED (218) inside Region 1 via the real Drop action.
+    s.bringToHead(218);
+    s.press('drop');
+    frames(s, 6);
+    const bil = s.snapshot.tourcraft!.residents.find(r => r.slot === 218)!;
+    expect(bil.state & 0x80).toBe(0);
+    expect(bil.group).toBe(LOGOS_GROUP);
+    expect(bil.cell).toBe(LOGOS_PRISON_CELL);
+    expect(bil.body).toBe(0);
+    expect(bil.association).toBe(1);
+
+    // Turn north (`+Z`, heading `512`) and walk back out through the doorway into Region 3;
+    // the real Location Trigger must automatically fire Script $78!
+    s.standFor(s.snapshot.eye[0], s.snapshot.eye[2], 512);
+    s.intent = { ...IDLE, walk: 1 };
+    until(s, () => s.snapshot.region === 3, 200);
+    s.intent = IDLE;
+
+    const msgs = drainIdle(s, 450);
+    expect(msgs.some(m => m.includes('P C BIL DISCREDITED'))).toBe(true);
+    expect(msgs.some(m => m.includes('MASSIVE TAX SWINDLE'))).toBe(true);
+    expect(narrativeOf(s).flags[FLAG_WON]).toBe(true);
+    expect(narrativeOf(s).flags[FLAG_TAX_SWINDLE]).toBe(true);
   });
 });
