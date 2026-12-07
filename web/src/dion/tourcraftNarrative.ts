@@ -7,6 +7,7 @@ import {
   type DionScriptState
 } from './script.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
+import { FLEET_TOTAL } from './tourcraftEncounter.ts';
 
 export const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
 
@@ -167,9 +168,10 @@ export class TourcraftNarrative extends DionNarrative {
     private readonly cash: () => string = () => '000000000000',
     seededAvailability: readonly (readonly [number, number])[] = [],
     private readonly statusCounters: () => {
+      readonly fleetRemaining?: number;
       readonly mineSites: number;
       readonly shields: number;
-    } = () => ({ mineSites: 6, shields: 5 }),
+    } = () => ({ fleetRemaining: FLEET_TOTAL, mineSites: 6, shields: 5 }),
     private readonly bilInLogosPrison: () => boolean = () => false
   ) {
     super(content);
@@ -190,6 +192,7 @@ export class TourcraftNarrative extends DionNarrative {
             [5, 160],
             [6, 160],
             [15, 160],
+            [18, 160],
             [19, 160],
             [22, 224],
             [23, 224],
@@ -204,6 +207,7 @@ export class TourcraftNarrative extends DionNarrative {
             [112, 224],
             [115, 160],
             [119, 160],
+            [129, 160],
             [135, 224]
           ];
     this.state = restore ?? {
@@ -235,6 +239,7 @@ export class TourcraftNarrative extends DionNarrative {
         .replaceAll('[', String(pollDecimal(this.state.poll[0])))
         .replaceAll('^0', String(pollDecimal(this.state.poll[1])))
         .replaceAll('^1', String(counters.mineSites))
+        .replaceAll('^2', String(counters.fleetRemaining ?? FLEET_TOTAL))
         .replaceAll('^3', String(counters.shields))
         .replaceAll(']', this.state.name.trimEnd()),
       hold,

@@ -467,7 +467,7 @@ One of the fixed places a Gameplay Session keeps something that lives for a set 
 _Avoid_: Particle, entity, spawn, effect list
 
 **Player Projectile**:
-The single shot the player has in flight, fired only from a craft and only on the surface, which ends by striking something, leaving the world, or outliving its frames; a second cannot be fired while the first is still flying.
+A shot the player has in flight, fired only from a pilotable craft (never on foot or indoors), which ends by striking something, leaving the world, or outliving its frames; in Targ and Damocles only one can be in flight on a surface at a time, while in Mercenary III up to three can be in flight simultaneously on a Body or in space.
 _Avoid_: Bullet, laser, ammunition, weapon
 
 **Hostile Projectile**:

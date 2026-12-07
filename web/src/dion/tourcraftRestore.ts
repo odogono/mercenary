@@ -13,6 +13,11 @@ import { createTaxi } from './service.ts';
 import type { DionResumeRecord, DionSnapshot } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import {
+  PLAYER_PROJECTILE_LIFESPAN,
+  isValidEncounterProgramme,
+  isValidEncounterRequest
+} from './tourcraftEncounter.ts';
+import {
   TourcraftFlight,
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
@@ -823,6 +828,7 @@ export const readTourcraftResume = (
     [
       'request',
       'programme',
+      'fireCooldown',
       'pairBytes',
       'spawnBudget',
       'timer',
@@ -833,19 +839,20 @@ export const readTourcraftResume = (
     'encounter'
   );
   if (
-    ![0, 1, 253, 254, 255, 65_487, 65_499, 65_503, 65_519, 65_535].includes(
+    !isValidEncounterRequest(
       unsigned(encounter['request'], 'encounter.request', 65_535)
     )
   ) {
     throw new Error('Excluded encounter request');
   }
   if (
-    ![0, 16, 32, 36, 48].includes(
+    !isValidEncounterProgramme(
       unsigned(encounter['programme'], 'encounter.programme', 48)
     )
   ) {
     throw new Error('Unknown encounter pair');
   }
+  unsigned(encounter['fireCooldown'], 'encounter.fireCooldown', 1);
   unsigned(encounter['spawnBudget'], 'spawnBudget', 65_535);
   const encounterTimer = unsigned(encounter['timer'], 'timer', 65_535);
   if (encounterTimer > 1000 && encounterTimer !== 65_535) {
@@ -888,15 +895,18 @@ export const readTourcraftResume = (
             : 0xff_ff_ff_ff
       );
     }
-    if ((i < 3 || i > 8) && state !== 0) {
+    if (i > 9 && state !== 0) {
       throw new Error('Excluded active actor');
+    }
+    if (i <= 2 && state > PLAYER_PROJECTILE_LIFESPAN) {
+      throw new Error('Invalid player projectile state');
     }
     if (i >= 3 && i <= 5 && state > 32) {
       throw new Error('Invalid hostile shot state');
     }
     if (
       i >= 6 &&
-      i <= 8 &&
+      i <= 9 &&
       state > 200 &&
       state !== 32_767 &&
       (state < 32_768 || state > 33_023)

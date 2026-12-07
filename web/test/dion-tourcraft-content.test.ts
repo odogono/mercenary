@@ -57,9 +57,9 @@ const replace = (
 describe('bounded TOURCRAFT content admission', () => {
   test('admits all dependencies without any Catalogue reads', async () => {
     const content = await load(documents());
-    expect(content.geometry.size).toBe(439);
-    expect(content.promotion.placements).toHaveLength(674);
-    expect(content.promotion.surfaceCells).toHaveLength(4608);
+    expect(content.geometry.size).toBe(451);
+    expect(content.promotion.placements).toHaveLength(702);
+    expect(content.promotion.surfaceCells).toHaveLength(5376);
     expect(content.gameplay.initial.source).toBe('gameplay-opening');
     expect(content.system.bodies).toHaveLength(31);
     expect(content.system.drawLists.get(16)).toEqual([0, 29, 7, 6, 5]);
@@ -100,13 +100,13 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 2, 5, 7, 8, 14, 15, 16, 17, 18, 20, 21, 24, 27, 28, 50
+      0, 2, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 27, 28, 50
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 9, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 1, 1, 1
+      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 1, 1, 1
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
-      [0, 2, 2, 1, 1, 0, 4, 0, 1, 2, 1, 1, 0, 1, 1, 0]
+      [0, 2, 2, 1, 1, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0]
     );
     // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
     // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
@@ -394,7 +394,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { x: number }[] }[];
       }[];
-      groups[9]!.buses[0]!.route[5]!.x += 2;
+      groups[11]!.buses[0]!.route[5]!.x += 2;
     },
     'islandServices.18.buses[0].route[4]'
   ],
@@ -406,7 +406,7 @@ test.each([
       const groups = services['groups'] as {
         buses: { route: { z: number }[] }[];
       }[];
-      groups[8]!.buses[1]!.route[0]!.z = 16;
+      groups[10]!.buses[1]!.route[0]!.z = 16;
     },
     'islandServices.17.buses[1].route[0].z'
   ],
@@ -419,7 +419,7 @@ test.each([
         buses: { source: { range: string[] } }[];
       }[];
       // One route point fewer than the record's bytes hold.
-      groups[10]!.buses[0]!.source.range[1] = '$42490';
+      groups[12]!.buses[0]!.source.range[1] = '$42490';
     },
     'islandServices.20.buses[0].source.length'
   ],
@@ -454,7 +454,7 @@ test.each([
         pointerSource: unknown;
       }[];
       // Velos City (17) claims Snow Island's (16) pointer word.
-      groups[8]!.pointerSource = groups[7]!.pointerSource;
+      groups[10]!.pointerSource = groups[9]!.pointerSource;
     },
     'islandServices.17.pointerSource.start'
   ],
@@ -465,7 +465,7 @@ test.each([
       const groups = record(v['islandServices'], 'services')['groups'] as {
         buses: { source: unknown }[];
       }[];
-      groups[8]!.buses[1]!.source = groups[8]!.buses[0]!.source;
+      groups[10]!.buses[1]!.source = groups[10]!.buses[0]!.source;
     },
     'islandServices.17.buses[1].source.start'
   ],
@@ -661,9 +661,9 @@ test.each([
           i['op'] === '$2A' &&
           (i['operands'] as string[] | undefined)?.[0] === '$DB'
       )!;
-      encounter['operands'] = ['$D7'];
+      encounter['operands'] = ['$CB'];
     },
-    'unsupported programme 40'
+    'unsupported programme 52'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

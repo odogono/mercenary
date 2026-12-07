@@ -66,7 +66,12 @@ import { DION_STORAGE } from './save.ts';
 import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
 import { dionTitle } from './title.ts';
-import { activeHostileCraftCount } from './tourcraftEncounter.ts';
+import {
+  activeEncounterCraftCount,
+  activeHostileCraftCount,
+  activePlayerProjectileCount,
+  fleetRemaining
+} from './tourcraftEncounter.ts';
 import {
   pollDecimal,
   type TourcraftScriptState
@@ -81,6 +86,7 @@ import {
 import { TourcraftSession } from './tourcraftSession.ts';
 import {
   FLAG_BANKRUPT_BIL,
+  FLAG_FLEET_WIPED,
   FLAG_LAND_TITLE,
   FLAG_PLANNING_PERMISSION
 } from './tourcraftState.ts';
@@ -566,6 +572,14 @@ try {
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
     root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
     root['bankruptBil'] = String(Boolean(narrative.flags[FLAG_BANKRUPT_BIL]));
+    root['fleetWiped'] = String(Boolean(narrative.flags[FLAG_FLEET_WIPED]));
+    root['fleetRemaining'] = String(fleetRemaining(tc.encounter.pairBytes));
+    root['activeProjectiles'] = String(
+      activePlayerProjectileCount(tc.encounter)
+    );
+    root['activeEncounterCraft'] = String(
+      activeEncounterCraftCount(tc.encounter)
+    );
     root['casinoBankroll'] = String(signed16(tc.devices.machine.credit));
     root['fruitStage'] = String(tc.devices.machine.stage);
     root['fruitReels'] = tc.devices.machine.reels.join(',');

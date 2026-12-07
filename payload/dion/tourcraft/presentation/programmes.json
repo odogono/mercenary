@@ -107,14 +107,20 @@
     "121": 224,
     "122": 160,
     "126": 224,
+    "129": 160,
     "130": 128,
     "131": 128,
     "132": 128,
     "133": 160,
     "135": 224,
+    "136": 224,
+    "137": 224,
     "138": 224,
     "14": 224,
+    "140": 224,
     "141": 224,
+    "142": 224,
+    "143": 224,
     "15": 160,
     "150": 160,
     "151": 160,
@@ -128,6 +134,7 @@
     "159": 160,
     "16": 160,
     "17": 160,
+    "18": 160,
     "19": 160,
     "2": 160,
     "20": 224,
@@ -217,9 +224,24 @@
     },
     "hostilePairs": [
       {
-        "address": "$06E60",
-        "count": 0,
-        "request": 1
+        "address": "$06E52",
+        "count": 7,
+        "request": 255
+      },
+      {
+        "address": "$06E56",
+        "count": 5,
+        "request": 254
+      },
+      {
+        "address": "$06E5A",
+        "count": 8,
+        "request": 253
+      },
+      {
+        "address": "$06E5E",
+        "count": 12,
+        "request": 254
       },
       {
         "address": "$06E62",
@@ -227,9 +249,39 @@
         "request": 254
       },
       {
+        "address": "$06E66",
+        "count": 3,
+        "request": 253
+      },
+      {
+        "address": "$06E6A",
+        "count": 6,
+        "request": 255
+      },
+      {
+        "address": "$06E6E",
+        "count": 4,
+        "request": 254
+      },
+      {
         "address": "$06E72",
         "count": 3,
         "request": 254
+      },
+      {
+        "address": "$06E76",
+        "count": 4,
+        "request": 253
+      },
+      {
+        "address": "$06E7A",
+        "count": 0,
+        "request": 254
+      },
+      {
+        "address": "$06E7E",
+        "count": 0,
+        "request": 255
       },
       {
         "address": "$06E82",
@@ -357,6 +409,41 @@
         "request": 1
       },
       {
+        "address": "$06E54",
+        "count": 0,
+        "request": 1
+      },
+      {
+        "address": "$06E58",
+        "count": 0,
+        "request": 1
+      },
+      {
+        "address": "$06E5C",
+        "count": 0,
+        "request": 1
+      },
+      {
+        "address": "$06E60",
+        "count": 0,
+        "request": 1
+      },
+      {
+        "address": "$06E64",
+        "count": 0,
+        "request": 1
+      },
+      {
+        "address": "$06E68",
+        "count": 4,
+        "request": 1
+      },
+      {
+        "address": "$06E6C",
+        "count": 0,
+        "request": 1
+      },
+      {
         "address": "$06E70",
         "count": 6,
         "request": 1
@@ -364,6 +451,16 @@
       {
         "address": "$06E74",
         "count": 4,
+        "request": 1
+      },
+      {
+        "address": "$06E78",
+        "count": 6,
+        "request": 1
+      },
+      {
+        "address": "$06E7C",
+        "count": 5,
         "request": 1
       },
       {
@@ -487,14 +584,20 @@
     "121": "$76025",
     "122": "$76094",
     "126": "$754CE",
+    "129": "$761EC",
     "130": "$743F9",
     "131": "$7440E",
     "132": "$74429",
     "133": "$7520F",
     "135": "$76103",
+    "136": "$7612F",
+    "137": "$76170",
     "138": "$7619E",
     "14": "$74B31",
+    "140": "$761C8",
     "141": "$761D1",
+    "142": "$761DA",
+    "143": "$761E3",
     "15": "$75082",
     "150": "$740E4",
     "151": "$7417D",
@@ -508,6 +611,7 @@
     "159": "$75522",
     "16": "$7571E",
     "17": "$7575E",
+    "18": "$757A5",
     "19": "$75A75",
     "2": "$75257",
     "20": "$74727",
@@ -674,13 +778,7 @@
       "selector": 24
     }
   },
-  "gatedLocationTriggers": [
-    136,
-    137,
-    140,
-    142,
-    143
-  ],
+  "gatedLocationTriggers": [],
   "headSequences": {
     "$7014B": [
       1,
@@ -4508,6 +4606,48 @@
             }
           }
         ]
+      },
+      {
+        "buses": [],
+        "group": 11,
+        "list": "$41AA6",
+        "passengers": [],
+        "pointerSource": {
+          "range": [
+            "$41818",
+            "$4181A"
+          ],
+          "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+        },
+        "source": {
+          "range": [
+            "$41AA6",
+            "$41AA8"
+          ],
+          "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+        },
+        "taxis": []
+      },
+      {
+        "buses": [],
+        "group": 12,
+        "list": "$41AA6",
+        "passengers": [],
+        "pointerSource": {
+          "range": [
+            "$4181A",
+            "$4181C"
+          ],
+          "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+        },
+        "source": {
+          "range": [
+            "$41AA6",
+            "$41AA8"
+          ],
+          "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+        },
+        "taxis": []
       },
       {
         "buses": [],
@@ -11261,6 +11401,27 @@
       },
       {
         "buses": [],
+        "group": 22,
+        "list": "$41AA6",
+        "passengers": [],
+        "pointerSource": {
+          "range": [
+            "$4182E",
+            "$41830"
+          ],
+          "sha256": "dad3d060d57581c9b2516f94bdeb6a62311452bac57cebbae0367c5803eea68b"
+        },
+        "source": {
+          "range": [
+            "$41AA6",
+            "$41AA8"
+          ],
+          "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+        },
+        "taxis": []
+      },
+      {
+        "buses": [],
         "group": 24,
         "list": "$42AF2",
         "passengers": [],
@@ -12264,6 +12425,28 @@
       }
     },
     {
+      "group": 11,
+      "rows": [],
+      "source": {
+        "range": [
+          "$21C74",
+          "$21C75"
+        ],
+        "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+      }
+    },
+    {
+      "group": 12,
+      "rows": [],
+      "source": {
+        "range": [
+          "$21D41",
+          "$21D42"
+        ],
+        "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+      }
+    },
+    {
       "group": 14,
       "rows": [
         {
@@ -12548,6 +12731,17 @@
           "$22D9D"
         ],
         "sha256": "0624ad5bdad0c1e7bbaf5c24abf4657be9631d89cd1a9003052c873f87ca673c"
+      }
+    },
+    {
+      "group": 22,
+      "rows": [],
+      "source": {
+        "range": [
+          "$22E5A",
+          "$22E5B"
+        ],
+        "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
       }
     },
     {
@@ -22802,6 +22996,147 @@
           }
         },
         {
+          "address": "$757A5",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$757A5",
+              "$757A7"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$757A7",
+          "byte": "$16",
+          "name": "adjust_6EAA",
+          "op": "$16",
+          "operands": [
+            "$94"
+          ],
+          "source": {
+            "range": [
+              "$757A7",
+              "$757A9"
+            ],
+            "sha256": "ff362f6c6b47dd3c2cfa3e87b1f861ca2970fb27a9d2d4f0dfd4914d51f22431"
+          }
+        },
+        {
+          "address": "$757A9",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$757A9",
+              "$757BB"
+            ],
+            "sha256": "f939142abb471b3cb049daa615154199239982e744bc2413259efc51abe39490"
+          },
+          "text": {
+            "address": "$757AA",
+            "centrePad": 9,
+            "length": 31,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "GUN CRAZY CANDIDATE"
+              }
+            ],
+            "raw": "^4GUN CRAZY CANDIDATE",
+            "source": {
+              "range": [
+                "$757AA",
+                "$757BB"
+              ],
+              "sha256": "03f368545182c18d53f22c4b4cc710e9b7d64fc509ba07d70814cff083f2fa23"
+            },
+            "text": "NEWSFLASH - GUN CRAZY CANDIDATE"
+          }
+        },
+        {
+          "address": "$757BB",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$757BB",
+              "$757DA"
+            ],
+            "sha256": "261d3aa02ceb1b1e3857362ed90d6d9416c0c40b25c470a038ed8e0398785c98"
+          },
+          "text": {
+            "address": "$757BC",
+            "parts": [
+              {
+                "text": "RELIABLE SOURCES REPORT "
+              },
+              {
+                "live": "player name $759A, 10 characters, leading/trailing spaces trimmed ($529CC)",
+                "token": "]"
+              },
+              {
+                "text": " IN SHOOT-OUT"
+              }
+            ],
+            "raw": "RELIABLE SOURCES REPORT ] IN SHOOT-OUT",
+            "source": {
+              "range": [
+                "$757BC",
+                "$757DA"
+              ],
+              "sha256": "7779c9435f99645a5ca8150a37ce9958e8adbad189bc5d8dc4628bf9cb3add1f"
+            },
+            "text": "RELIABLE SOURCES REPORT ] IN SHOOT-OUT"
+          }
+        },
+        {
+          "address": "$757DA",
+          "byte": "$26",
+          "name": "timed_script",
+          "op": "$26",
+          "operands": [
+            "$0BB8",
+            "$5785"
+          ],
+          "source": {
+            "range": [
+              "$757DA",
+              "$757DF"
+            ],
+            "sha256": "3008e862f95e8ef3b3fb1125c4111b5f62f3e078a1632d48a1c1618f4c29a453"
+          }
+        },
+        {
+          "address": "$757DF",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$757DF",
+              "$757E2"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
           "address": "$75C53",
           "byte": "$25",
           "name": "packed_text",
@@ -24474,6 +24809,225 @@
               "$76103"
             ],
             "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$761EC",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$761EC",
+              "$761EE"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$761EE",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$761EE",
+              "$76202"
+            ],
+            "sha256": "a37462ff28998ef78a2eeca94722e805ea7e4ce2431b2b1a5bb217862acc70d2"
+          },
+          "text": {
+            "address": "$761EF",
+            "centrePad": 7,
+            "length": 34,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "BIL'S BATTLERS BLASTED"
+              }
+            ],
+            "raw": "^4BIL'S BATTLERS BLASTED",
+            "source": {
+              "range": [
+                "$761EF",
+                "$76202"
+              ],
+              "sha256": "ac823030e280f797522a7ec3f9ff89dddc08d0c7558d80f7b273fe0fec4bbb23"
+            },
+            "text": "NEWSFLASH - BIL'S BATTLERS BLASTED"
+          }
+        },
+        {
+          "address": "$76202",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76202",
+              "$7621F"
+            ],
+            "sha256": "2256294bee22018cb4533741ba9f14c91b6d88e08a3afaa0ac8b054bd494fad3"
+          },
+          "text": {
+            "address": "$76203",
+            "centrePad": 6,
+            "length": 36,
+            "parts": [
+              {
+                "text": "BATTLE CRAFT FLEET TOTALLY WIPED OUT"
+              }
+            ],
+            "raw": "BATTLE CRAFT FLEET TOTALLY WIPED OUT",
+            "source": {
+              "range": [
+                "$76203",
+                "$7621F"
+              ],
+              "sha256": "6ad6c89700f75900408a237ec7b09efb2ac677decb6f8ecf73937cdff3bc4a72"
+            },
+            "text": "BATTLE CRAFT FLEET TOTALLY WIPED OUT"
+          }
+        },
+        {
+          "address": "$7621F",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7621F",
+              "$76222"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$76222",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76222",
+              "$76238"
+            ],
+            "sha256": "2ed8c381849b83a09d4cd53ae5ef96f88a8e41a8a00b32ed93eca48c9cb17f34"
+          },
+          "text": {
+            "address": "$76223",
+            "centrePad": 5,
+            "length": 39,
+            "parts": [
+              {
+                "expansion": "MERCENARY",
+                "token": "^6"
+              },
+              {
+                "text": " DESTROYS "
+              },
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": "'S POWER BASE"
+              }
+            ],
+            "raw": "^6 DESTROYS ^5'S POWER BASE",
+            "source": {
+              "range": [
+                "$76223",
+                "$76238"
+              ],
+              "sha256": "29c57898327d2206c4aeaf6f3031d9addef3dcfc5f1479e3fec87ec604a161b0"
+            },
+            "text": "MERCENARY DESTROYS P C BIL'S POWER BASE"
+          }
+        },
+        {
+          "address": "$76238",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$766ED",
+              "offset": "$69A9"
+            }
+          ],
+          "source": {
+            "range": [
+              "$76238",
+              "$7623B"
+            ],
+            "sha256": "5925a33a8712727f3530a2c2f7800c9c796c83eee16a5c25dd89b33ba35fd8ed"
+          }
+        },
+        {
+          "address": "$7623B",
+          "byte": "$04",
+          "name": "call",
+          "op": "$04",
+          "operands": [
+            {
+              "address": "$76710",
+              "offset": "$69CC"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7623B",
+              "$7623E"
+            ],
+            "sha256": "2a8afc7eaeaf3df8d83092c830a43f2098f133092681e14e4da6f0536d1122dd"
+          }
+        },
+        {
+          "address": "$7623E",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$14"
+          ],
+          "source": {
+            "range": [
+              "$7623E",
+              "$76240"
+            ],
+            "sha256": "dae7a39abaccc4e57c44986b7e59cd72fc75bd57b7c9173e91cdc624c9575741"
+          }
+        },
+        {
+          "address": "$76240",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$75F0A",
+              "offset": "$61C6"
+            }
+          ],
+          "source": {
+            "range": [
+              "$76240",
+              "$76243"
+            ],
+            "sha256": "bdcce0e9932649a09dc47d17be37d5774031260dc35e904cfc2c21f2946a2051"
           }
         },
         {
@@ -38495,6 +39049,332 @@
           }
         },
         {
+          "address": "$7612F",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$7612F",
+              "$76133"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$76133",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$D7"
+          ],
+          "source": {
+            "range": [
+              "$76133",
+              "$76135"
+            ],
+            "sha256": "f4310edfa5d7d873fed228d8e5f2d26c3a2c8af53770f0d4f6b7e429b0d834b9"
+          }
+        },
+        {
+          "address": "$76135",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$23"
+          ],
+          "source": {
+            "range": [
+              "$76135",
+              "$76139"
+            ],
+            "sha256": "ddf2a7a9b69bbde7fd5e4b91344bc51233f2b5b35c1918d85d303ed9dbcfdf37"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$76139",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$76139",
+              "$7613B"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$7613B",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7613B",
+              "$76152"
+            ],
+            "sha256": "709106e57d11d617a206c786ae899a30dfcf19424bc09d1836c06ba7bac1be02"
+          },
+          "text": {
+            "address": "$7613C",
+            "centrePad": 5,
+            "length": 38,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "AIR TRAFFIC CONTROL ALERT!"
+              }
+            ],
+            "raw": "^4AIR TRAFFIC CONTROL ALERT!",
+            "source": {
+              "range": [
+                "$7613C",
+                "$76152"
+              ],
+              "sha256": "952afbed6ac90f2c0a19ca065de70342adbfddf8aceaed641a92ef00e30ca469"
+            },
+            "text": "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!"
+          }
+        },
+        {
+          "address": "$76152",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$76152",
+              "$7616B"
+            ],
+            "sha256": "d99ce619aa0361e00eefbc6dc3537f62860452b7a9b9569539357aab1e618fc6"
+          },
+          "text": {
+            "address": "$76153",
+            "centrePad": 6,
+            "length": 36,
+            "parts": [
+              {
+                "expansion": "P C BIL",
+                "token": "^5"
+              },
+              {
+                "text": " FORCES ON EXERCISE MANOUVRES"
+              }
+            ],
+            "raw": "^5 FORCES ON EXERCISE MANOUVRES",
+            "source": {
+              "range": [
+                "$76153",
+                "$7616B"
+              ],
+              "sha256": "bd269a2e483f9b90b19ce68ec37af2667b6afe14dbad9d596508959704898988"
+            },
+            "text": "P C BIL FORCES ON EXERCISE MANOUVRES"
+          }
+        },
+        {
+          "address": "$7616B",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$23"
+          ],
+          "source": {
+            "range": [
+              "$7616B",
+              "$7616D"
+            ],
+            "sha256": "db9fd8752f0997a2eee5be3fb8f5cc8c0e07878772dbdc09df1c7886249b3206"
+          }
+        },
+        {
+          "address": "$7616D",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7616D",
+              "$76170"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$76170",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$76170",
+              "$76174"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$76174",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$D3"
+          ],
+          "source": {
+            "range": [
+              "$76174",
+              "$76176"
+            ],
+            "sha256": "0edfc6d71d0e5d6d788f6720b79d08e7a9563b95f0cf27ab1f13734233cc2529"
+          }
+        },
+        {
+          "address": "$76176",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$24"
+          ],
+          "source": {
+            "range": [
+              "$76176",
+              "$7617A"
+            ],
+            "sha256": "28ad8712fcdab4877c1cdb388d58c9feb323ff345eaf7c1273d26477920e6ac6"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$7617A",
+          "byte": "$11",
+          "name": "clear_flag",
+          "op": "$11",
+          "operands": [
+            "$0D"
+          ],
+          "source": {
+            "range": [
+              "$7617A",
+              "$7617C"
+            ],
+            "sha256": "ab257c49c86dfd9404ee6a01de780fb2607c0c8d8952c0d71bd3aef7ae7d8269"
+          }
+        },
+        {
+          "address": "$7617C",
+          "byte": "$25",
+          "name": "packed_text",
+          "op": "$25",
+          "source": {
+            "range": [
+              "$7617C",
+              "$76199"
+            ],
+            "sha256": "ef6305c27fd992ddf58af8c6471a72b92bfdb83836c6e4b2d87cca250ff33146"
+          },
+          "text": {
+            "address": "$7617D",
+            "centrePad": 1,
+            "length": 46,
+            "parts": [
+              {
+                "expansion": "NEWSFLASH - ",
+                "token": "^4"
+              },
+              {
+                "text": "EXCEPTIONAL AIR ACTIVITY OVER GAEA"
+              }
+            ],
+            "raw": "^4EXCEPTIONAL AIR ACTIVITY OVER GAEA",
+            "source": {
+              "range": [
+                "$7617D",
+                "$76199"
+              ],
+              "sha256": "e4cdb41ea7b8e9fbe7ad7c33f915c622ed223d42c4ca59c487bd779e3fe47c83"
+            },
+            "text": "NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA"
+          }
+        },
+        {
+          "address": "$76199",
+          "byte": "$10",
+          "name": "set_flag",
+          "op": "$10",
+          "operands": [
+            "$24"
+          ],
+          "source": {
+            "range": [
+              "$76199",
+              "$7619B"
+            ],
+            "sha256": "c41de296a0f2de1a13210c92c290a525111e1b39ad6db70eb5e16ccd342bd804"
+          }
+        },
+        {
+          "address": "$7619B",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$7619B",
+              "$7619E"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
           "address": "$7619E",
           "branch": {
             "call": false,
@@ -38640,6 +39520,62 @@
           }
         },
         {
+          "address": "$761C8",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$761C8",
+              "$761CC"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$761CC",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$E3"
+          ],
+          "source": {
+            "range": [
+              "$761CC",
+              "$761CE"
+            ],
+            "sha256": "819dddf673e39ed9d3617df5098d80291a354d9e05eba8ae035a8c8f9d7fe39a"
+          }
+        },
+        {
+          "address": "$761CE",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$761CE",
+              "$761D1"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
           "address": "$761D1",
           "branch": {
             "call": false,
@@ -38691,6 +39627,118 @@
             "range": [
               "$761D7",
               "$761DA"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$761DA",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$761DA",
+              "$761DE"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$761DE",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$E7"
+          ],
+          "source": {
+            "range": [
+              "$761DE",
+              "$761E0"
+            ],
+            "sha256": "634d33ed92adc608e46bf6e9754a3b52fe4ef6635a0e2b629c65cf40f5def29d"
+          }
+        },
+        {
+          "address": "$761E0",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$761E0",
+              "$761E3"
+            ],
+            "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
+          }
+        },
+        {
+          "address": "$761E3",
+          "branch": {
+            "call": false,
+            "invert": false
+          },
+          "byte": "$12",
+          "name": "if_flag",
+          "op": "$12",
+          "operands": [
+            "$16"
+          ],
+          "source": {
+            "range": [
+              "$761E3",
+              "$761E7"
+            ],
+            "sha256": "7a5d0d72828acac3a3ebaa2b030c2b4829b2adc242987fdf838f0301a2006862"
+          },
+          "target": "$701DD"
+        },
+        {
+          "address": "$761E7",
+          "byte": "$2A",
+          "name": "set_6FF48",
+          "op": "$2A",
+          "operands": [
+            "$EB"
+          ],
+          "source": {
+            "range": [
+              "$761E7",
+              "$761E9"
+            ],
+            "sha256": "2d9b561de5babd92fb1be1c60e37800c6bab1b7b045a0cadbe230e5f572ba4c7"
+          }
+        },
+        {
+          "address": "$761E9",
+          "byte": "$03",
+          "name": "jump",
+          "op": "$03",
+          "operands": [
+            {
+              "address": "$766BF",
+              "offset": "$697B"
+            }
+          ],
+          "source": {
+            "range": [
+              "$761E9",
+              "$761EC"
             ],
             "sha256": "05c4a4264d3db74e066c1f10f5c4a02638361d748edcb810d938fd6823ef7606"
           }

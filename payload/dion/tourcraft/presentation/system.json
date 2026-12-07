@@ -769,6 +769,35 @@
       ],
       "pointer": "$78FE"
     },
+    "pan": {
+      "bodyIndices": [
+        0,
+        29,
+        19,
+        21
+      ],
+      "pointer": "$791B"
+    },
+    "perseus": {
+      "bodyIndices": [
+        0,
+        29,
+        22,
+        23,
+        24,
+        25
+      ],
+      "pointer": "$7941"
+    },
+    "thalia": {
+      "bodyIndices": [
+        0,
+        29,
+        19,
+        20
+      ],
+      "pointer": "$7920"
+    },
     "tolosa": {
       "bodyIndices": [
         0,
