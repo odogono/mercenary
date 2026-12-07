@@ -61,6 +61,7 @@ import {
 import { installDionPresentation } from './framePresentation.ts';
 import { PANEL_TOP, dionLogoRgba } from './panel.ts';
 import { dionTakeTargetAt } from './pointer.ts';
+import { signed16 } from './read.ts';
 import { DION_STORAGE } from './save.ts';
 import type { DionAction } from './session.ts';
 import type { DionSoundCommand } from './soundChip.ts';
@@ -565,11 +566,7 @@ try {
     root['mineSitesRemaining'] = String(tc.mineSitesRemaining);
     root['won'] = String(Boolean(narrative.flags[FLAG_WON]));
     root['bankruptBil'] = String(Boolean(narrative.flags[FLAG_BANKRUPT_BIL]));
-    root['casinoBankroll'] = String(
-      tc.devices.machine.credit < 32_768
-        ? tc.devices.machine.credit
-        : tc.devices.machine.credit - 65_536
-    );
+    root['casinoBankroll'] = String(signed16(tc.devices.machine.credit));
     root['blowItUpWon'] = String(Boolean(narrative.flags[FLAG_BLOW_IT_UP_WON]));
     root['electionDeclared'] = String(
       Boolean(narrative.flags[FLAG_ELECTION_DECLARED])

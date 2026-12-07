@@ -3066,68 +3066,51 @@ export class TourcraftSession extends DionSession {
   private deviceFrame(): void {
     // `$515CC..$515DC`: if `$6E9A != 0`, step Fruit Machine & shared stage 5;
     // else if `$6E94 != 0`, step Wheel of Fortune (`$513EC`).
-    if (this.expanded.devices.machine.stage !== 0) {
-      const outcome = stepFruitMachine(this.expanded.devices);
-      this.state = {
-        ...this.state,
-        tourcraft: {
-          ...this.expanded,
-          devices: {
-            ...outcome.state,
-            // `$5A426`: the main frame advances the shared cursor even without a device draw.
-            randomCursor: (outcome.state.randomCursor + 1) & 511
-          }
-        },
-        ...(outcome.pays
-          ? {
-              cash: String(
-                (BigInt(this.state.cash) + 100_000_000n) % 1_000_000_000_000n
-              ).padStart(12, '0')
-            }
-          : {})
-      };
-      if (outcome.pays) {
-        this.cue('key_click');
-      }
-      if (outcome.bankrupt) {
-        this.narrative.start(0x76);
-        this.state = {
-          ...this.state,
-          narrative: this.narrative.state
-        };
-      }
-      return;
-    }
-    if (this.expanded.devices.wheel.speed !== 0) {
+    let devices = this.expanded.devices;
+    let pays = false;
+    let bankrupt = false;
+    let tick = false;
+    if (devices.machine.stage !== 0) {
+      const outcome = stepFruitMachine(devices);
+      devices = outcome.state;
+      pays = outcome.pays;
+      bankrupt = outcome.bankrupt;
+    } else if (devices.wheel.speed !== 0) {
       const luckyCharmHeld = this.expanded.residents.some(
         r => r.slot === DION_LUCKY_CHARM_SLOT && (r.state & 0x80) !== 0
       );
-      const outcome = stepWheelOfFortune(this.expanded.devices, luckyCharmHeld);
-      this.state = {
-        ...this.state,
-        tourcraft: {
-          ...this.expanded,
-          devices: {
-            ...outcome.state,
-            randomCursor: (outcome.state.randomCursor + 1) & 511
-          }
-        }
-      };
-      if (outcome.tick) {
-        this.cue('key_click');
-      }
-      return;
+      const outcome = stepWheelOfFortune(devices, luckyCharmHeld);
+      devices = outcome.state;
+      tick = outcome.tick;
     }
     this.state = {
       ...this.state,
       tourcraft: {
         ...this.expanded,
         devices: {
-          ...this.expanded.devices,
-          randomCursor: (this.expanded.devices.randomCursor + 1) & 511
+          ...devices,
+          // `$5A426`: the main frame advances the shared cursor even without a device draw.
+          randomCursor: (devices.randomCursor + 1) & 511
         }
-      }
+      },
+      ...(pays
+        ? {
+            cash: String(
+              (BigInt(this.state.cash) + 100_000_000n) % 1_000_000_000_000n
+            ).padStart(12, '0')
+          }
+        : {})
     };
+    if (pays || tick) {
+      this.cue('key_click');
+    }
+    if (bankrupt) {
+      this.narrative.start(0x76);
+      this.state = {
+        ...this.state,
+        narrative: this.narrative.state
+      };
+    }
   }
   private rebuildWorkspace(): void {
     this.contents.clear();

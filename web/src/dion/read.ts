@@ -47,6 +47,9 @@ export const word = (value: unknown, path: string): number =>
 export const sword = (value: unknown, path: string): number =>
   int(value, path, -0x80_00, 0x7f_ff);
 
+export const signed16 = (value: number): number =>
+  ((value & 0xff_ff) << 16) >> 16;
+
 export const bool = (value: unknown, path: string): boolean =>
   typeof value === 'boolean' ? value : fail(`${path} is not a boolean`);
 

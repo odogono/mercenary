@@ -347,7 +347,13 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
     let d = initialDevices(content.head);
     d = {
       ...d,
-      machine: { ...d.machine, count: 1, credit: 0, payout: 1, stage: 5 }
+      machine: {
+        ...d.machine,
+        credit: 0,
+        payout: 1,
+        payoutDelay: 1,
+        stage: 5
+      }
     };
     const tick1 = stepFruitMachine(d);
     expect(tick1.pays).toBe(true);
@@ -402,6 +408,8 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
     expect(narrative.flags[FLAG_BANKRUPT_BIL]).toBe(true);
     // Authentic ROM: Script $76 jumps to $75F32 and never sets universal win flag $16.
     expect(narrative.flags[FLAG_WON]).toBe(false);
+    expect(narrative.available).not.toContain(5);
+    expect(narrative.available).not.toContain(6);
     expect(session.snapshot.tourcraft!.dead).toBe(false);
     // `$28 model_swap_b`: slot 97 -> 316 (BIL'S CHAIR), slot 218 -> null.
     const residents = session.snapshot.tourcraft!.residents;
@@ -539,6 +547,71 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     }
   });
 
+  test('losing Fruit Machine spin leaves payoutDelay ($6E9E) independent of reel count ($6E9D) for Wheel payouts', () => {
+    // Run a losing Fruit Machine spin to completion so `machine.count` retains `31..46`
+    // while `machine.payoutDelay` remains at its initial `5` (`$6E9E` in `start.ram`).
+    let d = initialDevices(content.head);
+    for (let cursor = 0; cursor < 64; cursor++) {
+      let trial = startFruitMachine({ ...d, randomCursor: cursor });
+      let paid = false;
+      for (let i = 0; trial.machine.stage !== 0 && i < 250; i++) {
+        const step = stepFruitMachine(trial);
+        paid ||= step.pays;
+        trial = step.state;
+      }
+      if (!paid && trial.machine.stage === 0) {
+        d = trial;
+        break;
+      }
+    }
+    expect(d.machine.stage).toBe(0);
+    expect(d.machine.count).toBeGreaterThanOrEqual(31);
+    expect(d.machine.count).toBeLessThanOrEqual(46);
+    expect(d.machine.payoutDelay).toBe(5);
+
+    // Hand off a settled winning Wheel spin (`$80` = 10M) to stage 5.
+    d = stepWheelOfFortune(
+      {
+        ...d,
+        wheel: { angle: 0x80_00, sector: 0x80, speed: -48, text: '10' }
+      },
+      false
+    ).state;
+    expect(d.machine.stage).toBe(5);
+    expect(d.machine.payout).toBe(10);
+    expect(d.machine.payoutDelay).toBe(5);
+
+    // First 1M tick arrives on pass 5 (initial `$6E9E = 5`), not 31..46 passes later.
+    for (let pass = 1; pass <= 4; pass++) {
+      const step = stepFruitMachine(d);
+      expect(step.pays).toBe(false);
+      d = step.state;
+    }
+    const firstTick = stepFruitMachine(d);
+    expect(firstTick.pays).toBe(true);
+    expect(firstTick.state.machine.payout).toBe(9);
+    expect(firstTick.state.machine.payoutDelay).toBe(1);
+
+    // Drain remaining payout ticks, then verify a second Wheel win pays on pass 1 (`$6E9E = 1`).
+    d = firstTick.state;
+    for (let i = 0; d.machine.stage !== 0 && i < 20; i++) {
+      d = stepFruitMachine(d).state;
+    }
+    expect(d.machine.stage).toBe(0);
+    expect(d.machine.payoutDelay).toBe(1);
+
+    d = stepWheelOfFortune(
+      {
+        ...d,
+        wheel: { angle: 0x10_00, sector: 0x10, speed: -48, text: ' 1' }
+      },
+      false
+    ).state;
+    const secondWinTick = stepFruitMachine(d);
+    expect(secondWinTick.pays).toBe(true);
+    expect(secondWinTick.state.machine.stage).toBe(0);
+  });
+
   test('WHEEL OF FORTUNE hands off to shared stage 5 payout and triggers Script $76 bankruptcy', () => {
     const session = new CasinoSession(content);
     frames(session, 6);
@@ -628,9 +701,9 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     payoutSession.switchToBody('BACCHUS');
     payoutSession.setCash('001000000000');
     payoutSession.setMachine({
-      count: 1,
       credit: 150,
       payout: 10,
+      payoutDelay: 1,
       stage: 5
     });
     frames(payoutSession, 3);
@@ -661,6 +734,15 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     badText.snapshot.snapshot.tourcraft.devices.wheel.text = '99';
     expect(() =>
       decodeTourcraftRecord(JSON.stringify(badText), content)
+    ).toThrow(/wheel\.text/);
+
+    const mismatchedText = JSON.parse(midSpinEncoded);
+    const savedSector =
+      mismatchedText.snapshot.snapshot.tourcraft.devices.wheel.sector;
+    mismatchedText.snapshot.snapshot.tourcraft.devices.wheel.text =
+      wheelPayout(savedSector) === 10 ? ' 0' : '10';
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(mismatchedText), content)
     ).toThrow(/wheel\.text/);
 
     const badSector = JSON.parse(midSpinEncoded);

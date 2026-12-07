@@ -6,6 +6,7 @@ import {
 } from '../craft/pass.ts';
 import type { CarriedResident } from './carry.ts';
 import type { DionHead } from './head.ts';
+import { signed16 } from './read.ts';
 
 /// `$513EC..$5157C`: WHEEL OF FORTUNE (`147`) state (`$6E94`, `$6E96`, `$6E98`, `$B334..$B335`).
 export interface DionWheelState {
@@ -29,6 +30,7 @@ export interface DionDevices {
     readonly credit: number;
     readonly delay: number;
     readonly payout: number;
+    readonly payoutDelay: number;
     readonly reels: readonly number[];
     readonly stage: number;
   };
@@ -45,6 +47,7 @@ export const initialDevices = (head: DionHead): DionDevices => ({
     credit: head.casinoBankroll,
     delay: 0,
     payout: 0,
+    payoutDelay: 5,
     reels: [...head.fruitReels],
     stage: 0
   },
@@ -145,7 +148,6 @@ export const stepFruitMachine = (
       ...state,
       machine: {
         ...m,
-        count: payout === 0 ? m.count : 5,
         payout: payout === 0 ? m.payout : payout,
         stage: payout === 0 ? 0 : 5
       }
@@ -158,8 +160,8 @@ export const stepFruitMachine = (
         state: { ...state, machine: { ...m, stage: 0 } }
       };
     }
-    const count = (m.count - 1) & 65_535;
-    if (count === 0) {
+    const payoutDelay = (m.payoutDelay - 1) & 65_535;
+    if (payoutDelay === 0) {
       const payout = (m.payout - 1) & 65_535;
       return {
         bankrupt: false,
@@ -168,20 +170,18 @@ export const stepFruitMachine = (
           ...state,
           machine: {
             ...m,
-            count: 1,
             credit: (m.credit - 1) & 65_535,
             payout,
+            payoutDelay: 1,
             stage: payout === 0 ? 0 : 5
           }
         }
       };
     }
-    next = { ...state, machine: { ...m, count } };
+    next = { ...state, machine: { ...m, payoutDelay } };
   }
   return { bankrupt: false, pays: false, state: next };
 };
-
-const signed16 = (value: number): number => ((value & 0xff_ff) << 16) >> 16;
 
 /// `$514D2..$51538`: payout in millions for a high-byte WHEEL OF FORTUNE sector (`$00..$F0`).
 export const wheelPayout = (sector: number): number => {
@@ -288,7 +288,6 @@ export const stepWheelOfFortune = (
           ? { ...state.machine, stage: 0 }
           : {
               ...state.machine,
-              count: state.machine.count === 0 ? 5 : state.machine.count,
               payout,
               stage: 5
             },

@@ -4,6 +4,7 @@ import {
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
 import { serviceRecords } from './buses.ts';
+import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
 import { documentItems, openRow } from './head.ts';
 import { bool, int, list, record } from './read.ts';
@@ -950,12 +951,12 @@ export const readTourcraftResume = (
   randomWords.forEach(v => unsigned(v, 'random word', 65_535));
   const machine = keys(
     devices['machine'],
-    ['stage', 'delay', 'count', 'payout', 'credit', 'reels'],
+    ['stage', 'delay', 'count', 'payout', 'payoutDelay', 'credit', 'reels'],
     'devices.machine'
   );
   unsigned(machine['stage'], 'machine.stage', 5);
   unsigned(machine['delay'], 'machine.delay', 255);
-  for (const key of ['count', 'payout', 'credit']) {
+  for (const key of ['count', 'payout', 'payoutDelay', 'credit']) {
     unsigned(machine[key], `machine.${key}`, 65_535);
   }
   const reels = list(machine['reels'], 'machine.reels');
@@ -976,9 +977,9 @@ export const readTourcraftResume = (
   int(wheel['speed'], 'wheel.speed', -32_768, 32_767);
   if (
     typeof wheel['text'] !== 'string' ||
-    ![' 0', ' 1', ' 3', ' 5', '10'].includes(wheel['text'])
+    wheel['text'] !== wheelPayoutText(wheelPayout(wheelSector))
   ) {
-    throw new Error('wheel.text: invalid wheel payout text');
+    throw new Error('wheel.text: does not match wheel.sector payout');
   }
   const headState = keys(e['head'], ['box', 'lastRead', 'open'], 'head');
   const box = keys(
