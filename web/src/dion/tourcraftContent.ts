@@ -82,27 +82,43 @@ const CAPTURES: Readonly<Record<string, string>> = {
     'cc69675f7340b239adc541f6d388681d40839ed2a7a862d33762fa894135b204',
   'catalogue-workspace-group-3':
     'eb324b2b354f70076b5dfe98d14ef09f700e99d323826aeeabb2e400e2dcbde0',
+  'catalogue-workspace-group-4':
+    '3801890665e9ca3b91f0c7f25d7be440898583945508e40c70bd77c295996bf5',
   'catalogue-workspace-group-5':
     'b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836',
   'catalogue-workspace-group-50':
     '88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a',
+  'catalogue-workspace-group-51':
+    'b7596ec2bdebf4dfff05e83de8e5304b76872aefd77b9324e9befd8ab7c42d85',
+  'catalogue-workspace-group-54':
+    'fdc57d659b891fda062bc8b1b81b18bc0c0a0c9fb463aca4e18185175e5e93f0',
+  'catalogue-workspace-group-55':
+    '993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6',
   'catalogue-workspace-group-7':
     'b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71',
   'catalogue-workspace-group-8':
     'd3456e86978dc67126d4e5fd1e1b3d88cb3df946779b766346d6b8fe43949ab0',
+  'catalogue-workspace-group-9':
+    'db9a864c6ec6f114c36392d88c113ba75d945a2d8a7ea37b680d7685a37b8259',
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, AURORA, TRITON, PAN,
-/// THALIA, JUNO, BACCHUS, JASON, TOLOSA, PERSEUS, SAPPHIRE, DAMOCLES) and their islands'
-/// workspace groups. AURORA, TRITON, JUNO, JASON, SAPPHIRE, and DAMOCLES each bind a bare island
-/// in the shared group 0 with no placed cells (#1111, #1225, #1226). Each admitted Body's islands'
-/// workspace groups, in island-list order (ADR 0065).
+/// The admitted Bodies (ICARUS, DION, ATROPOS, CLOTHO, GAEA, CRONUS, ERIS, SOLON, THEON,
+/// VESTA, METIS, LOGOS, AURORA, TRITON, PAN, THALIA, JUNO, BACCHUS, JASON, TOLOSA, PERSEUS,
+/// SAPPHIRE, DAMOCLES) and their islands' workspace groups. AURORA, TRITON, JUNO, JASON,
+/// SAPPHIRE, and DAMOCLES each bind a bare island in the shared group 0 with no placed cells
+/// (#1111, #1225, #1226). Each admitted Body's islands' workspace groups, in island-list
+/// order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
+  [4, [51]],
   [16, [2, 27, 28]],
+  [20, [55]],
   [24, [50]],
   [32, [7, 14, 15]],
+  [36, [54]],
   [44, [18, 16, 17, 20, 21]],
+  [48, [4]],
+  [52, [9]],
   [56, [5]],
   [60, [3]],
   [68, [8]],
@@ -479,13 +495,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 702, `${PROMOTION}.placements.length`);
+  same(placements.length, 721, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 163, `${PROMOTION}.structures.length`);
+  same(structures.size, 173, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
@@ -708,10 +724,15 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const drawLists = new Map<number, readonly number[]>();
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
+    ['icarus', 4],
     ['dion', 16],
+    ['atropos', 20],
     ['clotho', 24],
     ['gaea', 32],
+    ['cronus', 36],
     ['eris', 44],
+    ['solon', 48],
+    ['theon', 52],
     ['vesta', 56],
     ['metis', 60],
     ['logos', 68],
@@ -841,7 +862,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 450, `${PROMOTION}.geometry.length`);
+  same(selected.length, 464, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -969,7 +990,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 451, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 465, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,

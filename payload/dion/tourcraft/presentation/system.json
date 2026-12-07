@@ -684,6 +684,16 @@
     }
   ],
   "drawLists": {
+    "atropos": {
+      "bodyIndices": [
+        0,
+        29,
+        7,
+        6,
+        4
+      ],
+      "pointer": "$78BD"
+    },
     "aurora": {
       "bodyIndices": [
         0,
@@ -712,6 +722,15 @@
         4
       ],
       "pointer": "$78C3"
+    },
+    "cronus": {
+      "bodyIndices": [
+        0,
+        29,
+        8,
+        10
+      ],
+      "pointer": "$78D4"
     },
     "damocles": {
       "bodyIndices": [
@@ -756,6 +775,13 @@
         10
       ],
       "pointer": "$78CF"
+    },
+    "icarus": {
+      "bodyIndices": [
+        0,
+        29
+      ],
+      "pointer": "$78AC"
     },
     "jason": {
       "bodyIndices": [
@@ -827,6 +853,18 @@
       ],
       "pointer": "$794C"
     },
+    "solon": {
+      "bodyIndices": [
+        0,
+        29,
+        11,
+        13,
+        14,
+        15,
+        16
+      ],
+      "pointer": "$78E6"
+    },
     "thalia": {
       "bodyIndices": [
         0,
@@ -835,6 +873,18 @@
         20
       ],
       "pointer": "$7920"
+    },
+    "theon": {
+      "bodyIndices": [
+        0,
+        29,
+        11,
+        12,
+        14,
+        15,
+        16
+      ],
+      "pointer": "$78EE"
     },
     "tolosa": {
       "bodyIndices": [
