@@ -287,7 +287,7 @@ The Reference Build's 21-point respawning visual field shown by the Interstellar
 _Avoid_: Star Sphere, general particle system, ordinary-flight starfield
 
 **Arrival**:
-The authored opening presentation the Browser Shell plays over the held opening Benson Script before active play — star field, descent and crash — recreated by eye from the original releases because the Reference Build's own intro was stripped from the artifact it was cracked from. It is presentation only: never Session State, absent from the Save Snapshot, and skippable to a game identical to the one watching it reaches (ADR 0032).
+The opening presentation the Browser Shell plays before active play begins — authored for Targ over the held opening **Benson Script** (ADR 0032), and recovered from the **Working Authority** for Damocles including `script070110` (ADR 0099). It is presentation only: never **Session State**, absent from the **Save Snapshot**, and skippable to a game identical to the one watching it reaches.
 _Avoid_: Intro cutscene, attract mode, title sequence, Ending
 
 **Arrival Field**:
@@ -741,6 +741,10 @@ _Avoid_: Answer, key press event, pending key
 **VOID**:
 The staging place, named on the panel like a Body: a building of two rooms, INVENTORY and BRIEFCASE, where every carried object stands on the Floor of its place in the Carried Stack. A carried Transporter's digit takes the player there.
 _Avoid_: Limbo, space, inventory screen
+
+**Environmental Hazard**:
+One of the four **Body**-environment conditions in Damocles — cold, heat, no air, or high pressure — that starts a timed survival warning or emergency escape unless the player carries a countering protective item; distinct from combat or explosion damage.
+_Avoid_: atmosphere damage, weather hazard, status effect
 
 **Damocles Death State**:
 Where a zap leaves the Damocles player: the main loop stops, the view fades to black, the Body reads VOID, and only restoring a Save leaves it; a Save made in it restores into it (ADR 0055).

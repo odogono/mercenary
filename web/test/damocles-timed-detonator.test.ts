@@ -9,6 +9,7 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
+import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   BLAST_PENDING,
   DamoclesSession,
@@ -427,6 +428,12 @@ describe('the Save', () => {
     old.schemaVersion = 24;
     delete old.snapshot['timedDetonator'];
     delete old.snapshot['safeGate'];
+    const script = old.snapshot['script'] as {
+      triggers: { readonly index: number }[];
+    };
+    script.triggers = script.triggers.filter(
+      item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
+    );
     const migrated = decoded(old);
     expect(migrated.timedDetonator).toEqual(initialTimedDetonator());
     expect(migrated.safeGate).toBe(false);
@@ -889,6 +896,12 @@ describe('the Save, schema 26', () => {
     delete old.snapshot['structureDamage'];
     const detonator = old.snapshot['timedDetonator'] as Record<string, unknown>;
     delete detonator['door'];
+    const script = old.snapshot['script'] as {
+      triggers: { readonly index: number }[];
+    };
+    script.triggers = script.triggers.filter(
+      item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
+    );
     const migrated = decoded(old);
     expect(migrated.structureDamage).toEqual([]);
     expect(migrated.timedDetonator?.door).toBe(null);

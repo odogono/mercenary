@@ -29,6 +29,7 @@ import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
+  OTHER_LOCATION_TRIGGERS,
   TRIGGER_FOR_RESIDENT
 } from '../src/damocles/scripts.ts';
 import {
@@ -75,7 +76,8 @@ const withoutFormClock = ({
 const OLDER_ENDINGS = [
   ...ENDING_TRIGGERS,
   ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS
+  ...COMPUTER_TRIGGERS,
+  ...OTHER_LOCATION_TRIGGERS
 ];
 
 /// Boarding and leaving against the #407 contract, docs/design/damocles-boarding-admission.md.

@@ -13,7 +13,8 @@ import {
 } from '../src/damocles/save.ts';
 import {
   COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS
+  DESTRUCTION_TRIGGERS,
+  OTHER_LOCATION_TRIGGERS
 } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
@@ -624,7 +625,8 @@ describe('the NOVABOMB Save', () => {
         triggers: saved.script.triggers.filter(
           item =>
             !DESTRUCTION_TRIGGERS.includes(item.index) &&
-            !COMPUTER_TRIGGERS.includes(item.index)
+            !COMPUTER_TRIGGERS.includes(item.index) &&
+            !OTHER_LOCATION_TRIGGERS.includes(item.index)
         )
       }
     };

@@ -387,6 +387,16 @@ const runToBlock = (
         };
         break;
       }
+      case 'if-carried':
+        // `$051A8C`: tests bit 7 of `$6FAA + 4 * slot`, the slot's carried flag.
+        state = {
+          ...state,
+          execution:
+            (rules.carries?.(op.slot) ?? false)
+              ? { ...execution, step: op.to }
+              : advanced
+        };
+        break;
       case 'if-flag':
         state = {
           ...state,
@@ -416,6 +426,20 @@ const runToBlock = (
           balance: credit(state.balance, op.amount),
           execution: advanced
         };
+        break;
+      case 'double-balance':
+        // `$051BAA` (`record.bcd.three $00F8 $00F8 $00F8`): asks for `$054848` and adds the
+        // balance to itself modulo twelve packed-decimal digits.
+        cues.push({ cue: 'credit', type: 'sound-request' });
+        state = {
+          ...state,
+          balance: credit(state.balance, state.balance),
+          execution: advanced
+        };
+        break;
+      case 'zero-balance':
+        // `$051AA6` (`record.write $00F8 0 0 0`): writes six zero bytes with no sound request.
+        state = { ...state, balance: 0, execution: advanced };
         break;
       case 'pay-reward':
         cues.push({ cue: 'credit', type: 'sound-request' });

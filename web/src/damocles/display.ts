@@ -70,10 +70,13 @@ export type DocumentMessageId = `document-${number}-${number}`;
 
 export type DamoclesMessageId =
   | (typeof LANDING_MESSAGE_IDS)[number]
+  | `script10-inline-${1 | 2}`
+  | `script13-inline-${1 | 2 | 3 | 4 | 5}`
   | `script15-inline-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`
   | `script1-inline-${1 | 2 | 3}`
   | 'script11-inline-1'
   | 'script11-inline-2'
+  | 'script12-inline-1'
   | `script14-inline-${1 | 2 | 3 | 4}`
   | `script16-inline-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11}`
   | 'script17-inline-1'
@@ -91,12 +94,16 @@ export type DamoclesMessageId =
   | 'script25-inline-1'
   | `script26-inline-${1 | 2 | 3 | 4 | 5 | 6 | 7}`
   | `script27-inline-${1 | 2 | 3 | 4}`
+  | `script28-inline-${1 | 2 | 3}`
+  | `script29-inline-${1 | 2 | 3 | 4}`
   | 'script3-inline-1'
   | 'script3-inline-2'
   | 'script3-inline-3'
   | 'script3-inline-4'
   | 'script3-inline-5'
   | 'script3-inline-6'
+  | `script30-inline-${1 | 2 | 3 | 4}`
+  | `script31-inline-${1 | 2 | 3 | 4}`
   | 'script42-inline-1'
   | 'script42-inline-2'
   | 'script4-inline-1'
@@ -125,9 +132,14 @@ export type DamoclesMessageId =
   | 'script6-inline-1'
   | 'script6-inline-2'
   | `script60-inline-${1 | 2 | 3 | 4 | 5}`
+  | `script61-inline-${1 | 2 | 3 | 4}`
   | 'script62-inline-1'
   | 'script62-inline-2'
   | 'script62-inline-3'
+  | `script63-inline-${1 | 2 | 3 | 4 | 5}`
+  | `script7-inline-${1 | 2 | 3}`
+  | `script8-inline-${1 | 2}`
+  | 'script9-inline-1'
   | 'system-string-0'
   | 'system-string-1'
   | 'system-string-11'
