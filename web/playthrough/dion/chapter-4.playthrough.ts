@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { Chapter, SteeringError } from '../core/ledger.ts';
-import { liftCar, type Point } from '../core/planner.ts';
+import type { Point } from '../core/planner.ts';
 import { crossTo, flyTo, launch, reboard } from './flight.ts';
 import { residentAt, structureAt, type Place } from './places.ts';
 import { CHAPTER_4 as STEP } from './route.ts';
@@ -14,7 +14,7 @@ import {
   pressUntil
 } from './session.ts';
 import { startFrom } from './starts.ts';
-import { face, ride, walk, walkThrough } from './steering.ts';
+import { face, rideFrom, walk, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Chapter 4 of ACAR's solution: from VESTA, where Chapter 3 ends, to DAMOCLES by keys alone,
@@ -91,15 +91,7 @@ test('Chapter 4: VESTA to DAMOCLES, the flashing light and the Pulvin ore', asyn
   await chapter.step(STEP.light, async () => {
     // Out of the registrar as Chapter 3 came in: the lift down to the hall, out of the doorway,
     // and to the Eagle.
-    const floor1 = await structureAt(page, { ...REGISTRAR, floor: 1 });
-    const car = liftCar(floor1.regions);
-    if (car === null) {
-      throw new SteeringError(
-        'the ELECTION REGISTRAR’s Floor 1 has no lift car'
-      );
-    }
-    await walkThrough(page, floor1, car, 'the lift car');
-    await ride(page, 0);
+    await rideFrom(page, { ...REGISTRAR, floor: 1 }, 0);
     const registrar = await structureAt(page, REGISTRAR);
     await walkThrough(
       page,

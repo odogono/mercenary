@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
 import { SteeringError } from '../core/ledger.ts';
-import { planRoute, type Point } from '../core/planner.ts';
-import type { Structure } from './places.ts';
+import { liftCar, planRoute, type Point } from '../core/planner.ts';
+import { structureAt, type Place, type Structure } from './places.ts';
 import { attribute, number, screen } from './session.ts';
 
 /// Walking a Dion session by the player's own keys, from what `#screen` publishes.
@@ -262,7 +262,7 @@ const floorKey = (floor: number): string =>
 
 /// Standing in a lift car, ride it to `floor` and wait for the ride to end there. A key pressed
 /// while the car's door still moves is not the lift's, so a player presses again.
-export const ride = async (page: Page, floor: number): Promise<void> => {
+const ride = async (page: Page, floor: number): Promise<void> => {
   for (let press = 0; press < 3; press += 1) {
     if ((await number(page, 'floor')) === floor) {
       return;
@@ -280,4 +280,19 @@ export const ride = async (page: Page, floor: number): Promise<void> => {
   throw new SteeringError(
     `the lift did not reach Floor ${floor}; it stands at ${await attribute(page, 'floor')}`
   );
+};
+
+/// Walk into the lift car on `place`'s Floor and ride it to `floor`.
+export const rideFrom = async (
+  page: Page,
+  place: Place,
+  floor: number
+): Promise<void> => {
+  const structure = await structureAt(page, place);
+  const car = liftCar(structure.regions);
+  if (car === null) {
+    throw new SteeringError(`Floor ${place.floor} has no lift car`);
+  }
+  await walkThrough(page, structure, car, 'the lift car');
+  await ride(page, floor);
 };

@@ -97,6 +97,8 @@ const FLAG_PRESIDENT = 0x12;
 const FLAG_WON = 0x16;
 const FLAG_BIL_PRESIDENT = 0x17;
 const FLAG_BILL_DECIDED = 0x27;
+/// Resident slot for `DOOR KEY A` (`$22` / 34), whose bit 7 (`$80`) Script `$77` sets silently.
+const SLOT_DOOR_KEY_A = 34;
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const chrome = installShellChrome(surface, {
   catalogueLabel: 'CATALOGUE',
@@ -563,6 +565,11 @@ try {
     root['president'] = String(Boolean(narrative.flags[FLAG_PRESIDENT]));
     root['bilPresident'] = String(Boolean(narrative.flags[FLAG_BIL_PRESIDENT]));
     root['billDecided'] = String(Boolean(narrative.flags[FLAG_BILL_DECIDED]));
+    root['doorKeyA'] = String(
+      tc.residents.some(
+        r => r.slot === SLOT_DOOR_KEY_A && (r.state & 0x80) !== 0
+      )
+    );
     root['poll'] = String(pollDecimal(narrative.poll[0]));
     root['pollBil'] = String(pollDecimal(narrative.poll[1]));
     root['dead'] = String(tc.dead);

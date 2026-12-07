@@ -1,13 +1,13 @@
-import { test, type Page } from '@playwright/test';
+import { test } from '@playwright/test';
 
 import { Chapter, SteeringError } from '../core/ledger.ts';
-import { liftCar, type Point } from '../core/planner.ts';
+import type { Point } from '../core/planner.ts';
 import { crossTo, flyTo, launch, reboard, standsIn } from './flight.ts';
 import { residentAt, structureAt, world, type Place } from './places.ts';
 import { CHAPTER_2 as STEP } from './route.ts';
 import { attribute, head, number, pressUntil } from './session.ts';
 import { startFrom } from './starts.ts';
-import { face, ride, walk, walkThrough } from './steering.ts';
+import { face, rideFrom, walk, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Chapter 2 of ACAR's solution: from METIS to ERIS by keys alone, and the A TO Z COMPUTER, the
@@ -40,15 +40,6 @@ const STORES_OUTSIDE: Point = { x: 0, z: 700 };
 
 /// Stand this far short of an object, on the side the walk comes from, and face it to Take it.
 const REACH = 90;
-
-const carCentre = async (page: Page, place: Place) => {
-  const structure = await structureAt(page, place);
-  const car = liftCar(structure.regions);
-  if (car === null) {
-    throw new SteeringError(`Floor ${place.floor} has no lift car`);
-  }
-  return { car, structure };
-};
 
 test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator and the Powerglove', async ({
   page
@@ -115,9 +106,7 @@ test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator a
     await walk(page, [
       { name: 'outside E.T.A. HOUSE', radius: 60, to: world(eta, ETA_OUTSIDE) }
     ]);
-    const { car } = await carCentre(page, ETA_HOUSE);
-    await walkThrough(page, eta, car, 'the lift car');
-    await ride(page, 9);
+    await rideFrom(page, ETA_HOUSE, 9);
     const floor9 = await structureAt(page, { ...ETA_HOUSE, floor: 9 });
     await take(
       A_TO_Z,
@@ -134,12 +123,7 @@ test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator a
   });
 
   await chapter.step(STEP.stores, async () => {
-    const { car, structure } = await carCentre(page, {
-      ...ETA_HOUSE,
-      floor: 9
-    });
-    await walkThrough(page, structure, car, 'the lift car');
-    await ride(page, 0);
+    await rideFrom(page, { ...ETA_HOUSE, floor: 9 }, 0);
     await walkThrough(page, eta, ETA_OUTSIDE, 'out of E.T.A. HOUSE');
     await reboard(page, parked);
     const landing = await flyTo(
@@ -163,9 +147,7 @@ test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator a
         to: world(stores, STORES_OUTSIDE)
       }
     ]);
-    const { car } = await carCentre(page, STORES);
-    await walkThrough(page, stores, car, 'the lift car');
-    await ride(page, 10);
+    await rideFrom(page, STORES, 10);
     const basement = await structureAt(page, { ...STORES, floor: 10 });
     await take(
       RED_BEACON,
@@ -182,12 +164,7 @@ test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator a
   });
 
   await chapter.step(STEP.snowIsle, async () => {
-    const { car, structure } = await carCentre(page, {
-      ...STORES,
-      floor: 10
-    });
-    await walkThrough(page, structure, car, 'the lift car');
-    await ride(page, 0);
+    await rideFrom(page, { ...STORES, floor: 10 }, 0);
     await walkThrough(page, stores, STORES_OUTSIDE, 'out of PLAYTESTER STORES');
     await reboard(page, parked);
     const glove = await residentAt(page, POWERGLOVE);
