@@ -246,6 +246,7 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
     if spec.get('busModel'):
         bindings[319] = spec['busModel']
     bindings.update({
+        50: 'model-030f8e',
         53: 'model-031002',
         279: 'model-0381de',
         280: 'model-038282',
@@ -607,6 +608,7 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
             raise ValueError(f'{BUS_MODEL}: the bus model is not selected by a bus slot')
     spec['busModel'] = BUS_MODEL if services else None
     for key, reason in (
+        ('model-030f8e', 'player projectile 50'),
         ('model-031002', 'hostile encounter incoming shot 53'),
         ('model-031140', 'hostile encounter ATTACK SHIP 321'),
         ('model-031864', 'timed detonator armed explosive 257'),
@@ -675,17 +677,15 @@ VESTA_REGISTRATION_SCRIPTS = (0x0F,)
 # BALLOT PAPER (`162`/`190`) vote dispatch (`$55AD8..$55AFC`, #1182): `$02` (vote for Bil, -15%)
 # and `$03` (other choices, or second-vote `BALLOT FRAUD` disqualification).
 BALLOT_SCRIPTS = (0x02, 0x03)
-# Endgame scripts (#1173, #1195): `$11` (Timed Detonator detonation newsflash), `$76`
-# (Bankrupt Bil / Bacchus Casino ending), `$79` (DION NORTH mine-site destruction & Bil's
-# pursuit), `$7A` (Blow it up game-won ending).
-ENDGAME_SCRIPTS = (0x11, 0x76, 0x79, 0x7A)
-# Encounter programmes currently implemented by `tourcraftEncounter.ts`: passive `0` and `36` (`$DB`),
-# hostile `16` (`$EF`, Bil's pursuit after the 2nd DION NORTH mine site, #1173), and passive-then-hostile
-# `32` (`$DF`, BACCHUS `24:$31` surface from Script `$8D`, #1195) and `48` (`$CF`, Bil's forces over
-# LOGOS `8:$32` from Script `$8A`, #1190).
-# Other hostile `$2A` requests (e.g. ERIS ATC Alert `$88` -> `$FFD7` / 40, CLOTHO Bil Industries
-# `$8C` -> `$FFE3` / 28) stay gated until those programmes are admitted (#1131).
-ADMITTED_ENCOUNTER_PROGRAMMES = (0, 16, 32, 36, 48)
+# Endgame scripts (#1173, #1195, #1201): `$11` (Timed Detonator detonation newsflash), `$12`
+# (Gun Crazy Candidate shoot-out penalty), `$76` (Bankrupt Bil / Bacchus Casino ending), `$79`
+# (DION NORTH mine-site destruction & Bil's pursuit), `$7A` (Blow it up game-won ending), `$81`
+# (Blast Bil's Battle Craft Fleet ending).
+ENDGAME_SCRIPTS = (0x11, 0x12, 0x76, 0x79, 0x7A, 0x81)
+# All 13 encounter pair programmes (`$6E50..$6E83`, 90 total craft) are admitted (#1201):
+# Body-Entry programmes 0 (TOLOSA), 4 (PAN), 8 (THALIA), 12 (PERSEUS), plus Script `$2A`
+# programmes 16..48 (un-gating Location Triggers 136, 137, 140, 142, 143).
+ADMITTED_ENCOUNTER_PROGRAMMES = (0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48)
 # Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
 BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
@@ -949,9 +949,9 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
             'collisionTone': {'entry': '$4C8A0', 'channel': 'B', 'registers': [[9, 31], [11, 0x21], [12, 0x30], [13, 9]],
                               'periods': [ram.word(a) for a in range(0x7C90, 0x7CA2, 2)]},
             'encounter': {'pairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
-                                    for a in (0x6E50, 0x6E70, 0x6E74, 0x6E80)],
+                                    for a in range(0x6E50, 0x6E84, 4)],
                           'hostilePairs': [{'address': hexaddr(a), 'count': ram.byte(a), 'request': ram.byte(a+1)}
-                                           for a in (0x6E60, 0x6E62, 0x6E72, 0x6E82)],
+                                           for a in range(0x6E52, 0x6E84, 4)],
                           'trajectories': [{'address': hexaddr(a), 'records': [
                               {'x': ram.sword(a+8*j), 'y': ram.sword(a+8*j+2), 'z': ram.sword(a+8*j+4),
                                'shift': ram.byte(a+8*j+6), 'count': ram.byte(a+8*j+7)}

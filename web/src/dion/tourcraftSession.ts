@@ -95,11 +95,16 @@ import {
 import { requestSound, tickSound, type DionSoundState } from './sound.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import {
+  DION_KILL_FLASH,
+  activeEncounterCraftCount,
+  activePlayerProjectileCount,
   clearEncounter,
   encounterTail,
+  fleetRemaining,
   initialEncounter,
   isHostileEncounter,
   isHostileRequest,
+  launchPlayerProjectile,
   resetEncounter
 } from './tourcraftEncounter.ts';
 import {
@@ -201,6 +206,7 @@ const BUS_MODEL = 319;
 const TAXI_MODEL = 318;
 /// Mercenary III's Timed Detonator (slot 145) and endgame actor/object slots (#1173).
 const DION_TIMED_DETONATOR_SLOT = 145;
+const DION_PLAYER_PROJECTILE_MODEL = 50;
 const DION_INCOMING_SHOT_MODEL = 53;
 const DION_ATTACK_SHIP_MODEL = 321;
 const DION_NOVAGEN_SAFE_SLOT = 102;
@@ -270,8 +276,14 @@ const ARRIVALS: ReadonlyMap<
   [56, { eye: [160_956_416, 0, 253_231_104], heading: 434 }],
   // Derived from LOGOS CITY (`group 8`), cell `8:$06` (`LOGOS SPACEPORT`) centre; no manual landing frame was recorded in #1189.
   [68, { eye: [85_213_184, 0, 173_555_712], heading: 0 }],
+  // Derived from PAN HADES LABOURCAMP (`group 12`), open cell `(3, 1)` centre (#1201).
+  [80, { eye: [27_820_032, 0, 117_997_568], heading: 0 }],
+  // Derived from THALIA BASE CAMP (`group 11`), open cell `(2, 1)` centre (#1201).
+  [84, { eye: [131_170_304, 0, 213_483_520], heading: 0 }],
   // Derived from BACCHUS WAYSTATION (`group 24`), cell `24:$81` (`EAST STRIP SPACEPORT`) centre; no manual landing frame was recorded in #1194.
   [92, { eye: [108_953_600, 0, 104_497_152], heading: 0 }],
+  // Derived from ALKANE BASE (`group 22`), open cell `(1, 1)` centre (#1201).
+  [104, { eye: [251_363_328, 0, 53_903_360], heading: 0 }],
   // docs/research/mercenary-iii-damocles-body-landing.md, frame 7294, cell `$694/$138`.
   [116, { eye: [110_362_624, 0, 20_447_232], heading: 4 }]
 ]);
@@ -375,6 +387,9 @@ export class TourcraftSession extends DionSession {
       () => this.state.cash,
       promoted.scriptAvailabilitySeed,
       () => ({
+        fleetRemaining: this.state.tourcraft
+          ? fleetRemaining(this.state.tourcraft.encounter.pairBytes)
+          : 90,
         mineSites:
           this.state.tourcraft?.mineSitesRemaining ??
           promoted.gameplay.mineSites.remaining,
@@ -3262,34 +3277,82 @@ export class TourcraftSession extends DionSession {
       const cloaked = this.expanded.residents.some(
         r => r.slot === DION_CLOAKING_DEVICE_SLOT && (r.state & 0x80) !== 0
       );
+      const space = previous.flight?.mode === 'space';
+      const currentGroup =
+        this.state.location === 65_535
+          ? 0
+          : this.groupAt(this.state.location, this.state.eye);
+      const flightEye: readonly [number, number, number] = previous.flight
+        ? [
+            previous.flight.craft.x,
+            previous.flight.craft.y,
+            previous.flight.craft.z
+          ]
+        : this.state.eye;
+      const flightPitch = previous.flight?.craft.trig.pitch ?? this.state.pitch;
+      const flightYaw = previous.flight?.craft.trig.yaw ?? this.state.heading;
+      let encounterForStep = previous.encounter;
+      let sound = this.state.sound;
+      let screenFlash = this.expanded.screenFlash;
+
+      // `$511D2..$513E8`: Player Projectile launcher runs outdoors (`$7142 == 0`) and in
+      // space (`$7142 == 2`), never indoors (`$7142 == 1`). Requires aboard a pilotable craft
+      // (`$7144 >= 0`, `$6EB2 == 0`). Firing while registered as an election candidate
+      // (`flag $0A`) fires one-shot Script `$12` (`GUN CRAZY CANDIDATE`, `-6%` poll).
+      if (!indoors) {
+        const canFire =
+          previous.flight !== null &&
+          previous.flight.pilot === 'eagle' &&
+          previous.flight.mode !== 'foot' &&
+          !this.state.taxi.passenger;
+        const launched = launchPlayerProjectile(
+          this.promoted,
+          encounterForStep,
+          {
+            body: this.state.location,
+            canFire,
+            eye: flightEye,
+            firing: this.firing,
+            group: currentGroup,
+            pitch: flightPitch,
+            speed: previous.flight?.craft.speed ?? 0,
+            yaw: flightYaw
+          }
+        );
+        encounterForStep = launched.encounter;
+        if (launched.fired) {
+          sound = requestSound(sound, 'key_click');
+          if (this.narrative.state.flags[0x0a]) {
+            this.narrative.start(0x12);
+          }
+        }
+      }
+
+      const indoorHeld =
+        !this.aboard &&
+        this.state.region > 0 &&
+        (this.regionFlags() & 0x80_00) === 0;
       const runEncounter =
         won ||
-        isHostileEncounter(previous.encounter) ||
-        !(
-          (previous.flight?.pilot === 'eagle' &&
-            previous.flight.mode !== 'foot') ||
-          (!this.aboard &&
-            this.state.region > 0 &&
-            (this.regionFlags() & 0x80_00) === 0)
-        );
+        isHostileEncounter(encounterForStep) ||
+        activePlayerProjectileCount(encounterForStep) > 0 ||
+        (!indoorHeld &&
+          (encounterForStep.request !== 0 ||
+            activeEncounterCraftCount(encounterForStep) > 0 ||
+            !(
+              previous.flight?.pilot === 'eagle' &&
+              previous.flight.mode !== 'foot'
+            )));
       if (runEncounter) {
         const stepped = encounterTail(
           this.promoted,
-          previous.encounter,
-          previous.flight
-            ? [
-                previous.flight.craft.x,
-                previous.flight.craft.y,
-                previous.flight.craft.z
-              ]
-            : this.state.eye,
-          previous.flight?.craft.trig.pitch ?? this.state.pitch,
-          previous.flight?.craft.trig.yaw ?? this.state.heading,
+          encounterForStep,
+          flightEye,
+          flightPitch,
+          flightYaw,
           this.state.location,
-          this.state.location === 65_535
-            ? 0
-            : this.groupAt(this.state.location, this.state.eye),
-          previous.flight?.mode === 'space',
+          currentGroup,
+          space,
           [
             previous.owners['view']!['eyeX']!,
             previous.owners['view']!['relativeY']!,
@@ -3300,6 +3363,24 @@ export class TourcraftSession extends DionSession {
         let nextEncounter = stepped.encounter;
         let shieldCharges = this.expanded.shieldCharges;
         let dead: boolean = this.expanded.dead;
+        if (stepped.kills > 0) {
+          sound = requestSound(sound, 'key_click');
+          screenFlash = DION_KILL_FLASH;
+          // Update encounter first so `^2` in message `$31` reads the post-kill fleet total.
+          this.state = {
+            ...this.state,
+            sound,
+            tourcraft: {
+              ...this.expanded,
+              encounter: nextEncounter,
+              screenFlash
+            }
+          };
+          if (fleetRemaining(nextEncounter.pairBytes) === 0) {
+            this.narrative.start(0x81);
+          }
+          this.narrative.idMessage(0x31);
+        }
         if (stepped.zapped) {
           const holdsShield = this.expanded.residents.some(
             r => r.slot === DION_SHIELD_SLOT && (r.state & 0x80) !== 0
@@ -3322,16 +3403,25 @@ export class TourcraftSession extends DionSession {
         this.state = {
           ...this.state,
           narrative: this.narrative.state,
+          sound,
           tourcraft: {
             ...this.expanded,
             dead,
             encounter: nextEncounter,
+            screenFlash,
             shieldCharges
           }
         };
         if (dead) {
           return;
         }
+      } else if (encounterForStep !== previous.encounter) {
+        this.state = {
+          ...this.state,
+          narrative: this.narrative.state,
+          sound,
+          tourcraft: { ...this.expanded, encounter: encounterForStep }
+        };
       }
     }
     const e = this.expanded;
@@ -3956,8 +4046,8 @@ export class TourcraftSession extends DionSession {
         .filter(
           a =>
             a.state !== 0 &&
-            a.slot >= 53 &&
-            a.slot <= 58 &&
+            a.slot >= 50 &&
+            a.slot <= 59 &&
             a.bodyOffset === this.state.location
         )
         .map(a => ({
@@ -3966,11 +4056,13 @@ export class TourcraftSession extends DionSession {
           cell: a.cell,
           group: a.group,
           model:
-            a.slot <= 55
-              ? DION_INCOMING_SHOT_MODEL
-              : isHostileRequest(this.expanded.encounter.request)
-                ? DION_ATTACK_SHIP_MODEL
-                : 320,
+            a.slot <= 52
+              ? DION_PLAYER_PROJECTILE_MODEL
+              : a.slot <= 55
+                ? DION_INCOMING_SHOT_MODEL
+                : isHostileRequest(this.expanded.encounter.request)
+                  ? DION_ATTACK_SHIP_MODEL
+                  : 320,
           position: [a.x, a.y, a.z] as const,
           slot: a.slot,
           state: a.objectState,

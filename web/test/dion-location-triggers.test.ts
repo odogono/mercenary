@@ -144,30 +144,30 @@ const scriptState = (s: TourcraftSession) =>
 const availability = (s: TourcraftSession, id: number) =>
   new Map(scriptState(s).availabilityBytes).get(id);
 
-test('availability table is exported by rule and hostile $2A scripts stay gated', () => {
+test('availability table is exported by rule and all Location Triggers are admitted', () => {
   const s = new TriggerSession(content);
   const table = new Map(scriptState(s).availabilityBytes);
-  // 36 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts + 2 ballot scripts ($02, $03) + 4 endgame scripts ($11, $76, $79, $7A) = 53.
-  expect(table.size).toBe(53);
+  // 41 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts + 2 ballot scripts ($02, $03) + 6 endgame scripts ($11, $12, $76, $79, $7A, $81) = 60.
+  expect(table.size).toBe(60);
   expect(table.get(4)).toBe(0xe0);
   expect(table.get(16)).toBe(0xa0);
+  expect(table.get(18)).toBe(0xa0);
   expect(table.get(30)).toBe(0xa0);
   expect(table.get(114)).toBe(0xe0);
   expect(table.get(117)).toBe(0xa0);
+  expect(table.get(129)).toBe(0xa0);
   expect(table.get(130)).toBe(0x80);
   expect(table.get(153)).toBe(0xa0);
   expect(table.get(156)).toBe(0xa0);
   expect(table.get(157)).toBe(0xa0);
-  // Hostile `$2A` triggers (`136` ERIS ATC Alert, `137` GAEA Air Activity,
-  // `140` CLOTHO Bil Industries, `142`/`143` DION Bil guards) are gated out.
-  expect(table.has(136)).toBe(false);
-  expect(table.has(137)).toBe(false);
-  expect(table.has(140)).toBe(false);
-  expect(table.has(142)).toBe(false);
-  expect(table.has(143)).toBe(false);
-  expect(content.programmes['gatedLocationTriggers']).toEqual([
-    136, 137, 140, 142, 143
-  ]);
+  // All formerly-gated `$2A` triggers (`136` ERIS ATC Alert, `137` GAEA Air Activity,
+  // `140` CLOTHO Bil Industries, `142`/`143` DION Bil guards) are now admitted (#1201).
+  expect(table.get(136)).toBe(0xe0);
+  expect(table.get(137)).toBe(0xe0);
+  expect(table.get(140)).toBe(0xe0);
+  expect(table.get(142)).toBe(0xe0);
+  expect(table.get(143)).toBe(0xe0);
+  expect(content.programmes['gatedLocationTriggers']).toEqual([]);
 });
 
 test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y accepts after Save/Resume', () => {
@@ -455,25 +455,38 @@ test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run a
   expect(restore(dion151).snapshot).toEqual(dion151.snapshot);
 });
 
-test('unported hostile $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) stay inert without throwing', () => {
-  const s = idleSession();
-  // Export omits hostile `$2A` scripts (`gatedLocationTriggers`), so `requestScript` returns
-  // each script number as unported (ADR 0064) and leaves the session inert.
-  // ERIS group 18 indoor cell 94 and surface cell 169 -> script 136 (`$88`).
-  expect(s.triggerAt(18, { cell: 94, floor: 0, region: 0 })).toBe(136);
-  expect(s.surfaceTriggerAt(18, 169)).toBe(136);
-  // GAEA UR CITY (7:39), VULCAN ISLAND (14:88), CHALDEA METROPOLIS (15:95) -> script 137 (`$89`).
-  expect(s.surfaceTriggerAt(7, 0x39)).toBe(137);
-  expect(s.surfaceTriggerAt(14, 0x88)).toBe(137);
-  expect(s.surfaceTriggerAt(15, 0x95)).toBe(137);
-  // CLOTHO group 50 indoor cell 1 Floor 0 -> script 140 (`$8C`).
-  expect(s.triggerAt(50, { cell: 1, floor: 0, region: 0 })).toBe(140);
-  // DION BIRMINGHAM ISLAND (2:AB, 2:9D) -> script 142 (`$8E`); DION EAST (28:44) -> script 143 (`$8F`).
-  expect(s.surfaceTriggerAt(2, 0xab)).toBe(142);
-  expect(s.surfaceTriggerAt(2, 0x9d)).toBe(142);
-  expect(s.surfaceTriggerAt(28, 0x44)).toBe(143);
-  // Advancing frames must never throw 'Excluded encounter programme'.
-  expect(() => messages(s, 30)).not.toThrow();
-  expect(s.snapshot.narrative.flags[6]).toBe(false);
-  expect(s.snapshot.tourcraft!.encounter.request).toBe(0);
+test('formerly gated $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) now execute and request their encounter programmes', () => {
+  // ERIS group 18 surface cell 169 -> script 136 (`$88`), programme 40 (`$FFD7`, ATC Alert).
+  const s136 = idleSession();
+  expect(s136.surfaceTriggerAt(18, 169)).toBeNull();
+  const m136 = messages(s136, 80);
+  expect(m136).toContain('NEWSFLASH - AIR TRAFFIC CONTROL ALERT!');
+  expect(s136.snapshot.tourcraft!.encounter.programme).toBe(40);
+  expect(s136.snapshot.narrative.flags[0x23]).toBe(true);
+
+  // GAEA UR CITY (7:39) -> script 137 (`$89`), programme 44 (`$FFD3`, Air Activity).
+  const s137 = idleSession();
+  expect(s137.surfaceTriggerAt(7, 0x39)).toBeNull();
+  const m137 = messages(s137, 80);
+  expect(m137).toContain('NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA');
+  expect(s137.snapshot.tourcraft!.encounter.programme).toBe(44);
+  expect(s137.snapshot.narrative.flags[0x24]).toBe(true);
+
+  // CLOTHO group 50 indoor cell 1 Floor 0 -> script 140 (`$8C`), programme 28 (`$FFE3`).
+  const s140 = idleSession();
+  expect(s140.triggerAt(50, { cell: 1, floor: 0, region: 0 })).toBeNull();
+  messages(s140, 20);
+  expect(s140.snapshot.tourcraft!.encounter.programme).toBe(28);
+
+  // DION BIRMINGHAM ISLAND (2:AB) -> script 142 (`$8E`), programme 24 (`$FFE7`).
+  const s142 = idleSession();
+  expect(s142.surfaceTriggerAt(2, 0xab)).toBeNull();
+  messages(s142, 20);
+  expect(s142.snapshot.tourcraft!.encounter.programme).toBe(24);
+
+  // DION EAST (28:44) -> script 143 (`$8F`), programme 20 (`$FFEB`).
+  const s143 = idleSession();
+  expect(s143.surfaceTriggerAt(28, 0x44)).toBeNull();
+  messages(s143, 20);
+  expect(s143.snapshot.tourcraft!.encounter.programme).toBe(20);
 });

@@ -265,19 +265,20 @@ test('walking south through PCB POWERGEN’s keyless door 596 enters indoor regi
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('CLOTHO’s other residents work by existing rules, and BIL INDUSTRIES Floor 0 leaves trigger 140 inert', () => {
+test('CLOTHO’s other residents work by existing rules, and BIL INDUSTRIES Floor 0 runs trigger 140', () => {
   const s = new ClothoSession(content);
   frames(s);
   s.drainNotes();
-  // Entering BIL INDUSTRIES (50:01 Floor 0) hits unexported Location Trigger script 140 ($8C):
-  // walking across an indoor region boundary rescans the region, names the script for the
-  // Shell Console, and never throws 'Excluded encounter programme'.
+  // Entering BIL INDUSTRIES (50:01 Floor 0) hits admitted Location Trigger script 140 ($8C):
+  // while the opening narrative still holds flag 6, it queues script 140 cleanly instead of
+  // logging an unported note.
   expect(s.placeAtObject(DOOR_KEY_A).kind).toBe('placed');
   s.intent = { ...IDLE, walk: 1 };
   frames(s, 40);
   s.intent = IDLE;
   frames(s);
-  expect(s.drainNotes()).toContain('location trigger script $8C');
+  expect(s.drainNotes()).not.toContain('location trigger script $8C');
+  expect(s.snapshot.narrative.queued).toBe(140);
   // DOOR KEY A (31) is an ordinary Take.
   take(s, DOOR_KEY_A);
   // BLUE BEACON LOCR (40) on BIL INDUSTRIES Floor 4 enables BLUE beacon gate 5 (#1124/#1129).

@@ -35,6 +35,9 @@ export const FLAG_PLANNING_PERMISSION = 0x0c;
 export const DION_LUCKY_CHARM_SLOT = 192;
 export const FLAG_BANKRUPT_BIL = 0x10;
 
+/// Blast Bil's Battle Craft Fleet ending (`$81`, #1201): `flag $14` (`20`).
+export const FLAG_FLEET_WIPED = 0x14;
+
 export interface TourcraftState {
   readonly armed: boolean;
   /// `$6EE4 < 0`: countdown expired on the previous tick; next frame runs `$4CEF4` detonation.

@@ -303,15 +303,17 @@ test('Leave and hard touchdown Saves retain placed EAGLE while the player walks 
   }
 });
 
-test('firing and hostile encounters are inert and named in the Shell Console notes', () => {
+test('firing launches Player Projectiles in slots 50..52 and notes firing', () => {
   const s = eagle();
   expect(s.drainNotes()).toContain('EAGLE hostile encounters');
-  const before = s.snapshot.tourcraft!.encounter;
   s.fire();
   s.fire();
   frames(s, 3);
   expect(s.drainNotes()).toEqual(['EAGLE firing']);
-  expect(s.snapshot.tourcraft!.encounter.actors).toEqual(before.actors);
+  const bolts = s.snapshot.tourcraft!.encounter.actors.filter(
+    a => a.slot >= 50 && a.slot <= 52 && a.state > 0
+  );
+  expect(bolts.length).toBeGreaterThan(0);
 });
 
 test('after leaving EAGLE, taxi and TOURCRAFT boarding keep Saves valid', () => {
