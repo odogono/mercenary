@@ -117,7 +117,7 @@ decisions.
   carried from the Body the craft left along the shared clock (`turnOnClock`). The landing's
   `$79BE` drives the terminator until the next switch. The Carried Stack, Object Residence and
   the Damocles Script carry over.
-- **Bodies with no admitted Pose,** such as LACHESIS, are anchored at the Body's own origin, so
+- **Bodies with no admitted Pose,** such as DIALIS, are anchored at the Body's own origin, so
   their cell is the Body Coordinate. A Save may name any Body a landing reaches.
 - **The trigger** `body + $1F` is fired through `fireTrigger` except on ERIS and DAMOCLES. No
   landing trigger has a script in the port, so it changes nothing and presents nothing.

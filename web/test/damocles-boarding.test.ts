@@ -1532,10 +1532,10 @@ describe('launch and space (#566)', () => {
     expect(landed.bodyName).toBe('LACHESIS');
     expect(landed.surface.body.id).toBe('body-7');
     expect(landed.pose.position.y).toBe(0x01_80_00_00);
-    // LACHESIS has no admitted Pose: the cell counts from the Body's own origin, laid in the
-    // Pose frame (ADR 0095), so it is that origin whole surfaces away.
+    // LACHESIS carries PULVIN MINES at (2644, 153) (#1211), laid in the Pose frame (ADR 0095),
+    // so the grid origin is that workspace origin whole surfaces away.
     const origin = landed.surface.grid.origin;
-    expect([origin.x % 4096, origin.z % 4096]).toEqual([0, 0]);
+    expect([origin.x % 4096, origin.z % 4096]).toEqual([2644, 153]);
     expect(landed.cell).toEqual({
       x: Math.floor(landed.pose.position.x / 0x1_00_00) - origin.x,
       z: Math.floor(landed.pose.position.z / 0x1_00_00) - origin.z

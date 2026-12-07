@@ -92,6 +92,14 @@ class ArrivalPosePublicationTests(unittest.TestCase):
         self.assertEqual(published['impliedWorkspaceOrigin'], {'x': 64, 'z': 128})
         self.assertIn('independently confirmed', published['evidence']['cell'])
 
+    def test_lachesis_recovered_origin_confirms_the_engine_cell(self):
+        # Lachesis is body 7, PULVIN MINES at 2644,153 (#1211).
+        lachesis = self.read('lachesis', workspace(7, 0x12, (2644, 153)))
+        published_lachesis = location_ledger.published_pose(lachesis, {'body-7': 'LACHESIS'})
+        self.assertEqual(published_lachesis['cell'], 0x12)
+        self.assertEqual(published_lachesis['workspaceOrigin'], {'x': 2644, 'z': 153})
+        self.assertIn('independently confirmed', published_lachesis['evidence']['cell'])
+
     def test_a_pose_in_an_unrecovered_window_publishes_unanchored(self):
         # Dion has one recovered window, Birmingham Island at 3252,1314. A pose
         # standing in any other window of that body is not anchored by it.

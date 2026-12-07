@@ -123,6 +123,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
       'gaea-transporter': '064-439',
       'gaea-ur-city-4-2': '125-687',
       icarus: '152-417',
+      lachesis: '645-287',
       'logos-transporter': '316-896',
       lucan: '951-250',
       'mentor-transporter': '689-316',

@@ -133,10 +133,10 @@ describe('body-aware Object Residence', () => {
       residentCount: 195
     });
     expect(matrix.rows).toHaveLength(expectedPairs);
-    // Twenty-two Bodies carry an admitted Pose since #172 recovered their workspace origins
-    // and anchored MIDAS to its field, so the matrix sweeps every placed resident against all
-    // of them rather than four.
-    expect(new Set(matrix.rows.map(row => row.body)).size).toBe(22);
+    // Twenty-three Bodies carry an admitted Pose since #172 recovered their workspace origins,
+    // anchored MIDAS to its field, and #1211 captured LACHESIS (PULVIN MINES), so the matrix
+    // sweeps every placed resident against all of them rather than four.
+    expect(new Set(matrix.rows.map(row => row.body)).size).toBe(23);
     for (const body of ['body-4', 'body-8', 'body-11', 'body-14']) {
       expect(matrix.rows.some(row => row.body === body)).toBe(true);
     }

@@ -10,7 +10,7 @@
   "complete": false,
   "notes": [
    "One or more validated on-foot poses per body, each taken from a live capture of the player standing on that body. Each is a reachable standing position, not an authored landing site and not a claim about the rest of the body. Where a body carries two poses they stand in different places, and often in different workspaces; the ids say which.",
-   "Bodies absent from this document have no capture of the player standing on them. Absence is an unresolved gap, not evidence that the body is unlandable.",
+   "Bodies absent from this document have no capture of the player standing on them. TRITON and JUNO are evidenced unlandable gas planets (#1211); absence for the remaining four empty bodies (DIALIS, AURORA, JASON, SAPPHIRE) is an unresolved gap rather than evidence that the body is unlandable.",
    "Positions are raw signed engine longwords in the body-local surface grid at 65,536 units per cell. The yaw word wraps every 1024 units with north at $0200 modulo $0400, rising clockwise.",
    "The yaw word is published raw and carries bits above $03FF; only its low ten bits are the bearing, as the existing Eris presentation document already assumes.",
    "bodyTurn is the Body's rotation accumulator at $0062EA + 4 x body, one turn every $04000000, and subStellarLongitude is $79BE, the Body's sub-stellar longitude in the same 1024-step angle as the yaw. Together with the position they decide the terminator at $050562; each pose's answer agrees with the engine day flag $7A4E. The sub-stellar longitude is a table atan2 of the Body's centre and is read, not recomputed; on DAMOCLES, whose centre moves, it is the value its arrival wrote.",
@@ -321,6 +321,47 @@
     "memstateSha256": "f5aa40f70fc08fdebecbf702a7591858ffbf42e0f35851373622b76fec46fee2",
     "ramSha256": "a47bcef562a5f2299eda998ccf4ad27a57da3f2ee51a1cc319c17aeca471299f",
     "cell": "Read from the engine cell word $7B5C and independently confirmed by the camera longwords against the workspace origin 2421,300 (docs/research/damocles-non-eris-workspaces.md)."
+   }
+  },
+  {
+   "id": "lachesis",
+   "body": "body-7",
+   "name": "LACHESIS",
+   "bodySelector": 28,
+   "onFoot": true,
+   "position": {
+    "x": 173435243,
+    "y": 63,
+    "z": 10120040
+   },
+   "floor": 0,
+   "yaw": 514,
+   "bodyTurn": 153482956,
+   "subStellarLongitude": 220,
+   "cell": 18,
+   "localCell": {
+    "x": 2,
+    "z": 1
+   },
+   "workspaceOrigin": {
+    "x": 2644,
+    "z": 153
+   },
+   "impliedWorkspaceOrigin": {
+    "x": 2644,
+    "z": 153
+   },
+   "captureEnvironment": {
+    "messageGate": 65535,
+    "presenting": true,
+    "systemStringSlot": 6,
+    "text": "NO AIR! YOU CAN SURVIVE FOR TEN SECONDS",
+    "hazardWarning": true
+   },
+   "evidence": {
+    "memstateSha256": "71db8a602ceebadc1c375fbc1cbd6d528fd1c018dce7e73d2241eae22aa781b1",
+    "ramSha256": "ca563c757ce124e821e5ca0dc3b1a9c2ab4764af74d147ddabe63273737ddf88",
+    "cell": "Read from the engine cell word $7B5C and independently confirmed by the camera longwords against the workspace origin 2644,153 (docs/research/damocles-island-census.md)."
    }
   },
   {

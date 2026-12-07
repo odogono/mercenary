@@ -127,6 +127,7 @@ WORKSPACE_ORIGINS = {
     4: [((3252, 1314), 'docs/research/damocles-dion-workspace.md')],
     5: [((42, 225), SWEEP)],
     6: [((2421, 300), SWEEP)],
+    7: [((2644, 153), 'docs/research/damocles-island-census.md')],
     8: [((512, 1792), 'docs/research/damocles-gaea-ur-city-workspace.md'),
         ((256, 768), SWEEP)],
     9: [((2564, 873), SWEEP)],
@@ -536,7 +537,9 @@ def payload_document(poses: list[dict], catalogue: dict) -> dict:
                 'carries two poses they stand in different places, and often in different '
                 'workspaces; the ids say which.',
                 'Bodies absent from this document have no capture of the player standing on them. '
-                'Absence is an unresolved gap, not evidence that the body is unlandable.',
+                'TRITON and JUNO are evidenced unlandable gas planets (#1211); absence for the '
+                'remaining four empty bodies (DIALIS, AURORA, JASON, SAPPHIRE) is an unresolved '
+                'gap rather than evidence that the body is unlandable.',
                 'Positions are raw signed engine longwords in the body-local surface grid at '
                 '65,536 units per cell. The yaw word wraps every 1024 units with north at $0200 '
                 'modulo $0400, rising clockwise.',

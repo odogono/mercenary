@@ -77,10 +77,11 @@ const standingAt = (
 };
 
 describe('admitted Poses', () => {
-  test('are the twenty-six anchored Poses on twenty-two Bodies', () => {
-    // #172 extracted eighteen further live workspaces, so the origins these Poses were waiting
-    // on now exist and the Poses are admitted. The gate itself is unchanged: a Pose is admitted
-    // exactly when a recovered workspace origin anchors its cell.
+  test('are the twenty-seven anchored Poses on twenty-three Bodies', () => {
+    // #172 extracted eighteen further live workspaces and #1211 captured LACHESIS (PULVIN
+    // MINES), so the origins these Poses were waiting on now exist and the Poses are admitted.
+    // The gate itself is unchanged: a Pose is admitted exactly when a recovered workspace origin
+    // anchors its cell.
     const admitted = admittedPoses(poses);
     expect(admitted.map(pose => pose.id).sort()).toEqual([
       'acheron',
@@ -96,6 +97,7 @@ describe('admitted Poses', () => {
       'gaea-transporter',
       'gaea-ur-city-4-2',
       'icarus',
+      'lachesis',
       'logos-transporter',
       'lucan',
       'mentor-transporter',
@@ -110,7 +112,7 @@ describe('admitted Poses', () => {
       'vesta-parliament-4-6',
       'vesta-transporter'
     ]);
-    expect(new Set(admitted.map(pose => pose.body)).size).toBe(22);
+    expect(new Set(admitted.map(pose => pose.body)).size).toBe(23);
     // MIDAS is a uniform field, so its Pose is anchored to the window it stands in. DAMOCLES is
     // the one that stays out, for a stated reason: its record binds the empty group $00 (#172).
     const unanchored = poses.poses.filter(
