@@ -447,18 +447,32 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
         require_equal(r['bodyPlacement']['offset'], admission['offset'], f'{body}.offset')
         require_equal(sorted(p['group'] for p in admission['workspaceSourcePins']),
                       sorted(g['group'] for g in r['groups']), f'{body}.workspaceSourcePins')
+        def merge_keyed(existing: list[dict], incoming: list[dict], key_fn, label: str) -> list[dict]:
+            by_key = {key_fn(row): row for row in existing}
+            for row in incoming:
+                k = key_fn(row)
+                if k in by_key:
+                    require_equal(by_key[k], row, f'{body}.{label}.{k}')
+                else:
+                    by_key[k] = row
+            return [by_key[k] for k in sorted(by_key)]
+
         spec['bodyPlacements'] = sorted([*spec['bodyPlacements'], r['bodyPlacement']], key=lambda b: b['offset'])
-        spec['groups'] = sorted([*spec['groups'], *r['groups']], key=lambda g: g['group'])
+        spec['groups'] = merge_keyed(spec['groups'], r['groups'], lambda g: g['group'], 'groups')
         spec['placements'] = sorted([*spec['placements'], *r['placements']], key=lambda p: p['id'])
-        slots = {s['slot'] for s in spec['structures']}
-        spec['structures'] = sorted([*spec['structures'], *(s for s in r['structures'] if s['slot'] not in slots)],
-                                    key=lambda s: s['slot'])
-        spec['surfaceCells'] = sorted([*spec['surfaceCells'], *r['surfaceCells']], key=lambda c: (c['group'], c['cell']))
-        spec['workspaceSourcePins'] = sorted([*spec['workspaceSourcePins'], *copy.deepcopy(admission['workspaceSourcePins'])],
-                                             key=lambda p: p['group'])
+        spec['structures'] = merge_keyed(spec['structures'], r['structures'], lambda s: s['slot'], 'structures')
+        spec['surfaceCells'] = merge_keyed(
+            spec['surfaceCells'], r['surfaceCells'], lambda c: (c['group'], c['cell']), 'surfaceCells'
+        )
+        spec['workspaceSourcePins'] = merge_keyed(
+            spec['workspaceSourcePins'],
+            copy.deepcopy(admission['workspaceSourcePins']),
+            lambda p: p['group'],
+            'workspaceSourcePins',
+        )
         scope = spec['scope']
         scope['drawableBodies'] = sorted([*scope['drawableBodies'], body])
-        scope['workspaceGroups'] = sorted([*scope['workspaceGroups'], *(g['group'] for g in r['groups'])])
+        scope['workspaceGroups'] = sorted(set(scope['workspaceGroups']) | {g['group'] for g in r['groups']})
         selected = {g['id']: g for g in spec['geometry']}
         for key, row in r['geometry'].items():
             old = selected.get(key)
@@ -485,8 +499,9 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
             selection['palettes'].append(palette_row(support, index))
         selection['palettes'].sort(key=lambda p: p['index'])
         selection['bodySupportRecords'] = sorted([*selection['bodySupportRecords'], r['bodySupport']], key=lambda b: b['body'])
-        selection['groupSupportRecords'] = sorted([*selection['groupSupportRecords'], *r['groupSupport']],
-                                                  key=lambda g: g['group'])
+        selection['groupSupportRecords'] = merge_keyed(
+            selection['groupSupportRecords'], r['groupSupport'], lambda g: g['group'], 'groupSupport'
+        )
 
 
 def sky_draw_list(ram: Ram, offset: int) -> dict:

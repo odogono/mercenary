@@ -78,19 +78,41 @@ export const bodyCoast = (
   })
 });
 
+/// The surface Body offset to bind for a location: maps space (`65_535`) and `TourcraftFlight`'s
+/// "no Body" sentinel (`-1`) back to `METIS` (`60`).
+export const surfaceBody = (location: number): number =>
+  location === 65_535 || location === -1 ? 60 : location;
+
 /// Only admitted export records enter the planner. No inspection selection, fetch,
 /// campaign mutation or Save policy lives at this presentation boundary.
 export const tourcraftFrameWorld = (
   content: TourcraftContent,
   group: number,
-  structureDamage: readonly StructureDamage[] = []
+  structureDamage: readonly StructureDamage[] = [],
+  bodyOffset?: number
 ): DionFrameWorld => {
   const support = content.support;
   const base = content.legacy.world;
-  const body = content.promotion.bodyPlacements.find(b =>
-    b.islands.some(i => i.group === group)
-  )!;
-  const home = body.islands.find(i => i.group === group)!;
+  let body;
+  if (bodyOffset !== undefined) {
+    body = promotedBody(content, surfaceBody(bodyOffset));
+  } else {
+    const matches = content.promotion.bodyPlacements.filter(b =>
+      b.islands.some(i => i.group === group)
+    );
+    if (matches.length !== 1) {
+      throw new Error(
+        `tourcraftFrameWorld: group ${group} matches ${matches.length} promoted Bodies; pass bodyOffset explicitly`
+      );
+    }
+    body = matches[0]!;
+  }
+  const home = body.islands.find(i => i.group === group);
+  if (home === undefined) {
+    throw new Error(
+      `tourcraftFrameWorld: promoted Body ${body.offset} does not bind group ${group}`
+    );
+  }
   const sky = content.system.bodies.find(b => b.offset === body.offset)!;
   const environment = record(
     record(support['groups'], 'support.groups')[String(group)],
