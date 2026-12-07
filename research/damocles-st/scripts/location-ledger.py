@@ -537,7 +537,9 @@ def payload_document(poses: list[dict], catalogue: dict) -> dict:
                 'carries two poses they stand in different places, and often in different '
                 'workspaces; the ids say which.',
                 'Bodies absent from this document have no capture of the player standing on them. '
-                'Absence is an unresolved gap, not evidence that the body is unlandable.',
+                'TRITON and JUNO are evidenced unlandable gas planets (#1211); absence for the '
+                'remaining four empty bodies (DIALIS, AURORA, JASON, SAPPHIRE) is an unresolved '
+                'gap rather than evidence that the body is unlandable.',
                 'Positions are raw signed engine longwords in the body-local surface grid at '
                 '65,536 units per cell. The yaw word wraps every 1024 units with north at $0200 '
                 'modulo $0400, rising clockwise.',

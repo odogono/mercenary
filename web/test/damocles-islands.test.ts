@@ -376,6 +376,29 @@ describe('the recovered shape of each Eris island', () => {
     }
   });
 
+  test('keeps the two islands the research names concave concave', async () => {
+    const surface = await load();
+    // A convex hull would swallow BARE ISLAND's central V and both of KEY WEST's bays, and
+    // the classifier's answers at those points are what the sweep above pins.
+    const byArea = Object.fromEntries(
+      surface.islands.map(island => [
+        island.areaName,
+        island.coastline.vertices
+      ])
+    );
+    expect(isConvex(byArea['BARE ISLAND']!)).toBe(false);
+    expect(isConvex(byArea['KEY WEST']!)).toBe(false);
+    for (const area of ['CAPITAL CITY', 'SNOW ISLAND', 'VELOS CITY']) {
+      expect(isConvex(byArea[area]!)).toBe(true);
+    }
+    // All five wind the same way, which is what lets one side test serve every edge.
+    for (const island of surface.islands) {
+      expect(signedArea(island.coastline.vertices)).toBeLessThan(0);
+    }
+  });
+});
+
+describe('the recovered shape of each Lachesis island', () => {
   test('reproduces the #1211 live LACHESIS probe sweep across shapes E and F', async () => {
     const [catalogue, presentation] = await Promise.all([
       loadCatalogue(),
@@ -419,27 +442,6 @@ describe('the recovered shape of each Eris island', () => {
       const answer = answerAt(surface, x, z);
       expect(answer.island?.id).toBe(islandId);
       expect(answer.kind).toBe(want);
-    }
-  });
-
-  test('keeps the two islands the research names concave concave', async () => {
-    const surface = await load();
-    // A convex hull would swallow BARE ISLAND's central V and both of KEY WEST's bays, and
-    // the classifier's answers at those points are what the sweep above pins.
-    const byArea = Object.fromEntries(
-      surface.islands.map(island => [
-        island.areaName,
-        island.coastline.vertices
-      ])
-    );
-    expect(isConvex(byArea['BARE ISLAND']!)).toBe(false);
-    expect(isConvex(byArea['KEY WEST']!)).toBe(false);
-    for (const area of ['CAPITAL CITY', 'SNOW ISLAND', 'VELOS CITY']) {
-      expect(isConvex(byArea[area]!)).toBe(true);
-    }
-    // All five wind the same way, which is what lets one side test serve every edge.
-    for (const island of surface.islands) {
-      expect(signedArea(island.coastline.vertices)).toBeLessThan(0);
     }
   });
 });

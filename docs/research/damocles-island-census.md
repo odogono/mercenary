@@ -230,9 +230,7 @@ evidence at `restricted/damocles-1211/`) settles both halves of that prediction:
   `65,536` (`verify-triton-colour-checkpoint-20261207T183542Z-abe500c3`)
   confirms the frame builder does switch at `Y.hi == 0` — `Y = 70,000` draws
   orange `#ee8800` (`$740`), while `Y = 50,000` and `Y = 63` draw **dark
-  indigo-violet `#442288`** (`$0214`, ST RGB `R=2, G=1, B=4`). Earlier text
-  here misread `$0214` as "dark blue-green"; live pixels confirm dark
-  indigo-violet.
+  indigo-violet `#442288`** (`$0214`, ST RGB `R=2, G=1, B=4`).
 
 ### The base colour is #382's Body colour, and the engine masks it
 

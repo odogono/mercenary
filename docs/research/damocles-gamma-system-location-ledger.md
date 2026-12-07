@@ -309,14 +309,14 @@ Each pose is read from `$7A8E` (on foot), `$7AA8` (body selector), `$7A92` /
 The cell is **read** from `$7B5C`, the engine's own current-surface-cell word —
 the same word the resident-object matcher and the object-drop matcher already
 compare against. It is not derived. Deriving it was the earlier method, and it
-does not survive contact with twenty-three bodies: a 16×16 workspace is a window onto
+does not survive contact with twenty-four bodies: a 16×16 workspace is a window onto
 a body surface that spans thousands of cells, only four window origins are
 recovered, and a pose can stand in a second window of a body whose first window
 is known.
 
 Where an origin is recovered the derivation is kept as a cross-check, and it
-still passes: twenty-five of the twenty-seven poses stand in a recovered window,
-and in all twenty-five the camera longwords reproduce `$7B5C` exactly. Two of
+still passes: twenty-six of the twenty-eight poses stand in a recovered window,
+and in all twenty-six the camera longwords reproduce `$7B5C` exactly. Two of
 them — `dion-transporter` and `eris-transporter-11-8` — were captured far from
 the workspace note's own capture, so the origin is a property of the window, not
 of the capture that first found it.
@@ -328,7 +328,7 @@ from four to twenty-one across twenty bodies. See
 [live surface workspaces beyond Eris](damocles-non-eris-workspaces.md).
 
 `impliedWorkspaceOrigin` carries what each pose's longwords and cell imply, for
-every pose. For the twenty-five anchored poses it equals the recovered origin.
+every pose. For the twenty-six anchored poses it equals the recovered origin.
 For `midas` and `damocles` it is the only thing anchoring the cell, and the
 payload says so rather than presenting an unanchored cell as a located one.
 Those two are unanchored for a stated reason rather than for want of a capture:
@@ -374,7 +374,7 @@ SAPPHIRE. Under [#1211](https://github.com/odogono/mercenary/issues/1211),
 LACHESIS (`PULVIN MINES`) was captured on foot and published, while live flight
 and `$058F2C`–`$058F4E` → `$05581C` established that TRITON (`$794D = $78`) and
 JUNO (`$794D = $B4`) are unlandable gas planets whose atmospheric pressure
-forces emergency escape above `Y.hi = 117` and `163` respectively (see [the
+forces emergency escape once `Y.hi` falls to `117` and `163` respectively (see [the
 island census](damocles-island-census.md)). The remaining four (DIALIS, AURORA,
 JASON, SAPPHIRE) are featureless empty bodies explicitly kept out of scope.
 
@@ -886,10 +886,10 @@ bodies remain lower-priority coverage work.
 | Interior objects anywhere but the two Eris keys             | **Yes**, in the port         | All 195 interior residents placed and reachable, 22 of them with one door key (#1002); Authors House's three need no key, through its west wall (#1047) |
 | Pickup-triggered responses beyond slot 183                  | **Yes**, in the port         | Responses recovered (#317) and implemented (#346); all five other objects placed and reachable, KEY - EAGLE 9SE with door key slot 38 (#1002)           |
 | Interior objects with a recovered placement on DION / VESTA | **Yes**, in the port         | All placed and reachable; Novagen Office's five residents need door key slot 33 and Vesta Parliament's eight slot 34 (#1002)                            |
-| Body switch to any of the other seventeen anchored bodies   | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each cell is engine-read and anchored to a recovered window (#172)                                               |
+| Body switch to any of the other eighteen anchored bodies    | **Yes**, for the pose itself | `payload/damocles/arrival-poses.json`; each cell is engine-read and anchored to a recovered window (#172, #1211)                                        |
 | Body switch to MIDAS or DAMOCLES                            | **MIDAS only**               | MIDAS's pose is anchored to its field window (#172); DAMOCLES binds no workspace                                                                        |
-| Surface assemblies on the bodies #172 recovered             | **Partly**                   | Twenty-one live workspaces and their place names; every interior resident on them placed                                                                |
-| Any of the seven unposed bodies                             | **No**                       | No surface workspace, no arrival pose                                                                                                                   |
+| Surface assemblies on the bodies #172 / #1211 recovered     | **Partly**                   | Twenty-two live workspaces and their place names; every interior resident on them placed                                                                |
+| Any of the six unposed bodies                               | **No**                       | No surface workspace, no arrival pose (TRITON and JUNO are evidenced unlandable gas planets, #1211)                                                     |
 
 ### Bounded tasks this ledger identifies
 
@@ -1002,7 +1002,7 @@ Resolved since this ledger was first written:
 | TRITON (and JUNO) unlandable gas planets; TRITON altitude/underfoot colours     | Live Hatari descent + `$058F2C`–`$058F4E` → `$05581C` (`$794D = $78` / `$B4`) + controlled `$794D = 0` checkpoint (#1211), retained at `restricted/damocles-1211/`                                                                                                       |
 | Eight bodies reached by steered craft flight                                    | Captured in play by the project owner, 2026-09-19; uninstrumented, so no flight log exists                                                                                                                                                                               |
 | The eight new cells agree with the catalogue                                    | `$7B5C` at each pose against the statically decoded resident associations in `payload/damocles/catalogue.json`                                                                                                                                                           |
-| Arrival cells                                                                   | The engine cell word `$7B5C`, cross-checked against the camera longwords on the seven poses whose body has a recovered origin                                                                                                                                            |
+| Arrival cells                                                                   | The engine cell word `$7B5C`, cross-checked against the camera longwords on the twenty-six poses whose body has a recovered 16×16 workspace origin                                                                                                                       |
 | The transporter ring and its eight bodies                                       | [departure routes](damocles-arrival-routes.md); catalogue slots 64–73                                                                                                                                                                                                    |
 | Board gate, its refusals and the per-craft key byte                             | [departure routes](damocles-arrival-routes.md); `arrival-route-probe.py`                                                                                                                                                                                                 |
 | Engine-read arrival cells agree with the workspace notes                        | [Dion](damocles-dion-workspace.md), [Gaea UR City](damocles-gaea-ur-city-workspace.md), [Vesta](damocles-vesta-workspace.md), [catalogue](damocles-catalogue.md)                                                                                                         |

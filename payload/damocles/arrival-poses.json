@@ -10,7 +10,7 @@
   "complete": false,
   "notes": [
    "One or more validated on-foot poses per body, each taken from a live capture of the player standing on that body. Each is a reachable standing position, not an authored landing site and not a claim about the rest of the body. Where a body carries two poses they stand in different places, and often in different workspaces; the ids say which.",
-   "Bodies absent from this document have no capture of the player standing on them. Absence is an unresolved gap, not evidence that the body is unlandable.",
+   "Bodies absent from this document have no capture of the player standing on them. TRITON and JUNO are evidenced unlandable gas planets (#1211); absence for the remaining four empty bodies (DIALIS, AURORA, JASON, SAPPHIRE) is an unresolved gap rather than evidence that the body is unlandable.",
    "Positions are raw signed engine longwords in the body-local surface grid at 65,536 units per cell. The yaw word wraps every 1024 units with north at $0200 modulo $0400, rising clockwise.",
    "The yaw word is published raw and carries bits above $03FF; only its low ten bits are the bearing, as the existing Eris presentation document already assumes.",
    "bodyTurn is the Body's rotation accumulator at $0062EA + 4 x body, one turn every $04000000, and subStellarLongitude is $79BE, the Body's sub-stellar longitude in the same 1024-step angle as the yaw. Together with the position they decide the terminator at $050562; each pose's answer agrees with the engine day flag $7A4E. The sub-stellar longitude is a table atan2 of the Body's centre and is read, not recomputed; on DAMOCLES, whose centre moves, it is the value its arrival wrote.",
