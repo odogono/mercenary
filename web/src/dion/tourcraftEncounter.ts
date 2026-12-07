@@ -320,6 +320,7 @@ export interface EncounterStepOptions {
 
 export interface EncounterStepResult {
   readonly encounter: TourcraftEncounter;
+  readonly killPosition: readonly [number, number, number] | null;
   readonly kills: number;
   readonly zapped: boolean;
 }
@@ -395,6 +396,7 @@ export const encounterTail = (
   // `$510EC..$51196`: test active Player Projectiles (`52, 51, 50`) against encounter craft
   // (`56..59`) on the same Body within the inclusive `$180` (`384`-unit) axis box.
   let working: TourcraftEncounter = { ...state, actors };
+  let killPosition: readonly [number, number, number] | null = null;
   let kills = 0;
   for (
     let projectileSlot = PLAYER_PROJECTILE_LAST_SLOT;
@@ -427,6 +429,7 @@ export const encounterTail = (
         a => a.slot === hitTarget.slot && a.state === 0
       );
       if (cleared) {
+        killPosition = [hitTarget.x, hitTarget.y, hitTarget.z];
         kills += 1;
         working = {
           ...next,
@@ -450,6 +453,7 @@ export const encounterTail = (
         working.actors.some(a => a.slot >= 53 && a.slot <= 59 && a.state !== 0)
           ? clearEncounter(working)
           : working,
+      killPosition,
       kills,
       zapped: false
     };
@@ -485,7 +489,7 @@ export const encounterTail = (
     priorEye: space ? working.priorEye : eye
   };
   if (space || working.request === 0) {
-    return { encounter: next, kills, zapped };
+    return { encounter: next, killPosition, kills, zapped };
   }
   if (working.request >= 32_768) {
     const programme = ~working.request & 65_535;
@@ -503,6 +507,7 @@ export const encounterTail = (
       if (hostileCount === 0) {
         return {
           encounter: { ...next, programme, request: 0 },
+          killPosition,
           kills,
           zapped
         };
@@ -515,6 +520,7 @@ export const encounterTail = (
           spawnBudget: (working.spawnBudget & 0xff_00) | hostileCount,
           timer: HOSTILE_PERMANENT_TIMER
         },
+        killPosition,
         kills,
         zapped
       };
@@ -527,6 +533,7 @@ export const encounterTail = (
         spawnBudget: (working.spawnBudget & 0xff_00) | passiveCount,
         timer: 1000
       },
+      killPosition,
       kills,
       zapped
     };
@@ -702,6 +709,7 @@ export const encounterTail = (
       timer,
       trajectories
     },
+    killPosition,
     kills,
     zapped
   };

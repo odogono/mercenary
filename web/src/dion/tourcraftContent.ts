@@ -3,6 +3,7 @@ import { sha256 } from '../hash/index.ts';
 import type { PayloadDocument } from '../shell/title.ts';
 import type { CatalogueGeometry } from './catalogue.ts';
 import { readDionContent, type DionContent } from './content.ts';
+import { DION_DEBRIS_PASSES, type DionDebrisSpec } from './debris.ts';
 import { DION_DOCUMENTS, DION_PROGRAM_SHA256 } from './documents.ts';
 import { readDionHead, type DionHead } from './head.ts';
 import { modelForm, playableModel } from './modelForms.ts';
@@ -211,6 +212,7 @@ export interface TourcraftMineSites {
   readonly remaining: number;
 }
 export interface TourcraftGameplay {
+  readonly debris: DionDebrisSpec;
   readonly initial: Row & { readonly source: 'gameplay-opening' };
   readonly initialStructureDamage: readonly import('../damocles/timedDetonator.ts').StructureDamage[];
   readonly mineSites: TourcraftMineSites;
@@ -1382,6 +1384,30 @@ export const loadTourcraftContent = async (
       6
     )
   };
+  const debrisRaw = record(initial['debris'], 'gameplay.initial.debris');
+  provenance(
+    debrisRaw['coloursSource'],
+    'gameplay.initial.debris.coloursSource'
+  );
+  provenance(
+    debrisRaw['particlesSource'],
+    'gameplay.initial.debris.particlesSource'
+  );
+  const debris: DionDebrisSpec = {
+    colours: ints(
+      debrisRaw['colours'],
+      'gameplay.initial.debris.colours',
+      DION_DEBRIS_PASSES,
+      0,
+      0x7_77
+    ),
+    particles: int(
+      debrisRaw['particles'],
+      'gameplay.initial.debris.particles',
+      1,
+      256
+    )
+  };
   provenance(
     initial['structureDamageSource'],
     'gameplay.initial.structureDamageSource'
@@ -1404,6 +1430,7 @@ export const loadTourcraftContent = async (
     ]),
     craft,
     gameplay: {
+      debris,
       initial: initial as TourcraftGameplay['initial'],
       initialStructureDamage,
       mineSites,

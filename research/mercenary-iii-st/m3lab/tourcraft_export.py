@@ -305,6 +305,14 @@ def gameplay_records(spec: dict, ram: Ram, selected: dict, promoted_structures: 
         'source': ram.slice(0x4D05C, 0x4D062),
         'remainingSource': ram.slice(0x6E90, 0x6E92),
     }
+    # `$4D2D8..$4D358` 64-entry ST RGB444 explosion debris fade ramp and `$6EEE` particle count
+    # (read by `$4D0F0` `move.w ($6EEE).w, d6`, #1224).
+    initial['debris'] = {
+        'colours': [ram.word(0x4D2D8 + 2 * i) for i in range(64)],
+        'coloursSource': ram.slice(0x4D2D8, 0x4D358),
+        'particles': ram.word(0x6EEE),
+        'particlesSource': ram.slice(0x6EEE, 0x6EF0),
+    }
     initial['structureDamage'] = [{
         'group': ram.byte(0x57DA),
         'cell': ram.byte(0x57DB),

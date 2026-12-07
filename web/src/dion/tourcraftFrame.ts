@@ -456,6 +456,7 @@ export const tourcraftFrameWorld = (
         ).map(([k, v]) => [Number(k), v === true])
       ),
       beacons,
+      debris: content.gameplay.debris,
       system: content.system,
       tail: {
         colour: int(tail['colour'], 'sky-tail.colour', 0, 0x7_77),

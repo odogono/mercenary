@@ -109,6 +109,19 @@ export const playKeyClick = (
   return mixer;
 };
 
+/// Damocles `$04C610` and MIII `$4CA40` (priority 3): channel-B noise under a `$0F00`
+/// (~0.49 s) one-shot decay envelope. Played on Player Projectile fire and encounter craft kill.
+export const playShot = (sink: PsgSink, mixer: number): number => {
+  sink.write(11, 0x00);
+  sink.write(12, 0x0f);
+  sink.write(6, 0x1f);
+  mixer = (mixer & 0xef) | 0x02;
+  sink.write(7, mixer);
+  sink.write(9, 0x1f);
+  sink.write(13, 0x09);
+  return mixer;
+};
+
 const DOOR_PERIODS: SoundStream = {
   loop: 0,
   pairs: [

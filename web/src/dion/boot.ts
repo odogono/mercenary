@@ -610,6 +610,7 @@ try {
     root['poll'] = String(pollDecimal(narrative.poll[0]));
     root['pollBil'] = String(pollDecimal(narrative.poll[1]));
     root['dead'] = String(tc.dead);
+    root['debrisPasses'] = String(tc.debris?.passes ?? 0);
     root['detonatorArmed'] = String(tc.timedDetonator.armed);
     root['detonatorCharge'] = String(tc.timedDetonator.charge);
     root['detonatorFuse'] = String(tc.timedDetonator.fuse);

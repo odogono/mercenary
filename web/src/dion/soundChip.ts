@@ -26,10 +26,15 @@ export const createDionChip = (
     chip,
     reset: command => {
       chip.reset();
-      // Shape 9's 32-step click expires after 7936*32/250000 seconds.
+      // Shape 9's 32-step one-shot decay expires after period*32/250000 seconds
+      // (key_click uses $1F00 = 7936; $4CA40 shot uses $0F00 = 3840).
       // Power-on already holds the envelope at zero: leave it there for an
-      // expired click, avoiding seconds of discarded audio on the worklet thread.
-      const active = command.state.clickAge / 50 < (7936 * 32) / 250_000;
+      // expired effect, avoiding seconds of discarded audio on the worklet thread.
+      const period =
+        ((command.state.registers[12] ?? 0) << 8) |
+        (command.state.registers[11] ?? 0);
+      const active =
+        period > 0 && command.state.clickAge / 50 < (period * 32) / 250_000;
       command.state.registers.forEach((value, index) => {
         if (index !== 13 || active) {
           chip.write(index, value);

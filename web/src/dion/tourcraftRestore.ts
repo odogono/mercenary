@@ -4,6 +4,7 @@ import {
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
 import { serviceRecords } from './buses.ts';
+import { DION_DEBRIS_PASSES } from './debris.ts';
 import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
 import { documentItems, openRow } from './head.ts';
@@ -280,6 +281,7 @@ export const readTourcraftResume = (
       'keyClick',
       'mixer',
       'registers',
+      'shot',
       'slew',
       'cLevelLatch',
       'streams'
@@ -452,6 +454,7 @@ export const readTourcraftResume = (
         'buses',
         'carry',
         'dead',
+        'debris',
         'devices',
         'head',
         'instantPrisonTimer',
@@ -528,6 +531,21 @@ export const readTourcraftResume = (
   bool(e['armed'], 'armed');
   bool(e['blastPending'], 'blastPending');
   bool(e['dead'], 'dead');
+  if (e['debris'] !== null) {
+    const debris = keys(
+      e['debris'],
+      ['body', 'passes', 'x', 'y', 'z'],
+      'debris'
+    );
+    const debrisBody = unsigned(debris['body'], 'debris.body', 65_535);
+    if (debrisBody !== 65_535 && !bodies.includes(debrisBody)) {
+      throw new Error('debris.body: unknown Body');
+    }
+    int(debris['passes'], 'debris.passes', 1, DION_DEBRIS_PASSES);
+    unsigned(debris['x'], 'debris.x');
+    unsigned(debris['y'], 'debris.y');
+    unsigned(debris['z'], 'debris.z');
+  }
   bool(e['safeGate'], 'safeGate');
   if (
     typeof e['instantPrisonTimer'] !== 'number' ||
@@ -1621,6 +1639,7 @@ export const readTourcraftResume = (
   if (latch !== 0 && latch !== 65_535) {
     throw new Error('Invalid ambient latch');
   }
+  const shot = bool(sound['shot'], 'sound.shot');
   if (narrative.message.text.length > 48) {
     throw new Error('Message exceeds 48 cells');
   }
@@ -1631,6 +1650,7 @@ export const readTourcraftResume = (
     sound: {
       ...base.snapshot.sound,
       cLevelLatch: latch,
+      shot,
       streams: structuredClone(streams) as unknown as NonNullable<
         import('./sound.ts').DionSoundState['streams']
       >
@@ -1796,6 +1816,7 @@ export const readTourcraftResume = (
       sound: {
         ...base.snapshot.sound,
         cLevelLatch: latch,
+        shot,
         streams: structuredClone(streams) as unknown as NonNullable<
           import('./sound.ts').DionSoundState['streams']
         >

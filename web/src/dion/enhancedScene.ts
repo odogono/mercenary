@@ -29,6 +29,12 @@ import type {
 import type { SkyItem, SkyPass, StarPixel } from '../enhanced/sky.ts';
 import type { CarriedSlot } from '../structure/selection.ts';
 import {
+  debrisColour,
+  debrisParticleOffsets,
+  type DionDebrisSpec,
+  type DionDebrisState
+} from './debris.ts';
+import {
   captureDionParts,
   stRgb,
   type DionCaptured,
@@ -672,6 +678,55 @@ const sceneIslands = (
   return islands;
 };
 
+const DEBRIS_SHARD_RADIUS = 14;
+const DEBRIS_SHARD_VERTICES: readonly Vec3[] = [
+  [-DEBRIS_SHARD_RADIUS, -DEBRIS_SHARD_RADIUS, 0],
+  [DEBRIS_SHARD_RADIUS, 0, DEBRIS_SHARD_RADIUS],
+  [0, DEBRIS_SHARD_RADIUS, -DEBRIS_SHARD_RADIUS]
+];
+
+/// `$4CF6E` explosion debris burst as individual per-shard placements about the blast centre,
+/// coloured with `$4D2D8`'s ST fade ramp. Stable shard ids (`dion-debris-<i>`) let
+/// `ViewInterpolator`'s `blendPlacements` smoothly interpolate each shard's expansion between
+/// simulation passes (ADR 0078).
+const debrisPlacements = (
+  debris: DionDebrisState,
+  spec: DionDebrisSpec
+): readonly ScenePlacement[] => {
+  const word = debrisColour(debris.passes, spec.colours);
+  const colour = hex(word);
+  const mesh: Mesh = {
+    faces: [
+      {
+        colour,
+        doubleSided: true,
+        sourceColour: word,
+        vertices: [0, 1, 2]
+      }
+    ],
+    lines: [],
+    vertices: DEBRIS_SHARD_VERTICES
+  };
+  return debrisParticleOffsets(debris, spec.particles).map(
+    ([dx, dy, dz], i) => ({
+      faceCount: 1,
+      heading: 0,
+      id: `dion-debris-${i}`,
+      keyBase: null,
+      kind: 'object',
+      mesh,
+      modelId: 'dion-debris',
+      name: 'Explosion debris',
+      position: {
+        x: debris.x + dx,
+        y: debris.y + dy,
+        z: debris.z + dz
+      },
+      status: 'decoded'
+    })
+  );
+};
+
 export const dionEnhancedScene = (
   world: DionFrameWorld,
   state: DionFrameState
@@ -734,6 +789,13 @@ export const dionEnhancedScene = (
     .map(resident =>
       residentPlacement(resident, palettes, state.articulationAngle)
     );
+  if (
+    state.debris !== undefined &&
+    state.debris !== null &&
+    world.tourcraft !== undefined
+  ) {
+    residents.push(...debrisPlacements(state.debris, world.tourcraft.debris));
+  }
   const viewFixed = parts.residents
     .filter(resident => resident.viewFixed)
     .map(resident => residentPlacement(resident, palettes, undefined));

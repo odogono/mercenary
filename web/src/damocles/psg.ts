@@ -2,6 +2,7 @@ import {
   ST_RESET_REGISTERS,
   messageCharacter,
   playKeyClick,
+  playShot,
   startDoor,
   tickDoor,
   writePeriod,
@@ -658,8 +659,8 @@ export class DamoclesPsgDriver {
         return;
       case 'shot':
         // `$04C610`: noise under $0F00, 0.49 s.
-        this.envelopePeriod(sink, 0x0f_00);
-        this.noiseTail(sink);
+        this.mixer = playShot(sink, this.mixer);
+        this.channelB = { kind: 'idle' };
         return;
       case 'thud':
         // `$04C630`: noise under $0800, 0.26 s.
