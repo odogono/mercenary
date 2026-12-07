@@ -451,10 +451,10 @@ interface Observation {
   readonly bodyZ: number;
   readonly classification: LandSea;
   readonly id: string;
+  /// Set where the capture stopped the main loop while `$056490` was still walking the list,
+  /// so `$7894` held its running best; `record` is the owner of the published origin.
+  readonly midWalk?: { readonly read7894: string; readonly repeats: string };
   readonly record: string;
-  /// Set on a reading captured mid-frame that re-runs did not reproduce; the record the
-  /// re-runs read instead.
-  readonly repeatRecord?: string;
 }
 
 const surfaceOf = async (
@@ -530,35 +530,60 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
   });
 });
 
-describe('the #395 sweeps of CYCLOPES, GAEA and LUCAN, from boarded captures', () => {
-  /// CYCLOPES's five records, GAEA's three and LUCAN's ring of twelve, three of them across the
-  /// seam, each swept aboard EAGLE NINE S E from its `<body>-boarded.sav`.
-  const bodies = [
+describe('the #395 sweeps of CYCLOPES, GAEA, LACHESIS and LUCAN, from boarded captures', () => {
+  /// CYCLOPES's five records, GAEA's three, LACHESIS's ten slivers and LUCAN's ring of twelve,
+  /// four of them across the seam, each swept aboard EAGLE NINE S E from a boarded capture.
+  const bodies: readonly {
+    readonly count: number;
+    readonly midWalk: readonly string[];
+    readonly name: string;
+    readonly surface: () => Promise<ErisSurface>;
+    readonly tally: Record<LandSea, number>;
+  }[] = [
     {
       count: 105,
+      midWalk: [],
       name: 'cyclopes',
       surface: () => surfaceOf('body-10', { x: 3487, z: 1445 }),
       tally: { core: 5, land: 40, sea: 60 }
     },
     {
       count: 61,
+      midWalk: [],
       name: 'gaea',
       surface: () => surfaceOf('body-8', { x: 512, z: 1792 }),
       tally: { core: 3, land: 23, sea: 35 }
     },
     {
+      count: 211,
+      midWalk: [
+        'bisector-record-0631f2-record-0631fc-+0-a',
+        'bisector-record-0631f2-record-0631fc-+0-b',
+        'bisector-record-0631f2-record-0631fc-+12-a',
+        'bisector-record-0631f2-record-0631fc-+12-b'
+      ],
+      name: 'lachesis',
+      surface: () => surfaceOf('body-7', { x: 2644, z: 153 }),
+      tally: { core: 0, land: 30, sea: 181 }
+    },
+    {
       count: 324,
+      midWalk: ['record-0632ea-offshore-n'],
       name: 'lucan',
       surface: () => surfaceOf('body-16', { x: 200, z: 0 }),
       tally: { core: 12, land: 96, sea: 216 }
     }
-  ] as const;
+  ];
 
   for (const body of bodies) {
     test(`selects the record and answers land or sea as the engine did on ${body.name}`, async () => {
       const surface = await body.surface();
       const rows = await observations(body.name);
       expect(rows).toHaveLength(body.count);
+      // Only the documented mid-walk captures may read `$7894` short of the selected record.
+      expect(
+        rows.filter(row => row.midWalk !== undefined).map(row => row.id)
+      ).toEqual([...body.midWalk]);
       const tally: Record<LandSea, number> = { core: 0, land: 0, sea: 0 };
       for (const row of rows) {
         const answer = answerAt(surface, row.bodyX, row.bodyZ);
@@ -569,7 +594,7 @@ describe('the #395 sweeps of CYCLOPES, GAEA and LUCAN, from boarded captures', (
           kind: answer.kind
         }).toEqual({
           id: row.id,
-          island: row.repeatRecord ?? row.record,
+          island: row.record,
           kind: row.classification
         });
       }

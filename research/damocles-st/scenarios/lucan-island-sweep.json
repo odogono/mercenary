@@ -1,5 +1,5 @@
 {
-  "description": "The engine's answers to the #395 LUCAN sweep: run island-classification-20261207T205528Z-b43523f8, island-classification-probe.py restoring research/damocles-st/snapshots/lucan-boarded.sav (EAGLE NINE S E boarded on LUCAN) once per point of lucan-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells; origin is $789A/$789E as raw words; record is $7894 and classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
+  "description": "The engine's answers to the #395 LUCAN sweep: run island-classification-20261207T205528Z-b43523f8, island-classification-probe.py restoring research/damocles-st/snapshots/lucan-boarded.sav (EAGLE NINE S E boarded on LUCAN) once per point of lucan-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells. origin is $789A/$789E as raw words and record is the island record that owns it: the record the engine selected. $7894 agrees with it except where midWalk is set, where the capture stopped the main loop while $056490 was still walking the list and $7894 held its running best. classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
   "run": "island-classification-20261207T205528Z-b43523f8",
   "body": "body-16",
   "snapshot": "lucan-boarded.sav",
@@ -549,14 +549,16 @@
       "kind": "offshore",
       "bodyX": 206.5,
       "bodyZ": 4076.5,
-      "record": "island-lucan-0632e0",
+      "record": "island-lucan-0632ea",
       "origin": [
         200,
         0
       ],
       "classification": "sea",
-      "transient": "$7894 read $0632E0 while $789A/$789E held $0632EA's origin. Eight re-runs of this point (4 at 12 VBLs, 4 at 60) all read $0632EA with that origin, so the sweep's reading is a capture taken mid-frame, between the extent-miss re-run at $056488 and the origin being republished.",
-      "repeatRecord": "island-lucan-0632ea"
+      "midWalk": {
+        "read7894": "island-lucan-0632e0",
+        "repeats": "8 re-runs (island-classification-20261207T211128Z-762ada08 at 12 VBLs, -20261207T211136Z-7a94bccf at 60) all read $0632EA"
+      }
     },
     {
       "id": "record-0632ea-offshore-s",

@@ -1,0 +1,2556 @@
+{
+  "description": "The engine's answers to the #395 LACHESIS sweep: run island-classification-20261207T213904Z-e657ea26, island-classification-probe.py restoring restricted/damocles-1211/lachesis-boarded.sav (#1211) (EAGLE NINE S E boarded on LACHESIS) once per point of lachesis-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells. origin is $789A/$789E as raw words and record is the island record that owns it: the record the engine selected. $7894 agrees with it except where midWalk is set, where the capture stopped the main loop while $056490 was still walking the list and $7894 held its running best. classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
+  "run": "island-classification-20261207T213904Z-e657ea26",
+  "body": "body-7",
+  "snapshot": "lachesis-boarded.sav",
+  "observations": [
+    {
+      "id": "pulvin-mines-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 161.0,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2634.5,
+      "bodyZ": 153.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 153.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2712.5,
+      "bodyZ": 143.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2712.5,
+      "bodyZ": 163.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-edge00-in",
+      "kind": "edge",
+      "bodyX": 2710.585693,
+      "bodyZ": 154.498795,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "pulvin-mines-edge00-out",
+      "kind": "edge",
+      "bodyX": 2710.414307,
+      "bodyZ": 148.501205,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-edge01-in",
+      "kind": "edge",
+      "bodyX": 2644.621307,
+      "bodyZ": 153.378693,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "pulvin-mines-edge01-out",
+      "kind": "edge",
+      "bodyX": 2640.378693,
+      "bodyZ": 157.621307,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-edge02-in",
+      "kind": "edge",
+      "bodyX": 2714.414307,
+      "bodyZ": 152.501205,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "pulvin-mines-edge02-out",
+      "kind": "edge",
+      "bodyX": 2714.585693,
+      "bodyZ": 158.498795,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 153.621307,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "pulvin-mines-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 149.378693,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 261.0,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 253.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 253.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 243.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 263.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 254.499695,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631b6-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 248.500305,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 253.378693,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631b6-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 257.621307,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 252.500305,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631b6-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 258.499695,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 253.621307,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631b6-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 249.378693,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 361.0,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 353.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 353.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 343.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 363.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 354.499695,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631c0-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 348.500305,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 353.378693,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631c0-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 357.621307,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 352.500305,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631c0-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 358.499695,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 353.621307,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631c0-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 349.378693,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 461.0,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 453.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 453.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 443.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 463.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 454.499695,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631ca-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 448.500305,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 453.378693,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631ca-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 457.621307,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 452.500305,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631ca-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 458.499695,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 453.621307,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631ca-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 449.378693,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 561.0,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 553.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 553.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 543.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 563.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 554.499695,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631d4-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 548.500305,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 553.378693,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631d4-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 557.621307,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 552.500305,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631d4-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 558.499695,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 553.621307,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631d4-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 549.378693,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 661.0,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 653.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 653.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 643.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 663.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 654.499695,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631de-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 648.500305,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 653.378693,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631de-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 657.621307,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 652.500305,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631de-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 658.499695,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 653.621307,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631de-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 649.378693,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 761.0,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 753.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 753.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 743.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 763.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 754.499695,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631e8-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 748.500305,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 753.378693,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631e8-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 757.621307,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 752.500305,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631e8-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 758.499695,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 753.621307,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631e8-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 749.378693,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 861.0,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 853.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 853.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 843.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 863.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 854.499695,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631f2-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 848.500305,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 853.378693,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631f2-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 857.621307,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 852.500305,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631f2-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 858.499695,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 853.621307,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631f2-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 849.378693,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 961.0,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 953.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 953.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 943.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 963.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 954.499695,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631fc-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 948.500305,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 953.378693,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631fc-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 957.621307,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 952.500305,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0631fc-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 958.499695,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 953.621307,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0631fc-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 949.378693,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-core",
+      "kind": "core",
+      "bodyX": 2652.0,
+      "bodyZ": 1061.0,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-offshore-w",
+      "kind": "offshore",
+      "bodyX": 2498.5,
+      "bodyZ": 1053.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-offshore-e",
+      "kind": "offshore",
+      "bodyX": 2790.5,
+      "bodyZ": 1053.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-offshore-n",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 1043.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-offshore-s",
+      "kind": "offshore",
+      "bodyX": 2644.5,
+      "bodyZ": 1063.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-edge00-in",
+      "kind": "edge",
+      "bodyX": 2642.543503,
+      "bodyZ": 1054.499695,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063206-edge00-out",
+      "kind": "edge",
+      "bodyX": 2642.456497,
+      "bodyZ": 1048.500305,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-edge01-in",
+      "kind": "edge",
+      "bodyX": 2508.621307,
+      "bodyZ": 1053.378693,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063206-edge01-out",
+      "kind": "edge",
+      "bodyX": 2504.378693,
+      "bodyZ": 1057.621307,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-edge02-in",
+      "kind": "edge",
+      "bodyX": 2646.456497,
+      "bodyZ": 1052.500305,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063206-edge02-out",
+      "kind": "edge",
+      "bodyX": 2646.543503,
+      "bodyZ": 1058.499695,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-edge03-in",
+      "kind": "edge",
+      "bodyX": 2780.378693,
+      "bodyZ": 1053.621307,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063206-edge03-out",
+      "kind": "edge",
+      "bodyX": 2784.621307,
+      "bodyZ": 1049.378693,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631b6-m0631b6-cmines-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 241.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631b6-m0631b6-cmines-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 241.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631b6-m0631b6-cmines-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 264.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631c0-m0631c0-c0631b6-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 341.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631c0-m0631c0-c0631b6-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 341.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631c0-m0631c0-c0631b6-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 364.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631ca-m0631ca-c0631c0-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 441.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631ca-m0631ca-c0631c0-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 441.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631ca-m0631ca-c0631c0-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 464.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631d4-m0631d4-c0631ca-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 541.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631d4-m0631d4-c0631ca-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 541.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631d4-m0631d4-c0631ca-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 564.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631de-m0631de-c0631d4-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 641.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631de-m0631de-c0631d4-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 641.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631de-m0631de-c0631d4-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 664.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631e8-m0631e8-c0631de-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 741.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631e8-m0631e8-c0631de-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 741.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631e8-m0631e8-c0631de-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 764.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631f2-m0631f2-c0631e8-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 841.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631f2-m0631f2-c0631e8-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 841.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631f2-m0631f2-c0631e8-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 864.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631fc-m0631fc-c0631f2-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 941.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631fc-m0631fc-c0631f2-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 941.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e0631fc-m0631fc-c0631f2-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 964.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e063206-m063206-c0631fc-0",
+      "kind": "metric",
+      "bodyX": 2496.5,
+      "bodyZ": 1041.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e063206-m063206-c0631fc-1",
+      "kind": "metric",
+      "bodyX": 2732.5,
+      "bodyZ": 1041.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-e063206-m063206-c0631fc-2",
+      "kind": "metric",
+      "bodyX": 2791.5,
+      "bodyZ": 1064.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 201.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 204.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 201.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 204.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 201.5,
+      "record": "island-lachesis-0631ac",
+      "origin": [
+        2644,
+        153
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-pulvin-mines-record-0631b6-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 204.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 301.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 304.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 301.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 304.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 301.5,
+      "record": "island-lachesis-0631b6",
+      "origin": [
+        2644,
+        253
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631b6-record-0631c0-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 304.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 401.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 404.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 401.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 404.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 401.5,
+      "record": "island-lachesis-0631c0",
+      "origin": [
+        2644,
+        353
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631c0-record-0631ca-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 404.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 501.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 504.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 501.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 504.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 501.5,
+      "record": "island-lachesis-0631ca",
+      "origin": [
+        2644,
+        453
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631ca-record-0631d4-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 504.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 601.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 604.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 601.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 604.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 601.5,
+      "record": "island-lachesis-0631d4",
+      "origin": [
+        2644,
+        553
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631d4-record-0631de-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 604.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 701.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 704.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 701.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 704.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 701.5,
+      "record": "island-lachesis-0631de",
+      "origin": [
+        2644,
+        653
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631de-record-0631e8-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 704.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 801.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 804.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 801.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 804.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 801.5,
+      "record": "island-lachesis-0631e8",
+      "origin": [
+        2644,
+        753
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631e8-record-0631f2-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 804.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 901.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 904.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 901.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea",
+      "midWalk": {
+        "read7894": "island-lachesis-0631b6",
+        "repeats": "3 re-runs in island-classification-20261207T215148Z-90611e64"
+      }
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 904.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea",
+      "midWalk": {
+        "read7894": "island-lachesis-0631ac",
+        "repeats": "3 re-runs in island-classification-20261207T215148Z-90611e64"
+      }
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 901.5,
+      "record": "island-lachesis-0631f2",
+      "origin": [
+        2644,
+        853
+      ],
+      "classification": "sea",
+      "midWalk": {
+        "read7894": "island-lachesis-0631c0",
+        "repeats": "3 re-runs in island-classification-20261207T215148Z-90611e64"
+      }
+    },
+    {
+      "id": "bisector-record-0631f2-record-0631fc-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 904.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea",
+      "midWalk": {
+        "read7894": "island-lachesis-0631b6",
+        "repeats": "3 re-runs in island-classification-20261207T215148Z-90611e64"
+      }
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206--12-a",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 1001.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206--12-b",
+      "kind": "bisector",
+      "bodyX": 2656.0,
+      "bodyZ": 1004.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206-+0-a",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 1001.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206-+0-b",
+      "kind": "bisector",
+      "bodyX": 2644.0,
+      "bodyZ": 1004.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206-+12-a",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 1001.5,
+      "record": "island-lachesis-0631fc",
+      "origin": [
+        2644,
+        953
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0631fc-record-063206-+12-b",
+      "kind": "bisector",
+      "bodyX": 2632.0,
+      "bodyZ": 1004.5,
+      "record": "island-lachesis-063206",
+      "origin": [
+        2644,
+        1053
+      ],
+      "classification": "sea"
+    }
+  ]
+}

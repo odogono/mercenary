@@ -44,6 +44,7 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 LAB_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB_ROOT))
@@ -791,11 +792,11 @@ def navigate(machine: Machine, target: dict, bodies: dict[int, dict], *,
             "centre": centre, "standoff": standoff, "outcome": outcome, "ticks": log}
 
 
-def save_pose(machine: Machine, snapshot_out: Path, *, in_space: bool = False,
-              aboard: bool = False) -> dict | None:
-    """Statesave wherever the player is, on foot or — with `in_space` — in flight.
+def save_pose(machine: Machine, snapshot_out: Path, *,
+              mode: Literal["on-foot", "aboard", "in-space"] = "on-foot") -> dict | None:
+    """Statesave the player on foot, aboard a craft on a body, or in space.
 
-    `in_space` exists for #439, which needs a pose whose body selector is the
+    `in-space` exists for #439, which needs a pose whose body selector is the
     VOID sentinel `$78` and whose machine is still running, rather than one of
     the dead restores that also land on `$78`.
 
@@ -803,13 +804,11 @@ def save_pose(machine: Machine, snapshot_out: Path, *, in_space: bool = False,
     recomputes the land/sea answer `$78A6` that an on-foot pose leaves stale.
     """
     state = machine.sample(keep=True, shot=True)
-    if aboard:
-        if state["onFoot"] != 0:
-            return {"saved": False, "reason": "not aboard", "state": state}
-    elif in_space:
-        if state["occupancy"] != 2:
-            return {"saved": False, "reason": "not in space", "state": state}
-    elif state["onFoot"] != 1:
+    if mode == "aboard" and state["onFoot"] != 0:
+        return {"saved": False, "reason": "not aboard", "state": state}
+    if mode == "in-space" and state["occupancy"] != 2:
+        return {"saved": False, "reason": "not in space", "state": state}
+    if mode == "on-foot" and state["onFoot"] != 1:
         return {"saved": False, "reason": "not on foot", "state": state}
     snapshot_out.parent.mkdir(parents=True, exist_ok=True)
     _fifo_send(machine.handle, [
@@ -1062,6 +1061,11 @@ def run(snapshot: Path, roms_root: Path | None, *, target: int | None, board: bo
     validate_image(program_path, authority["programImage"], label="Working Authority STX")
     validate_image(tos_path, authority["tosImage"], label="TOS image")
     hatari_binary, toolchain = discover_toolchain(config)
+    if hold_breath and fast_forward:
+        raise LabError("--hold-breath needs --ordinary-rate: in fast-forward the "
+                       "countdown runs out before the breakpoint is set")
+    if capture_boarded and not board:
+        raise LabError("--capture-boarded needs --board")
     if not snapshot.is_file():
         raise LabError(
             f"Snapshot not found: {snapshot}. Restricted Material is not committed; "
@@ -1109,6 +1113,7 @@ def run(snapshot: Path, roms_root: Path | None, *, target: int | None, board: bo
         "fastForward": fast_forward,
         "target": target,
         "boardAttempted": board,
+        "holdBreath": hold_breath,
     }
     process = subprocess.Popen(
         command,
@@ -1136,6 +1141,8 @@ def run(snapshot: Path, roms_root: Path | None, *, target: int | None, board: bo
                 # --ordinary-rate so the countdown cannot expire first.
                 clear = run_directory / "hold-breath.txt"
                 clear.write_text("setopt hex\nw $7a64 00 00\n", encoding="utf-8")
+                # This run writes guest RAM; the file that does it is part of its provenance.
+                result["holdBreathScript"] = {"path": str(clear), "sha256": _sha256(clear)}
                 time.sleep(0.5)
                 _fifo_send(handle, [
                     "hatari-stop",
@@ -1186,7 +1193,7 @@ def run(snapshot: Path, roms_root: Path | None, *, target: int | None, board: bo
                     result["afterBoard"] = machine.sample(keep=True, shot=True)
                     if capture_boarded:
                         result["captureBoarded"] = save_pose(
-                            machine, SNAPSHOTS / f"{capture_boarded}.sav", aboard=True)
+                            machine, SNAPSHOTS / f"{capture_boarded}.sav", mode="aboard")
                     aim_heading = None
                     if navigate_to is not None and aim_before_launch:
                         bodies = system_bodies()
@@ -1210,7 +1217,7 @@ def run(snapshot: Path, roms_root: Path | None, *, target: int | None, board: bo
                             aim_heading=aim_heading)
                         if capture_space and result["departure"].get("reachedSpace"):
                             result["captureSpace"] = save_pose(
-                                machine, SNAPSHOTS / f"{capture_space}.sav", in_space=True)
+                                machine, SNAPSHOTS / f"{capture_space}.sav", mode="in-space")
                         if navigate_to is not None and result["departure"].get("reachedSpace"):
                             bodies = system_bodies()
                             if navigate_to not in bodies:

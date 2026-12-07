@@ -224,7 +224,7 @@ own array entry and steers, learning the sign of the yaw response from the machi
 and detouring when the distance stops falling — and `--board` then presses B and
 resolves whatever message the game raises back to its system-string slot.
 
-Nothing is injected: walking is the `$79C2` soft-copy the laboratory already uses
+Nothing is injected unless `--hold-breath` is given (below): walking is the `$79C2` soft-copy the laboratory already uses
 and boarding is a real key event. See [departure
 routes](../../docs/research/damocles-arrival-routes.md) for the board gate, the
 per-craft key byte at `$7272`, and the route attempts these runs record.
@@ -242,18 +242,22 @@ an airless or freezing body: a capture taken during the `NO AIR` countdown
 restores dying, so the probe zeroes the countdown word `$7A64` on every main-loop
 pass at `$0594E0` until boarding clears it on its own. It needs
 `--ordinary-rate`, because the countdown runs out during a fast-forward settle
-before the breakpoint can be set. `lucan-boarded.sav` and `gaea-boarded.sav` came
-from:
+before the breakpoint can be set, and the run's `result.json` records it as
+`holdBreath` with the SHA-256 of the injected command file. `cyclopes-boarded.sav`,
+`lucan-boarded.sav` and `gaea-boarded.sav` came from:
 
 ```sh
 python3 research/damocles-st/scripts/arrival-route-probe.py \
   --snapshot <rehosted lucan.sav> --hold-breath --ordinary-rate \
   --target 3 --board --capture-boarded lucan-boarded
 python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted cyclopes.sav> --hold-breath --ordinary-rate \
+  --target 3 --board --capture-boarded cyclopes-boarded
+python3 research/damocles-st/scripts/arrival-route-probe.py \
   --snapshot <rehosted gaea-ur-city-4-2.sav> --target 3 --board --capture-boarded gaea-boarded
 ```
 
-Both rehosted captures name the capturing machine's TOS path; retarget them with
+The rehosted captures name the capturing machine's TOS path; retarget them with
 `damocleslab.runtime.retarget_memstate` before booting them on another machine.
 
 ## First-offer checkpoint probe (#287)
