@@ -115,7 +115,11 @@ import {
   type TourcraftBatch
 } from './tourcraftEvents.ts';
 import { TourcraftFlight } from './tourcraftFlight.ts';
-import { REGION_EXTERIOR_BIT, tourcraftFrameWorld } from './tourcraftFrame.ts';
+import {
+  REGION_EXTERIOR_BIT,
+  surfaceBody,
+  tourcraftFrameWorld
+} from './tourcraftFrame.ts';
 import { activeGroup, activeIsland, bodyName } from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
@@ -301,12 +305,15 @@ export type TourcraftSwitchOutcome =
   | { readonly body: string; readonly kind: 'switched' }
   | { readonly kind: 'declined'; readonly reason: string };
 
+const worldKey = (bodyOffset: number, group: number): string =>
+  `${surfaceBody(bodyOffset)}:${group}`;
+
 const gameplayContent = (
   promoted: TourcraftContent,
   group: number,
+  bodyOffset: number,
   structureDamage: readonly StructureDamage[] = promoted.gameplay
-    .initialStructureDamage,
-  bodyOffset?: number
+    .initialStructureDamage
 ): DionContent => {
   const world = tourcraftFrameWorld(
     promoted,
@@ -367,7 +374,7 @@ export class TourcraftSession extends DionSession {
     readonly promoted: TourcraftContent,
     restore?: DionResumeRecord
   ) {
-    const content = gameplayContent(promoted, 3, undefined, 60);
+    const content = gameplayContent(promoted, 3, 60);
     if (restore) {
       restore = readTourcraftResume(restore, promoted);
     }
@@ -387,7 +394,7 @@ export class TourcraftSession extends DionSession {
               : slot;
     });
     this.metisContent = content;
-    this.contents.set('60:3', content);
+    this.contents.set(worldKey(60, 3), content);
     this.narrative = new TourcraftNarrative(
       content,
       undefined,
@@ -523,22 +530,22 @@ export class TourcraftSession extends DionSession {
   private get expanded(): TourcraftState {
     return this.state.tourcraft!;
   }
-  private contentFor(group: number, bodyOffset?: number): DionContent {
-    const key = `${bodyOffset ?? ''}:${group}`;
+  private contentFor(group: number, bodyOffset: number): DionContent {
+    const key = worldKey(bodyOffset, group);
     let content = this.contents.get(key);
     if (content === undefined) {
       content = gameplayContent(
         this.promoted,
         group,
-        this.state.tourcraft?.structureDamage,
-        bodyOffset
+        bodyOffset,
+        this.state.tourcraft?.structureDamage
       );
       this.contents.set(key, content);
     }
     return content;
   }
-  private worldFor(group: number, bodyOffset?: number): DionFrameWorld {
-    const key = `${bodyOffset ?? ''}:${group}`;
+  private worldFor(group: number, bodyOffset: number): DionFrameWorld {
+    const key = worldKey(bodyOffset, group);
     let world = this.worlds.get(key);
     if (world === undefined) {
       world = tourcraftFrameWorld(
@@ -3972,7 +3979,7 @@ export class TourcraftSession extends DionSession {
     }
     const f = e.flight;
     const space = f?.mode === 'space';
-    const surface = this.state.location === 65_535 ? 60 : this.state.location;
+    const surface = surfaceBody(this.state.location);
     const c = f?.craft;
     const v = e.owners['view']!;
     const yaw = v['yaw']!;
@@ -4116,7 +4123,7 @@ export class TourcraftSession extends DionSession {
     // Space keeps METIS's world, as it always has; on a Body the bound workspace's.
     const world = this.worldFor(
       this.state.location === 65_535 ? 3 : this.content.world.metisGroup,
-      this.state.location === 65_535 ? 60 : this.state.location
+      surfaceBody(this.state.location)
     );
     const floor = this.expanded.owners['location']!['floor']!;
     // `$53C7C..$53C8C`: an interior resident joins its region's queue only on the current Floor.

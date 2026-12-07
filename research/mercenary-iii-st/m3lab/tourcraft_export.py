@@ -447,33 +447,29 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
         require_equal(r['bodyPlacement']['offset'], admission['offset'], f'{body}.offset')
         require_equal(sorted(p['group'] for p in admission['workspaceSourcePins']),
                       sorted(g['group'] for g in r['groups']), f'{body}.workspaceSourcePins')
+        def merge_keyed(existing: list[dict], incoming: list[dict], key_fn, label: str) -> list[dict]:
+            by_key = {key_fn(row): row for row in existing}
+            for row in incoming:
+                k = key_fn(row)
+                if k in by_key:
+                    require_equal(by_key[k], row, f'{body}.{label}.{k}')
+                else:
+                    by_key[k] = row
+            return [by_key[k] for k in sorted(by_key)]
+
         spec['bodyPlacements'] = sorted([*spec['bodyPlacements'], r['bodyPlacement']], key=lambda b: b['offset'])
-        existing_groups = {g['group']: g for g in spec['groups']}
-        for g in r['groups']:
-            if g['group'] in existing_groups:
-                require_equal(existing_groups[g['group']], g, f"{body}.groups.{g['group']}")
-            else:
-                existing_groups[g['group']] = g
-        spec['groups'] = [existing_groups[k] for k in sorted(existing_groups)]
+        spec['groups'] = merge_keyed(spec['groups'], r['groups'], lambda g: g['group'], 'groups')
         spec['placements'] = sorted([*spec['placements'], *r['placements']], key=lambda p: p['id'])
-        slots = {s['slot'] for s in spec['structures']}
-        spec['structures'] = sorted([*spec['structures'], *(s for s in r['structures'] if s['slot'] not in slots)],
-                                    key=lambda s: s['slot'])
-        existing_cells = {(c['group'], c['cell']): c for c in spec['surfaceCells']}
-        for c in r['surfaceCells']:
-            cell_key = (c['group'], c['cell'])
-            if cell_key in existing_cells:
-                require_equal(existing_cells[cell_key], c, f"{body}.surfaceCells.{c['group']}.{c['cell']}")
-            else:
-                existing_cells[cell_key] = c
-        spec['surfaceCells'] = [existing_cells[k] for k in sorted(existing_cells)]
-        existing_pins = {p['group']: p for p in spec['workspaceSourcePins']}
-        for pin in copy.deepcopy(admission['workspaceSourcePins']):
-            if pin['group'] in existing_pins:
-                require_equal(existing_pins[pin['group']], pin, f"{body}.workspaceSourcePins.{pin['group']}")
-            else:
-                existing_pins[pin['group']] = pin
-        spec['workspaceSourcePins'] = [existing_pins[k] for k in sorted(existing_pins)]
+        spec['structures'] = merge_keyed(spec['structures'], r['structures'], lambda s: s['slot'], 'structures')
+        spec['surfaceCells'] = merge_keyed(
+            spec['surfaceCells'], r['surfaceCells'], lambda c: (c['group'], c['cell']), 'surfaceCells'
+        )
+        spec['workspaceSourcePins'] = merge_keyed(
+            spec['workspaceSourcePins'],
+            copy.deepcopy(admission['workspaceSourcePins']),
+            lambda p: p['group'],
+            'workspaceSourcePins',
+        )
         scope = spec['scope']
         scope['drawableBodies'] = sorted([*scope['drawableBodies'], body])
         scope['workspaceGroups'] = sorted(set(scope['workspaceGroups']) | {g['group'] for g in r['groups']})
@@ -503,13 +499,9 @@ def admit_bodies(spec: dict, catalogue: dict, support: dict, load) -> None:
             selection['palettes'].append(palette_row(support, index))
         selection['palettes'].sort(key=lambda p: p['index'])
         selection['bodySupportRecords'] = sorted([*selection['bodySupportRecords'], r['bodySupport']], key=lambda b: b['body'])
-        existing_group_support = {g['group']: g for g in selection['groupSupportRecords']}
-        for gs in r['groupSupport']:
-            if gs['group'] in existing_group_support:
-                require_equal(existing_group_support[gs['group']], gs, f"{body}.groupSupport.{gs['group']}")
-            else:
-                existing_group_support[gs['group']] = gs
-        selection['groupSupportRecords'] = [existing_group_support[k] for k in sorted(existing_group_support)]
+        selection['groupSupportRecords'] = merge_keyed(
+            selection['groupSupportRecords'], r['groupSupport'], lambda g: g['group'], 'groupSupport'
+        )
 
 
 def sky_draw_list(ram: Ram, offset: int) -> dict:

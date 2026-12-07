@@ -21,7 +21,7 @@ import {
   TourcraftFlight,
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
-import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { surfaceBody, tourcraftFrameWorld } from './tourcraftFrame.ts';
 import { activeGroup } from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
@@ -1269,8 +1269,7 @@ export const readTourcraftResume = (
     } else if (a['slot'] === 16 && e['buses'] === null) {
       const taxi = base.snapshot.taxi;
       if (
-        a['bodyOffset'] !==
-          (base.snapshot.location === 65_535 ? 60 : base.snapshot.location) ||
+        a['bodyOffset'] !== surfaceBody(base.snapshot.location) ||
         a['cell'] !== taxi.cell ||
         a['yaw'] !== ((taxi.heading >>> 2) & 255) ||
         JSON.stringify(a['position']) !== JSON.stringify(taxi.position)
@@ -1405,7 +1404,7 @@ export const readTourcraftResume = (
       ? 3
       : activeGroup(content, base.snapshot.location, base.snapshot.eye),
     undefined,
-    base.snapshot.location === 65_535 ? 60 : base.snapshot.location
+    surfaceBody(base.snapshot.location)
   );
   const cell = world.cells.find(c => c.cell === base.snapshot.cell);
   const lift = keys(e['lift'], ['doorway', 'floor', 'ride'], 'lift');
@@ -1717,7 +1716,7 @@ export const readTourcraftResume = (
                     candidateState.eye
                   ),
               undefined,
-              candidateState.location === 65_535 ? 60 : candidateState.location
+              surfaceBody(candidateState.location)
             ).rotationTable,
             flight
           )
