@@ -39,16 +39,10 @@ export const dionControlActions = (options: {
   extendedControls: options.extendedControls,
   headCommand: command => options.act(CARD_ACTIONS[command]),
   // Damocles's make-code table: Mercenary III's input poll stores the same codes (`$56844`).
-  // On foot, Space (`$39` / 57) is not claimed by `SHUT THROTTLE` (`group: 'aboard'`), so forward
-  // it to `throttleKey(57)` for on-foot Space actions (`FRUIT MACHINE` / `WHEEL OF FORTUNE`,
-  // `$56894..$568BE`).
   keyMake: code => {
     const make = stMakeCode(code);
     if (make !== undefined) {
       options.keyMake?.(make);
-      if (make === 57 && !options.passenger()) {
-        options.throttleKey?.(57);
-      }
     }
   },
   keypadDigit: options.keypadDigit ?? inert,
@@ -67,6 +61,10 @@ export const dionControlActions = (options: {
   recentreLook: options.recentreLook ?? inert,
   rotateStack: direction => options.act(direction),
   shutThrottle: () => options.throttleKey?.(57),
+  // On foot, Space (`$39` / 57) and pad `BACK` route through the shared `SKIP MESSAGE` binding
+  // so `FRUIT MACHINE` and `WHEEL OF FORTUNE` (`$56894..$568BE`) work on keyboard and gamepad
+  // alike and `keyDown` claims the key cleanly.
+  skipMessage: () => options.throttleKey?.(57),
   throttleNotchStep: options.throttleNotchStep ?? inert,
   throttleNotchValue: notch => options.throttleKey?.(notch + 1),
   throttleReverseNotch: notch => options.throttleKey?.(notch + 58),

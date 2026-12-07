@@ -804,7 +804,7 @@ try {
         if (!ownership.mayAdvance()) {
           return;
         }
-        if (controls.keyDown(event) || event.code === 'Space') {
+        if (controls.keyDown(event)) {
           event.preventDefault();
         }
         return;

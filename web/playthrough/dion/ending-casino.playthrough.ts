@@ -153,6 +153,9 @@ const rigBellJackpot = async (page: Page): Promise<void> => {
               .map(Number);
             if (reels[stage - 1] === bell) {
               lastDispatchedFrame = frame;
+              // Bypass `page.keyboard` here (as in `targ/flight.ts`) because ELECTROMAGNET must
+              // stop the reel on the exact frame it shows `PRE_BELL_GLYPH`; a Playwright IPC
+              // round-trip would miss the single-frame window.
               window.dispatchEvent(
                 new KeyboardEvent('keydown', { code: 'NumpadAdd' })
               );
@@ -267,6 +270,11 @@ test('Evidence Playthrough: Bankrupt Bil / Bacchus Casino ending ($76)', async (
     );
     expect(await number(page, 'region'), 'inside BOSHERS BAR Region 1').toBe(1);
     await awaitMessage(page, 'BOSHERS BAR', 30_000);
+    await awaitMessage(
+      page,
+      'MATCH REELS 1 AND 2 - PAYS YOU TO - PAYS 2',
+      90_000
+    );
     await expect
       .poll(async () => attribute(page, 'script-active'), {
         intervals: [250],
@@ -308,8 +316,17 @@ test('Evidence Playthrough: Bankrupt Bil / Bacchus Casino ending ($76)', async (
   });
 
   await chapter.step(STEP.bankruptCasino, async () => {
-    for (let spin = 0; spin < 5; spin += 1) {
-      if ((await attribute(page, 'bankrupt-bil')) === 'true') {
+    // Bankroll starts this step at 101; 3 rigged 50M jackpots (each net -49) drain it below 0,
+    // with a 2-spin retry margin in case a reel stops one tick late.
+    const EXPECTED_REMAINING_JACKPOTS = 3;
+    const JACKPOT_RETRY_MARGIN = 2;
+    const MAX_JACKPOT_ATTEMPTS =
+      EXPECTED_REMAINING_JACKPOTS + JACKPOT_RETRY_MARGIN;
+    for (let spin = 0; spin < MAX_JACKPOT_ATTEMPTS; spin += 1) {
+      if (
+        (await attribute(page, 'bankrupt-bil')) === 'true' ||
+        (await number(page, 'casino-bankroll')) < 0
+      ) {
         break;
       }
       await rigBellJackpot(page);

@@ -28,6 +28,7 @@ const damocles = (
   recentreLook: none,
   rotateStack: none,
   shutThrottle: none,
+  skipMessage: none,
   throttleNotchStep: none,
   throttleNotchValue: none,
   throttleReverseNotch: none,
@@ -158,7 +159,7 @@ test('Space reaches throttleKey(57) on foot for casino machines without double-f
       throttleKey: value => onFootCalls.push(value)
     })
   );
-  onFoot.keyDown(key('Space'));
+  expect(onFoot.keyDown(key('Space'))).toBeTrue();
   expect(onFootCalls).toEqual([57]);
 
   const aboardCalls: number[] = [];
@@ -170,6 +171,6 @@ test('Space reaches throttleKey(57) on foot for casino machines without double-f
       throttleKey: value => aboardCalls.push(value)
     })
   );
-  aboard.keyDown(key('Space'));
+  expect(aboard.keyDown(key('Space'))).toBeTrue();
   expect(aboardCalls).toEqual([57]);
 });
