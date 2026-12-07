@@ -9,7 +9,7 @@ import {
   liftPadPosition
 } from './planner.ts';
 import { readState, waitForSettled } from './session.ts';
-import { surfaceDelta } from './steering.ts';
+import { surfaceDelta, turnTo } from './steering.ts';
 
 /// Surface flight, landing on lift pads, and Colony Craft climb/landing/descent for Targ,
 /// driven purely by player keyboard inputs (`Arrow*`, `Digit0`–`Digit9`, `Space`).
@@ -163,10 +163,23 @@ export const stopCraft = async (
 export const landOnSurface = async (
   page: Page,
   craftSlot: number,
-  timeoutMs = 240_000
+  timeoutMs = 240_000,
+  options?: {
+    readonly allowHostile?: boolean;
+    readonly allowWorldFlip?: boolean;
+  }
 ): Promise<void> => {
+  const allowHostile = options?.allowHostile ?? false;
+  const allowWorldFlip = options?.allowWorldFlip ?? false;
   const outcome: FlightOutcome = await page.evaluate(
-    async ({ craftSlot, descentBands, throttleKeys, timeoutMs }) => {
+    async ({
+      allowHostile,
+      allowWorldFlip,
+      craftSlot,
+      descentBands,
+      throttleKeys,
+      timeoutMs
+    }) => {
       const frame = document.querySelector<HTMLElement>('#frame')!;
       const read = () => {
         const d = frame.dataset;
@@ -240,14 +253,14 @@ export const landOnSurface = async (
             pulsePitchCode = null;
           }
           const now = read();
-          if (now.attacker) {
+          if (now.attacker && !allowHostile) {
             releaseAll();
             return {
               error: 'a hostile attacking craft spawned during the run',
               kind: 'fatal' as const
             };
           }
-          if (now.worldFlipped) {
+          if (now.worldFlipped && !allowWorldFlip) {
             releaseAll();
             return {
               error: 'entered Room 127 and flipped world controls unexpectedly',
@@ -357,6 +370,8 @@ export const landOnSurface = async (
       }
     },
     {
+      allowHostile,
+      allowWorldFlip,
       craftSlot,
       descentBands: DESCENT_BANDS,
       throttleKeys: THROTTLE_KEYS,
@@ -375,6 +390,8 @@ export const flyToSurfacePoint = async (
   targetZ: number,
   options?: {
     readonly airborneHop?: boolean;
+    readonly allowHostile?: boolean;
+    readonly allowWorldFlip?: boolean;
     readonly timeoutMs?: number;
     readonly tolerance?: number;
   }
@@ -388,9 +405,13 @@ export const flyToSurfacePoint = async (
   const tolerance = options?.tolerance ?? 220;
   const timeoutMs = options?.timeoutMs ?? 180_000;
   const wantAirborne = options?.airborneHop ?? false;
+  const allowHostile = options?.allowHostile ?? false;
+  const allowWorldFlip = options?.allowWorldFlip ?? false;
 
   const outcome: FlightOutcome = await page.evaluate(
     async ({
+      allowHostile,
+      allowWorldFlip,
       craftSlot,
       descentBands,
       halfModulus,
@@ -491,7 +512,8 @@ export const flyToSurfacePoint = async (
         desiredHeading: number,
         baseDeadband: number,
         basePulseBelow: number,
-        settleFrames: number
+        settleFrames: number,
+        worldFlipped = false
       ) => {
         const deadband = Math.max(baseDeadband, yawStep * 0.6);
         const pulseBelow = Math.max(basePulseBelow, yawStep * 1.6);
@@ -507,8 +529,9 @@ export const flyToSurfacePoint = async (
           settleTurnFrames -= 1;
           return;
         }
-        const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-        const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+        const leftIsPositive = !worldFlipped;
+        const want = diff > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+        const other = want === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
         key(other, false);
         if (Math.abs(diff) < pulseBelow) {
           key(want, true);
@@ -562,14 +585,14 @@ export const flyToSurfacePoint = async (
             pulseTurnCode = null;
           }
           const now = read();
-          if (now.attacker) {
+          if (now.attacker && !allowHostile) {
             releaseAll();
             return {
               error: 'a hostile attacking craft spawned during the run',
               kind: 'fatal' as const
             };
           }
-          if (now.worldFlipped) {
+          if (now.worldFlipped && !allowWorldFlip) {
             releaseAll();
             return {
               error: 'entered Room 127 and flipped world controls unexpectedly',
@@ -668,7 +691,14 @@ export const flyToSurfacePoint = async (
                       ? 7
                       : 5;
             setNotch(now.throttle, notch);
-            applyTurn(now.heading, desiredHeading, 0.12, 0.5, 0);
+            applyTurn(
+              now.heading,
+              desiredHeading,
+              0.12,
+              0.5,
+              0,
+              now.worldFlipped
+            );
             if (now.mode === 'flying' || Math.abs(now.speed) >= 130) {
               const wantPitch = now.y < 3500 ? 0.14 : 0.08;
               if (wantPitch >= now.pitch || Math.abs(now.speed) <= 500) {
@@ -706,7 +736,14 @@ export const flyToSurfacePoint = async (
               ? (band.brakeThrottle ?? band.throttle)
               : band.throttle;
             setNotch(now.throttle, throttle);
-            applyTurn(now.heading, desiredHeading, 0.08, 0.45, 0);
+            applyTurn(
+              now.heading,
+              desiredHeading,
+              0.08,
+              0.45,
+              0,
+              now.worldFlipped
+            );
             applyPitch(now.pitch, targetPitch, allowHold, baseDeadband);
             continue;
           }
@@ -737,7 +774,14 @@ export const flyToSurfacePoint = async (
           const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
           if (headingErr > stopTurnThreshold) {
             setNotch(now.throttle, 0);
-            applyTurn(now.heading, desiredHeading, 0.3, 0.9, 1);
+            applyTurn(
+              now.heading,
+              desiredHeading,
+              0.3,
+              0.9,
+              1,
+              now.worldFlipped
+            );
             continue;
           }
 
@@ -754,7 +798,14 @@ export const flyToSurfacePoint = async (
                       ? 2
                       : 1;
           setNotch(now.throttle, notch);
-          applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
+          applyTurn(
+            now.heading,
+            desiredHeading,
+            0.18,
+            0.7,
+            0,
+            now.worldFlipped
+          );
         }
       } finally {
         releaseAll();
@@ -763,6 +814,8 @@ export const flyToSurfacePoint = async (
       }
     },
     {
+      allowHostile,
+      allowWorldFlip,
       craftSlot,
       descentBands: DESCENT_BANDS,
       halfModulus: HALF_MODULUS,
@@ -797,7 +850,11 @@ export const flyToLiftPad = async (
 /// touch down on its deck, and taxi onto the Colony Craft lift pad.
 export const flyToColonyCraft = async (
   page: Page,
-  timeoutMs = 360_000
+  timeoutMs = 360_000,
+  options?: {
+    readonly allowHostile?: boolean;
+    readonly allowWorldFlip?: boolean;
+  }
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
@@ -805,6 +862,8 @@ export const flyToColonyCraft = async (
     throw new SteeringError('flyToColonyCraft called while on foot');
   }
   const craftSlot = start.craft;
+  const allowHostile = options?.allowHostile ?? false;
+  const allowWorldFlip = options?.allowWorldFlip ?? false;
   // First position near cell 08-08 so we climb straight toward the Colony Craft box.
   const startDist = Math.hypot(
     surfaceDelta(start.x, COLONY_CRAFT_BOX_CENTRE),
@@ -816,6 +875,8 @@ export const flyToColonyCraft = async (
       COLONY_CRAFT_BOX_CENTRE,
       COLONY_CRAFT_BOX_CENTRE,
       {
+        allowHostile,
+        allowWorldFlip,
         timeoutMs: Math.max(timeoutMs, 240_000),
         tolerance: 8000
       }
@@ -824,6 +885,8 @@ export const flyToColonyCraft = async (
 
   const outcome: FlightOutcome = await page.evaluate(
     async ({
+      allowHostile,
+      allowWorldFlip,
       colonyPad,
       colonyYTarget,
       craftSlot,
@@ -921,7 +984,8 @@ export const flyToColonyCraft = async (
         desiredHeading: number,
         baseDeadband: number,
         basePulseBelow: number,
-        settleFrames: number
+        settleFrames: number,
+        worldFlipped = false
       ) => {
         const deadband = Math.max(baseDeadband, yawStep * 0.6);
         const pulseBelow = Math.max(basePulseBelow, yawStep * 1.6);
@@ -937,8 +1001,9 @@ export const flyToColonyCraft = async (
           settleTurnFrames -= 1;
           return;
         }
-        const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-        const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+        const leftIsPositive = !worldFlipped;
+        const want = diff > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+        const other = want === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
         key(other, false);
         if (Math.abs(diff) < pulseBelow) {
           key(want, true);
@@ -992,14 +1057,14 @@ export const flyToColonyCraft = async (
             pulseTurnCode = null;
           }
           const now = read();
-          if (now.attacker) {
+          if (now.attacker && !allowHostile) {
             releaseAll();
             return {
               error: 'a hostile attacking craft spawned during the run',
               kind: 'fatal' as const
             };
           }
-          if (now.worldFlipped) {
+          if (now.worldFlipped && !allowWorldFlip) {
             releaseAll();
             return {
               error: 'entered Room 127 and flipped world controls unexpectedly',
@@ -1108,11 +1173,25 @@ export const flyToColonyCraft = async (
             const stopTurnThreshold = Math.max(0.65, yawStep * 1.15);
             if (headingErr > stopTurnThreshold) {
               setNotch(now.throttle, 0);
-              applyTurn(now.heading, desiredHeading, 0.28, 0.9, 1);
+              applyTurn(
+                now.heading,
+                desiredHeading,
+                0.28,
+                0.9,
+                1,
+                now.worldFlipped
+              );
               continue;
             }
             setNotch(now.throttle, horizDist > 600 ? 2 : 1);
-            applyTurn(now.heading, desiredHeading, 0.18, 0.7, 0);
+            applyTurn(
+              now.heading,
+              desiredHeading,
+              0.18,
+              0.7,
+              0,
+              now.worldFlipped
+            );
             continue;
           }
 
@@ -1131,7 +1210,8 @@ export const flyToColonyCraft = async (
               desiredHeading,
               0.28,
               0.9,
-              headingErr > 0.85 ? 1 : 0
+              headingErr > 0.85 ? 1 : 0,
+              now.worldFlipped
             );
           } else {
             key('ArrowLeft', false);
@@ -1184,6 +1264,8 @@ export const flyToColonyCraft = async (
       }
     },
     {
+      allowHostile,
+      allowWorldFlip,
       colonyPad: COLONY_CRAFT_PAD,
       colonyYTarget: COLONY_CRAFT_Y_TARGET,
       craftSlot,
@@ -1282,4 +1364,30 @@ export const leaveColonyCraftToSurface = async (
 
   unwrapOutcome(outcome);
   await landOnSurface(page, craftSlot, timeoutMs);
+};
+
+/// Taxi a craft inside surface cell `(cellX, cellZ)` just south of its site hit band
+/// (`[28672, 36864)`), face north (`heading = 0`, `-Z`), and fire (`KeyF`) so the shot lands inside
+/// the cell's site window while `requiresPlayerCell` is satisfied.
+export const shootSurfaceSite = async (
+  page: Page,
+  cellX: number,
+  cellZ: number,
+  options?: {
+    readonly allowHostile?: boolean;
+    readonly allowWorldFlip?: boolean;
+    readonly timeoutMs?: number;
+  }
+): Promise<void> => {
+  const targetX = cellX * CELL_SIZE + 32_768;
+  const targetZ = cellZ * CELL_SIZE + 36_000;
+  await flyToSurfacePoint(page, targetX, targetZ, {
+    airborneHop: false,
+    allowHostile: options?.allowHostile ?? true,
+    allowWorldFlip: options?.allowWorldFlip ?? false,
+    timeoutMs: options?.timeoutMs ?? 180_000,
+    tolerance: 600
+  });
+  await turnTo(page, 0, 0.08);
+  await page.keyboard.press('KeyF');
 };

@@ -35,6 +35,21 @@ const step = (
   target
 });
 
+const evidence = (
+  note: string,
+  id: string,
+  section: string,
+  says: string,
+  proves: string,
+  target: Target
+): SolutionStep => ({
+  cite: { note, section },
+  id,
+  proves,
+  says,
+  target
+});
+
 /// Theft Chapter 1: buy and board the Dominion Dart, fly to 09-06, collect Key 18, the Photon
 /// Emitter and the Poweramp, then return to the surface and drop Key 18.
 export const THEFT_1 = {
@@ -340,5 +355,135 @@ export const PURCHASE_5 = {
     'Return to the surface, fly to 08-08 and wait for the hired Interstellar Ship to touch down.',
     'the Interstellar Ship (slot 7) is landed at y = 0 on surface cell 08-08',
     targ('08-08')
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Evidence Playthrough: Palyar/Mechanoid site destruction, Palyar 500,000 CR gratitude bounty,
+/// hostile craft combat encounter, and the annoyed-commander Escape variant (#1218).
+export const COMBAT_AND_SITES = {
+  annoyedCommanderEscape: evidence(
+    'targ-talk-scripts.md',
+    'E1.4',
+    'Escape',
+    'Board the Interstellar Ship carrying the Novadrive and launch after annoying the Palyar Commander.',
+    'Benson plays the annoyed brother-in-law line and Escape matures to escape 255',
+    targ('07-09')
+  ),
+  hostileEncounter: evidence(
+    'targ-benson-script-survey.md',
+    'E1.3',
+    'Attack State',
+    'Stay aboard the Dominion Dart until the pursuing hostile craft closes in and fires.',
+    'the Dart is destroyed (SHIP DESTROYED), attacker clears to false, and play continues on foot',
+    targ('07-09')
+  ),
+  novabillAndBounty: evidence(
+    'targ-story-state-survey.md',
+    'E1.1',
+    'Faction counters',
+    'Shoot Novabill (cell 03-08) as the 105th destroyed Mechanoid site while carrying the Pass.',
+    'Benson reports Novabill and Palyar gratitude, paying 500,000 CR',
+    targ('03-08')
+  ),
+  palyarSiteAndAttacker: evidence(
+    'targ-benson-script-survey.md',
+    'E1.2',
+    'Site reactions',
+    'Fly to 07-09 (brother-in-law house, cell 151) and destroy the Palyar site.',
+    'Benson reports PALYAR SHIP ATTACKING and the hostile craft spawns (attacker=true)',
+    targ('07-09')
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Evidence Playthrough: shooting and restoring the Novagen advert (block 50) and Escape refusal
+/// branches (without Novadrive, and with the advert destroyed) (#1218).
+export const ADVERT_AND_ENDINGS = {
+  destroyAdvert: evidence(
+    'targ-benson-script-survey.md',
+    'E2.2',
+    'Site 37 (the author’s advert)',
+    'Shoot the Novagen advert (cell 02-03, block 50) from aboard the Dominion Dart.',
+    'Benson warns THINGS ARE GOING TO BE TOUGH FROM NOW ON and spawns a Palyar attacker',
+    targ('02-03')
+  ),
+  refuseWithBrokenAdvert: evidence(
+    'targ-benson-script-survey.md',
+    'E2.3',
+    'Escape',
+    'Take the Novadrive, board the Interstellar Ship and press Y while block 50 is destroyed.',
+    'Benson refuses launch until the advert is fixed and ending remains activePlay',
+    targ('02-03')
+  ),
+  refuseWithoutNovadrive: evidence(
+    'targ-benson-script-survey.md',
+    'E2.1',
+    'Escape',
+    'Board the Interstellar Ship on the surface without a Novadrive or hire.',
+    'Benson reports NOVADRIVE REQUIRED and ending remains activePlay',
+    targ('02-03')
+  ),
+  restoreAdvertAndEscape: evidence(
+    'targ-story-state-survey.md',
+    'E2.4',
+    'advertIntact and Restoration',
+    'Take Restoration (slot 24), shoot block 50 again to restore it, then launch the Interstellar Ship with the Novadrive.',
+    'the advert is restored and Escape matures to escape 255',
+    targ('02-03')
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Evidence Playthrough: the authored surface Shrine at 20-20 (#1218).
+export const SECRETS_SHRINE = {
+  approachShrine: evidence(
+    'targ-talk-scripts.md',
+    'E3.1',
+    'Shrine',
+    'Walk into the Shrine surface region at cell 20-20.',
+    'Benson announces A SHRINE STANDS HERE',
+    targ('20-20')
+  ),
+  indifferentDrop: evidence(
+    'targ-talk-scripts.md',
+    'E3.2',
+    'Shrine',
+    'Drop a non-crystal object (Key 18) inside the Shrine region.',
+    'Benson reports THE SHRINE IS INDIFFERENT and the item remains takeable',
+    targ('20-20')
+  ),
+  offerCrystal: evidence(
+    'targ-talk-scripts.md',
+    'E3.3',
+    'Shrine',
+    'Drop the Energy Crystal (slot 31) inside the Shrine region.',
+    'Benson accepts the crystal, fixes it permanently, and subsequent approach reports THE SHRINE IS AT PEACE',
+    targ('20-20')
+  )
+} as const satisfies Record<string, SolutionStep>;
+
+/// Evidence Playthrough: Room 127 World Flip and full recovery back to normal controls (#1218).
+export const SECRETS_WORLD_FLIP = {
+  enterRoom127: evidence(
+    'targ-story-state-survey.md',
+    'E4.1',
+    'game.worldFlipped',
+    'Cross from Colony Craft Room 144 into Room 127.',
+    'worldFlipped toggles to true and Room 127 exits into Room 86',
+    colony(127)
+  ),
+  navigateFlipped: evidence(
+    'targ-story-state-survey.md',
+    'E4.2',
+    'game.worldFlipped',
+    'Exit Room 127 into Room 86, return to 09-06 surface, fly back to the Colony Craft and descend to Room 8 under flipped controls.',
+    'both walking and flying converge while worldFlipped remains true',
+    colony(8)
+  ),
+  recoverWorldFlip: evidence(
+    'targ-story-state-survey.md',
+    'E4.3',
+    'game.worldFlipped',
+    'Walk back to Room 144 under flipped controls and cross into Room 127 a second time.',
+    'worldFlipped toggles back to false',
+    colony(127)
   )
 } as const satisfies Record<string, SolutionStep>;

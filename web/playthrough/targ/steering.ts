@@ -78,7 +78,8 @@ export const turnTo = async (
       const frame = document.querySelector<HTMLElement>('#frame')!;
       const read = () => ({
         elapsed: Number(frame.dataset['elapsed'] ?? '0'),
-        heading: Number(frame.dataset['heading'] ?? '0')
+        heading: Number(frame.dataset['heading'] ?? '0'),
+        worldFlipped: frame.dataset['worldFlipped'] === 'true'
       });
       const held = new Set<string>();
       const key = (code: string, down: boolean) => {
@@ -168,8 +169,9 @@ export const turnTo = async (
           }
           lastSign = sign;
 
-          const want = diff > 0 ? 'ArrowLeft' : 'ArrowRight';
-          const other = diff > 0 ? 'ArrowRight' : 'ArrowLeft';
+          const leftIsPositive = !now.worldFlipped;
+          const want = diff > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+          const other = want === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
           key(other, false);
 
           if (Math.abs(diff) <= Math.max(0.4, lastTurnStep * 1.6)) {
@@ -238,6 +240,7 @@ export const walkTo = async (
           heading: Number(d['heading'] ?? '0'),
           room: roomText === '' ? null : Number(roomText),
           running: d['running'] === 'true',
+          worldFlipped: d['worldFlipped'] === 'true',
           x: Number(d['x'] ?? '0'),
           z: Number(d['z'] ?? '0')
         };
@@ -439,8 +442,11 @@ export const walkTo = async (
                 turnTol = Math.min(0.55, turnTol + 0.08);
               }
               turnLastSign = sign;
-              const wantTurn = err > 0 ? 'ArrowLeft' : 'ArrowRight';
-              const otherTurn = err > 0 ? 'ArrowRight' : 'ArrowLeft';
+              const leftIsPositive = !now.worldFlipped;
+              const wantTurn =
+                err > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+              const otherTurn =
+                wantTurn === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
               key(otherTurn, false);
               recordTrace(now, dt, dist, err, 'turn');
               if (Math.abs(err) <= Math.max(0.4, turnStep * 1.6)) {
@@ -482,8 +488,13 @@ export const walkTo = async (
           // Cruise walking/running: hold ArrowUp and gently steer heading on-the-fly.
           const steerDeadband = Math.max(0.08, turnStep * 0.55);
           if (Math.abs(diff) > steerDeadband) {
-            key(diff > 0 ? 'ArrowLeft' : 'ArrowRight', true);
-            key(diff > 0 ? 'ArrowRight' : 'ArrowLeft', false);
+            const leftIsPositive = !now.worldFlipped;
+            const wantTurn =
+              diff > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+            const otherTurn =
+              wantTurn === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+            key(wantTurn, true);
+            key(otherTurn, false);
           } else {
             key('ArrowLeft', false);
             key('ArrowRight', false);
@@ -564,6 +575,7 @@ export const crossDoorway = async (
             elapsed: Number(d['elapsed'] ?? '0'),
             heading: Number(d['heading'] ?? '0'),
             room: roomText === '' ? null : Number(roomText),
+            worldFlipped: d['worldFlipped'] === 'true',
             x: Number(d['x'] ?? '0'),
             z: Number(d['z'] ?? '0')
           };
@@ -676,8 +688,11 @@ export const crossDoorway = async (
                 turnTol = Math.min(0.45, turnTol + 0.08);
               }
               turnLastSign = sign;
-              const wantTurn = err > 0 ? 'ArrowLeft' : 'ArrowRight';
-              const otherTurn = err > 0 ? 'ArrowRight' : 'ArrowLeft';
+              const leftIsPositive = !now.worldFlipped;
+              const wantTurn =
+                err > 0 === leftIsPositive ? 'ArrowLeft' : 'ArrowRight';
+              const otherTurn =
+                wantTurn === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
               key(otherTurn, false);
               if (Math.abs(err) <= Math.max(0.4, turnStep * 1.6)) {
                 key(wantTurn, true);
@@ -744,7 +759,11 @@ export const navigateRooms = async (
   page: Page,
   world: TargWorldData,
   targetRoom: number,
-  initialPreviousRoom?: number
+  initialPreviousRoom?: number,
+  options?: {
+    readonly allowHostile?: boolean;
+    readonly allowWorldFlip?: boolean;
+  }
 ): Promise<void> => {
   await waitForSettled(page);
   const start = await readState(page);
@@ -780,7 +799,9 @@ export const navigateRooms = async (
       );
     }
     await crossDoorway(page, world, index, hop.to);
-    await assertNoHostile(page);
+    if (!options?.allowHostile && !options?.allowWorldFlip) {
+      await assertNoHostile(page);
+    }
   }
 };
 

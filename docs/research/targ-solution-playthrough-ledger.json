@@ -1,4 +1,22 @@
 {
+  "advert-and-endings": {
+    "started": "2026-12-07T12:15:00.964Z",
+    "steps": {
+      "E2.1": "passed",
+      "E2.2": "passed",
+      "E2.3": "passed",
+      "E2.4": "passed"
+    }
+  },
+  "combat-and-sites": {
+    "started": "2026-12-07T12:17:07.151Z",
+    "steps": {
+      "E1.1": "passed",
+      "E1.2": "passed",
+      "E1.3": "passed",
+      "E1.4": "passed"
+    }
+  },
   "purchase-1": {
     "started": "2026-12-01T19:04:26.971Z",
     "steps": {
@@ -39,6 +57,22 @@
       "P5.1": "passed",
       "P5.2": "passed",
       "P5.3": "passed"
+    }
+  },
+  "secrets-shrine": {
+    "started": "2026-12-07T12:20:31.310Z",
+    "steps": {
+      "E3.1": "passed",
+      "E3.2": "passed",
+      "E3.3": "passed"
+    }
+  },
+  "secrets-world-flip": {
+    "started": "2026-12-07T12:21:43.722Z",
+    "steps": {
+      "E4.1": "passed",
+      "E4.2": "passed",
+      "E4.3": "passed"
     }
   },
   "theft-1": {
