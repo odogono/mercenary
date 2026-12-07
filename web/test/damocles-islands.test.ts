@@ -452,12 +452,15 @@ interface Observation {
   readonly classification: LandSea;
   readonly id: string;
   readonly record: string;
+  /// Set on a reading captured mid-frame that re-runs did not reproduce; the record the
+  /// re-runs read instead.
+  readonly repeatRecord?: string;
 }
 
-/// DION's three records, in list order: BIRMINGHAM ISLAND, DION NORTH, DION EAST. Their
-/// origins are 64 to 80 cells apart, close enough that the nearest record is often not the
-/// one whose coast a position stands by.
-const dion = async (): Promise<ErisSurface> => {
+const surfaceOf = async (
+  bodyId: string,
+  origin: { readonly x: number; readonly z: number }
+): Promise<ErisSurface> => {
   const [catalogue, presentation] = await Promise.all([
     loadCatalogue(),
     Bun.file(new URL('../damocles/eris.json', import.meta.url)).json()
@@ -466,17 +469,23 @@ const dion = async (): Promise<ErisSurface> => {
     catalogue,
     modelsOf(catalogue),
     readErisPresentation(presentation),
-    { bodyId: 'body-4', origin: { x: 3252, z: 1314 } }
+    { bodyId, origin }
   );
 };
 
-/// The engine's own `$7894` and `$78A6` at each of the 92 points, read at the position it
-/// republished in `$7A92`/`$7A9A` (research/damocles-st/scenarios/dion-island-sweep.json).
-const observations = async (): Promise<readonly Observation[]> =>
+/// DION's three records, in list order: BIRMINGHAM ISLAND, DION NORTH, DION EAST. Their
+/// origins are 64 to 80 cells apart, close enough that the nearest record is often not the
+/// one whose coast a position stands by.
+const dion = (): Promise<ErisSurface> =>
+  surfaceOf('body-4', { x: 3252, z: 1314 });
+
+/// The engine's own `$7894` and `$78A6` at each point of a #395 sweep, read at the position
+/// it republished in `$7A92`/`$7A9A` (research/damocles-st/scenarios/<body>-island-sweep.json).
+const observations = async (body = 'dion'): Promise<readonly Observation[]> =>
   (
     await Bun.file(
       new URL(
-        '../../research/damocles-st/scenarios/dion-island-sweep.json',
+        `../../research/damocles-st/scenarios/${body}-island-sweep.json`,
         import.meta.url
       )
     ).json()
@@ -519,4 +528,52 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
     expect(answer.kind).toBe('sea');
     expect(answer.island?.id).toBe('island-dion-063188');
   });
+});
+
+describe('the #395 sweeps of CYCLOPES, GAEA and LUCAN, from boarded captures', () => {
+  /// CYCLOPES's five records, GAEA's three and LUCAN's ring of twelve, three of them across the
+  /// seam, each swept aboard EAGLE NINE S E from its `<body>-boarded.sav`.
+  const bodies = [
+    {
+      count: 105,
+      name: 'cyclopes',
+      surface: () => surfaceOf('body-10', { x: 3487, z: 1445 }),
+      tally: { core: 5, land: 40, sea: 60 }
+    },
+    {
+      count: 61,
+      name: 'gaea',
+      surface: () => surfaceOf('body-8', { x: 512, z: 1792 }),
+      tally: { core: 3, land: 23, sea: 35 }
+    },
+    {
+      count: 324,
+      name: 'lucan',
+      surface: () => surfaceOf('body-16', { x: 200, z: 0 }),
+      tally: { core: 12, land: 96, sea: 216 }
+    }
+  ] as const;
+
+  for (const body of bodies) {
+    test(`selects the record and answers land or sea as the engine did on ${body.name}`, async () => {
+      const surface = await body.surface();
+      const rows = await observations(body.name);
+      expect(rows).toHaveLength(body.count);
+      const tally: Record<LandSea, number> = { core: 0, land: 0, sea: 0 };
+      for (const row of rows) {
+        const answer = answerAt(surface, row.bodyX, row.bodyZ);
+        tally[answer.kind] += 1;
+        expect({
+          id: row.id,
+          island: answer.island?.id,
+          kind: answer.kind
+        }).toEqual({
+          id: row.id,
+          island: row.repeatRecord ?? row.record,
+          kind: row.classification
+        });
+      }
+      expect(tally).toEqual(body.tally);
+    });
+  }
 });

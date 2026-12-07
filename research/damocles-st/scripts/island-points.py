@@ -49,6 +49,10 @@ CATALOGUE = REPO / "payload" / "damocles" / "catalogue.json"
 SURFACE = 4096
 CLASS_WORD = {"core": 0x0000, "land": 0x0001, "sea": 0xFFFF}
 WORD_CLASS = {word: kind for kind, word in CLASS_WORD.items()}
+# On a body whose per-body word $794A has a zero high byte -- no sea barrier, as on
+# Lachesis and Lucan -- $059694's `and.b $794a, $78a6` clears the answer's high
+# byte, so sea reads $00FF once that pass has run (#1211).
+WORD_CLASS[0x00FF] = "sea"
 
 
 def wrap(v: float) -> float:

@@ -234,6 +234,28 @@ body selector `$FFFF` — which is the one live state whose body selector is the
 VOID sentinel and whose machine is still running. `--capture` remains the on-foot
 capture taken after a landing.
 
+`--capture-boarded NAME` statesaves right after `--board` succeeds, aboard on the
+ground. That is a pose whose frame path recomputes the land/sea answer `$78A6`,
+which an on-foot pose leaves stale, so it can drive
+`island-classification-probe.py` (#395). `--hold-breath` keeps the player alive on
+an airless or freezing body: a capture taken during the `NO AIR` countdown
+restores dying, so the probe zeroes the countdown word `$7A64` on every main-loop
+pass at `$0594E0` until boarding clears it on its own. It needs
+`--ordinary-rate`, because the countdown runs out during a fast-forward settle
+before the breakpoint can be set. `lucan-boarded.sav` and `gaea-boarded.sav` came
+from:
+
+```sh
+python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted lucan.sav> --hold-breath --ordinary-rate \
+  --target 3 --board --capture-boarded lucan-boarded
+python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted gaea-ur-city-4-2.sav> --target 3 --board --capture-boarded gaea-boarded
+```
+
+Both rehosted captures name the capturing machine's TOS path; retarget them with
+`damocleslab.runtime.retarget_memstate` before booting them on another machine.
+
 ## First-offer checkpoint probe (#287)
 
 ```sh

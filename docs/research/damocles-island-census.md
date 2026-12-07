@@ -392,15 +392,67 @@ position, and `web/test/damocles-islands.test.ts` replays the 92 engine answers.
 Nothing disagreed. No point's `$78A6` differs from the transcription once the
 selected record is right.
 
+## Live sweeps of CYCLOPES, GAEA and LUCAN (#395)
+
+No vehicle or flight capture existed on these bodies, so each was boarded from
+its on-foot arrival pose: EAGLE NINE S E (slot 3) is parked where the player
+stands on all three. `arrival-route-probe.py --target 3 --board
+--capture-boarded <name>` walks the few hundredths of a cell to it, presses B and
+statesaves aboard. CYCLOPES and LUCAN are airless, and their arrival poses were
+captured during the `NO AIR` countdown, so they restore dying
+([the non-Eris sweep](damocles-non-eris-workspaces.md)). `--hold-breath` zeroes
+the countdown word `$7A64` on every main-loop pass at `$0594E0` until boarding
+clears it ([environmental hazards](damocles-environmental-hazards.md)), and has to
+run at the PAL rate, because a fast-forward settle exhausts the 500 VBLs before
+the breakpoint is set.
+
+| Body | Memstate (SHA-256) | Points | Run | `0` core | `1` land | sea | `$7894` agrees | `$78A6` agrees |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| CYCLOPES | `cyclopes-boarded.sav` (`7423a651203ee6a7c0c1ba7a380ec64df0d7a507d5b2680c277d64c40a61d731`) | 105 | `island-classification-20261207T211329Z-6355c8c0` | 5 | 40 | 60 | 105 | 105 |
+| GAEA | `gaea-boarded.sav` (`d9f9376248f638605ab17e8fac0489c5faa4c2bdb442ef9d24bbe8ffe914e69e`) | 61 | `island-classification-20261207T205245Z-0745f5e9` | 3 | 23 | 35 | 61 | 61 |
+| LUCAN | `lucan-boarded.sav` (`160b27c3a367a17ce1c5a6723becac2975a623683947c20b4977c447b7112370`) | 324 | `island-classification-20261207T205528Z-b43523f8` | 12 | 96 | 216 | 323 + 1 | 324 |
+
+The points and the engine's answers are `research/damocles-st/scenarios/<body>-island-points.json`
+and `<body>-island-sweep.json`, and `web/test/damocles-islands.test.ts` replays
+all three. The records on these bodies sit far enough apart that no position
+inside a coastline is nearer another record, so the point sets carry no `steal`
+or `metric` points; LUCAN's 72 `bisector` points cover its twelve neighbouring
+pairs on the ring.
+
+**Every coastline of every record agrees**, including LUCAN's three records that
+cross the seam. These are the first live sweeps of shape `D`, the 40 × 40
+octagon behind all five CYCLOPES records, all twelve of LUCAN's and GAEA's
+unnamed island, and of shape `G`, GAEA's `CHALDEA METROPOLIS`. With DION,
+Lachesis and Eris, every body with more than one record is now swept live, and
+every shape in the library, `A` to `I`, has been tested live: `E` and `F` by
+#1211's 20 points, the other seven by full coastline sweeps.
+
+**Sea reads `$00FF` as well as `$FFFF` on the airless bodies.** On LUCAN 128 of
+the 216 sea answers are `$00FF`, and on CYCLOPES 43 of 60; GAEA, which has air,
+never reads it. The per-body mask at `$059694` (`and.b $794a, $78a6`) clears the
+high byte on a body with no sea barrier, as #1211 found on Lachesis, and the
+sweep reads whichever side of that pass the frame stopped on: re-running one
+LUCAN point eight times gave both values. `island-points.py score` counts both
+as sea.
+
+**One LUCAN reading is a mid-frame capture, not a disagreement.** At
+`record-0632ea-offshore-n` (206.5, 4076.5) the sweep read `$7894` = `$0632E0`
+while `$789A`/`$789E` held `$0632EA`'s origin (200, 0) — the only point in any
+sweep where the two disagree. Eight re-runs, four at the usual 12-VBL settle and
+four at 60, all read `$0632EA` with that origin, as the transcription predicts.
+The point is outside the extent box, where `$056488` re-runs the
+nearest-record search, so the likeliest reading is a capture taken between that
+re-run writing `$7894` and the origin being republished. The fixture records the
+reading and the repeats.
+
 ## Gaps
 
-- **No live sweep of Lucan or Gaea.** Eris (115 points), DION (92, above) and
-  Lachesis (20, #1211) are now swept live. Lucan's ring of twelve `D` octagons,
-  three crossing the seam, still has only its arrival pose, and Gaea's three
-  records likewise. A vehicle or flight capture on either would close it; the
-  probe needs no change. `island-points.py generate --body <id>` builds the
-  point set, contest points included, scanning each record where it lies on the
-  torus.
+- ~~**No live classification sweep off Eris**~~ — **closed by #395 and #1211.**
+  Every body with more than one record is swept live: Eris (115 points), DION
+  (92), CYCLOPES (105), GAEA (61), LUCAN (324) and Lachesis (20). The
+  single-record bodies have one record each, so there is no selection to test;
+  their coastlines repeat shapes swept elsewhere, and the 21 coastline-less
+  stubs answer core everywhere.
 - ~~**Shapes `E` and `F` are unlike anything on Eris**~~ — **closed by #1211**
   (see above).
 - **Why some shapes are shared by pointer and others duplicated** is not
@@ -408,6 +460,6 @@ selected record is right.
 - **The nearest-record metric** is constrained but not decoded. The DION sweep
   rules out Manhattan and Chebyshev distance and whole-cell measurement, and
   sub-cell Euclidean distance matches all 92 points to within 0.17 cells;
-  Lachesis's 20 points agree. The function at `$056490` is still undecoded, so
+  the CYCLOPES, GAEA, LUCAN and Lachesis sweeps agree. The function at `$056490` is still undecoded, so
   whether it is exact or a table approximation that differs below that margin
   is open.
