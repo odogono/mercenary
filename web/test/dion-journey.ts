@@ -1,4 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { expect } from 'bun:test';
+
+import {
+  executeDionConsoleCommand,
+  parseDionConsoleCommand,
+  type DionConsoleHost
+} from '../src/dion/console.ts';
 import { DionSession, type DionAction } from '../src/dion/session.ts';
+import {
+  loadTourcraftContent,
+  type TourcraftContent
+} from '../src/dion/tourcraftContent.ts';
+import {
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  tourcraftWhere
+} from '../src/dion/tourcraftSave.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 
 /// Advances `count` frames' worth of ticks: eleven a frame, or four while the EAGLE is flown
@@ -56,4 +74,64 @@ export const boardOpeningTaxi = (session: DionSession): void => {
       !session.snapshot.narrative.flags[6] &&
       !session.snapshot.narrative.message.busy
   );
+};
+
+export const loadTestTourcraftContent = (): Promise<TourcraftContent> =>
+  loadTourcraftContent(async path => {
+    const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
+    return { text, value: JSON.parse(text) };
+  });
+
+export const dionBodyConsoleHost = (
+  session: TourcraftSession
+): DionConsoleHost =>
+  ({
+    persistence: {
+      disarm: () => undefined,
+      load: () => ({ kind: 'done' }),
+      save: () => ({ kind: 'done' })
+    },
+    preferences: {
+      update: () => undefined
+    },
+    session: () => session,
+    typeface: () => undefined
+  }) as unknown as DionConsoleHost;
+
+export const assertBodiesSwitchRenderAndSave = (
+  content: TourcraftContent,
+  bodies: readonly { readonly name: string; readonly offset: number }[]
+): void => {
+  const session = new TourcraftSession(content);
+  frames(session);
+  const host = dionBodyConsoleHost(session);
+
+  for (const expected of bodies) {
+    const cmd = parseDionConsoleCommand(
+      `switch ${expected.name.toLowerCase()}`
+    );
+    expect(cmd).toBeDefined();
+    const lines = executeDionConsoleCommand(cmd!, host);
+    expect(lines[0]).not.toMatch(/^switch declined:/);
+    expect(session.snapshot.location).toBe(expected.offset);
+    expect(tourcraftWhere(session)).toContain(expected.name);
+
+    const frame = session.planFrame();
+    expect(frame.description.primitives.length).toBeGreaterThan(0);
+    const enhanced = session.enhancedScene();
+    expect(enhanced.inSpace).toBe(false);
+    expect(enhanced.pose.body).toBe(`dion-${expected.offset}`);
+
+    const record = decodeTourcraftRecord(
+      encodeTourcraftRecord(
+        content,
+        session.captureResume(),
+        tourcraftWhere(session)
+      ),
+      content
+    );
+    const restored = new TourcraftSession(content, record.snapshot);
+    expect(restored.snapshot.location).toBe(expected.offset);
+    expect(restored.snapshot.eye).toEqual(session.snapshot.eye);
+  }
 };

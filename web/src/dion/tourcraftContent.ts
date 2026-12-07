@@ -76,24 +76,56 @@ const CAPTURES: Readonly<Record<string, string>> = {
     '7cade2a2c63b95925a4ed03f283b2d3b1fd9d1248b7c24f5cbd0ed1708f4d6e2',
   'catalogue-workspace-group-24':
     'bd09672322ee9b5529b9dde2b0c1c8e17526418e62b0cf203ecb6e74dc7010d0',
+  'catalogue-workspace-group-26':
+    '1f2490d3e98d8a70e8de433451af733b2bfa032fac9d845e53f9324c1e41c886',
   'catalogue-workspace-group-27':
     '730af73e20703c209ebf14338aca5e974bee14f2374a3f98a7eee3077d483f41',
   'catalogue-workspace-group-28':
     'cc69675f7340b239adc541f6d388681d40839ed2a7a862d33762fa894135b204',
+  'catalogue-workspace-group-29':
+    '1031529be0833e992ae317888332ea1e345d7ff36e6969a27a37e1536391d559',
   'catalogue-workspace-group-3':
     'eb324b2b354f70076b5dfe98d14ef09f700e99d323826aeeabb2e400e2dcbde0',
+  'catalogue-workspace-group-30':
+    'e7b98c658ff8f52c32935b2e66d17c074e9ff1861ca18357e0d1c49f1f97b9e8',
+  'catalogue-workspace-group-31':
+    '02f7ae6fbec99f95aef983f0839653f4c10444ccced6b394b3843608bf28725a',
+  'catalogue-workspace-group-32':
+    '92be78d889ee17bee83207ad6570348ff092f6feb808e55ae6f10082af6a3a98',
+  'catalogue-workspace-group-33':
+    '23210295fa7165972c0f98ed4721c05193489125bc4334e0e21ffbb898cdbf43',
+  'catalogue-workspace-group-34':
+    '784c4bf913dba6802ae3f537a7cfc8b01d2e8c6ab3746125224f4e0cf07d9713',
+  'catalogue-workspace-group-35':
+    'df0076d3219c3e322dcefdd57e2a94cca370aa4b64100c899586f6df9c337d4f',
+  'catalogue-workspace-group-36':
+    'fbd1fa4ec9d4dc50bf0835eac51f184d00331d154c30ffe1393d10ce9a015290',
+  'catalogue-workspace-group-37':
+    'c1ca61a520fd3539890ec0372f1c660d276fcf0f532ea2d9abd631981bc71cb2',
+  'catalogue-workspace-group-38':
+    'ed37146a7902153c8cd95ee7be4b57c93cb72772294078761aec6d275ce61fe2',
+  'catalogue-workspace-group-39':
+    'e7bc4c3f8ead0570fec86cd7a316ee3f49525a9803bf04df2d850240ce748379',
   'catalogue-workspace-group-4':
     '3801890665e9ca3b91f0c7f25d7be440898583945508e40c70bd77c295996bf5',
+  'catalogue-workspace-group-40':
+    '685fc131f7e5cbd22df65aa42ce2967ad38c0f7ea5e3f1507f9d0cf2d9f36322',
   'catalogue-workspace-group-5':
     'b73d35b56debb23590644eb99f2cf9b345d3dd6210fb2159961a1d87cb762836',
   'catalogue-workspace-group-50':
     '88d8e905d7bd6386708b394fb9b71e9e1555166f8cb2ff151e838209aebd578a',
   'catalogue-workspace-group-51':
     'b7596ec2bdebf4dfff05e83de8e5304b76872aefd77b9324e9befd8ab7c42d85',
+  'catalogue-workspace-group-52':
+    'ff6aa96c5cd61bb6655359356d92bdaeb181dc182e3babcfe70872c156fe36c4',
+  'catalogue-workspace-group-53':
+    '1d5247b62f4b7df7b0027f038a201c89b2768822736ead6aa84d912b744837b3',
   'catalogue-workspace-group-54':
     'fdc57d659b891fda062bc8b1b81b18bc0c0a0c9fb463aca4e18185175e5e93f0',
   'catalogue-workspace-group-55':
     '993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6',
+  'catalogue-workspace-group-6':
+    '955c7e288151e949472e0600b27360dfeacd8094eb9b9157cbf0ea54692d515e',
   'catalogue-workspace-group-7':
     'b0f513cedda1f6f307f1b170b9efbf4455e906e4cf56198a1827e8b4e3c27f71',
   'catalogue-workspace-group-8':
@@ -103,24 +135,28 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (ICARUS, DION, ATROPOS, CLOTHO, GAEA, CRONUS, ERIS, SOLON, THEON,
-/// VESTA, METIS, LOGOS, AURORA, TRITON, PAN, THALIA, JUNO, BACCHUS, JASON, TOLOSA, PERSEUS,
-/// SAPPHIRE, DAMOCLES) and their islands' workspace groups. AURORA, TRITON, JUNO, JASON,
-/// SAPPHIRE, and DAMOCLES each bind a bare island in the shared group 0 with no placed cells
-/// (#1111, #1225, #1226). Each admitted Body's islands' workspace groups, in island-list
-/// order (ADR 0065).
+/// The admitted Bodies (ICARUS, ACHERON, DION, ATROPOS, CLOTHO, LACHESIS, GAEA, CRONUS,
+/// CYCLOPES, ERIS, SOLON, THEON, VESTA, METIS, LUCAN, LOGOS, AURORA, TRITON, PAN, THALIA,
+/// JUNO, BACCHUS, JASON, TOLOSA, PERSEUS, MENTOR, SAPPHIRE, DAMOCLES) and their islands'
+/// workspace groups. AURORA, TRITON, JUNO, JASON, SAPPHIRE, DAMOCLES, LACHESIS's 9 bare
+/// islands, and CYCLOPES's 4 bare islands reuse the shared group 0 (#1111, #1225, #1226,
+/// #1228). Each admitted Body's islands' workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [4, [51]],
+  [12, [6]],
   [16, [2, 27, 28]],
   [20, [55]],
   [24, [50]],
+  [28, [52, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   [32, [7, 14, 15]],
   [36, [54]],
+  [40, [53, 0, 0, 0, 0]],
   [44, [18, 16, 17, 20, 21]],
   [48, [4]],
   [52, [9]],
   [56, [5]],
   [60, [3]],
+  [64, [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]],
   [68, [8]],
   [72, [0]],
   [76, [0]],
@@ -131,6 +167,7 @@ const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [96, [0]],
   [100, [23]],
   [104, [22]],
+  [108, [26]],
   [112, [0]],
   [116, [0]]
 ]);
@@ -495,13 +532,13 @@ const readPromotion = (
 ): TourcraftPromotion => {
   const placements = rows(raw['placements'], `${PROMOTION}.placements`);
   unique(placements, 'id', `${PROMOTION}.placements`);
-  same(placements.length, 721, `${PROMOTION}.placements.length`);
+  same(placements.length, 792, `${PROMOTION}.placements.length`);
   const structures = unique(
     rows(raw['structures'], `${PROMOTION}.structures`),
     'slot',
     `${PROMOTION}.structures`
   );
-  same(structures.size, 173, `${PROMOTION}.structures.length`);
+  same(structures.size, 196, `${PROMOTION}.structures.length`);
   const floors = new Map<number, readonly PromotedFloor[]>();
   const geometryBySlot = new Map<number, string>();
   for (const [slot, s] of structures) {
@@ -668,7 +705,8 @@ const readPromotion = (
     );
     for (const i of islands) {
       selectedForm(geometry, i['geometry'], 'base', `island.${i['id']}`);
-      ints(i['origin'], `island.${i['id']}.origin`, 2, 0, 4095);
+      // Island origins are signed 16-bit words (matching `catalogue.ts`, e.g. LUCAN's ring).
+      ints(i['origin'], `island.${i['id']}.origin`, 2, -32_768, 32_767);
     }
   }
   const services = rows(raw['services'], `${PROMOTION}.services`);
@@ -725,16 +763,20 @@ const readSystem = (raw: Row): TourcraftSystem => {
   const rawLists = record(raw['drawLists'], 'system.drawLists');
   for (const [name, offset] of [
     ['icarus', 4],
+    ['acheron', 12],
     ['dion', 16],
     ['atropos', 20],
     ['clotho', 24],
+    ['lachesis', 28],
     ['gaea', 32],
     ['cronus', 36],
+    ['cyclopes', 40],
     ['eris', 44],
     ['solon', 48],
     ['theon', 52],
     ['vesta', 56],
     ['metis', 60],
+    ['lucan', 64],
     ['logos', 68],
     ['aurora', 72],
     ['triton', 76],
@@ -745,6 +787,7 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['jason', 96],
     ['tolosa', 100],
     ['perseus', 104],
+    ['mentor', 108],
     ['sapphire', 112],
     ['damocles', 116]
   ] as const) {
@@ -862,7 +905,7 @@ export const loadTourcraftContent = async (
   header(promotionRaw, PROMOTION, 'dion-play-promotion');
   same(promotionRaw['sources'], sourcePins, `${PROMOTION}.sources`);
   const selected = rows(promotionRaw['geometry'], `${PROMOTION}.geometry`);
-  same(selected.length, 464, `${PROMOTION}.geometry.length`);
+  same(selected.length, 494, `${PROMOTION}.geometry.length`);
   unique(selected, 'id', `${PROMOTION}.geometry`);
   const geometry = new Map<string, PromotedGeometry>();
   for (const s of [
@@ -990,7 +1033,7 @@ export const loadTourcraftContent = async (
     }
     geometry.set(id, g as unknown as PromotedGeometry);
   }
-  same(geometry.size, 465, `${PROMOTION}.geometry.closure`);
+  same(geometry.size, 495, `${PROMOTION}.geometry.closure`);
   const expectedPaths = [
     ...DION_DOCUMENTS.map(kind => `${TOURCRAFT_ROOT}/${kind}.json`),
     PROMOTION,

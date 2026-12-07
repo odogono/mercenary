@@ -1,29 +1,18 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
-import {
-  executeDionConsoleCommand,
-  parseDionConsoleCommand,
-  type DionConsoleHost
-} from '../src/dion/console.ts';
-import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
-import {
-  decodeTourcraftRecord,
-  encodeTourcraftRecord,
-  tourcraftWhere
-} from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { frames } from './dion-journey.ts';
+import {
+  assertBodiesSwitchRenderAndSave,
+  frames,
+  loadTestTourcraftContent
+} from './dion-journey.ts';
 
 /// #1227 (Map 5 Batch 3): offer 5 small single-island inhabited Bodies — ICARUS (`body-01`,
 /// group 51), ATROPOS (`body-05`, group 55), CRONUS (`body-09`, group 54), SOLON (`body-12`,
 /// group 4), and THEON (`body-13`, group 9) — and verify MUSEUM GUIDE (112) and ANTIGRAV (158)
 /// work automatically with existing runtime code.
 
-const content = await loadTourcraftContent(async path => {
-  const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
-  return { text, value: JSON.parse(text) };
-});
+const content = await loadTestTourcraftContent();
 
 const BATCH_3_BODIES = [
   {
@@ -83,22 +72,8 @@ const BATCH_3_BODIES = [
   }
 ] as const;
 
-const consoleHost = (session: TourcraftSession): DionConsoleHost =>
-  ({
-    persistence: {
-      disarm: () => undefined,
-      load: () => ({ kind: 'done' }),
-      save: () => ({ kind: 'done' })
-    },
-    preferences: {
-      update: () => undefined
-    },
-    session: () => session,
-    typeface: () => undefined
-  }) as unknown as DionConsoleHost;
-
 describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () => {
-  test('all 5 Bodies are admitted whole with exact sky draw lists, groups, placements, lifts, and empty services', () => {
+  test('all 5 Bodies are admitted whole with exact sky draw lists, groups, placements, Floor counts, and empty services', () => {
     for (const expected of BATCH_3_BODIES) {
       const body = content.promotion.bodyPlacements.find(
         b => b.id === expected.id
@@ -133,8 +108,8 @@ describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () =
       expect(sysBody!.skyNight).toBe(expected.skyNight);
     }
 
-    // Verify multi-floor lifts on ICARUS (51:$03, 51:$23 -> 2 floors) and
-    // ATROPOS (55:$11 -> 2 floors, 55:$21 -> 3 floors).
+    // Verify multi-Floor lifts on ICARUS (51:$03, 51:$23 -> 2 Floors) and
+    // ATROPOS (55:$11 -> 2 Floors, 55:$21 -> 3 Floors).
     const floorCount = (group: number, cell: number): number => {
       const placement = content.promotion.placements.find(
         p => p.group === group && p.cell === cell
@@ -149,40 +124,7 @@ describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () =
   });
 
   test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', () => {
-    const session = new TourcraftSession(content);
-    frames(session);
-    const host = consoleHost(session);
-
-    for (const expected of BATCH_3_BODIES) {
-      const cmd = parseDionConsoleCommand(
-        `switch ${expected.name.toLowerCase()}`
-      );
-      expect(cmd).toBeDefined();
-      const lines = executeDionConsoleCommand(cmd!, host);
-      expect(lines[0]).not.toMatch(/^switch declined:/);
-      expect(session.snapshot.location).toBe(expected.offset);
-      expect(tourcraftWhere(session)).toContain(expected.name);
-
-      // Both renderers produce valid output on the Body.
-      const frame = session.planFrame();
-      expect(frame.description.primitives.length).toBeGreaterThan(0);
-      const enhanced = session.enhancedScene();
-      expect(enhanced.inSpace).toBe(false);
-      expect(enhanced.pose.body).toBe(`dion-${expected.offset}`);
-
-      // Save/Resume round-trip preserves Body and pose.
-      const record = decodeTourcraftRecord(
-        encodeTourcraftRecord(
-          content,
-          session.captureResume(),
-          tourcraftWhere(session)
-        ),
-        content
-      );
-      const restored = new TourcraftSession(content, record.snapshot);
-      expect(restored.snapshot.location).toBe(expected.offset);
-      expect(restored.snapshot.eye).toEqual(session.snapshot.eye);
-    }
+    assertBodiesSwitchRenderAndSave(content, BATCH_3_BODIES);
   });
 
   test('MUSEUM GUIDE (112 on CRONUS) can be taken and opened as document 12', () => {
