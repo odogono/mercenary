@@ -275,6 +275,30 @@ class TourcraftExportTests(unittest.TestCase):
         self.assertEqual(len(group0_cells), 256)
         self.assertEqual(sorted(group0_cells), list(range(256)))
 
+    def test_triton_and_juno_are_admitted_with_shared_group_0(self):
+        # Gas-giant Bodies sharing bare workspace group 0 with DAMOCLES (#1226;
+        # docs/research/mercenary-iii-remaining-bodies.md).
+        expected = [
+            ('body-19', 'TRITON', 76, [3337, 3213]),
+            ('body-22', 'JUNO', 88, [3475, 854]),
+        ]
+        for body_id, name, offset, origin in expected:
+            rec = next(b for b in self.spec['bodyPlacements'] if b['id'] == body_id)
+            self.assertEqual((rec['name'], rec['offset']), (name, offset))
+            self.assertEqual([(i['group'], i['origin']) for i in rec['islands']], [(0, origin)])
+            self.assertEqual([p for p in self.spec['placements'] if p['body'] == body_id], [])
+        # Shared group 0 workspace remains deduplicated across all six bare-island Bodies.
+        self.assertEqual(self.spec['scope']['workspaceGroups'].count(0), 1)
+        self.assertEqual(sum(g['group'] == 0 for g in self.spec['groups']), 1)
+        self.assertEqual(sum(p['group'] == 0 for p in self.spec['workspaceSourcePins']), 1)
+        self.assertEqual(
+            sum(g['group'] == 0 for g in self.spec['renderSupportSelection']['groupSupportRecords']),
+            1,
+        )
+        group0_cells = [c['cell'] for c in self.spec['surfaceCells'] if c['group'] == 0]
+        self.assertEqual(len(group0_cells), 256)
+        self.assertEqual(sorted(group0_cells), list(range(256)))
+
     def test_clotho_is_admitted_whole(self):
         # One island, CLOTHO NEW TOWN (group 50), pinned to #1134's census capture (#1135).
         clotho = next(b for b in self.spec['bodyPlacements'] if b['id'] == 'body-06')

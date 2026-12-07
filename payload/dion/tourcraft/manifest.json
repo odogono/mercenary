@@ -29,7 +29,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/promotion.json",
-      "sha256": "790d51d6c5b14d066f715044d81921dd0d4d775d81529738335d0a5605f5a861"
+      "sha256": "051559442ea94f0bab761a758d878d47950b99a29dcd4631b7e4eb045cc129ac"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/detail-023d0e.json",
@@ -1853,11 +1853,11 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/support.json",
-      "sha256": "dd4186930915fd1c343b22102263289201ac34b0c56f95e1ffa9bda9e54d89d0"
+      "sha256": "87765449ddc3a82481275be1a70c53e02663b8987b61f4c69f70521318ecd157"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/system.json",
-      "sha256": "cc056a9ee97a6e95bb1640bd8aaa744a3c70231570bda3287224c4f9f07eedfb"
+      "sha256": "6b0193e860bda0f33cf1a108b024e2ee523fb4dc793eac42288a3984d6389654"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/taxi.json",

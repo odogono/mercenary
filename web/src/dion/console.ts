@@ -11,6 +11,7 @@ import {
 import { describePads, type PadDescription } from '../shell/gamepad.ts';
 import type { SavePersistence } from '../shell/saves.ts';
 import { formatTargTime, parseTargTime } from '../sky/time.ts';
+import { switchableBodies } from './tourcraftFlight.ts';
 import { tourcraftWhere } from './tourcraftSave.ts';
 import type {
   TourcraftFetchObjectOutcome,
@@ -134,14 +135,14 @@ export const executeDionConsoleCommand = (
 ): readonly string[] => {
   const session = host.session();
   switch (command.kind) {
-    case 'help':
-      // The Bodies `switchToBody` accepts: every admitted one, by name.
+    case 'help': {
+      // The Bodies `switchToBody` accepts: every admitted one with an on-foot arrival, by name.
+      const switchable = switchableBodies(session.promoted);
       return [
         ...HELP,
-        `switch <${session.promoted.promotion.bodyPlacements
-          .map(b => b.name.toLowerCase())
-          .join('|')}> · floor <n>`
+        `switch <${switchable.map(b => b.name.toLowerCase()).join('|')}> · floor <n>`
       ];
+    }
     case 'pads':
       return describePads(host.pads?.() ?? []);
     case 'where': {
