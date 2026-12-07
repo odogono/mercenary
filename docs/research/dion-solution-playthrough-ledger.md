@@ -209,7 +209,7 @@ It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERS
 
 ## Veto the Bill ending ($70) (`ending-veto`)
 
-Run 2026-12-06T20:50:23.781Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+Run 2026-12-07T08:36:18.945Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
 It assumes: registered as election candidate MERCENARY via the CANDIDATE’S LOG on VESTA (flag $0A set, flag $16 clear); campaign poll raised from 27% to 51% through authentic in-game actions: WILMOT AD AGENCY (+6%, 6M), EXCHEQUER DISTRICT A back taxes (+6%, 6M), EKMPV AD AGENCY (+7%, 5M) and VESTA GALAXY SPACEPORT Meet the People (+5%, free), leaving 34,009,000.00 credits and avoiding the 6-advert overspend penalty ($10); standing outdoors in front of VESTA PARLIAMENT (VESTA Politburo City 04-06, 5:$64) with the panel clock set to 08:59:57 (32,397 s, three seconds before the $7E90 / 32,400 s election deadline via the console’s clock command).
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -217,7 +217,7 @@ It assumes: registered as election candidate MERCENARY via the CANDIDATE’S LOG
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | V.1 | [mercenary-iii-veto-ending.md](mercenary-iii-veto-ending.md) 1. Election deadline timer ($5A3D0..$5A418) and Script $77 | Wait across the 09:00:00 ($7E90 / 32,400 s) election deadline to win the presidency at 51%. | VESTA · POLITBURO CITY · 04-06 · Floor 0 | passed | 0:00:52 | 09-00-50 |
-| V.2 | [mercenary-iii-veto-ending.md](mercenary-iii-veto-ending.md) 2. BIL'S BILL (slot 123) and VESTA PARLIAMENT (5:$64) | Enter VESTA PARLIAMENT (5:$64) using the granted DOOR KEY A, take the lift to Floor 3 and Take BIL'S BILL. | VESTA · POLITBURO CITY · 04-06 · Floor 3 | passed | 0:02:38 | 09-02-36 |
+| V.2 | [mercenary-iii-veto-ending.md](mercenary-iii-veto-ending.md) 2. BIL'S BILL (slot 123) and VESTA PARLIAMENT (5:$64) | Enter VESTA PARLIAMENT (5:$64) using the granted DOOR KEY A, take the lift to Floor 3 and Take BIL'S BILL. | VESTA · POLITBURO CITY · 04-06 · Floor 3 | passed | 0:02:38 | 09-02-35 |
 | V.3 | [mercenary-iii-veto-ending.md](mercenary-iii-veto-ending.md) 3. Script $70 (112, Veto the Bill) | Take the lift to Floor 2 and carry BIL'S BILL into NO'S LOBBY (region 8) to veto Bil's mining bill. | VESTA · POLITBURO CITY · 04-06 · Floor 2 | passed | 0:04:35 | 09-04-32 |
 
 ### Gaps

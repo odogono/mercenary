@@ -6,8 +6,10 @@ import type { Point, RegionBox } from '../core/planner.ts';
 /// structure's region boxes on a Floor, a Body's centre in the System and a resident's place.
 /// The harness plans with these; nothing here writes play.
 
-/// A cell's structure on one Floor: its origin in world units and its regions, structure-local.
+/// A cell's structure on one Floor: its origin in world units, its regions, structure-local, and
+/// the key slots (`dionDoorKey`) required by its keyed doors.
 export interface Structure {
+  readonly doorKeys: readonly number[];
   readonly origin: Point;
   readonly regions: readonly RegionBox[];
 }
@@ -32,12 +34,14 @@ const harness = (page: Page) =>
           cell: number,
           floor: number
         ) => {
+          doorKeys: number[];
           origin: { x: number; z: number };
           regions: { bounds: number[][]; flags: number }[];
         } | null;
       }>;
     };
     scope.dionPlaythrough ??= (async () => {
+      const { dionDoorKey } = await import('../../src/dion/frame.ts');
       const { loadTourcraftContent } =
         await import('../../src/dion/tourcraftContent.ts');
       const { tourcraftFrameWorld } =
@@ -69,6 +73,9 @@ const harness = (page: Page) =>
           }
           const [gx, gz] = world.opening.groupOrigin;
           return {
+            doorKeys: built.attachments
+              .map(door => dionDoorKey(door, entry))
+              .filter(key => key !== 0),
             origin: {
               x: (gx + entry.x) * 0x1_00_00 + entry.origin[0],
               z: (gz + entry.z) * 0x1_00_00 + entry.origin[1]

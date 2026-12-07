@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { Chapter, SteeringError, type SolutionStep } from '../core/ledger.ts';
-import { liftCar, type Point } from '../core/planner.ts';
+import { Chapter, type SolutionStep } from '../core/ledger.ts';
+import type { Point } from '../core/planner.ts';
 import { residentAt, structureAt, type Place } from './places.ts';
 import {
   attribute,
@@ -13,7 +13,7 @@ import {
   pressUntil
 } from './session.ts';
 import { startFrom } from './starts.ts';
-import { face, ride, walkThrough } from './steering.ts';
+import { face, rideFrom, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Evidence Playthrough for Mercenary III's *Veto the Bill* ending (Script `$70` / `112`,
@@ -34,6 +34,7 @@ import { DION } from './title.ts';
 ///    `$75F0A`), `flag $27`, and universal win `flag $16`.
 
 const CANDIDATES_LOG = 89;
+const DOOR_KEY_A = 34;
 const ERIS_CAPITAL_RESIDENT = 5;
 const ERIS_VELOS_RESIDENT = 44;
 const VESTA_CHILD = 216;
@@ -184,6 +185,10 @@ test('Evidence Playthrough: Veto the Bill ending ($70)', async ({
   expect(await attribute(page, 'bill-decided'), 'bill not yet decided').toBe(
     'false'
   );
+  expect(
+    await attribute(page, 'door-key-a'),
+    'DOOR KEY A (slot 34) bit 7 clear before election win'
+  ).toBe('false');
   expect(await attribute(page, 'dead'), 'alive at start').toBe('false');
 
   await listenToMessages(page);
@@ -231,25 +236,27 @@ test('Evidence Playthrough: Veto the Bill ending ($70)', async ({
       'flag $16 remains clear after winning the election'
     ).toBe('false');
     expect(await attribute(page, 'bill-decided')).toBe('false');
+    expect(
+      await attribute(page, 'door-key-a'),
+      'Script $77 silently grants DOOR KEY A (slot 34) bit 7'
+    ).toBe('true');
     expect(await number(page, 'poll')).toBe(52);
     expect(await attribute(page, 'dead')).toBe('false');
   });
 
   await chapter.step(STEP.parliamentAndBill, async () => {
     const floor0 = await structureAt(page, PARLIAMENT);
-    const car0 = liftCar(floor0.regions);
-    if (car0 === null) {
-      throw new SteeringError('VESTA PARLIAMENT Floor 0 has no lift car');
-    }
-    // Walk through the keyed outer door (`att[4]`, unlocked by granted DOOR KEY A slot 34)
-    // and into the west lift car.
-    await walkThrough(
-      page,
-      floor0,
-      car0,
-      'VESTA PARLIAMENT Floor 0 west lift car'
-    );
-    await ride(page, 3);
+    expect(
+      floor0.doorKeys,
+      'VESTA PARLIAMENT Floor 0 outer door requires DOOR KEY A (slot 34)'
+    ).toContain(DOOR_KEY_A);
+    expect(
+      await attribute(page, 'door-key-a'),
+      'DOOR KEY A (slot 34) bit 7 is held before entering VESTA PARLIAMENT'
+    ).toBe('true');
+    // Walk through the keyed outer door (`att[4]`, unlocked by granted DOOR KEY A slot 34),
+    // into the west lift car and up to Floor 3.
+    await rideFrom(page, PARLIAMENT, 3);
     const floor3 = await structureAt(page, { ...PARLIAMENT, floor: 3 });
     const bill = await residentAt(page, BILS_BILL);
     await walkThrough(
@@ -275,18 +282,7 @@ test('Evidence Playthrough: Veto the Bill ending ($70)', async ({
   });
 
   await chapter.step(STEP.vetoTheBill, async () => {
-    const floor3 = await structureAt(page, { ...PARLIAMENT, floor: 3 });
-    const car3 = liftCar(floor3.regions);
-    if (car3 === null) {
-      throw new SteeringError('VESTA PARLIAMENT Floor 3 has no lift car');
-    }
-    await walkThrough(
-      page,
-      floor3,
-      car3,
-      'VESTA PARLIAMENT Floor 3 west lift car'
-    );
-    await ride(page, 2);
+    await rideFrom(page, { ...PARLIAMENT, floor: 3 }, 2);
     const floor2 = await structureAt(page, { ...PARLIAMENT, floor: 2 });
     await walkThrough(page, floor2, NOS_LOBBY, "Floor 2 NO'S LOBBY");
 

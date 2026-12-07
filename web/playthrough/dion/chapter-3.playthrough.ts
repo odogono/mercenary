@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 
 import { Chapter, SteeringError } from '../core/ledger.ts';
-import { liftCar, type Point } from '../core/planner.ts';
+import type { Point } from '../core/planner.ts';
 import { crossTo, flyTo, launch, reboard, standsIn } from './flight.ts';
 import { residentAt, structureAt, world, type Place } from './places.ts';
 import { CHAPTER_3 as STEP } from './route.ts';
@@ -14,7 +14,7 @@ import {
   pressUntil
 } from './session.ts';
 import { startFrom } from './starts.ts';
-import { face, ride, walkThrough } from './steering.ts';
+import { face, rideFrom, walkThrough } from './steering.ts';
 import { DION } from './title.ts';
 
 /// Chapter 3 of ACAR's solution: from Snow Isle on ERIS, where Chapter 2 ends, to VESTA by keys
@@ -106,14 +106,7 @@ test('Chapter 3: ERIS to VESTA, and standing in the election', async ({
       'outside the ELECTION REGISTRAR',
       60
     );
-    const car = liftCar(registrar.regions);
-    if (car === null) {
-      throw new SteeringError(
-        'the ELECTION REGISTRAR’s Floor 0 has no lift car'
-      );
-    }
-    await walkThrough(page, registrar, car, 'the lift car');
-    await ride(page, 1);
+    await rideFrom(page, REGISTRAR, 1);
     // `$17`, on the lift's arrival at Floor 1: the greeting, then the instruction.
     await awaitMessage(page, 'DO COME IN', 30_000);
     await awaitMessage(page, 'PICK UP AND USE', 30_000);
