@@ -206,6 +206,26 @@ class CompletePanelTests(unittest.TestCase):
         self.assertEqual(palette['rows136to151'][4], palette['centreSwap']['capturedWords'][0])
         self.assertTrue(payload['gaps'])
 
+    def test_a_to_z_place_tables_keep_exact_ten_char_rows(self):
+        payload = json.loads((REPOSITORY / 'payload/damocles/panel.json').read_text())
+        a_to_z = payload['aToZ']
+        self.assertEqual(a_to_z['fallback'], ['  OUT OF  ', '  RANGE   '])
+        groups = a_to_z['groups']
+        self.assertEqual(len(groups), 23)
+        total_places = sum(len(g['places']) for g in groups.values())
+        self.assertEqual(total_places, 77)
+        for group in groups.values():
+            self.assertEqual([len(row) for row in group['header']], [10, 10])
+            for row in group['header']:
+                self.assertTrue(all(32 <= ord(ch) < 127 for ch in row))
+            for rows in group['places'].values():
+                self.assertEqual([len(row) for row in rows], [10, 10])
+                for row in rows:
+                    self.assertTrue(all(32 <= ord(ch) < 127 for ch in row))
+        self.assertEqual(groups['18']['places']['87'], ['CAPITAL   ', 'SPACEPORT '])
+        self.assertTrue(groups['14'].get('missingTerminator'))
+        self.assertEqual(groups['14']['places'], {})
+
 
 if __name__ == '__main__':
     unittest.main()

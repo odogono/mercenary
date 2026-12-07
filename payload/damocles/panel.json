@@ -7440,6 +7440,820 @@
       "Damocles centre category dispatch is not the MIII METIS/TAXICARD composition"
     ]
   },
+  "aToZ": {
+    "writer": "$4DA06",
+    "updater": "$54BF8",
+    "reset": "$4E21E",
+    "tablePointer": "$7A6C",
+    "currentPointer": "$7A70",
+    "fallback": [
+      "  OUT OF  ",
+      "  RANGE   "
+    ],
+    "fallbackProvenance": {
+      "file": "DAM0",
+      "offsetRange": [
+        "$4D8B2",
+        "$4D8C6"
+      ],
+      "loadedRange": [
+        "$4D9F2",
+        "$4DA06"
+      ],
+      "sha256": "69d99ab27e4a136df0d6202e210919c30715c14bff1ee2f9a83f2c2a082edc4d"
+    },
+    "groups": {
+      "2": {
+        "address": "$23E57",
+        "header": [
+          "BIRMINGHAM",
+          "ISLAND    "
+        ],
+        "places": {
+          "40": [
+            "ELMDON    ",
+            "SPACEPORT "
+          ],
+          "de": [
+            "AUTHORS   ",
+            "HOUSE     "
+          ],
+          "b2": [
+            "NOVAGEN   ",
+            "OFFICE    "
+          ],
+          "a0": [
+            "ERIS PO   ",
+            "TEMP HQ   "
+          ],
+          "e3": [
+            "VERDANT   ",
+            "PARTY HQ  "
+          ],
+          "b1": [
+            "GAEA      ",
+            "BANK      "
+          ],
+          "70": [
+            "LAWSON    ",
+            "BANK      "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$23D17",
+            "$23DBF"
+          ],
+          "loadedRange": [
+            "$23E57",
+            "$23EFF"
+          ],
+          "sha256": "8bd019976d456c39896408849bd380367815a22eef78fd126dcdb9b0e98763f2"
+        }
+      },
+      "3": {
+        "address": "$23FC6",
+        "header": [
+          "METIS     ",
+          "MOONBASE  "
+        ],
+        "places": {
+          "65": [
+            "NIXON INTR",
+            "COURT     "
+          ],
+          "62": [
+            "TIMEWARP  ",
+            "PRISON    "
+          ],
+          "60": [
+            "DOOBERRYS ",
+            "SOLICITORS"
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$23E86",
+            "$23EDA"
+          ],
+          "loadedRange": [
+            "$23FC6",
+            "$2401A"
+          ],
+          "sha256": "034ef731e364c65665057a76753e0c64dac8315da2f9618cfde4e5bcd8f59721"
+        }
+      },
+      "4": {
+        "address": "$24035",
+        "header": [
+          "SOLON     ",
+          "BASE      "
+        ],
+        "places": {
+          "11": [
+            "PENN      ",
+            "COLLEGE   "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$23EF5",
+            "$23F1F"
+          ],
+          "loadedRange": [
+            "$24035",
+            "$2405F"
+          ],
+          "sha256": "1944179a09365ad8c5744afd4c1b371119ee0de30ca76e2e5488aed976042214"
+        }
+      },
+      "5": {
+        "address": "$240ED",
+        "header": [
+          "POLITBURO ",
+          "CITY      "
+        ],
+        "places": {
+          "64": [
+            "VESTA     ",
+            "PARLIAMENT"
+          ],
+          "45": [
+            "LLOYDS    ",
+            "GROUP 4   "
+          ],
+          "46": [
+            "LAWSON    ",
+            "BANK      "
+          ],
+          "13": [
+            "GAEA      ",
+            "BANK      "
+          ],
+          "40": [
+            "GLENN     ",
+            "SPACEPORT "
+          ],
+          "73": [
+            "GUM       ",
+            "STORE     "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$23FAD",
+            "$24040"
+          ],
+          "loadedRange": [
+            "$240ED",
+            "$24180"
+          ],
+          "sha256": "674c794bca0aa2718657634e4e48fa9021a8655462d6765891502b183c8a6996"
+        }
+      },
+      "6": {
+        "address": "$24257",
+        "header": [
+          "ACHERON   ",
+          "RETREAT   "
+        ],
+        "places": {
+          "63": [
+            "TANIS     ",
+            "SPHYNX    "
+          ],
+          "03": [
+            "OSIRIS    ",
+            "SHYNX     "
+          ],
+          "30": [
+            "KING      ",
+            "BURDOCK   "
+          ],
+          "36": [
+            "KING      ",
+            "BURDOCK   "
+          ],
+          "11": [
+            "THE TOMB  ",
+            "OF SETH   "
+          ],
+          "51": [
+            "THE TOMB  ",
+            "OF HORUS  "
+          ],
+          "55": [
+            "THE TOMB  ",
+            "OF MAAT   "
+          ],
+          "15": [
+            "THE TOMB  ",
+            "OF NEITH  "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$24117",
+            "$241D4"
+          ],
+          "loadedRange": [
+            "$24257",
+            "$24314"
+          ],
+          "sha256": "eb5da3e6be2ac702143d2d3b70855736b6fef3aa75e11cac664225db0f19f955"
+        }
+      },
+      "7": {
+        "address": "$24402",
+        "header": [
+          "UR        ",
+          "CITY      "
+        ],
+        "places": {
+          "17": [
+            "HANTZENS  ",
+            "NEW HOUSE "
+          ],
+          "25": [
+            "INDUSTRIAL",
+            "CO-OP HSE2"
+          ],
+          "21": [
+            "INDUSTRIAL",
+            "CO-OP HSE1"
+          ],
+          "31": [
+            "GUM       ",
+            "STORE     "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$242C2",
+            "$2432B"
+          ],
+          "loadedRange": [
+            "$24402",
+            "$2446B"
+          ],
+          "sha256": "bbce6b3ae5e34c65f11b004bfb6f310f6eeecd7cf57b292e6df707f333427256"
+        }
+      },
+      "8": {
+        "address": "$24523",
+        "header": [
+          "LOGOS     ",
+          "CITY      "
+        ],
+        "places": {
+          "24": [
+            "D.H.S.S.  ",
+            "HOUSE     "
+          ],
+          "36": [
+            "CHARLENES ",
+            "DISCO     "
+          ],
+          "07": [
+            "FRANKS    ",
+            "BARGAIN TP"
+          ],
+          "08": [
+            "FRANKS    ",
+            "BARGAIN TP"
+          ],
+          "38": [
+            "FRANKS    ",
+            "BARGAIN TP"
+          ],
+          "37": [
+            "FRANKS    ",
+            "BARGAIN TP"
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$243E3",
+            "$24476"
+          ],
+          "loadedRange": [
+            "$24523",
+            "$245B6"
+          ],
+          "sha256": "6bc73a34b71690375f8441604f85b09f74dbcb0420471f383f874c62b7b10b4b"
+        }
+      },
+      "9": {
+        "address": "$2460B",
+        "header": [
+          "THEON     ",
+          "BASE      "
+        ],
+        "places": {
+          "32": [
+            "BURDOCK   ",
+            "MEDIA LINK"
+          ],
+          "23": [
+            "SKY-DISNEY",
+            "MEDIA LINK"
+          ],
+          "13": [
+            "ERIS TV   ",
+            "MEDIA LINK"
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$244CB",
+            "$2451F"
+          ],
+          "loadedRange": [
+            "$2460B",
+            "$2465F"
+          ],
+          "sha256": "3f9a365e3e65a201bc4ac50b2b6354a25e5513843e38a8d7ad54e9f90be89a8d"
+        }
+      },
+      "11": {
+        "address": "$246CF",
+        "header": [
+          "THALIA    ",
+          "BASE CAMP "
+        ],
+        "places": {},
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$2458F",
+            "$245A4"
+          ],
+          "loadedRange": [
+            "$246CF",
+            "$246E4"
+          ],
+          "sha256": "745cdba1eb21d795d40829ad75149ba0a3599957f1f18a8fdf6b99776b0b0e8a"
+        }
+      },
+      "12": {
+        "address": "$2474E",
+        "header": [
+          "PAN HADES ",
+          "LABOURCAMP"
+        ],
+        "places": {
+          "14": [
+            "PAN HADES ",
+            "ADMIN DEPT"
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$2460E",
+            "$24638"
+          ],
+          "loadedRange": [
+            "$2474E",
+            "$24778"
+          ],
+          "sha256": "6ae109fcf903198881e1c86d14d0d32ee018fee0d801577149f4de8ebe52f31e"
+        }
+      },
+      "14": {
+        "address": "$2478B",
+        "header": [
+          "VULCAN    ",
+          "ISLAND    "
+        ],
+        "places": {},
+        "missingTerminator": true,
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$2464B",
+            "$2465F"
+          ],
+          "loadedRange": [
+            "$2478B",
+            "$2479F"
+          ],
+          "sha256": "7d64262dcc8140f6b17afc8d59b4bfa4910cd753a51f7e57bebf05ecb77f3ec4"
+        }
+      },
+      "15": {
+        "address": "$24AB4",
+        "header": [
+          "CHALDEA   ",
+          "METROPOLIS"
+        ],
+        "places": {
+          "66": [
+            "BANK OF   ",
+            "GAEA HQ   "
+          ],
+          "14": [
+            "MARILLION ",
+            "APARTMENTS"
+          ],
+          "88": [
+            "TRADE     ",
+            "COMMISSION"
+          ],
+          "65": [
+            "MEGA      ",
+            "TRADING   "
+          ],
+          "86": [
+            "ESTATE    ",
+            "AGENTS    "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$24974",
+            "$249F2"
+          ],
+          "loadedRange": [
+            "$24AB4",
+            "$24B32"
+          ],
+          "sha256": "c43ce50cc90a75d34a0e04531180ce2f1eb1c06c724413837c02b16b273e445f"
+        }
+      },
+      "16": {
+        "address": "$24BE2",
+        "header": [
+          "SNOW      ",
+          "ISLAND    "
+        ],
+        "places": {
+          "47": [
+            "SCOTT     ",
+            "AIRPORT   "
+          ],
+          "03": [
+            "POSTOFFICE",
+            "SORTING   "
+          ],
+          "46": [
+            "HATHAWAYS ",
+            "WINE BAR  "
+          ],
+          "43": [
+            "TRADING   ",
+            "POST      "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$24AA2",
+            "$24B0B"
+          ],
+          "loadedRange": [
+            "$24BE2",
+            "$24C4B"
+          ],
+          "sha256": "22d71aa91641e79872ea47b9d180bb43fafd69032ac4d2a193fa2abe96b7d85a"
+        }
+      },
+      "17": {
+        "address": "$24CFD",
+        "header": [
+          "VELOS     ",
+          "CITY      "
+        ],
+        "places": {
+          "14": [
+            "ERIS TV   ",
+            "STUDIOS   "
+          ],
+          "54": [
+            "EKMPV & S ",
+            "AD AGENCY "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$24BBD",
+            "$24BFC"
+          ],
+          "loadedRange": [
+            "$24CFD",
+            "$24D3C"
+          ],
+          "sha256": "5740a1f899a44f998c5cf578af64a2c392e6d41af30ef29a2fb7ab87caeebc94"
+        }
+      },
+      "18": {
+        "address": "$25019",
+        "header": [
+          "CAPITAL   ",
+          "CITY      "
+        ],
+        "places": {
+          "89": [
+            "STATE     ",
+            "OFFICE    "
+          ],
+          "87": [
+            "CAPITAL   ",
+            "SPACEPORT "
+          ],
+          "99": [
+            "MOORBY SCH",
+            "OF FLYING "
+          ],
+          "e8": [
+            "TRADING   ",
+            "POST      "
+          ],
+          "cf": [
+            "LAWSON    ",
+            "BANK HQ   "
+          ],
+          "5e": [
+            "ERIS POWER",
+            "GENERATION"
+          ],
+          "b4": [
+            "GUM       ",
+            "STORE     "
+          ],
+          "11": [
+            "EXCHEQUER ",
+            "DISTRICT A"
+          ],
+          "29": [
+            "PLAYTESTER",
+            "STORES    "
+          ],
+          "e1": [
+            "PLAYTESTER",
+            "STORES    "
+          ],
+          "ec": [
+            "ERIS POST ",
+            "OFFICE HQ "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$24ED9",
+            "$24FD5"
+          ],
+          "loadedRange": [
+            "$25019",
+            "$25115"
+          ],
+          "sha256": "c196b4952cf078a8c476d04ac93fdfb0249c7fbfc9e77fc88a8469b7e33cfcd6"
+        }
+      },
+      "20": {
+        "address": "$25208",
+        "header": [
+          "BARE      ",
+          "ISLAND    "
+        ],
+        "places": {
+          "26": [
+            "HANTZEN   ",
+            "SALES     "
+          ],
+          "47": [
+            "HANTZEN   ",
+            "ADMIN     "
+          ],
+          "56": [
+            "HANTZEN   ",
+            "LABORATORY"
+          ],
+          "42": [
+            "HANTZEN   ",
+            "AIRPORT   "
+          ],
+          "25": [
+            "HANTZEN   ",
+            "HELIPORT  "
+          ],
+          "16": [
+            "GUM STORE ",
+            "DRAPERY   "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$250C8",
+            "$2515B"
+          ],
+          "loadedRange": [
+            "$25208",
+            "$2529B"
+          ],
+          "sha256": "8b376c302e091a094d28ad46c2303b39ad7eb7e0164f9b78fb58d253079df88a"
+        }
+      },
+      "21": {
+        "address": "$253D1",
+        "header": [
+          "KEY       ",
+          "WEST      "
+        ],
+        "places": {
+          "77": [
+            "NEWTON LTD",
+            "RESEARCH  "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$25291",
+            "$252BB"
+          ],
+          "loadedRange": [
+            "$253D1",
+            "$253FB"
+          ],
+          "sha256": "c370f7553c8da59402314a39e12f8839e194164e6309d53fd7b294fa8616bb3d"
+        }
+      },
+      "22": {
+        "address": "$2545F",
+        "header": [
+          "ALKANE    ",
+          "BASE      "
+        ],
+        "places": {
+          "25": [
+            "RESEARCH  ",
+            "LABORATORY"
+          ],
+          "14": [
+            "EMERGENCY ",
+            "FACILITY  "
+          ],
+          "64": [
+            "EMERGENCY ",
+            "FACILITY  "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$2531F",
+            "$25373"
+          ],
+          "loadedRange": [
+            "$2545F",
+            "$254B3"
+          ],
+          "sha256": "d04b68a0d28e465e0426668f3117d0efc3397356a465af404195d88a9f9bc104"
+        }
+      },
+      "23": {
+        "address": "$25526",
+        "header": [
+          "ERIS BANK ",
+          "REPOSITORY"
+        ],
+        "places": {},
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$253E6",
+            "$253FB"
+          ],
+          "loadedRange": [
+            "$25526",
+            "$2553B"
+          ],
+          "sha256": "d1a689051fc5318e158a7576e4791cf905768917f703aeb04f43f4491000dd3d"
+        }
+      },
+      "24": {
+        "address": "$255C9",
+        "header": [
+          "BACCHUS   ",
+          "WAYSTATION"
+        ],
+        "places": {
+          "31": [
+            "UNCLES    ",
+            "CASINO    "
+          ],
+          "30": [
+            "BOSHERS   ",
+            "BAR       "
+          ],
+          "10": [
+            "GABRIELS  ",
+            "PLACE     "
+          ],
+          "12": [
+            "MOTHER    ",
+            "MERCURYS  "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$25489",
+            "$254F2"
+          ],
+          "loadedRange": [
+            "$255C9",
+            "$25632"
+          ],
+          "sha256": "93f9727a96249a6137c03a24b69611ffc756ff8cea24b6d0393ebe76305628af"
+        }
+      },
+      "26": {
+        "address": "$256F7",
+        "header": [
+          "MENTOR    ",
+          "WAYSTATION"
+        ],
+        "places": {},
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$255B7",
+            "$255CC"
+          ],
+          "loadedRange": [
+            "$256F7",
+            "$2570C"
+          ],
+          "sha256": "f376d138865a03237ed9cbc88a1f7bc918e63bd4a849eec0f0121424995a0742"
+        }
+      },
+      "27": {
+        "address": "$257D9",
+        "header": [
+          "DION      ",
+          "NORTH     "
+        ],
+        "places": {
+          "06": [
+            "ANNIES    ",
+            "BAR       "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$25699",
+            "$256C3"
+          ],
+          "loadedRange": [
+            "$257D9",
+            "$25803"
+          ],
+          "sha256": "05925f6256ec3320ebe7a3c3e5e8783859453e8c7d435c3d3d99c7b4437b5621"
+        }
+      },
+      "28": {
+        "address": "$258D0",
+        "header": [
+          "DION      ",
+          "EAST      "
+        ],
+        "places": {
+          "06": [
+            "ANNIES    ",
+            "BAR       "
+          ]
+        },
+        "provenance": {
+          "file": "DAM0",
+          "offsetRange": [
+            "$25790",
+            "$257BA"
+          ],
+          "loadedRange": [
+            "$258D0",
+            "$258FA"
+          ],
+          "sha256": "56131b9d414c9573da96a85c63e3529b611402b65a2f8f6595eb83261bcd764e"
+        }
+      }
+    },
+    "evidence": "docs/research/damocles-devices-and-sights.md"
+  },
   "decimalPairs": {
     "address": "$526C2",
     "pairs": [

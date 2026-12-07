@@ -227,11 +227,79 @@ def centre(sources) -> dict:
     }
 
 
+def decode_a_to_z_table(data: bytes, ptr: int) -> dict | None:
+    """Decode one $7A6C place-name table as exact 2x10-character printable ASCII rows."""
+    if data[ptr] == 0:
+        return None
+    header_bytes = data[ptr:ptr + 20]
+    if not all(32 <= byte < 127 for byte in header_bytes):
+        raise ValueError(f'A TO Z header at ${ptr:05X} contains non-printable bytes')
+    pos = ptr + 20
+    places = {}
+    missing_terminator = False
+    while data[pos] != 0:
+        cell = data[pos]
+        label = data[pos + 1:pos + 21]
+        if not all(32 <= byte < 127 for byte in label):
+            # Group 14 ($0E, VULCAN ISLAND) omits its NUL terminator and runs into group $0F.
+            missing_terminator = True
+            break
+        text = label.decode('ascii')
+        places[f'{cell:02x}'] = [text[:10], text[10:]]
+        pos += 21
+    end = pos if missing_terminator else pos + 1
+    header_text = header_bytes.decode('ascii')
+    entry = {
+        'address': f'${ptr:05X}',
+        'end': end,
+        'header': [header_text[:10], header_text[10:]],
+        'places': places,
+    }
+    if missing_terminator:
+        entry['missingTerminator'] = True
+    return entry
+
+
+def a_to_z(sources) -> dict:
+    from .catalogue import walk_group_record
+    fallback_bytes, fallback_provenance = sources.disk_slice('DAM0', 0x4D9F2, 0x4DA06)
+    fallback_text = fallback_bytes.decode('ascii')
+    groups = {}
+    for group in range(42):
+        _, _, ptr = walk_group_record(sources.ram, group)
+        decoded = decode_a_to_z_table(sources.ram, ptr)
+        if decoded is None:
+            continue
+        end = decoded.pop('end')
+        table_bytes, table_provenance = sources.disk_slice('DAM0', ptr, end)
+        # Re-decode from the verified disk slice so provenance and exported rows are identical bytes.
+        disk_decoded = decode_a_to_z_table(table_bytes + b'\x00', 0)
+        assert disk_decoded is not None
+        disk_decoded.pop('end')
+        disk_decoded['address'] = f'${ptr:05X}'
+        if decoded.get('missingTerminator'):
+            disk_decoded['missingTerminator'] = True
+        disk_decoded['provenance'] = table_provenance
+        groups[str(group)] = disk_decoded
+    return {
+        'writer': '$4DA06',
+        'updater': '$54BF8',
+        'reset': '$4E21E',
+        'tablePointer': '$7A6C',
+        'currentPointer': '$7A70',
+        'fallback': [fallback_text[:10], fallback_text[10:]],
+        'fallbackProvenance': fallback_provenance,
+        'groups': groups,
+        'evidence': 'docs/research/damocles-devices-and-sights.md',
+    }
+
+
 def writer_data(sources) -> dict:
     pairs, pair_provenance = sources.disk_slice('DAM0', 0x526C2, 0x5278A)
     return {
         'fonts': fonts(sources), 'palette': palette(sources),
         'fields': fields(sources), 'centre': centre(sources),
+        'aToZ': a_to_z(sources),
         'decimalPairs': {'address': '$526C2', 'pairs': [list(pairs[i:i + 2]) for i in range(0, len(pairs), 2)],
                          'provenance': pair_provenance},
         'gaps': [

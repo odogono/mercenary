@@ -176,7 +176,7 @@ A `handling.takeable` flag does not establish the absence of a special path, and
 | Temperature > 34 and neither slot 136 (`HEAT RESIST SUIT`) nor slot 92 (`SUNSHADE`) carried | Warning code 5 |
 | None of the above | The warning state `$7A7C` is cleared |
 
-The code is stored in `$7A7C`, `$7A64` is armed, and a sound is requested through `$04BF58`. The take handler does **not** call it. Its four callers are the drop path at `$054696`, `$0544DA`, `$058EC0` and `$059264`, so taking a PRESSURE SUIT does not clear a standing warning at the moment of the take. `$051902` is a second such consequence: carrying slot 57 (`SIGHTS`), or the object the patched operand names, reaches `$051912`, which clears four two-byte fields and sets four others in the panel area of the screen at `$042C00`. Neither consequence is predictable from `handling`, and both are reachable the moment those objects are.
+The code is stored in `$7A7C`, `$7A64` is armed, and a sound is requested through `$04BF58`. The take handler does **not** call it. Its four callers are the drop path at `$054696`, `$0544DA`, `$058EC0` and `$059264`, so taking a PRESSURE SUIT does not clear a standing warning at the moment of the take. `$051902` is a second such consequence: carrying slot 57 (`SIGHTS`), or the object the patched operand names, reaches `$051912`, which clears four two-byte fields and sets four others in the screen buffer pointed to by `$42C00` (decoded and verified live as a centred 3D-viewport crosshair in [damocles-devices-and-sights.md](damocles-devices-and-sights.md), not the panel area). Neither consequence is predictable from `handling`, and both are reachable the moment those objects are.
 
 ## Observed at the checkpoints
 

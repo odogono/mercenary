@@ -908,5 +908,20 @@ or a byte outside the message row's glyphs. `tests/test_documents.py` checks the
 payload reproduces byte for byte from the pinned capture. See
 [the Head Commands note](../../docs/research/damocles-head-commands.md).
 
+## Remaining Open-table devices and SIGHTS (#1208)
+
+```sh
+python3 research/damocles-st/scripts/devices-and-sights-probe.py decode \
+  --run research/damocles-st/work/observe-first-world-20260818T101013Z-c5a32b7d
+python3 research/damocles-st/scripts/devices-and-sights-probe.py live \
+  --roms roms --case ghettoblaster
+```
+
+Verifies the Open-table lifecycle, switch persistence, YM2149 mixer interactions, `A TO Z COMPUTER`
+live two-row location readout (`$04DA06`), and `SIGHTS` viewport crosshair (`$051902`/`$051912`).
+`damocleslab.panel_writers.a_to_z` exports the exact 2×10-character place tables and `$04D9F2`
+fallback into `payload/damocles/panel.json`. See
+[the devices and SIGHTS note](../../docs/research/damocles-devices-and-sights.md).
+
 See [`SPEC.md`](SPEC.md), [`BOOT-AND-UNPACKING.md`](BOOT-AND-UNPACKING.md), and
 [`HATARI-RESEARCH.md`](HATARI-RESEARCH.md).
