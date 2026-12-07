@@ -92,11 +92,11 @@ const CAPTURES: Readonly<Record<string, string>> = {
   'gameplay-opening':
     '71b957b3b7124959b01bd40b896c921d37902c18cfca042bef1906b155ef0170'
 };
-/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, AURORA, PAN, THALIA,
-/// BACCHUS, JASON, TOLOSA, PERSEUS, SAPPHIRE, DAMOCLES) and their islands' workspace groups.
-/// AURORA, JASON, SAPPHIRE, and DAMOCLES each bind a bare island in the shared group 0 with no
-/// placed cells (#1111, #1225). Each admitted Body's islands' workspace groups, in island-list
-/// order (ADR 0065).
+/// The admitted Bodies (DION, CLOTHO, GAEA, ERIS, VESTA, METIS, LOGOS, AURORA, TRITON, PAN,
+/// THALIA, JUNO, BACCHUS, JASON, TOLOSA, PERSEUS, SAPPHIRE, DAMOCLES) and their islands'
+/// workspace groups. AURORA, TRITON, JUNO, JASON, SAPPHIRE, and DAMOCLES each bind a bare island
+/// in the shared group 0 with no placed cells (#1111, #1225, #1226). Each admitted Body's islands'
+/// workspace groups, in island-list order (ADR 0065).
 const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [16, [2, 27, 28]],
   [24, [50]],
@@ -106,8 +106,10 @@ const BODY_GROUPS: ReadonlyMap<number, readonly number[]> = new Map([
   [60, [3]],
   [68, [8]],
   [72, [0]],
+  [76, [0]],
   [80, [12]],
   [84, [11]],
+  [88, [0]],
   [92, [24]],
   [96, [0]],
   [100, [23]],
@@ -712,8 +714,10 @@ const readSystem = (raw: Row): TourcraftSystem => {
     ['metis', 60],
     ['logos', 68],
     ['aurora', 72],
+    ['triton', 76],
     ['pan', 80],
     ['thalia', 84],
+    ['juno', 88],
     ['bacchus', 92],
     ['jason', 96],
     ['tolosa', 100],

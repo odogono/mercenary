@@ -89,6 +89,27 @@ const CONSTANTS: CraftConstants = {
   zero: 0xff_00_10_00
 };
 
+/// ROM `$59CC6`: live atmospheric pressure `$6F30 > $40` (`64`) triggers emergency
+/// space escape (`$56ADC`, docs/research/mercenary-iii-remaining-bodies.md §1).
+export const PRESSURE_ESCAPE_THRESHOLD = 64;
+
+/// ROM `$59CAC..$59CC2`: live atmospheric pressure `$6F30` on a surface pass.
+/// `basePressure` is byte 3 (`$6FDD`) of the bound Body's `environment` longword
+/// (`120` on `TRITON`, `180` on `JUNO`, `0` on vacuum Bodies, `3` on `SOLON`).
+/// Above `alt_hi = 256`, pressure is `0`; otherwise `(basePressure * (256 - alt_hi)) >> 8`.
+export const atmosphericPressure = (
+  basePressure: number,
+  y: number
+): number => {
+  const altHi = y >>> 16;
+  return altHi > 256 ? 0 : (basePressure * (256 - altHi)) >> 8;
+};
+
+/// Whether a Body's sea-level pressure (`alt_hi = 0`, `$6FDD`) exceeds the
+/// emergency escape threshold (`64`), making it a fly-in-only gas giant (`TRITON`, `JUNO`).
+export const isGasGiantBody = (body: Pick<TourcraftBody, 'flags'>): boolean =>
+  (body.flags[3] ?? 0) > PRESSURE_ESCAPE_THRESHOLD;
+
 const bodyForPass = (body: TourcraftBody): CraftBody => ({
   extent: body.encodedSize,
   turn: 0,
@@ -328,6 +349,9 @@ export class TourcraftFlight {
   /// The recorded key this frame consumed, if any: the playback reader `$56610` stores it in
   /// the last-key latch `$71FB` as a live key would be (#1099).
   consumedKey: number | null = null;
+  /// Whether this frame triggered ROM `$59CCA -> $56ADC` atmospheric pressure auto-escape
+  /// (so the session displays system message `$08`).
+  pressureEscaped = false;
 
   private consume(kind: string): number | null {
     if (this.state.pilot === 'eagle') {
@@ -354,9 +378,11 @@ export class TourcraftFlight {
     liveStick: number,
     service: () => void = () => {},
     collision: () => void = () => {},
-    bodyRotation = 0
+    bodyRotation = 0,
+    outdoors = true
   ): void {
     this.consumedKey = null;
+    this.pressureEscaped = false;
     if (this.state.mode === 'foot') {
       return;
     }
@@ -415,7 +441,7 @@ export class TourcraftFlight {
       cabinOffset = (cabinOffset - 16) & 65_535;
     }
     this.state = { ...this.state, cabinOffset, craft };
-    this.pass(service, collision, liveStick);
+    this.pass(service, collision, liveStick, outdoors);
     this.state = {
       ...this.state,
       frameWord: (this.state.frameWord + 1) & 65_535
@@ -425,7 +451,8 @@ export class TourcraftFlight {
   private pass(
     service: () => void,
     collision: () => void,
-    liveStick = 0
+    liveStick = 0,
+    outdoors = true
   ): void {
     const held =
       this.state.pilot === 'eagle'
@@ -443,7 +470,7 @@ export class TourcraftFlight {
         s => s.slot === (this.state.pilot === 'eagle' ? 3 : 1)
       )!;
       const run =
-        this.state.pilot === 'eagle'
+        this.state.pilot === 'eagle' || craft.swing
           ? craftMotionPass
           : (
               program: CraftProgram,
@@ -497,6 +524,25 @@ export class TourcraftFlight {
           z: retried.z & 0x0f_ff_ff_ff
         };
         collision();
+      }
+      if (mode === 'surface' && outdoors && !craft.swing) {
+        const basePressure =
+          this.content.system.bodies.find(b => b.offset === body)?.flags[3] ??
+          0;
+        if (
+          atmosphericPressure(basePressure, craft.y) > PRESSURE_ESCAPE_THRESHOLD
+        ) {
+          // ROM `$59CAC..$59CCA -> $56ADC`: live atmospheric pressure `$6F30 > $40`
+          // prints system message `$08` and triggers the emergency space-launch swing
+          // whenever the craft is outdoors, airborne (`contact === 0`), and
+          // space-capable (`+$1A >= 100`, checked by `launch`). Carrying ACME UNIVERSAL
+          // does not bypass this check.
+          const escaped = launch(this.program, slot, craft, false);
+          if (escaped.outcome === 'launched') {
+            craft = escaped.state;
+            this.pressureEscaped = true;
+          }
+        }
       }
       if (mode !== 'foot' && priorY >>> 16 >= CONSTANTS.spaceEntry) {
         const entered = enterSpace(

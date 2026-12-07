@@ -273,6 +273,29 @@
       "sha256": "68b98ab8e943022773a78dda11034afce06108de0d76a7171d863459a4ac2526"
     },
     {
+      "id": "body-19",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 0,
+          "id": "island-19-00",
+          "landColour": 532,
+          "origin": [
+            3337,
+            3213
+          ],
+          "source": "$63266"
+        }
+      ],
+      "name": "TRITON",
+      "offset": 76,
+      "range": [
+        "$63266",
+        "$63272"
+      ],
+      "sha256": "116feb444e0d938247080fc3b93f627f74b71b6edfe485cd945787a4b11ce135"
+    },
+    {
       "id": "body-20",
       "islands": [
         {
@@ -317,6 +340,29 @@
         "$6328A"
       ],
       "sha256": "8fa81673041bf55f4a71096b43b8fbb6c0a68616089009e53ddc774f1af5e469"
+    },
+    {
+      "id": "body-22",
+      "islands": [
+        {
+          "geometry": "island-06330a",
+          "group": 0,
+          "id": "island-22-00",
+          "landColour": 582,
+          "origin": [
+            3475,
+            854
+          ],
+          "source": "$6328A"
+        }
+      ],
+      "name": "JUNO",
+      "offset": 88,
+      "range": [
+        "$6328A",
+        "$63296"
+      ],
+      "sha256": "58370f8d54efe313d431ab4bd1141b1c7c8bd1512e83cc80f56da1cf7a6c9d6d"
     },
     {
       "id": "body-23",
@@ -5934,8 +5980,10 @@
         "island-15-00",
         "island-17-00",
         "island-18-00",
+        "island-19-00",
         "island-20-00",
         "island-21-00",
+        "island-22-00",
         "island-23-00",
         "island-24-00",
         "island-25-00",
@@ -35206,6 +35254,44 @@
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
+        "body": "body-19",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07BB6",
+                "$07BBA"
+              ],
+              "sha256": "5c34b265190908a08846bb4fac2220d0ef7b685e5cf8ce5e497303f3b8feedc5"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$0551E",
+                "$05520"
+              ],
+              "sha256": "4a86aec12d4de2fe7f289cb9d297e3d384b0cf0a926e9033d5435c5065977187"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "c7de096e04f0a3c4bb5c77930c445c2d60bbebf2d66af5dfb8228c2e38585e46",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
         "body": "body-20",
         "disposition": "recovered",
         "sourceRanges": [
@@ -35279,6 +35365,44 @@
           }
         ],
         "sourceRecordSha256": "17338c14271bd8b02d8d6f11f6566cfd71cc0578769941dc9a68b4d39804c6d3",
+        "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
+      },
+      {
+        "body": "body-22",
+        "disposition": "recovered",
+        "sourceRanges": [
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$07BC2",
+                "$07BC6"
+              ],
+              "sha256": "8a12133ee3586861d9ff17884217fd833c632dfdf970de5bcf94716ed6f9df29"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$0552A",
+                "$0552C"
+              ],
+              "sha256": "2fbfb79e658f517e3de024056ee67edbe223626665324b3a53822f838c5085c5"
+            }
+          },
+          {
+            "source": "catalogue-immutable",
+            "sourceRange": {
+              "range": [
+                "$5A178",
+                "$5A1A6"
+              ],
+              "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+            }
+          }
+        ],
+        "sourceRecordSha256": "7d341d632a2b8d971d2ae7c81d544ecd8458cf0d1120a04c41766381c8accbd4",
         "usage": "own sky/sea data and setup-reader evidence; land/road composition uses selected group binding"
       },
       {
@@ -47264,8 +47388,10 @@
       "body-15",
       "body-17",
       "body-18",
+      "body-19",
       "body-20",
       "body-21",
+      "body-22",
       "body-23",
       "body-24",
       "body-25",
@@ -49363,6 +49489,17 @@
       ],
       "pointer": "$7933"
     },
+    "juno": {
+      "bodyIndices": [
+        0,
+        29,
+        23,
+        24,
+        25,
+        26
+      ],
+      "pointer": "$7925"
+    },
     "logos": {
       "bodyIndices": [
         0,
@@ -49430,6 +49567,15 @@
         26
       ],
       "pointer": "$793A"
+    },
+    "triton": {
+      "bodyIndices": [
+        0,
+        29,
+        20,
+        21
+      ],
+      "pointer": "$7916"
     },
     "vesta": {
       "bodyIndices": [
