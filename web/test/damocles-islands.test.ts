@@ -445,3 +445,78 @@ describe('the recovered shape of each Lachesis island', () => {
     }
   });
 });
+
+interface Observation {
+  readonly bodyX: number;
+  readonly bodyZ: number;
+  readonly classification: LandSea;
+  readonly id: string;
+  readonly record: string;
+}
+
+/// DION's three records, in list order: BIRMINGHAM ISLAND, DION NORTH, DION EAST. Their
+/// origins are 64 to 80 cells apart, close enough that the nearest record is often not the
+/// one whose coast a position stands by.
+const dion = async (): Promise<ErisSurface> => {
+  const [catalogue, presentation] = await Promise.all([
+    loadCatalogue(),
+    Bun.file(new URL('../damocles/eris.json', import.meta.url)).json()
+  ]);
+  return erisSurfaceFrom(
+    catalogue,
+    modelsOf(catalogue),
+    readErisPresentation(presentation),
+    { bodyId: 'body-4', origin: { x: 3252, z: 1314 } }
+  );
+};
+
+/// The engine's own `$7894` and `$78A6` at each of the 92 points, read at the position it
+/// republished in `$7A92`/`$7A9A` (research/damocles-st/scenarios/dion-island-sweep.json).
+const observations = async (): Promise<readonly Observation[]> =>
+  (
+    await Bun.file(
+      new URL(
+        '../../research/damocles-st/scenarios/dion-island-sweep.json',
+        import.meta.url
+      )
+    ).json()
+  ).observations;
+
+describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
+  test('selects the record and answers land or sea as the engine did at all 92 points', async () => {
+    const surface = await dion();
+    const rows = await observations();
+    expect(rows).toHaveLength(92);
+    for (const row of rows) {
+      const answer = answerAt(surface, row.bodyX, row.bodyZ);
+      expect({
+        id: row.id,
+        island: answer.island?.id,
+        kind: answer.kind
+      }).toEqual({
+        id: row.id,
+        island: row.record,
+        kind: row.classification
+      });
+    }
+  });
+
+  test('measures the nearest record from the sub-cell position, not the whole cell', async () => {
+    const surface = await dion();
+    // Whole cell (3291,1339) is exactly as far from BIRMINGHAM ISLAND's origin (3252,1314) as
+    // from DION NORTH's (3316,1378): 39² + 25² either way. The engine published DION NORTH,
+    // which is what the fractional position 3291.19,1339.84 is nearer to.
+    expect(answerAt(surface, 3291.19, 1339.84).island?.id).toBe(
+      'island-dion-06317e'
+    );
+  });
+
+  test('classifies a position inside one island against the nearer record, which says sea', async () => {
+    const surface = await dion();
+    // Inside BIRMINGHAM ISLAND's polygon at its east coast, but nearer DION EAST's origin:
+    // the engine measured it against DION EAST's coast and answered sea.
+    const answer = answerAt(surface, 3287.5, 1317.5);
+    expect(answer.kind).toBe('sea');
+    expect(answer.island?.id).toBe('island-dion-063188');
+  });
+});

@@ -1,0 +1,1112 @@
+{
+  "description": "The engine's answers to the #395 Dion sweep: run island-classification-20261207T182633Z-99e88d9c, island-classification-probe.py restoring research/damocles-st/snapshots/dion-north-airborne.sav (EAGLE NINE S E in flight on DION) once per point of dion-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells; record is $7894 and kind is $78A6 (0 core, 1 land, $FFFF sea).",
+  "run": "island-classification-20261207T182633Z-99e88d9c",
+  "body": "body-4",
+  "snapshot": "dion-north-airborne.sav",
+  "observations": [
+    {
+      "id": "birmingham-island-core",
+      "kind": "core",
+      "bodyX": 3260.002747,
+      "bodyZ": 1322.002014,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "birmingham-island-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3220.503113,
+      "bodyZ": 1322.502289,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3298.503448,
+      "bodyZ": 1322.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3259.504089,
+      "bodyZ": 1292.503006,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3259.504089,
+      "bodyZ": 1352.503006,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge00-in",
+      "kind": "edge",
+      "bodyX": 3230.413513,
+      "bodyZ": 1319.229889,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge00-out",
+      "kind": "edge",
+      "bodyX": 3224.592712,
+      "bodyZ": 1317.774689,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge01-in",
+      "kind": "edge",
+      "bodyX": 3237.49585,
+      "bodyZ": 1328.259811,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge01-out",
+      "kind": "edge",
+      "bodyX": 3233.510666,
+      "bodyZ": 1332.74498,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge02-in",
+      "kind": "edge",
+      "bodyX": 3265.091751,
+      "bodyZ": 1339.560837,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge02-out",
+      "kind": "edge",
+      "bodyX": 3263.915466,
+      "bodyZ": 1345.444473,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge03-in",
+      "kind": "edge",
+      "bodyX": 3285.819443,
+      "bodyZ": 1337.160416,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge03-out",
+      "kind": "edge",
+      "bodyX": 3291.187073,
+      "bodyZ": 1339.844376,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge04-in",
+      "kind": "edge",
+      "bodyX": 3285.656754,
+      "bodyZ": 1319.450714,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge04-out",
+      "kind": "edge",
+      "bodyX": 3291.349442,
+      "bodyZ": 1317.553833,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge05-in",
+      "kind": "edge",
+      "bodyX": 3263.915146,
+      "bodyZ": 1305.444229,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge05-out",
+      "kind": "edge",
+      "bodyX": 3265.092392,
+      "bodyZ": 1299.56131,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "birmingham-island-edge06-in",
+      "kind": "edge",
+      "bodyX": 3238.624756,
+      "bodyZ": 1308.62384,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "birmingham-island-edge06-out",
+      "kind": "edge",
+      "bodyX": 3234.382462,
+      "bodyZ": 1304.38147,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-core",
+      "kind": "core",
+      "bodyX": 3324.002319,
+      "bodyZ": 1386.001709,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "dion-north-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3270.504089,
+      "bodyZ": 1380.503006,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3346.503448,
+      "bodyZ": 1380.502533,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3308.504089,
+      "bodyZ": 1356.503006,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3308.504395,
+      "bodyZ": 1404.503235,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge00-in",
+      "kind": "edge",
+      "bodyX": 3282.624054,
+      "bodyZ": 1388.380707,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge00-out",
+      "kind": "edge",
+      "bodyX": 3278.382462,
+      "bodyZ": 1392.624084,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge01-in",
+      "kind": "edge",
+      "bodyX": 3300.87619,
+      "bodyZ": 1393.526199,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge01-out",
+      "kind": "edge",
+      "bodyX": 3300.132294,
+      "bodyZ": 1399.480042,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge02-in",
+      "kind": "edge",
+      "bodyX": 3325.915466,
+      "bodyZ": 1393.561081,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge02-out",
+      "kind": "edge",
+      "bodyX": 3327.092392,
+      "bodyZ": 1399.444702,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge03-in",
+      "kind": "edge",
+      "bodyX": 3335.544571,
+      "bodyZ": 1382.009583,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge03-out",
+      "kind": "edge",
+      "bodyX": 3341.462646,
+      "bodyZ": 1382.995728,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge04-in",
+      "kind": "edge",
+      "bodyX": 3331.16217,
+      "bodyZ": 1369.186081,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge04-out",
+      "kind": "edge",
+      "bodyX": 3333.845367,
+      "bodyZ": 1363.819473,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-north-edge05-in",
+      "kind": "edge",
+      "bodyX": 3301.845047,
+      "bodyZ": 1377.185837,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-north-edge05-out",
+      "kind": "edge",
+      "bodyX": 3299.16185,
+      "bodyZ": 1371.819229,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-core",
+      "kind": "core",
+      "bodyX": 3324.002319,
+      "bodyZ": 1306.001709,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "dion-east-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3294.503448,
+      "bodyZ": 1306.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3362.503769,
+      "bodyZ": 1306.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3328.504089,
+      "bodyZ": 1276.503006,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3328.503448,
+      "bodyZ": 1336.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge00-in",
+      "kind": "edge",
+      "bodyX": 3329.451813,
+      "bodyZ": 1323.656296,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge00-out",
+      "kind": "edge",
+      "bodyX": 3327.555695,
+      "bodyZ": 1329.349228,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge01-in",
+      "kind": "edge",
+      "bodyX": 3347.775848,
+      "bodyZ": 1325.592133,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge01-out",
+      "kind": "edge",
+      "bodyX": 3349.231049,
+      "bodyZ": 1331.412933,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge02-in",
+      "kind": "edge",
+      "bodyX": 3342.006912,
+      "bodyZ": 1310.166382,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge02-out",
+      "kind": "edge",
+      "bodyX": 3346.999969,
+      "bodyZ": 1306.838684,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge03-in",
+      "kind": "edge",
+      "bodyX": 3319.554047,
+      "bodyZ": 1289.348007,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge03-out",
+      "kind": "edge",
+      "bodyX": 3321.452148,
+      "bodyZ": 1283.65654,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge04-in",
+      "kind": "edge",
+      "bodyX": 3307.186417,
+      "bodyZ": 1291.843887,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge04-out",
+      "kind": "edge",
+      "bodyX": 3301.819809,
+      "bodyZ": 1289.16069,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "dion-east-edge05-in",
+      "kind": "edge",
+      "bodyX": 3310.998947,
+      "bodyZ": 1308.837921,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "dion-east-edge05-out",
+      "kind": "edge",
+      "bodyX": 3306.006912,
+      "bodyZ": 1312.166382,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "steal-birmingham-island-by-dion-east-0",
+      "kind": "steal",
+      "bodyX": 3287.503113,
+      "bodyZ": 1317.502289,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "steal-birmingham-island-by-dion-east-1",
+      "kind": "steal",
+      "bodyX": 3290.503113,
+      "bodyZ": 1326.502289,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "steal-birmingham-island-by-dion-east-2",
+      "kind": "steal",
+      "bodyX": 3291.503113,
+      "bodyZ": 1330.502289,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eisland-misland-ceast-0",
+      "kind": "metric",
+      "bodyX": 3285.503769,
+      "bodyZ": 1310.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eisland-misland-ceast-1",
+      "kind": "metric",
+      "bodyX": 3287.502747,
+      "bodyZ": 1321.502014,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "metric-eisland-misland-ceast-2",
+      "kind": "metric",
+      "bodyX": 3291.504089,
+      "bodyZ": 1336.503006,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eisland-meast-cisland-0",
+      "kind": "metric",
+      "bodyX": 3277.503113,
+      "bodyZ": 1278.502289,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eisland-meast-cisland-1",
+      "kind": "metric",
+      "bodyX": 3279.504395,
+      "bodyZ": 1289.503235,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eisland-meast-cisland-2",
+      "kind": "metric",
+      "bodyX": 3283.503769,
+      "bodyZ": 1304.502777,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-enorth-misland-cnorth-0",
+      "kind": "metric",
+      "bodyX": 3226.503769,
+      "bodyZ": 1405.502777,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-enorth-misland-cnorth-1",
+      "kind": "metric",
+      "bodyX": 3244.503769,
+      "bodyZ": 1404.502777,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-enorth-misland-cnorth-2",
+      "kind": "metric",
+      "bodyX": 3252.503769,
+      "bodyZ": 1405.502777,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-misland-ceast-0",
+      "kind": "metric",
+      "bodyX": 3285.503113,
+      "bodyZ": 1307.502289,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-misland-ceast-1",
+      "kind": "metric",
+      "bodyX": 3290.503769,
+      "bodyZ": 1321.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-misland-ceast-2",
+      "kind": "metric",
+      "bodyX": 3292.503448,
+      "bodyZ": 1337.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cisland-0",
+      "kind": "metric",
+      "bodyX": 3277.503448,
+      "bodyZ": 1275.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cisland-1",
+      "kind": "metric",
+      "bodyX": 3282.503769,
+      "bodyZ": 1289.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cisland-2",
+      "kind": "metric",
+      "bodyX": 3284.503769,
+      "bodyZ": 1305.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cnorth-0",
+      "kind": "metric",
+      "bodyX": 3357.504089,
+      "bodyZ": 1337.503006,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cnorth-1",
+      "kind": "metric",
+      "bodyX": 3361.503769,
+      "bodyZ": 1337.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "metric-eeast-meast-cnorth-2",
+      "kind": "metric",
+      "bodyX": 3363.503769,
+      "bodyZ": 1337.502777,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north--12-a",
+      "kind": "bisector",
+      "bodyX": 3291.428375,
+      "bodyZ": 1336.456879,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north--12-b",
+      "kind": "bisector",
+      "bodyX": 3293.549347,
+      "bodyZ": 1338.577927,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north-+0-a",
+      "kind": "bisector",
+      "bodyX": 3282.942047,
+      "bodyZ": 1344.941315,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north-+0-b",
+      "kind": "bisector",
+      "bodyX": 3285.064468,
+      "bodyZ": 1347.063477,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north-+12-a",
+      "kind": "bisector",
+      "bodyX": 3274.458191,
+      "bodyZ": 1353.427612,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-north-+12-b",
+      "kind": "bisector",
+      "bodyX": 3276.579483,
+      "bodyZ": 1355.548904,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east--12-a",
+      "kind": "bisector",
+      "bodyX": 3279.638168,
+      "bodyZ": 1294.724884,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east--12-b",
+      "kind": "bisector",
+      "bodyX": 3282.548569,
+      "bodyZ": 1293.997284,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east-+0-a",
+      "kind": "bisector",
+      "bodyX": 3282.548248,
+      "bodyZ": 1306.366333,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east-+0-b",
+      "kind": "bisector",
+      "bodyX": 3285.45929,
+      "bodyZ": 1305.639206,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east-+12-a",
+      "kind": "bisector",
+      "bodyX": 3285.458313,
+      "bodyZ": 1318.007782,
+      "record": "island-dion-063174",
+      "origin": [
+        3252,
+        1314
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "bisector-birmingham-island-dion-east-+12-b",
+      "kind": "bisector",
+      "bodyX": 3288.36969,
+      "bodyZ": 1317.280899,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east--12-a",
+      "kind": "bisector",
+      "bodyX": 3304.004089,
+      "bodyZ": 1339.503006,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east--12-b",
+      "kind": "bisector",
+      "bodyX": 3304.004395,
+      "bodyZ": 1336.503235,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east-+0-a",
+      "kind": "bisector",
+      "bodyX": 3316.003769,
+      "bodyZ": 1339.502777,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east-+0-b",
+      "kind": "bisector",
+      "bodyX": 3316.004089,
+      "bodyZ": 1336.503006,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east-+12-a",
+      "kind": "bisector",
+      "bodyX": 3328.004089,
+      "bodyZ": 1339.503006,
+      "record": "island-dion-06317e",
+      "origin": [
+        3316,
+        1378
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-dion-north-dion-east-+12-b",
+      "kind": "bisector",
+      "bodyX": 3328.003448,
+      "bodyZ": 1336.502533,
+      "record": "island-dion-063188",
+      "origin": [
+        3316,
+        1298
+      ],
+      "classification": "sea"
+    }
+  ]
+}

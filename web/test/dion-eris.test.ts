@@ -282,9 +282,10 @@ test('walking onto another island binds its workspace and services', () => {
   frames(s);
   s.switchToBody('eris');
   s.teleportToCell(8, 3);
-  // Just on Capital City's side of the cell nearest-island first measures as Snow Island's
-  // (origins (64, 128) and (32, 1056): cell 592 ties, and a tie keeps the first island).
-  const boundary = 593 * 65_536 - 64;
+  // Just on Capital City's side of the point nearest-island first measures as Snow Island's
+  // (origins (64, 128) and (32, 1056) are equidistant at z = 592; the distance is measured
+  // from the exact position, not the whole cell, #395).
+  const boundary = 592 * 65_536 - 64;
   s.standFor(48 * 65_536, boundary, 512);
   expect(owners(s)['location']!['group']).toBe(18);
   s.intent = { ...IDLE, walk: 1 };

@@ -676,7 +676,10 @@ exist.
   five islands are far enough apart that no probe point was ambiguous, and every
   observed selection matched a plain nearest-origin reading, but the exact metric
   is unrecovered and will matter where records are close — Lachesis's ten are
-  100 cells apart on one axis.
+  100 cells apart on one axis. The #395 sweep of DION, whose records compete,
+  narrows it: sub-cell Euclidean distance matches every selection and Manhattan,
+  Chebyshev and whole-cell readings do not
+  ([the census](damocles-island-census.md#live-sweep-of-dion-395)).
 - **`$7A1A` versus the draw stream's own colour word.** Both hold each island's
   colour and this note did not establish whether either can differ from the
   other.

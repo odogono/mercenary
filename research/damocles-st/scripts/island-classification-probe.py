@@ -58,7 +58,7 @@ from damocleslab.laboratory import (  # noqa: E402
     resolve_images,
     resolve_roms_root,
 )
-from damocleslab.runtime import build_hatari_command, headless_env  # noqa: E402
+from damocleslab.runtime import build_hatari_command, headless_env, retarget_memstate  # noqa: E402
 from damocleslab.toolchain import discover_toolchain  # noqa: E402
 
 SNAPSHOTS = LAB_ROOT / "snapshots"
@@ -247,6 +247,12 @@ def run_points(points: list[dict[str, Any]], *, roms: Path, settle_vbls: int,
         raise LabError(f"Snapshot not found: {snapshot}")
     run = WORK_ROOT / _run_id("island-classification")
     run.mkdir(parents=True)
+    # A memstate names the TOS and floppy paths of the machine that captured it,
+    # and Hatari reloads both from there; point them at the pinned images so a
+    # capture from another checkout or the Hatari.app bundle restores here.
+    retargeted = run / "retargeted.sav"
+    retarget_memstate(snapshot, retargeted, tos=tos, program=program)
+    snapshot = retargeted
     observed = []
     for point in points:
         # A point is only evidence if the engine's own published position is the
