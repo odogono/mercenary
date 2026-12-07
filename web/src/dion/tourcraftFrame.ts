@@ -107,7 +107,7 @@ export const tourcraftFrameWorld = (
     regions: [
       {
         bounds: { x: [-32_768, 32_767], z: [-32_768, 32_767] },
-        flags: 0x80_00,
+        flags: 0xc0_00,
         queue: []
       }
     ],

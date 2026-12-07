@@ -546,6 +546,14 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     s.prependDamageEntry(27, 0x34);
     s.switchToBody('LOGOS');
     s.setFlags({ [FLAG_LAND_TITLE]: false, [FLAG_PLANNING_PERMISSION]: false });
+    // Regression: empty/suppressed `8:$32` must report exterior `regionFlags` (`0xc000`), not indoor `0x8000`,
+    // so a real on-foot Drop without synthetic `regionFlags` overrides is never refused with NO ROOM.
+    expect(s.teleportToCell(2, 3)).toEqual({ kind: 'moved' });
+    frames(s, 2);
+    expect(
+      (s.snapshot.tourcraft!.owners['candidate']!['regionFlags']! & 0x40_00) !==
+        0
+    ).toBe(true);
     s.standFor(LOGOS_SITE_X, LOGOS_SITE_Z);
     drainIdle(s, 150);
     s.bringToHead(213);
