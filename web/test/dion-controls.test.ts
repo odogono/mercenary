@@ -147,3 +147,29 @@ test('manual craft bindings send forward/reverse throttle, stop, scaling and lau
     'leave'
   ]);
 });
+
+test('Space reaches throttleKey(57) on foot for casino machines without double-firing aboard', () => {
+  const onFootCalls: number[] = [];
+  const onFoot = new BrowserControlProfile(
+    dionControlActions({
+      act: () => undefined,
+      extendedControls: () => false,
+      passenger: () => false,
+      throttleKey: value => onFootCalls.push(value)
+    })
+  );
+  onFoot.keyDown(key('Space'));
+  expect(onFootCalls).toEqual([57]);
+
+  const aboardCalls: number[] = [];
+  const aboard = new BrowserControlProfile(
+    dionControlActions({
+      act: () => undefined,
+      extendedControls: () => false,
+      passenger: () => true,
+      throttleKey: value => aboardCalls.push(value)
+    })
+  );
+  aboard.keyDown(key('Space'));
+  expect(aboardCalls).toEqual([57]);
+});

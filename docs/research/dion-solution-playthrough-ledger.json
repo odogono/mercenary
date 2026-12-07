@@ -83,6 +83,14 @@
       "10.5": "passed"
     }
   },
+  "ending-casino": {
+    "started": "2026-12-07T11:51:37.824Z",
+    "steps": {
+      "C.1": "passed",
+      "C.2": "passed",
+      "C.3": "passed"
+    }
+  },
   "ending-tax-swindle": {
     "started": "2026-12-07T11:16:36.619Z",
     "steps": {

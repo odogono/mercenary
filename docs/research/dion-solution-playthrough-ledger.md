@@ -13,7 +13,7 @@ so a failed step is a lead until it is checked against that baseline. A harness 
 steering’s failure, not the session’s; an unconfirmed lead is the session refusing a step.
 Triage turns a lead into a missing feature, a confirmed divergence or a solution error.
 
-Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION and LOGOS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS). ACAR does not order the explosives it lists; the order here
+Chapters split where the solution moves to another Body. Dion offers METIS, TOLOSA, ERIS, VESTA, DAMOCLES, CLOTHO, GAEA, DION, LOGOS and BACCHUS, covering the full ACAR/*Blow it up* route plus alternate endings (including *Discredit / Tax Swindle* on LOGOS and *Bankrupt Bil / Bacchus Casino* on BACCHUS). ACAR does not order the explosives it lists; the order here
 is the harness’s own.
 
 Steps are paraphrased with a citation; no solution text is copied here. An Evidence
@@ -206,6 +206,23 @@ It assumes: the BUS PASS (as Chapter 1 step 1.1 does), TAXICARD and ACME UNIVERS
 
 - **10.1, noted (did not stop the step).** solution error (ACAR Part 1): taking PULVIN ORE in Chapter 4 already sets universal win flag $16 (flags[22]) via $75F0A, which suppresses Bil’s hostile pursuit ($523E8) and makes Script $7A ($76094) print "…"; Chapter 10 therefore starts from the pre-win branch (without Chapters 3–4’s election/Pulvin win or Chapter 5’s 250M deal) so steps 10.2–10.5 can run
 - **10.5, noted (did not stop the step).** verifies Script $7A’s State Hero branch (flag $0A clear: "…" / "…") rather than the candidate branch ($75F84), because ACAR’s candidate registration is omitted from the pre-win start
+
+## Bankrupt Bil / Bacchus Casino ending ($76) (`ending-casino`)
+
+Run 2026-12-07T11:51:37.824Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: ELECTROMAGNET (slot 131, CLOTHO AMPLIN ELECTONICS 50:$56) acquired via a real Take action; standing on BACCHUS at BACCHUS WAYSTATION 00-03 (outside BOSHERS BAR 24:$30, opening 51,009,000.00 credits, shared casino bankroll $731E = 150, flag $0A / $10 / $16 / $17 clear).
+
+3 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| C.1 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 1. Unoffered Body: BACCHUS (body-23, offset $5C, group 24) | Enter BOSHERS BAR (24:$30) on BACCHUS, walk up to the FRUIT MACHINE (146) and open ELECTROMAGNET (131). | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:01:37 | 00-03-30 |
+| C.2 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 2. Casino Minigames & Rigging Mechanics (ROM Disassembly) | Play FRUIT MACHINE with Space and use ELECTROMAGNET (+) to lock three Bells for the first 50M Magic Jackpot. | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:01:51 | 00-03-44 |
+| C.3 | [mercenary-iii-casino-ending.md](mercenary-iii-casino-ending.md) 3. Script $76 (118, $75E9D, avail = $E0) — Complete Flow | Continue rigging 50M Magic Jackpots on the FRUIT MACHINE until the casino bankroll ($731E) goes negative and triggers Script $76. | BACCHUS · BACCHUS WAYSTATION · 00-03 · Floor 0 | passed | 0:03:06 | 00-04-59 |
+
+### Gaps
+
+None in this chapter.
 
 ## Discredit / Tax Swindle ending ($78) (`ending-tax-swindle`)
 
