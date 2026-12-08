@@ -190,6 +190,24 @@ It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (e
 
 None in this chapter.
 
+## The GHETTOBLASTER, GEIGER COUNTER, A TO Z COMPUTER and SIGHTS (`devices`)
+
+Run 2026-12-08T06:43:33.155Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot outside Capital Spaceport on ERIS, 07-08, where a New Game starts; the GHETTOBLASTER, the GEIGER COUNTER, the A TO Z COMPUTER and SIGHTS carried: no route gathering them is played, since they lie on several Bodies; the NOVABOMB left on ERIS 1,500 units from the start, rather than in Ur City on GAEA, where it is found; unlike a played route: the impact clock and session time are a New Game’s; no switch is on and no offer is accepted.
+
+4 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 1 | Switch the GHETTOBLASTER on, put it down, pick it up again and switch it off. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:05 | 02-47-24 |
+| 10.2 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 2 | Switch the GEIGER COUNTER on near the NOVABOMB, listen, and switch it off. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:11 | 02-47-17 |
+| 10.3 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 3 | Open the A TO Z COMPUTER at Capital Spaceport and read where you are. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:14 | 02-47-14 |
+| 10.4 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 4 | Carry SIGHTS, put them down and pick them up again. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:16 | 02-47-13 |
+
+### Gaps
+
+None in this chapter.
+
 ## DAMOCLES destroyed from the AUTHORS COMPUTER (`ending-authors-computer-damocles`)
 
 Run 2026-12-02T10:17:03.236Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.

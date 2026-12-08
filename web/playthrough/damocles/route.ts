@@ -538,3 +538,43 @@ export const EXPLOSIVES_DAMOCLES = {
     target: { body: DAMOCLES }
   }
 } as const satisfies Record<string, SolutionStep>;
+
+const DEVICES_NOTE = 'damocles-devices-and-sights.md';
+const SPACEPORT = { body: ERIS, cell: '07-08', island: CAPITAL } as const;
+
+/// The remaining Open-table devices and SIGHTS, an Evidence Playthrough (#1213): each carried
+/// outside Capital Spaceport, with the NOVABOMB left on ERIS nearby.
+export const DEVICES = {
+  aToZ: {
+    cite: { note: DEVICES_NOTE, section: 'What was found, item 3' },
+    id: '10.3',
+    proves:
+      'the A TO Z COMPUTER opens on the centre box and, once it has scrolled in, reads CAPITAL / SPACEPORT for the cell; its +, - and * keys change nothing',
+    says: 'Open the A TO Z COMPUTER at Capital Spaceport and read where you are.',
+    target: SPACEPORT
+  },
+  geigerCounter: {
+    cite: { note: DEVICES_NOTE, section: 'What was found, item 2' },
+    id: '10.2',
+    proves:
+      'switched on while carried on ERIS with the NOVABOMB placed there, the GEIGER COUNTER sets a Geiger rate and clicks; switched off, the rate is 0',
+    says: 'Switch the GEIGER COUNTER on near the NOVABOMB, listen, and switch it off.',
+    target: SPACEPORT
+  },
+  ghettoblaster: {
+    cite: { note: DEVICES_NOTE, section: 'What was found, item 1' },
+    id: '10.1',
+    proves:
+      'switched on while carried, the GHETTOBLASTER plays; dropped, it stops with its switch left on; taken again, it plays at once; switched off, it stops',
+    says: 'Switch the GHETTOBLASTER on, put it down, pick it up again and switch it off.',
+    target: SPACEPORT
+  },
+  sights: {
+    cite: { note: DEVICES_NOTE, section: 'What was found, item 4' },
+    id: '10.4',
+    proves:
+      'carried, SIGHTS draws its crosshair over the view; dropped, the crosshair is gone; taken again, it is back',
+    says: 'Carry SIGHTS, put them down and pick them up again.',
+    target: SPACEPORT
+  }
+} as const satisfies Record<string, SolutionStep>;

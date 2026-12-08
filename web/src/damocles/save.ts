@@ -30,6 +30,8 @@ import {
   type DamoclesDocuments
 } from './documentBank.ts';
 import {
+  GEIGER_COUNTER_BIT,
+  GHETTOBLASTER_BIT,
   NOVAGEN_SAFE_SLOT,
   PORTED_SWITCH_BITS,
   TRANSITION_VBLS,
@@ -235,7 +237,9 @@ import { residentSlot, type Pose } from './world.ts';
 /// Version 30 carries the remaining twelve Location Triggers (#1207): `$07`–`$0A`, `$0C`–`$0D`,
 /// `$1C`–`$1F`, `$3D` and `$3F`. A schema-29 record or older migrates with all twelve armed: no
 /// earlier port ran them.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 30 as const;
+/// Version 31 lets `$7872` carry the GHETTOBLASTER's and the GEIGER COUNTER's switches, bits 1
+/// and 7 (#1213). A schema-30 record or older migrates with both off: no earlier port opened them.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 31 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -252,9 +256,12 @@ export const NEW_GAME_FORM_CLOCK: SavedFormClock = {
   textStep: 0,
   vbls: 0
 };
+/// The switches schema 31 ported (#1213), which an older record cannot have on.
+const PRE_31_UNPORTED_SWITCH_BITS =
+  (1 << GHETTOBLASTER_BIT) | (1 << GEIGER_COUNTER_BIT);
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 ];
 export const DAMOCLES_DESTINATION = 'damocles' as const;
 
@@ -2042,8 +2049,12 @@ export const decodeDamoclesSave = (
   const unravelCursor = computerRecord
     ? integer(snapshot['unravelCursor'], 'snapshot.unravelCursor', -1, 29)
     : 29;
-  // Only the TV CONTROL and the four detonators are ported switches.
-  if ((switches & ~PORTED_SWITCH_BITS) !== 0) {
+  // Only the ported switches may be on, and a record from before schema 31 had no GHETTOBLASTER
+  // or GEIGER COUNTER to switch.
+  if (
+    (switches & ~PORTED_SWITCH_BITS) !== 0 ||
+    (schema < 31 && (switches & PRE_31_UNPORTED_SWITCH_BITS) !== 0)
+  ) {
     return fail('switch bits name a switch the port does not open');
   }
   const carried = array(snapshot['carried'], 'snapshot.carried').map(value =>

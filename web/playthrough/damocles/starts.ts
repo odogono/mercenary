@@ -513,3 +513,33 @@ export const startOutsideMegaTrading = async (page: Page): Promise<Setup> => {
     placed: [{ at, slot: 3 }]
   });
 };
+
+/// Capital Spaceport on ERIS, cell 07-08, whose door the devices' start stands outside.
+export const CAPITAL_SPACEPORT = 'eris-surface-87';
+
+/// The devices' built start (#1213): on foot outside Capital Spaceport carrying the GHETTOBLASTER,
+/// the GEIGER COUNTER, the A TO Z COMPUTER and SIGHTS, with the NOVABOMB left on ERIS 1,500 units
+/// away along X, where a Drop there leaves it, rather than in Ur City on GAEA.
+export const startOutsideSpaceport = async (page: Page): Promise<Setup> => {
+  await page.goto('/damocles');
+  const at = await entranceOf(page, CAPITAL_SPACEPORT);
+  return startFrom(page, {
+    assumes: [
+      'on foot outside Capital Spaceport on ERIS, 07-08, where a New Game starts',
+      'the GHETTOBLASTER, the GEIGER COUNTER, the A TO Z COMPUTER and SIGHTS carried: no route gathering them is played, since they lie on several Bodies',
+      'the NOVABOMB left on ERIS 1,500 units from the start, rather than in Ur City on GAEA, where it is found',
+      'unlike a played route: the impact clock and session time are a New Game’s; no switch is on and no offer is accepted'
+    ],
+    at,
+    carried: [
+      'object-slot-121',
+      'object-slot-149',
+      'object-slot-56',
+      'object-slot-57'
+    ],
+    cell: { x: 7, z: 8 },
+    flags: 0,
+    placed: [{ at: { x: at.x - 1500, z: at.z }, slot: 163 }],
+    spentTriggers: []
+  });
+};

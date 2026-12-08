@@ -91,6 +91,7 @@ import {
   type CubeBounds,
   type SlotResidence
 } from '../structure/transporter.ts';
+import { aToZRows, type AToZRows, type AToZTable } from './aToZ.ts';
 import {
   DESTROY_OPTION,
   initialAuthorsComputer,
@@ -134,9 +135,16 @@ import {
 } from './encounter.ts';
 import {
   AUTHORS_COMPUTER_SLOT,
+  A_TO_Z_ROW,
+  A_TO_Z_SLOT,
   COMPUTER_ROW,
   DETONATOR_BITS,
+  GEIGER_COUNTER_BIT,
+  GEIGER_COUNTER_SLOT,
+  GHETTOBLASTER_BIT,
+  GHETTOBLASTER_SLOT,
   NOVAGEN_SAFE_SLOT,
+  SIGHTS_SLOT,
   TIMED_DETONATOR_SLOT,
   closeDocument,
   headCommand,
@@ -333,6 +341,8 @@ export interface DamoclesSnapshot {
   /// The counters the Enhanced planner chooses each model's form by (#805).
   readonly formClock: FormClock;
   readonly frameAccumulator: number;
+  /// `$7A74`, the Geiger rate this pass set: 0 while silent (#1213).
+  readonly geigerRate: number;
   /// The open document and the centre box's transition (#598).
   readonly headCommands: HeadCommandState;
   /// The impact clock `$793C` and its 1/32 s, at the rate level MORE TIME may have slowed.
@@ -402,6 +412,9 @@ export interface DamoclesScreen {
   readonly mask: number;
   /// The zap's palette-noise loop `$050ECC` is running, and the main loop with it is blocked.
   readonly noise: boolean;
+  /// SIGHTS (slot 57) is carried, so every render pass draws its crosshair into the frame
+  /// (`$051902`, #1213). The death loop's cleared view has none.
+  readonly sights: boolean;
   /// The VBL handler shifted a set bit out of the flash word `$51D24` this tick, and painted the
   /// view white.
   readonly white: boolean;
@@ -559,6 +572,8 @@ export interface AtlasDestination {
 }
 
 export interface DamoclesContent {
+  /// The A TO Z COMPUTER's place-name tables (#1213). Absent, it reads OUT OF RANGE everywhere.
+  readonly aToZ?: AToZTable;
   readonly catalogue: Catalogue;
   /// The comet's centre at an impact clock in level-6 seconds, which `$051E88` moves before the
   /// range scan reads the Body table. Where it is absent or the comet is gone the scan reads the
@@ -631,17 +646,62 @@ const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
   })
 });
 
+/// The hold `$7A78` each channel B programme writes on the VBL it enters (#1213,
+/// docs/research/damocles-sound-programmes.md): spell `$04BF5C`, splash `$04C016`, transporter
+/// `$04C0B4`, the key effect `$04C556`, blast `$04C5A8`, shot `$04C610`, thud `$04C630`, zap
+/// `$04C652` and blown up `$04C700`. The bump writes none, so the request's 3 stands.
+const ENTRY_HOLD: Partial<
+  Record<Extract<Effect, { readonly type: 'sound-request' }>['cue'], number>
+> = {
+  answer: 0x0f,
+  blast: 0x1f,
+  'blown-up': 0x47,
+  credit: 0x0f,
+  drop: 0x0f,
+  shot: 0x07,
+  spell: 0x40,
+  splash: 0x0d,
+  take: 0x0f,
+  throttle: 0x0f,
+  thud: 0x04,
+  transporter: 0x10,
+  zap: 0x20
+};
+/// The door tone and burst arm channel C (`$05AA2A`, `$05A9DC`): they write `$7A78` ← 3 as every
+/// arming site does, but leave the programme armed on channel B, and the hold it will write, alone.
+const CHANNEL_C_CUES: ReadonlySet<string> = new Set([
+  'door-start',
+  'door-stop'
+]);
+/// `$04D9F2`, for a session given no A TO Z table.
+const A_TO_Z_OUT_OF_RANGE: AToZRows = ['  OUT OF  ', '  RANGE   '];
+const signedWord = (value: number): number =>
+  (value & 0x80_00) === 0 ? value & 0xff_ff : (value & 0xff_ff) - 0x1_00_00;
+
 /// A panel for the centre box, or null for the logo. A document is titled with the Catalogue's
 /// name for its object; a switch with its title strip, and its lamp reads `switches`, `$7872`.
-/// `item` is null where nothing has been drawn in the field yet.
+/// The A TO Z COMPUTER shows `location`, the rows `$7A70` points at. `item` is null where nothing
+/// has been drawn in the field yet.
 const documentPanel = (
   content: DamoclesContent,
   slot: number | null,
   item: number | null,
   switches: number,
   computer: AuthorsComputer,
-  timedDetonator: TimedDetonator
+  timedDetonator: TimedDetonator,
+  location: AToZRows
 ): DocumentPanel | null => {
+  if (slot === A_TO_Z_SLOT) {
+    return {
+      colour15: A_TO_Z_ROW.colour15,
+      colour3: A_TO_Z_ROW.colour3,
+      item: item === null ? null : location.join('\n'),
+      kind: 'aToZ',
+      parameter: null,
+      slot,
+      title: A_TO_Z_ROW.title
+    };
+  }
   if (slot === TIMED_DETONATOR_SLOT) {
     return {
       colour15: 0x6_00,
@@ -825,6 +885,21 @@ export class DamoclesSession implements TitleSession<
   /// `$7872`, the switch bits `+` and `-` set and clear on an open switch (`$04D420`). They
   /// belong to no carried object: a detonator switched on and put down stays on.
   private switches = 0;
+  /// What the GHETTOBLASTER's gate `$0594A4` last asked the player for (#1213). A new session
+  /// starts with the player stopped, as the presenter's reset leaves it, and asks again.
+  private musicAsked = false;
+  /// `$7A74`, the Geiger rate `$04C814` sets each pass: 0 for silence, else 3 and up, larger as
+  /// the NOVABOMB is further away (#1213).
+  private geigerRate = 0;
+  /// `$7A76`, the Geiger tick's count since its last click.
+  private geigerCount = 0;
+  /// `$7A78`, which holds the Geiger tick off while a channel B sound starts: each request
+  /// writes 3 and a programme's entry its own count, and every tick takes one off.
+  private soundHold = 0;
+  /// The hold the programme a request armed writes as it enters on the next VBL, if any.
+  private pendingHold: number | null = null;
+  /// How many of `effects` the Geiger's hold has seen.
+  private effectsSeen = 0;
   /// `$7886`'s high byte: one a VBL (`$051E30` adds `$7944`, `$0100` in every capture).
   private vbls: number;
   /// The form counters each main-loop pass publishes (#805).
@@ -2368,6 +2443,7 @@ export class DamoclesSession implements TitleSession<
       encounter: this.script.encounter,
       formClock: this.formClock,
       frameAccumulator: this.frameAccumulator,
+      geigerRate: this.geigerRate,
       headCommands: this.headCommands,
       impact: this.impact(),
       impactPassed: this.impactPassed,
@@ -3038,6 +3114,8 @@ export class DamoclesSession implements TitleSession<
   private mainLoopPass(): void {
     this.script = stepNoise(this.script);
     this.stepFormClock();
+    this.stepGeigerRate();
+    this.gateMusic();
     if (this.debrisPasses < 0) {
       this.detonate();
     } else {
@@ -3067,17 +3145,178 @@ export class DamoclesSession implements TitleSession<
   /// `$04D420`: `+` sets the open switch's bit of `$7872` and `-` clears it. A key that finds the
   /// bit already so does nothing, not even the click. Otherwise the detonation test follows,
   /// which only `-` on the GHETTOBLASTER skips, then the lamp is redrawn and the key clicks
-  /// (`$054848`); the click is left out while the GHETTOBLASTER plays, which the port does not
-  /// start.
+  /// (`$054848`). The GHETTOBLASTER's `+` also sets `$7A62` and its `-` clears it, and the click
+  /// is left out while `$7A62` is set (`$04D4A0`): the two move together, so the port reads the
+  /// switch bit for it.
   private throwSwitch(bit: number, on: boolean): 'ignored' | 'switched' {
     const switches = switchValue(this.switches, bit * 2, on);
     if (switches === this.switches) {
       return 'ignored';
     }
     this.switches = switches;
-    this.detonationTest();
-    this.click();
+    if (on || bit !== GHETTOBLASTER_BIT) {
+      this.detonationTest();
+    }
+    if (!this.switchOn(GHETTOBLASTER_BIT)) {
+      this.click();
+    }
     return 'switched';
+  }
+
+  private switchOn(bit: number): boolean {
+    return ((this.switches >> bit) & 1) !== 0;
+  }
+
+  /// `$0594A4`, once a main-loop pass: the GHETTOBLASTER's player is asked to start while its
+  /// switch is on (`$7A62`) and it is carried (`$718E` bit 7), and to stop otherwise. Putting it
+  /// down therefore stops the music and leaves the switch on, so taking it again plays at once.
+  private gateMusic(): void {
+    const playing =
+      this.switchOn(GHETTOBLASTER_BIT) &&
+      this.liveCarriedSlot(GHETTOBLASTER_SLOT);
+    if (playing !== this.musicAsked) {
+      this.musicAsked = playing;
+      this.effects.push({ playing, type: 'music' });
+    }
+  }
+
+  /// `$04C814`, once a main-loop pass (`$04D90E`): the Geiger rate `$7A74`. It is 0 unless the
+  /// GEIGER COUNTER is carried (`$71FE` bit 7) and switched on (`$7875` bit 7) on the Body the
+  /// NOVABOMB rests on (`$7AA8.b` = `$7634.b`). Otherwise it is the exponent `e` of the NOVABOMB's
+  /// squared distance from the eye in the program's log float, as 3 + max(0, e − 16), squared
+  /// past 20 once that reaches 25. A nearer bomb is a smaller rate, and a smaller rate clicks
+  /// more often.
+  ///
+  /// The port takes `e` as floor(log2) of the exact sum of squares; the ST's float truncates
+  /// each square's mantissa, which can put a sum just above a power of two below it. Two cases
+  /// the static decode admits are not ported: a carried NOVABOMB in VOID, whose `$78` matches
+  /// VOID's own, and the space words, against which no bomb's Body byte was probed.
+  private stepGeigerRate(): void {
+    this.geigerRate = this.geigerRateNow();
+  }
+
+  private geigerRateNow(): number {
+    if (
+      this.space !== null ||
+      !this.switchOn(GEIGER_COUNTER_BIT) ||
+      !this.liveCarriedSlot(GEIGER_COUNTER_SLOT)
+    ) {
+      return 0;
+    }
+    const bomb = this.bombPosition();
+    if (bomb === null) {
+      return 0;
+    }
+    const eye = this.pose.position;
+    const squared =
+      (bomb.x - eye.x) ** 2 + (bomb.y - eye.y) ** 2 + (bomb.z - eye.z) ** 2;
+    const exponent = squared < 1 ? -16 : Math.floor(Math.log2(squared));
+    const rate = Math.max(0, exponent - 16) + 3;
+    return rate < 25 ? rate : (rate - 20) ** 2;
+  }
+
+  /// The NOVABOMB's resident position `$63A8`/`$67A8`/`$6BA8` where it rests on the player's
+  /// Body: placed on the surface, or inside a structure there, which the arrays hold as the
+  /// structure's position plus its own. Null where it is carried, gone or elsewhere.
+  private bombPosition(): Vector3 | null {
+    const residence = this.residenceFor(NOVABOMB);
+    if (
+      (residence?.kind !== 'surface' && residence?.kind !== 'structure') ||
+      residence.body !== this.pose.body
+    ) {
+      return null;
+    }
+    if (residence.kind === 'surface') {
+      return residence.position;
+    }
+    const parent = placementById(this.surface, residence.parent);
+    return parent === undefined
+      ? null
+      : {
+          x: parent.position.x + residence.position.x,
+          y: parent.position.y + residence.position.y,
+          z: parent.position.z + residence.position.z
+        };
+  }
+
+  /// The sound requests made since the last look: each writes 3 to `$7A78`, and the programme it
+  /// arms writes its own count as it enters on the next VBL (#1213).
+  private noteSoundRequests(): void {
+    for (
+      let index = this.effectsSeen;
+      index < this.effects.length;
+      index += 1
+    ) {
+      const effect = this.effects[index]!;
+      if (effect.type === 'sound-request' && effect.cue !== 'geiger-click') {
+        this.soundHold = 3;
+        if (!CHANNEL_C_CUES.has(effect.cue)) {
+          this.pendingHold = ENTRY_HOLD[effect.cue] ?? null;
+        }
+      }
+    }
+    this.effectsSeen = this.effects.length;
+  }
+
+  /// One VBL of the Geiger tick `$051D26`, which the VBL handler runs unless a flash is under
+  /// way (`$051DA4`), and the Timer B handler always (`$05231E`). Between the two the VBL's
+  /// sound vectors run, where an armed programme writes its hold; while the GHETTOBLASTER plays,
+  /// `$051DFE` skips them, so the programme and its hold wait for the music to stop.
+  private geigerVbl(): void {
+    this.noteSoundRequests();
+    if (this.flashWord === 0) {
+      this.geigerTick();
+    }
+    if (this.pendingHold !== null && !this.musicAsked) {
+      this.soundHold = this.pendingHold;
+      this.pendingHold = null;
+    }
+    this.geigerTick();
+  }
+
+  /// `$051D26`: while `$7A78` holds, count it down and nothing else. Otherwise, with a rate,
+  /// draw the next noise word (one a tick, the only draw outside the main loop's step) and
+  /// click once the count reaches the word scaled by the rate, `word × rate / 65536`.
+  private geigerTick(): void {
+    if (this.soundHold !== 0) {
+      this.soundHold -= 1;
+      return;
+    }
+    if (this.geigerRate === 0) {
+      return;
+    }
+    const word = this.scriptRules.noise[this.script.noise] ?? 0;
+    this.script = stepNoise(this.script);
+    const threshold = signedWord(
+      Math.floor((word * this.geigerRate) / 0x1_00_00)
+    );
+    this.geigerCount = (this.geigerCount + 1) & 0xff_ff;
+    if (threshold > signedWord(this.geigerCount)) {
+      return;
+    }
+    this.geigerCount = 0;
+    this.effects.push({ cue: 'geiger-click', type: 'sound-request' });
+  }
+
+  /// The two rows `$7A70` points at for the A TO Z COMPUTER (#1213). `$054BF8` moves it on every
+  /// cell update and `$04E21E` resets it in space; the port reads it from where the player
+  /// stands, so on landing it names the place at once where the ST waits for the next cell.
+  private aToZLocation(): AToZRows {
+    const table = this.content.aToZ;
+    if (table === undefined) {
+      return A_TO_Z_OUT_OF_RANGE;
+    }
+    if (this.space !== null) {
+      return table.fallback;
+    }
+    const island = nearestIsland(this.surface, this.pose.position);
+    return island === undefined
+      ? table.fallback
+      : aToZRows(
+          table,
+          island.structureGroup,
+          this.cellByte(this.pose.body, this.pose.position)
+        );
   }
 
   /// `$04D44E`: with the four detonators on, the NOVABOMB goes off wherever it is, since there
@@ -3352,6 +3591,7 @@ export class DamoclesSession implements TitleSession<
         // `$05293E` runs in the VBL handler, so the centre box goes on scrolling whatever the
         // main loop is doing.
         this.headCommands = tickCentreBox(this.headCommands);
+        this.geigerVbl();
         this.tickFlash();
         if (this.death !== null) {
           this.tickDeath();
@@ -3481,8 +3721,10 @@ export class DamoclesSession implements TitleSession<
   }
 
   drainEffects(): readonly Effect[] {
+    this.noteSoundRequests();
     const effects = this.effects;
     this.effects = [];
+    this.effectsSeen = 0;
     return effects;
   }
 
@@ -3997,13 +4239,15 @@ export class DamoclesSession implements TitleSession<
         fade: 0,
         mask: this.paletteMask,
         noise: false,
+        sights: this.liveCarriedSlot(SIGHTS_SLOT),
         white: this.flashWhite
       };
     }
     const k = this.encounterProgram.constants;
     const noise = this.content.doc.time.zapNoiseTicks;
+    const dead = death >= this.deathEnd();
     return {
-      dead: death >= this.deathEnd(),
+      dead,
       fade:
         death < noise
           ? 0
@@ -4013,6 +4257,7 @@ export class DamoclesSession implements TitleSession<
             ),
       mask: this.paletteMask,
       noise: death < noise,
+      sights: !dead && this.liveCarriedSlot(SIGHTS_SLOT),
       white: this.flashWhite
     };
   }
@@ -4643,7 +4888,8 @@ export class DamoclesSession implements TitleSession<
         box.steps === 0 ? (open?.item ?? null) : box.fromItem,
         this.switches,
         this.computer,
-        this.timedDetonator
+        this.timedDetonator,
+        this.aToZLocation()
       ),
       steps: box.steps,
       to: documentPanel(
@@ -4652,7 +4898,8 @@ export class DamoclesSession implements TitleSession<
         null,
         this.switches,
         this.computer,
-        this.timedDetonator
+        this.timedDetonator,
+        this.aToZLocation()
       )
     };
   }

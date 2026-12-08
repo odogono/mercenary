@@ -1,4 +1,5 @@
 import type { PanelFont, PanelTextField } from '../shell/panelPixels.ts';
+import { readAToZ, type AToZTable } from './aToZ.ts';
 import { readDamoclesPanel } from './pitchStrip.ts';
 
 /// The #740 payload consumed by Damocles's own composer. Geometry is checked at
@@ -20,6 +21,8 @@ export interface CentreDefinition {
 
 export interface DamoclesPanelDocument {
   readonly art: readonly Uint8Array[];
+  /// The A TO Z COMPUTER's place-name tables (#1213).
+  readonly aToZ: AToZTable;
   readonly centre: {
     readonly art: ReadonlyMap<number, readonly Uint8Array[]>;
     readonly bands: ReadonlyMap<number, readonly (readonly string[])[]>;
@@ -30,6 +33,8 @@ export interface DamoclesPanelDocument {
       readonly y: 160;
     };
     readonly definitions: ReadonlyMap<number, CentreDefinition>;
+    /// The y of each of the A TO Z COMPUTER's two rows; `fields` holds `centre5Text` at the first.
+    readonly fiveRows: readonly [number, number];
   };
   readonly clock: {
     readonly cells: readonly number[];
@@ -217,6 +222,39 @@ export const readDamoclesPanelDocument = (
       y
     });
   }
+  // `$04DA06`'s two rows of ten share one field record, with a y for each row.
+  const five = object(fieldsRaw['centre5Text'], 'fields.centre5Text');
+  const fiveFont = text(five['font'], 'fields.centre5Text.font');
+  const fiveGlyphs =
+    fonts.get(fiveFont) ?? fail('fields.centre5Text.font', 'a loaded font');
+  const [firstRow, secondRow] = numbers(
+    five['y'],
+    'fields.centre5Text.y',
+    136,
+    200 - fiveGlyphs.height,
+    2
+  );
+  fields.set('centre5Text', {
+    box: array(five['box'], 'fields.centre5Text.box').map((box, index) =>
+      span(box, `fields.centre5Text.box[${index}]`)
+    ),
+    cells: numbers(
+      five['cells'],
+      'fields.centre5Text.cells',
+      0,
+      320 - fiveGlyphs.width,
+      10
+    ),
+    font: fiveFont,
+    plane: integer(five['plane'], 'fields.centre5Text.plane', 0, 3),
+    rows: integer(
+      five['rows'],
+      'fields.centre5Text.rows',
+      fiveGlyphs.height,
+      fiveGlyphs.height
+    ),
+    y: firstRow!
+  });
   const clock = object(fieldsRaw['clock'], 'fields.clock');
   const lamps = object(fieldsRaw['lamps'], 'fields.lamps');
   const gauges = object(fieldsRaw['gauges'], 'fields.gauges');
@@ -308,11 +346,13 @@ export const readDamoclesPanelDocument = (
   return {
     ...pitch,
     art: pixels(art['pixels'], 'panelArt.pixels', 320, 64),
+    aToZ: readAToZ(root['aToZ']),
     centre: {
       art: centreArt,
       bands,
       box: { height: 32, width: 64, x: 128, y: 160 },
-      definitions: records
+      definitions: records,
+      fiveRows: [firstRow!, secondRow!]
     },
     clock: {
       cells: numbers(clock['cells'], 'fields.clock.cells', 0, 312, 6),

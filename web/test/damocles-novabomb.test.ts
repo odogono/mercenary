@@ -611,7 +611,7 @@ describe('the NOVABOMB Save', () => {
 
   test('refuses switch bits no ported switch sets', () => {
     const saved = session().captureResume();
-    expect(() => decoded(encoded({ ...saved, switches: 0x02 }))).toThrow(
+    expect(() => decoded(encoded({ ...saved, switches: 0x04 }))).toThrow(
       'switch bits name a switch the port does not open'
     );
   });

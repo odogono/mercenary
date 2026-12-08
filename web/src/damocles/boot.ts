@@ -88,6 +88,7 @@ import { craftProgram } from './craftProgram.ts';
 import { AUTHORS_COMPUTER_SLOT } from './headCommands.ts';
 import { classifyPosition } from './islands.ts';
 import { stMakeCode } from './keys.ts';
+import { DAMOCLES_MUSIC_PATH, parseDamoclesMusic } from './music.ts';
 import { damoclesPanelViewModel } from './panel.ts';
 import { readDamoclesPanelDocument } from './panelDocument.ts';
 import { installRecoveredDamoclesPanel } from './panelView.ts';
@@ -106,10 +107,18 @@ import { createDamoclesSavePersistence } from './saves.ts';
 import {
   NOISE_BANDS,
   NOISE_ROWS,
+  SIGHTS_BARS,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
   noiseBands,
-  presentScreen
+  presentScreen,
+  sightsColour
 } from './screen.ts';
-import { DamoclesSession, NEW_GAME_VIEW_EXPONENT } from './session.ts';
+import {
+  DamoclesSession,
+  NEW_GAME_VIEW_EXPONENT,
+  type DamoclesScreen
+} from './session.ts';
 import { DAMOCLES_SUN, skyPass, spaceSkyPass } from './sky.ts';
 import {
   DamoclesSoundPresenter,
@@ -146,6 +155,9 @@ const status = document.getElementById('status')!;
 const failure = document.getElementById('failure')!;
 const canvas = document.getElementById('frame') as HTMLCanvasElement;
 const noiseCanvas = document.getElementById('frame-noise') as HTMLCanvasElement;
+const sightsCanvas = document.getElementById(
+  'frame-sights'
+) as HTMLCanvasElement;
 const panelSection = document.getElementById('panel')!;
 const panelScale = document.getElementById('panel-scale')!;
 const panelRoot = document.getElementById('panel-damocles')!;
@@ -194,7 +206,7 @@ try {
   } catch {
     storage = undefined;
   }
-  const [loaded, system, titleLogo, panelDocument] = await Promise.all([
+  const [loaded, system, titleLogo, panelDocument, music] = await Promise.all([
     damoclesTitle.load(requiredJson),
     requiredJson(sitePath('/payload/damocles/system.json')).then(document =>
       readGammaSystem(document.value)
@@ -208,6 +220,11 @@ try {
     requiredJson(DAMOCLES_PANEL_PATH).then(document =>
       readDamoclesPanelDocument(document.value)
     ),
+    // The GHETTOBLASTER's tune (#1213). Without it the game plays on, and the GHETTOBLASTER is
+    // silent.
+    requiredJson(DAMOCLES_MUSIC_PATH)
+      .then(document => parseDamoclesMusic(document.value))
+      .catch(() => null),
     loadTypography()
   ]);
   if (panelDocument.programSha256 !== loaded.catalogue.source.programSha256) {
@@ -224,6 +241,7 @@ try {
   // The range scan in space reads the comet where the impact clock has moved it (#558).
   const content = {
     ...loaded,
+    aToZ: panelDocument.aToZ,
     cometAt: (
       clock: number,
       endgame: { readonly drift: number | null; readonly passed: boolean }
@@ -323,7 +341,14 @@ try {
   let audioUnavailable = false;
   const sound = new DamoclesSoundPresenter(
     new AudioWorkletTransport<DamoclesSoundCommand, DamoclesSoundDocument>(
-      { vblHertz: content.doc.time.vblHertz },
+      {
+        ...(music === null
+          ? {}
+          : {
+              music: { ...music, addressZero: music.addressZero.bytes }
+            }),
+        vblHertz: content.doc.time.vblHertz
+      },
       {
         onFailure: () => {
           audioUnavailable = true;
@@ -347,6 +372,8 @@ try {
   /// state is published beside it.
   const cueTally = new Map<string, number>();
   let messageTones = 0;
+  // The GHETTOBLASTER's gate as the session last asked for it (#1213).
+  let musicPlaying = false;
   // Every message the bar shows is logged to the Shell Console once it is installed.
   let writeConsole = (_lines: readonly string[]): void => {};
   const drainEffects = (): void => {
@@ -355,6 +382,8 @@ try {
       if (effect.type === 'message') {
         messageTones += 1;
         writeConsole(damoclesMessageTranscript(effect.text));
+      } else if (effect.type === 'music') {
+        musicPlaying = effect.playing;
       } else {
         cueTally.set(effect.cue, (cueTally.get(effect.cue) ?? 0) + 1);
       }
@@ -547,8 +576,9 @@ try {
     atlasNotice = '';
     session = next;
     snapshot = session.snapshot;
-    // No tone the old session started survives it.
+    // No tone the old session started survives it, the GHETTOBLASTER's included.
     sound.reset(snapshot.elapsed);
+    musicPlaying = false;
     checkpointChangedResume();
   };
 
@@ -1174,6 +1204,11 @@ try {
     root['comet'] = comet === null ? '' : `${comet.x} ${comet.z}`;
     // `$7872`, the switch bits, as hex (#627).
     root['switches'] = snapshot.switches.toString(16);
+    // The GHETTOBLASTER's gate and the Geiger rate `$7A74` (#1213); a Geiger click is tallied
+    // among the cues as `geiger-click`.
+    root['music'] = musicPlaying ? 'playing' : 'stopped';
+    root['geigerRate'] = String(snapshot.geigerRate);
+    root['sights'] = snapshot.screen.sights ? 'carried' : '';
     // The AUTHORS COMPUTER (#628): the option and its value, the panel mask as hex, the view
     // exponent, and the unravelling's next Body, empty until it runs.
     root['computer'] =
@@ -1255,6 +1290,8 @@ try {
     root['document'] =
       open === null ? '' : `${open.slot} ${open.item} ${open.index}`;
     root['centreBoxSteps'] = String(snapshot.headCommands.box.steps);
+    // What the centre box's field shows once drawn, as the A TO Z COMPUTER's two rows (#1213).
+    root['centreBoxItem'] = snapshot.centreBox.from?.item ?? '';
     root['damoclesCues'] = [...cueTally]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([cue, count]) => `${cue}:${count}`)
@@ -1315,6 +1352,24 @@ try {
         context.fillRect(band, row, 1, 1);
       })
     );
+  };
+  /// SIGHTS (#1213), painted over the view while carried, in either presentation.
+  const paintSights = (screen: DamoclesScreen): void => {
+    sightsCanvas.hidden = !screen.sights || screen.noise;
+    if (sightsCanvas.hidden) {
+      return;
+    }
+    sightsCanvas.width = VIEW_WIDTH;
+    sightsCanvas.height = VIEW_HEIGHT;
+    const context = sightsCanvas.getContext('2d');
+    if (context === null) {
+      return;
+    }
+    context.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    context.fillStyle = sightsColour(screen);
+    for (const bar of SIGHTS_BARS) {
+      context.fillRect(bar.x, bar.y, bar.width, bar.height);
+    }
   };
   const draw = (): void => {
     const { ambientLight, castShadows, presentationPreset, shadowDepth } =
@@ -1443,6 +1498,7 @@ try {
         : null;
     const screen = snapshot.screen;
     paintNoise(screen.noise);
+    paintSights(screen);
     renderer.render(
       presentScreen(plan, screen),
       sun === null
