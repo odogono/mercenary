@@ -260,6 +260,26 @@ python3 research/damocles-st/scripts/arrival-route-probe.py \
 The rehosted captures name the capturing machine's TOS path; retarget them with
 `damocleslab.runtime.retarget_memstate` before booting them on another machine.
 
+## Opening Arrival probe (#1210)
+
+```sh
+scripts/remote-run.sh -- sh -c 'cd ../research/damocles-st && \
+  python3 scripts/arrival-sequence-probe.py --count 9100 --no-space --screenshot-every 250 && \
+  python3 scripts/arrival-sequence-probe.py --count 9100 --space-delay 3 --screenshot-every 0'
+python3 research/damocles-st/scripts/arrival-sequence-probe.py --compare <run A> <run B>
+python3 research/damocles-st/scripts/arrival-sequence-probe.py --analyse <run> --count 9100
+```
+
+Cold-boots to the title checkpoint and stops on every VBL through New Game, the descent, the
+replayed flight and the hand-over. Each stop saves `$6000`-`$7F00`, the bank words
+`$070100`-`$070110` and the sound vectors `$04BF50`-`$04BF60`. Whole-RAM images are saved at
+the leave routine (`leave.ram`), at the walk-flag copy (`walk.ram`) and when the replay releases
+control (`release.ram`). Mark breakpoints log the VBL of New Game, the script start, the
+descent's end, the leave path and the replay's end. `result.json` holds the script PC's
+timeline, every change of the tracked words, and the eye every 50 VBLs. `--compare` diffs two
+runs' RAM images, which is the Skip-invariant evidence. Sound is off, as in every lab run. The
+findings are in [the opening Arrival note](../../docs/research/damocles-opening-arrival.md).
+
 ## First-offer checkpoint probe (#287)
 
 ```sh
