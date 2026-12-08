@@ -36,11 +36,9 @@ export type DamoclesCue = Extract<
 /// The rest of the driver, which no session asks for yet; the sound board plays them.
 export type DamoclesProgramme =
   | 'blown-up'
-  | 'channel-c-off'
   | 'descent-end'
   | 'descent-start'
   | 'descent-step'
-  | 'hazard-alarm'
   | 'restore'
   | 'spell';
 
