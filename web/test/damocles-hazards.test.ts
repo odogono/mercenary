@@ -89,6 +89,40 @@ const cues = (effects: readonly Effect[], cue: string): number =>
 const messages = (effects: readonly Effect[]): string[] =>
   effects.flatMap(effect => (effect.type === 'message' ? [effect.text] : []));
 
+/// On foot beside EAGLE NINE S E with its key on an ERIS given `surfacePressure`, as the space
+/// harness stands.
+const besideTheEagle = (surfacePressure: number): DamoclesSession => {
+  const bodies = new Map(environment.bodies);
+  bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure });
+  const airless = { ...content, environment: { ...environment, bodies } };
+  const EAGLE = 'object-slot-3';
+  const first = new DamoclesSession(airless);
+  const at = first.snapshot.surface.placements.find(
+    item => item.id === EAGLE
+  )!.position;
+  const key = content.catalogue.instances.find(item => item.id === EAGLE)!
+    .boarding!.pairedInstance!;
+  // With no saved structure the restore binds whatever the new cell holds.
+  const { structure: _, ...saved } = first.captureResume();
+  return new DamoclesSession(airless, {
+    ...saved,
+    carried: [key],
+    pose: {
+      ...saved.pose,
+      position: {
+        x: at.x + 150,
+        y: at.y + content.doc.eye.heightUnits,
+        z: at.z
+      }
+    },
+    residence: [
+      ...saved.residence.filter(entry => entry.instance !== key),
+      { instance: key, residence: { kind: 'carried', placementClass: 4 } }
+    ],
+    stackBytes: stackBytesUnder(saved.stackBytes!, [181])
+  } as unknown as DamoclesSaveSnapshot);
+};
+
 describe('the readings `$058F2C` (#1214)', () => {
   test('read the day or night temperature and the surface pressure on the ground', () => {
     const eris = environment.bodies.get(ERIS);
@@ -355,40 +389,42 @@ describe('Environmental Hazards in a session (#1214)', () => {
   });
 
   test('boarding during a countdown ends it and silences the alarm', () => {
-    // ERIS made airless, beside EAGLE NINE S E with its key, as the space harness stands.
-    const bodies = new Map(environment.bodies);
-    bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure: 0 });
-    const airless = { ...content, environment: { ...environment, bodies } };
-    const EAGLE = 'object-slot-3';
-    const first = new DamoclesSession(airless);
-    const at = first.snapshot.surface.placements.find(
-      item => item.id === EAGLE
-    )!.position;
-    const key = content.catalogue.instances.find(item => item.id === EAGLE)!
-      .boarding!.pairedInstance!;
-    // With no saved structure the restore binds whatever the new cell holds.
-    const { structure: _, ...saved } = first.captureResume();
-    const s = new DamoclesSession(airless, {
-      ...saved,
-      carried: [key],
-      pose: {
-        ...saved.pose,
-        position: {
-          x: at.x + 150,
-          y: at.y + content.doc.eye.heightUnits,
-          z: at.z
-        }
-      },
-      residence: [
-        ...saved.residence.filter(entry => entry.instance !== key),
-        { instance: key, residence: { kind: 'carried', placementClass: 4 } }
-      ],
-      stackBytes: stackBytesUnder(saved.stackBytes!, [181])
-    } as unknown as DamoclesSaveSnapshot);
+    // ERIS made airless.
+    const s = besideTheEagle(0);
     vbls(s, 50);
     expect(s.snapshot.hazard.state.kind).toBe('counting');
     expect(s.board()).toEqual({ kind: 'boarded' });
     expect(cues(s.drainEffects(), 'channel-c-off')).toBe(1);
     expect(s.snapshot.hazard.state).toEqual(CLEAR);
+  });
+
+  test('a pressure past 64 aboard and airborne launches a space-capable craft into space', () => {
+    // ERIS made a JUNO: 255 of surface pressure, past 64 at any height the climb reaches.
+    const s = besideTheEagle(255);
+    // On foot the escape's path leaves the temperature unread, 0, which warns TOO COLD (as the
+    // ST's `$058F2C` does); boarding once the countdown runs ends it.
+    vbls(s, 50);
+    expect(s.snapshot.hazard.state.kind).toBe('counting');
+    expect(s.board()).toEqual({ kind: 'boarded' });
+    expect(s.snapshot.hazard.state).toEqual(CLEAR);
+    const pass = content.doc.time.ticksPerPass;
+    // Key 4, then the nose up off the ground, as the boarding suite's `aloft` flies.
+    s.throttleKey(0x05);
+    vbls(s, 30 * pass);
+    s.intent = { ...s.intent, pitch: 1 };
+    let launched = false;
+    for (
+      let count = 0;
+      count < 420 && s.snapshot.craft?.space == null;
+      count += 1
+    ) {
+      vbls(s, pass);
+      if (count === 20) {
+        s.intent = { ...s.intent, pitch: 0 };
+      }
+      launched ||= s.snapshot.craft?.swing === true;
+    }
+    expect(launched, 'the escape set the launch swing').toBe(true);
+    expect(s.snapshot.craft?.space, 'into space').not.toBeNull();
   });
 });
