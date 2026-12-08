@@ -89,8 +89,9 @@ export const presentScreen = (
   };
 };
 
-/// Rows of the view the noise is painted in, as the ST's view is 136 lines high (`$87`).
-export const NOISE_ROWS = 136;
+/// The ST view's height in lines (`$87`), and so the rows the noise is painted in.
+export const VIEW_HEIGHT = 136;
+export const NOISE_ROWS = VIEW_HEIGHT;
 /// Bands across a row. Authored: the original's look is the scene's pixels shown through a
 /// palette rewritten fifteen colours at a time, many times a line, which the port does not model.
 export const NOISE_BANDS = 40;

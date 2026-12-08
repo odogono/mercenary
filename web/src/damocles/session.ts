@@ -646,10 +646,10 @@ const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
   })
 });
 
-/// The hold `$7A78` each channel B programme writes as it enters (#1213): the key effect
-/// `$04C556`, blast `$04C5A8`, shot `$04C610`, thud `$04C630`, zap `$04C652` and blown up
-/// `$04C700`. The others write theirs, if at all, past their entry, where the port leaves the
-/// request's 3.
+/// The hold `$7A78` each channel B programme writes on the VBL it enters (#1213,
+/// docs/research/damocles-sound-programmes.md): spell `$04BF5C`, splash `$04C016`, transporter
+/// `$04C0B4`, the key effect `$04C556`, blast `$04C5A8`, shot `$04C610`, thud `$04C630`, zap
+/// `$04C652` and blown up `$04C700`. The bump writes none, so the request's 3 stands.
 const ENTRY_HOLD: Partial<
   Record<Extract<Effect, { readonly type: 'sound-request' }>['cue'], number>
 > = {
@@ -659,11 +659,20 @@ const ENTRY_HOLD: Partial<
   credit: 0x0f,
   drop: 0x0f,
   shot: 0x07,
+  spell: 0x40,
+  splash: 0x0d,
   take: 0x0f,
   throttle: 0x0f,
   thud: 0x04,
+  transporter: 0x10,
   zap: 0x20
 };
+/// The door tone and burst arm channel C (`$05AA2A`, `$05A9DC`): they write `$7A78` ← 3 as every
+/// arming site does, but leave the programme armed on channel B, and the hold it will write, alone.
+const CHANNEL_C_CUES: ReadonlySet<string> = new Set([
+  'door-start',
+  'door-stop'
+]);
 /// `$04D9F2`, for a session given no A TO Z table.
 const A_TO_Z_OUT_OF_RANGE: AToZRows = ['  OUT OF  ', '  RANGE   '];
 const signedWord = (value: number): number =>
@@ -3241,7 +3250,9 @@ export class DamoclesSession implements TitleSession<
       const effect = this.effects[index]!;
       if (effect.type === 'sound-request' && effect.cue !== 'geiger-click') {
         this.soundHold = 3;
-        this.pendingHold = ENTRY_HOLD[effect.cue] ?? null;
+        if (!CHANNEL_C_CUES.has(effect.cue)) {
+          this.pendingHold = ENTRY_HOLD[effect.cue] ?? null;
+        }
       }
     }
     this.effectsSeen = this.effects.length;
@@ -3249,13 +3260,14 @@ export class DamoclesSession implements TitleSession<
 
   /// One VBL of the Geiger tick `$051D26`, which the VBL handler runs unless a flash is under
   /// way (`$051DA4`), and the Timer B handler always (`$05231E`). Between the two the VBL's
-  /// sound vectors run, where an armed programme writes its hold.
+  /// sound vectors run, where an armed programme writes its hold; while the GHETTOBLASTER plays,
+  /// `$051DFE` skips them, so the programme and its hold wait for the music to stop.
   private geigerVbl(): void {
     this.noteSoundRequests();
     if (this.flashWord === 0) {
       this.geigerTick();
     }
-    if (this.pendingHold !== null) {
+    if (this.pendingHold !== null && !this.musicAsked) {
       this.soundHold = this.pendingHold;
       this.pendingHold = null;
     }

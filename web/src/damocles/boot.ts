@@ -108,6 +108,7 @@ import {
   NOISE_BANDS,
   NOISE_ROWS,
   SIGHTS_BARS,
+  VIEW_HEIGHT,
   VIEW_WIDTH,
   noiseBands,
   presentScreen,
@@ -1359,12 +1360,12 @@ try {
       return;
     }
     sightsCanvas.width = VIEW_WIDTH;
-    sightsCanvas.height = NOISE_ROWS;
+    sightsCanvas.height = VIEW_HEIGHT;
     const context = sightsCanvas.getContext('2d');
     if (context === null) {
       return;
     }
-    context.clearRect(0, 0, VIEW_WIDTH, NOISE_ROWS);
+    context.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     context.fillStyle = sightsColour(screen);
     for (const bar of SIGHTS_BARS) {
       context.fillRect(bar.x, bar.y, bar.width, bar.height);

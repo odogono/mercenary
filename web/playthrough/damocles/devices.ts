@@ -18,9 +18,9 @@ import {
 /// docs/research/damocles-devices-and-sights.md: outside Capital Spaceport, each device is opened,
 /// switched and put down as a player would, and the frame's published state is read back.
 
-/// Bits of `$7872`: the GHETTOBLASTER's 1 and the GEIGER COUNTER's 7.
-const GHETTOBLASTER_BIT = 0x02;
-const GEIGER_BIT = 0x80;
+/// Masks of `$7872`: the GHETTOBLASTER's bit 1 and the GEIGER COUNTER's bit 7.
+const GHETTOBLASTER_MASK = 0x02;
+const GEIGER_MASK = 0x80;
 
 const switches = async (page: Page): Promise<number> =>
   Number.parseInt((await attribute(page, 'switches')) || '0', 16);
@@ -82,13 +82,15 @@ export const playDevices = async ({
     await rotateTo(page, 'GHETTOBLASTER');
     await throwSwitch(page, 'GHETTOBLASTER', '.', 'ON');
     await expect(frame(page)).toHaveAttribute('data-music', 'playing');
-    expect((await switches(page)) & GHETTOBLASTER_BIT).toBe(GHETTOBLASTER_BIT);
+    expect((await switches(page)) & GHETTOBLASTER_MASK).toBe(
+      GHETTOBLASTER_MASK
+    );
     await dropHead(page, 'GHETTOBLASTER');
     await expect(frame(page)).toHaveAttribute('data-music', 'stopped');
     expect(
-      (await switches(page)) & GHETTOBLASTER_BIT,
+      (await switches(page)) & GHETTOBLASTER_MASK,
       'the switch outlives the drop'
-    ).toBe(GHETTOBLASTER_BIT);
+    ).toBe(GHETTOBLASTER_MASK);
     await takeUntilHead(page, 'GHETTOBLASTER');
     await expect(frame(page)).toHaveAttribute('data-music', 'playing');
     await throwSwitch(page, 'GHETTOBLASTER', ',', 'OFF');
@@ -101,7 +103,7 @@ export const playDevices = async ({
     await expect(frame(page)).toHaveAttribute('data-geiger-rate', '0');
     const before = await geigerClicks(page);
     await throwSwitch(page, 'GEIGER COUNTER', '.', 'ON');
-    expect((await switches(page)) & GEIGER_BIT).toBe(GEIGER_BIT);
+    expect((await switches(page)) & GEIGER_MASK).toBe(GEIGER_MASK);
     await expect
       .poll(async () => Number(await attribute(page, 'geiger-rate')))
       .toBeGreaterThan(0);
