@@ -40,8 +40,8 @@ export interface DamoclesPanelView {
     readonly to: DamoclesCentrePanel | null;
   };
   readonly clockSeconds: number;
-  /// Already displayed gauge levels. The browser adapter's T/P are placeholders;
-  /// the writer can also consume the native per-VBL caches for pixel comparisons.
+  /// Already displayed gauge levels: the rows `$0527CC` has drawn. T and P are the session's
+  /// own (#1214); the writer can also consume the native per-VBL caches for pixel comparisons.
   readonly gauges: {
     readonly inventory: number;
     readonly p: number;
@@ -107,13 +107,11 @@ export const damoclesRecoveredPanelView = (
     cash: model.cash.replaceAll(/[,.]/g, ''),
     centre: snapshot.centreBox,
     clockSeconds: snapshot.impact.seconds,
-    // T/P value semantics remain unsupported (#740). Preserve the previous
-    // authored 23/36 levels and label them in the accessible panel description.
     // `$543BE`: the carried count is doubled unless the BRIEFCASE gives capacity 20.
     gauges: {
       inventory: snapshot.carried.length * (snapshot.capacity === 20 ? 1 : 2),
-      p: 36,
-      t: 23
+      p: snapshot.hazard.gauges.p,
+      t: snapshot.hazard.gauges.t
     },
     grid: [snapshot.islandCell.x, snapshot.islandCell.z],
     heading: Math.round((model.compassDegrees / 360) * units) & (units - 1),

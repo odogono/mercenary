@@ -134,6 +134,17 @@ import {
   type PoolObject
 } from './encounter.ts';
 import {
+  CLEAR,
+  countdown,
+  readingAt,
+  stepGauge,
+  warningFor,
+  type HazardEnvironment,
+  type HazardState,
+  type Reading,
+  type Warning
+} from './hazards.ts';
+import {
   AUTHORS_COMPUTER_SLOT,
   A_TO_Z_ROW,
   A_TO_Z_SLOT,
@@ -343,6 +354,9 @@ export interface DamoclesSnapshot {
   readonly frameAccumulator: number;
   /// `$7A74`, the Geiger rate this pass set: 0 while silent (#1213).
   readonly geigerRate: number;
+  /// The Environmental Hazard state (#1214): the readings `$787E` and `$7880`, the rows the T and
+  /// P gauges have drawn, `$7A64` and the warning `$7A7C`.
+  readonly hazard: DamoclesHazardSnapshot;
   /// The open document and the centre box's transition (#598).
   readonly headCommands: HeadCommandState;
   /// The impact clock `$793C` and its 1/32 s, at the rate level MORE TIME may have slowed.
@@ -402,6 +416,13 @@ export interface DamoclesSnapshot {
 export type { Residence, ResidenceDeparture } from './residence.ts';
 
 /// The screen effects of the TOLOSA encounter (#581, ADR 0055), as the session's clock has them.
+export interface DamoclesHazardSnapshot {
+  readonly gauges: { readonly p: number; readonly t: number };
+  readonly reading: Reading;
+  readonly state: HazardState;
+  readonly warning: Warning;
+}
+
 export interface DamoclesScreen {
   /// The death loop has cleared the view and named the Body VOID (`$050FF8`).
   readonly dead: boolean;
@@ -585,6 +606,9 @@ export interface DamoclesContent {
   readonly doc: ErisPresentationDocument;
   /// The documents the Head Commands open and read (#598).
   readonly documents: DamoclesDocuments;
+  /// The Bodies' environment bytes and the hazard rules (#1214). Absent, no hazard is raised and
+  /// the T and P gauges read 0.
+  readonly environment?: HazardEnvironment;
   /// The Catalogue's Models, read a Body's islands at a time (ADR 0048).
   readonly models: ModelStore;
   /// The arrival Poses, which decide which Bodies are switchable.
@@ -667,11 +691,14 @@ const ENTRY_HOLD: Partial<
   transporter: 0x10,
   zap: 0x20
 };
-/// The door tone and burst arm channel C (`$05AA2A`, `$05A9DC`): they write `$7A78` ← 3 as every
-/// arming site does, but leave the programme armed on channel B, and the hold it will write, alone.
+/// The door tone and burst (`$05AA2A`, `$05A9DC`) and the hazard's alarm and silence (`$050F2E`,
+/// `$050F46`, `$050F7C`) arm channel C: they write `$7A78` ← 3 as every arming site does, but
+/// leave the programme armed on channel B, and the hold it will write, alone.
 const CHANNEL_C_CUES: ReadonlySet<string> = new Set([
+  'channel-c-off',
   'door-start',
-  'door-stop'
+  'door-stop',
+  'hazard-alarm'
 ]);
 /// `$04D9F2`, for a session given no A TO Z table.
 const A_TO_Z_OUT_OF_RANGE: AToZRows = ['  OUT OF  ', '  RANGE   '];
@@ -900,6 +927,16 @@ export class DamoclesSession implements TitleSession<
   private pendingHold: number | null = null;
   /// How many of `effects` the Geiger's hold has seen.
   private effectsSeen = 0;
+  /// `$787E` and `$7880`, as `$058F2C` last computed them (#1214).
+  private reading: Reading = { pressure: 0, temperature: 0 };
+  /// `$527C6` and `$527C8`: the rows the T and P gauges have drawn, a row a VBL toward the reading.
+  private gauges = { p: 0, t: 0 };
+  /// `$7A64` and `$7A7C`.
+  private hazard: HazardState = CLEAR;
+  private warning: Warning = 0;
+  /// What started the Death State: the TOLOSA's zap, which runs the noise loop first, or an
+  /// Environmental Hazard's countdown, which enters the fade at once.
+  private deathCause: 'environment' | 'zap' = 'zap';
   /// `$7886`'s high byte: one a VBL (`$051E30` adds `$7944`, `$0100` in every capture).
   private vbls: number;
   /// The form counters each main-loop pass publishes (#805).
@@ -1206,6 +1243,21 @@ export class DamoclesSession implements TitleSession<
       this.standingIn = landing;
       this.transporterLatch = landing;
     }
+    // `$058EC0`: the main loop's start, after a load as after a New Game, runs the hazard
+    // evaluator unless the player is dead. A countdown is not kept: a restore outdoors on a
+    // hostile Body sounds the alarm and counts ten seconds afresh, as the ST's load does. The
+    // gauges start drawn at their readings.
+    this.reading = this.computeReading();
+    this.evaluateHazard();
+    this.gauges = this.drawnAtReading();
+  }
+
+  private drawnAtReading(): { readonly p: number; readonly t: number } {
+    const max = this.content.environment?.rules.gaugeMax ?? 0;
+    return {
+      p: Math.min(this.reading.pressure, max),
+      t: Math.min(this.reading.temperature, max)
+    };
   }
 
   /// The Models a restore needs before a session can be built from it and are not in hand yet:
@@ -2444,6 +2496,12 @@ export class DamoclesSession implements TitleSession<
       formClock: this.formClock,
       frameAccumulator: this.frameAccumulator,
       geigerRate: this.geigerRate,
+      hazard: {
+        gauges: this.gauges,
+        reading: this.reading,
+        state: this.hazard,
+        warning: this.warning
+      },
       headCommands: this.headCommands,
       impact: this.impact(),
       impactPassed: this.impactPassed,
@@ -3116,6 +3174,8 @@ export class DamoclesSession implements TitleSession<
     this.stepFormClock();
     this.stepGeigerRate();
     this.gateMusic();
+    this.refreshReading();
+    this.runCountdown();
     if (this.debrisPasses < 0) {
       this.detonate();
     } else {
@@ -3296,6 +3356,149 @@ export class DamoclesSession implements TitleSession<
     }
     this.geigerCount = 0;
     this.effects.push({ cue: 'geiger-click', type: 'sound-request' });
+  }
+
+  /// The environment bytes of the Body the player is on (`$794A`–`$794D`): none in space, where
+  /// `$05587A` clears them, nor in VOID, the table's sentinel.
+  private bodyEnvironment() {
+    return this.space === null
+      ? this.content.environment?.bodies.get(this.pose.body)
+      : undefined;
+  }
+
+  /// `$058F2C`: the readings, from the Body's bytes, the player's height and the day selector
+  /// `$7A4E`. A pressure past 64 runs the emergency escape instead, leaving the temperature as it
+  /// was.
+  private computeReading(): Reading {
+    const environment = this.content.environment;
+    if (environment === undefined) {
+      return { pressure: 0, temperature: 0 };
+    }
+    const next = readingAt(
+      this.bodyEnvironment(),
+      environment.rules,
+      this.pose.position.y,
+      this.daylight()
+    );
+    return next.pressure > environment.rules.emergencyEscapePressure
+      ? { ...this.reading, pressure: next.pressure }
+      : next;
+  }
+
+  /// `$058F2C` from the main loop's tail (`$0594D2`), every pass in every mode. A pressure past
+  /// 64 asks for `PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED` and falls into the launch
+  /// (`$05581C` runs into `$055822`), which aboard and airborne lifts a space-capable craft out
+  /// and refuses any other with string 21, which the message gate then drops.
+  private refreshReading(): void {
+    const environment = this.content.environment;
+    if (environment === undefined || this.death !== null) {
+      return;
+    }
+    this.reading = this.computeReading();
+    if (this.reading.pressure > environment.rules.emergencyEscapePressure) {
+      this.presentSystem(
+        `system-string-${environment.rules.warningStrings.emergencyEscape}` as SystemMessageId
+      );
+      this.launchCraft();
+    }
+  }
+
+  /// `$0543FA`, the hazard evaluator, from its four callers: leaving a craft, a drop, a load and
+  /// a Transporter's arrival. Aboard or in space it clears any warning; on foot it reads the
+  /// environment and raises the first warning no carried object counters, which the next pass's
+  /// countdown takes up.
+  private evaluateHazard(): void {
+    const environment = this.content.environment;
+    if (environment === undefined || this.death !== null) {
+      return;
+    }
+    if (this.occupied !== null || this.space !== null) {
+      this.silenceCountdown();
+      this.hazard = CLEAR;
+      this.warning = 0;
+      return;
+    }
+    this.reading = this.computeReading();
+    const warning = warningFor(this.reading, environment.rules, slot =>
+      this.liveCarriedSlot(slot)
+    );
+    this.silenceCountdown();
+    this.warning = warning;
+    this.hazard = warning === 0 ? CLEAR : { kind: 'armed' };
+  }
+
+  /// `$054458`, `$05447A`: a running countdown's alarm is silenced before `$7A64` is rewritten.
+  private silenceCountdown(): void {
+    if (this.hazard.kind === 'counting') {
+      this.effects.push({ cue: 'channel-c-off', type: 'sound-request' });
+    }
+  }
+
+  /// Outdoors is bit 14 of the region flags `$7B34`: set with no region current, clear in a
+  /// region that is indoors. VOID's rooms are always indoors (the environment table's sentinel),
+  /// including while a hop's room is still binding there and no region is current yet.
+  private outdoors(): boolean {
+    if (this.pose.body === VOID_BODY) {
+      return false;
+    }
+    const region =
+      this.regionIndex === null
+        ? undefined
+        : this.boundPlacement?.selection?.structure.regions[this.regionIndex];
+    return region === undefined || (region.flags & 0x40_00) !== 0;
+  }
+
+  /// `$0594E0` calls `$050F0E` each pass while `$7A64` is set: hold indoors, sound the alarm and
+  /// count outdoors, and at ten seconds present the death string and enter the Death State.
+  private runCountdown(): void {
+    const environment = this.content.environment;
+    if (
+      environment === undefined ||
+      this.death !== null ||
+      this.hazard.kind === 'clear'
+    ) {
+      return;
+    }
+    const step = countdown(
+      this.hazard,
+      this.warning,
+      this.outdoors(),
+      environment.rules
+    );
+    this.hazard = step.state;
+    if (step.silence) {
+      this.effects.push({ cue: 'channel-c-off', type: 'sound-request' });
+    }
+    if (step.alarm) {
+      this.effects.push({ cue: 'hazard-alarm', type: 'sound-request' });
+      this.presentSystem(`system-string-${this.warning}` as SystemMessageId);
+    }
+    if (step.death !== null) {
+      this.presentSystem(`system-string-${step.death}` as SystemMessageId);
+      this.warning = 0;
+      // `$050F9E`: the fade, VOID, and the readings cleared; the gauges stand where they were.
+      this.reading = { pressure: 0, temperature: 0 };
+      this.deathCause = 'environment';
+      this.death = this.content.doc.time.zapNoiseTicks;
+      this.deathMessage = false;
+    }
+  }
+
+  /// One VBL of `$0527CC`, which steps each gauge a row toward its reading while the game runs,
+  /// and of the VBL counter the countdown measures from (`$51D98`). The Death State stops the
+  /// stepper (`$7A26`), so the gauges keep the rows they had.
+  private stepHazardVbl(): void {
+    const environment = this.content.environment;
+    if (environment === undefined || this.death !== null) {
+      return;
+    }
+    this.gauges = {
+      p: stepGauge(this.gauges.p, this.reading.pressure, environment.rules),
+      t: stepGauge(this.gauges.t, this.reading.temperature, environment.rules)
+    };
+    if (this.hazard.kind === 'counting') {
+      this.hazard = { kind: 'counting', vbls: this.hazard.vbls + 1 };
+    }
   }
 
   /// The two rows `$7A70` points at for the A TO Z COMPUTER (#1213). `$054BF8` moves it on every
@@ -3592,6 +3795,7 @@ export class DamoclesSession implements TitleSession<
         // main loop is doing.
         this.headCommands = tickCentreBox(this.headCommands);
         this.geigerVbl();
+        this.stepHazardVbl();
         this.tickFlash();
         if (this.death !== null) {
           this.tickDeath();
@@ -4187,6 +4391,7 @@ export class DamoclesSession implements TitleSession<
           this.effects.push({ cue: 'zap', type: 'sound-request' });
           this.script = zapNoise(this.script);
           this.death = 0;
+          this.deathCause = 'zap';
           this.deathMessage = false;
           break;
       }
@@ -4217,7 +4422,7 @@ export class DamoclesSession implements TitleSession<
     const k = this.encounterProgram!.constants;
     const noise = this.content.doc.time.zapNoiseTicks;
     const death = this.death!;
-    if (death === noise) {
+    if (death === noise && this.deathCause === 'zap') {
       this.presentSystem(`system-string-${k.zapString}` as SystemMessageId);
       this.flashWord = k.zapFlash & 0xff_ff;
     }
@@ -4515,6 +4720,10 @@ export class DamoclesSession implements TitleSession<
       placementClass: previous?.placementClass ?? instance.placementClass ?? 0
     });
     this.occupied = instance.id;
+    // `$054368`: `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
+    if (this.hazard.kind === 'counting') {
+      this.hazard = CLEAR;
+    }
     // The instance angle byte, 256 a turn, becomes the yaw word, 1024 a turn, with no model
     // bias ($054390). The craft words take the seat; pitch is not written, so the view keeps
     // the on-foot pitch.
@@ -4589,6 +4798,8 @@ export class DamoclesSession implements TitleSession<
     this.spaceEntry = null;
     this.occupied = null;
     this.boardedFrom = undefined;
+    // `$0544DA`: on foot, the hazard evaluator runs.
+    this.evaluateHazard();
     return { kind: 'left' };
   }
 
@@ -5173,6 +5384,8 @@ export class DamoclesSession implements TitleSession<
     // `$054662` writes -1 over `$7882` and the latch `$7884`, so a Transporter dropped round the
     // player does not fire: it holds until a frame finds them outside every cube (#1007).
     this.transporterLatch = -1;
+    // `$054696`: the dropped object no longer protects, so the evaluator runs again.
+    this.evaluateHazard();
     const slot = this.slotOf(head);
     this.droppedTransporter =
       slot >= FIRST_TRANSPORTER && slot <= LAST_TRANSPORTER ? slot : 0;
@@ -5338,6 +5551,8 @@ export class DamoclesSession implements TitleSession<
     // Everything that could refuse has refused. From here the commit cannot fail.
     this.arrive(surface, pose, arrival.floor);
     this.settleTransporter();
+    // The port's own Body switch stands for a load (`$058EC0`): the evaluator runs.
+    this.evaluateHazard();
     return { kind: 'switched', pose: arrival.id };
   }
 
@@ -5503,6 +5718,8 @@ export class DamoclesSession implements TitleSession<
     }
     this.noticeTradingRoom();
     this.settleTransporter();
+    // As for a Body switch, the evaluator runs (`$058EC0`).
+    this.evaluateHazard();
     return { kind: 'travelled' };
   }
 
@@ -5860,6 +6077,8 @@ export class DamoclesSession implements TitleSession<
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'transporter', type: 'sound-request' });
     }
+    // `$059264`: the arrival ends in the hazard evaluator.
+    this.evaluateHazard();
   }
 
   /// A restore made while a hop's destination was still binding saved no structure: the slot
@@ -6032,14 +6251,16 @@ export class DamoclesSession implements TitleSession<
   /// `$05A9EE`–`$05AA3A`, at the end of the door animation `$05AA3C`, which runs after the ride
   /// step: a rising edge of "any door moved" arms the door tone `$04C37A` in the second sound
   /// vector `$04BF58`, and a falling edge the noise burst `$04C2B8`. `$7A0C`, which silences the
-  /// take cue, is not tested. The edge is dropped, though still latched, while the death state
-  /// `$7A64` is set outside a structure region (bit 14 of `$7B34`), and the port has no death
-  /// state, so every edge asks.
+  /// take cue, is not tested. The edge is dropped, though still latched, while an
+  /// Environmental Hazard's `$7A64` is set outside a structure region (bit 14 of `$7B34`).
   private askForDoorTone(doorsMoving: boolean): void {
     if (doorsMoving === this.doorsMoving) {
       return;
     }
     this.doorsMoving = doorsMoving;
+    if (this.hazard.kind !== 'clear' && this.outdoors()) {
+      return;
+    }
     this.effects.push({
       cue: doorsMoving ? 'door-start' : 'door-stop',
       type: 'sound-request'

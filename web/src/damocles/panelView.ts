@@ -38,6 +38,8 @@ export const installRecoveredDamoclesPanel = (
   const image = context.createImageData(320, 64);
   const fields = root.querySelectorAll<HTMLElement>('[data-field]');
   const lamps = root.querySelectorAll<HTMLElement>('[data-lamp]');
+  // The rows the T and P gauges have drawn, `$0527CC` (#1214).
+  const gauges = root.querySelectorAll<HTMLElement>('[data-gauge]');
   const inventory = doc.fields.get('inventoryName')!;
   const controls = installPanelControls(
     root,
@@ -57,6 +59,14 @@ export const installRecoveredDamoclesPanel = (
     draw(view, accessible, cues): void {
       panelRgba(drawDamoclesPanel(doc, view), image.data);
       context.putImageData(image, 0, 0);
+      for (const element of gauges) {
+        const value = String(
+          view.gauges[element.dataset['gauge'] === 'p' ? 'p' : 't']
+        );
+        if (element.textContent !== value) {
+          element.textContent = value;
+        }
+      }
       for (const element of fields) {
         const name = element.dataset['field'] as keyof PanelViewModel;
         const value =

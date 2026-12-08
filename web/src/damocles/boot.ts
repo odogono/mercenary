@@ -85,6 +85,7 @@ import {
   type DamoclesConsoleHost
 } from './console.ts';
 import { craftProgram } from './craftProgram.ts';
+import { readHazardEnvironment } from './hazards.ts';
 import { AUTHORS_COMPUTER_SLOT } from './headCommands.ts';
 import { classifyPosition } from './islands.ts';
 import { stMakeCode } from './keys.ts';
@@ -206,27 +207,33 @@ try {
   } catch {
     storage = undefined;
   }
-  const [loaded, system, titleLogo, panelDocument, music] = await Promise.all([
-    damoclesTitle.load(requiredJson),
-    requiredJson(sitePath('/payload/damocles/system.json')).then(document =>
-      readGammaSystem(document.value)
-    ),
-    requiredJson(DAMOCLES_TITLE_PATH).then(document =>
-      loadDamoclesTitleLogo(
-        document.value,
-        new URL(sitePath('/payload/'), location.href)
-      )
-    ),
-    requiredJson(DAMOCLES_PANEL_PATH).then(document =>
-      readDamoclesPanelDocument(document.value)
-    ),
-    // The GHETTOBLASTER's tune (#1213). Without it the game plays on, and the GHETTOBLASTER is
-    // silent.
-    requiredJson(DAMOCLES_MUSIC_PATH)
-      .then(document => parseDamoclesMusic(document.value))
-      .catch(() => null),
-    loadTypography()
-  ]);
+  const [loaded, [system, environment], titleLogo, panelDocument, music] =
+    await Promise.all([
+      damoclesTitle.load(requiredJson),
+      // The Gamma System document also carries the Bodies' environment bytes (#1214).
+      requiredJson(sitePath('/payload/damocles/system.json')).then(
+        document =>
+          [
+            readGammaSystem(document.value),
+            readHazardEnvironment(document.value)
+          ] as const
+      ),
+      requiredJson(DAMOCLES_TITLE_PATH).then(document =>
+        loadDamoclesTitleLogo(
+          document.value,
+          new URL(sitePath('/payload/'), location.href)
+        )
+      ),
+      requiredJson(DAMOCLES_PANEL_PATH).then(document =>
+        readDamoclesPanelDocument(document.value)
+      ),
+      // The GHETTOBLASTER's tune (#1213). Without it the game plays on, and the GHETTOBLASTER is
+      // silent.
+      requiredJson(DAMOCLES_MUSIC_PATH)
+        .then(document => parseDamoclesMusic(document.value))
+        .catch(() => null),
+      loadTypography()
+    ]);
   if (panelDocument.programSha256 !== loaded.catalogue.source.programSha256) {
     throw new Error(
       `${DAMOCLES_PANEL_PATH}: program identity does not match the Catalogue`
@@ -245,7 +252,8 @@ try {
     cometAt: (
       clock: number,
       endgame: { readonly drift: number | null; readonly passed: boolean }
-    ) => cometCentre(system.comet, impactTime(clock, loaded.doc.time), endgame)
+    ) => cometCentre(system.comet, impactTime(clock, loaded.doc.time), endgame),
+    environment
   };
   applyTypeface(document.documentElement, 'damocles');
   panelRoot.dataset['rendition'] = 'damocles';
@@ -1208,6 +1216,17 @@ try {
     // among the cues as `geiger-click`.
     root['music'] = musicPlaying ? 'playing' : 'stopped';
     root['geigerRate'] = String(snapshot.geigerRate);
+    // The Environmental Hazard (#1214): the readings `$787E` and `$7880`, the rows the T and P
+    // gauges have drawn, `$7A64` as `clear`, `armed` or `counting` with its VBLs, and `$7A7C`.
+    const hazard = snapshot.hazard;
+    root['temperature'] = String(hazard.reading.temperature);
+    root['pressure'] = String(hazard.reading.pressure);
+    root['gauges'] = `${hazard.gauges.t} ${hazard.gauges.p}`;
+    root['hazard'] =
+      hazard.state.kind === 'counting'
+        ? `counting ${hazard.state.vbls}`
+        : hazard.state.kind;
+    root['hazardWarning'] = String(hazard.warning);
     root['sights'] = snapshot.screen.sights ? 'carried' : '';
     // The AUTHORS COMPUTER (#628): the option and its value, the panel mask as hex, the view
     // exponent, and the unravelling's next Body, empty until it runs.

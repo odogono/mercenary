@@ -861,11 +861,18 @@ const messageIds = new Set<DamoclesMessageId>([
   'system-string-21',
   'system-string-22',
   'system-string-3',
+  'system-string-30',
+  'system-string-31',
+  'system-string-32',
   'system-string-33',
   'system-string-35',
+  'system-string-4',
   'system-string-48',
   'system-string-49',
+  'system-string-5',
   'system-string-50',
+  'system-string-6',
+  'system-string-8',
   'system-string-9'
 ]);
 
@@ -1190,8 +1197,9 @@ const messageRow = (
   return text === undefined ? null : effectiveMessageRow(text, offset);
 };
 
-/// The system messages a native refusal presents. `$05481A` presents one whenever the display
-/// gate is down, so it can present while a script is parked or waiting between its lines.
+/// The system messages a native refusal presents, and an Environmental Hazard's warnings, escape
+/// and deaths (#1214). `$05481A` presents one whenever the display gate is down, so it can
+/// present while a script is parked or waiting between its lines.
 const REFUSAL_MESSAGES: readonly DamoclesMessageId[] = [
   'system-string-1',
   'system-string-11',
@@ -1203,10 +1211,17 @@ const REFUSAL_MESSAGES: readonly DamoclesMessageId[] = [
   'system-string-21',
   'system-string-22',
   'system-string-3',
+  'system-string-30',
+  'system-string-31',
+  'system-string-32',
   'system-string-33',
   'system-string-35',
+  'system-string-4',
   'system-string-48',
   'system-string-49',
+  'system-string-5',
+  'system-string-6',
+  'system-string-8',
   'system-string-9'
 ];
 

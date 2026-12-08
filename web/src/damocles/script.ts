@@ -169,6 +169,9 @@ export type Effect =
       ///
       /// A BOOK wish arms `spell` (`$04BF5C`) itself, or `bump` for page 8 (#625).
       ///
+      /// An Environmental Hazard (#1214) asks for `hazard-alarm` (`$04C16E`) as its countdown
+      /// starts outdoors, and `channel-c-off` (`$04C1EE`) as it is held, ended or run out.
+      ///
       /// `geiger-click` is `$04C6B2`, which the Geiger tick `$051D26` calls directly while the
       /// GEIGER COUNTER is on near the NOVABOMB (#1213).
       readonly cue:
@@ -176,11 +179,13 @@ export type Effect =
         | 'blast'
         | 'blown-up'
         | 'bump'
+        | 'channel-c-off'
         | 'credit'
         | 'door-start'
         | 'door-stop'
         | 'drop'
         | 'geiger-click'
+        | 'hazard-alarm'
         | 'shot'
         | 'spell'
         | 'splash'
@@ -667,11 +672,18 @@ export type SystemMessageId =
   | 'system-string-21'
   | 'system-string-22'
   | 'system-string-3'
+  | 'system-string-30'
+  | 'system-string-31'
+  | 'system-string-32'
   | 'system-string-33'
   | 'system-string-34'
   | 'system-string-35'
+  | 'system-string-4'
   | 'system-string-48'
   | 'system-string-49'
+  | 'system-string-5'
+  | 'system-string-6'
+  | 'system-string-8'
   | 'system-string-9';
 
 export const presentSystemMessage = (
