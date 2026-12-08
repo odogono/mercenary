@@ -40,7 +40,6 @@ export type DamoclesProgramme =
   | 'descent-end'
   | 'descent-start'
   | 'descent-step'
-  | 'geiger-click'
   | 'hazard-alarm'
   | 'restore'
   | 'spell';

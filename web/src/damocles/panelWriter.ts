@@ -159,18 +159,33 @@ const centreArt = (
   if (!content || panel?.item == null) {
     return rows;
   }
-  if (category === 2) {
-    // `$4DBBE`: the eight-character item field, ink clears plane 2.
+  if (category === 2 || category === 5) {
+    // `$4DBBE`: the eight-character item field; `$04DA06`: the A TO Z COMPUTER's two rows of
+    // ten. Either way the ink clears plane 2.
     const pixels = new Uint8Array(PANEL_WIDTH * PANEL_ROWS);
     rows.forEach((row, y) =>
       pixels.set(row, (160 - PANEL_TOP + y) * PANEL_WIDTH + 128)
     );
-    writePanelField(
-      new PanelPlanes(pixels),
-      doc.fonts,
-      field(doc, 'centre2Text'),
-      panel.item.padEnd(8).slice(0, 8).split('')
-    );
+    const planes = new PanelPlanes(pixels);
+    if (category === 2) {
+      writePanelField(
+        planes,
+        doc.fonts,
+        field(doc, 'centre2Text'),
+        panel.item.padEnd(8).slice(0, 8).split('')
+      );
+    } else {
+      const lines = panel.item.split('\n');
+      doc.centre.fiveRows.forEach((y, row) =>
+        writePanelField(
+          planes,
+          doc.fonts,
+          field(doc, 'centre5Text'),
+          (lines[row] ?? '').padEnd(10).slice(0, 10).split(''),
+          y
+        )
+      );
+    }
     return rows.map((_, y) =>
       pixels.slice(
         (160 - PANEL_TOP + y) * PANEL_WIDTH + 128,

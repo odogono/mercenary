@@ -339,6 +339,8 @@ export const drawCentreBox = (
       drawComputer(context, panel, ink);
     } else if (panel.kind === 'timedDetonator') {
       drawTimedDetonator(context, panel, ink);
+    } else if (panel.kind === 'aToZ') {
+      drawAToZ(context, panel, ink);
     } else {
       context.fillStyle = ink.text;
       context.fillRect(1, 12, 4, 1);
@@ -372,6 +374,22 @@ const drawTimedDetonator = (
     const [charge, fuse] = panel.item.split(' ');
     letter(context, charge ?? '', 52, 9, 5, 5, ink.name);
     letter(context, fuse ?? '', 36, 22, 5, 5, ink.name);
+  }
+};
+
+/// The A TO Z COMPUTER: two rows of ten in a recessed field, LOCATION beneath (`$04DA06`, whose
+/// rows stand at x 130 and y 170 and 177 of the panel).
+const drawAToZ = (
+  context: CanvasRenderingContext2D,
+  panel: CentreBoxPanel,
+  ink: CentreBoxInk
+): void => {
+  bevelled(context, ink, { height: 14, width: 60, x: 2, y: 9 });
+  centred(context, 'LOCATION', 25, 5, 4, ink.text);
+  if (panel.item !== null) {
+    const [first, second] = panel.item.split('\n');
+    letter(context, first ?? '', 2, 10, 6, 5, ink.name);
+    letter(context, second ?? '', 2, 17, 6, 5, ink.name);
   }
 };
 

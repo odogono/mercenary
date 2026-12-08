@@ -168,6 +168,9 @@ export type Effect =
       /// matches (#612), and a write to the balance asks for it as `credit` (#625).
       ///
       /// A BOOK wish arms `spell` (`$04BF5C`) itself, or `bump` for page 8 (#625).
+      ///
+      /// `geiger-click` is `$04C6B2`, which the Geiger tick `$051D26` calls directly while the
+      /// GEIGER COUNTER is on near the NOVABOMB (#1213).
       readonly cue:
         | 'answer'
         | 'blast'
@@ -177,6 +180,7 @@ export type Effect =
         | 'door-start'
         | 'door-stop'
         | 'drop'
+        | 'geiger-click'
         | 'shot'
         | 'spell'
         | 'splash'
@@ -192,6 +196,12 @@ export type Effect =
       /// ST's VBL sounds channel A from that text as it arrives (#522).
       readonly text: string;
       readonly type: 'message';
+    }
+  | {
+      /// `$0594A4` asked the GHETTOBLASTER's player to start (`$033F68` ← `$0100`) or to stop
+      /// (← 1): its switch is on and it is carried, or no longer both (#1213).
+      readonly playing: boolean;
+      readonly type: 'music';
     };
 
 export interface ScriptTransition {

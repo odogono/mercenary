@@ -9,9 +9,17 @@ import type { HeadCommand } from './index.ts';
 /// Each Title supplies its table, its Open gates and two rules where the games differ: what Open
 /// on the panel already open does, and the item index a backward wrap leaves.
 
-/// What a panel does with the keypad: an Open table row's mode, by name.
+/// What a panel does with the keypad: an Open table row's mode, by name. A `readout` only shows
+/// what the Title draws on it, such as Damocles's A TO Z COMPUTER (mode 5), and every key but
+/// Open reaches the Title, which ignores it.
 export type PanelKind =
-  'card' | 'computer' | 'document' | 'log' | 'switch' | 'timedDetonator';
+  | 'card'
+  | 'computer'
+  | 'document'
+  | 'log'
+  | 'readout'
+  | 'switch'
+  | 'timedDetonator';
 
 /// The open panel: its object, the item it shows, and the item index word, which on Damocles
 /// is not always the item's position (`$7854`).

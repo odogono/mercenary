@@ -86,6 +86,15 @@
       "6.3": "passed"
     }
   },
+  "devices": {
+    "started": "2026-12-08T06:43:33.155Z",
+    "steps": {
+      "10.1": "passed",
+      "10.2": "passed",
+      "10.3": "passed",
+      "10.4": "passed"
+    }
+  },
   "ending-authors-computer-damocles": {
     "started": "2026-12-02T10:17:03.236Z",
     "steps": {

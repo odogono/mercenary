@@ -4,15 +4,15 @@ import type { DamoclesMusicData, DamoclesRequest } from './psg.ts';
 import type { Effect } from './script.ts';
 
 /// What the Damocles processor needs to know: how often its VBL runs, and the
-/// GHETTOBLASTER's tune where something may ask for it (the sound board; no session does).
+/// GHETTOBLASTER's tune, which the sound board and a carried, switched-on GHETTOBLASTER play.
 export interface DamoclesSoundDocument {
   readonly music?: DamoclesMusicData;
   readonly vblHertz: number;
 }
 
-/// A session sends its Sound Cues and the text of each message it begins. The sound board also
-/// sends the driver's other programmes and the state the ST's own code would feed it: the
-/// craft's speed, the GHETTOBLASTER's switch.
+/// A session sends its Sound Cues, the text of each message it begins and the GHETTOBLASTER's
+/// music gate. The sound board also sends the driver's other programmes and the state the ST's
+/// own code would feed it, such as the craft's speed.
 export type DamoclesSoundCommand =
   | { readonly cue: DamoclesRequest; readonly kind: 'cue' }
   | { readonly exponent: number; readonly kind: 'speed' }
@@ -62,11 +62,16 @@ export class DamoclesSoundPresenter {
     }
     this.lifecycle.send({
       at,
-      commands: effects.map(effect =>
-        effect.type === 'message'
-          ? { kind: 'message' as const, text: effect.text }
-          : { cue: effect.cue, kind: 'cue' as const }
-      )
+      commands: effects.map((effect): DamoclesSoundCommand => {
+        switch (effect.type) {
+          case 'message':
+            return { kind: 'message', text: effect.text };
+          case 'music':
+            return { kind: 'music', playing: effect.playing };
+          case 'sound-request':
+            return { cue: effect.cue, kind: 'cue' };
+        }
+      })
     });
   }
 

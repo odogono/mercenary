@@ -106,6 +106,10 @@ under `restricted/damocles-devices-and-sights-1208/`.
      (a 16-pixel centre gap around `x = 160` at the vertical midpoint of the 320×136 viewport, with
      no pixel of index 12 in the gap), with planes 0–1 clear and planes 2–3 set (**palette index
      12**).
+   - Colour 12 of the frame palette is **`$777`** in all seven archived runs' RAM that hold one
+     (`01-*.ram`). That palette is the 16 words at the pointer `$7C14`, which was `$8ED4` in two
+     runs and `$8EF6` in five. The records differ in other entries, so this is a reading of
+     those captures, not a proof that no palette changes colour 12. Read for #1213.
    - `$051902` is called from all three main-loop render passes right before screen swap (`$059932`):
      `$0595E2` (on foot, verified live), `$0597C0` (aboard on surface and across leaving to foot,
      verified live), and `$0598BE` (in space, verified by static decode only). Because it draws

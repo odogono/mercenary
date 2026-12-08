@@ -42,7 +42,7 @@ const masked = (value: number, bits: number): number =>
 
 export const presentScreen = (
   plan: EnhancedFramePlan,
-  screen: DamoclesScreen
+  screen: Omit<DamoclesScreen, 'sights'>
 ): EnhancedFramePlan => {
   if (!screen.white && screen.fade === 0 && screen.mask === 0) {
     return plan;
@@ -125,4 +125,39 @@ export const noiseBands = (
     rows.push(bands);
   }
   return rows;
+};
+
+/// The ST view's width in pixels.
+export const VIEW_WIDTH = 320;
+
+/// SIGHTS (#1213): `$051912` writes two 8-by-2 bars into the frame, centred on the view with a
+/// 16-pixel gap at its middle row, `x` 144 and 168 and `y` 67 of the 320-by-136 view.
+export const SIGHTS_BARS: readonly {
+  readonly height: number;
+  readonly width: number;
+  readonly x: number;
+  readonly y: number;
+}[] = [
+  { height: 2, width: 8, x: 144, y: 67 },
+  { height: 2, width: 8, x: 168, y: 67 }
+];
+
+/// The bars are colour 12, planes 2 and 3. Every captured palette record holds `$777` there:
+/// seven #1208 runs over two records, `$8ED4` and `$8EF6`.
+const SIGHTS_COLOUR = 0x7_77;
+
+/// The bars' colour on this screen: a flash paints colours 1 to 15 `$777`, and otherwise the
+/// view's mask and the fade apply to colour 12 as to every colour.
+export const sightsColour = (screen: DamoclesScreen): string => {
+  const word = screen.white ? SIGHTS_COLOUR : SIGHTS_COLOUR ^ screen.mask;
+  return `#${[8, 4, 0]
+    .map(shift => {
+      const bits = screen.white
+        ? 7
+        : Math.max(0, ((word >> shift) & 7) - screen.fade);
+      return Math.round((bits * 255) / 7)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
 };
