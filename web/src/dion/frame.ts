@@ -9,6 +9,7 @@ import {
   type CoastSurface
 } from '../coast/islands.ts';
 import { roadEdges } from '../coast/roads.ts';
+import { fieldCellNumber } from '../damocles/world.ts';
 import { renderAuthentic, rgbaFromIndexed } from '../rendering/authentic.ts';
 import type {
   FrameDescription,
@@ -187,9 +188,6 @@ export type DionFrameWorld = Omit<DionWorld, 'source' | 'opening' | 'roads'> & {
       readonly vertices: readonly (readonly number[])[];
     };
   };
-  /// `$70C0`: true on MIDAS (body-02, offset 8), where cell 0 repeats over all 4096×4096
-  /// Surface Cells with doubled `$7000` template offsets and live `$83`..`$86` cell numbers.
-  readonly uniformField?: boolean;
 };
 
 const FREE = 0x80_00;
@@ -391,9 +389,9 @@ interface Bound {
   }[];
 }
 
-const cellBase = (
-  world: DionFrameWorld,
-  cell: DionCell,
+export const cellBase = (
+  world: Pick<DionFrameWorld, 'opening' | 'uniformField'>,
+  cell: Pick<DionCell, 'x' | 'z'>,
   eye: Vec3
 ): [number, number] =>
   world.uniformField
@@ -611,7 +609,7 @@ const tokenString = (
     // (cellZ & $FFF)`, split into four 2-digit ASCII pairs for ground tokens `$83`..`$86`.
     const cellX = Math.floor(view.state.eye[0] / 0x1_00_00) & 0xf_ff;
     const cellZ = Math.floor(view.state.eye[2] / 0x1_00_00) & 0xf_ff;
-    const digits = String((cellX << 12) | cellZ).padStart(8, '0');
+    const digits = fieldCellNumber(cellX, cellZ);
     const pair = (token - 0x03) * 2;
     return [digits.charCodeAt(pair), digits.charCodeAt(pair + 1)];
   }
@@ -1139,6 +1137,21 @@ interface Placed {
   readonly slot: number;
 }
 
+/// `$56378` (Damocles `$055004`): on MIDAS (`$70C0`), each `$7000` template spawns at
+/// twice its authored offset from the cell centre (`$8000 + 2 * (word - $8000)`).
+const fieldOffset = (
+  base: number,
+  word: number,
+  uniformField: boolean
+): number => {
+  const local = word & 0xff_ff;
+  return uniformField ? base + 0x80_00 + 2 * (local - 0x80_00) : base + local;
+};
+
+/// `$59E68` (Damocles `$059044`/`$059008`): on MIDAS (`$70C0`), the eight doubled
+/// `$7000` template slots 248–255 skip `zoneOf` and take fixed surrounding zones.
+const UNIFORM_FIELD_TEMPLATE_ZONES = [0, 3, 6, 1, 7, 2, 5, 8] as const;
+
 /// `$54178`: the residents a frame can draw. The cell's template slots come first, in
 /// slot order from `255 − (count − 1)` to 255, then the fixed list at `$7422`, whose
 /// slot 0 is the structure.
@@ -1151,6 +1164,7 @@ const drawable = (view: View, bound: Bound | null): Placed[] => {
         item.kind === 'template' ? [item] : []
       ) ?? [];
     const [bx, bz] = cellBase(view.world, bound.cell, view.state.eye);
+    const uniformField = Boolean(view.world.uniformField);
     const top = view.world.drawList.templateTop;
     // Template i binds slot 255 − i, so slot order runs the templates backwards.
     for (let index = templates.length - 1; index >= 0; index -= 1) {
@@ -1160,20 +1174,17 @@ const drawable = (view: View, bound: Bound | null): Placed[] => {
         template.x,
         template.z
       );
-      // `$56378` (Damocles `$055004`): on MIDAS (`$70C0`), each `$7000` template spawns at
-      // twice its authored offset from the cell centre (`$8000 + 2 * (word - $8000)`).
-      const lx = x & 0xff_ff;
-      const lz = z & 0xff_ff;
-      const tx = view.world.uniformField
-        ? bx + 0x80_00 + 2 * (lx - 0x80_00)
-        : bx + lx;
-      const tz = view.world.uniformField
-        ? bz + 0x80_00 + 2 * (lz - 0x80_00)
-        : bz + lz;
       placed.push({
         cellNumber: bound.cell.cell,
         model: view.world.models.get(template.model),
-        pose: { position: [tx, 0, tz], yaw: 0 },
+        pose: {
+          position: [
+            fieldOffset(bx, x, uniformField),
+            0,
+            fieldOffset(bz, z, uniformField)
+          ],
+          yaw: 0
+        },
         slot: top - index
       });
     }
@@ -1240,7 +1251,11 @@ const drawKey = (
   let priorityIndex = 0x51;
   let far = 0;
   if (bound !== null && item.cellNumber === bound.cell.cell) {
-    const zone = item.slot === 0 ? 4 : zoneOf(bound, x, z);
+    const fixedZone =
+      view.world.uniformField && item.slot >= 248 && item.slot <= 255
+        ? UNIFORM_FIELD_TEMPLATE_ZONES[item.slot - 248]
+        : undefined;
+    const zone = fixedZone ?? (item.slot === 0 ? 4 : zoneOf(bound, x, z));
     if (zone === 4 && item.slot !== 0) {
       const above = view.world.eyeHeight !== 0 || y !== 0 ? eye[1] > y : false;
       if (!above) {

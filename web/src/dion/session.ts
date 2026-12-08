@@ -16,6 +16,7 @@ import {
 } from '../sky/bodyTime.ts';
 import type { DionContent } from './content.ts';
 import {
+  cellBase,
   dionDoorKey,
   dionDoorTravel,
   planDionFrame,
@@ -494,7 +495,7 @@ export class DionSession implements TitleSession<
     }
     this.moveDoor(next);
     let { cell, region } = this.state;
-    const bound = this.bound(cell);
+    const bound = this.bound(cell, eye);
     let rescanned = false;
     if (bound !== null) {
       const step = clampRegionStep(
@@ -516,7 +517,7 @@ export class DionSession implements TitleSession<
     if (reached !== cell) {
       cell = reached;
       this.state = { ...this.state, doors: new Map() };
-      const entered = this.bound(cell);
+      const entered = this.bound(cell, next);
       const found =
         entered === null
           ? null
@@ -550,7 +551,10 @@ export class DionSession implements TitleSession<
 
   /// The bound structure's regions as the shared clamp sees them, and its origin. A door
   /// region is selectable only while its door's latch is open (`$5B320`).
-  protected bound(cell: number): {
+  protected bound(
+    cell: number,
+    eye: Vec3 = this.state.eye
+  ): {
     readonly origin: readonly [number, number];
     readonly regions: readonly ClampRegion[];
   } | null {
@@ -560,12 +564,9 @@ export class DionSession implements TitleSession<
     if (entry === undefined || structure === undefined) {
       return null;
     }
-    const [gx, gz] = world.opening.groupOrigin;
+    const [bx, bz] = cellBase(world, entry, eye);
     return {
-      origin: [
-        (gx + entry.x) * 0x1_00_00 + entry.origin[0],
-        (gz + entry.z) * 0x1_00_00 + entry.origin[1]
-      ],
+      origin: [bx + entry.origin[0], bz + entry.origin[1]],
       regions: structure.regions.map(item => {
         const named = item.flags & 0x03_fc;
         const door =
@@ -755,7 +756,7 @@ export class DionSession implements TitleSession<
   }
 
   protected regionAtEye(cell: number, eye: Vec3): number {
-    const bound = this.bound(cell);
+    const bound = this.bound(cell, eye);
     if (bound === null) {
       return 0;
     }
@@ -814,9 +815,9 @@ export class DionSession implements TitleSession<
       return;
     }
     const pinned = this.pinnedDoor();
-    const [gx, gz] = this.content.world.opening.groupOrigin;
-    const x = eye[0] - ((gx + entry.x) * 65_536 + entry.origin[0]);
-    const z = eye[2] - ((gz + entry.z) * 65_536 + entry.origin[1]);
+    const [bx, bz] = cellBase(this.content.world, entry, eye);
+    const x = eye[0] - (bx + entry.origin[0]);
+    const z = eye[2] - (bz + entry.origin[1]);
     const doors = new Map(this.state.doors);
     let wasMoving = false;
     let moved = false;

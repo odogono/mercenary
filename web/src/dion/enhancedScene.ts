@@ -36,6 +36,7 @@ import {
 } from './debris.ts';
 import {
   captureDionParts,
+  cellBase,
   stRgb,
   type DionCaptured,
   type DionDoorState,
@@ -752,18 +753,8 @@ export const dionEnhancedScene = (
     placements.push(placement);
     const ground = parts.structure.ground;
     if (ground.length > 0) {
-      const [gx, gz] = world.opening.groupOrigin;
-      const base: Vec3 = world.uniformField
-        ? [
-            Math.floor(state.eye[0] / 0x1_00_00) * 0x1_00_00,
-            0,
-            Math.floor(state.eye[2] / 0x1_00_00) * 0x1_00_00
-          ]
-        : [
-            (gx + parts.structure.cell.x) * 0x1_00_00,
-            0,
-            (gz + parts.structure.cell.z) * 0x1_00_00
-          ];
+      const [bx, bz] = cellBase(world, parts.structure.cell, state.eye);
+      const base: Vec3 = [bx, 0, bz];
       const mesh = meshOf(
         palettes,
         [[ground, undefined]],

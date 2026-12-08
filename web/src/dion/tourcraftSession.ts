@@ -74,6 +74,7 @@ import {
 } from './devices.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
+  cellBase,
   dionDoorKey,
   planDionFrame,
   zoneOf,
@@ -1578,9 +1579,9 @@ export class TourcraftSession extends DionSession {
     if (entry === undefined || !structure?.attachments.length) {
       return null;
     }
-    const [gx, gz] = this.content.world.opening.groupOrigin;
-    const x = this.state.eye[0] - ((gx + entry.x) * 65_536 + entry.origin[0]);
-    const z = this.state.eye[2] - ((gz + entry.z) * 65_536 + entry.origin[1]);
+    const [bx, bz] = cellBase(this.content.world, entry, this.state.eye);
+    const x = this.state.eye[0] - (bx + entry.origin[0]);
+    const z = this.state.eye[2] - (bz + entry.origin[1]);
     for (const door of [...structure.attachments].sort(
       (a, b) => b.slot - a.slot
     )) {
@@ -2595,15 +2596,11 @@ export class TourcraftSession extends DionSession {
         reason: `there is no region ${region} in cell ${this.state.cell & 15}-${this.state.cell >> 4}`
       };
     }
-    const [gx, gz] = world.opening.groupOrigin;
+    const [bx, bz] = cellBase(world, entry, this.state.eye);
     const eye = [
-      (gx + entry.x) * 65_536 +
-        entry.origin[0] +
-        Math.trunc((bounds.x[0] + bounds.x[1]) / 2),
+      bx + entry.origin[0] + Math.trunc((bounds.x[0] + bounds.x[1]) / 2),
       this.state.eye[1],
-      (gz + entry.z) * 65_536 +
-        entry.origin[1] +
-        Math.trunc((bounds.z[0] + bounds.z[1]) / 2)
+      bz + entry.origin[1] + Math.trunc((bounds.z[0] + bounds.z[1]) / 2)
     ] as const;
     if (this.cellAt(eye) !== this.state.cell) {
       return {
@@ -4055,9 +4052,9 @@ export class TourcraftSession extends DionSession {
     const [gx, gz] = this.content.world.opening.groupOrigin;
     const x = Math.floor(eye[0] / 65_536) - gx;
     const z = Math.floor(eye[2] / 65_536) - gz;
-    // `$55E90..$55EC0`: when `$70C0` is raised (MIDAS, offset 8), mask `(x, z)` to `0..15`
-    // so the 16×16 window wraps across the entire Body.
-    if (this.state.location === 8) {
+    // `$55E90..$55EC0`: when `$70C0` is raised (MIDAS, `uniformField`), mask `(x, z)` to
+    // `0..15` so the 16×16 window wraps across the entire Body.
+    if (this.content.world.uniformField) {
       return ((z & 15) << 4) | (x & 15);
     }
     return x >= 0 && x < 16 && z >= 0 && z < 16 ? z * 16 + x : 0;

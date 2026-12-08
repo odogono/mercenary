@@ -395,6 +395,10 @@ export interface DionWorld {
   /// Structure records by geometry slot, then by `"sx,sz"` scale.
   readonly structures: ReadonlyMap<number, ReadonlyMap<string, DionStructure>>;
   readonly structureY: number;
+  /// `$70C0`: true on MIDAS (body-02, offset 8), where cell 0 repeats over all 4096×4096
+  /// Surface Cells with doubled `$7000` template offsets, fixed `$59E68` template zones,
+  /// and live `$83`..`$86` cell numbers.
+  readonly uniformField?: boolean;
 }
 
 const bounds = (value: unknown, path: string) => {
