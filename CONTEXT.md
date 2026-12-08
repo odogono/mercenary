@@ -643,12 +643,16 @@ One named inhabited grouping on a Body, recovered as the named area a Structure 
 _Avoid_: City, base, town, Damocles Island, Structure Workspace, area
 
 **Taxi**:
-A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. Most Taxis charge a fare from cash for as long as the player is aboard. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
+A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. Most Taxis charge a Fare. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
 _Avoid_: Cab, shuttle, ambient taxi (for the service as a whole), service slot
 
 **Bus**:
-A Dion service craft that runs a lettered route between stops in one Settlement. A player with the BUS PASS boards it at a stop and leaves at the next stop on request. Unlike a Taxi, it is not called and has no chosen destination.
+A Dion service craft that runs a lettered route between stops in one Settlement. A player with the BUS PASS boards it at a stop and leaves at the next stop on request. Unlike a Taxi, it is not called, has no chosen destination and charges no Fare.
 _Avoid_: Coach, shuttle, service slot
+
+**Fare**:
+The cash a Taxi takes for each moment the player is aboard, from boarding until they leave, whether or not it is moving. A Taxi does not check the player can pay: when the cash runs out it is emptied and the player is set down wherever the Taxi is. A Taxi whose Fare is nil is free.
+_Avoid_: Price, ticket, charge
 
 **Body Coordinate**:
 A position on a Body's surface, measured in Surface Cells from that Body's own origin. The surface is 4096 cells an axis and wraps on both, so two Body Coordinates far apart in number may be neighbours, and no Body Coordinate is outside the surface. It is the only address that identifies a location on a Body on its own.
