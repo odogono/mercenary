@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { ready } from './damocles-play.ts';
+
 /// Capture matrix for the Cast Shadow studies (#376, #380).
 ///
 /// Not a check: it produces the frames the research notes judge, at fixed Poses at one fixed
@@ -233,7 +235,7 @@ for (const dpr of DPRS) {
         });
         await page.goto('/damocles');
         const frame = page.locator('#frame');
-        await expect(frame).toHaveAttribute('data-state', 'ready');
+        await ready(page);
         if (TEMPORAL_FRAMES > 1) {
           // The slowest Body turn: DIALIS still moves, but barely between frames.
           await run(page, 'rate 0.0625');

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { ready, skipArrival } from './damocles-play.ts';
+
 declare global {
   interface Window {
     storageCalls: string[];
@@ -43,7 +45,7 @@ test('structure faces change at the window, doorway and inside the spaceport', a
       await route.fulfill({ json: doc });
     });
     await page.goto('/damocles');
-    await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+    await ready(page);
     const frame = page.locator('#frame');
     expect(Number(await frame.getAttribute('data-x'))).toBe(
       origin[0]! * 65_536 + x
@@ -96,7 +98,7 @@ test('the spaceport and current-cell structures use recovered selector behavior'
       await route.fulfill({ json: doc });
     });
     await page.goto('/damocles');
-    await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+    await ready(page);
     return origin;
   };
 
@@ -204,7 +206,7 @@ test('an ordinary Eris structure opens its door and clamps the eye at NAV 09-09'
       await route.fulfill({ json: doc });
     });
     await page.goto('/damocles');
-    await expect(frame).toHaveAttribute('data-state', 'ready');
+    await ready(page);
     await expect(frame).toHaveAttribute('data-cell', '9-9');
     await expect(frame).toHaveAttribute(
       'data-structure-instance',
@@ -295,7 +297,7 @@ test('Enhanced sunlight reaches the floor through the spaceport window', async (
 
   await page.goto('/damocles');
   const frame = page.locator('#frame');
-  await expect(frame).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const luminanceOf = (capture: Buffer) =>
     page.evaluate(
       async source => {
@@ -374,7 +376,7 @@ test('Enhanced sunlight reaches the floor through the spaceport window', async (
   await expect.poll(contrast).toBeGreaterThan(15);
   bodyTurn = WEST_SUN_TURN + 0x2_00_00_00;
   await page.reload();
-  await expect(frame).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   await expect(frame).toHaveAttribute('data-daylight', 'false');
   await expect.poll(contrast).toBeLessThan(1);
   await testInfo.attach('damocles-enhanced-window-night', {
@@ -402,7 +404,7 @@ test('/damocles boots the Damocles Gameplay Session on foot at Eris Capital Spac
   await page.goto('/damocles/');
   await expect(page).toHaveURL(/\/damocles$/);
   await expect(page.locator('html')).toHaveAttribute('data-title', 'damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   await expect(page.locator('#frame')).toBeVisible();
   await expect(page.locator('#status')).toBeHidden();
   await expect(page.getByRole('alert')).toBeHidden();
@@ -477,7 +479,7 @@ test('the arrow keys walk the player and the Session Resume is Damocles-only', a
   page
 }) => {
   await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const frame = page.locator('#frame');
   const startX = Number(await frame.getAttribute('data-x'));
   const startZ = Number(await frame.getAttribute('data-z'));
@@ -533,7 +535,7 @@ test('a resume naming a structure the Catalogue no longer has starts a new game'
   // to bind it, and the reload must still reach a playable new game rather than a black screen.
   await page.goto('/damocles');
   const frame = page.locator('#frame');
-  await expect(frame).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const startX = await frame.getAttribute('data-x');
   const startZ = await frame.getAttribute('data-z');
   await page.evaluate(() =>
@@ -553,7 +555,7 @@ test('a resume naming a structure the Catalogue no longer has starts a new game'
   );
 
   await page.reload();
-  await expect(frame).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   expect(await frame.getAttribute('data-x')).toBe(startX);
   expect(await frame.getAttribute('data-z')).toBe(startZ);
   await expect(page.locator('#status')).toContainText(
@@ -565,7 +567,7 @@ test('R latches running, which lights the lamp and lengthens the step', async ({
   page
 }) => {
   await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const frame = page.locator('#frame');
   const lamp = page.locator('#panel-damocles [data-lamp=runLamp]');
 
@@ -619,7 +621,7 @@ test('R latches running, which lights the lamp and lengthens the step', async ({
 
 test('a tap on the run lamp latches running, as R does', async ({ page }) => {
   await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const lamp = page.locator('#panel-damocles [data-lamp=runLamp]');
   const run = page.locator('#panel-damocles [data-panel-control=run]');
   await expect(run).toHaveAttribute('aria-pressed', 'false');
@@ -658,7 +660,7 @@ test('the System Menu, Saves, New Game and Shell Console are on /damocles', asyn
   page
 }) => {
   await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   const surface = page.locator('#game-surface');
   await page.keyboard.press('Escape');
   await expect(surface).toHaveAttribute('data-layer', 'menu');
@@ -706,6 +708,7 @@ test('the System Menu, Saves, New Game and Shell Console are on /damocles', asyn
   await expect(surface).toHaveAttribute('data-layer', 'menu');
   await page.getByRole('button', { name: 'NEW GAME' }).click();
   await page.getByRole('button', { name: 'CONFIRM NEW GAME' }).click();
+  await skipArrival(page);
   await expect(page.locator('#frame')).toHaveAttribute('data-cell', '7-8');
   expect(
     await page.evaluate(
@@ -752,7 +755,7 @@ test('the Cell Readout prints a negative axis in red off the workspace', async (
     await route.fulfill({ json: doc });
   });
   await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   // The same capture's Body Coordinate Readout, which brackets the position independently.
   await expect(
     page.locator('#panel-damocles [data-field=bodyCoordinates]')

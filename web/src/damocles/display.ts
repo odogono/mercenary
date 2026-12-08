@@ -70,6 +70,7 @@ export type DocumentMessageId = `document-${number}-${number}`;
 
 export type DamoclesMessageId =
   | (typeof LANDING_MESSAGE_IDS)[number]
+  | `script070110-inline-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15}`
   | `script10-inline-${1 | 2}`
   | `script13-inline-${1 | 2 | 3 | 4 | 5}`
   | `script15-inline-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`

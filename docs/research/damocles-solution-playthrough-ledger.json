@@ -1,4 +1,11 @@
 {
+  "arrival": {
+    "started": "2026-12-08T11:16:16.316Z",
+    "steps": {
+      "12.1": "passed",
+      "12.2": "passed"
+    }
+  },
   "book-miracle": {
     "started": "2026-12-02T10:38:19.044Z",
     "steps": {
@@ -30,7 +37,7 @@
     }
   },
   "chapter-1": {
-    "started": "2026-11-30T08:00:30.135Z",
+    "started": "2026-12-08T11:18:45.384Z",
     "steps": {
       "1.1": "passed",
       "1.2": "passed",

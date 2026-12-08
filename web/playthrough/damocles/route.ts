@@ -585,6 +585,14 @@ const TRIGGER_SCRIPTS = {
   note: TRIGGERS_NOTE,
   section: 'The scripts'
 } as const;
+const OPENING_ARRIVAL = {
+  note: 'damocles-opening-arrival.md',
+  section: 'What was found; script070110; The sequence'
+} as const;
+const OPENING_ARRIVAL_SKIP = {
+  note: '../adr/0099-keep-damocles-arrival-outside-save-state.md',
+  section: 'Consequences'
+} as const;
 
 /// The twelve Location Triggers #1207 ported, an Evidence Playthrough (#1212): each walked into
 /// from outside its building, up its lift where the entry names a Floor, from a built start on
@@ -701,5 +709,27 @@ export const LOCATION_TRIGGERS = {
       'riding EXCHEQUER DISTRICT A’s lift to Floor 1 and walking out into region 3 fires $1D: the tax collector, four lines, and the balance is set to zero',
     says: 'Ride EXCHEQUER DISTRICT A’s lift to Floor 1 and walk out.',
     target: { body: ERIS, cell: '01-01', floor: 1, island: CAPITAL }
+  }
+} as const satisfies Record<string, SolutionStep>;
+
+/// Damocles’s recovered Arrival sequence and `script070110` briefing (#1216, ADR 0099):
+/// watching the full sequence and skipping via Space or the Skip control both land on the exact
+/// `02-47-28` Capital Spaceport handover state.
+export const ARRIVAL = {
+  skip: {
+    cite: OPENING_ARRIVAL_SKIP,
+    id: '12.2',
+    proves:
+      'explicit New Game replays the Arrival, Space and the page-chrome Skip control both land on the identical 02-47-28 Capital Spaceport handover snapshot, and reloading with Session Resume bypasses the Arrival',
+    says: 'Start a fresh New Game and skip the Arrival with Space and the Skip button, then reload to confirm Session Resume bypasses it.',
+    target: { body: ERIS, cell: '07-08', floor: 0, island: CAPITAL }
+  },
+  watch: {
+    cite: OPENING_ARRIVAL,
+    id: '12.1',
+    proves:
+      'a fresh New Game plays the recovered descent, space sweep, Eris approach and landing with all 15 script070110 messages in order and hands over on foot at Capital Spaceport at 02-47-28',
+    says: 'Watch the recovered Arrival from New Game through all 15 script070110 messages to the 02-47-28 Capital Spaceport handover.',
+    target: { body: ERIS, cell: '07-08', floor: 0, island: CAPITAL }
   }
 } as const satisfies Record<string, SolutionStep>;

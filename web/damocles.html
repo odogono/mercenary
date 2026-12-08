@@ -127,6 +127,16 @@
         border-left: 3px solid #c85e5e;
         white-space: pre-wrap;
       }
+
+      /* Page chrome anchored to the viewport, not to the authored frame: it appears during the
+         Arrival and vanishes at handover without changing layout (ADR 0099). */
+      #arrival-skip {
+        position: fixed;
+        z-index: 1;
+        right: 16px;
+        bottom: 16px;
+        font-family: var(--panel-font);
+      }
     </style>
   </head>
   <body>
@@ -151,6 +161,16 @@
       </section>
       <p id="status" role="status">Loading Damocles…</p>
       <p id="failure" role="alert" hidden></p>
+      <button
+        id="arrival-skip"
+        class="chrome-button"
+        type="button"
+        data-shell-chrome
+        aria-label="Skip Arrival"
+        hidden
+      >
+        SKIP
+      </button>
     </section>
     <script type="module" src="/src/damocles/boot.ts"></script>
   </body>
