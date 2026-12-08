@@ -4,7 +4,6 @@
 > and read-only app viewer. Earlier exclusions below describe the original lab
 > scope; the script decoder remains research instrumentation and gameplay is deferred.
 
-
 This directory is the reproducible Hatari harness for the Damocles Atari ST
 Working Authority named in `docs/research/damocles-gap.md`. Results are
 Working-Authority Evidence, not Authoritative Evidence.
@@ -50,18 +49,18 @@ does not match `config/working-authority.json`.
 
 ## Modules
 
-| Path | Owns |
-| --- | --- |
-| `lab` | the entry point: runs `damocleslab` with `.venv` Python when present (`lab --help` lists commands) |
-| `damocleslab/cli.py`, `laboratory.py`, `runtime.py`, `toolchain.py`, `core.py` | commands, configuration, Hatari scripts, toolchain checks, hashing and errors |
-| `damocleslab/catalogue.py` | the geometric record decoder behind `payload/damocles/catalogue.json` (ADR 0039) |
-| `damocleslab/script.py`, `strings.py` | the Damocles Script decoder and its message text |
+| Path                                                                                            | Owns                                                                                                                   |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `lab`                                                                                           | the entry point: runs `damocleslab` with `.venv` Python when present (`lab --help` lists commands)                     |
+| `damocleslab/cli.py`, `laboratory.py`, `runtime.py`, `toolchain.py`, `core.py`                  | commands, configuration, Hatari scripts, toolchain checks, hashing and errors                                          |
+| `damocleslab/catalogue.py`                                                                      | the geometric record decoder behind `payload/damocles/catalogue.json` (ADR 0039)                                       |
+| `damocleslab/script.py`, `strings.py`                                                           | the Damocles Script decoder and its message text                                                                       |
 | `damocleslab/documents.py`, `music.py`, `panel.py`, `panel_writers.py`, `system.py`, `title.py` | extractors for Head Command documents, the tune, panel artwork and writer data, Gamma System Bodies and the Title Logo |
-| `scripts/*-probe.py`, `*-check.py` | one Hatari probe or offline check per question; each has a section below, found by its issue number |
-| `scenarios/*.json` | `lab observe` scenarios |
-| `snapshots/*.sav` | Hatari memory snapshots probes start from |
-| `tests/` | `python3 -m unittest discover -s research/damocles-st/tests -v` |
-| `work/` | ignored run output, linked to the main checkout in worktrees |
+| `scripts/*-probe.py`, `*-check.py`                                                              | one Hatari probe or offline check per question; each has a section below, found by its issue number                    |
+| `scenarios/*.json`                                                                              | `lab observe` scenarios                                                                                                |
+| `snapshots/*.sav`                                                                               | Hatari memory snapshots probes start from                                                                              |
+| `tests/`                                                                                        | `python3 -m unittest discover -s research/damocles-st/tests -v`                                                        |
+| `work/`                                                                                         | ignored run output, linked to the main checkout in worktrees                                                           |
 
 ## Rehosting an off-build memstate (#331)
 
@@ -157,7 +156,7 @@ python3 research/damocles-st/scripts/workspace-capture-probe.py \
 **The road networks no longer need this probe.** #447 established that the run
 grid at `$01E000` is expanded by `$04EB60` from the group's own authored stream,
 so `damocleslab.catalogue` decodes all 42 groups from the image and a flight adds
-nothing to them. What the probe still answers is *reach*: `--routes` reads every
+nothing to them. What the probe still answers is _reach_: `--routes` reads every
 tracked memstate and reports, per group with no live attestation, the distance
 from each pose and whether the board gate at `$054310` would accept the craft
 parked there — bit 7 of the key byte at `$7272 + slot*4`. That is the standing
@@ -469,6 +468,7 @@ carried craft's drop (#1007).
 walk and the scene pass would otherwise produce, and none of the three special items
 has a recovered placement, so no case is a claim that ordinary play reaches it. See
 [the carry capacity research](../../docs/research/damocles-carry-capacity.md).
+
 ## Trading Post probe (#1026)
 
 ```sh
@@ -870,7 +870,7 @@ manifest; and a bounded Space-key observation from that checkpoint.
 `export` cuts addressed RAM windows out of an attested run for external
 analysis; a window's file offset is its ST physical address. `xref` reports the
 68000 instructions that name one absolute address — the cheap way into unknown
-code. A scenario's `watch` action names the code that *writes* one word, which
+code. A scenario's `watch` action names the code that _writes_ one word, which
 `xref` cannot do when the write goes through a register-indexed address: it
 pokes a sentinel, arms a Hatari change breakpoint whose command file dumps the
 registers and the supervisor stack, and optionally walks the player so a value
@@ -1017,3 +1017,17 @@ runs three live-interrupt Hatari captures: natural 500-VBL cold death on
 `bacchus-transporter.sav`, indoor pause on `metis-transporter.sav`, and live `$0527CC`
 stepping to 48 rows on `eris-spaceport-onfoot.sav`.
 Findings are in [Environmental Hazards and T/P gauges](../../docs/research/damocles-environmental-hazards.md).
+
+## LAWSON BANK HQ Floor 10 vault door key check (#1247)
+
+```sh
+scripts/remote-run.sh -- sh -c 'cd ../research/damocles-st && \
+  python3 scripts/lawson-bank-vault-probe.py --case no-key --case with-key'
+```
+
+Boots `eris-spaceport-onfoot.sav`, walks into ERIS cell `$CF` (`15-12`, LAWSON BANK HQ) so the
+engine binds `$7AFB = $20`, rides the lift (`b`) to Floor 10 (`structure-010908`), and walks up
+to the vault door (slot `$03F8`, `$42F0`). `no-key` confirms the door stays shut (`LOCKED`,
+clamped at `z = -40` in region 4) with `$CD39 = 'C'` and `$5A43 + $03F8 = $20`; `with-key`
+carries slot 32 and confirms the door opens into region 6 and fires Location Trigger `$08`.
+Findings are in [generic Entrance Attachments](../../docs/research/damocles-generic-entrance-attachments.md).

@@ -272,38 +272,79 @@ entrance is shut and says LOCKED.
 | `$04CAF0..$04CB4B` | Drop removes and clears bit 7        | `c65a7d18e9e2a4d1ac03421729805f18b63b7bf86d827f3db5044d8c20a4e694` |
 | `$0595A4..$0595B1` | LOCKED dispatch                      | `4cfe404faa26f3147ddf4dec1d0cad647ca6b94d3faf68f748a9e0703a1768dd` |
 
-### Which cells this keys, and why Eris never showed it
+### Which cells this keys, and why Floor structures matter
 
 `$7AFB` is a property of the cell, so the same structure record is keyed on one
-body and free on another. Across the pinned extract and the three workspace
-captures, eight placements install a base. Four distinct cells both install one
-and carry an `$F0` entrance, and those four are the keyed doors:
+body and free on another. Furthermore, the lift arrival binder at
+`$055B12..$055BDC` binds the destination Floor's structure without clearing
+`$7AFB`, so a cell's key base applies to `$F0` Entrance Attachments on upper
+and basement Floors just as it does on Floor 0.
 
-| Cell                 | Building           | Base  | Key slot | Letter |
-| -------------------- | ------------------ | ----- | -------: | ------ |
-| DION `14-13`         | AUTHORS HOUSE      | `$1E` |       30 | A      |
-| DION `02-11`         | NOVAGEN OFFICE     | `$21` |       33 | D      |
-| VESTA `04-06`        | VESTA PARLIAMENT   | `$22` |       34 | E      |
-| GAEA UR CITY `07-01` | HANTZENS NEW HOUSE | `$1F` |       31 | B      |
+Across all 42 structure groups in the pinned RAM (covering both Floor 0 and
+every Floor table entry), **seven** distinct cells install a `$7AFB` key base,
+and **all seven** read it:
 
-The Gaea copy of the BIRMINGHAM ISLAND stream that once repeated these two
-Dion cells was Dion's own group `$02` plotted at the wrong origin, and it is no
-longer published ([#673](https://github.com/odogono/mercenary/issues/673)). Two further cells install a base their structure never reads:
-ERIS `09-08` STATE OFFICE at `$26` and ERIS `15-12` LAWSON BANK HQ at `$20`
-carry no `$F0` entrance, so the base stays a letter nothing asks for.
+| Cell                 | Building             | Floor | Model              | Base  | Key slot | Letter | `$F0` slot(s)              |
+| -------------------- | -------------------- | ----: | ------------------ | ----- | -------: | ------ | -------------------------- |
+| DION `14-13`         | AUTHORS HOUSE        |     0 | `structure-01daa0` | `$1E` |       30 | A      | `$03FC` (`$82F0`)          |
+| GAEA UR CITY `07-01` | HANTZENS NEW HOUSE   |     0 | `structure-01d52c` | `$1F` |       31 | B      | `$03FC` (`$82F0`)          |
+| ERIS `15-12`         | LAWSON BANK HQ       |    10 | `structure-010908` | `$20` |       32 | C      | `$03F8` (`$42F0`)          |
+| DION `02-11`         | NOVAGEN OFFICE       |     0 | `structure-010ea8` | `$21` |       33 | D      | `$03FC` (`$40F0`)          |
+| VESTA `04-06`        | VESTA PARLIAMENT     |     0 | `structure-01454e` | `$22` |       34 | E      | `$03EC` (`$42F0`)          |
+| TOLOSA `02-01`       | ERIS BANK REPOSITORY |     0 | `structure-01be44` | `$25` |       37 | H      | `$03FC`, `$03F8` (`$82F0`) |
+| ERIS `09-08`         | STATE OFFICE         |    10 | `structure-01532a` | `$26` |       38 | I      | `$03FC` (`$82F0`)          |
 
-Conversely, the five Eris cells that carry an `$F0` entrance — `$24`, `$36`,
-`$45`, `$46` and `$5C` — install **no** base. Their low byte stays zero, so they open on proximity
-alone. That is the mechanism behind the ledger's observation that Capital
-Spaceport's counterparts are reachable with every door shut: on Eris there is no
-key to hold.
+The Gaea copy of the BIRMINGHAM ISLAND stream that once repeated the two Dion
+cells was Dion's own group `$02` plotted at the wrong origin, and it is no
+longer published ([#673](https://github.com/odogono/mercenary/issues/673)). An
+earlier Floor-0-only pass misclassified ERIS `09-08` STATE OFFICE (`$26`) and
+ERIS `15-12` LAWSON BANK HQ (`$20`) as unused bases because their Floor 0
+structures carry only non-`$F0` entrances. Both buildings read their cell's
+base on Floor 10.
 
-The first three rows agree, letter for letter, with the three cells the
-[guide item list](damocles-guide-resident-list.md) independently annotates
-"needs key". The fourth is a prediction that list does not cover.
+[#1247](https://github.com/odogono/mercenary/issues/1247) verified ERIS `15-12`
+LAWSON BANK HQ Floor 10 directly on Hatari from `eris-spaceport-onfoot.sav`
+(SHA-256 `6cee57c4d4a168792fc3974e786d706fe9f42cf577d6e8b7c63814c93d6398c6`)
+using `research/damocles-st/scripts/lawson-bank-vault-probe.py` (SHA-256
+`bb2811b2e75e91c541304d51aefcaa8851cd2a5c85ca8e1201b5efdc06eed7eb`). Walking
+into cell `$CF` sets `$7AFB = $20`; riding the lift (`B`) to Floor 10 binds
+`structure-010908` with `$7AFB` still `$20`, writing `$20` (slot 32) to
+`$5A43 + $03F8` and `$43` (`C`) to `$CD39`:
+
+- **Without slot 32** (`lawson-bank-vault-no-key-20261208T104002Z-097ae023`;
+  `003-floor10-bound.ram` SHA-256
+  `19d26d20ddac26f53e0aabce86adbdf03603a5d8cee735951fdf84eca623cc63`,
+  `007-at-vault.ram` SHA-256
+  `fc09c7f176dd6c91c88bde83446d9c0f710d72325a6e8b5a4635dd1b6c749043`): walking
+  into slot `$03F8`'s Proximity Box leaves `$5A40 + $03F8 = 42 00 00 20` (latch
+  `$00`, shut), raises `$5A9DB = $01` and `$7BA0 = $FFFF` with `LOCKED`, and
+  clamps the player at `z = -40` in region 4 outside the vault.
+- **Carrying slot 32** (`lawson-bank-vault-with-key-20261208T104007Z-e46ec40f`;
+  `006-face-vault.ram` SHA-256
+  `ba96b112db2174e85db215aec3ef1dbec696cd1d2649aa23a2b3e6b9bc646985`,
+  `008-past-or-clamped.ram` SHA-256
+  `34fda86abaacfcc426786bba2eefedc99e6af473ab3532c8a4326bba14b22978`): entering
+  the same Proximity Box opens slot `$03F8` (`$5A40 + $03F8 = 42 01 00 20`),
+  clears `$5A9DB`, lets the player walk through into region 6 (`z = -628`), and
+  fires Location Trigger `$08` (the bank alarm).
+
+Conversely, cells that carry an `$F0` entrance without installing a `$7AFB`
+base keep their key byte at zero and open on proximity alone. That covers the
+five Eris Capital City Floor-0 cells (`$24`, `$36`, `$45`, `$46`, `$5C`), their
+Velos City, Bare Island and Key West counterparts, and **GAEA CHALDEA
+METROPOLIS `06-06` BANK OF GAEA HQ**, which binds the same Floor 10 vault
+record (`structure-010908-at-m2xm2-detail-86`, slot `$03F8`, `$42F0`) with no
+key base.
+
+The Authors House, Novagen Office and Vesta Parliament rows agree, letter for
+letter, with the three cells the [guide item list](damocles-guide-resident-list.md)
+independently annotates "needs key". The remaining four are derived directly
+from the bank's `$ABDC` and Floor tables (with LAWSON BANK HQ Floor 10 also
+confirmed on Hatari).
 
 No implementation should infer the predicate from `$F0` alone: `$F0` says a key
-letter exists, and the cell says which key.
+letter exists, and the cell says which key (on Floor 0 and on upper/basement
+Floors alike).
 
 ## Structure 75 at Eris STATE OFFICE
 
@@ -494,6 +535,31 @@ plan geometry and therefore nothing for a region to select.
 | `15-12`                                     | LAWSON BANK HQ        | `structure-010188` | `$4200`×2                     | 2    | 26      | attachmentLatch×2, none×24        | decoded  |
 | `15-13`, `15-14`                            | —                     | `structure-00fc52` | `$4200`                       | 1    | 14      | attachmentLatch, none×13          | decoded  |
 
+Fourteen of those Eris Capital City cells also bind upper or basement Floor
+structures via their Floor table (`levelBinding.floors`). All of them decode;
+two Floor 10 structures carry `$F0` Entrance Attachments that read their cell's
+installed `$7AFB` base:
+
+| NAV cells              | Place                | Floors | Floor model                        | Control words                 | Att. | Regions | Gate kinds                 | Selector |
+| ---------------------- | -------------------- | ------ | ---------------------------------- | ----------------------------- | ---- | ------- | -------------------------- | -------- |
+| `01-01`                | EXCHEQUER DISTRICT A | 1–4    | `structure-0129be`                 | `$4200`                       | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `01-01`                | EXCHEQUER DISTRICT A | 10     | `structure-00fad6`                 | `$4200`                       | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `01-03`                | —                    | 1–4    | `structure-0129be-at-2xm2-detail-53` | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `01-03`                | —                    | 10     | `structure-00fad6-at-2xm2-detail-53` | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `01-04`                | —                    | 10     | `structure-00fc7e-at-2x2-detail-41`  | `$4200`                     | 1    | 10      | attachmentLatch, none×9    | decoded  |
+| `01-14`                | PLAYTESTER STORES    | 10     | `structure-00fc7e-at-m4xm4-detail-41` | `$4200`                    | 1    | 10      | attachmentLatch, none×9    | decoded  |
+| `04-11`                | GUM STORE            | 1      | `structure-01cf68`                 | `$8200`                       | 1    | 7       | attachmentLatch, none×6    | decoded  |
+| `09-02`                | PLAYTESTER STORES    | 10     | `structure-00fc7e-at-4x4-detail-41`  | `$4200`                     | 1    | 10      | attachmentLatch, none×9    | decoded  |
+| `09-08`                | STATE OFFICE         | 1–2    | `structure-014f52`                 | `$4100`, `$8100`, `$8200`×2   | 4    | 10      | attachmentLatch×4, none×6  | decoded  |
+| `09-08`                | STATE OFFICE         | 10     | `structure-01532a`                 | `$8200`×2, `$82F0`            | 3    | 7       | attachmentLatch×3, none×4  | decoded  |
+| `11-08`                | —                    | 10     | `structure-00fc7e-at-3x3-detail-41`  | `$4200`                     | 1    | 10      | attachmentLatch, none×9    | decoded  |
+| `12-14`, `13-14`, `14-14` | ERIS POST OFFICE HQ | 1–9  | `structure-0129be-at-3xm3-detail-56` | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `12-14`, `13-14`, `14-14` | ERIS POST OFFICE HQ | 10   | `structure-00fad6-at-3xm3-detail-56` | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `15-12`                | LAWSON BANK HQ       | 1–2    | `structure-0107a6`                 | `$4200`                       | 1    | 4       | attachmentLatch, none×3    | decoded  |
+| `15-12`                | LAWSON BANK HQ       | 10     | `structure-010908`                 | `$4200`, `$42F0`              | 2    | 8       | attachmentLatch×2, none×6  | decoded  |
+| `15-13`, `15-14`       | —                    | 1–9    | `structure-0129be-at-2x2-detail-56`  | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+| `15-13`, `15-14`       | —                    | 10     | `structure-00fad6-at-2x2-detail-56`  | `$4200`                     | 1    | 5       | attachmentLatch, none×4    | decoded  |
+
 Counts are from `payload/damocles/catalogue.json`; NAV labels read the cell
 byte as low-nibble X, high-nibble Z, as elsewhere in this note. The `Selector`
 column is the selector outcome alone — most of these records remain `partial`
@@ -574,6 +640,7 @@ runtime scenario. No ST code was copied, translated or tracked.
 | Which vertex indices the constructors inherit leaf Y words from at bind time                                      | Unresolved | no runtime capture reads `$1840` with STATE OFFICE bound                            |
 | Natural Eris `$0200` bind always uses X inset                                                                     | Unresolved | no `$52/$9A/$D8` runtime capture; captured `$5C40` is zero only at cell `$87`       |
 | Meaning of `$40F0/$82F0` live selector predicates                                                                 | Decoded    | low nybble plus the cell's `$7AFB` base is a door key letter; geometry is unchanged |
-| Every Eris structure selector decodes bar the empty `structure-01a618`                                            | Confirmed  | 36 of 37 Eris records in `payload/damocles/catalogue.json`                          |
+| LAWSON BANK HQ Floor 10 (`structure-010908`, slot `$03F8`) reads cell `$CF`'s `$7AFB = $20` and requires slot 32  | Confirmed  | Hatari `lawson-bank-vault-probe.py` (`no-key` locked/clamped, `with-key` opens into region 6 and fires `$08`) |
+| Every Eris structure selector (Floor 0 and upper/basement Floors) decodes bar the empty `structure-01a618`        | Confirmed  | 36 of 37 Eris Floor-0 records and all 14 multi-floor cells' Floor records in `payload/damocles/catalogue.json` |
 | `unknown structure attachment form` is reached by no record in the bank                                           | Confirmed  | 256 decoded selectors, 478 attachments, no failed probe                             |
 | Schema 6 closed mesh plus flags is sufficient                                                                     | Disproved  | constructor, Proximity Box, gate and scratch-dependent inset facts are absent       |
