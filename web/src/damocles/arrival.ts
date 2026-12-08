@@ -2,6 +2,7 @@ import { craftPanelSpeed } from '../craft/pass.ts';
 import type { SkyPass, StarPixel } from '../enhanced/sky.ts';
 import type { GammaSystemDocument } from '../flyover/documents.ts';
 import type { Vector3 } from '../orientation/index.ts';
+import type { FixedStepClock } from '../shell/clock.ts';
 import type { ImpactTime } from './comet.ts';
 import {
   BLANK_DAMOCLES_DISPLAY,
@@ -35,7 +36,11 @@ import {
 /// skipping it at any point land on identical New Game Save Snapshots.
 ///
 /// Facts and VBL timings come from `docs/research/damocles-opening-arrival.md` and
-/// `docs/research/damocles-noise-draws.md`.
+/// `docs/research/damocles-noise-draws.md`. The `script070110` schedule, VBL milestones, space
+/// and Eris flight waypoints and clock sweep follow the recovered ST run; the 80 Novadrive
+/// descent streaks are a presentation-only authored radial approximation of `$051476`–`$0516CA`
+/// (matching the 607-VBL duration, 80-streak count and 320×136 ST view bounds rather than the
+/// 5-word noise-table draws).
 
 export type DamoclesArrivalPhase =
   'approach' | 'descent' | 'done' | 'landing' | 'space';
@@ -794,7 +799,8 @@ export class DamoclesArrivalDirector {
     return drained;
   }
 
-  /// The 80 Novadrive descent streaks (`$051476`–`$0516CA`) as ST screen pixels for `SkyPass`.
+  /// The 80 Novadrive descent streaks (an authored radial approximation of `$051476`–`$0516CA`)
+  /// as ST screen pixels for `SkyPass`.
   descentSkyPass(): SkyPass {
     const stars: StarPixel[] = [];
     for (const streak of this.streaks) {
@@ -846,6 +852,13 @@ export class DamoclesArrivalDirector {
     const cells = displayCells(this.display, activeText);
     const orientation = this.doc.orientation;
 
+    const common = {
+      bodyTurn: 0,
+      display: this.display,
+      displayCells: cells,
+      structure: null
+    } as const;
+
     if (vbl < ARRIVAL_DESCENT_END_VBL) {
       const elapsedSeconds = vbl / ARRIVAL_VBL_HERTZ;
       const whole = Math.floor(elapsedSeconds + 1e-9);
@@ -855,8 +868,8 @@ export class DamoclesArrivalDirector {
       };
       return {
         ...base,
+        ...common,
         bodyName: 'DAMOCLES',
-        bodyTurn: 0,
         craft: {
           contact: 0,
           held: null,
@@ -874,8 +887,6 @@ export class DamoclesArrivalDirector {
           throttle: 0x00_10
         },
         daylight: false,
-        display: this.display,
-        displayCells: cells,
         impact,
         island: null,
         islandCell: UNMEASURED_CELL,
@@ -886,8 +897,7 @@ export class DamoclesArrivalDirector {
           heading: bearingFromYaw(0, orientation),
           pitch: pitchFromWord(587, orientation),
           position: base.pose.position
-        },
-        structure: null
+        }
       };
     }
 
@@ -919,8 +929,8 @@ export class DamoclesArrivalDirector {
           : Math.round((nearest.range / 16_384) * 0x1_00_00);
       return {
         ...base,
+        ...common,
         bodyName: nearest.name,
-        bodyTurn: 0,
         craft: {
           contact: 0,
           held: null,
@@ -938,8 +948,6 @@ export class DamoclesArrivalDirector {
           throttle: 0x00_0e
         },
         daylight: false,
-        display: this.display,
-        displayCells: cells,
         impact,
         island: null,
         islandCell: UNMEASURED_CELL,
@@ -950,8 +958,7 @@ export class DamoclesArrivalDirector {
           heading: bearingFromYaw(yaw, orientation),
           pitch: pitchFromWord(pitch, orientation),
           position: base.pose.position
-        },
-        structure: null
+        }
       };
     }
 
@@ -1003,8 +1010,8 @@ export class DamoclesArrivalDirector {
         : islandLocalCell(position, base.surface.grid, island);
     return {
       ...base,
+      ...common,
       bodyName: base.bodyName,
-      bodyTurn: 0,
       cell,
       craft: onFoot
         ? null
@@ -1019,8 +1026,6 @@ export class DamoclesArrivalDirector {
             throttle: 0
           },
       daylight: true,
-      display: this.display,
-      displayCells: cells,
       impact,
       island,
       islandCell,
@@ -1037,8 +1042,7 @@ export class DamoclesArrivalDirector {
         ...(roll === 0 || onFoot
           ? {}
           : { roll: (roll / orientation.yawUnitsPerTurn) * 2 * Math.PI })
-      },
-      structure: null
+      }
     };
   }
 
@@ -1115,13 +1119,78 @@ export class DamoclesArrivalDirector {
       const screenY = CENTRE_ROW + (streak.y * 120) / Math.max(1, streak.z);
       if (
         streak.z <= 2 ||
-        screenX < -24 ||
-        screenX >= VIEW_COLUMNS + 24 ||
-        screenY < -24 ||
-        screenY >= VIEW_ROWS + 24
+        screenX < 0 ||
+        screenX >= VIEW_COLUMNS - 1 ||
+        screenY < 0 ||
+        screenY >= VIEW_ROWS - 1
       ) {
         this.streaks[index] = this.spawnStreak(false);
       }
     }
   }
 }
+
+export interface DamoclesArrivalFrameHost {
+  readonly arrival: DamoclesArrivalDirector;
+  readonly canAdvance: () => boolean;
+  readonly clock: FixedStepClock;
+  readonly onArrivalEffects: (
+    effects: readonly DamoclesSoundEffect[],
+    at: number
+  ) => void;
+  readonly onHandover: () => void;
+  readonly onSessionStep: (seconds: number) => void;
+}
+
+/// Run one animation frame through the pre-handover Arrival / active-play gate (ADR 0099).
+///
+/// While the Arrival is active, fixed steps advance only the director and never `DamoclesSession`.
+/// On the step that reaches handover (`phase === 'done'`), any remaining substeps in the same
+/// frame are skipped, the fixed-step clock is reset, and `onHandover` runs once so the first
+/// active frame begins from the untouched `02-47-28` handover state.
+export const stepDamoclesFrame = (
+  host: DamoclesArrivalFrameHost,
+  timestamp: number
+): { readonly handedOver: boolean; readonly steps: number } => {
+  let handedOver = false;
+  const steps = host.clock.frame(timestamp, seconds => {
+    if (!host.canAdvance() || handedOver) {
+      return;
+    }
+    if (host.arrival.isActive()) {
+      if (host.arrival.step(seconds)) {
+        handedOver = true;
+        host.arrival.drainEffects();
+      } else {
+        host.onArrivalEffects(
+          host.arrival.drainEffects(),
+          host.arrival.vbl / ARRIVAL_VBL_HERTZ
+        );
+      }
+      return;
+    }
+    host.onSessionStep(seconds);
+  });
+  if (handedOver) {
+    host.clock.reset();
+    host.onHandover();
+  }
+  return { handedOver, steps };
+};
+
+/// Skip an active Arrival immediately through the same handover boundary (`clock.reset()` +
+/// `onHandover()`) that watching to completion takes. Returns true when a skip occurred.
+export const skipDamoclesArrival = (
+  host: Pick<
+    DamoclesArrivalFrameHost,
+    'arrival' | 'canAdvance' | 'clock' | 'onHandover'
+  >
+): boolean => {
+  if (!host.arrival.isActive() || !host.canAdvance()) {
+    return false;
+  }
+  host.arrival.skip();
+  host.clock.reset();
+  host.onHandover();
+  return true;
+};

@@ -12,6 +12,8 @@ import {
   ARRIVAL_TOUCHDOWN_VBL,
   ARRIVAL_VBL_SECONDS,
   DamoclesArrivalDirector,
+  skipDamoclesArrival,
+  stepDamoclesFrame,
   type DamoclesArrivalPhase
 } from '../src/damocles/arrival.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
@@ -36,6 +38,7 @@ import {
   readGammaSystem,
   type GammaSystemDocument
 } from '../src/flyover/documents.ts';
+import { FixedStepClock } from '../src/shell/clock.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
@@ -93,55 +96,103 @@ const encodedSaveOf = (session: DamoclesSession): string =>
     where: damoclesWhere(session.snapshot)
   });
 
-describe('DamoclesArrivalDirector (ADR 0099)', () => {
-  test('watching the full Arrival and skipping at any point produce identical New Game Save Snapshots', () => {
-    // Watch the full 7,355-VBL Arrival without advancing the underlying session.
-    const watchedSession = new DamoclesSession(content);
-    const watchedBase = watchedSession.snapshot;
-    const watchedArrival = freshDirector();
-    let completed = false;
-    for (let vbl = 0; vbl < ARRIVAL_TOTAL_VBLS; vbl += 1) {
-      expect(watchedArrival.isActive()).toBe(true);
-      completed = watchedArrival.step(ARRIVAL_VBL_SECONDS);
-      watchedArrival.present(watchedBase);
-      watchedArrival.drainEffects();
+const makeHandoverHarness = () => {
+  const session = new DamoclesSession(content);
+  const arrival = freshDirector();
+  const clock = new FixedStepClock();
+  let sessionSteps = 0;
+  const checkpoints: string[] = [];
+  let now = 0;
+  const host = {
+    arrival,
+    canAdvance: () => true,
+    clock,
+    onArrivalEffects: () => {},
+    onHandover: () => {
+      checkpoints.push(encodedSaveOf(session));
+    },
+    onSessionStep: (seconds: number) => {
+      sessionSteps += 1;
+      session.advance(seconds);
     }
-    expect(completed).toBe(true);
-    expect(watchedArrival.phase).toBe('done');
-    expect(watchedArrival.isActive()).toBe(false);
+  };
+  // Step by 40 ms browser frames (multiple 1/60 s substeps each) to exercise multi-step
+  // frames and prove remaining substeps after Arrival completion do not leak into the session.
+  const tickFrame = (deltaMs = 40) => {
+    now += deltaMs;
+    return stepDamoclesFrame(host, now);
+  };
+  return {
+    arrival,
+    checkpoints,
+    host,
+    session,
+    sessionSteps: () => sessionSteps,
+    tickFrame
+  };
+};
 
-    const watchedSave = encodedSaveOf(watchedSession);
-    const watchedSnapshot = watchedSession.captureResume();
+describe('DamoclesArrivalDirector (ADR 0099)', () => {
+  test('watching and skipping through the real frame-loop handover produce identical New Game Save Snapshots', () => {
+    // Drive the exact `FixedStepClock` + `stepDamoclesFrame` / `skipDamoclesArrival` handover
+    // boundary `boot.ts` uses, including multi-substep browser frames straddling VBL 7355.
+
+    // Path A: watch the full Arrival via frame ticks until handover.
+    const watched = makeHandoverHarness();
+    let handoverFrames = 0;
+    while (watched.arrival.isActive()) {
+      const result = watched.tickFrame(40);
+      if (result.handedOver) {
+        handoverFrames += 1;
+      } else {
+        expect(watched.checkpoints).toHaveLength(0);
+      }
+    }
+    expect(handoverFrames).toBe(1);
+    expect(watched.arrival.phase).toBe('done');
+    expect(watched.sessionSteps()).toBe(0);
+    expect(watched.checkpoints).toHaveLength(1);
+
+    const watchedSave = watched.checkpoints[0]!;
+    const watchedSnapshot = watched.session.captureResume();
 
     // Handover contract: 02-47-28, on foot on Eris at Capital Spaceport.
-    expect(clockReadout(watchedSession.snapshot.impact)).toBe('02-47-28');
-    expect(watchedSession.snapshot.impact.seconds).toBe(
+    expect(clockReadout(watched.session.snapshot.impact)).toBe('02-47-28');
+    expect(watched.session.snapshot.impact.seconds).toBe(
       ARRIVAL_HANDOVER_CLOCK_SECONDS
     );
-    expect(watchedSession.snapshot.occupancy).toEqual({ kind: 'onFoot' });
-    expect(watchedSession.snapshot.pose.position).toEqual({
+    expect(watched.session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
+    expect(watched.session.snapshot.pose.position).toEqual({
       x: 4_681_905,
       y: 63,
       z: 8_940_589
     });
 
-    // Skip immediately, mid-descent, mid-space, mid-approach and mid-landing.
-    for (const skipAtVbl of [0, 200, 1100, 4000, 7100]) {
-      const skippedSession = new DamoclesSession(content);
-      const skippedBase = skippedSession.snapshot;
-      const skippedArrival = freshDirector();
-      for (let vbl = 0; vbl < skipAtVbl; vbl += 1) {
-        skippedArrival.step(ARRIVAL_VBL_SECONDS);
-        skippedArrival.present(skippedBase);
+    // Path B: skip immediately, mid-descent, mid-space, mid-approach and mid-landing.
+    for (const skipAfterFrames of [0, 100, 550, 2000, 3550]) {
+      const skipped = makeHandoverHarness();
+      for (let index = 0; index < skipAfterFrames; index += 1) {
+        skipped.tickFrame(40);
+        expect(skipped.checkpoints).toHaveLength(0);
       }
-      skippedArrival.skip();
-      expect(skippedArrival.phase).toBe('done');
-      expect(skippedArrival.isActive()).toBe(false);
-      expect(skippedArrival.drainEffects()).toEqual([]);
+      expect(skipDamoclesArrival(skipped.host)).toBe(true);
+      expect(skipped.arrival.phase).toBe('done');
+      expect(skipped.arrival.isActive()).toBe(false);
+      expect(skipped.arrival.drainEffects()).toEqual([]);
+      expect(skipped.sessionSteps()).toBe(0);
+      expect(skipped.checkpoints).toHaveLength(1);
 
-      expect(skippedSession.captureResume()).toEqual(watchedSnapshot);
-      expect(encodedSaveOf(skippedSession)).toBe(watchedSave);
+      expect(skipped.session.captureResume()).toEqual(watchedSnapshot);
+      expect(skipped.checkpoints[0]).toBe(watchedSave);
+      // Skipping again is a no-op and does not double-checkpoint.
+      expect(skipDamoclesArrival(skipped.host)).toBe(false);
+      expect(skipped.checkpoints).toHaveLength(1);
     }
+
+    // Active play begins cleanly on the next frame after handover (with clock reset).
+    watched.tickFrame(40); // re-primes the reset clock
+    watched.tickFrame(40);
+    expect(watched.sessionSteps()).toBeGreaterThan(0);
   });
 
   test('plays all 15 script070110 briefing messages in order and clears before handover', () => {

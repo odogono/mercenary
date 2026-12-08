@@ -39,7 +39,7 @@ import { storedConsoleHistory } from '../shell/consoleHistory.ts';
 import { installConsole } from '../shell/consoleView.ts';
 import { renderControlsPage } from '../shell/controlsView.ts';
 import { assertBrowserDocument } from '../shell/documentPath.ts';
-import { connectedPads } from '../shell/gamepad.ts';
+import { connectedPads, heldPadControls } from '../shell/gamepad.ts';
 import {
   BrowserControlProfile,
   SKIP_MESSAGE_CODE,
@@ -77,8 +77,9 @@ import type { PayloadDocument } from '../shell/title.ts';
 import { applyTypeface, loadTypography } from '../shell/typography.ts';
 import { AudioWorkletTransport } from '../sound/transport.ts';
 import {
-  ARRIVAL_VBL_HERTZ,
   DamoclesArrivalDirector,
+  skipDamoclesArrival,
+  stepDamoclesFrame,
   type DamoclesArrivalEntry
 } from './arrival.ts';
 import { cometCentre, impactTime } from './comet.ts';
@@ -453,7 +454,9 @@ try {
 
   // Fire is the held level `firing`, and a Damocles Lift is ridden by the Floor keys through
   // `liftKey`. A script's prompt reads the key latch `keyMake` writes, not an answer, and no
-  // script can be hurried, so there is no `fire`, `rideLift`, `press` or `skipMessage`.
+  // in-game Damocles script can be hurried — so `skipMessage` stays omitted (keeping `SKIP MESSAGE`
+  // off Damocles's Controls Page, per `e2e/controls.e2e.ts`), while pre-handover Arrival handles
+  // Space and gamepad BACK directly.
   const controlActions: ControlProfileActions = {
     drop: () => commitAction(() => session.drop()),
     extendedControls: () => preferences.current().extendedControls,
@@ -582,12 +585,16 @@ try {
       resumePersistence.checkpoint(true);
     }
   };
+  const canAdvancePlay = (): boolean =>
+    menu.layer() === 'none' &&
+    !atlasBusy &&
+    !protectResume &&
+    ownership.mayAdvance();
   const completeArrival = (): void => {
     if (document.activeElement === arrivalSkip) {
       arrivalSkip.blur();
     }
     controls.releaseAll();
-    clock.reset();
     views.reset();
     snapshot = session.snapshot;
     // Silence any Arrival drone or message tone and align the audio timebase with handover.
@@ -596,16 +603,12 @@ try {
     publish();
   };
   const skipArrival = (): void => {
-    if (
-      !arrival.isActive() ||
-      atlasBusy ||
-      protectResume ||
-      !ownership.mayAdvance()
-    ) {
-      return;
-    }
-    arrival.skip();
-    completeArrival();
+    skipDamoclesArrival({
+      arrival,
+      canAdvance: canAdvancePlay,
+      clock,
+      onHandover: completeArrival
+    });
   };
   arrivalSkip.addEventListener('click', () => {
     skipArrival();
@@ -814,7 +817,10 @@ try {
         );
       }
       session = candidate;
+      arrival = makeArrival('done');
+      views.reset();
       snapshot = session.snapshot;
+      sound.reset(snapshot.elapsed);
       atlasNotice = 'Arrived at Atlas pin.';
     } catch (error) {
       atlasNotice = `Atlas travel refused: ${error instanceof Error ? error.message : String(error)}`;
@@ -1670,7 +1676,7 @@ try {
         menu.show('menu');
       }
       if (padRoute === 'skip') {
-        const backPressed = pads.some(pad => pad?.buttons[8]?.pressed === true);
+        const backPressed = heldPadControls(pads).has('BACK');
         if (backPressed && !padSkipHeld) {
           skipArrival();
         }
@@ -1678,42 +1684,29 @@ try {
       } else {
         padSkipHeld = false;
       }
-      let arrivalCompleted = false;
-      const steps = clock.frame(timestamp, seconds => {
-        if (
-          menu.layer() === 'none' &&
-          !atlasBusy &&
-          !protectResume &&
-          ownership.mayAdvance()
-        ) {
-          if (arrivalCompleted) {
-            return;
+      const { handedOver, steps } = stepDamoclesFrame(
+        {
+          arrival,
+          canAdvance: canAdvancePlay,
+          clock,
+          onArrivalEffects: presentArrivalEffects,
+          onHandover: completeArrival,
+          onSessionStep: seconds => {
+            session.intent = controls.intent;
+            session.firing = controls.firing;
+            snapshot = session.advance(seconds);
+            drainEffects();
+            resumePersistence.dirty();
           }
-          if (arrival.isActive()) {
-            if (arrival.step(seconds)) {
-              arrivalCompleted = true;
-              arrival.drainEffects();
-            } else {
-              presentArrivalEffects(
-                arrival.drainEffects(),
-                arrival.vbl / ARRIVAL_VBL_HERTZ
-              );
-            }
-            return;
-          }
-          session.intent = controls.intent;
-          session.firing = controls.firing;
-          snapshot = session.advance(seconds);
-          drainEffects();
-          resumePersistence.dirty();
+        },
+        timestamp
+      );
+      if (!handedOver) {
+        if (steps > 0 || views.blending) {
+          draw();
+        } else {
+          paintNotices();
         }
-      });
-      if (arrivalCompleted) {
-        completeArrival();
-      } else if (steps > 0 || views.blending) {
-        draw();
-      } else {
-        paintNotices();
       }
       if (!protectResume && !arrival.isActive()) {
         resumePersistence.checkpoint(false);
