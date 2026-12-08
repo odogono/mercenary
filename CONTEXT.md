@@ -642,6 +642,14 @@ _Avoid_: Land test, water check, coastline collision, Damocles Island
 One named inhabited grouping on a Body, recovered as the named area a Structure Workspace publishes together with the Damocles Places in it. A Settlement may lie on a Damocles Island and does not require one — most Bodies carry a Settlement with no island under it — and an island may carry no Settlement. Whether a given recovered area name names a Settlement or the island it sits on is not established by the name alone.
 _Avoid_: City, base, town, Damocles Island, Structure Workspace, area
 
+**Taxi**:
+A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
+_Avoid_: Cab, shuttle, ambient taxi (for the service as a whole), service slot
+
+**Bus**:
+A Dion service craft that runs a lettered route between stops in one Settlement. A player with the BUS PASS boards it at a stop and leaves at the next stop on request. Unlike a Taxi, it is not called and has no chosen destination.
+_Avoid_: Coach, shuttle, service slot
+
 **Body Coordinate**:
 A position on a Body's surface, measured in Surface Cells from that Body's own origin. The surface is 4096 cells an axis and wraps on both, so two Body Coordinates far apart in number may be neighbours, and no Body Coordinate is outside the surface. It is the only address that identifies a location on a Body on its own.
 _Avoid_: World coordinate, absolute position, Island-Local Cell, Body Coordinate Step
