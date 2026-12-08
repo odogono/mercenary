@@ -49,6 +49,10 @@ CATALOGUE = REPO / "payload" / "damocles" / "catalogue.json"
 SURFACE = 4096
 CLASS_WORD = {"core": 0x0000, "land": 0x0001, "sea": 0xFFFF}
 WORD_CLASS = {word: kind for kind, word in CLASS_WORD.items()}
+# On a body whose per-body word $794A has a zero high byte -- no sea barrier, as on
+# Lachesis and Lucan -- $059694's `and.b $794a, $78a6` clears the answer's high
+# byte, so sea reads $00FF once that pass has run (#1211).
+WORD_CLASS[0x00FF] = "sea"
 
 
 def wrap(v: float) -> float:
@@ -329,17 +333,27 @@ def score(args: argparse.Namespace) -> int:
         # answers for where the player actually is.
         x, z = row["bodyX"], row["bodyZ"]
         want = predict(islands, x, z)
-        engine_record = by_address.get(row["nearestRecord"])
+        # $056490 keeps its running best in $7894 while it walks the list, so a
+        # capture that stops the main loop mid-walk reads an early record there
+        # (#395: 4 of 211 Lachesis points, 1 of 324 Lucan, none reproducible).
+        # The origin $789A/$789E is published only once the walk ends, so the
+        # record that owns it is the one the engine selected.
+        published = [row["originX"], row["originZ"]]
+        owner = next((i for i in islands
+                      if [c & 0xFFFF for c in i["sourceOrigin"]] == published), None)
+        selected = owner["sourceAddress"] if owner else row["nearestRecord"]
+        engine_record = by_address.get(selected)
         got = WORD_CLASS.get(row["classification"], f"${row['classification']:04X}")
         rows.append({
             "id": p["id"], "kind": p.get("kind", "edge" if "-edge" in p["id"] else "other"), "x": x, "z": z,
             "engineRecord": engine_record["id"] if engine_record else hex(row["nearestRecord"]),
-            "engineOrigin": [row["originX"], row["originZ"]],
+            "engineOrigin": published,
+            "midWalk": selected != row["nearestRecord"],
             "engineKind": got,
             "predictedRecord": want["island"], "predictedKind": want["kind"],
-            "recordAgrees": row["nearestRecord"] == want["record"],
+            "recordAgrees": selected == want["record"],
             "kindAgrees": got == want["kind"],
-            "metrics": {m: a == row["nearestRecord"] for m, a in want["byMetric"].items()},
+            "metrics": {m: a == selected for m, a in want["byMetric"].items()},
         })
     if args.json:
         print(json.dumps({"rows": rows, "missing": missing}, indent=2))
@@ -358,8 +372,10 @@ def score(args: argparse.Namespace) -> int:
         print(f"{name:<28}{len(items):>5}{count['core']:>6}{count['land']:>6}{count['sea']:>6}"
               f"{sum(r['recordAgrees'] for r in items):>11}{sum(r['kindAgrees'] for r in items):>9}")
     for metric in METRICS:
-        print(f"{metric:<10} matches $7894 at {sum(r['metrics'][metric] for r in rows)}"
+        print(f"{metric:<10} matches the selected record at {sum(r['metrics'][metric] for r in rows)}"
               f" of {len(rows)}")
+    walks = [r["id"] for r in rows if r["midWalk"]]
+    print(f"$7894 read mid-walk (judged by the published origin): {walks or 'none'}")
     print(f"observed {len(rows)} of {len(spec['points'])}; missing: {missing or 'none'}")
     return 0
 

@@ -1,0 +1,740 @@
+{
+  "description": "The engine's answers to the #395 GAEA sweep: run island-classification-20261207T205245Z-0745f5e9, island-classification-probe.py restoring research/damocles-st/snapshots/gaea-boarded.sav (EAGLE NINE S E boarded on GAEA) once per point of gaea-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells. origin is $789A/$789E as raw words and record is the island record that owns it: the record the engine selected. $7894 agrees with it except where midWalk is set, where the capture stopped the main loop while $056490 was still walking the list and $7894 held its running best. classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
+  "run": "island-classification-20261207T205245Z-0745f5e9",
+  "body": "body-8",
+  "snapshot": "gaea-boarded.sav",
+  "observations": [
+    {
+      "id": "ur-city-core",
+      "kind": "core",
+      "bodyX": 520.0,
+      "bodyZ": 1800.0,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "ur-city-offshore-w",
+      "kind": "offshore",
+      "bodyX": 490.5,
+      "bodyZ": 1800.5,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-offshore-e",
+      "kind": "offshore",
+      "bodyX": 558.5,
+      "bodyZ": 1800.5,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-offshore-n",
+      "kind": "offshore",
+      "bodyX": 524.5,
+      "bodyZ": 1770.5,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-offshore-s",
+      "kind": "offshore",
+      "bodyX": 524.5,
+      "bodyZ": 1830.5,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge00-in",
+      "kind": "edge",
+      "bodyX": 525.4487,
+      "bodyZ": 1817.654007,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge00-out",
+      "kind": "edge",
+      "bodyX": 523.5513,
+      "bodyZ": 1823.345993,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge01-in",
+      "kind": "edge",
+      "bodyX": 543.7724,
+      "bodyZ": 1819.5896,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge01-out",
+      "kind": "edge",
+      "bodyX": 545.2276,
+      "bodyZ": 1825.4104,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge02-in",
+      "kind": "edge",
+      "bodyX": 538.003799,
+      "bodyZ": 1804.164093,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge02-out",
+      "kind": "edge",
+      "bodyX": 542.996201,
+      "bodyZ": 1800.835907,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge03-in",
+      "kind": "edge",
+      "bodyX": 515.5513,
+      "bodyZ": 1783.345993,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge03-out",
+      "kind": "edge",
+      "bodyX": 517.4487,
+      "bodyZ": 1777.654007,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge04-in",
+      "kind": "edge",
+      "bodyX": 503.183304,
+      "bodyZ": 1785.841599,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge04-out",
+      "kind": "edge",
+      "bodyX": 497.816696,
+      "bodyZ": 1783.158401,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "ur-city-edge05-in",
+      "kind": "edge",
+      "bodyX": 506.996201,
+      "bodyZ": 1802.835907,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "ur-city-edge05-out",
+      "kind": "edge",
+      "bodyX": 502.003799,
+      "bodyZ": 1806.164093,
+      "record": "island-gaea-063212",
+      "origin": [
+        512,
+        1792
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-core",
+      "kind": "core",
+      "bodyX": 3080.0,
+      "bodyZ": 264.0,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-06321c-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3052.5,
+      "bodyZ": 262.5,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3104.5,
+      "bodyZ": 262.5,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3078.5,
+      "bodyZ": 236.5,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3078.5,
+      "bodyZ": 288.5,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge00-in",
+      "kind": "edge",
+      "bodyX": 3064.257401,
+      "bodyZ": 268.318207,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge00-out",
+      "kind": "edge",
+      "bodyX": 3058.742599,
+      "bodyZ": 270.681793,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge01-in",
+      "kind": "edge",
+      "bodyX": 3072.681793,
+      "bodyZ": 276.742599,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge01-out",
+      "kind": "edge",
+      "bodyX": 3070.318207,
+      "bodyZ": 282.257401,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge02-in",
+      "kind": "edge",
+      "bodyX": 3084.318207,
+      "bodyZ": 276.742599,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge02-out",
+      "kind": "edge",
+      "bodyX": 3086.681793,
+      "bodyZ": 282.257401,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge03-in",
+      "kind": "edge",
+      "bodyX": 3092.742599,
+      "bodyZ": 268.318207,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge03-out",
+      "kind": "edge",
+      "bodyX": 3098.257401,
+      "bodyZ": 270.681793,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge04-in",
+      "kind": "edge",
+      "bodyX": 3092.742599,
+      "bodyZ": 256.681793,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge04-out",
+      "kind": "edge",
+      "bodyX": 3098.257401,
+      "bodyZ": 254.318207,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge05-in",
+      "kind": "edge",
+      "bodyX": 3084.318207,
+      "bodyZ": 248.257401,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge05-out",
+      "kind": "edge",
+      "bodyX": 3086.681793,
+      "bodyZ": 242.742599,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge06-in",
+      "kind": "edge",
+      "bodyX": 3072.681793,
+      "bodyZ": 248.257401,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge06-out",
+      "kind": "edge",
+      "bodyX": 3070.318207,
+      "bodyZ": 242.742599,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06321c-edge07-in",
+      "kind": "edge",
+      "bodyX": 3064.257401,
+      "bodyZ": 256.681793,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06321c-edge07-out",
+      "kind": "edge",
+      "bodyX": 3058.742599,
+      "bodyZ": 254.318207,
+      "record": "island-gaea-06321c",
+      "origin": [
+        3072,
+        256
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-core",
+      "kind": "core",
+      "bodyX": 264.0,
+      "bodyZ": 776.0,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "chaldea-metropolis-offshore-w",
+      "kind": "offshore",
+      "bodyX": 214.5,
+      "bodyZ": 776.5,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-offshore-e",
+      "kind": "offshore",
+      "bodyX": 322.5,
+      "bodyZ": 776.5,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-offshore-n",
+      "kind": "offshore",
+      "bodyX": 268.5,
+      "bodyZ": 742.5,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-offshore-s",
+      "kind": "offshore",
+      "bodyX": 268.5,
+      "bodyZ": 810.5,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge00-in",
+      "kind": "edge",
+      "bodyX": 227.2854,
+      "bodyZ": 771.614197,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge00-out",
+      "kind": "edge",
+      "bodyX": 221.7146,
+      "bodyZ": 769.385803,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge01-in",
+      "kind": "edge",
+      "bodyX": 228.899994,
+      "bodyZ": 786.699997,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge01-out",
+      "kind": "edge",
+      "bodyX": 224.100006,
+      "bodyZ": 790.300003,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge02-in",
+      "kind": "edge",
+      "bodyX": 249.2276,
+      "bodyZ": 797.5896,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge02-out",
+      "kind": "edge",
+      "bodyX": 247.7724,
+      "bodyZ": 803.4104,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge03-in",
+      "kind": "edge",
+      "bodyX": 271.7724,
+      "bodyZ": 799.5896,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge03-out",
+      "kind": "edge",
+      "bodyX": 273.2276,
+      "bodyZ": 805.4104,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge04-in",
+      "kind": "edge",
+      "bodyX": 291.158401,
+      "bodyZ": 791.816696,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge04-out",
+      "kind": "edge",
+      "bodyX": 293.841599,
+      "bodyZ": 797.183304,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge05-in",
+      "kind": "edge",
+      "bodyX": 307.927505,
+      "bodyZ": 776.956497,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge05-out",
+      "kind": "edge",
+      "bodyX": 313.072495,
+      "bodyZ": 780.043503,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge06-in",
+      "kind": "edge",
+      "bodyX": 310.003799,
+      "bodyZ": 764.164093,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge06-out",
+      "kind": "edge",
+      "bodyX": 314.996201,
+      "bodyZ": 760.835907,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge07-in",
+      "kind": "edge",
+      "bodyX": 287.911697,
+      "bodyZ": 755.441696,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge07-out",
+      "kind": "edge",
+      "bodyX": 289.088303,
+      "bodyZ": 749.558304,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "chaldea-metropolis-edge08-in",
+      "kind": "edge",
+      "bodyX": 249.362,
+      "bodyZ": 757.373505,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "chaldea-metropolis-edge08-out",
+      "kind": "edge",
+      "bodyX": 247.638,
+      "bodyZ": 751.626495,
+      "record": "island-gaea-063226",
+      "origin": [
+        256,
+        768
+      ],
+      "classification": "sea"
+    }
+  ]
+}

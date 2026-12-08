@@ -1,0 +1,1268 @@
+{
+  "description": "The engine's answers to the #395 CYCLOPES sweep: run island-classification-20261207T211329Z-6355c8c0, island-classification-probe.py restoring research/damocles-st/snapshots/cyclopes-boarded.sav (EAGLE NINE S E boarded on CYCLOPES) once per point of cyclopes-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells. origin is $789A/$789E as raw words and record is the island record that owns it: the record the engine selected. $7894 agrees with it except where midWalk is set, where the capture stopped the main loop while $056490 was still walking the list and $7894 held its running best. classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
+  "run": "island-classification-20261207T211329Z-6355c8c0",
+  "body": "body-10",
+  "snapshot": "cyclopes-boarded.sav",
+  "observations": [
+    {
+      "id": "idi-centre-core",
+      "kind": "core",
+      "bodyX": 3495.0,
+      "bodyZ": 1453.0,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "idi-centre-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3467.5,
+      "bodyZ": 1451.5,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3519.5,
+      "bodyZ": 1451.5,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3493.5,
+      "bodyZ": 1425.5,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3493.5,
+      "bodyZ": 1477.5,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge00-in",
+      "kind": "edge",
+      "bodyX": 3479.257401,
+      "bodyZ": 1457.318207,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge00-out",
+      "kind": "edge",
+      "bodyX": 3473.742599,
+      "bodyZ": 1459.681793,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge01-in",
+      "kind": "edge",
+      "bodyX": 3487.681793,
+      "bodyZ": 1465.742599,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge01-out",
+      "kind": "edge",
+      "bodyX": 3485.318207,
+      "bodyZ": 1471.257401,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge02-in",
+      "kind": "edge",
+      "bodyX": 3499.318207,
+      "bodyZ": 1465.742599,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge02-out",
+      "kind": "edge",
+      "bodyX": 3501.681793,
+      "bodyZ": 1471.257401,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge03-in",
+      "kind": "edge",
+      "bodyX": 3507.742599,
+      "bodyZ": 1457.318207,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge03-out",
+      "kind": "edge",
+      "bodyX": 3513.257401,
+      "bodyZ": 1459.681793,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge04-in",
+      "kind": "edge",
+      "bodyX": 3507.742599,
+      "bodyZ": 1445.681793,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge04-out",
+      "kind": "edge",
+      "bodyX": 3513.257401,
+      "bodyZ": 1443.318207,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge05-in",
+      "kind": "edge",
+      "bodyX": 3499.318207,
+      "bodyZ": 1437.257401,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge05-out",
+      "kind": "edge",
+      "bodyX": 3501.681793,
+      "bodyZ": 1431.742599,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge06-in",
+      "kind": "edge",
+      "bodyX": 3487.681793,
+      "bodyZ": 1437.257401,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge06-out",
+      "kind": "edge",
+      "bodyX": 3485.318207,
+      "bodyZ": 1431.742599,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "idi-centre-edge07-in",
+      "kind": "edge",
+      "bodyX": 3479.257401,
+      "bodyZ": 1445.681793,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "idi-centre-edge07-out",
+      "kind": "edge",
+      "bodyX": 3473.742599,
+      "bodyZ": 1443.318207,
+      "record": "island-cyclopes-06323e",
+      "origin": [
+        3487,
+        1445
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-core",
+      "kind": "core",
+      "bodyX": 3295.0,
+      "bodyZ": 1653.0,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063248-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3267.5,
+      "bodyZ": 1651.5,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3319.5,
+      "bodyZ": 1651.5,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3293.5,
+      "bodyZ": 1625.5,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3293.5,
+      "bodyZ": 1677.5,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge00-in",
+      "kind": "edge",
+      "bodyX": 3279.257401,
+      "bodyZ": 1657.318207,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge00-out",
+      "kind": "edge",
+      "bodyX": 3273.742599,
+      "bodyZ": 1659.681793,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge01-in",
+      "kind": "edge",
+      "bodyX": 3287.681793,
+      "bodyZ": 1665.742599,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge01-out",
+      "kind": "edge",
+      "bodyX": 3285.318207,
+      "bodyZ": 1671.257401,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge02-in",
+      "kind": "edge",
+      "bodyX": 3299.318207,
+      "bodyZ": 1665.742599,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge02-out",
+      "kind": "edge",
+      "bodyX": 3301.681793,
+      "bodyZ": 1671.257401,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge03-in",
+      "kind": "edge",
+      "bodyX": 3307.742599,
+      "bodyZ": 1657.318207,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge03-out",
+      "kind": "edge",
+      "bodyX": 3313.257401,
+      "bodyZ": 1659.681793,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge04-in",
+      "kind": "edge",
+      "bodyX": 3307.742599,
+      "bodyZ": 1645.681793,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge04-out",
+      "kind": "edge",
+      "bodyX": 3313.257401,
+      "bodyZ": 1643.318207,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge05-in",
+      "kind": "edge",
+      "bodyX": 3299.318207,
+      "bodyZ": 1637.257401,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge05-out",
+      "kind": "edge",
+      "bodyX": 3301.681793,
+      "bodyZ": 1631.742599,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge06-in",
+      "kind": "edge",
+      "bodyX": 3287.681793,
+      "bodyZ": 1637.257401,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge06-out",
+      "kind": "edge",
+      "bodyX": 3285.318207,
+      "bodyZ": 1631.742599,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063248-edge07-in",
+      "kind": "edge",
+      "bodyX": 3279.257401,
+      "bodyZ": 1645.681793,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063248-edge07-out",
+      "kind": "edge",
+      "bodyX": 3273.742599,
+      "bodyZ": 1643.318207,
+      "record": "island-cyclopes-063248",
+      "origin": [
+        3287,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-core",
+      "kind": "core",
+      "bodyX": 3295.0,
+      "bodyZ": 1253.0,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063252-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3267.5,
+      "bodyZ": 1251.5,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3319.5,
+      "bodyZ": 1251.5,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3293.5,
+      "bodyZ": 1225.5,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3293.5,
+      "bodyZ": 1277.5,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge00-in",
+      "kind": "edge",
+      "bodyX": 3279.257401,
+      "bodyZ": 1257.318207,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge00-out",
+      "kind": "edge",
+      "bodyX": 3273.742599,
+      "bodyZ": 1259.681793,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge01-in",
+      "kind": "edge",
+      "bodyX": 3287.681793,
+      "bodyZ": 1265.742599,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge01-out",
+      "kind": "edge",
+      "bodyX": 3285.318207,
+      "bodyZ": 1271.257401,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge02-in",
+      "kind": "edge",
+      "bodyX": 3299.318207,
+      "bodyZ": 1265.742599,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge02-out",
+      "kind": "edge",
+      "bodyX": 3301.681793,
+      "bodyZ": 1271.257401,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge03-in",
+      "kind": "edge",
+      "bodyX": 3307.742599,
+      "bodyZ": 1257.318207,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge03-out",
+      "kind": "edge",
+      "bodyX": 3313.257401,
+      "bodyZ": 1259.681793,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge04-in",
+      "kind": "edge",
+      "bodyX": 3307.742599,
+      "bodyZ": 1245.681793,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge04-out",
+      "kind": "edge",
+      "bodyX": 3313.257401,
+      "bodyZ": 1243.318207,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge05-in",
+      "kind": "edge",
+      "bodyX": 3299.318207,
+      "bodyZ": 1237.257401,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge05-out",
+      "kind": "edge",
+      "bodyX": 3301.681793,
+      "bodyZ": 1231.742599,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge06-in",
+      "kind": "edge",
+      "bodyX": 3287.681793,
+      "bodyZ": 1237.257401,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge06-out",
+      "kind": "edge",
+      "bodyX": 3285.318207,
+      "bodyZ": 1231.742599,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063252-edge07-in",
+      "kind": "edge",
+      "bodyX": 3279.257401,
+      "bodyZ": 1245.681793,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063252-edge07-out",
+      "kind": "edge",
+      "bodyX": 3273.742599,
+      "bodyZ": 1243.318207,
+      "record": "island-cyclopes-063252",
+      "origin": [
+        3287,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-core",
+      "kind": "core",
+      "bodyX": 3695.0,
+      "bodyZ": 1253.0,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-06325c-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3667.5,
+      "bodyZ": 1251.5,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3719.5,
+      "bodyZ": 1251.5,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3693.5,
+      "bodyZ": 1225.5,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3693.5,
+      "bodyZ": 1277.5,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge00-in",
+      "kind": "edge",
+      "bodyX": 3679.257401,
+      "bodyZ": 1257.318207,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge00-out",
+      "kind": "edge",
+      "bodyX": 3673.742599,
+      "bodyZ": 1259.681793,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge01-in",
+      "kind": "edge",
+      "bodyX": 3687.681793,
+      "bodyZ": 1265.742599,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge01-out",
+      "kind": "edge",
+      "bodyX": 3685.318207,
+      "bodyZ": 1271.257401,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge02-in",
+      "kind": "edge",
+      "bodyX": 3699.318207,
+      "bodyZ": 1265.742599,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge02-out",
+      "kind": "edge",
+      "bodyX": 3701.681793,
+      "bodyZ": 1271.257401,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge03-in",
+      "kind": "edge",
+      "bodyX": 3707.742599,
+      "bodyZ": 1257.318207,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge03-out",
+      "kind": "edge",
+      "bodyX": 3713.257401,
+      "bodyZ": 1259.681793,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge04-in",
+      "kind": "edge",
+      "bodyX": 3707.742599,
+      "bodyZ": 1245.681793,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge04-out",
+      "kind": "edge",
+      "bodyX": 3713.257401,
+      "bodyZ": 1243.318207,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge05-in",
+      "kind": "edge",
+      "bodyX": 3699.318207,
+      "bodyZ": 1237.257401,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge05-out",
+      "kind": "edge",
+      "bodyX": 3701.681793,
+      "bodyZ": 1231.742599,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge06-in",
+      "kind": "edge",
+      "bodyX": 3687.681793,
+      "bodyZ": 1237.257401,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge06-out",
+      "kind": "edge",
+      "bodyX": 3685.318207,
+      "bodyZ": 1231.742599,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06325c-edge07-in",
+      "kind": "edge",
+      "bodyX": 3679.257401,
+      "bodyZ": 1245.681793,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06325c-edge07-out",
+      "kind": "edge",
+      "bodyX": 3673.742599,
+      "bodyZ": 1243.318207,
+      "record": "island-cyclopes-06325c",
+      "origin": [
+        3687,
+        1245
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-core",
+      "kind": "core",
+      "bodyX": 3695.0,
+      "bodyZ": 1653.0,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063266-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3667.5,
+      "bodyZ": 1651.5,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3719.5,
+      "bodyZ": 1651.5,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3693.5,
+      "bodyZ": 1625.5,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3693.5,
+      "bodyZ": 1677.5,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge00-in",
+      "kind": "edge",
+      "bodyX": 3679.257401,
+      "bodyZ": 1657.318207,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge00-out",
+      "kind": "edge",
+      "bodyX": 3673.742599,
+      "bodyZ": 1659.681793,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge01-in",
+      "kind": "edge",
+      "bodyX": 3687.681793,
+      "bodyZ": 1665.742599,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge01-out",
+      "kind": "edge",
+      "bodyX": 3685.318207,
+      "bodyZ": 1671.257401,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge02-in",
+      "kind": "edge",
+      "bodyX": 3699.318207,
+      "bodyZ": 1665.742599,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge02-out",
+      "kind": "edge",
+      "bodyX": 3701.681793,
+      "bodyZ": 1671.257401,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge03-in",
+      "kind": "edge",
+      "bodyX": 3707.742599,
+      "bodyZ": 1657.318207,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge03-out",
+      "kind": "edge",
+      "bodyX": 3713.257401,
+      "bodyZ": 1659.681793,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge04-in",
+      "kind": "edge",
+      "bodyX": 3707.742599,
+      "bodyZ": 1645.681793,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge04-out",
+      "kind": "edge",
+      "bodyX": 3713.257401,
+      "bodyZ": 1643.318207,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge05-in",
+      "kind": "edge",
+      "bodyX": 3699.318207,
+      "bodyZ": 1637.257401,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge05-out",
+      "kind": "edge",
+      "bodyX": 3701.681793,
+      "bodyZ": 1631.742599,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge06-in",
+      "kind": "edge",
+      "bodyX": 3687.681793,
+      "bodyZ": 1637.257401,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge06-out",
+      "kind": "edge",
+      "bodyX": 3685.318207,
+      "bodyZ": 1631.742599,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063266-edge07-in",
+      "kind": "edge",
+      "bodyX": 3679.257401,
+      "bodyZ": 1645.681793,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063266-edge07-out",
+      "kind": "edge",
+      "bodyX": 3673.742599,
+      "bodyZ": 1643.318207,
+      "record": "island-cyclopes-063266",
+      "origin": [
+        3687,
+        1645
+      ],
+      "classification": "sea"
+    }
+  ]
+}

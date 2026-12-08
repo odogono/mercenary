@@ -224,7 +224,7 @@ own array entry and steers, learning the sign of the yaw response from the machi
 and detouring when the distance stops falling — and `--board` then presses B and
 resolves whatever message the game raises back to its system-string slot.
 
-Nothing is injected: walking is the `$79C2` soft-copy the laboratory already uses
+Nothing is injected unless `--hold-breath` is given (below): walking is the `$79C2` soft-copy the laboratory already uses
 and boarding is a real key event. See [departure
 routes](../../docs/research/damocles-arrival-routes.md) for the board gate, the
 per-craft key byte at `$7272`, and the route attempts these runs record.
@@ -233,6 +233,32 @@ per-craft key byte at `$7272`, and the route attempts these runs record.
 body selector `$FFFF` — which is the one live state whose body selector is the
 VOID sentinel and whose machine is still running. `--capture` remains the on-foot
 capture taken after a landing.
+
+`--capture-boarded NAME` statesaves right after `--board` succeeds, aboard on the
+ground. That is a pose whose frame path recomputes the land/sea answer `$78A6`,
+which an on-foot pose leaves stale, so it can drive
+`island-classification-probe.py` (#395). `--hold-breath` keeps the player alive on
+an airless or freezing body: a capture taken during the `NO AIR` countdown
+restores dying, so the probe zeroes the countdown word `$7A64` on every main-loop
+pass at `$0594E0` until boarding clears it on its own. It needs
+`--ordinary-rate`, because the countdown runs out during a fast-forward settle
+before the breakpoint can be set, and the run's `result.json` records it as
+`holdBreath` with the SHA-256 of the injected command file. `cyclopes-boarded.sav`,
+`lucan-boarded.sav` and `gaea-boarded.sav` came from:
+
+```sh
+python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted lucan.sav> --hold-breath --ordinary-rate \
+  --target 3 --board --capture-boarded lucan-boarded
+python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted cyclopes.sav> --hold-breath --ordinary-rate \
+  --target 3 --board --capture-boarded cyclopes-boarded
+python3 research/damocles-st/scripts/arrival-route-probe.py \
+  --snapshot <rehosted gaea-ur-city-4-2.sav> --target 3 --board --capture-boarded gaea-boarded
+```
+
+The rehosted captures name the capturing machine's TOS path; retarget them with
+`damocleslab.runtime.retarget_memstate` before booting them on another machine.
 
 ## First-offer checkpoint probe (#287)
 

@@ -451,13 +451,16 @@ interface Observation {
   readonly bodyZ: number;
   readonly classification: LandSea;
   readonly id: string;
+  /// Set where the capture stopped the main loop while `$056490` was still walking the list,
+  /// so `$7894` held its running best; `record` is the owner of the published origin.
+  readonly midWalk?: { readonly read7894: string; readonly repeats: string };
   readonly record: string;
 }
 
-/// DION's three records, in list order: BIRMINGHAM ISLAND, DION NORTH, DION EAST. Their
-/// origins are 64 to 80 cells apart, close enough that the nearest record is often not the
-/// one whose coast a position stands by.
-const dion = async (): Promise<ErisSurface> => {
+const surfaceOf = async (
+  bodyId: string,
+  origin: { readonly x: number; readonly z: number }
+): Promise<ErisSurface> => {
   const [catalogue, presentation] = await Promise.all([
     loadCatalogue(),
     Bun.file(new URL('../damocles/eris.json', import.meta.url)).json()
@@ -466,17 +469,23 @@ const dion = async (): Promise<ErisSurface> => {
     catalogue,
     modelsOf(catalogue),
     readErisPresentation(presentation),
-    { bodyId: 'body-4', origin: { x: 3252, z: 1314 } }
+    { bodyId, origin }
   );
 };
 
-/// The engine's own `$7894` and `$78A6` at each of the 92 points, read at the position it
-/// republished in `$7A92`/`$7A9A` (research/damocles-st/scenarios/dion-island-sweep.json).
-const observations = async (): Promise<readonly Observation[]> =>
+/// DION's three records, in list order: BIRMINGHAM ISLAND, DION NORTH, DION EAST. Their
+/// origins are 64 to 80 cells apart, close enough that the nearest record is often not the
+/// one whose coast a position stands by.
+const dion = (): Promise<ErisSurface> =>
+  surfaceOf('body-4', { x: 3252, z: 1314 });
+
+/// The engine's own `$7894` and `$78A6` at each point of a #395 sweep, read at the position
+/// it republished in `$7A92`/`$7A9A` (research/damocles-st/scenarios/<body>-island-sweep.json).
+const observations = async (body = 'dion'): Promise<readonly Observation[]> =>
   (
     await Bun.file(
       new URL(
-        '../../research/damocles-st/scenarios/dion-island-sweep.json',
+        `../../research/damocles-st/scenarios/${body}-island-sweep.json`,
         import.meta.url
       )
     ).json()
@@ -519,4 +528,77 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
     expect(answer.kind).toBe('sea');
     expect(answer.island?.id).toBe('island-dion-063188');
   });
+});
+
+describe('the #395 sweeps of CYCLOPES, GAEA, LACHESIS and LUCAN, from boarded captures', () => {
+  /// CYCLOPES's five records, GAEA's three, LACHESIS's ten slivers and LUCAN's ring of twelve,
+  /// four of them across the seam, each swept aboard EAGLE NINE S E from a boarded capture.
+  const bodies: readonly {
+    readonly count: number;
+    readonly midWalk: readonly string[];
+    readonly name: string;
+    readonly surface: () => Promise<ErisSurface>;
+    readonly tally: Record<LandSea, number>;
+  }[] = [
+    {
+      count: 105,
+      midWalk: [],
+      name: 'cyclopes',
+      surface: () => surfaceOf('body-10', { x: 3487, z: 1445 }),
+      tally: { core: 5, land: 40, sea: 60 }
+    },
+    {
+      count: 61,
+      midWalk: [],
+      name: 'gaea',
+      surface: () => surfaceOf('body-8', { x: 512, z: 1792 }),
+      tally: { core: 3, land: 23, sea: 35 }
+    },
+    {
+      count: 211,
+      midWalk: [
+        'bisector-record-0631f2-record-0631fc-+0-a',
+        'bisector-record-0631f2-record-0631fc-+0-b',
+        'bisector-record-0631f2-record-0631fc-+12-a',
+        'bisector-record-0631f2-record-0631fc-+12-b'
+      ],
+      name: 'lachesis',
+      surface: () => surfaceOf('body-7', { x: 2644, z: 153 }),
+      tally: { core: 0, land: 30, sea: 181 }
+    },
+    {
+      count: 324,
+      midWalk: ['record-0632ea-offshore-n'],
+      name: 'lucan',
+      surface: () => surfaceOf('body-16', { x: 200, z: 0 }),
+      tally: { core: 12, land: 96, sea: 216 }
+    }
+  ];
+
+  for (const body of bodies) {
+    test(`selects the record and answers land or sea as the engine did on ${body.name}`, async () => {
+      const surface = await body.surface();
+      const rows = await observations(body.name);
+      expect(rows).toHaveLength(body.count);
+      // Only the documented mid-walk captures may read `$7894` short of the selected record.
+      expect(
+        rows.filter(row => row.midWalk !== undefined).map(row => row.id)
+      ).toEqual([...body.midWalk]);
+      const tally: Record<LandSea, number> = { core: 0, land: 0, sea: 0 };
+      for (const row of rows) {
+        const answer = answerAt(surface, row.bodyX, row.bodyZ);
+        tally[answer.kind] += 1;
+        expect({
+          id: row.id,
+          island: answer.island?.id,
+          kind: answer.kind
+        }).toEqual({
+          id: row.id,
+          island: row.record,
+          kind: row.classification
+        });
+      }
+      expect(tally).toEqual(body.tally);
+    });
+  }
 });

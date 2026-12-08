@@ -1,0 +1,3900 @@
+{
+  "description": "The engine's answers to the #395 LUCAN sweep: run island-classification-20261207T205528Z-b43523f8, island-classification-probe.py restoring research/damocles-st/snapshots/lucan-boarded.sav (EAGLE NINE S E boarded on LUCAN) once per point of lucan-island-points.json. bodyX/bodyZ are the position the engine republished in $7A92/$7A9A, in Surface Cells. origin is $789A/$789E as raw words and record is the island record that owns it: the record the engine selected. $7894 agrees with it except where midWalk is set, where the capture stopped the main loop while $056490 was still walking the list and $7894 held its running best. classification is $78A6 (0 core, 1 land, $FFFF or $00FF sea: the per-body mask at $059694 clears the high byte on a body with no sea barrier).",
+  "run": "island-classification-20261207T205528Z-b43523f8",
+  "body": "body-16",
+  "snapshot": "lucan-boarded.sav",
+  "observations": [
+    {
+      "id": "record-0632d6-core",
+      "kind": "core",
+      "bodyX": 108.0,
+      "bodyZ": 181.0,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-0632d6-offshore-w",
+      "kind": "offshore",
+      "bodyX": 80.5,
+      "bodyZ": 179.5,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-offshore-e",
+      "kind": "offshore",
+      "bodyX": 132.5,
+      "bodyZ": 179.5,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-offshore-n",
+      "kind": "offshore",
+      "bodyX": 106.5,
+      "bodyZ": 153.5,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-offshore-s",
+      "kind": "offshore",
+      "bodyX": 106.5,
+      "bodyZ": 205.5,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge00-in",
+      "kind": "edge",
+      "bodyX": 92.257401,
+      "bodyZ": 185.318207,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge00-out",
+      "kind": "edge",
+      "bodyX": 86.742599,
+      "bodyZ": 187.681793,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge01-in",
+      "kind": "edge",
+      "bodyX": 100.681793,
+      "bodyZ": 193.742599,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge01-out",
+      "kind": "edge",
+      "bodyX": 98.318207,
+      "bodyZ": 199.257401,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge02-in",
+      "kind": "edge",
+      "bodyX": 112.318207,
+      "bodyZ": 193.742599,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge02-out",
+      "kind": "edge",
+      "bodyX": 114.681793,
+      "bodyZ": 199.257401,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge03-in",
+      "kind": "edge",
+      "bodyX": 120.742599,
+      "bodyZ": 185.318207,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge03-out",
+      "kind": "edge",
+      "bodyX": 126.257401,
+      "bodyZ": 187.681793,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge04-in",
+      "kind": "edge",
+      "bodyX": 120.742599,
+      "bodyZ": 173.681793,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge04-out",
+      "kind": "edge",
+      "bodyX": 126.257401,
+      "bodyZ": 171.318207,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge05-in",
+      "kind": "edge",
+      "bodyX": 112.318207,
+      "bodyZ": 165.257401,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge05-out",
+      "kind": "edge",
+      "bodyX": 114.681793,
+      "bodyZ": 159.742599,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge06-in",
+      "kind": "edge",
+      "bodyX": 100.681793,
+      "bodyZ": 165.257401,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge06-out",
+      "kind": "edge",
+      "bodyX": 98.318207,
+      "bodyZ": 159.742599,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632d6-edge07-in",
+      "kind": "edge",
+      "bodyX": 92.257401,
+      "bodyZ": 173.681793,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632d6-edge07-out",
+      "kind": "edge",
+      "bodyX": 86.742599,
+      "bodyZ": 171.318207,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-core",
+      "kind": "core",
+      "bodyX": 181.0,
+      "bodyZ": 108.0,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-0632e0-offshore-w",
+      "kind": "offshore",
+      "bodyX": 153.5,
+      "bodyZ": 106.5,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-offshore-e",
+      "kind": "offshore",
+      "bodyX": 205.5,
+      "bodyZ": 106.5,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-offshore-n",
+      "kind": "offshore",
+      "bodyX": 179.5,
+      "bodyZ": 80.5,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-offshore-s",
+      "kind": "offshore",
+      "bodyX": 179.5,
+      "bodyZ": 132.5,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge00-in",
+      "kind": "edge",
+      "bodyX": 165.257401,
+      "bodyZ": 112.318207,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge00-out",
+      "kind": "edge",
+      "bodyX": 159.742599,
+      "bodyZ": 114.681793,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge01-in",
+      "kind": "edge",
+      "bodyX": 173.681793,
+      "bodyZ": 120.742599,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge01-out",
+      "kind": "edge",
+      "bodyX": 171.318207,
+      "bodyZ": 126.257401,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge02-in",
+      "kind": "edge",
+      "bodyX": 185.318207,
+      "bodyZ": 120.742599,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge02-out",
+      "kind": "edge",
+      "bodyX": 187.681793,
+      "bodyZ": 126.257401,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge03-in",
+      "kind": "edge",
+      "bodyX": 193.742599,
+      "bodyZ": 112.318207,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge03-out",
+      "kind": "edge",
+      "bodyX": 199.257401,
+      "bodyZ": 114.681793,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge04-in",
+      "kind": "edge",
+      "bodyX": 193.742599,
+      "bodyZ": 100.681793,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge04-out",
+      "kind": "edge",
+      "bodyX": 199.257401,
+      "bodyZ": 98.318207,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge05-in",
+      "kind": "edge",
+      "bodyX": 185.318207,
+      "bodyZ": 92.257401,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge05-out",
+      "kind": "edge",
+      "bodyX": 187.681793,
+      "bodyZ": 86.742599,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge06-in",
+      "kind": "edge",
+      "bodyX": 173.681793,
+      "bodyZ": 92.257401,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge06-out",
+      "kind": "edge",
+      "bodyX": 171.318207,
+      "bodyZ": 86.742599,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632e0-edge07-in",
+      "kind": "edge",
+      "bodyX": 165.257401,
+      "bodyZ": 100.681793,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632e0-edge07-out",
+      "kind": "edge",
+      "bodyX": 159.742599,
+      "bodyZ": 98.318207,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-core",
+      "kind": "core",
+      "bodyX": 208.0,
+      "bodyZ": 8.0,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-0632ea-offshore-w",
+      "kind": "offshore",
+      "bodyX": 180.5,
+      "bodyZ": 6.5,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-offshore-e",
+      "kind": "offshore",
+      "bodyX": 232.5,
+      "bodyZ": 6.5,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-offshore-n",
+      "kind": "offshore",
+      "bodyX": 206.5,
+      "bodyZ": 4076.5,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea",
+      "midWalk": {
+        "read7894": "island-lucan-0632e0",
+        "repeats": "8 re-runs (island-classification-20261207T211128Z-762ada08 at 12 VBLs, -20261207T211136Z-7a94bccf at 60) all read $0632EA"
+      }
+    },
+    {
+      "id": "record-0632ea-offshore-s",
+      "kind": "offshore",
+      "bodyX": 206.5,
+      "bodyZ": 32.5,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge00-in",
+      "kind": "edge",
+      "bodyX": 192.257401,
+      "bodyZ": 12.318207,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge00-out",
+      "kind": "edge",
+      "bodyX": 186.742599,
+      "bodyZ": 14.681793,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge01-in",
+      "kind": "edge",
+      "bodyX": 200.681793,
+      "bodyZ": 20.742599,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge01-out",
+      "kind": "edge",
+      "bodyX": 198.318207,
+      "bodyZ": 26.257401,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge02-in",
+      "kind": "edge",
+      "bodyX": 212.318207,
+      "bodyZ": 20.742599,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge02-out",
+      "kind": "edge",
+      "bodyX": 214.681793,
+      "bodyZ": 26.257401,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge03-in",
+      "kind": "edge",
+      "bodyX": 220.742599,
+      "bodyZ": 12.318207,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge03-out",
+      "kind": "edge",
+      "bodyX": 226.257401,
+      "bodyZ": 14.681793,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge04-in",
+      "kind": "edge",
+      "bodyX": 220.742599,
+      "bodyZ": 0.681793,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge04-out",
+      "kind": "edge",
+      "bodyX": 226.257401,
+      "bodyZ": 4094.318207,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge05-in",
+      "kind": "edge",
+      "bodyX": 212.318207,
+      "bodyZ": 4088.257401,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge05-out",
+      "kind": "edge",
+      "bodyX": 214.681793,
+      "bodyZ": 4082.742599,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge06-in",
+      "kind": "edge",
+      "bodyX": 200.681793,
+      "bodyZ": 4088.257401,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge06-out",
+      "kind": "edge",
+      "bodyX": 198.318207,
+      "bodyZ": 4082.742599,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632ea-edge07-in",
+      "kind": "edge",
+      "bodyX": 192.257401,
+      "bodyZ": 0.681793,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632ea-edge07-out",
+      "kind": "edge",
+      "bodyX": 186.742599,
+      "bodyZ": 4094.318207,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-core",
+      "kind": "core",
+      "bodyX": 181.0,
+      "bodyZ": 4004.0,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-0632f4-offshore-w",
+      "kind": "offshore",
+      "bodyX": 153.5,
+      "bodyZ": 4002.5,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-offshore-e",
+      "kind": "offshore",
+      "bodyX": 205.5,
+      "bodyZ": 4002.5,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-offshore-n",
+      "kind": "offshore",
+      "bodyX": 179.5,
+      "bodyZ": 3976.5,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-offshore-s",
+      "kind": "offshore",
+      "bodyX": 179.5,
+      "bodyZ": 4028.5,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge00-in",
+      "kind": "edge",
+      "bodyX": 165.257401,
+      "bodyZ": 4008.318207,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge00-out",
+      "kind": "edge",
+      "bodyX": 159.742599,
+      "bodyZ": 4010.681793,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge01-in",
+      "kind": "edge",
+      "bodyX": 173.681793,
+      "bodyZ": 4016.742599,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge01-out",
+      "kind": "edge",
+      "bodyX": 171.318207,
+      "bodyZ": 4022.257401,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge02-in",
+      "kind": "edge",
+      "bodyX": 185.318207,
+      "bodyZ": 4016.742599,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge02-out",
+      "kind": "edge",
+      "bodyX": 187.681793,
+      "bodyZ": 4022.257401,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge03-in",
+      "kind": "edge",
+      "bodyX": 193.742599,
+      "bodyZ": 4008.318207,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge03-out",
+      "kind": "edge",
+      "bodyX": 199.257401,
+      "bodyZ": 4010.681793,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge04-in",
+      "kind": "edge",
+      "bodyX": 193.742599,
+      "bodyZ": 3996.681793,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge04-out",
+      "kind": "edge",
+      "bodyX": 199.257401,
+      "bodyZ": 3994.318207,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge05-in",
+      "kind": "edge",
+      "bodyX": 185.318207,
+      "bodyZ": 3988.257401,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge05-out",
+      "kind": "edge",
+      "bodyX": 187.681793,
+      "bodyZ": 3982.742599,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge06-in",
+      "kind": "edge",
+      "bodyX": 173.681793,
+      "bodyZ": 3988.257401,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge06-out",
+      "kind": "edge",
+      "bodyX": 171.318207,
+      "bodyZ": 3982.742599,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632f4-edge07-in",
+      "kind": "edge",
+      "bodyX": 165.257401,
+      "bodyZ": 3996.681793,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632f4-edge07-out",
+      "kind": "edge",
+      "bodyX": 159.742599,
+      "bodyZ": 3994.318207,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-core",
+      "kind": "core",
+      "bodyX": 108.0,
+      "bodyZ": 3931.0,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-0632fe-offshore-w",
+      "kind": "offshore",
+      "bodyX": 80.5,
+      "bodyZ": 3929.5,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-offshore-e",
+      "kind": "offshore",
+      "bodyX": 132.5,
+      "bodyZ": 3929.5,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-offshore-n",
+      "kind": "offshore",
+      "bodyX": 106.5,
+      "bodyZ": 3903.5,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-offshore-s",
+      "kind": "offshore",
+      "bodyX": 106.5,
+      "bodyZ": 3955.5,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge00-in",
+      "kind": "edge",
+      "bodyX": 92.257401,
+      "bodyZ": 3935.318207,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge00-out",
+      "kind": "edge",
+      "bodyX": 86.742599,
+      "bodyZ": 3937.681793,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge01-in",
+      "kind": "edge",
+      "bodyX": 100.681793,
+      "bodyZ": 3943.742599,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge01-out",
+      "kind": "edge",
+      "bodyX": 98.318207,
+      "bodyZ": 3949.257401,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge02-in",
+      "kind": "edge",
+      "bodyX": 112.318207,
+      "bodyZ": 3943.742599,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge02-out",
+      "kind": "edge",
+      "bodyX": 114.681793,
+      "bodyZ": 3949.257401,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge03-in",
+      "kind": "edge",
+      "bodyX": 120.742599,
+      "bodyZ": 3935.318207,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge03-out",
+      "kind": "edge",
+      "bodyX": 126.257401,
+      "bodyZ": 3937.681793,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge04-in",
+      "kind": "edge",
+      "bodyX": 120.742599,
+      "bodyZ": 3923.681793,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge04-out",
+      "kind": "edge",
+      "bodyX": 126.257401,
+      "bodyZ": 3921.318207,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge05-in",
+      "kind": "edge",
+      "bodyX": 112.318207,
+      "bodyZ": 3915.257401,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge05-out",
+      "kind": "edge",
+      "bodyX": 114.681793,
+      "bodyZ": 3909.742599,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge06-in",
+      "kind": "edge",
+      "bodyX": 100.681793,
+      "bodyZ": 3915.257401,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge06-out",
+      "kind": "edge",
+      "bodyX": 98.318207,
+      "bodyZ": 3909.742599,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-0632fe-edge07-in",
+      "kind": "edge",
+      "bodyX": 92.257401,
+      "bodyZ": 3923.681793,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-0632fe-edge07-out",
+      "kind": "edge",
+      "bodyX": 86.742599,
+      "bodyZ": 3921.318207,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-core",
+      "kind": "core",
+      "bodyX": 8.0,
+      "bodyZ": 3904.0,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063308-offshore-w",
+      "kind": "offshore",
+      "bodyX": 4076.5,
+      "bodyZ": 3902.5,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-offshore-e",
+      "kind": "offshore",
+      "bodyX": 32.5,
+      "bodyZ": 3902.5,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-offshore-n",
+      "kind": "offshore",
+      "bodyX": 6.5,
+      "bodyZ": 3876.5,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-offshore-s",
+      "kind": "offshore",
+      "bodyX": 6.5,
+      "bodyZ": 3928.5,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge00-in",
+      "kind": "edge",
+      "bodyX": 4088.257401,
+      "bodyZ": 3908.318207,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge00-out",
+      "kind": "edge",
+      "bodyX": 4082.742599,
+      "bodyZ": 3910.681793,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge01-in",
+      "kind": "edge",
+      "bodyX": 0.681793,
+      "bodyZ": 3916.742599,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge01-out",
+      "kind": "edge",
+      "bodyX": 4094.318207,
+      "bodyZ": 3922.257401,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge02-in",
+      "kind": "edge",
+      "bodyX": 12.318207,
+      "bodyZ": 3916.742599,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge02-out",
+      "kind": "edge",
+      "bodyX": 14.681793,
+      "bodyZ": 3922.257401,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge03-in",
+      "kind": "edge",
+      "bodyX": 20.742599,
+      "bodyZ": 3908.318207,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge03-out",
+      "kind": "edge",
+      "bodyX": 26.257401,
+      "bodyZ": 3910.681793,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge04-in",
+      "kind": "edge",
+      "bodyX": 20.742599,
+      "bodyZ": 3896.681793,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge04-out",
+      "kind": "edge",
+      "bodyX": 26.257401,
+      "bodyZ": 3894.318207,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge05-in",
+      "kind": "edge",
+      "bodyX": 12.318207,
+      "bodyZ": 3888.257401,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge05-out",
+      "kind": "edge",
+      "bodyX": 14.681793,
+      "bodyZ": 3882.742599,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge06-in",
+      "kind": "edge",
+      "bodyX": 0.681793,
+      "bodyZ": 3888.257401,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge06-out",
+      "kind": "edge",
+      "bodyX": 4094.318207,
+      "bodyZ": 3882.742599,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063308-edge07-in",
+      "kind": "edge",
+      "bodyX": 4088.257401,
+      "bodyZ": 3896.681793,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063308-edge07-out",
+      "kind": "edge",
+      "bodyX": 4082.742599,
+      "bodyZ": 3894.318207,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-core",
+      "kind": "core",
+      "bodyX": 4004.0,
+      "bodyZ": 3931.0,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063312-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3976.5,
+      "bodyZ": 3929.5,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-offshore-e",
+      "kind": "offshore",
+      "bodyX": 4028.5,
+      "bodyZ": 3929.5,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-offshore-n",
+      "kind": "offshore",
+      "bodyX": 4002.5,
+      "bodyZ": 3903.5,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-offshore-s",
+      "kind": "offshore",
+      "bodyX": 4002.5,
+      "bodyZ": 3955.5,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge00-in",
+      "kind": "edge",
+      "bodyX": 3988.257401,
+      "bodyZ": 3935.318207,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge00-out",
+      "kind": "edge",
+      "bodyX": 3982.742599,
+      "bodyZ": 3937.681793,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge01-in",
+      "kind": "edge",
+      "bodyX": 3996.681793,
+      "bodyZ": 3943.742599,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge01-out",
+      "kind": "edge",
+      "bodyX": 3994.318207,
+      "bodyZ": 3949.257401,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge02-in",
+      "kind": "edge",
+      "bodyX": 4008.318207,
+      "bodyZ": 3943.742599,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge02-out",
+      "kind": "edge",
+      "bodyX": 4010.681793,
+      "bodyZ": 3949.257401,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge03-in",
+      "kind": "edge",
+      "bodyX": 4016.742599,
+      "bodyZ": 3935.318207,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge03-out",
+      "kind": "edge",
+      "bodyX": 4022.257401,
+      "bodyZ": 3937.681793,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge04-in",
+      "kind": "edge",
+      "bodyX": 4016.742599,
+      "bodyZ": 3923.681793,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge04-out",
+      "kind": "edge",
+      "bodyX": 4022.257401,
+      "bodyZ": 3921.318207,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge05-in",
+      "kind": "edge",
+      "bodyX": 4008.318207,
+      "bodyZ": 3915.257401,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge05-out",
+      "kind": "edge",
+      "bodyX": 4010.681793,
+      "bodyZ": 3909.742599,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge06-in",
+      "kind": "edge",
+      "bodyX": 3996.681793,
+      "bodyZ": 3915.257401,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge06-out",
+      "kind": "edge",
+      "bodyX": 3994.318207,
+      "bodyZ": 3909.742599,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063312-edge07-in",
+      "kind": "edge",
+      "bodyX": 3988.257401,
+      "bodyZ": 3923.681793,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063312-edge07-out",
+      "kind": "edge",
+      "bodyX": 3982.742599,
+      "bodyZ": 3921.318207,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-core",
+      "kind": "core",
+      "bodyX": 3931.0,
+      "bodyZ": 4004.0,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-06331c-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3903.5,
+      "bodyZ": 4002.5,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3955.5,
+      "bodyZ": 4002.5,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3929.5,
+      "bodyZ": 3976.5,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3929.5,
+      "bodyZ": 4028.5,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge00-in",
+      "kind": "edge",
+      "bodyX": 3915.257401,
+      "bodyZ": 4008.318207,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge00-out",
+      "kind": "edge",
+      "bodyX": 3909.742599,
+      "bodyZ": 4010.681793,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge01-in",
+      "kind": "edge",
+      "bodyX": 3923.681793,
+      "bodyZ": 4016.742599,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge01-out",
+      "kind": "edge",
+      "bodyX": 3921.318207,
+      "bodyZ": 4022.257401,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge02-in",
+      "kind": "edge",
+      "bodyX": 3935.318207,
+      "bodyZ": 4016.742599,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge02-out",
+      "kind": "edge",
+      "bodyX": 3937.681793,
+      "bodyZ": 4022.257401,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge03-in",
+      "kind": "edge",
+      "bodyX": 3943.742599,
+      "bodyZ": 4008.318207,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge03-out",
+      "kind": "edge",
+      "bodyX": 3949.257401,
+      "bodyZ": 4010.681793,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge04-in",
+      "kind": "edge",
+      "bodyX": 3943.742599,
+      "bodyZ": 3996.681793,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge04-out",
+      "kind": "edge",
+      "bodyX": 3949.257401,
+      "bodyZ": 3994.318207,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge05-in",
+      "kind": "edge",
+      "bodyX": 3935.318207,
+      "bodyZ": 3988.257401,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge05-out",
+      "kind": "edge",
+      "bodyX": 3937.681793,
+      "bodyZ": 3982.742599,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge06-in",
+      "kind": "edge",
+      "bodyX": 3923.681793,
+      "bodyZ": 3988.257401,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge06-out",
+      "kind": "edge",
+      "bodyX": 3921.318207,
+      "bodyZ": 3982.742599,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06331c-edge07-in",
+      "kind": "edge",
+      "bodyX": 3915.257401,
+      "bodyZ": 3996.681793,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06331c-edge07-out",
+      "kind": "edge",
+      "bodyX": 3909.742599,
+      "bodyZ": 3994.318207,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-core",
+      "kind": "core",
+      "bodyX": 3904.0,
+      "bodyZ": 8.0,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063326-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3876.5,
+      "bodyZ": 6.5,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3928.5,
+      "bodyZ": 6.5,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3902.5,
+      "bodyZ": 4076.5,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3902.5,
+      "bodyZ": 32.5,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge00-in",
+      "kind": "edge",
+      "bodyX": 3888.257401,
+      "bodyZ": 12.318207,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge00-out",
+      "kind": "edge",
+      "bodyX": 3882.742599,
+      "bodyZ": 14.681793,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge01-in",
+      "kind": "edge",
+      "bodyX": 3896.681793,
+      "bodyZ": 20.742599,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge01-out",
+      "kind": "edge",
+      "bodyX": 3894.318207,
+      "bodyZ": 26.257401,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge02-in",
+      "kind": "edge",
+      "bodyX": 3908.318207,
+      "bodyZ": 20.742599,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge02-out",
+      "kind": "edge",
+      "bodyX": 3910.681793,
+      "bodyZ": 26.257401,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge03-in",
+      "kind": "edge",
+      "bodyX": 3916.742599,
+      "bodyZ": 12.318207,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge03-out",
+      "kind": "edge",
+      "bodyX": 3922.257401,
+      "bodyZ": 14.681793,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge04-in",
+      "kind": "edge",
+      "bodyX": 3916.742599,
+      "bodyZ": 0.681793,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge04-out",
+      "kind": "edge",
+      "bodyX": 3922.257401,
+      "bodyZ": 4094.318207,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge05-in",
+      "kind": "edge",
+      "bodyX": 3908.318207,
+      "bodyZ": 4088.257401,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge05-out",
+      "kind": "edge",
+      "bodyX": 3910.681793,
+      "bodyZ": 4082.742599,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge06-in",
+      "kind": "edge",
+      "bodyX": 3896.681793,
+      "bodyZ": 4088.257401,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge06-out",
+      "kind": "edge",
+      "bodyX": 3894.318207,
+      "bodyZ": 4082.742599,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063326-edge07-in",
+      "kind": "edge",
+      "bodyX": 3888.257401,
+      "bodyZ": 0.681793,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063326-edge07-out",
+      "kind": "edge",
+      "bodyX": 3882.742599,
+      "bodyZ": 4094.318207,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-core",
+      "kind": "core",
+      "bodyX": 3931.0,
+      "bodyZ": 108.0,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063330-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3903.5,
+      "bodyZ": 106.5,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-offshore-e",
+      "kind": "offshore",
+      "bodyX": 3955.5,
+      "bodyZ": 106.5,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-offshore-n",
+      "kind": "offshore",
+      "bodyX": 3929.5,
+      "bodyZ": 80.5,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-offshore-s",
+      "kind": "offshore",
+      "bodyX": 3929.5,
+      "bodyZ": 132.5,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge00-in",
+      "kind": "edge",
+      "bodyX": 3915.257401,
+      "bodyZ": 112.318207,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge00-out",
+      "kind": "edge",
+      "bodyX": 3909.742599,
+      "bodyZ": 114.681793,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge01-in",
+      "kind": "edge",
+      "bodyX": 3923.681793,
+      "bodyZ": 120.742599,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge01-out",
+      "kind": "edge",
+      "bodyX": 3921.318207,
+      "bodyZ": 126.257401,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge02-in",
+      "kind": "edge",
+      "bodyX": 3935.318207,
+      "bodyZ": 120.742599,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge02-out",
+      "kind": "edge",
+      "bodyX": 3937.681793,
+      "bodyZ": 126.257401,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge03-in",
+      "kind": "edge",
+      "bodyX": 3943.742599,
+      "bodyZ": 112.318207,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge03-out",
+      "kind": "edge",
+      "bodyX": 3949.257401,
+      "bodyZ": 114.681793,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge04-in",
+      "kind": "edge",
+      "bodyX": 3943.742599,
+      "bodyZ": 100.681793,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge04-out",
+      "kind": "edge",
+      "bodyX": 3949.257401,
+      "bodyZ": 98.318207,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge05-in",
+      "kind": "edge",
+      "bodyX": 3935.318207,
+      "bodyZ": 92.257401,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge05-out",
+      "kind": "edge",
+      "bodyX": 3937.681793,
+      "bodyZ": 86.742599,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge06-in",
+      "kind": "edge",
+      "bodyX": 3923.681793,
+      "bodyZ": 92.257401,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge06-out",
+      "kind": "edge",
+      "bodyX": 3921.318207,
+      "bodyZ": 86.742599,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063330-edge07-in",
+      "kind": "edge",
+      "bodyX": 3915.257401,
+      "bodyZ": 100.681793,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063330-edge07-out",
+      "kind": "edge",
+      "bodyX": 3909.742599,
+      "bodyZ": 98.318207,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-core",
+      "kind": "core",
+      "bodyX": 4004.0,
+      "bodyZ": 181.0,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-06333a-offshore-w",
+      "kind": "offshore",
+      "bodyX": 3976.5,
+      "bodyZ": 179.5,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-offshore-e",
+      "kind": "offshore",
+      "bodyX": 4028.5,
+      "bodyZ": 179.5,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-offshore-n",
+      "kind": "offshore",
+      "bodyX": 4002.5,
+      "bodyZ": 153.5,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-offshore-s",
+      "kind": "offshore",
+      "bodyX": 4002.5,
+      "bodyZ": 205.5,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge00-in",
+      "kind": "edge",
+      "bodyX": 3988.257401,
+      "bodyZ": 185.318207,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge00-out",
+      "kind": "edge",
+      "bodyX": 3982.742599,
+      "bodyZ": 187.681793,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge01-in",
+      "kind": "edge",
+      "bodyX": 3996.681793,
+      "bodyZ": 193.742599,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge01-out",
+      "kind": "edge",
+      "bodyX": 3994.318207,
+      "bodyZ": 199.257401,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge02-in",
+      "kind": "edge",
+      "bodyX": 4008.318207,
+      "bodyZ": 193.742599,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge02-out",
+      "kind": "edge",
+      "bodyX": 4010.681793,
+      "bodyZ": 199.257401,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge03-in",
+      "kind": "edge",
+      "bodyX": 4016.742599,
+      "bodyZ": 185.318207,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge03-out",
+      "kind": "edge",
+      "bodyX": 4022.257401,
+      "bodyZ": 187.681793,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge04-in",
+      "kind": "edge",
+      "bodyX": 4016.742599,
+      "bodyZ": 173.681793,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge04-out",
+      "kind": "edge",
+      "bodyX": 4022.257401,
+      "bodyZ": 171.318207,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge05-in",
+      "kind": "edge",
+      "bodyX": 4008.318207,
+      "bodyZ": 165.257401,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge05-out",
+      "kind": "edge",
+      "bodyX": 4010.681793,
+      "bodyZ": 159.742599,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge06-in",
+      "kind": "edge",
+      "bodyX": 3996.681793,
+      "bodyZ": 165.257401,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge06-out",
+      "kind": "edge",
+      "bodyX": 3994.318207,
+      "bodyZ": 159.742599,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-06333a-edge07-in",
+      "kind": "edge",
+      "bodyX": 3988.257401,
+      "bodyZ": 173.681793,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-06333a-edge07-out",
+      "kind": "edge",
+      "bodyX": 3982.742599,
+      "bodyZ": 171.318207,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-core",
+      "kind": "core",
+      "bodyX": 8.0,
+      "bodyZ": 208.0,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "core"
+    },
+    {
+      "id": "record-063344-offshore-w",
+      "kind": "offshore",
+      "bodyX": 4076.5,
+      "bodyZ": 206.5,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-offshore-e",
+      "kind": "offshore",
+      "bodyX": 32.5,
+      "bodyZ": 206.5,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-offshore-n",
+      "kind": "offshore",
+      "bodyX": 6.5,
+      "bodyZ": 180.5,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-offshore-s",
+      "kind": "offshore",
+      "bodyX": 6.5,
+      "bodyZ": 232.5,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge00-in",
+      "kind": "edge",
+      "bodyX": 4088.257401,
+      "bodyZ": 212.318207,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge00-out",
+      "kind": "edge",
+      "bodyX": 4082.742599,
+      "bodyZ": 214.681793,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge01-in",
+      "kind": "edge",
+      "bodyX": 0.681793,
+      "bodyZ": 220.742599,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge01-out",
+      "kind": "edge",
+      "bodyX": 4094.318207,
+      "bodyZ": 226.257401,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge02-in",
+      "kind": "edge",
+      "bodyX": 12.318207,
+      "bodyZ": 220.742599,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge02-out",
+      "kind": "edge",
+      "bodyX": 14.681793,
+      "bodyZ": 226.257401,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge03-in",
+      "kind": "edge",
+      "bodyX": 20.742599,
+      "bodyZ": 212.318207,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge03-out",
+      "kind": "edge",
+      "bodyX": 26.257401,
+      "bodyZ": 214.681793,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge04-in",
+      "kind": "edge",
+      "bodyX": 20.742599,
+      "bodyZ": 200.681793,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge04-out",
+      "kind": "edge",
+      "bodyX": 26.257401,
+      "bodyZ": 198.318207,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge05-in",
+      "kind": "edge",
+      "bodyX": 12.318207,
+      "bodyZ": 192.257401,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge05-out",
+      "kind": "edge",
+      "bodyX": 14.681793,
+      "bodyZ": 186.742599,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge06-in",
+      "kind": "edge",
+      "bodyX": 0.681793,
+      "bodyZ": 192.257401,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge06-out",
+      "kind": "edge",
+      "bodyX": 4094.318207,
+      "bodyZ": 186.742599,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "record-063344-edge07-in",
+      "kind": "edge",
+      "bodyX": 4088.257401,
+      "bodyZ": 200.681793,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "land"
+    },
+    {
+      "id": "record-063344-edge07-out",
+      "kind": "edge",
+      "bodyX": 4082.742599,
+      "bodyZ": 198.318207,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0--12-a",
+      "kind": "bisector",
+      "bodyX": 126.954102,
+      "bodyZ": 129.075394,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0--12-b",
+      "kind": "bisector",
+      "bodyX": 129.075394,
+      "bodyZ": 126.954102,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0-+0-a",
+      "kind": "bisector",
+      "bodyX": 135.439301,
+      "bodyZ": 137.560699,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0-+0-b",
+      "kind": "bisector",
+      "bodyX": 137.560699,
+      "bodyZ": 135.439301,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0-+12-a",
+      "kind": "bisector",
+      "bodyX": 143.924606,
+      "bodyZ": 146.045898,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-0632e0-+12-b",
+      "kind": "bisector",
+      "bodyX": 146.045898,
+      "bodyZ": 143.924606,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344--12-a",
+      "kind": "bisector",
+      "bodyX": 54.576096,
+      "bodyZ": 197.694199,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344--12-b",
+      "kind": "bisector",
+      "bodyX": 51.679794,
+      "bodyZ": 198.476105,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344-+0-a",
+      "kind": "bisector",
+      "bodyX": 51.448105,
+      "bodyZ": 186.108994,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344-+0-b",
+      "kind": "bisector",
+      "bodyX": 48.551895,
+      "bodyZ": 186.891006,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344-+12-a",
+      "kind": "bisector",
+      "bodyX": 48.320206,
+      "bodyZ": 174.523895,
+      "record": "island-lucan-0632d6",
+      "origin": [
+        100,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632d6-record-063344-+12-b",
+      "kind": "bisector",
+      "bodyX": 45.423904,
+      "bodyZ": 175.305801,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea--12-a",
+      "kind": "bisector",
+      "bodyX": 174.523895,
+      "bodyZ": 48.320206,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea--12-b",
+      "kind": "bisector",
+      "bodyX": 175.305801,
+      "bodyZ": 45.423904,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea-+0-a",
+      "kind": "bisector",
+      "bodyX": 186.108994,
+      "bodyZ": 51.448105,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea-+0-b",
+      "kind": "bisector",
+      "bodyX": 186.891006,
+      "bodyZ": 48.551895,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea-+12-a",
+      "kind": "bisector",
+      "bodyX": 197.694199,
+      "bodyZ": 54.576096,
+      "record": "island-lucan-0632e0",
+      "origin": [
+        173,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632e0-record-0632ea-+12-b",
+      "kind": "bisector",
+      "bodyX": 198.476105,
+      "bodyZ": 51.679794,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4--12-a",
+      "kind": "bisector",
+      "bodyX": 175.305801,
+      "bodyZ": 4050.576096,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4--12-b",
+      "kind": "bisector",
+      "bodyX": 174.523895,
+      "bodyZ": 4047.679794,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4-+0-a",
+      "kind": "bisector",
+      "bodyX": 186.891006,
+      "bodyZ": 4047.448105,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4-+0-b",
+      "kind": "bisector",
+      "bodyX": 186.108994,
+      "bodyZ": 4044.551895,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4-+12-a",
+      "kind": "bisector",
+      "bodyX": 198.476105,
+      "bodyZ": 4044.320206,
+      "record": "island-lucan-0632ea",
+      "origin": [
+        200,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632ea-record-0632f4-+12-b",
+      "kind": "bisector",
+      "bodyX": 197.694199,
+      "bodyZ": 4041.423904,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe--12-a",
+      "kind": "bisector",
+      "bodyX": 129.075394,
+      "bodyZ": 3969.045898,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe--12-b",
+      "kind": "bisector",
+      "bodyX": 126.954102,
+      "bodyZ": 3966.924606,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe-+0-a",
+      "kind": "bisector",
+      "bodyX": 137.560699,
+      "bodyZ": 3960.560699,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe-+0-b",
+      "kind": "bisector",
+      "bodyX": 135.439301,
+      "bodyZ": 3958.439301,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe-+12-a",
+      "kind": "bisector",
+      "bodyX": 146.045898,
+      "bodyZ": 3952.075394,
+      "record": "island-lucan-0632f4",
+      "origin": [
+        173,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632f4-record-0632fe-+12-b",
+      "kind": "bisector",
+      "bodyX": 143.924606,
+      "bodyZ": 3949.954102,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308--12-a",
+      "kind": "bisector",
+      "bodyX": 48.320206,
+      "bodyZ": 3921.476105,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308--12-b",
+      "kind": "bisector",
+      "bodyX": 45.423904,
+      "bodyZ": 3920.694199,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308-+0-a",
+      "kind": "bisector",
+      "bodyX": 51.448105,
+      "bodyZ": 3909.891006,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308-+0-b",
+      "kind": "bisector",
+      "bodyX": 48.551895,
+      "bodyZ": 3909.108994,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308-+12-a",
+      "kind": "bisector",
+      "bodyX": 54.576096,
+      "bodyZ": 3898.305801,
+      "record": "island-lucan-0632fe",
+      "origin": [
+        100,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-0632fe-record-063308-+12-b",
+      "kind": "bisector",
+      "bodyX": 51.679794,
+      "bodyZ": 3897.523895,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312--12-a",
+      "kind": "bisector",
+      "bodyX": 4050.576096,
+      "bodyZ": 3920.694199,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312--12-b",
+      "kind": "bisector",
+      "bodyX": 4047.679794,
+      "bodyZ": 3921.476105,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312-+0-a",
+      "kind": "bisector",
+      "bodyX": 4047.448105,
+      "bodyZ": 3909.108994,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312-+0-b",
+      "kind": "bisector",
+      "bodyX": 4044.551895,
+      "bodyZ": 3909.891006,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312-+12-a",
+      "kind": "bisector",
+      "bodyX": 4044.320206,
+      "bodyZ": 3897.523895,
+      "record": "island-lucan-063308",
+      "origin": [
+        0,
+        65336
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063308-record-063312-+12-b",
+      "kind": "bisector",
+      "bodyX": 4041.423904,
+      "bodyZ": 3898.305801,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c--12-a",
+      "kind": "bisector",
+      "bodyX": 3969.045898,
+      "bodyZ": 3966.924606,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c--12-b",
+      "kind": "bisector",
+      "bodyX": 3966.924606,
+      "bodyZ": 3969.045898,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c-+0-a",
+      "kind": "bisector",
+      "bodyX": 3960.560699,
+      "bodyZ": 3958.439301,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c-+0-b",
+      "kind": "bisector",
+      "bodyX": 3958.439301,
+      "bodyZ": 3960.560699,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c-+12-a",
+      "kind": "bisector",
+      "bodyX": 3952.075394,
+      "bodyZ": 3949.954102,
+      "record": "island-lucan-063312",
+      "origin": [
+        65436,
+        65363
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063312-record-06331c-+12-b",
+      "kind": "bisector",
+      "bodyX": 3949.954102,
+      "bodyZ": 3952.075394,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326--12-a",
+      "kind": "bisector",
+      "bodyX": 3921.476105,
+      "bodyZ": 4047.679794,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326--12-b",
+      "kind": "bisector",
+      "bodyX": 3920.694199,
+      "bodyZ": 4050.576096,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326-+0-a",
+      "kind": "bisector",
+      "bodyX": 3909.891006,
+      "bodyZ": 4044.551895,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326-+0-b",
+      "kind": "bisector",
+      "bodyX": 3909.108994,
+      "bodyZ": 4047.448105,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326-+12-a",
+      "kind": "bisector",
+      "bodyX": 3898.305801,
+      "bodyZ": 4041.423904,
+      "record": "island-lucan-06331c",
+      "origin": [
+        65363,
+        65436
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06331c-record-063326-+12-b",
+      "kind": "bisector",
+      "bodyX": 3897.523895,
+      "bodyZ": 4044.320206,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330--12-a",
+      "kind": "bisector",
+      "bodyX": 3920.694199,
+      "bodyZ": 45.423904,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330--12-b",
+      "kind": "bisector",
+      "bodyX": 3921.476105,
+      "bodyZ": 48.320206,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330-+0-a",
+      "kind": "bisector",
+      "bodyX": 3909.108994,
+      "bodyZ": 48.551895,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330-+0-b",
+      "kind": "bisector",
+      "bodyX": 3909.891006,
+      "bodyZ": 51.448105,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330-+12-a",
+      "kind": "bisector",
+      "bodyX": 3897.523895,
+      "bodyZ": 51.679794,
+      "record": "island-lucan-063326",
+      "origin": [
+        65336,
+        0
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063326-record-063330-+12-b",
+      "kind": "bisector",
+      "bodyX": 3898.305801,
+      "bodyZ": 54.576096,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a--12-a",
+      "kind": "bisector",
+      "bodyX": 3966.924606,
+      "bodyZ": 126.954102,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a--12-b",
+      "kind": "bisector",
+      "bodyX": 3969.045898,
+      "bodyZ": 129.075394,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a-+0-a",
+      "kind": "bisector",
+      "bodyX": 3958.439301,
+      "bodyZ": 135.439301,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a-+0-b",
+      "kind": "bisector",
+      "bodyX": 3960.560699,
+      "bodyZ": 137.560699,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a-+12-a",
+      "kind": "bisector",
+      "bodyX": 3949.954102,
+      "bodyZ": 143.924606,
+      "record": "island-lucan-063330",
+      "origin": [
+        65363,
+        100
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-063330-record-06333a-+12-b",
+      "kind": "bisector",
+      "bodyX": 3952.075394,
+      "bodyZ": 146.045898,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344--12-a",
+      "kind": "bisector",
+      "bodyX": 4047.679794,
+      "bodyZ": 174.523895,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344--12-b",
+      "kind": "bisector",
+      "bodyX": 4050.576096,
+      "bodyZ": 175.305801,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344-+0-a",
+      "kind": "bisector",
+      "bodyX": 4044.551895,
+      "bodyZ": 186.108994,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344-+0-b",
+      "kind": "bisector",
+      "bodyX": 4047.448105,
+      "bodyZ": 186.891006,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344-+12-a",
+      "kind": "bisector",
+      "bodyX": 4041.423904,
+      "bodyZ": 197.694199,
+      "record": "island-lucan-06333a",
+      "origin": [
+        65436,
+        173
+      ],
+      "classification": "sea"
+    },
+    {
+      "id": "bisector-record-06333a-record-063344-+12-b",
+      "kind": "bisector",
+      "bodyX": 4044.320206,
+      "bodyZ": 198.476105,
+      "record": "island-lucan-063344",
+      "origin": [
+        0,
+        200
+      ],
+      "classification": "sea"
+    }
+  ]
+}
