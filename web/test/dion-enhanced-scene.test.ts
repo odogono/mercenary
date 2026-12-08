@@ -13,6 +13,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { formMesh } from '../src/enhanced/forms.ts';
 import { FLOATS_PER_VERTEX } from '../src/enhanced/frame.ts';
+import { IDLE } from '../src/gameCore/index.ts';
 import { Camera } from '../src/projection/index.ts';
 import { boardOpeningTaxi } from './dion-journey.ts';
 import { dionRenderCheckpoints } from './dion-render-checkpoints.ts';
@@ -204,6 +205,50 @@ describe('view-fixed models', () => {
       );
     }
     expect(riding).toBeGreaterThan(0);
+  });
+
+  test('the TOURCRAFT cab holds to the craft while the passenger looks round it', () => {
+    // Synthetic admission (ADR 0075): stand at the TOURCRAFT and board it.
+    class Seed extends TourcraftSession {
+      boardTourcraft() {
+        this.state = {
+          ...this.state,
+          candidate: { distance: 0, exponent: 0, slot: 13 },
+          tourcraft: {
+            ...this.state.tourcraft!,
+            owners: {
+              ...this.state.tourcraft!.owners,
+              candidate: { regionFlags: 0x40_00 }
+            }
+          }
+        };
+        this.press('board');
+      }
+    }
+    const session = new Seed(tourcraft);
+    session.boardTourcraft();
+    session.advance(1);
+    const cab = () => {
+      const scene = session.enhancedScene();
+      return {
+        heading: scene.pose.heading,
+        placement: scene.viewFixed.find(r => r.id === 'object-slot-13')!
+      };
+    };
+    const before = cab();
+    expect(session.snapshot.tourcraft!.flight!.cabinOffset).toBe(0);
+    session.intent = { ...IDLE, turn: 1 };
+    session.advance(1);
+    const after = cab();
+    // `$5183E` turns the cabin view `$717A`; `$54444` still turns the cab by the craft's raw
+    // `$7156`, so the cab stays put in the world while the view turns.
+    expect(session.snapshot.tourcraft!.flight!.cabinOffset).not.toBe(0);
+    expect(after.heading).not.toBeCloseTo(before.heading);
+    expect(after.placement.mesh!.vertices).toEqual(
+      before.placement.mesh!.vertices
+    );
+    expect(after.placement.bearing).toBeDefined();
+    expect(after.placement.bearing).toBe(before.placement.bearing);
   });
 });
 

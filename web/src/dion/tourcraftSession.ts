@@ -4095,6 +4095,9 @@ export class TourcraftSession extends DionSession {
         [4, held(41)]
       ]),
       cameraAngles: { pitch, roll, yaw },
+      ...(c && f.mode !== 'foot'
+        ? { craftAngles: { pitch: c.pitch, roll: c.roll, yaw: c.yaw } }
+        : {}),
       debris:
         e.debris !== null && e.debris.body === this.state.location
           ? e.debris

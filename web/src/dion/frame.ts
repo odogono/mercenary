@@ -95,6 +95,14 @@ export interface DionFrameState {
     readonly yaw: number;
   };
   readonly cell: number;
+  /// The raw craft attitude aboard a craft (`$7152/$7154/$7156`), which view-fixed models
+  /// turn by. The view adds the live cabin offset `$717A` to it (`$59D34`), so a passenger
+  /// looking round the TOURCRAFT turns the view, not the cab. Absent, the view's own angles.
+  readonly craftAngles?: {
+    readonly pitch: number;
+    readonly roll: number;
+    readonly yaw: number;
+  };
   readonly day: boolean;
   readonly debris?: DionDebrisState | null;
   readonly doors: ReadonlyMap<number, DionDoorState>;
@@ -980,9 +988,14 @@ const turnVertex = (
     return [x, y, z];
   }
   // View-fixed: roll `$7152`, then pitch `$7154` + `$200`, then heading `$7156` + `$200`.
-  const roll = stepOf(view.state.roll);
-  const pitch = stepOf(view.state.pitch + 0x2_00);
-  const heading = stepOf(view.state.heading + 0x2_00);
+  const attitude = view.state.craftAngles ?? {
+    pitch: view.state.pitch,
+    roll: view.state.roll,
+    yaw: view.state.heading
+  };
+  const roll = stepOf(attitude.roll);
+  const pitch = stepOf(attitude.pitch + 0x2_00);
+  const heading = stepOf(attitude.yaw + 0x2_00);
   if (roll !== 0) {
     [x, y] = rotate(table, roll, x, y);
   }
@@ -2370,7 +2383,13 @@ export const captureDionParts = (
             ),
             slot,
             viewFixed,
-            ...((mode & 0xc0) === 0x40 ? { yaw: pose.yaw } : {})
+            // A cab turned by its craft's attitude turns between passes with the craft, not
+            // the look, by the same 256th step its captured form was turned through.
+            ...((mode & 0xc0) === 0x40
+              ? { yaw: pose.yaw }
+              : passenger && state.craftAngles !== undefined
+                ? { yaw: stepOf(state.craftAngles.yaw) }
+                : {})
           }
         : {
             forms: {
