@@ -1320,13 +1320,15 @@ export const readTourcraftResume = (
     if (f['pilot'] !== 'eagle' && f['pilot'] !== 'tourcraft') {
       throw new Error('Unknown pilot');
     }
-    if (
-      f['arrival'] !== null &&
-      !(manual ? content.system.bodies.map(b => b.offset) : [100]).includes(
-        int(f['arrival'], 'flight.arrival', 0, 124)
-      )
-    ) {
-      throw new Error('Unknown Body arrival');
+    if (f['arrival'] !== null) {
+      if (manual) {
+        throw new Error(
+          'Incompatible prototype Save: manual EAGLE flight cannot hold a pending Body Landing. Start a New Game.'
+        );
+      }
+      if (int(f['arrival'], 'flight.arrival', 0, 124) !== 100) {
+        throw new Error('Unknown Body arrival');
+      }
     }
     const craft = record(f['craft'], 'craft');
     for (const [name, v] of Object.entries(seed.craft)) {

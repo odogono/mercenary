@@ -3616,21 +3616,6 @@ export class TourcraftSession extends DionSession {
       if (flight.state.pilot === 'eagle') {
         this.handleInput();
         flight.state = this.expanded.flight!;
-        if (
-          flight.state.arrival !== null &&
-          !this.promoted.promotion.bodyPlacements.some(
-            b => b.offset === flight.state.arrival
-          )
-        ) {
-          this.notes.push(
-            `Body ${flight.state.arrival} has no promoted content`
-          );
-          flight.state = {
-            ...flight.state,
-            arrival: null,
-            space: { ...flight.state.space, hold: 50 }
-          };
-        }
       }
       if (flight.state.frameWord >= 2) {
         this.narrative.frame();
@@ -3650,29 +3635,11 @@ export class TourcraftSession extends DionSession {
           255
         : undefined;
       if (enteringBody) {
-        this.content = this.contentFor(
-          this.groupAt(flight.state.arrival!, [
-            flight.state.craft.x,
-            0,
-            flight.state.craft.z
-          ]),
-          flight.state.arrival!
-        );
-        this.state = {
-          ...this.state,
-          cell: 0,
-          doors: new Map(),
-          location: flight.state.arrival!,
-          region: 0
-        };
-        // Body entry forces the island bind (`$5A1E0` clears `$6FDE`).
-        if (this.servicesGroup() === null) {
-          this.state = {
-            ...this.state,
-            taxi: initializeBodyTaxi(this.content)
-          };
-        }
-        this.bindIslandServices(true);
+        this.bindBodyEntry(flight.state.arrival!, [
+          flight.state.craft.x,
+          flight.state.craft.y,
+          flight.state.craft.z
+        ]);
       }
       flight.frame(
         stick,
@@ -3699,16 +3666,27 @@ export class TourcraftSession extends DionSession {
           }
         },
         () => this.cue('collision'),
-        enteringBody ? this.expanded.phases[flight.state.arrival! / 4]! : 0,
+        offset => this.expanded.phases[offset / 4]!,
         this.state.region === 0
       );
+      if (flight.refusedBody !== null) {
+        this.notes.push(`Body ${flight.refusedBody} has no promoted content`);
+      }
       if (flight.pressureEscaped) {
         this.narrative.idMessage(8);
       }
       if (flight.consumedKey !== null) {
         this.narrative.latchKey(flight.consumedKey);
       }
-      if (enteringBody) {
+      const landedManual = flight.landedBody !== null;
+      if (landedManual) {
+        this.bindBodyEntry(flight.landedBody!, [
+          flight.state.craft.x,
+          flight.state.craft.y,
+          flight.state.craft.z
+        ]);
+      }
+      if (enteringBody || landedManual) {
         this.state = {
           ...this.state,
           tourcraft: {
@@ -3757,6 +3735,10 @@ export class TourcraftSession extends DionSession {
         this.cue('key_click');
       }
       this.publishFlight(bodyYaw);
+      if (landedManual && this.servicesGroup() === null) {
+        // `$5A1F8 -> $51834`: publish the destination Body's taxi on Body Entry.
+        this.publishTaxi(flight.state.body, this.state.cell);
+      }
       this.rebindOutside();
     } else {
       const priorPose = this.state.eye;
@@ -3925,6 +3907,29 @@ export class TourcraftSession extends DionSession {
           Boolean(this.narrative.state.flags[13])
       )
     };
+  }
+  /// Body Entry (`$5A15E`): bind the destination Body's nearest island workspace,
+  /// clear the bound cell/doors/region, and install its taxi or island services.
+  private bindBodyEntry(
+    offset: number,
+    eye: readonly [number, number, number]
+  ): void {
+    this.content = this.contentFor(this.groupAt(offset, eye), offset);
+    this.state = {
+      ...this.state,
+      cell: 0,
+      doors: new Map(),
+      location: offset,
+      region: 0
+    };
+    // Body Entry forces the island bind (`$5A1E0` clears `$6FDE`).
+    if (this.servicesGroup() === null) {
+      this.state = {
+        ...this.state,
+        taxi: initializeBodyTaxi(this.content)
+      };
+    }
+    this.bindIslandServices(true);
   }
   private publishFlight(bodyYaw?: number): void {
     const e = this.expanded;

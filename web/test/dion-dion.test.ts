@@ -123,14 +123,19 @@ test('the recorded route lands the EAGLE on DION, 424 cells west of the original
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
   let given = replayRoute(s, aboard(landingFrame), 0, DION_ROUTE);
-  // `$5A15E`: the System position the original lands from, exactly, after leaving ERIS and
-  // clearing ATROPOS, CLOTHO and LACHESIS.
+  // `$5A15E`: the System position the original lands from, and the exact landing point
+  // published at `landingFrame` (#1075), after leaving ERIS and clearing ATROPOS, CLOTHO and LACHESIS.
   const flight = s.snapshot.tourcraft!.flight!;
   expect(
     [flight.space.x, flight.space.y, flight.space.z].map(v => v | 0)
   ).toEqual([...landingSystem]);
-  expect(s.snapshot.location).toBe(65_535);
+  expect(s.snapshot.location).toBe(DION);
+  expect(flight.mode).toBe('surface');
   expect(s.snapshot.tick).toBe(12_094);
+  const [lx, ly, lz] = trace.get(landingFrame)!;
+  expect(s.snapshot.eye).toEqual([(lx - DION_CADENCE_SHIFT) >>> 0, ly, lz]);
+  expect(flight.priorPose).toEqual(s.snapshot.eye);
+  expect(restore(s).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
     given = replayRoute(s, aboard(word), given, DION_ROUTE);
     // DION turns 2,302 a tick: under ADR 0058 Dion is 3,018 ticks ahead, shifting X 424 cells

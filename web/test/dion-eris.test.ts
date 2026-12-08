@@ -47,7 +47,8 @@ class ErisSession extends TourcraftSession {
       tourcraft: { ...e, flight: { ...f, craft: { ...f.craft, x, z } } }
     };
   }
-  /// The System state at the original's landing entry `$5A15E` over Eris (#1065).
+  /// The System state at the original's Body Landing entry `$5A15E` over Eris (#1065),
+  /// stopped with hold cleared so the next space frame runs Body Landing through the scan.
   overEris() {
     const e = this.state.tourcraft!,
       f = e.flight!;
@@ -57,10 +58,25 @@ class ErisSession extends TourcraftSession {
         ...e,
         flight: {
           ...f,
-          arrival: 44,
-          space: { ...f.space, x: 238_813, y: 93, z: 719_032 }
+          arrival: null,
+          craft: {
+            ...f.craft,
+            speed: 0xff_00_10_00,
+            throttle: 0xff_00_10_00
+          },
+          space: {
+            ...f.space,
+            hold: 0,
+            x: 238_813,
+            y: 93,
+            z: 719_032
+          }
         },
-        phases: e.phases.map((p, i) => (i === 44 / 4 ? 0x1d_72_7c : p))
+        // Subtract four ticks of Eris's rotation rate (321) so `phases[11]` equals `$1D727C`
+        // when the next EAGLE frame runs.
+        phases: e.phases.map((p, i) =>
+          i === 44 / 4 ? 0x1d_72_7c - 4 * 321 : p
+        )
       }
     };
   }
@@ -111,15 +127,15 @@ test('the shared landing point over Eris is the original’s', () => {
   expect([point.x, point.z]).toEqual([0x01_cc_00_00, 0x0f_98_00_00]);
 });
 
-test('a manual arrival on ERIS lands there, in Capital City’s workspace, and Resumes', () => {
+test('a manual Body Landing on ERIS publishes the landing point, binds Capital City, and Resumes', () => {
   const s = inSpace();
   s.overEris();
   frames(s);
   const f = s.snapshot.tourcraft!.flight!;
   expect(f).toMatchObject({ arrival: null, body: 44, mode: 'surface' });
-  // The pose the landing set is the original's first published eye at f1043, exactly.
-  // Dion's landing frame then runs one flight pass, so the published eye is one pass on:
-  // the original publishes the landing pose a frame earlier (#1065's open item 4).
+  // #1075: manual Body Landing publishes the landing point on its own frame, matching
+  // the original's loop top at f1043, with priorPose set to the same point.
+  expect(s.snapshot.eye).toEqual([30_146_560, 25_165_824, 261_619_712]);
   expect(f.priorPose).toEqual([30_146_560, 25_165_824, 261_619_712]);
   expect(s.snapshot.location).toBe(44);
   expect(owners(s)['location']!['group']).toBe(18);
@@ -202,7 +218,7 @@ test('Eris draws in both views on every island, naming no gap', () => {
   }
 });
 
-test('arriving on ERIS installs Capital City’s services where the original placed them', () => {
+test('Body Entry on ERIS installs Capital City’s services where the original placed them', () => {
   const s = inSpace();
   s.overEris();
   frames(s);
@@ -299,7 +315,7 @@ test('walking onto another island binds its workspace and services', () => {
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('landBits classifies the craft’s pose: sea at the arrival, core over Capital City', () => {
+test('landBits classifies the craft’s pose: sea at the Body Landing, core over Capital City', () => {
   const s = inSpace();
   s.overEris();
   frames(s);

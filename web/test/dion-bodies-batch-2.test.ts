@@ -354,7 +354,7 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
       0,
       () => {},
       () => {},
-      0,
+      () => 0,
       false
     );
     expect(indoor.pressureEscaped).toBe(true);

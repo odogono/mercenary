@@ -43,49 +43,55 @@ test('the recorded route takes KEY181, boards the EAGLE and leaves METIS on the 
   expect(s.snapshot.tourcraft!.flight!.mode).toBe('space');
 });
 
-test('the recorded route lands the EAGLE on ERIS, and the landing Resumes', () => {
+test('the recorded route lands the EAGLE on ERIS, and the Body Landing Resumes', () => {
   const s = new TourcraftSession(content);
   const given = replayRoute(s, aboard(landingFrame - 1));
-  // The original's loop top before the landing, in System units.
+  // The original's loop top before Body Landing, in System units.
   expect(s.snapshot.eye).toEqual([...trace.get(landingFrame - 1)!]);
   replayRoute(s, aboard(landingFrame), given);
-  // The landing entry `$5A15E`: the System position the original lands from, exactly.
+  // #1075: Body Landing `$5A15E` completes at the end of the triggering space frame,
+  // publishing the exact landing point at `landingFrame` (f1043), with priorPose equal to it.
   const flight = s.snapshot.tourcraft!.flight!;
   expect([flight.space.x, flight.space.y, flight.space.z]).toEqual([
     ...landingSystem
   ]);
   expect(flight.craft.yaw).toBe(683);
-  expect(s.snapshot.location).toBe(65_535);
-  expect(s.snapshot.tick).toBe(8462);
-  for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
-    replayRoute(s, aboard(word), ERIS_ROUTE.inputs.length);
-    // Dion lands within frame 1043, so its first published eye is the original's at 1044
-    // (#1075); from there each pass matches the original's but for Eris's turn.
-    const [x, y, z] = trace.get(word)!;
-    expect(s.snapshot.eye).toEqual([x - CADENCE_SHIFT, y, z]);
-  }
   expect(s.snapshot.location).toBe(44);
-  expect(s.snapshot.tourcraft!.flight).toMatchObject({
+  expect(flight).toMatchObject({
+    arrival: null,
     body: 44,
     mode: 'surface',
     pilot: 'eagle'
   });
+  expect(s.snapshot.tick).toBe(8462);
+  const [lx, ly, lz] = trace.get(landingFrame)!;
+  expect(s.snapshot.eye).toEqual([lx - CADENCE_SHIFT, ly, lz]);
+  expect(flight.priorPose).toEqual(s.snapshot.eye);
   expect(s.snapshot.tourcraft!.owners['location']!['group']).toBe(18);
   expect(s.snapshot.tourcraft!.carry.stack).toContain(181);
   expect(new TourcraftSession(content, s.captureResume()).snapshot).toEqual(
     s.snapshot
   );
+  for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
+    replayRoute(s, aboard(word), ERIS_ROUTE.inputs.length);
+    // Subsequent surface passes match the original's loop tops but for Eris's turn.
+    const [x, y, z] = trace.get(word)!;
+    expect(s.snapshot.eye).toEqual([x - CADENCE_SHIFT, y, z]);
+  }
+  expect(new TourcraftSession(content, s.captureResume()).snapshot).toEqual(
+    s.snapshot
+  );
 });
 
-test('a Save made in space Resumes to the same landing on ERIS', () => {
+test('a Save made in space Resumes to the same Body Landing on ERIS', () => {
   const s = new TourcraftSession(content);
   // Between the second and third legs of the crossing, under throttle 9.
   const given = replayRoute(s, aboard(720));
   expect(s.snapshot.location).toBe(65_535);
   const resumed = new TourcraftSession(content, s.captureResume());
   expect(resumed.snapshot).toEqual(s.snapshot);
-  replayRoute(s, aboard(landingFrame + 1), given);
-  replayRoute(resumed, aboard(landingFrame + 1), given);
+  replayRoute(s, aboard(landingFrame), given);
+  replayRoute(resumed, aboard(landingFrame), given);
   expect(resumed.snapshot.location).toBe(44);
   expect(resumed.snapshot).toEqual(s.snapshot);
 });
