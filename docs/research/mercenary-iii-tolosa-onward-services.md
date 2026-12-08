@@ -56,7 +56,7 @@ Both probes below restore the same `runs/checkpoint/end.sav`.
 
 ### Observed ride
 
-Run `runs/taxi-ride/`, inputs from the checkpoint by frame: `*` 952; stick left 1040–1053, which turns yaw 377 to 169; stick forward 1054–1178; B 1180; `+` 1200; `*` 1210; L 1520. The text track is `runs/taxi-ride.txt`.
+Run `runs/taxi-ride/`, inputs from the checkpoint by frame: `*` 952; stick left 1040–1053, which turns the 10-bit yaw `$7136 & $3FF` from 377 to 169; stick forward 1054–1178; B 1180; `+` 1200; `*` 1210; L 1520. The text track is `runs/taxi-ride.txt`.
 
 | Frame | Observed state | Meaning |
 | ---: | --- | --- |
@@ -79,7 +79,7 @@ Whether the empty taxi stops at `(1,0)` because of the call, or because the play
 
 ### Code paths (static, matching METIS)
 
-The four routines below have the hashes the [METIS taxi report](mercenary-iii-taxi-journeys.md#reproduction-details-and-evidence-ledger) and [services progression](mercenary-iii-services-progression.md#provenance-and-validation) record. They are the same routines that served METIS. None of them tests the Body.
+The four routines below have the hashes the [METIS taxi report](mercenary-iii-taxi-journeys.md#reproduction-details-and-evidence-ledger) and [services progression](mercenary-iii-services-progression.md#provenance-and-validation) record; the B routine `$55474..$5554E` is recorded in the [TOURCRAFT playback report](mercenary-iii-tourcraft-playback.md). They are the same routines that served METIS. None of them tests the Body.
 
 | Range | Role | SHA-256 |
 | --- | --- | --- |
@@ -101,22 +101,24 @@ Group 23's entry in `$41800` is at `$42AC8` (`$42AC8..$42AF2`, SHA-256 `ebb757cb
 
 There are no other taxi or bus records in group 23.
 
-| # | Cell (X,Z) | Code | Control nibble | Label | Observed |
-| ---: | --- | --- | ---: | --- | --- |
-| 0 | (1,0) | `$01` | 0 | TOLOSA SPACEPORT | Waiting point, boarding |
-| 1 | (2,0) | `$02` | 1 | — | Occupied, frame 1257 |
-| 2 | (3,0) | `$03` | 1 | — | Occupied, frame 1282 |
-| 3 | (4,0) | `$04` | 0 | — | Occupied, frame 1314 |
-| 4 | (4,1) | `$14` | 0 | — | Occupied, frame 1377 |
-| 5 | (3,1) | `$13` | 2 | — | Occupied, frame 1426 |
-| 6 | (2,1) | `$12` | 0 | P C BIL HQ BUILDING | Occupied, frame 1443; destination and exit |
-| 7 | (2,2) | `$22` | 2 | — | Empty only |
-| 8 | (2,3) | `$32` | 3 | — | Empty only |
-| 9 | (2,4) | `$42` | 1 | — | Empty only |
-| 10 | (1,4) | `$41` | 1 | — | Empty only |
-| 11 | (1,3) | `$31` | 3 | — | Empty only |
-| 12 | (1,2) | `$21` | 3 | — | Empty only |
-| 13 | (1,1) | `$11` | 3 | — | Empty only, then wraps to 0 |
+| # | Cell (X,Z) | Label | Observed |
+| ---: | --- | --- | --- |
+| 0 | (1,0) | TOLOSA SPACEPORT | Waiting point, boarding |
+| 1 | (2,0) | — | Occupied, frame 1257 |
+| 2 | (3,0) | — | Occupied, frame 1282 |
+| 3 | (4,0) | — | Occupied, frame 1314 |
+| 4 | (4,1) | — | Occupied, frame 1377 |
+| 5 | (3,1) | — | Occupied, frame 1426 |
+| 6 | (2,1) | P C BIL HQ BUILDING | Occupied, frame 1443; destination and exit |
+| 7 | (2,2) | — | Empty only |
+| 8 | (2,3) | — | Empty only |
+| 9 | (2,4) | — | Empty only |
+| 10 | (1,4) | — | Empty only |
+| 11 | (1,3) | — | Empty only |
+| 12 | (1,2) | — | Empty only |
+| 13 | (1,1) | — | Empty only, then wraps to 0 |
+
+The full decoded record, with each point's cell code and control nibble, is kept in `restricted/mercenary-iii-1250/notes/tolosa-route-table.md` (SHA-256 `5740ca7b…fad1`).
 
 TOLOSA's label table is at `$7100` → `$22ECD` (`$22ECD..$22F0C`, SHA-256 `dbe11c16…da70`). Its header is "ENTERPRISEBASE" and it has two records: `$01` TOLOSA SPACEPORT and `$12` P C BIL HQ BUILDING. Selection skips the current location, so:
 
@@ -133,9 +135,9 @@ Narrative records for descriptor `$12` sit at `$41934..$4193C` (SHA-256 `048ef0b
 - `$12 $10 $21 $35`: spaceport → HQ, script `$35`;
 - `$12 $00 $00 $43`: any trip, script `$43`.
 
-Script `$35` (`$70A1E..$70B10`, SHA-256 `77bfee36…553d`) has availability `$80`, so it runs once. It was observed to run and be consumed. Its text: "HELLO - YOU'RE MR BIL'S GUEST / WELCOME TO MR BIL'S TOLOSA HEADQUARTERS / JUST A SHORT DRIVE / I DO HOPE JANET OHARA KEPT YOU ENTERTAINED / HER SISTER PETRA IS MR BIL'S RECEPTIONIST / WELL HERE WE ARE - ON LEAVING: / DO PLEASE GO STRAIGHT INTO RECEPTION".
+Script `$35` (`$70A1E..$70B10`, SHA-256 `77bfee36…553d`) has availability `$80`, so it runs once. It was observed to run and be consumed. It greets the player as Mr Bil's guest on the short drive to his headquarters and ends "DO PLEASE GO STRAIGHT INTO RECEPTION".
 
-Script `$43` (`$70B10..$70B9D`, SHA-256 `820560dc…75c8`) has availability `$C0`, so it repeats. Its text: "HELLO AGAIN MERCENARY / I DIDN'T EXPECT TO SEE YOU AGAIN / I SUPPOSE YOU ARE STILL MR P C BIL'S GUEST ? / HERE WE ARE THEN - JUST COMING UP - BYE".
+Script `$43` (`$70B10..$70B9D`, SHA-256 `820560dc…75c8`) has availability `$C0`, so it repeats. It opens "HELLO AGAIN MERCENARY" and treats the player as still Mr Bil's guest. Both full transcripts, with `$2A`'s below, are in `restricted/mercenary-iii-1250/notes/scripts-2A-29-35-43.txt`.
 
 Neither script contains an account, cash or flag opcode beyond the shared message and epilogue routines `$766BF..$76721`. The outward pilot script `$29`, which Dion already plays, ends with "ON LEAVING - PLEASE CALL MR BIL'S TAXI SERVICE". This taxi is the onward service that line points to.
 
@@ -189,9 +191,7 @@ The landing-point routine `$4EF02..$4F0D6` (`30760ce5…6873`) and Body Entry `$
 
 ### Pilot script `$2A` (static text; start observed)
 
-Script `$2A` starts at `$708BF` (`$708BF..$70A1E`, SHA-256 `0b187fde…d1ee`) and has availability `$C0`. It is repeatable and stays `$C0` after the flight (**observed**). Its text, between shared waits and cabin-animation selections (`$0407`/`$040A`):
-
-"WELCOME ABOARD MR P C BIL'S PRIVATE SPACECRAFT / I UNDERSTAND THAT THIS CRAFT IS AVAILABLE TO YOU / AS A MATTER OF COURTESY - FOR THE RETURN FLIGHT / OUR FLIGHT TIME WILL BE 3 HOURS 10 MINUTES / WE ARE NOW ON SPACEPORT APPROACH / AND SHALL BE LANDING SHORTLY / MR BIL HAS ASKED ME TO EXPRESS TO YOU HIS / SINCERE COMPLIMENTS AND HOPES THAT YOU / HAVE ENJOYED YOUR FLIGHT ABOARD HIS CRAFT"
+Script `$2A` starts at `$708BF` (`$708BF..$70A1E`, SHA-256 `0b187fde…d1ee`) and has availability `$C0`. It is repeatable and stays `$C0` after the flight (**observed**). Between shared waits and cabin-animation selections (`$0407`/`$040A`), it opens "WELCOME ABOARD MR P C BIL'S PRIVATE SPACECRAFT", says the craft is offered "AS A MATTER OF COURTESY - FOR THE RETURN FLIGHT", gives the flight time as "3 HOURS 10 MINUTES", and closes with Mr Bil's compliments.
 
 It ends through the shared epilogue `$766BF`, which clears flag 6. It has no account or cash opcode.
 
