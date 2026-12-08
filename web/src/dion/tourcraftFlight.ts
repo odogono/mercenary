@@ -363,9 +363,13 @@ export class TourcraftFlight {
   /// The recorded key this frame consumed, if any: the playback reader `$56610` stores it in
   /// the last-key latch `$71FB` as a live key would be (#1099).
   consumedKey: number | null = null;
+  /// The promoted Body offset EAGLE landed on at the end of this space frame, if any (#1075).
+  landedBody: number | null = null;
   /// Whether this frame triggered ROM `$59CCA -> $56ADC` atmospheric pressure auto-escape
   /// (so the session displays system message `$08`).
   pressureEscaped = false;
+  /// The unpromoted Body offset EAGLE refused at the end of this space frame, if any (#1075).
+  refusedBody: number | null = null;
 
   private consume(kind: string): number | null {
     if (this.state.pilot === 'eagle') {
@@ -392,15 +396,19 @@ export class TourcraftFlight {
     liveStick: number,
     service: () => void = () => {},
     collision: () => void = () => {},
-    bodyRotation = 0,
+    bodyRotation: number | ((body: number) => number) = 0,
     outdoors = true
   ): void {
     this.consumedKey = null;
+    this.landedBody = null;
     this.pressureEscaped = false;
+    this.refusedBody = null;
     if (this.state.mode === 'foot') {
       return;
     }
-    if (this.state.arrival !== null) {
+    // ADR 0058: TOURCRAFT playback keeps its post-wait Body Landing at frame 462;
+    // manual EAGLE Body Landing runs at the end of the triggering space frame below.
+    if (this.state.pilot === 'tourcraft' && this.state.arrival !== null) {
       const b = this.content.system.bodies.find(
         b => b.offset === this.state.arrival
       )!;
@@ -408,7 +416,7 @@ export class TourcraftFlight {
         this.program.arithmetic,
         this.state.space,
         bodyForPass(b),
-        this.state.pilot === 'eagle' ? bodyRotation : 0
+        0
       );
       this.state = {
         ...this.state,
@@ -455,7 +463,7 @@ export class TourcraftFlight {
       cabinOffset = (cabinOffset - 16) & 65_535;
     }
     this.state = { ...this.state, cabinOffset, craft };
-    this.pass(service, collision, liveStick, outdoors);
+    this.pass(service, collision, liveStick, outdoors, bodyRotation);
     this.state = {
       ...this.state,
       frameWord: (this.state.frameWord + 1) & 65_535
@@ -466,14 +474,14 @@ export class TourcraftFlight {
     service: () => void,
     collision: () => void,
     liveStick = 0,
-    outdoors = true
+    outdoors = true,
+    bodyRotation: number | ((body: number) => number) = 0
   ): void {
     const held =
       this.state.pilot === 'eagle'
         ? liveStick
         : (this.consume('stick') ?? this.state.heldControl);
-    const { body } = this.state;
-    let { craft, mode, space } = this.state;
+    let { body, craft, mode, space } = this.state;
     let rate = 32;
     if (mode === 'surface') {
       this.state = { ...this.state, priorPose: [craft.x, craft.y, craft.z] };
@@ -582,7 +590,7 @@ export class TourcraftFlight {
           space
         };
         // Recovered zero-tick loop reentry, with no new live input delivery.
-        this.pass(service, collision, liveStick);
+        this.pass(service, collision, liveStick, outdoors, bodyRotation);
         return;
       }
     } else {
@@ -637,7 +645,46 @@ export class TourcraftFlight {
         // in space with no heat death (docs/research/mercenary-iii-remaining-bodies.md).
         const b = this.content.system.bodies.find(b => b.offset === nearest)!;
         if ((range >>> 16) - (b.encodedSize >>> 16) < CONSTANTS.arrivalGap) {
-          this.state = { ...this.state, arrival: b.offset };
+          if (this.state.pilot === 'eagle') {
+            if (
+              this.content.promotion.bodyPlacements.some(
+                p => p.offset === b.offset
+              )
+            ) {
+              // ADR 0058 (#1075): manual EAGLE Body Landing completes at the end of the
+              // triggering space frame, keeping `rate = space.dilation` until the next
+              // frame's first surface pass (`$5A8E8 -> $5A15E -> bra $5A41A`).
+              const turn =
+                typeof bodyRotation === 'function'
+                  ? bodyRotation(b.offset)
+                  : bodyRotation;
+              const point = landingPoint(
+                this.program.arithmetic,
+                space,
+                bodyForPass(b),
+                turn
+              );
+              craft = land(
+                this.program,
+                craft,
+                point,
+                tourcraftBoxes(this.content, b.offset, point)
+              );
+              body = b.offset;
+              mode = 'surface';
+              this.landedBody = b.offset;
+              this.state = {
+                ...this.state,
+                arrival: null,
+                priorPose: [craft.x, craft.y, craft.z]
+              };
+            } else {
+              this.refusedBody = b.offset;
+              space = { ...space, hold: CONSTANTS.spaceHold };
+            }
+          } else {
+            this.state = { ...this.state, arrival: b.offset };
+          }
         }
       }
       space = { ...space, nearest, range };

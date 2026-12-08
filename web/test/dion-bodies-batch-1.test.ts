@@ -187,7 +187,7 @@ describe('Map 5 Batch 1 — AURORA, JASON, SAPPHIRE, shared group 0, and DIALIS 
       // Place EAGLE 9SE inside the Body's arrival radius (32 units off centre:
       // distance exponent 5, well below `extent_exp - 7` for every Gamma System Body).
       s.moveInSpace(body.centre[0], body.centre[1], body.centre[2] + 32);
-      // Pass 1 latches arrival; pass 2 completes Body Landing onto the surface.
+      // Space pass completes manual Body Landing onto the surface on the same frame (#1075).
       frames(s, 4);
 
       expect(s.snapshot.location).toBe(spec.offset);

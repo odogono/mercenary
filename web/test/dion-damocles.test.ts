@@ -119,14 +119,19 @@ test('the recorded route lands the EAGLE on DAMOCLES, 64 cells west of the origi
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
   let given = replayRoute(s, aboard(landingFrame), 0, DAMOCLES_ROUTE);
-  // `$5A15E`: the System position the original lands from, exactly, after the leave from
-  // VESTA, the crossing, the climb and the two straight legs.
+  // `$5A15E`: the System position the original lands from, and the exact landing point
+  // published at `landingFrame` (#1075), after leaving VESTA and the crossing.
   const flight = s.snapshot.tourcraft!.flight!;
   // Space words are stored unsigned; DAMOCLES's X is negative.
   expect(
     [flight.space.x, flight.space.y, flight.space.z].map(v => v | 0)
   ).toEqual([...landingSystem]);
-  expect(s.snapshot.location).toBe(65_535);
+  expect(s.snapshot.location).toBe(DAMOCLES);
+  expect(flight.mode).toBe('surface');
+  const [lx, ly, lz] = trace.get(landingFrame)!;
+  expect(s.snapshot.eye).toEqual([(lx - DAMOCLES_CADENCE_SHIFT) >>> 0, ly, lz]);
+  expect(flight.priorPose).toEqual(s.snapshot.eye);
+  expect(restore(s).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 3; word += 1) {
     given = replayRoute(s, aboard(word), given, DAMOCLES_ROUTE);
     // DAMOCLES has turned 16 steps of R further by Dion's fixed cadence, 64 cells of X; every

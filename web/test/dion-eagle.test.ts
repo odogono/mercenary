@@ -64,12 +64,33 @@ class EagleSession extends TourcraftSession {
       }
     };
   }
-  arrive(body: number) {
+  /// Place EAGLE in space inside a Body's arrival range, stopped with hold cleared,
+  /// so the next space frame runs Body Landing directly through the range scan.
+  approach(bodyOffset: number) {
+    const body = content.system.bodies.find(b => b.offset === bodyOffset)!;
     const e = this.state.tourcraft!,
       f = e.flight!;
     this.state = {
       ...this.state,
-      tourcraft: { ...e, flight: { ...f, arrival: body } }
+      tourcraft: {
+        ...e,
+        flight: {
+          ...f,
+          arrival: null,
+          craft: {
+            ...f.craft,
+            speed: 0xff_00_10_00,
+            throttle: 0xff_00_10_00
+          },
+          space: {
+            ...f.space,
+            hold: 0,
+            x: body.centre[0]!,
+            y: 64,
+            z: (body.centre[2]! + 32) >>> 0
+          }
+        }
+      }
     };
   }
   descent() {
@@ -254,7 +275,7 @@ test('ground launch is inert; airborne launch reaches space and preserves a save
   expect(resumed.captureResume()).toEqual(s.captureResume());
 });
 
-test('manual arrival binds promoted Bodies and refuses unpromoted content with a note', () => {
+test('manual Body Landing binds promoted Bodies and refuses unpromoted content with a note', () => {
   const s = eagle();
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1 };
@@ -265,18 +286,26 @@ test('manual arrival binds promoted Bodies and refuses unpromoted content with a
     frames(s);
     s.drainSound();
   }
-  const promoted = new Set(content.promotion.bodyPlacements.map(b => b.offset));
-  const unpromoted = content.system.bodies.find(
-    b => b.offset !== 0 && !promoted.has(b.offset)
-  )!.offset;
-  s.arrive(unpromoted);
-  expect(flight(restore(s))!.arrival).toBe(unpromoted);
-  frames(s);
-  expect(flight(s)!.mode).toBe('space');
-  expect(s.drainNotes()).toContain(
-    `Body ${unpromoted} has no promoted content`
-  );
-  s.arrive(100);
+  const withoutTolosa = {
+    ...content,
+    promotion: {
+      ...content.promotion,
+      bodyPlacements: content.promotion.bodyPlacements.filter(
+        b => b.offset !== 100
+      )
+    }
+  };
+  const refused = new EagleSession(withoutTolosa, s.captureResume());
+  refused.approach(100);
+  frames(refused);
+  expect(flight(refused)).toMatchObject({
+    arrival: null,
+    mode: 'space',
+    space: { hold: 50 }
+  });
+  expect(refused.drainNotes()).toContain('Body 100 has no promoted content');
+
+  s.approach(100);
   frames(s);
   expect(flight(s)).toMatchObject({
     arrival: null,
@@ -284,6 +313,8 @@ test('manual arrival binds promoted Bodies and refuses unpromoted content with a
     mode: 'surface'
   });
   expect(s.snapshot.location).toBe(100);
+  expect(s.snapshot.eye[1]).toBe(0x1_80_00_00);
+  expect(flight(s)!.priorPose).toEqual(s.snapshot.eye);
   expect(flight(restore(s))).toEqual(flight(s));
 });
 
@@ -343,7 +374,7 @@ test('refused Board while piloting keeps the flight counter and Save valid', () 
   expect(flight(restore(s))).toEqual(flight(s));
 });
 
-test('manual arrival subtracts the destination Body Rotation', () => {
+test('manual Body Landing subtracts the destination Body Rotation', () => {
   const s = eagle();
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1 };
@@ -357,8 +388,8 @@ test('manual arrival subtracts the destination Body Rotation', () => {
   const unturned = new EagleSession(content, s.captureResume());
   s.phase(100, 0x01_00_00_00);
   unturned.phase(100, 0);
-  s.arrive(100);
-  unturned.arrive(100);
+  s.approach(100);
+  unturned.approach(100);
   frames(s);
   frames(unturned);
   // One quarter-turn shifts longitude by 256 Body Coordinate Steps, wrapped in 28 bits.
@@ -377,7 +408,7 @@ test('Leave preserves the eye height when EAGLE rests on a raised support', () =
   expect(restore(s).snapshot.eye[1]).toBe(300);
 });
 
-test('manual Save refuses unknown pilots, malformed arrivals and contradictory custody', () => {
+test('manual Save refuses unknown pilots, pending Body Landings and contradictory custody', () => {
   const s = eagle();
   for (const mutate of [
     (v: ReturnType<typeof s.captureResume>) => {
@@ -385,6 +416,9 @@ test('manual Save refuses unknown pilots, malformed arrivals and contradictory c
     },
     (v: ReturnType<typeof s.captureResume>) => {
       Object.assign(v.snapshot.tourcraft!.flight!, { arrival: '100' });
+    },
+    (v: ReturnType<typeof s.captureResume>) => {
+      Object.assign(v.snapshot.tourcraft!.flight!, { arrival: 100 });
     },
     (v: ReturnType<typeof s.captureResume>) => {
       Object.assign(
