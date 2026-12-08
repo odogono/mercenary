@@ -13,7 +13,7 @@ scripts, as `start-turn-probe.py` does. Each sample saves three windows:
   message duration `$070102` the stream rewrites;
 - `$04BF50`-`$04BF60`: the sound driver's channel B and C programme vectors.
 
-Two CPU breakpoints ride alongside the chain. The first, on the leave routine `$055BA6`
+Three CPU breakpoints ride alongside the chain. The first, on the leave routine `$055BA6`
 (the one routine that sets occupancy `$7AAE` to on foot), prints the registers and saves
 all 1 MiB of RAM, so its caller and the state at the hand-over can be read. The second,
 on `$058F78` once `$7AAE` is 1, saves RAM again on the frame the walk flag is copied in. The
@@ -24,9 +24,9 @@ descent's end, the leave path and the replay's end.
 Run from the repository root (on almere, per AGENTS.md):
 
   research/damocles-st/.venv/bin/python research/damocles-st/scripts/arrival-sequence-probe.py \
-    --count 9000 --space-delay 0.5
+    --count 9100 --space-delay 0.5
   research/damocles-st/.venv/bin/python research/damocles-st/scripts/arrival-sequence-probe.py \
-    --count 9000 --space-delay 6
+    --count 9100 --space-delay 6
   research/damocles-st/.venv/bin/python research/damocles-st/scripts/arrival-sequence-probe.py \
     --compare RUN_A RUN_B
 
@@ -63,7 +63,7 @@ WALK_COPY = 0x058F78  # copies $7AAE.. to $7A8E.. every frame
 RELEASE = 0x04D3EA  # after the replay's own keypad Enter clears $7A0C and resets $915A
 SPACE_SCANCODE = 57
 
-# PCs whose first hit the log records with its VBL (`--marks` overrides).
+# PCs whose first hit the log records with its VBL.
 DEFAULT_MARKS = {
     0x05100A: "pre-game key wait: $7A26 = 1, then $05547A for a key",
     0x051030: "pre-game key wait passed",
@@ -417,7 +417,12 @@ def analyse(run: Path, *, start_vbls: int, count: int) -> dict[str, Any]:
     script_start = next((s for s in samples if s["scriptPc"] == 0x070110), None)
     idle = next((s for s in samples if s["scriptPc"] == 0x0703FC), None)
     # The eye every 50 VBLs and at every occupancy or body change: the flight path.
-    path = [s for s in samples if s["index"] % 50 == 0]
+    path = [
+        s
+        for previous, s in zip([None, *samples], samples)
+        if s["index"] % 50 == 0
+        or (previous is not None and (previous["occupancy"], previous["body"]) != (s["occupancy"], s["body"]))
+    ]
     return {
         "schemaVersion": 1,
         "probe": "arrival-sequence",
@@ -463,7 +468,7 @@ def compare(first: Path, second: Path, image: str) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--roms", type=Path, default=None)
-    parser.add_argument("--count", type=int, default=9000, help="VBLs to sample")
+    parser.add_argument("--count", type=int, default=9100, help="VBLs to sample, past the hand-over at about 9,032")
     parser.add_argument("--start-vbls", type=int, default=0, help="VBLs after the title checkpoint")
     parser.add_argument("--space-delay", type=float, default=0.5, help="host seconds before Space")
     parser.add_argument("--no-space", action="store_true", help="never press Space")
@@ -482,6 +487,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if arguments.analyse:
         result = analyse(arguments.analyse, start_vbls=arguments.start_vbls, count=arguments.count)
+        previous = arguments.analyse / "result.json"
+        if previous.is_file():
+            # `probe` records the Space delay; a re-analysis keeps it.
+            result["spaceDelay"] = json.loads(previous.read_text(encoding="utf-8")).get("spaceDelay")
         (arguments.analyse / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         run = arguments.analyse
     else:

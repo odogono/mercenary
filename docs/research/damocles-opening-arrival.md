@@ -204,7 +204,7 @@ VBLs count from the title checkpoint.
 | 1,677–2,284 | 1–601 | 04-19-20 → 04-19-08 | **the descent**: streaks, one frame a VBL, the clock at its ordinary rate ([the noise note](damocles-noise-draws.md#the-descents-streaks-0514760516ca)) | marks, `$7AE8` |
 | 2,284 | 601 | 04-19-08 | `jmp $5942E`: the main loop begins, in space (`$7AAE` = 2) | mark `$051220` |
 | 2,680–3,190 | 704–822 | 04-19-00 → 02-49-25 | **the sweep**: `$7876` jumps to `$7FFF` and decays to 251. The clock gains γ seconds per 50 VBLs ([the panel note](damocles-panel-aboard.md#the-impact-clock)), `-15540` to `-10165` in 510 VBLs | `$7876`, `$793C` |
-| 3,189 | 822 | 02-49-25 | **arrival at Eris**: `$7AAE` and `$7A8E` go from 2 to 0 (aboard), and the Body `$7AA8` from `$FFFF` to `$2C` (Eris) | `$7AA8` |
+| 3,189 | 822 | 02-49-25 | **Body Landing on Eris**: `$7AAE` and `$7A8E` go from 2 to 0 (aboard), and the Body `$7AA8` from `$FFFF` to `$2C` (Eris) | `$7AA8` |
 | 3,971 | 1,008 | — | first throttle key (scancode `$0B`, digit `0`): `$7BAC` from `$E` to `$D` | `$7BAC` |
 | 4,648–6,250 | 1,136–1,427 | 02-48-56 → | low flight over Eris: eye Y from about 13,000 down to 2,600, up to 8,300 and down again. The ground class `$7A38` changes under the craft | `$7A96`, `$7A38` |
 | 8,668 | 1,770 | 02-47-35 | **touchdown**: ground contact `$7ACA` = `$3F`, eye Y = 63 | `$7ACA` |
@@ -219,7 +219,7 @@ The end-of-table record is `(2223, $8000)`, which the replay never reaches.
 
 The ship is flown by 155 records from `$06FD80` to `$06FFE8`, closed by the end record at `$06FFEC`. The joystick records (`$80xx`) use
 bits 1, 2, 4 and 8 of the low byte for the four directions. They start at frame 825, three frames
-after the Body switch, and end at frame 1760. The key records are:
+after the Body Landing, and end at frame 1760. The key records are:
 
 | Frame | Scancode | Key | Effect seen |
 | ---: | --- | --- | --- |
@@ -234,9 +234,9 @@ after the Body switch, and end at frame 1760. The key records are:
 | 1,810 | `$72` | keypad Enter | ends the replay |
 
 The digits are the scancode-indexed throttle ([the arrival routes note](damocles-arrival-routes.md#the-throttle-is-7bac-from-a-scancode-indexed-table)).
-The space-flight half of the Arrival, from the main loop's start to the Body switch, has no
+The space-flight half of the Arrival, from the main loop's start to the Body Landing, has no
 records. New Game writes the throttle `$7BAC` as `$0010`. It becomes `$E` during the sweep (the
-  writer was not identified), and the course comes from New Game's writes and the space pass.
+writer was not identified), and the course comes from New Game's writes and the space pass.
 
 ### What the replay locks out
 
@@ -344,9 +344,9 @@ Two of these matter for the port.
 
 ## Confirmed, derived and unresolved
 
-**Confirmed by probe and disassembly:** the 37-instruction decode and its timing. The replay table,
+**Confirmed by probe and disassembly:** the 40-instruction decode and its timing. The replay table,
 its consumers and its end. The hand-over through `L` at frame 1808 and `02-47-28`, and release
-through keypad Enter at frame 1810. The sweep, the Body switch, touchdown and rest. The
+through keypad Enter at frame 1810. The sweep, the Body Landing, touchdown and rest. The
 noise-pointer words at rest, at the walk flag and at release. The RAM equality outside free stack
 across runs with and without Space.
 
