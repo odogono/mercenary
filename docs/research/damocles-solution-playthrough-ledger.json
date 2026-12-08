@@ -181,6 +181,85 @@
       "8.6c": "passed"
     }
   },
+  "trigger-bank-alarm": {
+    "started": "2026-12-08T08:41:11.476Z",
+    "steps": {
+      "11.1": "passed"
+    }
+  },
+  "trigger-casino-accepted": {
+    "started": "2026-12-08T08:46:05.380Z",
+    "steps": {
+      "11.13": "passed"
+    }
+  },
+  "trigger-casino-declined": {
+    "started": "2026-12-08T08:46:29.480Z",
+    "steps": {
+      "11.14": "passed"
+    }
+  },
+  "trigger-court-reparations": {
+    "started": "2026-12-08T08:44:41.476Z",
+    "steps": {
+      "11.9": "passed"
+    }
+  },
+  "trigger-estate-agent": {
+    "started": "2026-12-08T08:44:08.830Z",
+    "steps": {
+      "11.8": "passed"
+    }
+  },
+  "trigger-gum-gift": {
+    "started": "2026-12-08T08:43:49.616Z",
+    "steps": {
+      "11.7": "passed"
+    }
+  },
+  "trigger-lottery-no-ticket": {
+    "started": "2026-12-08T08:45:38.583Z",
+    "steps": {
+      "11.11": "passed"
+    }
+  },
+  "trigger-lottery-ticket": {
+    "started": "2026-12-08T08:45:52.977Z",
+    "steps": {
+      "11.12": "passed"
+    }
+  },
+  "trigger-novagen": {
+    "started": "2026-12-08T08:43:21.332Z",
+    "steps": {
+      "11.5": "passed",
+      "11.6": "passed"
+    }
+  },
+  "trigger-post-office": {
+    "started": "2026-12-08T08:42:06.035Z",
+    "steps": {
+      "11.2": "passed"
+    }
+  },
+  "trigger-prison": {
+    "started": "2026-12-08T08:45:18.203Z",
+    "steps": {
+      "11.10": "passed"
+    }
+  },
+  "trigger-security-warning": {
+    "started": "2026-12-08T08:43:08.873Z",
+    "steps": {
+      "11.4": "passed"
+    }
+  },
+  "trigger-tax-collector": {
+    "started": "2026-12-08T08:42:37.857Z",
+    "steps": {
+      "11.3": "passed"
+    }
+  },
   "unbroken": {
     "started": "2026-11-30T10:02:04.361Z",
     "steps": {
