@@ -239,7 +239,10 @@ import { residentSlot, type Pose } from './world.ts';
 /// earlier port ran them.
 /// Version 31 lets `$7872` carry the GHETTOBLASTER's and the GEIGER COUNTER's switches, bits 1
 /// and 7 (#1213). A schema-30 record or older migrates with both off: no earlier port opened them.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 31 as const;
+/// Version 32 lets the message presenting be an Environmental Hazard's warning, escape or death,
+/// system strings 4 to 6, 8 and 30 to 32 (#1214). The hazard itself is not kept: a load runs the
+/// evaluator again (`$058EC0`), so a schema-31 record or older migrates unchanged.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 32 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -261,7 +264,8 @@ const PRE_31_UNPORTED_SWITCH_BITS =
   (1 << GHETTOBLASTER_BIT) | (1 << GEIGER_COUNTER_BIT);
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+  30, 31
 ];
 export const DAMOCLES_DESTINATION = 'damocles' as const;
 
@@ -1200,7 +1204,7 @@ const messageRow = (
 /// The system messages a native refusal presents, and an Environmental Hazard's warnings, escape
 /// and deaths (#1214). `$05481A` presents one whenever the display gate is down, so it can
 /// present while a script is parked or waiting between its lines.
-const REFUSAL_MESSAGES: readonly DamoclesMessageId[] = [
+const NATIVE_SYSTEM_MESSAGES: readonly DamoclesMessageId[] = [
   'system-string-1',
   'system-string-11',
   'system-string-12',
@@ -1546,7 +1550,7 @@ const scriptOf = (
       // A refusal presents ahead of the waiting script's next line, and the wait counter runs
       // on beneath it, so the counter and the reveal are the message's, not the wait's.
       const refusing =
-        message !== null && REFUSAL_MESSAGES.includes(message.id);
+        message !== null && NATIVE_SYSTEM_MESSAGES.includes(message.id);
       if (
         !reading &&
         !refusing &&
@@ -1565,7 +1569,9 @@ const scriptOf = (
         display.plane === 0 &&
         written !== null &&
         display.cells !== written &&
-        !REFUSAL_MESSAGES.some(id => messageRow(content, id) === display.cells)
+        !NATIVE_SYSTEM_MESSAGES.some(
+          id => messageRow(content, id) === display.cells
+        )
       ) {
         return fail('waiting script does not hold the row it last wrote');
       }
@@ -1575,7 +1581,7 @@ const scriptOf = (
   } else if (
     message !== null &&
     !reading &&
-    !REFUSAL_MESSAGES.includes(message.id)
+    !NATIVE_SYSTEM_MESSAGES.includes(message.id)
   ) {
     return fail('parked script can only present a system message');
   }

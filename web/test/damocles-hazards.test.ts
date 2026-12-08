@@ -15,7 +15,8 @@ import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesSaveIdentity,
   decodeDamoclesSave,
-  encodeDamoclesSave
+  encodeDamoclesSave,
+  type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import type { Effect } from '../src/damocles/script.ts';
 import {
@@ -301,5 +302,93 @@ describe('Environmental Hazards in a session (#1214)', () => {
     expect(restored.snapshot.pose.body).toBe(ICARUS);
     expect(restored.snapshot.hazard.state).toEqual({ kind: 'armed' });
     expect(restored.snapshot.hazard.warning).toBe(6);
+  });
+
+  test('a pressure past 64 asks for the emergency escape, which on foot launches nothing', () => {
+    // ERIS made a TRITON: 120 of surface pressure, so the ground reads 120.
+    const bodies = new Map(environment.bodies);
+    bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure: 120 });
+    const s = new DamoclesSession({
+      ...content,
+      environment: { ...environment, bodies }
+    });
+    const effects = vbls(s, 50);
+    expect(s.snapshot.hazard.reading.pressure).toBe(120);
+    expect(messages(effects).join(' ')).toMatch(/PRESSURE TOO HIGH/);
+    expect(s.snapshot.craft).toBeNull();
+  });
+
+  test('a Save restored into the Death State keeps the readings at 0 and 0', () => {
+    const s = new DamoclesSession(content);
+    expect(s.switchToPose('icarus').kind).toBe('switched');
+    vbls(s, 700);
+    expect(s.snapshot.screen.dead).toBe(true);
+    const restored = new DamoclesSession(content, s.captureResume());
+    expect(restored.snapshot.screen.dead).toBe(true);
+    expect(restored.snapshot.hazard.reading).toEqual({
+      pressure: 0,
+      temperature: 0
+    });
+  });
+
+  test('a schema-31 record migrates unchanged', () => {
+    const identity = damoclesSaveIdentity(
+      content.catalogue,
+      content.presentationSha256
+    );
+    const record = JSON.parse(
+      encodeDamoclesSave({
+        identity,
+        savedAt: '2026-12-08T12:00:00Z',
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot: new DamoclesSession(content).captureResume(),
+        where: 'ERIS'
+      })
+    ) as Record<string, unknown>;
+    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBe(32);
+    const decoded = decodeDamoclesSave(
+      JSON.stringify({ ...record, schemaVersion: 31 }),
+      identity,
+      content
+    );
+    expect(decoded.schemaVersion).toBe(32);
+  });
+
+  test('boarding during a countdown ends it and silences the alarm', () => {
+    // ERIS made airless, beside EAGLE NINE S E with its key, as the space harness stands.
+    const bodies = new Map(environment.bodies);
+    bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure: 0 });
+    const airless = { ...content, environment: { ...environment, bodies } };
+    const EAGLE = 'object-slot-3';
+    const first = new DamoclesSession(airless);
+    const at = first.snapshot.surface.placements.find(
+      item => item.id === EAGLE
+    )!.position;
+    const key = content.catalogue.instances.find(item => item.id === EAGLE)!
+      .boarding!.pairedInstance!;
+    // With no saved structure the restore binds whatever the new cell holds.
+    const { structure: _, ...saved } = first.captureResume();
+    const s = new DamoclesSession(airless, {
+      ...saved,
+      carried: [key],
+      pose: {
+        ...saved.pose,
+        position: {
+          x: at.x + 150,
+          y: at.y + content.doc.eye.heightUnits,
+          z: at.z
+        }
+      },
+      residence: [
+        ...saved.residence.filter(entry => entry.instance !== key),
+        { instance: key, residence: { kind: 'carried', placementClass: 4 } }
+      ],
+      stackBytes: stackBytesUnder(saved.stackBytes!, [181])
+    } as unknown as DamoclesSaveSnapshot);
+    vbls(s, 50);
+    expect(s.snapshot.hazard.state.kind).toBe('counting');
+    expect(s.board()).toEqual({ kind: 'boarded' });
+    expect(cues(s.drainEffects(), 'channel-c-off')).toBe(1);
+    expect(s.snapshot.hazard.state).toEqual(CLEAR);
   });
 });

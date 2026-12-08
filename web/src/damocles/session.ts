@@ -415,7 +415,7 @@ export interface DamoclesSnapshot {
 
 export type { Residence, ResidenceDeparture } from './residence.ts';
 
-/// The screen effects of the TOLOSA encounter (#581, ADR 0055), as the session's clock has them.
+/// An Environmental Hazard as the panel and the frame publish it (#1214).
 export interface DamoclesHazardSnapshot {
   readonly gauges: { readonly p: number; readonly t: number };
   readonly reading: Reading;
@@ -423,6 +423,7 @@ export interface DamoclesHazardSnapshot {
   readonly warning: Warning;
 }
 
+/// The screen effects of the TOLOSA encounter (#581, ADR 0055), as the session's clock has them.
 export interface DamoclesScreen {
   /// The death loop has cleared the view and named the Body VOID (`$050FF8`).
   readonly dead: boolean;
@@ -1247,9 +1248,12 @@ export class DamoclesSession implements TitleSession<
     // evaluator unless the player is dead. A countdown is not kept: a restore outdoors on a
     // hostile Body sounds the alarm and counts ten seconds afresh, as the ST's load does. The
     // gauges start drawn at their readings.
-    this.reading = this.computeReading();
-    this.evaluateHazard();
-    this.gauges = this.drawnAtReading();
+    // A restore into the Death State keeps its cleared readings (`$051002`).
+    if (this.death === null) {
+      this.reading = this.computeReading();
+      this.evaluateHazard();
+      this.gauges = this.drawnAtReading();
+    }
   }
 
   private drawnAtReading(): { readonly p: number; readonly t: number } {
@@ -4720,7 +4724,10 @@ export class DamoclesSession implements TitleSession<
       placementClass: previous?.placementClass ?? instance.placementClass ?? 0
     });
     this.occupied = instance.id;
-    // `$054368`: `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
+    // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
+    // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
+    // not ask for the restore on boarding, so it silences channel C instead when an alarm runs.
+    this.silenceCountdown();
     if (this.hazard.kind === 'counting') {
       this.hazard = CLEAR;
     }

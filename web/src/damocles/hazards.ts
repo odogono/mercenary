@@ -94,7 +94,10 @@ export const readHazardEnvironment = (value: unknown): HazardEnvironment => {
     bodies.set(`body-${source}`, {
       dayTemperature: byte(reading['dayTemperature'], 'dayTemperature'),
       nightTemperature: byte(reading['nightTemperature'], 'nightTemperature'),
-      sea: reading['sea'] === true,
+      sea:
+        typeof reading['sea'] === 'boolean'
+          ? reading['sea']
+          : fail(`bodies[${index}].environment.sea`, 'a boolean'),
       surfacePressure: byte(reading['surfacePressure'], 'surfacePressure')
     });
   });

@@ -457,7 +457,7 @@ const decoded = (text: string): DamoclesSaveSnapshot =>
 
 describe('the Damocles Save carries the new switches (#1213)', () => {
   test('at schema 31, both switches round-trip', () => {
-    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBe(31);
+    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(31);
     const saved = session({ switches: 0x82 }).captureResume();
     expect(decoded(encoded(saved)).switches).toBe(0x82);
   });
