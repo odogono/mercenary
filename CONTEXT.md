@@ -643,7 +643,7 @@ One named inhabited grouping on a Body, recovered as the named area a Structure 
 _Avoid_: City, base, town, Damocles Island, Structure Workspace, area
 
 **Taxi**:
-A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
+A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. Most Taxis charge a fare from cash for as long as the player is aboard. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
 _Avoid_: Cab, shuttle, ambient taxi (for the service as a whole), service slot
 
 **Bus**:
