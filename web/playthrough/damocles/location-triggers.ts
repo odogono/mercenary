@@ -6,6 +6,7 @@ import { balance } from './novabomb.ts';
 import { LOCATION_TRIGGERS as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import { expectAt, message, pressUntil, row, rowShows } from './session.ts';
+import { AUTHORS_HOUSE } from './starts.ts';
 import { floorRegions, walkTo } from './steering.ts';
 import { rideTo } from './travel.ts';
 
@@ -18,7 +19,6 @@ import { rideTo } from './travel.ts';
 export const BANK = 'eris-surface-cf';
 export const POST_OFFICE = 'eris-surface-ec';
 export const EXCHEQUER = 'eris-surface-11';
-export const AUTHORS_HOUSE = 'dion-surface-de';
 export const NOVAGEN = 'dion-surface-b2';
 export const GUM_STORE = 'vesta-surface-73';
 export const ESTATE_AGENTS = 'gaea-chaldea-metropolis-surface-86';
@@ -95,17 +95,36 @@ const walkInAndRead = async (
   }
 };
 
+/// Wait for the script to finish: it ends on the shared epilogue's clearing line, whose record is
+/// all spaces, so the Damocles Display goes blank. Any balance op runs before it, after the
+/// line it follows has shown its 200 frames, so the balance read after this is final.
+const scriptFinished = async (page: Page): Promise<void> => {
+  await expect
+    .poll(() => row(page), {
+      intervals: [100],
+      message: 'the script never reached its clearing line',
+      timeout: 15_000
+    })
+    .toBe('');
+};
+
 /// A chapter that walks into one building and reads a script that does not touch the balance,
 /// or sets it to zero.
+interface Notice {
+  readonly instance: string;
+  /// How many of the script's inline lines it shows.
+  readonly lines: number;
+  /// The region the trigger's entry names, 1-based.
+  readonly region: number;
+  /// The script's slot, whose lines are `script<slot>-inline-<n>`.
+  readonly script: number;
+  readonly step: SolutionStep & { readonly target: { readonly floor: number } };
+  /// The script sets the balance to zero rather than leaving it alone.
+  readonly zeroes?: boolean;
+}
+
 const notice =
-  (
-    step: SolutionStep & { readonly target: { readonly floor: number } },
-    instance: string,
-    region: number,
-    script: number,
-    count: number,
-    zeroes = false
-  ) =>
+  ({ instance, lines: count, region, script, step, zeroes = false }: Notice) =>
   async ({ areas, chapter, page }: Playing): Promise<void> => {
     await chapter.step(step, async () => {
       const before = await balance(page);
@@ -118,53 +137,82 @@ const notice =
         lines(script, count)
       );
       await expectAt(page, areas, step.target);
-      await expect
-        .poll(() => balance(page), { timeout: 10_000 })
-        .toBe(zeroes ? 0 : before);
+      await scriptFinished(page);
+      expect(await balance(page)).toBe(zeroes ? 0 : before);
     });
   };
 
-export const playBankAlarm = notice(STEP.bankAlarm, BANK, 6, 8, 2);
-export const playPostOffice = notice(STEP.postOffice, POST_OFFICE, 3, 28, 3);
-export const playTaxCollector = notice(
-  STEP.taxCollector,
-  EXCHEQUER,
-  3,
-  29,
-  4,
-  true
-);
+export const playBankAlarm = notice({
+  instance: BANK,
+  lines: 2,
+  region: 6,
+  script: 8,
+  step: STEP.bankAlarm
+});
+export const playPostOffice = notice({
+  instance: POST_OFFICE,
+  lines: 3,
+  region: 3,
+  script: 28,
+  step: STEP.postOffice
+});
+export const playTaxCollector = notice({
+  instance: EXCHEQUER,
+  lines: 4,
+  region: 3,
+  script: 29,
+  step: STEP.taxCollector,
+  zeroes: true
+});
 /// Region 1 of AUTHORS HOUSE is its door; region 2 is the hall behind it.
-export const playSecurityWarning = notice(
-  STEP.securityWarning,
-  AUTHORS_HOUSE,
-  2,
-  10,
-  2
-);
-export const playEstateAgent = notice(
-  STEP.estateAgent,
-  ESTATE_AGENTS,
-  3,
-  31,
-  4,
-  true
-);
-export const playCourtReparations = notice(
-  STEP.courtReparations,
-  SOLICITORS,
-  3,
-  30,
-  4,
-  true
-);
-export const playPrison = notice(STEP.prison, PRISON, 1, 61, 4);
+export const playSecurityWarning = notice({
+  instance: AUTHORS_HOUSE,
+  lines: 2,
+  region: 2,
+  script: 10,
+  step: STEP.securityWarning
+});
+export const playEstateAgent = notice({
+  instance: ESTATE_AGENTS,
+  lines: 4,
+  region: 3,
+  script: 31,
+  step: STEP.estateAgent,
+  zeroes: true
+});
+export const playCourtReparations = notice({
+  instance: SOLICITORS,
+  lines: 4,
+  region: 3,
+  script: 30,
+  step: STEP.courtReparations,
+  zeroes: true
+});
+export const playPrison = notice({
+  instance: PRISON,
+  lines: 4,
+  region: 1,
+  script: 61,
+  step: STEP.prison
+});
 
 /// NOVAGEN OFFICE: in at the door for `$09`, then up to Floor 1 and west through door region 4
 /// into region 5 for `$0C`.
 export const playNovagen = async (playing: Playing): Promise<void> => {
-  await notice(STEP.arrivalHome, NOVAGEN, 1, 9, 1)(playing);
-  await notice(STEP.answeringMachine, NOVAGEN, 5, 12, 1)(playing);
+  await notice({
+    instance: NOVAGEN,
+    lines: 1,
+    region: 1,
+    script: 9,
+    step: STEP.arrivalHome
+  })(playing);
+  await notice({
+    instance: NOVAGEN,
+    lines: 1,
+    region: 5,
+    script: 12,
+    step: STEP.answeringMachine
+  })(playing);
 };
 
 export const playGumGift = async ({
@@ -176,9 +224,8 @@ export const playGumGift = async ({
     const before = await balance(page);
     await walkInAndRead(page, GUM_STORE, 0, 1, lines(7, 3));
     await expectAt(page, areas, STEP.gumGift.target);
-    await expect
-      .poll(() => balance(page), { timeout: 10_000 })
-      .toBe(before + GUM_GIFT);
+    await scriptFinished(page);
+    expect(await balance(page)).toBe(before + GUM_GIFT);
   });
 };
 
@@ -194,7 +241,7 @@ export const playLotteryWithoutTicket = async ({
       'script13-inline-2'
     ]);
     await expectAt(page, areas, STEP.lotteryNoTicket.target);
-    await page.waitForTimeout(2000);
+    await scriptFinished(page);
     expect(await balance(page), 'no ticket, no prize').toBe(before);
   });
 };
@@ -220,9 +267,8 @@ export const playLotteryWithTicket = async ({
           ? SECOND_PRIZE
           : 0;
     chapter.note(`the draw showed ${drawn}, a prize of ${prize / 100}`);
-    await expect
-      .poll(() => balance(page), { timeout: 10_000 })
-      .toBe(before + prize);
+    await scriptFinished(page);
+    expect(await balance(page)).toBe(before + prize);
   });
 };
 
@@ -239,14 +285,20 @@ const casino =
         ? ['script63-inline-3', 'script63-inline-4']
         : ['script63-inline-5'];
       const texts = await Promise.all(outcomes.map(id => message(page, id)));
+      // The outcome is taken from the row the press saw, not read again after: the clearing
+      // line may already have replaced it.
+      let shown: string | undefined;
       await pressUntil(
         page,
         accept ? 'y' : 'n',
-        async () => texts.includes(await row(page)),
+        async () => {
+          const index = texts.indexOf(await row(page));
+          shown = index < 0 ? undefined : outcomes[index];
+          return shown !== undefined;
+        },
         accept ? 'take the bet' : 'decline the bet',
         30_000
       );
-      const shown = outcomes[texts.indexOf(await row(page))]!;
       await expectAt(page, areas, step.target);
       const after =
         shown === 'script63-inline-3'
@@ -259,7 +311,8 @@ const casino =
           `the bet was ${shown === 'script63-inline-4' ? 'won' : 'lost'}`
         );
       }
-      await expect.poll(() => balance(page), { timeout: 10_000 }).toBe(after);
+      await scriptFinished(page);
+      expect(await balance(page)).toBe(after);
     });
   };
 

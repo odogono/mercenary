@@ -406,14 +406,14 @@ None in this chapter.
 
 ## The bank alarm, $08 (`trigger-bank-alarm`)
 
-Run 2026-12-08T08:41:11.476Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:08:41.191Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside LAWSON BANK HQ at Capital City 15-12 on ERIS: no route there is played; carried: DOOR KEY A slot 32, which the vault door on Floor 10 asks for (key base $20 + index 0), found at Metis Moonbase 01-03; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.1 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride LAWSON BANK HQ’s lift to the basement and walk into the vault. | ERIS · CAPITAL CITY · 15-12 · Floor 10 | passed | 0:00:52 | 02-46-36 |
+| 11.1 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride LAWSON BANK HQ’s lift to the basement and walk into the vault. | ERIS · CAPITAL CITY · 15-12 · Floor 10 | passed | 0:00:55 | 02-46-33 |
 
 ### Gaps
 
@@ -421,7 +421,7 @@ None in this chapter.
 
 ## Uncles Casino’s bet taken, $3F (`trigger-casino-accepted`)
 
-Run 2026-12-08T08:46:05.380Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:13:46.960Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -432,18 +432,18 @@ It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS
 
 ### Gaps
 
-- **11.13, noted (did not stop the step).** the bet was won
+- **11.13, noted (did not stop the step).** the bet was lost
 
 ## Uncles Casino’s bet declined, $3F (`trigger-casino-declined`)
 
-Run 2026-12-08T08:46:29.480Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:14:09.744Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.14 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into UNCLES CASINO on BACCHUS and answer N to the bet. | BACCHUS · 01-03 · Floor 0 | passed | 0:00:18 | 02-47-11 |
+| 11.14 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into UNCLES CASINO on BACCHUS and answer N to the bet. | BACCHUS · 01-03 · Floor 0 | passed | 0:00:21 | 02-47-07 |
 
 ### Gaps
 
@@ -451,14 +451,14 @@ None in this chapter.
 
 ## The court’s reparations, $1E (`trigger-court-reparations`)
 
-Run 2026-12-08T08:44:41.476Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:12:21.282Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside DOOBERRYS SOLICITORS at Metis Moonbase 00-06 on METIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.9 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride DOOBERRYS SOLICITORS’ lift on METIS to Floor 8 and walk out. | METIS · 00-06 · Floor 8 | passed | 0:00:33 | 02-46-55 |
+| 11.9 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride DOOBERRYS SOLICITORS’ lift on METIS to Floor 8 and walk out. | METIS · 00-06 · Floor 8 | passed | 0:00:32 | 02-46-56 |
 
 ### Gaps
 
@@ -466,14 +466,14 @@ None in this chapter.
 
 ## The estate agent’s sale, $1F (`trigger-estate-agent`)
 
-Run 2026-12-08T08:44:08.830Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:11:49.694Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside ESTATE AGENTS at Chaldea 06-08 on GAEA: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.8 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out. | GAEA · 06-08 · Floor 1 | passed | 0:00:29 | 02-46-58 |
+| 11.8 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out. | GAEA · 06-08 · Floor 1 | passed | 0:00:30 | 02-46-58 |
 
 ### Gaps
 
@@ -481,14 +481,14 @@ None in this chapter.
 
 ## The GUM STORE’s gift, $07 (`trigger-gum-gift`)
 
-Run 2026-12-08T08:43:49.616Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:11:32.005Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside the GUM STORE at Politburo City 03-07 on VESTA: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.7 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into the GUM STORE in Politburo City, VESTA. | VESTA · 03-07 · Floor 0 | passed | 0:00:16 | 02-47-13 |
+| 11.7 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into the GUM STORE in Politburo City, VESTA. | VESTA · 03-07 · Floor 0 | passed | 0:00:15 | 02-47-13 |
 
 ### Gaps
 
@@ -496,14 +496,14 @@ None in this chapter.
 
 ## The state lottery without a ticket, $0D (`trigger-lottery-no-ticket`)
 
-Run 2026-12-08T08:45:38.583Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:13:17.196Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.11 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into IDI PALACE OF FUN on CYCLOPES with no LOTTERY TICKET. | CYCLOPES · 02-02 · Floor 0 | passed | 0:00:11 | 02-47-17 |
+| 11.11 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into IDI PALACE OF FUN on CYCLOPES with no LOTTERY TICKET. | CYCLOPES · 02-02 · Floor 0 | passed | 0:00:13 | 02-47-15 |
 
 ### Gaps
 
@@ -511,14 +511,14 @@ None in this chapter.
 
 ## The state lottery with the LOTTERY TICKET, $0D (`trigger-lottery-ticket`)
 
-Run 2026-12-08T08:45:52.977Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:13:32.104Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: no route there is played; carried: the LOTTERY TICKET, found in LLOYDS GP4 INVESTMENT on CLOTHO; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.12 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into IDI PALACE OF FUN on CYCLOPES carrying the LOTTERY TICKET. | CYCLOPES · 02-02 · Floor 0 | passed | 0:00:09 | 02-47-19 |
+| 11.12 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into IDI PALACE OF FUN on CYCLOPES carrying the LOTTERY TICKET. | CYCLOPES · 02-02 · Floor 0 | passed | 0:00:13 | 02-47-15 |
 
 ### Gaps
 
@@ -526,15 +526,15 @@ It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: n
 
 ## The arrival home and the answering machine, $09 and $0C (`trigger-novagen`)
 
-Run 2026-12-08T08:43:21.332Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:10:58.735Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside NOVAGEN OFFICE at Birmingham Island 02-11 on DION: no route there is played; carried: DOOR KEY A slot 33, which NOVAGEN OFFICE’s door asks for (key base $21), found in ANNIES BAR, Dion East; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.5 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into NOVAGEN OFFICE on Birmingham Island, DION. | DION · 02-11 · Floor 0 | passed | 0:00:03 | 02-47-25 |
-| 11.6 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride up to Floor 1 of NOVAGEN OFFICE and walk west through the door. | DION · 02-11 · Floor 1 | passed | 0:00:25 | 02-47-03 |
+| 11.5 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into NOVAGEN OFFICE on Birmingham Island, DION. | DION · 02-11 · Floor 0 | passed | 0:00:07 | 02-47-21 |
+| 11.6 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride up to Floor 1 of NOVAGEN OFFICE and walk west through the door. | DION · 02-11 · Floor 1 | passed | 0:00:31 | 02-46-57 |
 
 ### Gaps
 
@@ -542,14 +542,14 @@ None in this chapter.
 
 ## The moved post office, $1C (`trigger-post-office`)
 
-Run 2026-12-08T08:42:06.035Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:09:37.829Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside ERIS POST OFFICE HQ at Capital City 12-14 on ERIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.2 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ERIS POST OFFICE HQ’s lift to Floor 1 and walk out. | ERIS · CAPITAL CITY · 12-14 · Floor 1 | passed | 0:00:29 | 02-46-59 |
+| 11.2 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ERIS POST OFFICE HQ’s lift to Floor 1 and walk out. | ERIS · CAPITAL CITY · 12-14 · Floor 1 | passed | 0:00:32 | 02-46-56 |
 
 ### Gaps
 
@@ -557,14 +557,14 @@ None in this chapter.
 
 ## The prison sentence, $3D (`trigger-prison`)
 
-Run 2026-12-08T08:45:18.203Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:12:55.180Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside TIMEWARP PRISON at Metis Moonbase 02-06 on METIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.10 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into TIMEWARP PRISON on METIS. | METIS · 02-06 · Floor 0 | passed | 0:00:17 | 02-47-11 |
+| 11.10 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into TIMEWARP PRISON on METIS. | METIS · 02-06 · Floor 0 | passed | 0:00:21 | 02-47-08 |
 
 ### Gaps
 
@@ -572,14 +572,14 @@ None in this chapter.
 
 ## The security warning, $0A (`trigger-security-warning`)
 
-Run 2026-12-08T08:43:08.873Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:10:42.372Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside AUTHORS HOUSE at Birmingham Island 14-13 on DION: no route there is played; carried: DOOR KEY A slot 30, which AUTHORS HOUSE’s door asks for (key base $1E), found at Chaldea 04-13 on GAEA; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.4 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into AUTHORS HOUSE on Birmingham Island, DION. | DION · 14-13 · Floor 0 | passed | 0:00:11 | 02-47-18 |
+| 11.4 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into AUTHORS HOUSE on Birmingham Island, DION. | DION · 14-13 · Floor 0 | passed | 0:00:15 | 02-47-14 |
 
 ### Gaps
 
@@ -587,7 +587,7 @@ None in this chapter.
 
 ## The tax collector, $1D (`trigger-tax-collector`)
 
-Run 2026-12-08T08:42:37.857Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T10:10:11.852Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside EXCHEQUER DISTRICT A at Capital City 01-01 on ERIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.

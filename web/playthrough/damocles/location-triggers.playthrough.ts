@@ -1,7 +1,6 @@
 import { test } from '@playwright/test';
 
 import {
-  AUTHORS_HOUSE,
   BANK,
   CASINO,
   ESTATE_AGENTS,
@@ -27,7 +26,7 @@ import {
   playTaxCollector
 } from './location-triggers.ts';
 import { recordRun, type Playing } from './run.ts';
-import { startOutsideTrigger } from './starts.ts';
+import { AUTHORS_HOUSE, startOutsideTrigger } from './starts.ts';
 
 /// The twelve Location Triggers #1207 ported, an Evidence Playthrough (#1212): one Playthrough
 /// Chapter per building, each from a built start outside its door. A trigger is spent when it

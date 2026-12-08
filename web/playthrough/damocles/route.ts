@@ -596,7 +596,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'riding NOVAGEN OFFICE’s lift to Floor 1 and walking into region 4 fires $0C: the answering machine’s line, once',
     says: 'Ride up to Floor 1 of NOVAGEN OFFICE and walk west through the door.',
-    target: { body: 'DION', cell: '02-11', floor: 1 }
+    target: { body: DION, cell: '02-11', floor: 1 }
   },
   arrivalHome: {
     cite: TRIGGER_TABLES,
@@ -604,7 +604,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'walking in at NOVAGEN OFFICE’s door, Floor 0, fires $09: the arrival-home line',
     says: 'Walk into NOVAGEN OFFICE on Birmingham Island, DION.',
-    target: { body: 'DION', cell: '02-11', floor: 0 }
+    target: { body: DION, cell: '02-11', floor: 0 }
   },
   bankAlarm: {
     cite: TRIGGER_TABLES,
@@ -636,7 +636,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'riding DOOBERRYS SOLICITORS’ lift to Floor 8 and walking out into region 3 fires $1E: the court’s reparations, four lines, and the balance is set to zero',
     says: 'Ride DOOBERRYS SOLICITORS’ lift on METIS to Floor 8 and walk out.',
-    target: { body: 'METIS', cell: '00-06', floor: 8 }
+    target: { body: METIS, cell: '00-06', floor: 8 }
   },
   estateAgent: {
     cite: TRIGGER_TABLES,
@@ -644,7 +644,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'riding ESTATE AGENTS’ lift in Chaldea to Floor 1 and walking out into region 3 fires $1F: the unasked-for sale, four lines, and the balance is set to zero',
     says: 'Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out.',
-    target: { body: 'GAEA', cell: '06-08', floor: 1 }
+    target: { body: GAEA, cell: '06-08', floor: 1 }
   },
   gumGift: {
     cite: TRIGGER_TABLES,
@@ -684,7 +684,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'walking into TIMEWARP PRISON on METIS fires $3D: the prison sentence, four lines',
     says: 'Walk into TIMEWARP PRISON on METIS.',
-    target: { body: 'METIS', cell: '02-06', floor: 0 }
+    target: { body: METIS, cell: '02-06', floor: 0 }
   },
   securityWarning: {
     cite: TRIGGER_TABLES,
@@ -692,7 +692,7 @@ export const LOCATION_TRIGGERS = {
     proves:
       'walking in at AUTHORS HOUSE’s door on DION fires $0A: the security system’s warning, two lines',
     says: 'Walk into AUTHORS HOUSE on Birmingham Island, DION.',
-    target: { body: 'DION', cell: '14-13', floor: 0 }
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL, floor: 0 }
   },
   taxCollector: {
     cite: TRIGGER_TABLES,
