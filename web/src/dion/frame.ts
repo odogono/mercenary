@@ -2384,11 +2384,11 @@ export const captureDionParts = (
             slot,
             viewFixed,
             // A cab turned by its craft's attitude turns between passes with the craft, not
-            // the look; a yaw byte is a 256th, the attitude a 1024th.
+            // the look, by the same 256th step its captured form was turned through.
             ...((mode & 0xc0) === 0x40
               ? { yaw: pose.yaw }
               : passenger && state.craftAngles !== undefined
-                ? { yaw: (state.craftAngles.yaw & 1023) / 4 }
+                ? { yaw: stepOf(state.craftAngles.yaw) }
                 : {})
           }
         : {
