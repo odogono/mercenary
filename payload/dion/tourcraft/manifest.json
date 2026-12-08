@@ -29,7 +29,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/promotion.json",
-      "sha256": "d280bc96f2fa7a56d4a1720a7dac6f8d9d8ee3f7be33d8df636e54bb52c880b8"
+      "sha256": "5a197b3d66d0a527fb4bab3d89a47c22cace1689dadd66044c6207c739d08a59"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/detail-023d0e.json",
@@ -526,6 +526,10 @@
     {
       "path": "/payload/dion/tourcraft/geometry/ground-01d21c.json",
       "sha256": "ec2b1f3ed6910fc0730b9b007628eef59ec2ef0d6ab9e70fb8b495cd8a9951f2"
+    },
+    {
+      "path": "/payload/dion/tourcraft/geometry/ground-01d2d4.json",
+      "sha256": "8b91656f85dd992bc223dd992d5652bd89b81e0a95a0c845d4c8e5857d48494c"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/ground-01d366.json",
@@ -1180,6 +1184,10 @@
       "sha256": "dd2cdfdf4ed49e7879d38322e849947336fd79a2f4d848d00c90a9c7ed1adaa7"
     },
     {
+      "path": "/payload/dion/tourcraft/geometry/model-032a60.json",
+      "sha256": "8e42515dea35829c344244a420fc65ea8a28e9470ee60140cca939044d772ae7"
+    },
+    {
       "path": "/payload/dion/tourcraft/geometry/model-032b40.json",
       "sha256": "0d0254ee945000267d1ef7280510bb655babbd0226336b8924fbe76925a4d7f7"
     },
@@ -1214,6 +1222,10 @@
     {
       "path": "/payload/dion/tourcraft/geometry/model-0333a2.json",
       "sha256": "581fd047a28df13a60489a6e66c764418dfe2cbfc6a2a57a9e0f99e5f68dc060"
+    },
+    {
+      "path": "/payload/dion/tourcraft/geometry/model-0333be.json",
+      "sha256": "74183ccedeb0de08f9ffeb7e375b7c8457c740efca4d173214ef2735e49d467b"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/model-0334a0.json",
@@ -1590,6 +1602,10 @@
     {
       "path": "/payload/dion/tourcraft/geometry/model-039bf4.json",
       "sha256": "7335b21f84bf8ab65178281b44ce7b355e4e6e447d75bac7c05c8a6b5a7e33ed"
+    },
+    {
+      "path": "/payload/dion/tourcraft/geometry/model-039e16.json",
+      "sha256": "17630251394cda9929caed7cfede497febb1b46976cd9d20cbb8e48f882b0556"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/model-039e5e.json",
@@ -2017,7 +2033,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/gameplay.json",
-      "sha256": "082acf83f4d7ea62d4464fb89322bd26867b4ff67c1e1d89a406c617e48e3b4c"
+      "sha256": "20dba77608ae2e4986fac113ccdadfa89ceecb686f424bd6445e37ed5602d702"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/head.json",
@@ -2025,15 +2041,15 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/programmes.json",
-      "sha256": "b44a0c062c99794bbbd0c5d842211a5c8fb77024f2376e5b44dc76acb56473f0"
+      "sha256": "a39e76e51f600db8102c64c5b944b90229bdf3ac1a4c285314e9012b51c24d57"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/support.json",
-      "sha256": "4a8ac095b931835595e7d379e1391cca26d7a019e7f950542e14cdbfd3dbd8b3"
+      "sha256": "f951d0ddab50e243a08b90ddad52fb85241b45426d510b067504f31dd9f07d7d"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/system.json",
-      "sha256": "86fa837cea224f434596a71288612904a959c10bf5b4400eddc362eabb1f1579"
+      "sha256": "28f78801caec00c176181f3866ca36fd32d1986b2d8019e085ba9891a1486120"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/taxi.json",
@@ -2237,6 +2253,11 @@
     "catalogue-workspace-group-55": {
       "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
       "ramSha256": "993f18c6db3bd905f13b3c9187240380c2846b76bb673167cb10a97998a42ad6",
+      "title": "dion"
+    },
+    "catalogue-workspace-group-56": {
+      "programSha256": "4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c",
+      "ramSha256": "3c39a6778dce5829f0b495fc4729e95ae5a2f403e4b5d0812f3ecefcc10f5217",
       "title": "dion"
     },
     "catalogue-workspace-group-6": {

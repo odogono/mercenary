@@ -74,6 +74,7 @@ import {
 } from './devices.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
+  cellBase,
   dionDoorKey,
   planDionFrame,
   zoneOf,
@@ -286,6 +287,8 @@ const ARRIVALS: ReadonlyMap<
 > = new Map([
   // Derived from ICARUS (`body-01`, `group 51`), open cell `(0, 0)` centre at island origin `[624, 688]`; no manual landing frame was recorded in #1227.
   [4, { eye: [40_927_232, 0, 45_121_536], heading: 0 }],
+  // Derived from MIDAS (`body-02`, `group 56`), cell `(0, 0)` exterior edge at island origin `[1729, 938]`; no manual landing frame was recorded in #1229.
+  [8, { eye: [113_315_840, 0, 61_476_864], heading: 0 }],
   // Derived from ACHERON (`body-03`, `group 6`), open cell `(0, 0)` centre at island origin `[3419, 298]`; no manual landing frame was recorded in #1228.
   [12, { eye: [224_100_352, 0, 19_562_496], heading: 0 }],
   // docs/research/mercenary-iii-dion-body-landing.md, frame 1951, cell `$584/$EF8`.
@@ -1576,9 +1579,9 @@ export class TourcraftSession extends DionSession {
     if (entry === undefined || !structure?.attachments.length) {
       return null;
     }
-    const [gx, gz] = this.content.world.opening.groupOrigin;
-    const x = this.state.eye[0] - ((gx + entry.x) * 65_536 + entry.origin[0]);
-    const z = this.state.eye[2] - ((gz + entry.z) * 65_536 + entry.origin[1]);
+    const [bx, bz] = cellBase(this.content.world, entry, this.state.eye);
+    const x = this.state.eye[0] - (bx + entry.origin[0]);
+    const z = this.state.eye[2] - (bz + entry.origin[1]);
     for (const door of [...structure.attachments].sort(
       (a, b) => b.slot - a.slot
     )) {
@@ -2593,15 +2596,11 @@ export class TourcraftSession extends DionSession {
         reason: `there is no region ${region} in cell ${this.state.cell & 15}-${this.state.cell >> 4}`
       };
     }
-    const [gx, gz] = world.opening.groupOrigin;
+    const [bx, bz] = cellBase(world, entry, this.state.eye);
     const eye = [
-      (gx + entry.x) * 65_536 +
-        entry.origin[0] +
-        Math.trunc((bounds.x[0] + bounds.x[1]) / 2),
+      bx + entry.origin[0] + Math.trunc((bounds.x[0] + bounds.x[1]) / 2),
       this.state.eye[1],
-      (gz + entry.z) * 65_536 +
-        entry.origin[1] +
-        Math.trunc((bounds.z[0] + bounds.z[1]) / 2)
+      bz + entry.origin[1] + Math.trunc((bounds.z[0] + bounds.z[1]) / 2)
     ] as const;
     if (this.cellAt(eye) !== this.state.cell) {
       return {
@@ -4053,7 +4052,11 @@ export class TourcraftSession extends DionSession {
     const [gx, gz] = this.content.world.opening.groupOrigin;
     const x = Math.floor(eye[0] / 65_536) - gx;
     const z = Math.floor(eye[2] / 65_536) - gz;
-    // `$55E90..$55EC0`: the admitted Bodies have `$70C0=0`.
+    // `$55E90..$55EC0`: when `$70C0` is raised (MIDAS, `uniformField`), mask `(x, z)` to
+    // `0..15` so the 16×16 window wraps across the entire Body.
+    if (this.content.world.uniformField) {
+      return ((z & 15) << 4) | (x & 15);
+    }
     return x >= 0 && x < 16 && z >= 0 && z < 16 ? z * 16 + x : 0;
   }
   protected override frameState(): DionFrameState {

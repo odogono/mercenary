@@ -29,6 +29,35 @@
       "skyDay": 1,
       "skyNight": 1
     },
+    "body-02": {
+      "land": 1344,
+      "provenance": [
+        {
+          "range": [
+            "$07B72",
+            "$07B76"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$054DA",
+            "$054DC"
+          ],
+          "sha256": "4a092eda277e2cd5ac78afdc99416dfacd395dccb3aa7c5f9c1ac56ae2996ac4"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        }
+      ],
+      "road": 546,
+      "skyDay": 1,
+      "skyNight": 1
+    },
     "body-03": {
       "land": 1092,
       "provenance": [
@@ -36811,6 +36840,42 @@
       "skyDay": 1,
       "skyNight": 1
     },
+    "56": {
+      "land": 1344,
+      "provenance": [
+        {
+          "range": [
+            "$07B72",
+            "$07B76"
+          ],
+          "sha256": "76cc5805dab9b4eacefdb477f498020fd82bccdbc9c6a2d9ce10586ac85512b4"
+        },
+        {
+          "range": [
+            "$054DA",
+            "$054DC"
+          ],
+          "sha256": "4a092eda277e2cd5ac78afdc99416dfacd395dccb3aa7c5f9c1ac56ae2996ac4"
+        },
+        {
+          "range": [
+            "$5A178",
+            "$5A1A6"
+          ],
+          "sha256": "50aa81449a6c7143a6fc3e83ce52a96c2d4378099743a8fb00787f65cb6e0b53"
+        },
+        {
+          "range": [
+            "$07186",
+            "$07188"
+          ],
+          "sha256": "808427f82f6c099366e347b833a7ed01e57e209c7449c5f35dc379f2304515d9"
+        }
+      ],
+      "road": 1365,
+      "skyDay": 1,
+      "skyNight": 1
+    },
     "6": {
       "land": 1092,
       "provenance": [
@@ -55865,6 +55930,120 @@
       "sourceRecordSha256": "2c3ab34fca2519b77f7fd7cfe6f549f2ff03d36ea1f8ae16c5543ef4f02bc33f",
       "token": "$81"
     },
+    "$83": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E062->$0B2E0",
+        "$5443C->$0B2DE",
+        "$545A4->$0B2DE",
+        "$563D4->$0B2DD",
+        "$56D44->$0B2D0",
+        "$56D54->$0B2D0",
+        "$56D60->$0B2D0",
+        "$56DFA->$0B2D0",
+        "$56E28->$0B2D0"
+      ],
+      "pointer": "$0B2D2",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B23C",
+          "$0B240"
+        ],
+        "sha256": "98b3e45dfcb9669a0937d1b8b274d07685de9bb7f7d30904e8aa37e47364acf7"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "bb445aa2146f688ae440036706c9233b51100dea93002a3ff9d0d71f01ed16af",
+      "token": "$83"
+    },
+    "$84": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E062->$0B2E0",
+        "$5443C->$0B2DE",
+        "$545A4->$0B2DE",
+        "$563D4->$0B2DD",
+        "$56D44->$0B2D0",
+        "$56D54->$0B2D0",
+        "$56D60->$0B2D0",
+        "$56DFA->$0B2D0",
+        "$56E28->$0B2D0"
+      ],
+      "pointer": "$0B2D5",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B240",
+          "$0B244"
+        ],
+        "sha256": "56755b6e25ba5db68cdf995e853115d8e5a2d432e4fa667c70875d41468b377e"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "14c369cef933149345e150e133749ca27d48c92474744d3ec4ec6ec01e414669",
+      "token": "$84"
+    },
+    "$85": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E062->$0B2E0",
+        "$4E6A4->$0B2E5",
+        "$5443C->$0B2DE",
+        "$545A4->$0B2DE",
+        "$563D4->$0B2DD",
+        "$56D44->$0B2D0",
+        "$56D54->$0B2D0",
+        "$56D60->$0B2D0",
+        "$56DFA->$0B2D0",
+        "$56E28->$0B2D0"
+      ],
+      "pointer": "$0B2D8",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B244",
+          "$0B248"
+        ],
+        "sha256": "4c726b161593f6a711c63330ea189e8a30b7d7dae91e2a8e40d6ba2981f47753"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "8ae0e657962bcbb4c081794df862cb30b0995d4ba060bbf9fe01dfd6186a66ec",
+      "token": "$85"
+    },
+    "$86": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [
+        "$4E062->$0B2E0",
+        "$4E6A4->$0B2E5",
+        "$5443C->$0B2DE",
+        "$545A4->$0B2DE",
+        "$563D4->$0B2DD",
+        "$56D44->$0B2D0",
+        "$56D54->$0B2D0",
+        "$56D60->$0B2D0",
+        "$56DFA->$0B2D0",
+        "$56E28->$0B2D0"
+      ],
+      "pointer": "$0B2DB",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B248",
+          "$0B24C"
+        ],
+        "sha256": "bfbd5dd725dad630cfd5843dedf5ab523ee5954943024b463954525a6cdcefce"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "d488cd4df2582cd5893f6e6eef80d1407ab65d1aa5522226ada6d29ef4956b02",
+      "token": "$86"
+    },
     "$87": {
       "disposition": "recovered",
       "kind": "live",
@@ -56076,6 +56255,24 @@
       "source": "catalogue-immutable",
       "sourceRecordSha256": "8544f891fcea6ad77e62c9f92d9ef9a684b265abfe44d32da269e06a7f360ddc",
       "token": "$8B"
+    },
+    "$8C": {
+      "disposition": "recovered",
+      "kind": "live",
+      "mutableValueSource": "gameplay state through evidenced header/placement/live writers, not frozen Catalogue opening text",
+      "operands": [],
+      "pointer": "$0B3B6",
+      "pointerSource": "gameplay-opening",
+      "pointerSourceRange": {
+        "range": [
+          "$0B260",
+          "$0B264"
+        ],
+        "sha256": "871037621711878fed5bf7e126282813fefa6d6d91fdbab806d9b4211e96e1ca"
+      },
+      "source": "catalogue-immutable",
+      "sourceRecordSha256": "062d465014573eb35ad8f44acfebf21f232acaba436ea18eecc9e028d6d2d033",
+      "token": "$8C"
     },
     "$8D": {
       "disposition": "recovered",
