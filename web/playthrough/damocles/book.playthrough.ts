@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 
 import { playMiracle, playSaveBoth, playSaveEris } from './book.ts';
 import { recordRun, type Playing } from './run.ts';
-import { MEGA_TRADING_HAGGLED_START, startInTradingRoom } from './starts.ts';
+import { SUITED_FOR_MIDAS_START, startInTradingRoom } from './starts.ts';
 
 /// The BOOK endings, an Evidence Playthrough (#1050): one Playthrough Chapter per wish, since every
 /// wish takes the crystal. Each plays the whole route from Chapter 4's start (#1094, #1105): a Sale
@@ -44,7 +44,7 @@ for (const chapter of CHAPTERS) {
       testInfo,
       {
         id: chapter.id,
-        setup: await startInTradingRoom(page, MEGA_TRADING_HAGGLED_START),
+        setup: await startInTradingRoom(page, SUITED_FOR_MIDAS_START),
         title: chapter.title
       },
       chapter.play
