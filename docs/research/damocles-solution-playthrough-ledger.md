@@ -38,18 +38,18 @@ None in this chapter.
 
 ## The BOOK’s page 8: MERCENARY III NOW (`book-miracle`)
 
-Run 2026-12-02T10:38:19.044Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
+Run 2026-12-08T15:42:14.443Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; and a PRESSURE SUIT (slot 134), bought for 4,200.00 at the Trading Post at Capital City 15-03 on ERIS, and the HEAT RESIST SUIT, taken in ERIS POWER GENERATION at Capital City 14-05, for MIDAS, which has no air and is too hot: no route fetching them is played; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 9,800.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it after the PRESSURE SUIT’s 4,200.00; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:04 | 02-47-24 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:42 | 02-42-46 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:23 | 02-39-05 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:05 | 02-38-23 |
-| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:09:19 | 02-38-08 |
+| 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:05:16 | 02-42-12 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:49 | 02-38-39 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:27 | 02-38-01 |
+| 8.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $19 | Read page 8, MERCENARY III NOW. | ERIS | passed | 0:09:45 | 02-37-44 |
 
 ### Gaps
 
@@ -57,18 +57,18 @@ None in this chapter.
 
 ## The BOOK’s page 5: SAVE BOTH ERIS AND DAMOCLES (`book-save-both`)
 
-Run 2026-12-02T10:18:00.219Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
+Run 2026-12-08T15:21:05.266Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; and a PRESSURE SUIT (slot 134), bought for 4,200.00 at the Trading Post at Capital City 15-03 on ERIS, and the HEAT RESIST SUIT, taken in ERIS POWER GENERATION at Capital City 14-05, for MIDAS, which has no air and is too hot: no route fetching them is played; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 9,800.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it after the PRESSURE SUIT’s 4,200.00; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:40 | 02-42-49 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:42 | 02-38-46 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:16 | 02-38-12 |
-| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:10:13 | 02-37-15 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:05:14 | 02-42-14 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:57 | 02-38-31 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:46 | 02-37-42 |
+| 8.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $3C | Read page 5, SAVE BOTH ERIS AND DAMOCLES. | ERIS | passed | 0:10:47 | 02-36-42 |
 
 ### Gaps
 
@@ -76,18 +76,18 @@ None in this chapter.
 
 ## The BOOK’s page 3: SAVE ERIS FROM DAMOCLES (`book-save-eris`)
 
-Run 2026-12-02T10:28:15.211Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
+Run 2026-12-08T15:31:53.406Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; and a PRESSURE SUIT (slot 134), bought for 4,200.00 at the Trading Post at Capital City 15-03 on ERIS, and the HEAT RESIST SUIT, taken in ERIS POWER GENERATION at Capital City 14-05, for MIDAS, which has no air and is too hot: no route fetching them is played; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 9,800.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it after the PRESSURE SUIT’s 4,200.00; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.0 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) Sale, Purchase and the trading-room door | Sell the HI-FI back at MEGA TRADING, to pay for the BOOK. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:00:02 | 02-47-26 |
-| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:04:46 | 02-42-42 |
-| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:49 | 02-38-39 |
-| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:23 | 02-38-05 |
-| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:10:00 | 02-37-29 |
+| 8.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2 | Fly to MIDAS and take the MAGIC CRYSTAL. | MIDAS | passed | 0:05:32 | 02-41-56 |
+| 8.1b | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing; and damocles-trading-post-prices.md, What a post offers (ERIS $FD) | Fly the MAGIC CRYSTAL back to ERIS, to the Trading Post that sells the BOOK. This itinerary, MIDAS then the post, is the one chosen for this playthrough: no published solution gives one. | ERIS | passed | 0:08:53 | 02-38-35 |
+| 8.2 | [damocles-trading-post-prices.md](damocles-trading-post-prices.md) What a post offers | Buy the BOOK at the Trading Post at Eris 13,15. | ERIS | passed | 0:09:40 | 02-37-49 |
+| 8.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 2; The endings, $17 | From a fresh start, read page 3, SAVE ERIS FROM DAMOCLES. | ERIS | passed | 0:10:19 | 02-37-09 |
 
 ### Gaps
 
@@ -95,7 +95,7 @@ None in this chapter.
 
 ## Capital Spaceport to the Eagle (`chapter-1`)
 
-Run 2026-12-08T11:18:45.384Z. Start: a New Game: /damocles with no Session Resume record.
+Run 2026-12-08T15:51:59.623Z. Start: a New Game: /damocles with no Session Resume record.
 It assumes nothing a New Game does not give.
 
 11 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -103,16 +103,16 @@ It assumes nothing a New Game does not give.
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | stf14 ¶2 | At Capital Spaceport, go into the building and take the key to the VIP limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:35 | 02-46-53 |
-| 1.2 | stf14 ¶2 | Get into the limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:54 | 02-46-35 |
-| 1.3 | stf14 ¶2 | Drive to the first building you find, the State Office. | ERIS · CAPITAL CITY · 09-08 | passed | 0:01:29 | 02-46-00 |
-| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:37 | 02-45-51 |
-| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:46 | 02-45-42 |
-| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:02:00 | 02-45-28 |
-| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:31 | 02-43-57 |
-| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:05 | 02-43-23 |
-| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:36 | 02-42-52 |
-| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:05 | 02-42-23 |
-| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:07 | 02-42-21 |
+| 1.2 | stf14 ¶2 | Get into the limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:53 | 02-46-36 |
+| 1.3 | stf14 ¶2 | Drive to the first building you find, the State Office. | ERIS · CAPITAL CITY · 09-08 | passed | 0:01:28 | 02-46-01 |
+| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:36 | 02-45-53 |
+| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:44 | 02-45-44 |
+| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:01:59 | 02-45-29 |
+| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:30 | 02-43-58 |
+| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:04 | 02-43-24 |
+| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:35 | 02-42-53 |
+| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:04 | 02-42-25 |
+| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:06 | 02-42-23 |
 
 ### Gaps
 
@@ -120,18 +120,18 @@ None in this chapter.
 
 ## Moorby to NOVA TRIGGER 4 on Metis (`chapter-2`)
 
-Run 2026-11-30T08:05:44.895Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:00:04.241Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot beside EAGLE NINE S E at the Moorby School of Flying (end of Chapter 1); KEY - EAGLE 9SE carried, its pickup trigger spent; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 1: the impact clock and session time are a New Game’s, not about five minutes on; KEY- V.I.P. LIMO and the DAMOCLES FILE are not carried; the accepted reward is a fresh session’s, not the 20 million the haggle reaches.
 
 5 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | stf20 step 1; stf14 ¶5 | Fly to Key West 07.07 and take the Antigrav from the basement. ST Format 20 gives the square as 09.02; its own excursion (f), ST Format 14 and ST Format 15 all give Key West 07.07, which this step follows. | ERIS · KEY WEST · 07-07 · Floor 10 | passed | 0:03:43 | 02-43-45 |
-| 2.2 | stf20 step 2 | Fly to Snow Island 03.00, find NOVA TRIGGER 2 (the cupboard), take it, turn it on and drop it. | ERIS · SNOW ISLAND · 03-00 | passed | 0:08:36 | 02-38-52 |
-| 2.3 | stf20 step 3 | Fly to Capital City 11.08, pick up the Eagle, take the lift down to the basement. | ERIS · CAPITAL CITY · 11-08 · Floor 10 | passed | 0:13:01 | 02-34-27 |
-| 2.4 | stf20 step 4 | Walk into the transporters by their arrowed sides until you come out at the Metis moon base, 00.06. The step takes the first hop by walking and the rest by the digit key. | METIS · METIS MOONBASE · 00-06 · Floor 9 | passed | 0:13:21 | 02-34-07 |
-| 2.5 | stf20 step 4 | Ride on round the ring to Metis 00.06. Take the transporter, go outside, drop the Eagle and fly to 05.06; take the Eagle again, go in, walk to the table to open a secret door, go through, drop the transporter and take NOVA TRIGGER 4 (the washbasin); turn it on and drop it. | METIS · METIS MOONBASE · 05-06 | passed | 0:19:49 | 02-27-39 |
+| 2.1 | stf20 step 1; stf14 ¶5 | Fly to Key West 07.07 and take the Antigrav from the basement. ST Format 20 gives the square as 09.02; its own excursion (f), ST Format 14 and ST Format 15 all give Key West 07.07, which this step follows. | ERIS · KEY WEST · 07-07 · Floor 10 | passed | 0:03:12 | 02-44-16 |
+| 2.2 | stf20 step 2 | Fly to Snow Island 03.00, find NOVA TRIGGER 2 (the cupboard), take it, turn it on and drop it. | ERIS · SNOW ISLAND · 03-00 | passed | 0:08:46 | 02-38-43 |
+| 2.3 | stf20 step 3 | Fly to Capital City 11.08, pick up the Eagle, take the lift down to the basement. | ERIS · CAPITAL CITY · 11-08 · Floor 10 | passed | 0:11:46 | 02-35-43 |
+| 2.4 | stf20 step 4 | Walk into the transporters by their arrowed sides until you come out at the Metis moon base, 00.06. The step takes the first hop by walking and the rest by the digit key. | METIS · METIS MOONBASE · 00-06 · Floor 9 | passed | 0:12:04 | 02-35-24 |
+| 2.5 | stf20 step 4 | Ride on round the ring to Metis 00.06. Take the transporter, go outside, drop the Eagle and fly to 05.06; take the Eagle again, go in, walk to the table to open a secret door, go through, drop the transporter and take NOVA TRIGGER 4 (the washbasin); turn it on and drop it. | METIS · METIS MOONBASE · 05-06 | passed | 0:14:26 | 02-33-02 |
 
 ### Gaps
 
@@ -139,14 +139,14 @@ None in this chapter.
 
 ## Moorby to Key West the short way (`chapter-2-seam`)
 
-Run 2026-11-29T19:37:55.097Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T15:57:06.822Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot beside EAGLE NINE S E at the Moorby School of Flying (end of Chapter 1); KEY - EAGLE 9SE carried, its pickup trigger spent; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 1: the impact clock and session time are a New Game’s, not about five minutes on; KEY- V.I.P. LIMO and the DAMOCLES FILE are not carried; the accepted reward is a fresh session’s, not the 20 million the haggle reaches.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2s.1 | stf20 step 1; stf14 ¶5 | Fly from the Moorby School of Flying to Key West 07.07, the short way. | ERIS · KEY WEST · 07-07 | passed | 0:03:24 | 02-44-04 |
+| 2s.1 | stf20 step 1; stf14 ¶5 | Fly from the Moorby School of Flying to Key West 07.07, the short way. | ERIS · KEY WEST · 07-07 | passed | 0:02:55 | 02-44-33 |
 
 ### Gaps
 
@@ -154,17 +154,17 @@ None in this chapter.
 
 ## Metis to buying the HI-FI on Gaea (`chapter-3`)
 
-Run 2026-11-30T08:25:36.889Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:14:32.480Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in NIXON INTR COURT’s back room at Metis 05-06, beside Transporter slot 67, which lies there (end of Chapter 2); EAGLE NINE S E, the ANTIGRAV and KEY - EAGLE 9SE carried; NOVA TRIGGERs 2 and 4 switched on, each where it was found rather than where Chapter 2 dropped it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 2: the impact clock and session time are a New Game’s, not about thirty-five minutes on; no landing script has run.
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:00:39 | 02-46-49 |
-| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:07:32 | 02-39-57 |
-| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | passed | 0:13:01 | 02-34-28 |
-| 3.4 | stf20 step 6 | Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:18:33 | 02-28-55 |
+| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:00:38 | 02-46-50 |
+| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:03:14 | 02-44-14 |
+| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | passed | 0:05:31 | 02-41-58 |
+| 3.4 | stf20 step 6 | Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:07:31 | 02-39-57 |
 
 ### Gaps
 
@@ -172,18 +172,18 @@ None in this chapter.
 
 ## Chaldea to the destruction of ICARUS (`chapter-4`)
 
-Run 2026-12-02T10:47:40.053Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:22:05.902Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
-When ICARUS was destroyed the impact clock had 2:40:07 left, 1:00:17 more than the 5,990 s that ICARUS destroyed in time needs.
+When ICARUS was destroyed the impact clock had 2:39:09 left, 0:59:19 more than the 5,990 s that ICARUS destroyed in time needs.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:39 | 02-43-50 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:05 | 02-40-24 |
-| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:07:59 | 02-39-29 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:03 | 02-43-25 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:08:03 | 02-39-25 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:08:58 | 02-38-31 |
 
 ### Gaps
 
@@ -191,16 +191,16 @@ None in this chapter.
 
 ## Chaldea to the destruction of DAMOCLES (`chapter-6`)
 
-Run 2026-12-02T09:52:44.899Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:31:05.455Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6.1 | stf14 ¶10; stf15 step 10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:46 | 02-43-42 |
-| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:06:50 | 02-40-38 |
-| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:22 | 02-40-06 |
+| 6.1 | stf14 ¶10; stf15 step 10 | Go to Ur City 09.02 and take the NOVABOMB from the basement. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:02 | 02-43-27 |
+| 6.2 | stf14 ¶12; stf15 steps 14–15 | Leave the planet by spaceship and head straight for Damocles; land and leave the NOVABOMB on its surface. | DAMOCLES | passed | 0:07:02 | 02-40-26 |
+| 6.3 | stf14 ¶12; stf15 step 16 | Fly to a safe distance and switch all the detonators on: the last, NOVA TRIGGER 3 (the HI-FI). | DAMOCLES | passed | 0:07:34 | 02-39-54 |
 
 ### Gaps
 
@@ -208,17 +208,17 @@ None in this chapter.
 
 ## The GHETTOBLASTER, GEIGER COUNTER, A TO Z COMPUTER and SIGHTS (`devices`)
 
-Run 2026-12-08T06:43:33.155Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:38:40.952Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside Capital Spaceport on ERIS, 07-08, where a New Game starts; the GHETTOBLASTER, the GEIGER COUNTER, the A TO Z COMPUTER and SIGHTS carried: no route gathering them is played, since they lie on several Bodies; the NOVABOMB left on ERIS 1,500 units from the start, rather than in Ur City on GAEA, where it is found; unlike a played route: the impact clock and session time are a New Game’s; no switch is on and no offer is accepted.
 
 4 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 1 | Switch the GHETTOBLASTER on, put it down, pick it up again and switch it off. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:05 | 02-47-24 |
+| 10.1 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 1 | Switch the GHETTOBLASTER on, put it down, pick it up again and switch it off. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:04 | 02-47-24 |
 | 10.2 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 2 | Switch the GEIGER COUNTER on near the NOVABOMB, listen, and switch it off. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:11 | 02-47-17 |
-| 10.3 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 3 | Open the A TO Z COMPUTER at Capital Spaceport and read where you are. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:14 | 02-47-14 |
-| 10.4 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 4 | Carry SIGHTS, put them down and pick them up again. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:16 | 02-47-13 |
+| 10.3 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 3 | Open the A TO Z COMPUTER at Capital Spaceport and read where you are. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:15 | 02-47-13 |
+| 10.4 | [damocles-devices-and-sights.md](damocles-devices-and-sights.md) What was found, item 4 | Carry SIGHTS, put them down and pick them up again. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:16 | 02-47-12 |
 
 ### Gaps
 
@@ -226,8 +226,8 @@ None in this chapter.
 
 ## DAMOCLES destroyed from the AUTHORS COMPUTER (`ending-authors-computer-damocles`)
 
-Run 2026-12-02T10:17:03.236Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
+Run 2026-12-08T15:20:08.193Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
@@ -235,7 +235,7 @@ It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: n
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047 | Walk east into Authors House’s west wall. | DION · 14-13 | passed | 0:00:08 | 02-29-53 |
 | 7.2 | [damocles-endgame.md](damocles-endgame.md) Boarding the AUTHOR'S CHAIR, for #1047; Live runs for #626 | Take the AUTHORS COMPUTER, sit on the AUTHOR’S CHAIR and open the computer. | DION · 14-13 | passed | 0:00:32 | 02-29-29 |
-| 7.3b | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $12; Live runs for #626 | Choose option 4, set it to 29 and press *. | DION · 14-13 | passed | 0:00:55 | 02-29-05 |
+| 7.3b | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $12; Live runs for #626 | Choose option 4, set it to 29 and press *. | DION · 14-13 | passed | 0:00:56 | 02-29-05 |
 
 ### Gaps
 
@@ -243,8 +243,8 @@ None in this chapter.
 
 ## ICARUS destroyed from the AUTHORS COMPUTER (`ending-authors-computer-icarus`)
 
-Run 2026-12-02T10:15:43.289Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
-It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
+Run 2026-12-08T15:18:48.171Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units; nothing carried; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it; unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
@@ -262,15 +262,15 @@ None in this chapter.
 
 ## The NOVABOMB set off carried, in space (`ending-bomb-carried-in-space`)
 
-Run 2026-11-30T17:16:56.045Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:06:15.651Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-45 |
-| 9.7 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626 | Carry the NOVABOMB into space and switch the last NOVA TRIGGER on. |  | passed | 0:04:26 | 02-43-03 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:01 | 02-43-27 |
+| 9.7 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626 | Carry the NOVABOMB into space and switch the last NOVA TRIGGER on. |  | passed | 0:04:44 | 02-42-45 |
 
 ### Gaps
 
@@ -278,15 +278,15 @@ None in this chapter.
 
 ## The NOVABOMB set off carried, on GAEA (`ending-bomb-carried-on-a-body`)
 
-Run 2026-11-30T17:13:08.481Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:02:09.213Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:42 | 02-43-46 |
-| 9.6 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626; Answers, item 2 | Carry the NOVABOMB and switch the last NOVA TRIGGER on while standing on a Body. | GAEA | passed | 0:03:46 | 02-43-43 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:01 | 02-43-27 |
+| 9.6 | [damocles-endgame.md](damocles-endgame.md) Live runs for #626; Answers, item 2 | Carry the NOVABOMB and switch the last NOVA TRIGGER on while standing on a Body. | GAEA | passed | 0:04:05 | 02-43-24 |
 
 ### Gaps
 
@@ -294,15 +294,15 @@ None in this chapter.
 
 ## The NOVABOMB set off on ERIS (`ending-bomb-on-eris`)
 
-Run 2026-11-30T17:04:25.629Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:52:21.849Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:46 | 02-43-42 |
-| 9.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $13 | Land the NOVABOMB on ERIS, then switch the last NOVA TRIGGER on from space. | ERIS | passed | 0:07:07 | 02-40-21 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:01 | 02-43-27 |
+| 9.4 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $13 | Land the NOVABOMB on ERIS, then switch the last NOVA TRIGGER on from space. | ERIS | passed | 0:08:10 | 02-39-18 |
 
 ### Gaps
 
@@ -310,14 +310,14 @@ None in this chapter.
 
 ## The impact with the offer accepted (`ending-clock-out-accepted`)
 
-Run 2026-11-30T16:59:34.986Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:47:29.465Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.2 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer accepted, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-23 |
+| 9.2 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer accepted, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-24 |
 
 ### Gaps
 
@@ -325,14 +325,14 @@ None in this chapter.
 
 ## The impact with the offer refused (`ending-clock-out-refused`)
 
-Run 2026-11-30T17:02:00.306Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:49:55.162Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent; the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play; unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer refused, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-23 |
+| 9.3 | [damocles-endgame.md](damocles-endgame.md) What was found, item 4; The endings, $0F | Let the impact clock run out with the offer refused, away from ERIS. | GAEA | passed | 0:02:24 | 00-00-24 |
 
 ### Gaps
 
@@ -340,14 +340,14 @@ None in this chapter.
 
 ## The last trigger switched on before the NOVABOMB is moved (`ending-gaea`)
 
-Run 2026-11-30T17:11:34.222Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:00:33.089Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $0E | Switch the last NOVA TRIGGER on before the NOVABOMB has been moved. | GAEA | passed | 0:01:33 | 02-45-55 |
+| 9.5 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $0E | Switch the last NOVA TRIGGER on before the NOVABOMB has been moved. | GAEA | passed | 0:01:35 | 02-45-54 |
 
 ### Gaps
 
@@ -355,16 +355,16 @@ None in this chapter.
 
 ## ICARUS destroyed too late (`ending-too-late`)
 
-Run 2026-11-30T16:52:03.697Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T16:38:58.977Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played Chapter 3: session time is a New Game’s, not about an hour on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:44 | 01-34-36 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:07:02 | 01-31-18 |
-| 9.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $11 | Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock. | ICARUS | passed | 0:07:30 | 01-30-51 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:01 | 01-34-20 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:08:01 | 01-30-19 |
+| 9.1 | [damocles-endgame.md](damocles-endgame.md) What was found, item 3; The endings, $11 | Destroy ICARUS as in Chapter 4, but with under 5,990 s left on the impact clock. | ICARUS | passed | 0:08:29 | 01-29-52 |
 
 ### Gaps
 
@@ -372,15 +372,15 @@ None in this chapter.
 
 ## The AUTHORS COMPUTER destroyed with DION: the unravelling (`ending-unravelling`)
 
-Run 2026-12-01T14:04:22.197Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:43:40.961Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on Gaea (end of Chapter 3); EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it; a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:03:43 | 02-43-46 |
-| 9.8 | [damocles-endgame.md](damocles-endgame.md) What was found, items 3 and 6; The endings, $01 and $1A; Live runs for #626 | Land the NOVABOMB on DION, switch the last NOVA TRIGGER on from space, then wait in space. | DION | passed | 0:11:51 | 02-35-37 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:04:01 | 02-43-28 |
+| 9.8 | [damocles-endgame.md](damocles-endgame.md) What was found, items 3 and 6; The endings, $01 and $1A; Live runs for #626 | Land the NOVABOMB on DION, switch the last NOVA TRIGGER on from space, then wait in space. | DION | passed | 0:12:30 | 02-34-59 |
 
 ### Gaps
 
@@ -388,16 +388,16 @@ None in this chapter.
 
 ## DAMOCLES destroyed by stacked EXPLOSIVEs (`explosives-damocles`)
 
-Run 2026-12-02T11:52:38.668Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:11:01.094Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.7 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to DAMOCLES and land on it. | DAMOCLES | passed | 0:03:00 | 02-44-29 |
-| 8.7b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | DAMOCLES | passed | 0:03:15 | 02-44-13 |
-| 8.7c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $12 | Take off into space and wait for the fuse. | DAMOCLES | passed | 0:06:30 | 02-40-58 |
+| 8.7 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to DAMOCLES and land on it. | DAMOCLES | passed | 0:03:09 | 02-44-19 |
+| 8.7b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | DAMOCLES | passed | 0:03:30 | 02-43-58 |
+| 8.7c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $12 | Take off into space and wait for the fuse. | DAMOCLES | passed | 0:06:45 | 02-40-43 |
 
 ### Gaps
 
@@ -405,16 +405,140 @@ None in this chapter.
 
 ## ICARUS destroyed by stacked EXPLOSIVEs (`explosives-icarus`)
 
-Run 2026-12-02T11:59:10.435Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:17:47.995Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it; KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body; the first offer accepted (script flag bit 0) and the State Office triggers spent; the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020); unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on.
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:31 | 02-43-57 |
-| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:03:46 | 02-43-42 |
-| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:23 | 02-40-05 |
+| 8.6 | [damocles-space-flight.md](damocles-space-flight.md) Range, nearest Body and arrival; Landing | Fly the EXPLOSIVEs and the TIMED DETONATOR to ICARUS and land. | ICARUS | passed | 0:03:48 | 02-43-40 |
+| 8.6b | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; Live runs for #649 | Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others. | ICARUS | passed | 0:04:13 | 02-43-16 |
+| 8.6c | [damocles-endgame.md](damocles-endgame.md) The TIMED DETONATOR decoded; What was found, items 3 and 5; The endings, $10 | Take off into space and wait for the fuse. | ICARUS | passed | 0:07:50 | 02-39-38 |
+
+### Gaps
+
+None in this chapter.
+
+## The ACME UNIVERSAL on ICARUS (`hazard-acme-universal`)
+
+Run 2026-12-08T17:27:17.186Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose icarus stands on ICARUS: no route there is played; carried: the ACME UNIVERSAL, the Offered Object of the Trading Post at Birmingham Island 09-14 on DION; no route fetching it is played; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.9 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Hazard evaluator (`$0543FA`), its four callers, and protective items | Stand on ICARUS carrying the ACME UNIVERSAL, then put it down. | ICARUS · 02-01 | passed | 0:00:16 | 02-47-13 |
+
+### Gaps
+
+None in this chapter.
+
+## The emergency escape over TRITON (`hazard-emergency-escape`)
+
+Run 2026-12-08T17:29:52.067Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in MEGA TRADING’s trading room at Chaldea 05-06 on GAEA: no route there is played; EAGLE NINE S E and KEY - EAGLE 9SE carried, as Chapter 2 takes them; the first offer accepted (script flag bit 0) and the State Office triggers spent; unlike a played route: the impact clock, session time and balance are a New Game’s.
+
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.13 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) High-pressure emergency escape (`$05581C`) | Fly EAGLE NINE S E down into TRITON until the emergency escape lifts it out. | TRITON | passed | 0:02:09 | 02-45-20 |
+
+### Gaps
+
+None in this chapter.
+
+## Held indoors on METIS (`hazard-indoors`)
+
+Run 2026-12-08T17:27:50.546Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot in NIXON INTR COURT’s back room at Metis 05-06, where Chapter 2 ends: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.11 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`) | Walk out of NIXON INTR COURT on METIS, and straight back in. | METIS · 05-06 | passed | 0:01:07 | 02-46-22 |
+| 13.12 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`) | Walk out again, and back in. | METIS · 05-06 | passed | 0:02:00 | 02-45-29 |
+
+### Gaps
+
+None in this chapter.
+
+## No air on ICARUS: suffocated (`hazard-no-air`)
+
+Run 2026-12-08T17:26:11.645Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose icarus stands on ICARUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.1 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Hazard evaluator (`$0543FA`), its four callers, and protective items | Stand on ICARUS carrying nothing. | ICARUS · 02-01 | passed | 0:00:00 | 02-47-28 |
+| 13.2 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`) | Wait out the ten seconds. | ICARUS | passed | 0:00:15 | 02-47-18 |
+
+### Gaps
+
+None in this chapter.
+
+## A PRESSURE SUIT and the HEAT RESIST SUIT on ICARUS (`hazard-suits`)
+
+Run 2026-12-08T17:27:00.017Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose icarus stands on ICARUS: no route there is played; carried: the HEAT RESIST SUIT, found in ERIS POWER GENERATION at Capital City 14-05; the PRESSURE SUIT slot 134, the Offered Object of the Trading Post at Capital City 15-03 on ERIS; no route fetching them is played; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.7 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Hazard evaluator (`$0543FA`), its four callers, and protective items | Stand on ICARUS carrying a PRESSURE SUIT and the HEAT RESIST SUIT, then put the HEAT RESIST SUIT down. | ICARUS · 02-01 | passed | 0:00:16 | 02-47-12 |
+
+### Gaps
+
+None in this chapter.
+
+## THERMAL UNDIES on BACCHUS (`hazard-thermal-undies`)
+
+Run 2026-12-08T17:27:33.973Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose bacchus-transporter stands on BACCHUS: no route there is played; carried: THERMAL UNDIES, found on Bare Island on ERIS; no route fetching it is played; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+1 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.10 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Original Atari ST bug at `$054434` / `$05443A` (cold-protection infinite loop) | Stand on BACCHUS carrying THERMAL UNDIES. | BACCHUS · 02-08 | passed | 0:00:15 | 02-47-13 |
+
+### Gaps
+
+None in this chapter.
+
+## Too cold on BACCHUS: frozen (`hazard-too-cold`)
+
+Run 2026-12-08T17:26:43.811Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose bacchus-transporter stands on BACCHUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.5 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Hazard evaluator (`$0543FA`), its four callers, and protective items | Stand on BACCHUS carrying nothing. | BACCHUS · 02-08 | passed | 0:00:00 | 02-47-28 |
+| 13.6 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`) | Wait out the ten seconds. | BACCHUS | passed | 0:00:15 | 02-47-18 |
+
+### Gaps
+
+None in this chapter.
+
+## Too hot on ICARUS in a PRESSURE SUIT: fried (`hazard-too-hot`)
+
+Run 2026-12-08T17:26:27.911Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+It assumes: on foot where the arrival Pose icarus stands on ICARUS: no route there is played; carried: the PRESSURE SUIT slot 134, the Offered Object of the Trading Post at Capital City 15-03 on ERIS; no route fetching it is played; unlike a played route: the impact clock, session time and balance are a New Game’s; no offer is accepted.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.3 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Hazard evaluator (`$0543FA`), its four callers, and protective items | Stand on ICARUS carrying a PRESSURE SUIT. | ICARUS · 02-01 | passed | 0:00:00 | 02-47-28 |
+| 13.4 | [damocles-environmental-hazards.md](damocles-environmental-hazards.md) Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`) | Wait out the ten seconds. | ICARUS | passed | 0:00:15 | 02-47-18 |
 
 ### Gaps
 
@@ -422,7 +546,7 @@ None in this chapter.
 
 ## The bank alarm, $08 (`trigger-bank-alarm`)
 
-Run 2026-12-08T10:08:41.191Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:32:02.005Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside LAWSON BANK HQ at Capital City 15-12 on ERIS: no route there is played; carried: DOOR KEY A slot 32, which the vault door on Floor 10 asks for (key base $20 + index 0), found at Metis Moonbase 01-03; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -437,14 +561,14 @@ None in this chapter.
 
 ## Uncles Casino’s bet taken, $3F (`trigger-casino-accepted`)
 
-Run 2026-12-08T10:13:46.960Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:37:02.683Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.13 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into UNCLES CASINO on BACCHUS and answer Y to the bet. | BACCHUS · 01-03 · Floor 0 | passed | 0:00:21 | 02-47-07 |
+| 11.13 | [damocles-location-triggers.md](damocles-location-triggers.md) The scripts | Walk into UNCLES CASINO on BACCHUS and answer Y to the bet. | BACCHUS · 01-03 · Floor 0 | passed | 0:00:21 | 02-47-08 |
 
 ### Gaps
 
@@ -452,7 +576,7 @@ It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS
 
 ## Uncles Casino’s bet declined, $3F (`trigger-casino-declined`)
 
-Run 2026-12-08T10:14:09.744Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:37:24.985Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside UNCLES CASINO at Bacchus Waystation 01-03 on BACCHUS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -467,7 +591,7 @@ None in this chapter.
 
 ## The court’s reparations, $1E (`trigger-court-reparations`)
 
-Run 2026-12-08T10:12:21.282Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:35:38.128Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside DOOBERRYS SOLICITORS at Metis Moonbase 00-06 on METIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -482,14 +606,14 @@ None in this chapter.
 
 ## The estate agent’s sale, $1F (`trigger-estate-agent`)
 
-Run 2026-12-08T10:11:49.694Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:35:08.292Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside ESTATE AGENTS at Chaldea 06-08 on GAEA: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.8 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out. | GAEA · 06-08 · Floor 1 | passed | 0:00:30 | 02-46-58 |
+| 11.8 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out. | GAEA · 06-08 · Floor 1 | passed | 0:00:29 | 02-47-00 |
 
 ### Gaps
 
@@ -497,7 +621,7 @@ None in this chapter.
 
 ## The GUM STORE’s gift, $07 (`trigger-gum-gift`)
 
-Run 2026-12-08T10:11:32.005Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:34:51.181Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside the GUM STORE at Politburo City 03-07 on VESTA: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -512,7 +636,7 @@ None in this chapter.
 
 ## The state lottery without a ticket, $0D (`trigger-lottery-no-ticket`)
 
-Run 2026-12-08T10:13:17.196Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:36:33.644Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -527,7 +651,7 @@ None in this chapter.
 
 ## The state lottery with the LOTTERY TICKET, $0D (`trigger-lottery-ticket`)
 
-Run 2026-12-08T10:13:32.104Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:36:48.160Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: no route there is played; carried: the LOTTERY TICKET, found in LLOYDS GP4 INVESTMENT on CLOTHO; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -542,14 +666,14 @@ It assumes: on foot outside IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES: n
 
 ## The arrival home and the answering machine, $09 and $0C (`trigger-novagen`)
 
-Run 2026-12-08T10:10:58.735Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:34:18.320Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside NOVAGEN OFFICE at Birmingham Island 02-11 on DION: no route there is played; carried: DOOR KEY A slot 33, which NOVAGEN OFFICE’s door asks for (key base $21), found in ANNIES BAR, Dion East; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 2 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.5 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into NOVAGEN OFFICE on Birmingham Island, DION. | DION · 02-11 · Floor 0 | passed | 0:00:07 | 02-47-21 |
+| 11.5 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Walk into NOVAGEN OFFICE on Birmingham Island, DION. | DION · 02-11 · Floor 0 | passed | 0:00:07 | 02-47-22 |
 | 11.6 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride up to Floor 1 of NOVAGEN OFFICE and walk west through the door. | DION · 02-11 · Floor 1 | passed | 0:00:31 | 02-46-57 |
 
 ### Gaps
@@ -558,7 +682,7 @@ None in this chapter.
 
 ## The moved post office, $1C (`trigger-post-office`)
 
-Run 2026-12-08T10:09:37.829Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:32:58.224Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside ERIS POST OFFICE HQ at Capital City 12-14 on ERIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -573,7 +697,7 @@ None in this chapter.
 
 ## The prison sentence, $3D (`trigger-prison`)
 
-Run 2026-12-08T10:12:55.180Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:36:11.539Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside TIMEWARP PRISON at Metis Moonbase 02-06 on METIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -588,7 +712,7 @@ None in this chapter.
 
 ## The security warning, $0A (`trigger-security-warning`)
 
-Run 2026-12-08T10:10:42.372Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:34:02.246Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside AUTHORS HOUSE at Birmingham Island 14-13 on DION: no route there is played; carried: DOOR KEY A slot 30, which AUTHORS HOUSE’s door asks for (key base $1E), found at Chaldea 04-13 on GAEA; no route fetching it is played; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -603,14 +727,14 @@ None in this chapter.
 
 ## The tax collector, $1D (`trigger-tax-collector`)
 
-Run 2026-12-08T10:10:11.852Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
+Run 2026-12-08T17:33:31.806Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
 It assumes: on foot outside EXCHEQUER DISTRICT A at Capital City 01-01 on ERIS: no route there is played; nothing carried; unlike a played route: the impact clock, session time and balance (9,000.00) are a New Game’s; no offer is accepted.
 
 1 passed, 0 failed, 0 not reached. Page errors: 0.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.3 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride EXCHEQUER DISTRICT A’s lift to Floor 1 and walk out. | ERIS · CAPITAL CITY · 01-01 · Floor 1 | passed | 0:00:29 | 02-46-59 |
+| 11.3 | [damocles-location-triggers.md](damocles-location-triggers.md) The tables | Ride EXCHEQUER DISTRICT A’s lift to Floor 1 and walk out. | ERIS · CAPITAL CITY · 01-01 · Floor 1 | passed | 0:00:29 | 02-47-00 |
 
 ### Gaps
 
@@ -618,38 +742,38 @@ None in this chapter.
 
 ## New Game to the destruction of ICARUS, unbroken (`unbroken`)
 
-Run 2026-11-30T10:02:04.361Z. Start: a New Game: /damocles with no Session Resume record.
+Run 2026-12-08T17:56:23.881Z. Start: a New Game: /damocles with no Session Resume record.
 It assumes nothing a New Game does not give.
 
 23 passed, 0 failed, 0 not reached. Page errors: 0.
 
-When ICARUS was destroyed the impact clock had 1:55:15 left, 0:15:25 more than the 5,990 s that ICARUS destroyed in time needs.
+When ICARUS was destroyed the impact clock had 2:12:01 left, 0:32:11 more than the 5,990 s that ICARUS destroyed in time needs.
 
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | stf14 ¶2 | At Capital Spaceport, go into the building and take the key to the VIP limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:35 | 02-46-53 |
 | 1.2 | stf14 ¶2 | Get into the limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:53 | 02-46-35 |
 | 1.3 | stf14 ¶2 | Drive to the first building you find, the State Office. | ERIS · CAPITAL CITY · 09-08 | passed | 0:01:28 | 02-46-00 |
-| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:36 | 02-45-53 |
-| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:44 | 02-45-44 |
-| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:01:59 | 02-45-29 |
-| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:30 | 02-43-58 |
-| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:03 | 02-43-25 |
-| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:34 | 02-42-54 |
-| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:03 | 02-42-26 |
-| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:05 | 02-42-24 |
-| 2.1 | stf20 step 1; stf14 ¶5 | Fly to Key West 07.07 and take the Antigrav from the basement. ST Format 20 gives the square as 09.02; its own excursion (f), ST Format 14 and ST Format 15 all give Key West 07.07, which this step follows. | ERIS · KEY WEST · 07-07 · Floor 10 | passed | 0:08:47 | 02-38-41 |
-| 2.2 | stf20 step 2 | Fly to Snow Island 03.00, find NOVA TRIGGER 2 (the cupboard), take it, turn it on and drop it. | ERIS · SNOW ISLAND · 03-00 | passed | 0:13:37 | 02-33-51 |
-| 2.3 | stf20 step 3 | Fly to Capital City 11.08, pick up the Eagle, take the lift down to the basement. | ERIS · CAPITAL CITY · 11-08 · Floor 10 | passed | 0:18:03 | 02-29-26 |
-| 2.4 | stf20 step 4 | Walk into the transporters by their arrowed sides until you come out at the Metis moon base, 00.06. The step takes the first hop by walking and the rest by the digit key. | METIS · METIS MOONBASE · 00-06 · Floor 9 | passed | 0:18:22 | 02-29-07 |
-| 2.5 | stf20 step 4 | Ride on round the ring to Metis 00.06. Take the transporter, go outside, drop the Eagle and fly to 05.06; take the Eagle again, go in, walk to the table to open a secret door, go through, drop the transporter and take NOVA TRIGGER 4 (the washbasin); turn it on and drop it. | METIS · METIS MOONBASE · 05-06 | passed | 0:24:44 | 02-22-44 |
-| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:25:33 | 02-21-56 |
-| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:33:31 | 02-13-57 |
-| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | passed | 0:39:46 | 02-07-43 |
-| 3.4 | stf20 step 6 | Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:45:30 | 02-01-58 |
-| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:48:39 | 01-58-49 |
-| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:51:56 | 01-55-32 |
-| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:52:53 | 01-54-35 |
+| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:38 | 02-45-51 |
+| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:46 | 02-45-42 |
+| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:02:00 | 02-45-28 |
+| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:31 | 02-43-57 |
+| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:05 | 02-43-23 |
+| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:36 | 02-42-52 |
+| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:05 | 02-42-23 |
+| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:07 | 02-42-21 |
+| 2.1 | stf20 step 1; stf14 ¶5 | Fly to Key West 07.07 and take the Antigrav from the basement. ST Format 20 gives the square as 09.02; its own excursion (f), ST Format 14 and ST Format 15 all give Key West 07.07, which this step follows. | ERIS · KEY WEST · 07-07 · Floor 10 | passed | 0:08:19 | 02-39-09 |
+| 2.2 | stf20 step 2 | Fly to Snow Island 03.00, find NOVA TRIGGER 2 (the cupboard), take it, turn it on and drop it. | ERIS · SNOW ISLAND · 03-00 | passed | 0:13:55 | 02-33-34 |
+| 2.3 | stf20 step 3 | Fly to Capital City 11.08, pick up the Eagle, take the lift down to the basement. | ERIS · CAPITAL CITY · 11-08 · Floor 10 | passed | 0:16:55 | 02-30-33 |
+| 2.4 | stf20 step 4 | Walk into the transporters by their arrowed sides until you come out at the Metis moon base, 00.06. The step takes the first hop by walking and the rest by the digit key. | METIS · METIS MOONBASE · 00-06 · Floor 9 | passed | 0:17:14 | 02-30-14 |
+| 2.5 | stf20 step 4 | Ride on round the ring to Metis 00.06. Take the transporter, go outside, drop the Eagle and fly to 05.06; take the Eagle again, go in, walk to the table to open a secret door, go through, drop the transporter and take NOVA TRIGGER 4 (the washbasin); turn it on and drop it. | METIS · METIS MOONBASE · 05-06 | passed | 0:19:34 | 02-27-54 |
+| 3.1 | stf20 step 5 | Walk into the transporters by their arrowed sides until you reach Ur City 07.01. Find NOVA TRIGGER 1 (the sideboard), take it, turn it on and drop it. The step takes the first hop by walking and the rest by the digit key. | GAEA · UR CITY · 07-01 | passed | 0:20:23 | 02-27-06 |
+| 3.2 | stf20 step 6 | Go back through the transporter to Chaldea 08.08, then fly to 06.06 and take the gold bar from the basement. | GAEA · CHALDEA METROPOLIS · 06-06 · Floor 10 | passed | 0:22:54 | 02-24-34 |
+| 3.3 | stf20 step 6 | Fly to 04.06 and sell the gold bar. | GAEA · CHALDEA METROPOLIS · 04-06 | passed | 0:25:47 | 02-21-41 |
+| 3.4 | stf20 step 6 | Then buy NOVA TRIGGER 3 (the HI-FI) at 05.06. | GAEA · CHALDEA METROPOLIS · 05-06 | passed | 0:27:44 | 02-19-44 |
+| 4.1 | stf20 step 7 | Fly to Ur City 09.02 and take the NOVABOMB from Floor 10. | GAEA · UR CITY · 09-02 · Floor 10 | passed | 0:31:10 | 02-16-18 |
+| 4.2 | stf20 step 8 | Fly to ICARUS, land and leave the NOVABOMB there. | ICARUS | passed | 0:35:10 | 02-12-18 |
+| 4.3 | stf20 step 8 | Take off into space and switch NOVA TRIGGER 3 (the HI-FI) on. | ICARUS | passed | 0:36:07 | 02-11-21 |
 
 ### Gaps
 

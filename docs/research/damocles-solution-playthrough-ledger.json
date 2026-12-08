@@ -7,7 +7,7 @@
     }
   },
   "book-miracle": {
-    "started": "2026-12-02T10:38:19.044Z",
+    "started": "2026-12-08T15:42:14.443Z",
     "steps": {
       "8.0": "passed",
       "8.1": "passed",
@@ -17,7 +17,7 @@
     }
   },
   "book-save-both": {
-    "started": "2026-12-02T10:18:00.219Z",
+    "started": "2026-12-08T15:21:05.266Z",
     "steps": {
       "8.0": "passed",
       "8.1": "passed",
@@ -27,7 +27,7 @@
     }
   },
   "book-save-eris": {
-    "started": "2026-12-02T10:28:15.211Z",
+    "started": "2026-12-08T15:31:53.406Z",
     "steps": {
       "8.0": "passed",
       "8.1": "passed",
@@ -37,7 +37,7 @@
     }
   },
   "chapter-1": {
-    "started": "2026-12-08T11:18:45.384Z",
+    "started": "2026-12-08T15:51:59.623Z",
     "steps": {
       "1.1": "passed",
       "1.2": "passed",
@@ -53,7 +53,7 @@
     }
   },
   "chapter-2": {
-    "started": "2026-11-30T08:05:44.895Z",
+    "started": "2026-12-08T16:00:04.241Z",
     "steps": {
       "2.1": "passed",
       "2.2": "passed",
@@ -63,13 +63,13 @@
     }
   },
   "chapter-2-seam": {
-    "started": "2026-11-29T19:37:55.097Z",
+    "started": "2026-12-08T15:57:06.822Z",
     "steps": {
       "2s.1": "passed"
     }
   },
   "chapter-3": {
-    "started": "2026-11-30T08:25:36.889Z",
+    "started": "2026-12-08T16:14:32.480Z",
     "steps": {
       "3.1": "passed",
       "3.2": "passed",
@@ -78,7 +78,7 @@
     }
   },
   "chapter-4": {
-    "started": "2026-12-02T10:47:40.053Z",
+    "started": "2026-12-08T16:22:05.902Z",
     "steps": {
       "4.1": "passed",
       "4.2": "passed",
@@ -86,7 +86,7 @@
     }
   },
   "chapter-6": {
-    "started": "2026-12-02T09:52:44.899Z",
+    "started": "2026-12-08T16:31:05.455Z",
     "steps": {
       "6.1": "passed",
       "6.2": "passed",
@@ -94,7 +94,7 @@
     }
   },
   "devices": {
-    "started": "2026-12-08T06:43:33.155Z",
+    "started": "2026-12-08T16:38:40.952Z",
     "steps": {
       "10.1": "passed",
       "10.2": "passed",
@@ -103,7 +103,7 @@
     }
   },
   "ending-authors-computer-damocles": {
-    "started": "2026-12-02T10:17:03.236Z",
+    "started": "2026-12-08T15:20:08.193Z",
     "steps": {
       "7.1": "passed",
       "7.2": "passed",
@@ -111,7 +111,7 @@
     }
   },
   "ending-authors-computer-icarus": {
-    "started": "2026-12-02T10:15:43.289Z",
+    "started": "2026-12-08T15:18:48.171Z",
     "steps": {
       "7.1": "passed",
       "7.2": "passed",
@@ -119,46 +119,46 @@
     }
   },
   "ending-bomb-carried-in-space": {
-    "started": "2026-11-30T17:16:56.045Z",
+    "started": "2026-12-08T17:06:15.651Z",
     "steps": {
       "4.1": "passed",
       "9.7": "passed"
     }
   },
   "ending-bomb-carried-on-a-body": {
-    "started": "2026-11-30T17:13:08.481Z",
+    "started": "2026-12-08T17:02:09.213Z",
     "steps": {
       "4.1": "passed",
       "9.6": "passed"
     }
   },
   "ending-bomb-on-eris": {
-    "started": "2026-11-30T17:04:25.629Z",
+    "started": "2026-12-08T16:52:21.849Z",
     "steps": {
       "4.1": "passed",
       "9.4": "passed"
     }
   },
   "ending-clock-out-accepted": {
-    "started": "2026-11-30T16:59:34.986Z",
+    "started": "2026-12-08T16:47:29.465Z",
     "steps": {
       "9.2": "passed"
     }
   },
   "ending-clock-out-refused": {
-    "started": "2026-11-30T17:02:00.306Z",
+    "started": "2026-12-08T16:49:55.162Z",
     "steps": {
       "9.3": "passed"
     }
   },
   "ending-gaea": {
-    "started": "2026-11-30T17:11:34.222Z",
+    "started": "2026-12-08T17:00:33.089Z",
     "steps": {
       "9.5": "passed"
     }
   },
   "ending-too-late": {
-    "started": "2026-11-30T16:52:03.697Z",
+    "started": "2026-12-08T16:38:58.977Z",
     "steps": {
       "4.1": "passed",
       "4.2": "passed",
@@ -166,14 +166,14 @@
     }
   },
   "ending-unravelling": {
-    "started": "2026-12-01T14:04:22.197Z",
+    "started": "2026-12-08T17:43:40.961Z",
     "steps": {
       "4.1": "passed",
       "9.8": "passed"
     }
   },
   "explosives-damocles": {
-    "started": "2026-12-02T11:52:38.668Z",
+    "started": "2026-12-08T17:11:01.094Z",
     "steps": {
       "8.7": "passed",
       "8.7b": "passed",
@@ -181,94 +181,146 @@
     }
   },
   "explosives-icarus": {
-    "started": "2026-12-02T11:59:10.435Z",
+    "started": "2026-12-08T17:17:47.995Z",
     "steps": {
       "8.6": "passed",
       "8.6b": "passed",
       "8.6c": "passed"
     }
   },
+  "hazard-acme-universal": {
+    "started": "2026-12-08T17:27:17.186Z",
+    "steps": {
+      "13.9": "passed"
+    }
+  },
+  "hazard-emergency-escape": {
+    "started": "2026-12-08T17:29:52.067Z",
+    "steps": {
+      "13.13": "passed"
+    }
+  },
+  "hazard-indoors": {
+    "started": "2026-12-08T17:27:50.546Z",
+    "steps": {
+      "13.11": "passed",
+      "13.12": "passed"
+    }
+  },
+  "hazard-no-air": {
+    "started": "2026-12-08T17:26:11.645Z",
+    "steps": {
+      "13.1": "passed",
+      "13.2": "passed"
+    }
+  },
+  "hazard-suits": {
+    "started": "2026-12-08T17:27:00.017Z",
+    "steps": {
+      "13.7": "passed"
+    }
+  },
+  "hazard-thermal-undies": {
+    "started": "2026-12-08T17:27:33.973Z",
+    "steps": {
+      "13.10": "passed"
+    }
+  },
+  "hazard-too-cold": {
+    "started": "2026-12-08T17:26:43.811Z",
+    "steps": {
+      "13.5": "passed",
+      "13.6": "passed"
+    }
+  },
+  "hazard-too-hot": {
+    "started": "2026-12-08T17:26:27.911Z",
+    "steps": {
+      "13.3": "passed",
+      "13.4": "passed"
+    }
+  },
   "trigger-bank-alarm": {
-    "started": "2026-12-08T10:08:41.191Z",
+    "started": "2026-12-08T17:32:02.005Z",
     "steps": {
       "11.1": "passed"
     }
   },
   "trigger-casino-accepted": {
-    "started": "2026-12-08T10:13:46.960Z",
+    "started": "2026-12-08T17:37:02.683Z",
     "steps": {
       "11.13": "passed"
     }
   },
   "trigger-casino-declined": {
-    "started": "2026-12-08T10:14:09.744Z",
+    "started": "2026-12-08T17:37:24.985Z",
     "steps": {
       "11.14": "passed"
     }
   },
   "trigger-court-reparations": {
-    "started": "2026-12-08T10:12:21.282Z",
+    "started": "2026-12-08T17:35:38.128Z",
     "steps": {
       "11.9": "passed"
     }
   },
   "trigger-estate-agent": {
-    "started": "2026-12-08T10:11:49.694Z",
+    "started": "2026-12-08T17:35:08.292Z",
     "steps": {
       "11.8": "passed"
     }
   },
   "trigger-gum-gift": {
-    "started": "2026-12-08T10:11:32.005Z",
+    "started": "2026-12-08T17:34:51.181Z",
     "steps": {
       "11.7": "passed"
     }
   },
   "trigger-lottery-no-ticket": {
-    "started": "2026-12-08T10:13:17.196Z",
+    "started": "2026-12-08T17:36:33.644Z",
     "steps": {
       "11.11": "passed"
     }
   },
   "trigger-lottery-ticket": {
-    "started": "2026-12-08T10:13:32.104Z",
+    "started": "2026-12-08T17:36:48.160Z",
     "steps": {
       "11.12": "passed"
     }
   },
   "trigger-novagen": {
-    "started": "2026-12-08T10:10:58.735Z",
+    "started": "2026-12-08T17:34:18.320Z",
     "steps": {
       "11.5": "passed",
       "11.6": "passed"
     }
   },
   "trigger-post-office": {
-    "started": "2026-12-08T10:09:37.829Z",
+    "started": "2026-12-08T17:32:58.224Z",
     "steps": {
       "11.2": "passed"
     }
   },
   "trigger-prison": {
-    "started": "2026-12-08T10:12:55.180Z",
+    "started": "2026-12-08T17:36:11.539Z",
     "steps": {
       "11.10": "passed"
     }
   },
   "trigger-security-warning": {
-    "started": "2026-12-08T10:10:42.372Z",
+    "started": "2026-12-08T17:34:02.246Z",
     "steps": {
       "11.4": "passed"
     }
   },
   "trigger-tax-collector": {
-    "started": "2026-12-08T10:10:11.852Z",
+    "started": "2026-12-08T17:33:31.806Z",
     "steps": {
       "11.3": "passed"
     }
   },
   "unbroken": {
-    "started": "2026-11-30T10:02:04.361Z",
+    "started": "2026-12-08T17:56:23.881Z",
     "steps": {
       "1.1": "passed",
       "1.2": "passed",
