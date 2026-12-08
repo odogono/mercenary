@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { pauseClock } from './clock.ts';
+import { skipArrival } from './damocles-play.ts';
 
 for (const [title, path, ready, command, response, key] of [
   [
@@ -29,6 +30,9 @@ for (const [title, path, ready, command, response, key] of [
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(path);
     await expect(page.locator(ready)).toHaveAttribute('data-state', 'ready');
+    if (title === 'Damocles') {
+      await skipArrival(page);
+    }
     await page.keyboard.press('Escape');
     await page.keyboard.press('`');
     const input = page.getByRole('textbox', { name: 'console command' });

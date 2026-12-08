@@ -20,6 +20,22 @@ Playthrough chapter cites a research note beside this one instead. Sources:
 - `stf15`: [ST Format 15 (October 1990), pp. 93–94, Neil Charley](https://www.atarimania.com/st/infos/hi_res/gamebusters-stf15_damocles.jpg), continued [here](https://stformat.com/stf15/pages_nx1500/stf15_094.jpg)
 - `stf20`: [ST Format 20 (March 1991), p. 90, Tom O’Toole](https://www.atarimania.com/st/infos/hi_res/damocles_solution.jpg)
 
+## The recovered Arrival and script070110 briefing (`arrival`)
+
+Run 2026-12-08T11:16:16.316Z. Start: a New Game: /damocles with no Session Resume record.
+It assumes nothing a New Game does not give.
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12.1 | [damocles-opening-arrival.md](damocles-opening-arrival.md) What was found; script070110; The sequence | Watch the recovered Arrival from New Game through all 15 script070110 messages to the 02-47-28 Capital Spaceport handover. | ERIS · CAPITAL CITY · 07-08 · Floor 0 | passed | 0:02:27 | 02-47-28 |
+| 12.2 | [../adr/0099-keep-damocles-arrival-outside-save-state.md](../adr/0099-keep-damocles-arrival-outside-save-state.md) Consequences | Start a fresh New Game and skip the Arrival with Space and the Skip button, then reload to confirm Session Resume bypasses it. | ERIS · CAPITAL CITY · 07-08 · Floor 0 | passed | 0:02:28 | 02-47-28 |
+
+### Gaps
+
+None in this chapter.
+
 ## The BOOK’s page 8: MERCENARY III NOW (`book-miracle`)
 
 Run 2026-12-02T10:38:19.044Z. Start: a built Session Resume record: a fresh session’s snapshot with the assumptions applied.
@@ -79,7 +95,7 @@ None in this chapter.
 
 ## Capital Spaceport to the Eagle (`chapter-1`)
 
-Run 2026-11-30T08:00:30.135Z. Start: a New Game: /damocles with no Session Resume record.
+Run 2026-12-08T11:18:45.384Z. Start: a New Game: /damocles with no Session Resume record.
 It assumes nothing a New Game does not give.
 
 11 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -87,16 +103,16 @@ It assumes nothing a New Game does not give.
 | Step | Source | The step | Target | Outcome | Run time | Panel clock |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | stf14 ¶2 | At Capital Spaceport, go into the building and take the key to the VIP limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:35 | 02-46-53 |
-| 1.2 | stf14 ¶2 | Get into the limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:54 | 02-46-34 |
-| 1.3 | stf14 ¶2 | Drive to the first building you find, the State Office. | ERIS · CAPITAL CITY · 09-08 | passed | 0:01:29 | 02-45-59 |
-| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:38 | 02-45-51 |
-| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:47 | 02-45-41 |
-| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:02:03 | 02-45-26 |
-| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:34 | 02-43-54 |
-| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:10 | 02-43-19 |
-| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:41 | 02-42-47 |
-| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:10 | 02-42-18 |
-| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:12 | 02-42-16 |
+| 1.2 | stf14 ¶2 | Get into the limo. | ERIS · CAPITAL CITY · 07-08 | passed | 0:00:54 | 02-46-35 |
+| 1.3 | stf14 ¶2 | Drive to the first building you find, the State Office. | ERIS · CAPITAL CITY · 09-08 | passed | 0:01:29 | 02-46-00 |
+| 1.4 | stf14 ¶3 | Go inside the State Office. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:37 | 02-45-51 |
+| 1.5 | stf14 ¶3 | Take the Damocles file and read it. | ERIS · CAPITAL CITY · 09-08 · Floor 0 | passed | 0:01:46 | 02-45-42 |
+| 1.6 | stf14 ¶3 | Take the lift to the President’s office. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:02:00 | 02-45-28 |
+| 1.7 | stf14 ¶3 | Haggle with the President for the bounty until she offers 20 million, then accept; she says where the spacecraft key is. | ERIS · CAPITAL CITY · 09-08 · Floor 2 | passed | 0:03:31 | 02-43-57 |
+| 1.8 | stf14 ¶3 | Fetch the spacecraft key (the President says: the basement). | ERIS · CAPITAL CITY · 09-08 · Floor 10 | passed | 0:04:05 | 02-43-23 |
+| 1.9 | stf14 ¶3 | Get back in the car. | ERIS · CAPITAL CITY · 09-08 | passed | 0:04:36 | 02-42-52 |
+| 1.10 | stf14 ¶4 | The craft is at the Moorby School of Flying: get in. | ERIS · CAPITAL CITY · 09-09 | passed | 0:05:05 | 02-42-23 |
+| 1.11 | stf14 ¶4 | Take off. | ERIS · CAPITAL CITY | passed | 0:05:07 | 02-42-21 |
 
 ### Gaps
 

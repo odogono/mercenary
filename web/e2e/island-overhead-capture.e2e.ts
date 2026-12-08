@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { ready } from './damocles-play.ts';
+
 /// Overhead validation views of Eris's five Damocles Islands (#394).
 ///
 /// Not a check: it produces the frames a reader compares against the Working Authority's own
@@ -118,7 +120,7 @@ test.describe('overhead island views', () => {
 
       await page.goto('/damocles');
       const frame = page.locator('#frame');
-      await expect(frame).toHaveAttribute('data-state', 'ready');
+      await ready(page);
       await frame.screenshot({
         path: join(out!, `overhead-${slug(island.areaName ?? 'unnamed')}.png`)
       });

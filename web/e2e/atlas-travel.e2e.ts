@@ -91,7 +91,12 @@ test('a direct atlas visit starts play only when no resume exists', async ({
 }) => {
   await page.goto(pinnedVesta);
   await page.locator('#travel-here').click();
-  await ready(page);
+  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-arrival',
+    'done'
+  );
+  await expect(page.locator('#arrival-skip')).toBeHidden();
   await expect(page.locator('#frame')).toHaveAttribute('data-body', 'body-14');
 });
 

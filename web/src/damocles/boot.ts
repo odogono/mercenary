@@ -39,9 +39,10 @@ import { storedConsoleHistory } from '../shell/consoleHistory.ts';
 import { installConsole } from '../shell/consoleView.ts';
 import { renderControlsPage } from '../shell/controlsView.ts';
 import { assertBrowserDocument } from '../shell/documentPath.ts';
-import { connectedPads } from '../shell/gamepad.ts';
+import { connectedPads, heldPadControls } from '../shell/gamepad.ts';
 import {
   BrowserControlProfile,
+  SKIP_MESSAGE_CODE,
   type ControlProfileActions
 } from '../shell/input.ts';
 import { browserKeyNames } from '../shell/keyNames.ts';
@@ -75,6 +76,12 @@ import { installSuspensionHandlers } from '../shell/suspension.ts';
 import type { PayloadDocument } from '../shell/title.ts';
 import { applyTypeface, loadTypography } from '../shell/typography.ts';
 import { AudioWorkletTransport } from '../sound/transport.ts';
+import {
+  DamoclesArrivalDirector,
+  skipDamoclesArrival,
+  stepDamoclesFrame,
+  type DamoclesArrivalEntry
+} from './arrival.ts';
 import { cometCentre, impactTime } from './comet.ts';
 import {
   DAMOCLES_CONSOLE_BANNER,
@@ -101,6 +108,7 @@ import {
   createDamoclesResumePersistence,
   openDamoclesResume,
   readDamoclesResume,
+  removeDamoclesResume,
   writeDamoclesResume
 } from './resume.ts';
 import { damoclesSaveIdentity, damoclesWhere } from './save.ts';
@@ -124,17 +132,19 @@ import { DAMOCLES_SUN, skyPass, spaceSkyPass } from './sky.ts';
 import {
   DamoclesSoundPresenter,
   type DamoclesSoundCommand,
-  type DamoclesSoundDocument
+  type DamoclesSoundDocument,
+  type DamoclesSoundEffect
 } from './sound.ts';
 import { starViewOf, type StarRoutine } from './stars.ts';
 import { damoclesTitle } from './title.ts';
 import { DAMOCLES_TITLE_PATH, loadDamoclesTitleLogo } from './titleLogo.ts';
 import { quoteReadoutText } from './tradingPost.ts';
 
-/// The Damocles Gameplay Session's document (ADR 0043, ADR 0044).
+/// The Damocles Gameplay Session's document (ADR 0043, ADR 0044, ADR 0099).
 ///
 /// Loads none of Targ's Data Payload. System Menu, Saves, Shell Console and the audio transport
-/// are the shared Browser Shell host; Arrival, Departure, Benson and the SID stay in Targ's boot.
+/// are the shared Browser Shell host; Damocles plays its own recovered Arrival (`arrival.ts`)
+/// outside Save state before handing over to `DamoclesSession` at `02-47-28`.
 
 /// The Catalogue instance of the DAMOCLES FILE, resident slot 151.
 const DAMOCLES_FILE = 'object-slot-151';
@@ -154,6 +164,9 @@ const chrome = installShellChrome(surface, {
 const keys = damoclesTitle.storage;
 const status = document.getElementById('status')!;
 const failure = document.getElementById('failure')!;
+const arrivalSkip = document.getElementById(
+  'arrival-skip'
+) as HTMLButtonElement;
 const canvas = document.getElementById('frame') as HTMLCanvasElement;
 const noiseCanvas = document.getElementById('frame-noise') as HTMLCanvasElement;
 const sightsCanvas = document.getElementById(
@@ -325,6 +338,20 @@ try {
     surface
   });
   let session = opened.session;
+  const noiseWords = content.catalogue.craft?.noise.words ?? new Uint16Array();
+  const makeArrival = (entry: DamoclesArrivalEntry): DamoclesArrivalDirector =>
+    new DamoclesArrivalDirector({
+      doc: content.doc,
+      entry,
+      noiseWords,
+      strings: content.strings,
+      system
+    });
+  // Play automatically on first boot when no Session Resume exists; bypass completely when
+  // Session Resume is present (ADR 0099).
+  let arrival = makeArrival(
+    resumeRead.kind === 'restored' || protectResume ? 'done' : 'fresh'
+  );
   const renderer = new ErisRenderer(
     canvas,
     {
@@ -398,6 +425,20 @@ try {
     }
     sound.present(effects, snapshot.elapsed);
   };
+  // Arrival presentation stays outside session cue tallies: its sounds and messages play through
+  // the browser audio presenter and console transcript without altering `data-damocles-cues` or
+  // `data-damocles-message-tones`.
+  const presentArrivalEffects = (
+    effects: readonly DamoclesSoundEffect[],
+    at: number
+  ): void => {
+    for (const effect of effects) {
+      if (effect.type === 'message') {
+        writeConsole(damoclesMessageTranscript(effect.text));
+      }
+    }
+    sound.present(effects, at);
+  };
 
   // Both take paths, the key and the pointer, come through here. Taking the DAMOCLES FILE shows
   // its recovered keypad instructions (trigger 6); the notice names the keys a laptop has.
@@ -413,7 +454,9 @@ try {
 
   // Fire is the held level `firing`, and a Damocles Lift is ridden by the Floor keys through
   // `liftKey`. A script's prompt reads the key latch `keyMake` writes, not an answer, and no
-  // script can be hurried, so there is no `fire`, `rideLift`, `press` or `skipMessage`.
+  // in-game Damocles script can be hurried — so `skipMessage` stays omitted (keeping `SKIP MESSAGE`
+  // off Damocles's Controls Page, per `e2e/controls.e2e.ts`), while pre-handover Arrival handles
+  // Space and gamepad BACK directly.
   const controlActions: ControlProfileActions = {
     drop: () => commitAction(() => session.drop()),
     extendedControls: () => preferences.current().extendedControls,
@@ -531,17 +574,45 @@ try {
     publish();
   };
   const checkpointChangedResume = (force = true): void => {
-    if (protectResume || !ownership.mayPersist()) {
+    if (protectResume || arrival.isActive() || !ownership.mayPersist()) {
       return;
     }
     resumePersistence.dirty();
     resumePersistence.checkpoint(force);
   };
   const flushResume = (): void => {
-    if (!protectResume && ownership.mayPersist()) {
+    if (!protectResume && !arrival.isActive() && ownership.mayPersist()) {
       resumePersistence.checkpoint(true);
     }
   };
+  const canAdvancePlay = (): boolean =>
+    menu.layer() === 'none' &&
+    !atlasBusy &&
+    !protectResume &&
+    ownership.mayAdvance();
+  const completeArrival = (): void => {
+    if (document.activeElement === arrivalSkip) {
+      arrivalSkip.blur();
+    }
+    controls.releaseAll();
+    views.reset();
+    snapshot = session.snapshot;
+    // Silence any Arrival drone or message tone and align the audio timebase with handover.
+    sound.reset(snapshot.elapsed);
+    checkpointChangedResume(true);
+    publish();
+  };
+  const skipArrival = (): void => {
+    skipDamoclesArrival({
+      arrival,
+      canAdvance: canAdvancePlay,
+      clock,
+      onHandover: completeArrival
+    });
+  };
+  arrivalSkip.addEventListener('click', () => {
+    skipArrival();
+  });
 
   const audio = installAudioLifecycle({
     document,
@@ -552,6 +623,10 @@ try {
   const menu = installSystemMenu({
     onLayer: layer => {
       audio.layerChanged(layer);
+      arrivalSkip.hidden = !arrival.isActive() || layer !== 'none';
+      if (arrivalSkip.hidden && document.activeElement === arrivalSkip) {
+        arrivalSkip.blur();
+      }
       if (layer === 'controls') {
         renderControlsPage(
           chrome.pages.controls,
@@ -572,7 +647,8 @@ try {
   }
 
   const replaceSession = (
-    next: DamoclesSession = new DamoclesSession(content)
+    next: DamoclesSession = new DamoclesSession(content),
+    arrivalEntry: DamoclesArrivalEntry = 'done'
   ): void => {
     if (protectResume) {
       travelToken = null;
@@ -583,9 +659,11 @@ try {
     protectResume = false;
     atlasNotice = '';
     session = next;
+    arrival = makeArrival(arrivalEntry);
+    views.reset();
     snapshot = session.snapshot;
     // No tone the old session started survives it, the GHETTOBLASTER's included.
-    sound.reset(snapshot.elapsed);
+    sound.reset(arrival.isActive() ? 0 : snapshot.elapsed);
     musicPlaying = false;
     checkpointChangedResume();
   };
@@ -739,7 +817,10 @@ try {
         );
       }
       session = candidate;
+      arrival = makeArrival('done');
+      views.reset();
       snapshot = session.snapshot;
+      sound.reset(snapshot.elapsed);
       atlasNotice = 'Arrived at Atlas pin.';
     } catch (error) {
       atlasNotice = `Atlas travel refused: ${error instanceof Error ? error.message : String(error)}`;
@@ -907,7 +988,10 @@ try {
 
   const newGame = createNewGameAction(() => {
     release();
-    replaceSession();
+    if (ownership.mayPersist()) {
+      removeDamoclesResume(storage);
+    }
+    replaceSession(new DamoclesSession(content), 'fresh');
     snapshot = session.snapshot;
     shellConsole.write(['— NEW GAME —']);
     menu.show('none');
@@ -959,11 +1043,11 @@ try {
         (recovered.kind === 'invalid' || recovered.kind === 'unavailable');
       notices.dismiss();
       if (recovered.kind === 'restored') {
-        replaceSession(reopened.session);
+        replaceSession(reopened.session, 'done');
         notices.resumed();
       } else {
         if (!protectResume) {
-          replaceSession();
+          replaceSession(new DamoclesSession(content), 'fresh');
         }
         if (recovered.kind === 'invalid') {
           notices.couldNotResume(recovered.reason);
@@ -984,7 +1068,7 @@ try {
     chromeFocus: document.activeElement?.closest('[data-shell-chrome]') != null,
     console: shellConsole.isOpen() ? 'open' : 'closed',
     layer: menu.layer(),
-    opening: 'none'
+    opening: arrival.isActive() ? 'arrival' : 'none'
   });
 
   /// Whether a pointer action may reach the session: the same gate a key meets on its way to the
@@ -995,6 +1079,7 @@ try {
       !state.chromeFocus &&
       state.console === 'closed' &&
       state.layer === 'none' &&
+      state.opening === 'none' &&
       ownership.mayAdvance()
     );
   };
@@ -1134,6 +1219,13 @@ try {
         event.preventDefault();
         return;
       case 'game':
+        if (arrival.isActive()) {
+          if (event.code === SKIP_MESSAGE_CODE && !event.repeat) {
+            skipArrival();
+            event.preventDefault();
+          }
+          return;
+        }
         if (controls.keyDown(event)) {
           event.preventDefault();
         }
@@ -1184,6 +1276,7 @@ try {
   };
 
   const expose = (
+    shown: typeof snapshot,
     triangles: number,
     drawnPlacements: readonly string[],
     skyBodies: readonly string[],
@@ -1191,34 +1284,35 @@ try {
     horizonIslandTriangles: number
   ): void => {
     const root = canvas.dataset;
-    root['body'] = snapshot.pose.body;
-    root['cell'] = `${snapshot.cell.x}-${snapshot.cell.z}`;
+    root['arrival'] = arrival.phase;
+    root['body'] = shown.pose.body;
+    root['cell'] = `${shown.cell.x}-${shown.cell.z}`;
     // Session time, so a browser pass can measure a speed per session second rather than per
     // wall-clock second, which a loaded browser stretches.
-    root['elapsed'] = String(snapshot.elapsed);
+    root['elapsed'] = String(shown.elapsed);
     // The endgame (#624, #625): what the Bodies, the drift and the BOOK's wishes have left.
-    root['impactSeconds'] = String(snapshot.impact.seconds);
-    root['destroyedBodies'] = snapshot.destroyedBodies.join(' ');
-    root['drift'] = snapshot.drift === null ? '' : String(snapshot.drift);
+    root['impactSeconds'] = String(shown.impact.seconds);
+    root['destroyedBodies'] = shown.destroyedBodies.join(' ');
+    root['drift'] = shown.drift === null ? '' : String(shown.drift);
     // DAMOCLES's System centre, X and Z, where the impact clock has moved it, as the range scan
     // reads it: a playthrough flies to the comet by it (#1051). Empty once it has passed, or once
     // it is destroyed, when the scan no longer selects it (ADR 0057).
-    const comet = snapshot.destroyedBodies.includes('body-29')
+    const comet = shown.destroyedBodies.includes('body-29')
       ? null
-      : cometCentre(system.comet, snapshot.impact, {
-          drift: snapshot.drift,
-          passed: snapshot.impactPassed
+      : cometCentre(system.comet, shown.impact, {
+          drift: shown.drift,
+          passed: shown.impactPassed
         });
     root['comet'] = comet === null ? '' : `${comet.x} ${comet.z}`;
     // `$7872`, the switch bits, as hex (#627).
-    root['switches'] = snapshot.switches.toString(16);
+    root['switches'] = shown.switches.toString(16);
     // The GHETTOBLASTER's gate and the Geiger rate `$7A74` (#1213); a Geiger click is tallied
     // among the cues as `geiger-click`.
     root['music'] = musicPlaying ? 'playing' : 'stopped';
-    root['geigerRate'] = String(snapshot.geigerRate);
+    root['geigerRate'] = String(shown.geigerRate);
     // The Environmental Hazard (#1214): the readings `$787E` and `$7880`, the rows the T and P
     // gauges have drawn, `$7A64` as `clear`, `armed` or `counting` with its VBLs, and `$7A7C`.
-    const hazard = snapshot.hazard;
+    const hazard = shown.hazard;
     root['temperature'] = String(hazard.reading.temperature);
     root['pressure'] = String(hazard.reading.pressure);
     root['gauges'] = `${hazard.gauges.t} ${hazard.gauges.p}`;
@@ -1227,46 +1321,44 @@ try {
         ? `counting ${hazard.state.vbls}`
         : hazard.state.kind;
     root['hazardWarning'] = String(hazard.warning);
-    root['sights'] = snapshot.screen.sights ? 'carried' : '';
+    root['sights'] = shown.screen.sights ? 'carried' : '';
     // The AUTHORS COMPUTER (#628): the option and its value, the panel mask as hex, the view
     // exponent, and the unravelling's next Body, empty until it runs.
     root['computer'] =
-      `${snapshot.computer.option} ${snapshot.computer.values[snapshot.computer.option]}`;
-    root['panelMask'] = snapshot.panelMask.toString(16);
-    root['viewExponent'] = String(snapshot.viewExponent);
-    root['unravel'] = snapshot.unravelling
-      ? String(snapshot.unravelCursor)
-      : '';
+      `${shown.computer.option} ${shown.computer.values[shown.computer.option]}`;
+    root['panelMask'] = shown.panelMask.toString(16);
+    root['viewExponent'] = String(shown.viewExponent);
+    root['unravel'] = shown.unravelling ? String(shown.unravelCursor) : '';
     // The TIMED DETONATOR (#635): armed or not, the charge, the fuse or seconds left, and the
     // EXPLOSIVE it names; then the debris counter `$7834`, -1 while a blast is pending.
-    const detonator = snapshot.timedDetonator;
+    const detonator = shown.timedDetonator;
     root['timedDetonator'] =
       `${detonator.armed ? 'armed' : 'safe'} ${detonator.charge} ${detonator.fuse} ${detonator.slot ?? ''}`.trimEnd();
-    root['debrisPasses'] = String(snapshot.debrisPasses);
+    root['debrisPasses'] = String(shown.debrisPasses);
     // `$636A`, the structure damage table (#650), one six-byte entry a comma, as #649 prints them.
-    root['structureDamage'] = snapshot.structureDamage
+    root['structureDamage'] = shown.structureDamage
       .map(
         entry =>
           `${hex(entry.group, 2)} ${hex(entry.cell, 2)} ${hex(entry.word, 4)} ${hex(entry.level, 2)} ${hex(entry.door, 2)}`
       )
       .join(',');
-    root['removedResidents'] = snapshot.removedResidents.join(' ');
+    root['removedResidents'] = shown.removedResidents.join(' ');
     // The Carried Stack's count `$61CC`: objects that share a name, such as the EXPLOSIVEs, can't
     // be told apart at the head, so a drop is seen here.
-    root['carried'] = String(snapshot.carried.length);
-    root['impactPassed'] = String(snapshot.impactPassed);
-    root['x'] = String(snapshot.pose.position.x);
-    root['y'] = String(snapshot.pose.position.y);
-    root['z'] = String(snapshot.pose.position.z);
-    root['heading'] = String(snapshot.pose.heading);
+    root['carried'] = String(shown.carried.length);
+    root['impactPassed'] = String(shown.impactPassed);
+    root['x'] = String(shown.pose.position.x);
+    root['y'] = String(shown.pose.position.y);
+    root['z'] = String(shown.pose.position.z);
+    root['heading'] = String(shown.pose.heading);
     // The view's pitch and bank, which the craft Mover moves aboard (#556).
-    root['pitch'] = String(snapshot.pose.pitch);
-    root['roll'] = String(snapshot.pose.roll ?? 0);
+    root['pitch'] = String(shown.pose.pitch);
+    root['roll'] = String(shown.pose.roll ?? 0);
     // Space (#558): the launch swing, the nearest Body and its range, and the craft's System
     // position, empty on a Body; and why the Mover stands still, if it does.
-    const space = snapshot.craft?.space ?? null;
-    root['craftSwing'] = String(snapshot.craft?.swing ?? false);
-    root['craftHeld'] = snapshot.craft?.held ?? '';
+    const space = shown.craft?.space ?? null;
+    root['craftSwing'] = String(shown.craft?.swing ?? false);
+    root['craftHeld'] = shown.craft?.held ?? '';
     root['spaceNearest'] = space?.nearest ?? '';
     root['spaceRange'] = space === null ? '' : String(space.range);
     root['spacePosition'] =
@@ -1274,43 +1366,43 @@ try {
         ? ''
         : `${space.position.x} ${space.position.y} ${space.position.z}`;
     root['attachmentOpenUnits'] = String(
-      snapshot.structure?.attachments[0]?.openUnits ?? 0
+      shown.structure?.attachments[0]?.openUnits ?? 0
     );
-    root['structureInstance'] = snapshot.structure?.instanceId ?? '';
+    root['structureInstance'] = shown.structure?.instanceId ?? '';
     // The Floor the player stands on in that structure, 0 where none is bound.
-    root['floor'] = String(snapshot.structure?.floor ?? 0);
+    root['floor'] = String(shown.structure?.floor ?? 0);
     // A Damocles Lift ride: the Floor the label shows, which steps during one, and the Floor
     // asked for, empty when no ride is pending.
-    const ride = snapshot.structure?.ride ?? null;
-    root['floorLabel'] = String(ride?.label ?? snapshot.structure?.floor ?? 0);
+    const ride = shown.structure?.ride ?? null;
+    root['floorLabel'] = String(ride?.label ?? shown.structure?.floor ?? 0);
     root['rideDestination'] = ride === null ? '' : String(ride.destination);
     // The instance the player is aboard, empty on foot, so a browser pass can see a board land.
     root['occupancy'] =
-      snapshot.occupancy.kind === 'aboard' ? snapshot.occupancy.instance : '';
+      shown.occupancy.kind === 'aboard' ? shown.occupancy.instance : '';
     // Which region of the bound structure the player stands in. It decides which residents are
     // exposed, so a browser pass cannot judge visibility or a region-bound refusal without it.
-    root['region'] = String(snapshot.structure?.regionIndex ?? '');
+    root['region'] = String(shown.structure?.regionIndex ?? '');
     // The text every Trading Post's Quote Readout prints, which is drawn as strokes (#1027).
-    root['quoteReadout'] = quoteReadoutText(snapshot.quote);
+    root['quoteReadout'] = quoteReadoutText(shown.quote);
     // The island record the Cell Readout counts from. One label names two places on two islands,
     // so a browser pass needs both to tell where the player stands; empty on a Body with none.
-    root['island'] = snapshot.island?.id ?? '';
+    root['island'] = shown.island?.id ?? '';
     // The Damocles Display is painted on the aux canvas, so its row has no text a test or a
     // screen reader could read. Publishing the cells is how the row becomes observable.
-    root['damoclesRow'] = snapshot.displayCells.cells.trim();
+    root['damoclesRow'] = shown.displayCells.cells.trim();
     // How far a scrolling record has travelled into the row, so a partially revealed message is
     // observable as something other than a shorter string.
-    root['damoclesScroll'] = String(snapshot.displayCells.scrollPixels);
+    root['damoclesScroll'] = String(shown.displayCells.scrollPixels);
     // Which cells a Read drew, in plane 1, as a string of plane digits (#598).
-    root['damoclesPlanes'] = snapshot.displayCells.planes.join('');
+    root['damoclesPlanes'] = shown.displayCells.planes.join('');
     // The open document as `slot item index`, empty when none is open, and the centre box's
     // transition steps left.
-    const open = snapshot.headCommands.open;
+    const open = shown.headCommands.open;
     root['document'] =
       open === null ? '' : `${open.slot} ${open.item} ${open.index}`;
-    root['centreBoxSteps'] = String(snapshot.headCommands.box.steps);
+    root['centreBoxSteps'] = String(shown.headCommands.box.steps);
     // What the centre box's field shows once drawn, as the A TO Z COMPUTER's two rows (#1213).
-    root['centreBoxItem'] = snapshot.centreBox.from?.item ?? '';
+    root['centreBoxItem'] = shown.centreBox.from?.item ?? '';
     root['damoclesCues'] = [...cueTally]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([cue, count]) => `${cue}:${count}`)
@@ -1323,11 +1415,11 @@ try {
     // occupied craft is not drawn and a left one is drawn once rather than inferring it from a
     // triangle count that also moves with the view.
     root['drawn'] = drawnPlacements.join(' ');
-    root['unresolved'] = String(snapshot.surface.unresolvedCount);
+    root['unresolved'] = String(shown.surface.unresolvedCount);
     // The terminator's answer, so a browser pass can say which sky and palette half it expects.
-    root['daylight'] = String(snapshot.daylight);
+    root['daylight'] = String(shown.daylight);
     // The TOLOSA encounter's screen (#581): what a browser pass can see of a zap and a death.
-    const screen = snapshot.screen;
+    const screen = shown.screen;
     root['screen'] = screen.dead
       ? 'dead'
       : screen.noise
@@ -1351,7 +1443,6 @@ try {
       : craftProgram(content.catalogue.craft).arithmetic;
   /// The zap's palette-noise loop (#581): bands of the noise table's colours over the view while
   /// it runs, a fresh set every tick.
-  const noiseWords = content.catalogue.craft?.noise.words ?? new Uint16Array();
   let noiseTick = 0;
   const paintNoise = (running: boolean): void => {
     noiseCanvas.hidden = !running;
@@ -1395,42 +1486,56 @@ try {
       preferences.current();
     const enhanced =
       presentationPreset === undefined || presentationPreset === 'enhanced';
-    const space = snapshot.craft?.space ?? null;
+    const arriving = arrival.isActive();
+    surface.dataset['arrival'] = arrival.phase;
+    arrivalSkip.hidden = !arriving || menu.layer() !== 'none';
+    if (arrivalSkip.hidden && document.activeElement === arrivalSkip) {
+      arrivalSkip.blur();
+    }
+    const shown = arriving ? arrival.present(snapshot) : snapshot;
+    const space = shown.craft?.space ?? null;
     // Aboard, the Enhanced view is drawn between craft passes (ADR 0078).
-    if (viewSession !== session) {
+    if (viewSession !== session || arriving) {
       views.reset();
       viewSession = session;
     }
-    const view = views.view(
-      {
-        eye: space?.position ?? null,
-        pose: snapshot.pose,
-        residents: snapshot.residents,
-        sky: null,
-        surface: snapshot.surface,
-        viewFixed: []
-      },
-      enhanced ? session.passPhase(clock.leftover) : null
-    );
+    const view = arriving
+      ? {
+          eye: space?.position ?? null,
+          pose: shown.pose,
+          residents: shown.residents,
+          sky: null,
+          surface: shown.surface,
+          viewFixed: []
+        }
+      : views.view(
+          {
+            eye: space?.position ?? null,
+            pose: shown.pose,
+            residents: shown.residents,
+            sky: null,
+            surface: shown.surface,
+            viewFixed: []
+          },
+          enhanced ? session.passPhase(clock.leftover) : null
+        );
     const { pose } = view;
     // Which starfield the frame loop takes (#578): space's, `$0505B8` on foot on an island's
     // core, where `$78A6` is 0 and `$7AAA` is not, and the flight branch's anywhere else.
-    const onFoot = snapshot.occupancy.kind === 'onFoot';
+    const onFoot = shown.occupancy.kind === 'onFoot';
     const routine: StarRoutine =
       space !== null
         ? 'space'
         : onFoot &&
-            classifyPosition(snapshot.surface, snapshot.pose.position).kind ===
-              'core'
+            classifyPosition(shown.surface, shown.pose.position).kind === 'core'
           ? 'onFoot'
           : 'flight';
     // `$05309A` cuts the sky at the view's centre row in ground contact over land (`$7AAA ≠ 0`,
     // `$78A6 ≥ 0`), and in flight leaves the rest to the ground fill.
     const horizonCut =
       onFoot ||
-      (snapshot.craft?.contact !== 0 &&
-        classifyPosition(snapshot.surface, snapshot.pose.position).kind !==
-          'sea');
+      (shown.craft?.contact !== 0 &&
+        classifyPosition(shown.surface, shown.pose.position).kind !== 'sea');
     const stars =
       starArithmetic === null
         ? null
@@ -1445,50 +1550,52 @@ try {
     // the impact clock, so a Save restores all three. Enhanced presentation moves the Bodies
     // smoothly between the engine's steps.
     const sky =
-      space === null
-        ? skyPass(system, {
-            body: snapshot.pose.body,
-            daylight: snapshot.daylight,
-            destroyedBodies: snapshot.destroyedBodies,
-            drift: snapshot.drift,
-            horizonCut,
-            impact: snapshot.impact,
-            impactPassed: snapshot.impactPassed,
-            position: pose.position,
-            sky: snapshot.surface.sky,
-            smooth: enhanced,
-            stars,
-            turn: snapshot.bodyTurn
-          })
-        : spaceSkyPass(system, {
-            destroyedBodies: snapshot.destroyedBodies,
-            drift: snapshot.drift,
-            eye: view.eye ?? space.position,
-            impact: snapshot.impact,
-            impactPassed: snapshot.impactPassed,
-            inScene: index =>
-              (content.catalogue.craft?.bodies[index]?.y ?? 0) >= 0,
-            stars
-          });
+      arriving && arrival.phase === 'descent'
+        ? arrival.descentSkyPass()
+        : space === null
+          ? skyPass(system, {
+              body: shown.pose.body,
+              daylight: shown.daylight,
+              destroyedBodies: shown.destroyedBodies,
+              drift: shown.drift,
+              horizonCut,
+              impact: shown.impact,
+              impactPassed: shown.impactPassed,
+              position: pose.position,
+              sky: shown.surface.sky,
+              smooth: enhanced,
+              stars,
+              turn: shown.bodyTurn
+            })
+          : spaceSkyPass(system, {
+              destroyedBodies: shown.destroyedBodies,
+              drift: shown.drift,
+              eye: view.eye ?? space.position,
+              impact: shown.impact,
+              impactPassed: shown.impactPassed,
+              inScene: index =>
+                (content.catalogue.craft?.bodies[index]?.y ?? 0) >= 0,
+              stars
+            });
     // The surface comes from the Session Snapshot rather than the presentation document, so a
     // Body switch or a Save restored onto another Body draws that Body's workspace (#379).
     const plan = planEnhancedFrame(
-      weatheredSurface(snapshot.surface, snapshot.pose.body),
+      weatheredSurface(shown.surface, shown.pose.body),
       pose,
-      zoomedDoc(snapshot.viewExponent),
-      snapshot.structure,
+      zoomedDoc(shown.viewExponent),
+      shown.structure,
       view.residents,
       [
-        ...snapshot.carried,
-        ...snapshot.briefcaseStore,
-        ...snapshot.residence.map(item => item.instance),
-        ...snapshot.removedResidents
+        ...shown.carried,
+        ...shown.briefcaseStore,
+        ...shown.residence.map(item => item.instance),
+        ...shown.removedResidents
       ],
       slot => session.carriesSlot(slot),
-      snapshot.daylight,
+      shown.daylight,
       {
         ...sky,
-        zoom: 2 ** (snapshot.viewExponent - NEW_GAME_VIEW_EXPONENT)
+        zoom: 2 ** (shown.viewExponent - NEW_GAME_VIEW_EXPONENT)
       },
       space !== null,
       !onFoot,
@@ -1496,10 +1603,10 @@ try {
       // aboard draw was there for speed.
       enhanced ? 'whole' : 'aboard',
       renderer.outputHeight,
-      snapshot.formClock,
+      shown.formClock,
       [],
       enhancedStrokesOf(preferences.current()),
-      quoteReadoutText(snapshot.quote)
+      quoteReadoutText(shown.quote)
     );
     // A Cast Shadow is Enhanced presentation only, and the player may turn it off. Only
     // Sunlight casts one, and a frame without Sunlight draws every face in its recovered colour.
@@ -1509,13 +1616,13 @@ try {
       (castShadows ?? DEFAULT_CAST_SHADOWS) === 'on' &&
       space === null
         ? sunlight({
-            daylight: snapshot.daylight,
+            daylight: shown.daylight,
             enclosed: plan.enclosed,
             sky: sky.bodies,
             sun: DAMOCLES_SUN
           })
         : null;
-    const screen = snapshot.screen;
+    const screen = shown.screen;
     paintNoise(screen.noise);
     paintSights(screen);
     renderer.render(
@@ -1530,20 +1637,18 @@ try {
           }
     );
     panel.draw(
-      damoclesRecoveredPanelView(
-        snapshot,
-        content.doc,
-        controls.intent.running
-      ),
-      damoclesPanelViewModel(snapshot, content.doc, controls.intent.running),
+      damoclesRecoveredPanelView(shown, content.doc, controls.intent.running),
+      damoclesPanelViewModel(shown, content.doc, controls.intent.running),
       {
-        open: session.documentOpen,
-        opens: session.headOpens,
-        parameter: snapshot.headCommands.open?.slot === AUTHORS_COMPUTER_SLOT,
+        open: !arriving && session.documentOpen,
+        opens: !arriving && session.headOpens,
+        parameter:
+          !arriving && shown.headCommands.open?.slot === AUTHORS_COMPUTER_SLOT,
         running: controls.intent.running
       }
     );
     expose(
+      shown,
       plan.triangleCount,
       plan.drawnPlacements,
       plan.skyBodies.filter(body => body.drawn).map(body => body.id),
@@ -1556,6 +1661,7 @@ try {
   draw();
   await applyAtlasTravel();
   canvas.dataset['state'] = 'ready';
+  let padSkipHeld = false;
   const frame = (timestamp: number): void => {
     if (!running) {
       return;
@@ -1564,31 +1670,45 @@ try {
       // The pads are read before the steps, as a key event arrives before them, and Start is
       // Escape from play: it opens the System Menu even with a document open, as the pad has
       // no other way there.
-      if (
-        controls.pollPads(connectedPads(navigator), routePad(routerState()))
-      ) {
+      const pads = connectedPads(navigator);
+      const padRoute = routePad(routerState());
+      if (controls.pollPads(pads, padRoute)) {
         menu.show('menu');
       }
-      const steps = clock.frame(timestamp, seconds => {
-        if (
-          menu.layer() === 'none' &&
-          !atlasBusy &&
-          !protectResume &&
-          ownership.mayAdvance()
-        ) {
-          session.intent = controls.intent;
-          session.firing = controls.firing;
-          snapshot = session.advance(seconds);
-          drainEffects();
-          resumePersistence.dirty();
+      if (padRoute === 'skip') {
+        const backPressed = heldPadControls(pads).has('BACK');
+        if (backPressed && !padSkipHeld) {
+          skipArrival();
         }
-      });
-      if (steps > 0 || views.blending) {
-        draw();
+        padSkipHeld = backPressed;
       } else {
-        paintNotices();
+        padSkipHeld = false;
       }
-      if (!protectResume) {
+      const { handedOver, steps } = stepDamoclesFrame(
+        {
+          arrival,
+          canAdvance: canAdvancePlay,
+          clock,
+          onArrivalEffects: presentArrivalEffects,
+          onHandover: completeArrival,
+          onSessionStep: seconds => {
+            session.intent = controls.intent;
+            session.firing = controls.firing;
+            snapshot = session.advance(seconds);
+            drainEffects();
+            resumePersistence.dirty();
+          }
+        },
+        timestamp
+      );
+      if (!handedOver) {
+        if (steps > 0 || views.blending) {
+          draw();
+        } else {
+          paintNotices();
+        }
+      }
+      if (!protectResume && !arrival.isActive()) {
         resumePersistence.checkpoint(false);
       }
       animation = requestAnimationFrame(frame);

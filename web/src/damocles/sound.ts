@@ -25,6 +25,11 @@ export type DamoclesSoundCommand =
 export type DamoclesSoundState =
   'locked' | 'unlocking' | 'running' | 'suspended' | 'disposed';
 
+/// One audio effect presented to the Damocles YM2149 driver: either a session Effect or a
+/// recovered pre-handover Arrival programme cue (`descent-start`, `descent-step`, `descent-end`).
+export type DamoclesSoundEffect =
+  Effect | { readonly cue: DamoclesRequest; readonly type: 'sound-request' };
+
 /// Presents a Damocles Gameplay Session's Sound Cues and message tone through the Browser Shell's audio
 /// transport (#508), through the lifecycle it shares with Targ's `SoundPresenter` (#513): nothing
 /// sounds before a trusted gesture unlocks audio, cues drained while locked are dropped rather
@@ -52,7 +57,7 @@ export class DamoclesSoundPresenter {
   /// The effects one session step drained, in the order it made them, at its elapsed time: its
   /// Sound Cues, and the messages whose scroll-in the driver sounds. Effects drained while audio
   /// is still unlocking are dropped along with the locked ones.
-  present(effects: readonly Effect[], at: number): void {
+  present(effects: readonly DamoclesSoundEffect[], at: number): void {
     if (
       this.lifecycle.phase !== 'unlocked' ||
       this.lifecycle.suspended ||

@@ -96,8 +96,20 @@ export const bootAt = async (
   await ready(page);
 };
 
+/// Skip Damocles's recovered Arrival sequence (ADR 0099) when a fresh session has not handed over
+/// yet. A resumed or restored session is already at `done` and returns at once.
+export const skipArrival = async (page: Page): Promise<void> => {
+  const surface = page.locator('#game-surface');
+  if ((await surface.getAttribute('data-arrival')) === 'done') {
+    return;
+  }
+  await page.locator('#arrival-skip').click();
+  await expect(surface).toHaveAttribute('data-arrival', 'done');
+};
+
 export const ready = async (page: Page): Promise<void> => {
   await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await skipArrival(page);
 };
 
 /// Run one console line and return everything the console printed for it.

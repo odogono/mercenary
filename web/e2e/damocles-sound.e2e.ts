@@ -5,6 +5,7 @@ import {
   displayRow,
   held,
   messageText,
+  skipArrival,
   watchErrors
 } from './damocles-play.ts';
 
@@ -338,6 +339,7 @@ test('a new game stops a door tone mid-way, and leaving the title closes audio',
     'data-layer',
     'none'
   );
+  await skipArrival(page);
   // The new session's time starts again at 0, so the polls are cut by count, not by time.
   const before = (await heard(page)).length;
   await page.waitForTimeout(1500);

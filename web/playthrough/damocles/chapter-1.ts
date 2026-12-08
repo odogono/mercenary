@@ -52,13 +52,19 @@ const ride = async (page: Page, key: string, floor: string): Promise<void> => {
   });
 };
 
-/// Open `/damocles` with no Session Resume record, as a New Game, and wait for the frame.
+/// Open `/damocles` with no Session Resume record, as a New Game, skip the recovered Arrival
+/// (ADR 0099) cleanly, and wait for the Capital Spaceport handover frame.
 export const newGame = async (page: Page): Promise<void> => {
   await page.addInitScript(() => localStorage.clear());
   await page.goto('/damocles');
   await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000
   });
+  const surface = page.locator('#game-surface');
+  if ((await surface.getAttribute('data-arrival')) !== 'done') {
+    await page.locator('#arrival-skip').click();
+    await expect(surface).toHaveAttribute('data-arrival', 'done');
+  }
 };
 
 export const NEW_GAME: Setup = {

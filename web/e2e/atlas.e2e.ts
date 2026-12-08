@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+import { ready } from './damocles-play.ts';
+
 test('the Damocles System Menu reaches the Atlas', async ({ page }) => {
   await page.goto('/damocles');
   const surface = page.locator('#game-surface');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  await ready(page);
   await page.keyboard.press('Escape');
   await expect(surface).toHaveAttribute('data-layer', 'menu');
   await page.locator('#page-menu #menu-atlas').click();
