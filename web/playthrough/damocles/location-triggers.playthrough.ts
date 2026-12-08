@@ -39,7 +39,8 @@ const GIVEN =
 
 const CHAPTERS: readonly {
   readonly bodyId: string;
-  readonly carried?: readonly string[];
+  /// Objects carried, head first, each with the line the ledger gives it.
+  readonly carried?: readonly (readonly [string, string])[];
   readonly id: string;
   readonly instance: string;
   readonly place: string;
@@ -49,6 +50,12 @@ const CHAPTERS: readonly {
 }[] = [
   {
     bodyId: 'body-11',
+    carried: [
+      [
+        'object-slot-32',
+        'DOOR KEY A slot 32, which the vault door on Floor 10 asks for (key base $20 + index 0), found at Metis Moonbase 01-03'
+      ]
+    ],
     id: 'trigger-bank-alarm',
     instance: BANK,
     place: 'LAWSON BANK HQ at Capital City 15-12 on ERIS',
@@ -76,6 +83,12 @@ const CHAPTERS: readonly {
   },
   {
     bodyId: 'body-4',
+    carried: [
+      [
+        'object-slot-30',
+        'DOOR KEY A slot 30, which AUTHORS HOUSE’s door asks for (key base $1E), found at Chaldea 04-13 on GAEA'
+      ]
+    ],
     id: 'trigger-security-warning',
     instance: AUTHORS_HOUSE,
     place: 'AUTHORS HOUSE at Birmingham Island 14-13 on DION',
@@ -85,6 +98,12 @@ const CHAPTERS: readonly {
   },
   {
     bodyId: 'body-4',
+    carried: [
+      [
+        'object-slot-33',
+        'DOOR KEY A slot 33, which NOVAGEN OFFICE’s door asks for (key base $21), found in ANNIES BAR, Dion East'
+      ]
+    ],
     id: 'trigger-novagen',
     instance: NOVAGEN,
     place: 'NOVAGEN OFFICE at Birmingham Island 02-11 on DION',
@@ -139,7 +158,12 @@ const CHAPTERS: readonly {
   },
   {
     bodyId: 'body-10',
-    carried: ['object-slot-218'],
+    carried: [
+      [
+        'object-slot-218',
+        'the LOTTERY TICKET, found in LLOYDS GP4 INVESTMENT on CLOTHO'
+      ]
+    ],
     id: 'trigger-lottery-ticket',
     instance: PALACE_OF_FUN,
     place: 'IDI PALACE OF FUN at Idi Centre 02-02 on CYCLOPES',
@@ -177,7 +201,7 @@ for (const trigger of CHAPTERS) {
       trigger.carried === undefined
         ? ['nothing carried']
         : [
-            'the LOTTERY TICKET carried: no route buying or finding it is played'
+            `carried: ${trigger.carried.map(([, line]) => line).join('; ')}; no route fetching it is played`
           ];
     await recordRun(
       page,
@@ -191,7 +215,7 @@ for (const trigger of CHAPTERS) {
             GIVEN
           ],
           bodyId: trigger.bodyId,
-          carried: trigger.carried ?? [],
+          carried: (trigger.carried ?? []).map(([instance]) => instance),
           instance: trigger.instance,
           where: trigger.where
         }),
