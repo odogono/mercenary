@@ -578,3 +578,128 @@ export const DEVICES = {
     target: SPACEPORT
   }
 } as const satisfies Record<string, SolutionStep>;
+
+const TRIGGERS_NOTE = 'damocles-location-triggers.md';
+const TRIGGER_TABLES = { note: TRIGGERS_NOTE, section: 'The tables' } as const;
+const TRIGGER_SCRIPTS = {
+  note: TRIGGERS_NOTE,
+  section: 'The scripts'
+} as const;
+
+/// The twelve Location Triggers #1207 ported, an Evidence Playthrough (#1212): each walked into
+/// from outside its building, up its lift where the entry names a Floor, from a built start on
+/// its Body.
+export const LOCATION_TRIGGERS = {
+  answeringMachine: {
+    cite: TRIGGER_TABLES,
+    id: '11.6',
+    proves:
+      'riding NOVAGEN OFFICE’s lift to Floor 1 and walking into region 4 fires $0C: the answering machine’s line, once',
+    says: 'Ride up to Floor 1 of NOVAGEN OFFICE and walk west through the door.',
+    target: { body: DION, cell: '02-11', floor: 1 }
+  },
+  arrivalHome: {
+    cite: TRIGGER_TABLES,
+    id: '11.5',
+    proves:
+      'walking in at NOVAGEN OFFICE’s door, Floor 0, fires $09: the arrival-home line',
+    says: 'Walk into NOVAGEN OFFICE on Birmingham Island, DION.',
+    target: { body: DION, cell: '02-11', floor: 0 }
+  },
+  bankAlarm: {
+    cite: TRIGGER_TABLES,
+    id: '11.1',
+    proves:
+      'riding LAWSON BANK HQ’s lift to Floor 10 and walking into region 6, the vault, fires $08: the bank-alarm rebuke, two lines',
+    says: 'Ride LAWSON BANK HQ’s lift to the basement and walk into the vault.',
+    target: { body: ERIS, cell: '15-12', floor: 10, island: CAPITAL }
+  },
+  casinoAccepted: {
+    cite: TRIGGER_SCRIPTS,
+    id: '11.13',
+    proves:
+      'walking into UNCLES CASINO fires $3F: the welcome and the double-or-quits question; Y takes the bet, and the balance is either doubled (the win line) or zeroed (the loss line)',
+    says: 'Walk into UNCLES CASINO on BACCHUS and answer Y to the bet.',
+    target: { body: 'BACCHUS', cell: '01-03', floor: 0 }
+  },
+  casinoDeclined: {
+    cite: TRIGGER_SCRIPTS,
+    id: '11.14',
+    proves:
+      'walking into UNCLES CASINO fires $3F; N declines with one line, and the balance is unchanged',
+    says: 'Walk into UNCLES CASINO on BACCHUS and answer N to the bet.',
+    target: { body: 'BACCHUS', cell: '01-03', floor: 0 }
+  },
+  courtReparations: {
+    cite: TRIGGER_TABLES,
+    id: '11.9',
+    proves:
+      'riding DOOBERRYS SOLICITORS’ lift to Floor 8 and walking out into region 3 fires $1E: the court’s reparations, four lines, and the balance is set to zero',
+    says: 'Ride DOOBERRYS SOLICITORS’ lift on METIS to Floor 8 and walk out.',
+    target: { body: METIS, cell: '00-06', floor: 8 }
+  },
+  estateAgent: {
+    cite: TRIGGER_TABLES,
+    id: '11.8',
+    proves:
+      'riding ESTATE AGENTS’ lift in Chaldea to Floor 1 and walking out into region 3 fires $1F: the unasked-for sale, four lines, and the balance is set to zero',
+    says: 'Ride ESTATE AGENTS’ lift on GAEA to Floor 1 and walk out.',
+    target: { body: GAEA, cell: '06-08', floor: 1 }
+  },
+  gumGift: {
+    cite: TRIGGER_TABLES,
+    id: '11.7',
+    proves:
+      'walking into the GUM STORE on VESTA fires $07: the store’s gift, three lines, and 10,000.00 added to the balance',
+    says: 'Walk into the GUM STORE in Politburo City, VESTA.',
+    target: { body: 'VESTA', cell: '03-07', floor: 0 }
+  },
+  lotteryNoTicket: {
+    cite: TRIGGER_SCRIPTS,
+    id: '11.11',
+    proves:
+      'walking into IDI PALACE OF FUN without the LOTTERY TICKET fires $0D: the draw line, then the no-ticket line, and the balance is unchanged',
+    says: 'Walk into IDI PALACE OF FUN on CYCLOPES with no LOTTERY TICKET.',
+    target: { body: 'CYCLOPES', cell: '02-02', floor: 0 }
+  },
+  lotteryTicket: {
+    cite: TRIGGER_SCRIPTS,
+    id: '11.12',
+    proves:
+      'walking into IDI PALACE OF FUN carrying the LOTTERY TICKET fires $0D: the draw line, then one of the first prize (1,000,000.00 added), the second prize (1,000.00 added) or the winning number (nothing added)',
+    says: 'Walk into IDI PALACE OF FUN on CYCLOPES carrying the LOTTERY TICKET.',
+    target: { body: 'CYCLOPES', cell: '02-02', floor: 0 }
+  },
+  postOffice: {
+    cite: TRIGGER_TABLES,
+    id: '11.2',
+    proves:
+      'riding ERIS POST OFFICE HQ’s lift to Floor 1 and walking out into region 3 fires $1C: the post office has moved, three lines',
+    says: 'Ride ERIS POST OFFICE HQ’s lift to Floor 1 and walk out.',
+    target: { body: ERIS, cell: '12-14', floor: 1, island: CAPITAL }
+  },
+  prison: {
+    cite: TRIGGER_TABLES,
+    id: '11.10',
+    proves:
+      'walking into TIMEWARP PRISON on METIS fires $3D: the prison sentence, four lines',
+    says: 'Walk into TIMEWARP PRISON on METIS.',
+    target: { body: METIS, cell: '02-06', floor: 0 }
+  },
+  securityWarning: {
+    cite: TRIGGER_TABLES,
+    id: '11.4',
+    proves:
+      'walking in at AUTHORS HOUSE’s door on DION fires $0A: the security system’s warning, two lines',
+    says: 'Walk into AUTHORS HOUSE on Birmingham Island, DION.',
+    target: { body: DION, cell: AUTHORS_HOUSE_CELL, floor: 0 }
+  },
+  taxCollector: {
+    cite: TRIGGER_TABLES,
+    id: '11.3',
+    proves:
+      'riding EXCHEQUER DISTRICT A’s lift to Floor 1 and walking out into region 3 fires $1D: the tax collector, four lines, and the balance is set to zero',
+    says: 'Ride EXCHEQUER DISTRICT A’s lift to Floor 1 and walk out.',
+    target: { body: ERIS, cell: '01-01', floor: 1, island: CAPITAL }
+  }
+} as const satisfies Record<string, SolutionStep>;

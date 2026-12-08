@@ -543,3 +543,41 @@ export const startOutsideSpaceport = async (page: Page): Promise<Setup> => {
     spentTriggers: []
   });
 };
+
+/// A Location Trigger's built start (#1212): on foot a little way outside `instance`'s door, on
+/// its Body, with a New Game's state otherwise. On ERIS the cell is the instance's own, on
+/// CAPITAL CITY's grid; elsewhere Atlas Travel places it at the centre of the structure's cell.
+export const startOutsideTrigger = async (
+  page: Page,
+  trigger: {
+    readonly assumes: readonly string[];
+    /// The Body's catalogue id, for Atlas Travel off ERIS.
+    readonly bodyId: string;
+    readonly carried?: readonly string[];
+    readonly instance: string;
+    readonly where: string;
+  }
+): Promise<Setup> => {
+  await page.goto('/damocles');
+  const origin = await structureOrigin(page, trigger.instance);
+  const cell = Number.parseInt(trigger.instance.split('-').at(-1)!, 16);
+  const place =
+    trigger.where === 'ERIS'
+      ? { cell: { x: cell & 0x0f, z: cell >> 4 } }
+      : {
+          atlas: {
+            bodyId: trigger.bodyId,
+            x: Math.floor(origin.x / 65_536) + 0.5,
+            z: Math.floor(origin.z / 65_536) + 0.5
+          }
+        };
+  return startFrom(page, {
+    ...place,
+    assumes: trigger.assumes,
+    at: await entranceOf(page, trigger.instance),
+    carried: trigger.carried ?? [],
+    flags: 0,
+    spentTriggers: [],
+    where: trigger.where
+  });
+};
