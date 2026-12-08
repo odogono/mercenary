@@ -396,7 +396,7 @@ export class TourcraftFlight {
     liveStick: number,
     service: () => void = () => {},
     collision: () => void = () => {},
-    bodyRotation: number | ((body: number) => number) = 0,
+    bodyRotation: (body: number) => number = () => 0,
     outdoors = true
   ): void {
     this.consumedKey = null;
@@ -475,7 +475,7 @@ export class TourcraftFlight {
     collision: () => void,
     liveStick = 0,
     outdoors = true,
-    bodyRotation: number | ((body: number) => number) = 0
+    bodyRotation: (body: number) => number = () => 0
   ): void {
     const held =
       this.state.pilot === 'eagle'
@@ -654,15 +654,11 @@ export class TourcraftFlight {
               // ADR 0058 (#1075): manual EAGLE Body Landing completes at the end of the
               // triggering space frame, keeping `rate = space.dilation` until the next
               // frame's first surface pass (`$5A8E8 -> $5A15E -> bra $5A41A`).
-              const turn =
-                typeof bodyRotation === 'function'
-                  ? bodyRotation(b.offset)
-                  : bodyRotation;
               const point = landingPoint(
                 this.program.arithmetic,
                 space,
                 bodyForPass(b),
-                turn
+                bodyRotation(b.offset)
               );
               craft = land(
                 this.program,

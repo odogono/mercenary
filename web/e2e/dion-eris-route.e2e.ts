@@ -82,6 +82,25 @@ const readouts = (page: Page) =>
     return { frameWord, location, playback, tick, x, z };
   });
 
+/// Step onto `landingFrame + 1` and verify the first surface pass against the trace.
+const expectFirstSurfacePass = async (
+  page: Page,
+  route: RecordedRoute,
+  location: string,
+  cadenceShift: number
+): Promise<void> => {
+  const nextFrame = route.landingFrame + 1;
+  await toFrame(page, nextFrame);
+  const [firstPassX, , firstPassZ] = route.trace.get(nextFrame)!;
+  expect(await readouts(page)).toMatchObject({
+    frameWord: String(nextFrame),
+    location,
+    playback: 'surface',
+    x: String((firstPassX - cadenceShift) >>> 0),
+    z: String(firstPassZ)
+  });
+};
+
 test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Resumes on the way and on landing', async ({
   page
 }) => {
@@ -116,15 +135,15 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
 
   await replay(page, held, null, given);
   await toFrame(page, ERIS_ROUTE.landingFrame);
-  const [lx, , lz] = ERIS_ROUTE.trace.get(ERIS_ROUTE.landingFrame)!;
+  const [landingX, , landingZ] = ERIS_ROUTE.trace.get(ERIS_ROUTE.landingFrame)!;
   const landed = await readouts(page);
   expect(landed).toEqual({
     frameWord: String(ERIS_ROUTE.landingFrame),
     location: '44',
     playback: 'surface',
     tick: '8462',
-    x: String(lx - CADENCE_SHIFT),
-    z: String(lz)
+    x: String(landingX - CADENCE_SHIFT),
+    z: String(landingZ)
   });
   // A reload lets go of every key; the route holds none at either point.
   expect([...held]).toEqual([]);
@@ -132,16 +151,7 @@ test('the EAGLE flies from METIS to ERIS on the recorded route’s keys, and Res
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await page.evaluate(() => window.dionClock.step(0));
   expect(await readouts(page)).toEqual(landed);
-  // First surface pass runs on landingFrame + 1, matching trace.get(landingFrame + 1).
-  await toFrame(page, ERIS_ROUTE.landingFrame + 1);
-  const [x, , z] = ERIS_ROUTE.trace.get(ERIS_ROUTE.landingFrame + 1)!;
-  expect(await readouts(page)).toMatchObject({
-    frameWord: String(ERIS_ROUTE.landingFrame + 1),
-    location: '44',
-    playback: 'surface',
-    x: String(x - CADENCE_SHIFT),
-    z: String(z)
-  });
+  await expectFirstSurfacePass(page, ERIS_ROUTE, '44', CADENCE_SHIFT);
   expect(errors).toEqual([]);
 });
 
@@ -161,30 +171,24 @@ test('the EAGLE flies on from ERIS to VESTA on the recorded route’s keys, land
   const held = new Set<string>();
   await replay(page, held, null, 0, VESTA_ROUTE);
   await toFrame(page, VESTA_ROUTE.landingFrame);
-  const [lx, , lz] = VESTA_ROUTE.trace.get(VESTA_ROUTE.landingFrame)!;
+  const [landingX, , landingZ] = VESTA_ROUTE.trace.get(
+    VESTA_ROUTE.landingFrame
+  )!;
   const landed = await readouts(page);
   expect(landed).toEqual({
     frameWord: String(VESTA_ROUTE.landingFrame),
     location: '56',
     playback: 'surface',
     tick: '9278',
-    x: String((lx - VESTA_CADENCE_SHIFT) >>> 0),
-    z: String(lz)
+    x: String((landingX - VESTA_CADENCE_SHIFT) >>> 0),
+    z: String(landingZ)
   });
   expect([...held]).toEqual([]);
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await page.evaluate(() => window.dionClock.step(0));
   expect(await readouts(page)).toEqual(landed);
-  await toFrame(page, VESTA_ROUTE.landingFrame + 1);
-  const [x, , z] = VESTA_ROUTE.trace.get(VESTA_ROUTE.landingFrame + 1)!;
-  expect(await readouts(page)).toMatchObject({
-    frameWord: String(VESTA_ROUTE.landingFrame + 1),
-    location: '56',
-    playback: 'surface',
-    x: String((x - VESTA_CADENCE_SHIFT) >>> 0),
-    z: String(z)
-  });
+  await expectFirstSurfacePass(page, VESTA_ROUTE, '56', VESTA_CADENCE_SHIFT);
   expect(errors).toEqual([]);
 });
 
@@ -231,28 +235,27 @@ test('the EAGLE flies on from VESTA to DAMOCLES on the recorded route’s keys, 
   const held = new Set<string>();
   await replay(page, held, null, 0, DAMOCLES_ROUTE);
   await toFrame(page, DAMOCLES_ROUTE.landingFrame);
-  const [lx, , lz] = DAMOCLES_ROUTE.trace.get(DAMOCLES_ROUTE.landingFrame)!;
+  const [landingX, , landingZ] = DAMOCLES_ROUTE.trace.get(
+    DAMOCLES_ROUTE.landingFrame
+  )!;
   const landed = await readouts(page);
   expect(landed).toEqual({
     frameWord: String(DAMOCLES_ROUTE.landingFrame),
     location: '116',
     playback: 'surface',
     tick: '33466',
-    x: String((lx - DAMOCLES_CADENCE_SHIFT) >>> 0),
-    z: String(lz)
+    x: String((landingX - DAMOCLES_CADENCE_SHIFT) >>> 0),
+    z: String(landingZ)
   });
   expect([...held]).toEqual([]);
   // A Slot Save and Session Resume on DAMOCLES (ADR 0073).
   await saveLoadAndResume(page, screen, landed, DAMOCLES_ROUTE.landingFrame);
-  await toFrame(page, DAMOCLES_ROUTE.landingFrame + 1);
-  const [x, , z] = DAMOCLES_ROUTE.trace.get(DAMOCLES_ROUTE.landingFrame + 1)!;
-  expect(await readouts(page)).toMatchObject({
-    frameWord: String(DAMOCLES_ROUTE.landingFrame + 1),
-    location: '116',
-    playback: 'surface',
-    x: String((x - DAMOCLES_CADENCE_SHIFT) >>> 0),
-    z: String(z)
-  });
+  await expectFirstSurfacePass(
+    page,
+    DAMOCLES_ROUTE,
+    '116',
+    DAMOCLES_CADENCE_SHIFT
+  );
   expect(errors).toEqual([]);
 });
 
@@ -277,28 +280,27 @@ const replayBodyLandingAndResume = async (
   const held = new Set<string>();
   await replay(page, held, null, 0, expected.route);
   await toFrame(page, expected.route.landingFrame);
-  const [lx, , lz] = expected.route.trace.get(expected.route.landingFrame)!;
+  const [landingX, , landingZ] = expected.route.trace.get(
+    expected.route.landingFrame
+  )!;
   const landed = await readouts(page);
   expect(landed).toEqual({
     frameWord: String(expected.route.landingFrame),
     location: expected.location,
     playback: 'surface',
     tick: expected.tick,
-    x: String((lx - expected.cadenceShift) >>> 0),
-    z: String(lz)
+    x: String((landingX - expected.cadenceShift) >>> 0),
+    z: String(landingZ)
   });
   expect([...held]).toEqual([]);
   // A Slot Save and Session Resume on the landed Body (ADR 0073).
   await saveLoadAndResume(page, screen, landed, expected.route.landingFrame);
-  await toFrame(page, expected.route.landingFrame + 1);
-  const [x, , z] = expected.route.trace.get(expected.route.landingFrame + 1)!;
-  expect(await readouts(page)).toMatchObject({
-    frameWord: String(expected.route.landingFrame + 1),
-    location: expected.location,
-    playback: 'surface',
-    x: String((x - expected.cadenceShift) >>> 0),
-    z: String(z)
-  });
+  await expectFirstSurfacePass(
+    page,
+    expected.route,
+    expected.location,
+    expected.cadenceShift
+  );
   expect(errors).toEqual([]);
 };
 

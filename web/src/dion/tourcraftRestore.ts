@@ -1323,7 +1323,7 @@ export const readTourcraftResume = (
     if (f['arrival'] !== null) {
       if (manual) {
         throw new Error(
-          'Manual EAGLE flight cannot hold a pending Body Landing'
+          'Incompatible prototype Save: manual EAGLE flight cannot hold a pending Body Landing. Start a New Game.'
         );
       }
       if (int(f['arrival'], 'flight.arrival', 0, 124) !== 100) {

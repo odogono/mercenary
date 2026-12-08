@@ -3635,29 +3635,11 @@ export class TourcraftSession extends DionSession {
           255
         : undefined;
       if (enteringBody) {
-        this.content = this.contentFor(
-          this.groupAt(flight.state.arrival!, [
-            flight.state.craft.x,
-            0,
-            flight.state.craft.z
-          ]),
-          flight.state.arrival!
-        );
-        this.state = {
-          ...this.state,
-          cell: 0,
-          doors: new Map(),
-          location: flight.state.arrival!,
-          region: 0
-        };
-        // Body entry forces the island bind (`$5A1E0` clears `$6FDE`).
-        if (this.servicesGroup() === null) {
-          this.state = {
-            ...this.state,
-            taxi: initializeBodyTaxi(this.content)
-          };
-        }
-        this.bindIslandServices(true);
+        this.bindBodyEntry(flight.state.arrival!, [
+          flight.state.craft.x,
+          flight.state.craft.y,
+          flight.state.craft.z
+        ]);
       }
       flight.frame(
         stick,
@@ -3698,30 +3680,11 @@ export class TourcraftSession extends DionSession {
       }
       const landedManual = flight.landedBody !== null;
       if (landedManual) {
-        const landed = flight.landedBody!;
-        this.content = this.contentFor(
-          this.groupAt(landed, [
-            flight.state.craft.x,
-            flight.state.craft.y,
-            flight.state.craft.z
-          ]),
-          landed
-        );
-        this.state = {
-          ...this.state,
-          cell: 0,
-          doors: new Map(),
-          location: landed,
-          region: 0
-        };
-        // Body Entry forces the island bind (`$5A1E0` clears `$6FDE`).
-        if (this.servicesGroup() === null) {
-          this.state = {
-            ...this.state,
-            taxi: initializeBodyTaxi(this.content)
-          };
-        }
-        this.bindIslandServices(true);
+        this.bindBodyEntry(flight.landedBody!, [
+          flight.state.craft.x,
+          flight.state.craft.y,
+          flight.state.craft.z
+        ]);
       }
       if (enteringBody || landedManual) {
         this.state = {
@@ -3944,6 +3907,29 @@ export class TourcraftSession extends DionSession {
           Boolean(this.narrative.state.flags[13])
       )
     };
+  }
+  /// Body Entry (`$5A15E`): bind the destination Body's nearest island workspace,
+  /// clear the bound cell/doors/region, and install its taxi or island services.
+  private bindBodyEntry(
+    offset: number,
+    eye: readonly [number, number, number]
+  ): void {
+    this.content = this.contentFor(this.groupAt(offset, eye), offset);
+    this.state = {
+      ...this.state,
+      cell: 0,
+      doors: new Map(),
+      location: offset,
+      region: 0
+    };
+    // Body Entry forces the island bind (`$5A1E0` clears `$6FDE`).
+    if (this.servicesGroup() === null) {
+      this.state = {
+        ...this.state,
+        taxi: initializeBodyTaxi(this.content)
+      };
+    }
+    this.bindIslandServices(true);
   }
   private publishFlight(bodyYaw?: number): void {
     const e = this.expanded;

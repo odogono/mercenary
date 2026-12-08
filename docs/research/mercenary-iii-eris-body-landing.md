@@ -268,6 +268,6 @@ To check the ledger against the captures: `python3 research/mercenary-iii-st/scr
 1. **The disguise and shield on Eris (153, 193).** Script `$88`'s request, the launch the disguise suppresses and the hit the shield absorbs are static only. A witness needs the player aboard a craft over one of the six cells, with and without 153 held, breaking at `$55FEA`, `$523E8` and `$52458`; with 193 held, `$6ECA` should go from 5 to 4 and message `$34` show. Whether the surface trigger, which fires at Y = 0, can fire while aboard is itself to be observed.
 2. **What the A TO Z COMPUTER shows on Eris** (the `$7108` label and the `$759A` line).
 3. **The objects on the two Floors**, seen from inside the rooms rather than the car.
-4. **Dion's landing one frame late** (above): a landing within a tick of R's change would show it.
+4. **Dion's landing one frame late** (above): a landing within a tick of R's change would show it. *(Settled for manual EAGLE flight in [ADR 0058](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md), #1075.)*
 5. **EXPLOSIVE 77 in play** (Chapter 5): its arming and countdown are read from the model-table writers, not observed on Eris.
 6. **Whether Damocles's slot records 74 and 135 are truly identical**; they look so but were not proved.
