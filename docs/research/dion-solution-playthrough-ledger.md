@@ -308,5 +308,21 @@ It assumes: standing on foot on TOLOSA at 01-00 at the end of the TOURCRAFT arri
 
 None in this chapter.
 
+## The TOURCRAFT back from TOLOSA to METIS (`tourcraft-return`)
+
+Run 2026-12-09T11:36:41.706Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: standing on foot on TOLOSA at 01-00 at the end of the outward TOURCRAFT Flight, facing the TOURCRAFT (the console’s switch to TOLOSA runs the recorded outward flight to its terminal frame).
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| R.1 | [mercenary-iii-tolosa-onward-services.md](mercenary-iii-tolosa-onward-services.md) Question 2: the TOURCRAFT return | Board the TOURCRAFT with B. | TOLOSA | passed | 0:00:22 | 00-02-06 |
+| R.2 | [mercenary-iii-tolosa-onward-services.md](mercenary-iii-tolosa-onward-services.md) Question 2: the TOURCRAFT return | Ride the flight until it sets you down on METIS. | METIS | passed | 0:03:09 | 03-31-07 |
+
+### Gaps
+
+None in this chapter.
+
 Run time is wall-clock time from the chapter’s start to the end of each step. The panel
 clock is the Dion panel’s own clock at that moment, the time of day in the Dion system.

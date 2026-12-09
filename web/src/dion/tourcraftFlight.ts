@@ -27,7 +27,12 @@ import {
 import type { CraftBody, CraftSlot } from '../craft/types.ts';
 import { int, list, record } from './read.ts';
 import { tourcraftBoxes } from './tourcraftBoxes.ts';
-import type { TourcraftBody, TourcraftContent } from './tourcraftContent.ts';
+import {
+  OUTWARD_FLIGHT,
+  flightBody,
+  type TourcraftBody,
+  type TourcraftContent
+} from './tourcraftContent.ts';
 
 /// Dion's low-frame-byte playback and unrotated Body scan over the evidenced common
 /// numeric passes. R6 documents the matching cores and Dion's different callers.
@@ -145,6 +150,9 @@ export interface TourcraftFlightState {
   readonly priorPose: readonly [number, number, number];
   readonly rate: number;
   readonly space: SpaceState;
+  /// The TOURCRAFT Flight's stream (`$709E`, #1254); the outward one for EAGLE, which
+  /// plays none.
+  readonly stream: string;
 }
 
 export class TourcraftFlight {
@@ -155,10 +163,13 @@ export class TourcraftFlight {
     kind: string;
     value: number;
   }[];
+  /// `from` is a state to resume, or the stream of the TOURCRAFT Flight to start.
   constructor(
     private readonly content: TourcraftContent,
-    restore?: TourcraftFlightState
+    from: TourcraftFlightState | string = OUTWARD_FLIGHT
   ) {
+    const restore = typeof from === 'string' ? undefined : from;
+    const stream = typeof from === 'string' ? from : from.stream;
     const slots: CraftSlot[] = list(
       content.craft['parameters'],
       'craft.parameters'
@@ -193,21 +204,16 @@ export class TourcraftFlight {
     };
     // R4: EAGLE slot3's parameter tail equals slot1 ($56F3A..$56F56).
     slots.push({ ...slots[1]!, slot: 3 });
-    const playback = record(content.programmes['playback'], 'playback');
-    this.actions = list(playback['actions'], 'actions').map(v => {
-      const a = record(v, 'action');
-      return {
-        frame: int(a['frame'], 'frame'),
-        kind: String(a['kind']),
-        value: int(a['value'], 'value')
-      };
-    });
-    const h = record(playback['header'], 'header');
-    const systemEye = list(h['systemEye'], 'systemEye') as number[];
-    const yaw = int(h['yaw'], 'header.yaw');
+    const flight = content.flights.get(stream);
+    if (flight === undefined) {
+      throw new Error(`no TOURCRAFT Flight ${stream}`);
+    }
+    this.actions = flight.actions;
+    const h = flight.header;
+    const { systemEye, yaw } = h;
     this.state = restore ?? {
       arrival: null,
-      body: 60,
+      body: flightBody(content, flight),
       cabinOffset: 0,
       craft: {
         contact: 63,
@@ -221,17 +227,17 @@ export class TourcraftFlight {
         throttle: 0xff_f0_10_00,
         trig: { pitch: 511, yaw },
         turnRate: CONSTANTS.zero,
-        x: int(h['x'], 'header.x'),
+        x: h.x,
         y: 63,
         yaw,
-        z: int(h['z'], 'header.z')
+        z: h.z
       },
       frameWord: 0,
       heldControl: 0,
       mode: 'surface',
       nextAction: 0,
       pilot: 'tourcraft',
-      priorPose: [int(h['x'], 'header.x'), 63, int(h['z'], 'header.z')],
+      priorPose: [h.x, 63, h.z],
       rate: 32,
       space: {
         dilation: 32,
@@ -239,10 +245,11 @@ export class TourcraftFlight {
         nearest: 0,
         pitchRate: CONSTANTS.zero,
         range: 0x6_17_e8,
-        x: systemEye[0]!,
-        y: systemEye[1]!,
-        z: systemEye[2]!
-      }
+        x: systemEye[0],
+        y: systemEye[1],
+        z: systemEye[2]
+      },
+      stream: flight.stream
     };
   }
 

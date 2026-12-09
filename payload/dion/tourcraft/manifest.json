@@ -29,7 +29,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/promotion.json",
-      "sha256": "5a197b3d66d0a527fb4bab3d89a47c22cace1689dadd66044c6207c739d08a59"
+      "sha256": "eee1b0144415d6c95e0406e30ddbfee5bc0c68655e967f0a5d0686fa12489214"
     },
     {
       "path": "/payload/dion/tourcraft/geometry/detail-023d0e.json",
@@ -2041,7 +2041,7 @@
     },
     {
       "path": "/payload/dion/tourcraft/presentation/programmes.json",
-      "sha256": "c086eefd3df05a1390bbf6099ce93a68cf53069d81ea1d9117e0c321e020690d"
+      "sha256": "a062a113261ddd76ba9ced6bcf279a5c156a92588c10393dbc6cae5e27affbbf"
     },
     {
       "path": "/payload/dion/tourcraft/presentation/support.json",

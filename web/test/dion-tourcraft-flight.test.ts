@@ -42,3 +42,49 @@ test('replays the supported craft journey without steering or phase deadlines', 
   expect(keys.at(-1)).toBe(0x26);
   expect(flight.state.body).toBe(100);
 });
+
+test('replays the return from TOLOSA to METIS at the strict atomic frames (#1254)', () => {
+  // docs/research/mercenary-iii-tourcraft-return-timing.md (#1269): space entry at 100,
+  // Body Landing and Body Entry on METIS at 351 with the rotation subtraction skipped,
+  // recorded Leave at 856, first on-foot top at 857.
+  const flight = new TourcraftFlight(content, '$66E4E');
+  expect(flight.state.body).toBe(100);
+  const transitions: [number, string][] = [];
+  const keys: number[] = [];
+  let contact: number | null = null;
+  for (let frame = 0; frame <= 857; frame += 1) {
+    const before = flight.state.mode;
+    // A Body Rotation the playback must ignore: `$4EF3C` skips the subtraction.
+    flight.frame(0, undefined, undefined, () => 0x12_34);
+    if (flight.consumedKey !== null) {
+      keys.push(flight.consumedKey);
+    }
+    if (flight.state.mode !== before) {
+      transitions.push([frame, flight.state.mode]);
+    }
+    if (
+      contact === null &&
+      flight.state.body === 60 &&
+      flight.state.craft.contact !== 0
+    ) {
+      contact = frame + 1;
+    }
+  }
+  expect(transitions).toEqual([
+    [100, 'space'],
+    [351, 'surface'],
+    [856, 'foot']
+  ]);
+  // Contact is first nonzero at the top of frame 820.
+  expect(contact).toBe(820);
+  expect(flight.state.craft).toMatchObject({
+    x: 0x09_e1_79_98,
+    y: 63,
+    yaw: 0xfd_f5,
+    z: 0x04_2a_7c_0b
+  });
+  expect(flight.state.nextAction).toBe(113);
+  expect(keys.at(-1)).toBe(0x26);
+  expect(flight.state.body).toBe(60);
+  expect(flight.state.stream).toBe('$66E4E');
+});

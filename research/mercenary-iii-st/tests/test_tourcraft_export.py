@@ -12,7 +12,8 @@ from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, 
                                    location_triggers, location_trigger_scripts, KEYMAP,
                                    ADMITTED_ENCOUNTER_PROGRAMMES, BALLOT_SCRIPTS, ENDGAME_SCRIPTS,
                                    LOCATION_TRIGGER_HANDLER_PINS,
-                                   build_export, script_graph, static_strings)
+                                   build_export, script_graph, static_strings, tourcraft_flight,
+                                   TOURCRAFT_FLIGHTS)
 
 from m3lab.geometry import resolve_structure
 from m3lab.ram import Ram, RAM_SIZE
@@ -201,6 +202,32 @@ class TourcraftExportTests(unittest.TestCase):
         spec['renderSupportSelection'] = copy.deepcopy(self.reviewed['renderSupportSelection'])
         with self.assertRaisesRegex(ValueError, r'\$9C: a placement token'):
             admit_tokens(spec, Ram(bytes(data)), catalogue, self.support, self.load)
+
+    def test_a_tourcraft_flight_reads_its_header_and_used_actions(self):
+        # #1254: the header `$52742` loads, then (low frame byte, control) pairs; a low byte
+        # that falls starts the next page, and the last used action is the recorded Leave.
+        data = bytearray(RAM_SIZE)
+        at = 0x66E4E
+        data[at:at+22] = bytes.fromhex('0ab29555' '062389eb' 'fd7a' '00196bd0' '00000040' '001bbc00')
+        data[at+22:at+28] = bytes.fromhex('f081' '0539' '0726')
+        flight = {'row': 0x51AEE, 'group': 23, 'stream': at, 'end': at + 28, 'used': 3, 'last': 263,
+                  'script': 0x2A, 'lands': 60}
+        record = tourcraft_flight(Ram(bytes(data)), flight)
+        self.assertEqual(record['header'], {'x': 0x0AB29555, 'z': 0x062389EB, 'yaw': 0xFD7A,
+                                            'systemEye': [1666000, 64, 1817600], 'eyeY': 63})
+        self.assertEqual([(a['frame'], a['kind'], a['value']) for a in record['actions']],
+                         [(240, 'stick', 1), (261, 'key', 0x39), (263, 'key', 0x26)])
+        self.assertEqual((record['row'], record['group'], record['script'], record['lands']),
+                         ('$51AEE', 23, 0x2A, 60))
+        self.assertEqual(record['source']['range'], ['$66E4E', '$66E6C'])
+        data[at+27] = 0x72
+        with self.assertRaisesRegex(ValueError, 'leave'):
+            tourcraft_flight(Ram(bytes(data)), flight)
+        with self.assertRaisesRegex(ValueError, 'actions.length'):
+            tourcraft_flight(Ram(bytes(data)), {**flight, 'used': 2})
+        # The two rows: outward from METIS's group, the return from TOLOSA's.
+        self.assertEqual([(f['row'], f['group'], f['script'], f['lands']) for f in TOURCRAFT_FLIGHTS],
+                         [(0x51ADE, 3, 0x29, 100), (0x51AEE, 23, 0x2A, 60)])
 
     def test_island_passenger_rows_follow_the_row_placer(self):
         # $51B82: rows of $51A4E with the group word, poses from $663B2 (#1067).

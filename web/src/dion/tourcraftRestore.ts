@@ -12,7 +12,12 @@ import { bool, int, list, record } from './read.ts';
 import { readDionResume } from './restore.ts';
 import { createTaxi } from './service.ts';
 import type { DionResumeRecord, DionSnapshot } from './session.ts';
-import type { TourcraftContent } from './tourcraftContent.ts';
+import {
+  OUTWARD_FLIGHT,
+  flightBody,
+  residenceYaw,
+  type TourcraftContent
+} from './tourcraftContent.ts';
 import {
   PLAYER_PROJECTILE_LIFESPAN,
   isValidEncounterProgramme,
@@ -45,19 +50,26 @@ import { dionCellStructure, readDionOpening } from './world.ts';
 // path unchanged; cache it per admitted content for Save binding.
 const flightPaths = new WeakMap<
   TourcraftContent,
-  ReadonlyMap<number, TourcraftFlightState>
+  Map<string, ReadonlyMap<number, TourcraftFlightState>>
 >();
-const flightPath = (content: TourcraftContent) => {
-  let path = flightPaths.get(content);
+/// Each TOURCRAFT Flight's states by frame word, from launch to its recorded Leave.
+const flightPath = (content: TourcraftContent, stream = OUTWARD_FLIGHT) => {
+  let paths = flightPaths.get(content);
+  if (!paths) {
+    paths = new Map();
+    flightPaths.set(content, paths);
+  }
+  let path = paths.get(stream);
   if (!path) {
-    const flight = new TourcraftFlight(content),
+    const flight = new TourcraftFlight(content, stream),
+      last = content.flights.get(stream)!.lastConsumedFrame,
       states = new Map<number, TourcraftFlightState>();
-    for (let pass = 0; pass < 927; pass++) {
+    for (let pass = 0; pass < last; pass++) {
       flight.frame(0);
       states.set(flight.state.frameWord, flight.state);
     }
     path = states;
-    flightPaths.set(content, path);
+    paths.set(stream, path);
   }
   return path;
 };
@@ -191,7 +203,26 @@ const excludeRides = (
   if (typeof e !== 'object' || e === null) {
     return;
   }
-  const b = (e as Record<string, unknown>)['buses'];
+  // Save and Resume during the TOURCRAFT's return are #1257's: from B on TOLOSA (armed) until
+  // the automatic exit on METIS, a Save is refused by name.
+  const tourcraft = e as Record<string, unknown>;
+  const flight = tourcraft['flight'] as Record<string, unknown> | null;
+  if (
+    (tourcraft['armed'] === true &&
+      [...content.flights.values()].some(
+        f =>
+          f.stream !== OUTWARD_FLIGHT &&
+          flightBody(content, f) === raw['location']
+      )) ||
+    (typeof flight === 'object' &&
+      flight !== null &&
+      flight['pilot'] === 'tourcraft' &&
+      flight['stream'] !== OUTWARD_FLIGHT &&
+      flight['mode'] !== 'foot')
+  ) {
+    throw new Error('Excluded TOURCRAFT return');
+  }
+  const b = tourcraft['buses'];
   if (typeof b !== 'object' || b === null) {
     return;
   }
@@ -1362,6 +1393,13 @@ export const readTourcraftResume = (
     const f = record(e['flight'], 'flight');
     const seed = new TourcraftFlight(content).state;
     keys(f, Object.keys(seed), 'flight');
+    const played = content.flights.get(String(f['stream']));
+    if (
+      played === undefined ||
+      (f['pilot'] === 'eagle' && played.stream !== OUTWARD_FLIGHT)
+    ) {
+      throw new Error('Unknown TOURCRAFT Flight');
+    }
     shape(f['priorPose'], seed.priorPose, 'flight.priorPose');
     keys(f['craft'], Object.keys(seed.craft), 'craft');
     keys(f['space'], Object.keys(seed.space), 'space');
@@ -1376,7 +1414,11 @@ export const readTourcraftResume = (
       unsigned(
         f[name],
         `flight.${name}`,
-        name === 'nextAction' ? 134 : name === 'heldControl' ? 127 : 65_535
+        name === 'nextAction'
+          ? played.actions.length
+          : name === 'heldControl'
+            ? 127
+            : 65_535
       );
     }
     if (f['pilot'] !== 'eagle' && f['pilot'] !== 'tourcraft') {
@@ -1388,7 +1430,7 @@ export const readTourcraftResume = (
           'Incompatible prototype Save: manual EAGLE flight cannot hold a pending Body Landing. Start a New Game.'
         );
       }
-      if (int(f['arrival'], 'flight.arrival', 0, 124) !== 100) {
+      if (int(f['arrival'], 'flight.arrival', 0, 124) !== played.lands) {
         throw new Error('Unknown Body arrival');
       }
     }
@@ -1423,7 +1465,11 @@ export const readTourcraftResume = (
     ) {
       throw new Error('Flight Location disagrees');
     }
-    if (!manual && f['mode'] === 'foot' && f['nextAction'] !== 134) {
+    if (
+      !manual &&
+      f['mode'] === 'foot' &&
+      f['nextAction'] !== played.actions.length
+    ) {
       throw new Error('Premature playback exit');
     }
     if (base.snapshot.taxi.passenger) {
@@ -1450,7 +1496,9 @@ export const readTourcraftResume = (
         throw new Error('Occupied EAGLE outside VOID');
       }
     } else if (f['mode'] !== 'foot') {
-      const expected = flightPath(content).get(Number(f['frameWord']));
+      const expected = flightPath(content, played.stream).get(
+        Number(f['frameWord'])
+      );
       if (!expected || base.snapshot.frameCounter !== f['frameWord']) {
         throw new Error('Flight counter disagrees');
       }
@@ -1465,8 +1513,8 @@ export const readTourcraftResume = (
         }
       }
     } else if (
-      f['frameWord'] !== 927 ||
-      f['body'] !== 100 ||
+      f['frameWord'] !== played.lastConsumedFrame ||
+      f['body'] !== played.lands ||
       f['arrival'] !== null
     ) {
       throw new Error('Invalid completed playback counter');
@@ -1757,29 +1805,38 @@ export const readTourcraftResume = (
       r => r.slot === 13
     )!;
     if (flight && flight.pilot === 'tourcraft') {
-      const terminal = flightPath(content).get(927)!;
+      const played = content.flights.get(flight.stream)!;
+      const terminal = flightPath(content, flight.stream).get(
+        played.lastConsumedFrame
+      )!;
       const craft = flight.mode === 'foot' ? terminal.craft : flight.craft;
       const position = [
         craft.x,
         (craft.y + (flight.mode === 'foot' ? -63 : 56)) >>> 0,
         craft.z
       ];
-      const yaw =
+      // Before its Body Landing the resident keeps the yaw it was boarded at: the opening's, or
+      // the one an earlier flight's exit on this Body left it.
+      const exitYaw = (stream: string) =>
+        (flightPath(content, stream).get(
+          content.flights.get(stream)!.lastConsumedFrame
+        )!.craft.yaw >>>
+          2) &
+        255;
+      const yaws =
         flight.mode === 'foot'
-          ? (terminal.craft.yaw >>> 2) & 255
-          : flight.body === 100
-            ? (Number(
-                record(
-                  content.programmes['arrivalResidence'],
-                  'arrivalResidence'
-                )['heading']
-              ) >>>
-                2) &
-              255
-            : seedResidents.find(r => r.slot === 13)!.yaw;
+          ? [exitYaw(flight.stream)]
+          : flight.body === played.lands
+            ? [residenceYaw(content, played.lands)]
+            : [
+                seedResidents.find(r => r.slot === 13)!.yaw,
+                ...[...content.flights.values()]
+                  .filter(f => f.lands === flightBody(content, played))
+                  .map(f => exitYaw(f.stream))
+              ];
       if (
         resident.position.some((v, i) => v !== position[i]) ||
-        resident.yaw !== yaw ||
+        !yaws.includes(resident.yaw) ||
         (flight.mode !== 'foot' &&
           (resident.cell !== candidateState.cell ||
             resident.zone !== candidateState.tourcraft!.playerZone))

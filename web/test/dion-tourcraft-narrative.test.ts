@@ -52,6 +52,40 @@ test('preserves all 39 pilot requests with the frame-139 reentry', () => {
   expect(returned).toBe(744);
 });
 
+test('requests the return pilot texts at the strict atomic frames, with the frame-100 reentry (#1254)', () => {
+  // docs/research/mercenary-iii-tourcraft-return-timing.md (#1269). At frame 100 the first call
+  // makes the fourth request (the third text) before space entry; the reentry's second call
+  // finds the message bar busy and does nothing.
+  const vm = idle();
+  expect(vm.start(0x2a)).toBe(true);
+  const requests: number[] = [];
+  let returned = 0;
+  for (let frame = 2; frame <= 700; frame++) {
+    for (let tick = 0; tick < 11; tick++) {
+      vm.tick();
+    }
+    const serial = vm.state.message.serial;
+    vm.frame();
+    if (frame === 100) {
+      const busy = vm.state.message.serial;
+      vm.frame();
+      expect(vm.state.message.serial).toBe(busy);
+    }
+    if (vm.state.message.serial !== serial) {
+      requests.push(frame);
+    }
+    if (!vm.state.flags[6] && returned === 0) {
+      returned = frame;
+    }
+  }
+  expect(requests).toEqual([
+    16, 38, 81, 100, 122, 180, 202, 456, 475, 497, 554, 573, 592, 614
+  ]);
+  expect(returned).toBe(621);
+  // `$2A` stays available (`$C0`): the return may be flown again.
+  expect(new Map(vm.state.availabilityBytes).get(0x2a)).toBe(0xc0);
+});
+
 test('queues a threshold ahead of a signed direct continuation without resetting the return stack', () => {
   const vm = idle();
   vm.start(0x29);

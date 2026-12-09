@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'bun:test';
+
+import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
+import {
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  tourcraftWhere
+} from '../src/dion/tourcraftSave.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { press, until } from './dion-journey.ts';
+
+/// #1254: B at the TOURCRAFT on TOLOSA flies the return to METIS, held to the strict atomic
+/// run of the original (docs/research/mercenary-iii-tourcraft-return-timing.md, #1269).
+
+const content = await loadTourcraftContent(async path => {
+  const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
+  return { text, value: JSON.parse(text) };
+});
+
+const METIS = 60;
+const TOLOSA = 100;
+const SPACEPORT = 0x02;
+
+class ClockSession extends TourcraftSession {
+  /// The strict run's clock at the top of B's frame: `$6FCE` and the fraction.
+  setClock(seconds: number, accumulator: number): void {
+    this.state = {
+      ...this.state,
+      clock: { ...this.state.clock, accumulator, seconds }
+    };
+  }
+}
+
+const restore = (s: TourcraftSession) => {
+  s.deliverEvents(() => true);
+  return decodeTourcraftRecord(
+    encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
+    content
+  );
+};
+const resident13 = (s: TourcraftSession) =>
+  s.snapshot.tourcraft!.residents.find(r => r.slot === 13)!;
+const flight = (s: TourcraftSession) => s.snapshot.tourcraft!.flight;
+
+/// Fly the TOURCRAFT from where the player stands facing it, to the first on-foot frame.
+const fly = (s: TourcraftSession) => {
+  expect(s.snapshot.candidate?.slot).toBe(13);
+  press(s, 'board');
+  until(s, () => flight(s) !== null && flight(s)!.mode !== 'foot', 5);
+  const launchClock = s.snapshot.clock.seconds;
+  until(s, () => flight(s)!.mode === 'foot', 1200);
+  return s.snapshot.clock.seconds - launchClock;
+};
+
+const onTolosa = () => {
+  const s = new ClockSession(content);
+  s.advance(11 / 50);
+  expect(s.switchToBody('tolosa')).toMatchObject({ kind: 'switched' });
+  expect(s.snapshot.location).toBe(TOLOSA);
+  return s;
+};
+
+test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-00', () => {
+  const s = onTolosa();
+  // Let the running script finish, as before B in the original (flags `$0000A000`).
+  until(s, () => !s.snapshot.narrative.flags[6], 2000);
+  const cash = s.snapshot.cash;
+  const flags = [...s.snapshot.narrative.flags];
+  // A Save on TOLOSA before B loads.
+  expect(() => restore(s)).not.toThrow();
+  expect(s.snapshot.candidate?.slot).toBe(13);
+  // A Dion frame runs its eleven ticks before its rules, so the strict top of B's frame
+  // (14,877 s, fraction 947) is the state one frame of ticks (11 × 32) after this seed.
+  s.setClock(14_877, 947 + 11 * 32);
+  press(s, 'board');
+  // From B to the automatic exit a Save is refused by name, until #1257.
+  expect(() => restore(s)).toThrow('Excluded TOURCRAFT return');
+  until(s, () => flight(s) !== null, 5);
+  expect(flight(s)!.stream).toBe('$66E4E');
+  const launchClock = 14_877;
+  let landed: number | null = null;
+  let leave: readonly [number, number] | null = null;
+  const requests: number[] = [];
+  for (let n = 0; n < 1200 && flight(s)!.mode !== 'foot'; n += 1) {
+    const serial = s.snapshot.narrative.message.serial;
+    const frameWord = flight(s)!.frameWord;
+    s.advance(11 / 50);
+    if (s.snapshot.narrative.message.serial !== serial) {
+      requests.push(frameWord);
+    }
+    const { accumulator, seconds } = s.snapshot.clock;
+    if (flight(s)!.frameWord === 351 && flight(s)!.mode === 'space') {
+      // 27,329 s at the top of 351. (Dion charges the landing's rate one frame later, so
+      // the fraction there is 617 against the original's 584; it agrees again by Leave.)
+      expect(seconds).toBe(27_329);
+    }
+    if (landed === null && s.snapshot.location === METIS) {
+      landed = flight(s)!.frameWord;
+      expect(() => restore(s)).toThrow('Excluded TOURCRAFT return');
+    }
+    if (flight(s)!.frameWord === 856 && flight(s)!.mode !== 'foot') {
+      leave = [seconds, accumulator];
+    }
+  }
+  // Body Entry runs in frame 351, so METIS is bound from the top of 352.
+  expect(landed).toBe(352);
+  // The recorded Leave's frame: 27,440 s, fraction 424.
+  expect(leave).toEqual([27_440, 424]);
+  // Pilot script `$2A`'s requests, frame 100's included (its reentry call is busy-blocked).
+  expect(requests.filter(frame => frame <= 622)).toEqual([
+    16, 38, 81, 100, 122, 180, 202, 456, 475, 497, 554, 573, 592, 614
+  ]);
+  expect(flight(s)!.mode).toBe('foot');
+  // 14,877 s (fraction 947) at B → 27,440 s (fraction 72) at the first on-foot top: +12,563 s.
+  expect(s.snapshot.clock.seconds - launchClock).toBe(12_563);
+  expect([s.snapshot.clock.seconds, s.snapshot.clock.accumulator]).toEqual([
+    27_440, 72
+  ]);
+  expect(s.snapshot.location).toBe(METIS);
+  expect(s.snapshot.cell).toBe(SPACEPORT);
+  expect(s.snapshot.eye).toEqual([0x09_e1_79_98, 63, 0x04_2a_7c_0b]);
+  expect(s.snapshot.heading).toBe(0xfd_f5);
+  expect(s.snapshot.region).toBe(5);
+  expect(s.snapshot.cash).toBe(cash);
+  expect(s.snapshot.narrative.flags).toEqual(flags);
+  const narrative = s.snapshot.narrative as TourcraftScriptState;
+  expect(new Map(narrative.availabilityBytes).get(0x2a)).toBe(0xc0);
+  // `$55970`: resident 13 is left at METIS, cell 02, at the exit point with Y 0.
+  expect(resident13(s)).toMatchObject({
+    bodyOffset: METIS,
+    cell: SPACEPORT,
+    position: [0x09_e1_79_98, 0, 0x04_2a_7c_0b],
+    yaw: 0x7d,
+    zone: 0
+  });
+  // On foot again, a Save loads.
+  expect(() => restore(s)).not.toThrow();
+});
+
+test('a second outward flight from the return’s exit lands on TOLOSA as the first did', () => {
+  const s = onTolosa();
+  const arrival = {
+    cell: s.snapshot.cell,
+    eye: s.snapshot.eye,
+    heading: s.snapshot.heading
+  };
+  fly(s);
+  expect(s.snapshot.location).toBe(METIS);
+  // A Save during the second outward flight loads: the resident keeps the yaw the
+  // return's exit left it until TOLOSA's Body Entry.
+  press(s, 'board');
+  until(s, () => flight(s) !== null && flight(s)!.mode === 'space', 400);
+  expect(flight(s)!.stream).toBe('$66D2A');
+  expect(() => restore(s)).not.toThrow();
+  until(s, () => flight(s)!.mode === 'foot', 1200);
+  expect(s.snapshot.location).toBe(TOLOSA);
+  expect({
+    cell: s.snapshot.cell,
+    eye: s.snapshot.eye,
+    heading: s.snapshot.heading
+  }).toEqual(arrival);
+  expect(flight(s)!.stream).toBe('$66D2A');
+  expect(() => restore(s)).not.toThrow();
+});
