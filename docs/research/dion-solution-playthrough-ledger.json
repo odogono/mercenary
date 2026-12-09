@@ -129,5 +129,12 @@
       "T.2": "passed",
       "T.3": "passed"
     }
+  },
+  "tourcraft-return": {
+    "started": "2026-12-09T11:36:41.706Z",
+    "steps": {
+      "R.1": "passed",
+      "R.2": "passed"
+    }
   }
 }
