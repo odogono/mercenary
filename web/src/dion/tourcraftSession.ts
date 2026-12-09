@@ -43,18 +43,22 @@ import {
 import {
   NO_RIDE,
   TAXI_WAIT,
+  boardBus,
   boardTaxi,
+  changeCell,
   emptyBusSlots,
   endRide,
   installBuses,
+  nextBusStop,
   passengerRows,
+  requestStop,
   servicePass,
   stepDestination,
   taxiBranch,
   taxiDestinations,
   taxiSlots,
   type DionBusService,
-  type DionTaxiRide
+  type DionRide
 } from './buses.ts';
 import {
   carriedLabel,
@@ -233,6 +237,8 @@ const signed12 = (v: number) => (v << 20) >> 20;
 const BUS_MODEL = 319;
 /// The TAXI model entry it gives every taxi: `($4BD10)+$27C` (#1086).
 const TAXI_MODEL = 318;
+/// The BUS PASS (`$67`), whose open panel names the next Bus Stop.
+const BUS_PASS = 103;
 /// Mercenary III's Timed Detonator (slot 145) and endgame actor/object slots (#1173).
 const DION_TIMED_DETONATOR_SLOT = 145;
 const DION_PLAYER_PROJECTILE_MODEL = 50;
@@ -621,7 +627,22 @@ export class TourcraftSession extends DionSession {
       ? fleet
       : null;
   }
-  private fleetRide(): DionTaxiRide {
+  /// The bound group's fleet when it lists buses (#1261), else null.
+  private busFleet(): DionBusService | null {
+    const group = this.servicesGroup();
+    const fleet = this.expanded.buses;
+    return group !== null &&
+      fleet?.group === group &&
+      fleet.buses.length !== 0 &&
+      !taxiBranch(this.promoted, group)
+      ? fleet
+      : null;
+  }
+  /// The bound group's fleet, taxis or buses, that B boards.
+  private islandFleet(): DionBusService | null {
+    return this.taxiFleet() ?? this.busFleet();
+  }
+  private fleetRide(): DionRide {
     return this.expanded.buses?.ride ?? NO_RIDE;
   }
   protected override passengerAboard(): boolean {
@@ -693,14 +714,59 @@ export class TourcraftSession extends DionSession {
     this.state = { ...this.state, cardDestination: next.destination };
     this.cue('key_click');
   }
+  /// B's admission request and L (`$5577C`) for a bus fleet. L aboard is a Stop Request at
+  /// any time, moving or not; the BUS PASS's keys do nothing to the fleet.
+  private handleBusInput(fleet: DionBusService): void {
+    const action = this.state.pending;
+    this.state = { ...this.state, pending: null };
+    if (action === 'board' && fleet.ride.passenger === 0) {
+      this.state = { ...this.state, admission: 10 };
+    } else if (action === 'leave' && fleet.ride.passenger !== 0) {
+      this.setFleet(requestStop(fleet));
+    }
+  }
+  /// `$4DC3E`, at admission and at each turn of the ridden bus: while the BUS PASS is open,
+  /// its centre box settled and no Stop Request pending, the next Bus Stop is drawn on it once
+  /// it differs from the one last named (`$6EAC`), where the group labels it.
+  private readNextStop(): void {
+    const fleet = this.busFleet();
+    if (
+      fleet === null ||
+      fleet.ride.passenger === 0 ||
+      fleet.ride.stopRequest ||
+      this.expanded.head.open?.slot !== BUS_PASS ||
+      this.state.reveal !== 0
+    ) {
+      return;
+    }
+    const cell = nextBusStop(this.promoted, fleet, fleet.ride.passenger);
+    if (cell === fleet.ride.nextStop) {
+      return;
+    }
+    this.setFleet({ ...fleet, ride: { ...fleet.ride, nextStop: cell } });
+    if (
+      !this.promoted.head.locationLabels.get(fleet.group)?.records.has(cell)
+    ) {
+      return;
+    }
+    this.state = { ...this.state, cardDestination: cell };
+    this.cue('key_click');
+  }
+  /// `$51D72`: the bus set its passenger down on foot where the ride left the eye, and the
+  /// BUS PASS shows its own lines again (`$4DF1A`).
+  private setDownFromBus(): void {
+    this.state = { ...this.state, admission: 0, cardDestination: 0 };
+    this.cue('leave');
+  }
   /// `$519A2`: B's admission countdown against a taxi fleet. The fleet must be at or past its
   /// stop's descent (C 2..30), and the candidate a taxi of the list below slot 20 in range,
   /// with the player on foot in an exterior region.
   private admitFleet(): void {
-    const fleet = this.taxiFleet();
+    const fleet = this.islandFleet();
     if (fleet === null || this.state.admission === 0) {
       return;
     }
+    const taxis = taxiBranch(this.promoted, fleet.group);
     this.state = { ...this.state, admission: this.state.admission - 1 };
     const { candidate } = this.state;
     if (
@@ -711,13 +777,19 @@ export class TourcraftSession extends DionSession {
       candidate.exponent > 9 ||
       !(this.admissionFlags() & REGION_EXTERIOR_BIT) ||
       candidate.slot < 16 ||
-      candidate.slot >= 20 ||
+      candidate.slot >= (taxis ? 20 : 28) ||
       this.state.location === VOID_BODY
     ) {
       return;
     }
     const taxi = fleet.buses.find(b => b.slot === candidate.slot);
     if (taxi === undefined) {
+      return;
+    }
+    if (!taxis) {
+      this.boardFleet(boardBus(fleet, taxi.slot), taxi);
+      // `$51A46`: the named stop is cleared and the next one read at once.
+      this.readNextStop();
       return;
     }
     const boarded = boardTaxi(
@@ -729,7 +801,16 @@ export class TourcraftSession extends DionSession {
         ride: { ...fleet.ride, passenger: taxi.slot }
       }).length
     );
-    this.setFleet(boarded.service);
+    this.boardFleet(boarded.service, taxi);
+    // `$51A32` shows the boarding message even when it is 0, "LOCKED".
+    this.narrative.idMessage(boarded.message);
+  }
+  /// `$51A00..$51A12`: the player is aboard, at the service's pose, facing its way.
+  private boardFleet(
+    service: DionBusService,
+    taxi: DionBusService['buses'][number]
+  ): void {
+    this.setFleet(service);
     this.state = {
       ...this.state,
       admission: 0,
@@ -742,8 +823,6 @@ export class TourcraftSession extends DionSession {
           this.expanded.flight?.mode === 'foot' ? null : this.expanded.flight
       }
     };
-    // `$51A32` shows the boarding message even when it is 0, "LOCKED".
-    this.narrative.idMessage(boarded.message);
   }
   /// `$5192C`: the passenger rides at the taxi's position, 63 above it, turning with it.
   private rideFleet(previous: DionBusService): void {
@@ -760,7 +839,8 @@ export class TourcraftSession extends DionSession {
       taxi.position[2]
     ] as const;
     const cell = this.cellAt(eye);
-    if (cell !== this.state.cell) {
+    const changed = cell !== this.state.cell;
+    if (changed) {
       this.cue('cut');
       this.state = { ...this.state, doors: new Map() };
     }
@@ -771,6 +851,16 @@ export class TourcraftSession extends DionSession {
       heading: (this.state.heading + taxi.heading - before.heading) & 65_535,
       region: this.regionAtEye(cell, eye)
     };
+    if (!changed) {
+      return;
+    }
+    // A bus rider's cell change runs the surface reader as walking would (#1261, census
+    // "A Location Trigger fired during the ride"). Whether a taxi rider's does is #1265.
+    if (this.busFleet() !== null) {
+      this.cellChanged();
+    } else {
+      this.setFleet(changeCell(this.expanded.buses!));
+    }
   }
   /// `$5157E`, every unpaused tick: the Fare comes off the cash. `$5159E`: when the cash
   /// would go below zero it is set to zero and the player is set down on foot where the taxi
@@ -921,6 +1011,12 @@ export class TourcraftSession extends DionSession {
     this.setFleet(pass.service);
     if (pass.message !== 0) {
       this.narrative.idMessage(pass.message);
+    }
+    if (pass.turned) {
+      this.readNextStop();
+    }
+    if (pass.setDown) {
+      this.setDownFromBus();
     }
     if (pass.service.ride.passenger !== 0) {
       this.rideFleet(previous);
@@ -2280,6 +2376,10 @@ export class TourcraftSession extends DionSession {
   }
   /// `$55FE4` on a surface cell change while the eye's Y high word is zero.
   protected override cellChanged(): void {
+    // `$55F30`: `$6EAE` takes the ridden service's control.
+    if (this.expanded.buses !== null) {
+      this.setFleet(changeCell(this.expanded.buses));
+    }
     if (this.state.eye[1] >>> 16 !== 0) {
       return;
     }
@@ -3215,8 +3315,8 @@ export class TourcraftSession extends DionSession {
   }
 
   protected override admit(): void {
-    // A taxi fleet admits after its pass, in `admitFleet`.
-    if (this.taxiFleet() !== null) {
+    // A taxi or bus fleet admits after its pass, in `admitFleet`.
+    if (this.islandFleet() !== null) {
       return;
     }
     super.admit();
@@ -3236,10 +3336,19 @@ export class TourcraftSession extends DionSession {
     if (this.handleEagle() || this.handleCarry() || this.handleHead()) {
       return;
     }
-    // A group whose list holds taxis takes the TAXICARD keys, B and a passenger's L (#1253).
-    // Elsewhere off METIS there is nothing to call or board until buses are (#1261).
+    // A group whose list holds taxis takes the TAXICARD keys, B and a passenger's L (#1253);
+    // one whose list holds buses takes B and a passenger's L (#1261).
     const fleet = this.taxiFleet();
     const pending = this.state.pending;
+    const buses = this.busFleet();
+    if (
+      buses !== null &&
+      (pending === 'board' ||
+        (pending === 'leave' && buses.ride.passenger !== 0))
+    ) {
+      this.handleBusInput(buses);
+      return;
+    }
     if (
       fleet !== null &&
       (pending === 'star' ||
@@ -4351,6 +4460,7 @@ export class TourcraftSession extends DionSession {
           .map(r => [r.slot, { position: r.position, yaw: r.yaw }] as const)
       ]),
       roll,
+      routeLettering: routeLettering(this.promoted, e.buses),
       skyView: {
         body: space ? null : surface,
         clipRow: e.owners['sky']!['clipRows']!,
@@ -4598,6 +4708,37 @@ const slotResidence = (r: CarriedResident | undefined): SlotResidence => {
   return r.association !== 0 ? 'structure' : 'surface';
 };
 
+/// Each installed bus's route number as two character codes, by slot (`$6DA0+o`).
+const routeLettering = (
+  content: TourcraftContent,
+  service: DionBusService | null
+): ReadonlyMap<number, readonly number[]> =>
+  new Map(
+    service === null
+      ? []
+      : (content.islandServices.groups.get(service.group)?.buses ?? []).map(
+          b => [b.slot, [b.routeNumber >>> 8, b.routeNumber & 0xff]] as const
+        )
+  );
+
+/// The BUS PASS's centre box: the Bus Stop `$4DC3E` last drew, its label as two lines of
+/// ten, or the pass's own lines.
+const busPassLines = (
+  state: import('./session.ts').DionSnapshot,
+  content: TourcraftContent
+): readonly [string, string] => {
+  const fleet = state.tourcraft!.buses;
+  const label =
+    fleet !== null && state.cardDestination !== 0
+      ? content.head.locationLabels
+          .get(fleet.group)
+          ?.records.get(state.cardDestination)
+      : undefined;
+  return label === undefined
+    ? content.legacy.panel.strings.card.get('busPass')!
+    : [label.slice(0, 10), label.slice(10, 20)];
+};
+
 export const tourcraftPanelView = (
   state: import('./session.ts').DionSnapshot,
   content: TourcraftContent,
@@ -4606,7 +4747,8 @@ export const tourcraftPanelView = (
   // A taxi fleet's passenger sees the TAXICARD as METIS's does, with the bound group's
   // label for the destination (`$4DF46`): its twenty characters as two lines of ten.
   const fleet = state.tourcraft!.buses;
-  const riding = (fleet?.ride.passenger ?? 0) !== 0;
+  const riding =
+    (fleet?.ride.passenger ?? 0) !== 0 && taxiBranch(content, fleet!.group);
   const card = dionPanelView(
     riding ? { ...state, taxi: { ...state.taxi, passenger: true } } : state,
     content.legacy
@@ -4720,8 +4862,8 @@ const tourcraftCentre = (
         }
       : {}),
     kind: 'panel',
-    ...(open?.slot === 103
-      ? { lines: content.legacy.panel.strings.card.get('busPass')! }
+    ...(open?.slot === BUS_PASS
+      ? { lines: busPassLines(state, content) }
       : open?.slot === 46
         ? {
             lines: locationCardLines(

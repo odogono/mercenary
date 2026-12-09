@@ -123,6 +123,9 @@ export interface DionFrameState {
   readonly region: number;
   readonly residents: ReadonlyMap<number, DionResidentPose>;
   readonly roll: number;
+  /// Each installed bus's two-character route number (`$6DA0+o`), by slot: drawing that bus
+  /// writes it to token `$9E` (`$54444`).
+  readonly routeLettering?: ReadonlyMap<number, readonly number[]>;
   /// The character the animated sign buffer `$B3F2` holds.
   readonly signCode: number;
   readonly skyView?: TourcraftSkyView;
@@ -237,6 +240,8 @@ interface Paint {
   readonly models: number[];
   readonly palette: FramePalette;
   polygons: number;
+  /// `$B346`, token `$9E`: the route lettering `$54444` copies from the last bus drawn.
+  routeLettering: readonly number[] | null;
   readonly scene: readonly number[];
   /// `$B2DE`: the slot digit written by the selected `$8002` header.
   slotDigit: number | null;
@@ -607,6 +612,9 @@ const tokenString = (
   if (token === 0x07 && view.paint.slotDigit !== null) {
     return [view.paint.slotDigit];
   }
+  if (token === 0x1e && view.paint.routeLettering !== null) {
+    return [...view.paint.routeLettering];
+  }
   const live = view.state.tokens?.get(token | 0x80);
   if (live !== undefined) {
     return [...live];
@@ -799,6 +807,12 @@ const drawModel = (
     }
     if (view.world.tourcraft && op === 0x2) {
       view.paint.slotDigit = 48 + (slot & 15);
+    }
+    // `$54444`, a vehicle's `$800D` header: its route number to token `$9E`.
+    const lettering =
+      op === 0xd ? view.state.routeLettering?.get(slot) : undefined;
+    if (lettering !== undefined) {
+      view.paint.routeLettering = lettering;
     }
     const { mode, passenger } = modelMode(view.state, slot, model);
     const yaw =
@@ -1900,6 +1914,7 @@ export const planDionFrame = (
     models: [],
     palette,
     polygons: 0,
+    routeLettering: null,
     scene:
       sceneHalf === null || sceneHalf === undefined
         ? []
@@ -2189,6 +2204,7 @@ export const captureDionParts = (
     models: [],
     palette: new FramePalette(world.framePalette.template),
     polygons: 0,
+    routeLettering: null,
     scene: [],
     slotDigit: null
   };
