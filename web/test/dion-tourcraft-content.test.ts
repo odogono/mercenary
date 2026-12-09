@@ -702,6 +702,19 @@ test.each([
       encounter['operands'] = ['$CB'];
     },
     'unsupported programme 52'
+  ],
+  // Driver Scripts (#1262): every taxi key, and METIS's, keeps its Start records.
+  [
+    "TOLOSA's Driver Script records under another key",
+    (v: Record<string, unknown>) => {
+      const drivers = v['driverScripts'] as {
+        records: { key: number }[];
+      };
+      for (const r of drivers.records.filter(r => r.key === 0x12)) {
+        r.key = 0x13;
+      }
+    },
+    'driverScripts.records.keys'
   ]
 ])('rejects repinned programme %s', async (_name, mutate, field) => {
   const docs = documents();

@@ -1379,6 +1379,19 @@ export const loadTourcraftContent = async (
     driverScripts
   );
   const islandServices = readIslandServices(programmes['islandServices']);
+  // `$4DBF4` finds a record for every taxi's key, its metadata long's low byte, and METIS's.
+  same(
+    [...new Set(driverScripts.map(r => r.key))].sort((a, b) => a - b),
+    [
+      ...new Set([
+        METIS_TAXI_KEY,
+        ...[...islandServices.groups.values()].flatMap(g =>
+          g.taxis.map(t => t.metadata & 0xff)
+        )
+      ])
+    ].sort((a, b) => a - b),
+    'driverScripts.records.keys'
+  );
   const flights = readFlights(programmes['flights']);
   const keymap = record(
     programmes['registrationKeymap'],
@@ -1681,6 +1694,9 @@ const DRIVER_SCRIPT_PINS = [
     'effaf5f2681bc7b974d2240db17726bfa46981c73bc5b1aab04872efce32163f'
   ]
 ] as const;
+/// METIS's taxi key `$0E`: its reviewed service record carries no metadata long (#1262).
+export const METIS_TAXI_KEY = 0x0e;
+
 const readDriverScripts = (v: unknown): readonly DriverScriptRecord[] => {
   const raw = record(v, 'driverScripts');
   same(

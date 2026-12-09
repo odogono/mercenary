@@ -264,8 +264,7 @@ export const serviceRecords = (
 export const taxiBranch = (content: TourcraftContent, group: number): boolean =>
   groupOf(content, group).taxis.some(t => t.slot === FIRST_BUS_SLOT);
 
-/// METIS's taxi key `$0E`: its reviewed service record carries no metadata long (#1262).
-export const METIS_TAXI_KEY = 0x0e;
+export { METIS_TAXI_KEY } from './tourcraftContent.ts';
 
 /// The Driver Script key `$6ECF` of the taxi in `slot`: its metadata long's low byte (#1262).
 export const taxiKey = (

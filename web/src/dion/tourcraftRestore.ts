@@ -397,7 +397,15 @@ export const readTourcraftResume = (
     'sound'
   );
   excludeRides(raw, content);
-  const base = readDionResume(value, undefined, 5, false);
+  const admitted = tourcraftNarrativeContent(content);
+  // The selector-specific check below bounds the index; the base decoder takes the longest
+  // admitted pilot sequence (CHALDEA's `$0440` has eight).
+  const base = readDionResume(
+    value,
+    undefined,
+    Math.max(...[...admitted.service.headTurns.values()].map(d => d.length)),
+    false
+  );
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
   // would otherwise ignore, before assigning the expanded owners.
   keys(raw, [...Object.keys(base.snapshot), 'tourcraft'], 'state');
@@ -417,7 +425,6 @@ export const readTourcraftResume = (
   if (base.snapshot.narrative.stack.length > 8) {
     throw new Error('Return stack exceeds eight');
   }
-  const admitted = tourcraftNarrativeContent(content);
   const boundaries = new Set(instructions(content));
   for (const pc of [
     base.snapshot.narrative.pc,

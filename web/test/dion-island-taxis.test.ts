@@ -569,6 +569,34 @@ describe('CHALDEA METROPOLIS', () => {
     frames(s, 10);
     expect(taxi(s, 16).position).not.toEqual(where);
   });
+
+  test('set down past step 5 of the driver turning their head, a Save on foot loads', () => {
+    // #1262: `$59` and the robot chatter install the driver's sequence `$0440`, eight
+    // steps long, which keeps running after the player is set down.
+    const s = chaldea();
+    s.standIn(GAEA, CHALDEA, 0x70);
+    frames(s);
+    until(s, () => taxi(s, 16).routeIndex === 95, 6000);
+    press(s, 'star');
+    until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
+    approach(s, 16);
+    press(s, 'board');
+    press(s, 'plus');
+    press(s, 'star');
+    until(
+      s,
+      () =>
+        s.snapshot.driver.selector === 0x4_40 && s.snapshot.driver.index > 5,
+      6000
+    );
+    s.setCash('000000000000');
+    frames(s);
+    expect(s.aboard).toBe(false);
+    expect(s.snapshot.driver.index).toBeGreaterThan(5);
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
+  });
 });
 
 describe('a Location Trigger aboard a taxi', () => {

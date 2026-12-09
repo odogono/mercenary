@@ -3,7 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { Chapter, type SolutionStep } from '../core/ledger.ts';
 import {
   attribute,
-  awaitMessage,
   listenToMessages,
   messages,
   number,
@@ -220,7 +219,16 @@ test('Evidence Playthrough: TOLOSA’s taxi to P C BIL HQ BUILDING', async ({
     expect(await attribute(page, 'pilot'), 'on foot').toBe('none');
     expect(await attribute(page, 'cash'), 'the ride is free').toBe(cash);
     // `$35` greets the player as Mr Bil's guest and ends at his headquarters.
-    await awaitMessage(page, 'DO PLEASE GO STRAIGHT INTO RECEPTION', 180_000);
+    // Only what was heard since Start: `awaitMessage` searches the whole history.
+    await expect
+      .poll(
+        async () =>
+          (await messages(page))
+            .slice(heard)
+            .some(m => m.includes('DO PLEASE GO STRAIGHT INTO RECEPTION')),
+        { intervals: [250], timeout: 180_000 }
+      )
+      .toBe(true);
     expect(
       (await messages(page)).slice(heard).some(m => m.includes('HELLO AGAIN')),
       'the first trip plays $35, not $43'
