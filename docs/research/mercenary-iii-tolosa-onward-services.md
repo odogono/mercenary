@@ -210,7 +210,7 @@ It ends through the shared epilogue `$766BF`, which clears flag 6. It has no acc
 
 The outward journey took 14,495 s (377 → 14,872), so a round trip from New Game puts the player back on METIS at about 7 h 41 min.
 
-[Services progression](mercenary-iii-services-progression.md#coarse-campaign-state) reads the time trigger `$5A3D0` statically: it tries election result `$77` at 32,400 s while flag 9 is clear. The return therefore leaves the player on METIS 4,761 s before that threshold. The run ended at 27,705 s, so the trigger was **not observed** firing. [R6's campaign closure](mercenary-iii-tourcraft-campaign.md) argued over the outward journey ending on TOLOSA. After a return, the same timed scripts would first run with the player on METIS, a combination that has not been checked.
+[Services progression](mercenary-iii-services-progression.md#coarse-campaign-state) reads the time trigger `$5A3D0` statically: it tries election result `$77` at 32,400 s while flag 9 is clear. The return therefore leaves the player on METIS 4,761 s before that threshold. The run ended at 27,705 s, so the trigger was **not observed** firing. [R6's campaign closure](mercenary-iii-tourcraft-campaign.md) argued over the outward journey ending on TOLOSA. After a return, the same timed scripts would first run with the player on METIS, a combination that has not been checked. [#1255](mercenary-iii-campaign-after-return.md) has since checked it: both chains run on METIS exactly as R6 recorded, and the closure does not grow.
 
 ## Dion today
 
@@ -246,14 +246,14 @@ The original refuses neither service.
 | METIS Body Landing with playback and Body Entry into group 3 | `$5A15E`, `$4EF02` guard | Dion lands on TOLOSA outward. The METIS direction needs the same playback-guarded landing | `dion/tourcraftFlight.ts`, `dion/tourcraftIslands.ts` |
 | Resident 13 residence transfer to METIS `$02` | `$55970` | Done for the outward direction | `dion/tourcraftSession.ts` |
 | Save of an in-flight return (which stream, cursor, phase) | `$709A`, `$709E`, `$70A2` | Save assumes the one outward stream | `dion/tourcraftSave.ts`, `tourcraftRestore.ts` |
-| Campaign timing after a return | `$5A3D0` thresholds | Closure argued for TOLOSA only | Research first (see below) |
+| Campaign timing after a return | `$5A3D0` thresholds | Checked on METIS by [#1255](mercenary-iii-campaign-after-return.md): no change | None |
 
 ## Port candidates for follow-up issues (not filed)
 
 1. **Call and ride the TOLOSA taxi.** Generalise the METIS taxi's passenger programme to the group-23 slot-16 taxi. Export `$41934..$4193C` and scripts `$35`/`$43`, and lift the `star`/`board` gate on TOLOSA. Acceptance: this report's observed ride, from Call to the on-foot exit at `02-01`, with unchanged cash and `$35` consumed once.
 2. **Fly the TOURCRAFT back to METIS.** Admit row `$51AEE`, stream `$66E4E..$66F46` and script `$2A`. Choose the stream and script from the row, not from `location === 60`. Acceptance: Body Landing on METIS at frame 351 with the rotation subtraction skipped; automatic exit at frame 857 to `[$09E17998,$3F,$042A7C0B]`, yaw `$FDF5`; +12,762 s; resident 13 left at METIS `$02`.
 3. **Save across both new services.** Save and Resume mid-ride, waiting at dwell 2, and mid-return in each phase: surface, space, after the METIS Body Landing, and descent.
-4. **Research: campaign after a return.** Check election `$77` and mining `$13` timing when the player is back on METIS before 32,400 s. Then decide whether the campaign closure needs widening.
+4. **Research: campaign after a return.** Check election `$77` and mining `$13` timing when the player is back on METIS before 32,400 s. Then decide whether the campaign closure needs widening. Done in [#1255](mercenary-iii-campaign-after-return.md): it does not.
 5. **Research (small): why the taxi stops at `(1,0)`.** Separate the call from the player's cell with a no-call control at the checkpoint, plus a call from another cell.
 
 ## Gaps
