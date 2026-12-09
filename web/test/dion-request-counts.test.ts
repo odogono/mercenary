@@ -56,7 +56,7 @@ test('a natural partial busy script message certifies its actual face updates ra
     return { text, value: JSON.parse(text) };
   });
   expect(expanded.contentSha256).toBe(
-    'b9bbb8959e004c6d62fbc8f519e6b98d47d2b2c174a52d08727f3d18269d7475'
+    '2ed4cfac2b44ed81ebbfca710eded09ad79c24a147b0f7cc8a768c35d54ecee1'
   );
   const programmes = expanded.programmes as unknown as {
     faceSequences: Record<string, { alternate: number[]; base: number[] }>;

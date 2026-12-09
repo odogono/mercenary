@@ -306,6 +306,49 @@ export interface IslandBusRecord {
   readonly routeNumber: number;
   readonly slot: number;
 }
+/// One TOURCRAFT Flight (#1254): its service row in `$51A3E`, the group whose bind installs
+/// that row, the pilot script it starts, the Body offset its Body Landing binds, and its
+/// stream: the header `$52742` loads and the actions playback consumes, the last being the
+/// recorded Leave.
+export interface TourcraftFlightRecord {
+  readonly actions: readonly {
+    readonly frame: number;
+    readonly kind: 'key' | 'stick';
+    readonly value: number;
+  }[];
+  readonly group: number;
+  readonly header: {
+    readonly systemEye: readonly [number, number, number];
+    readonly x: number;
+    readonly yaw: number;
+    readonly z: number;
+  };
+  readonly lands: number;
+  readonly lastConsumedFrame: number;
+  readonly row: string;
+  readonly script: number;
+  readonly stream: string;
+}
+/// The outward flight's stream, which the opening's METIS binds.
+export const OUTWARD_FLIGHT = '$66D2A';
+/// The flight boarded on `body`: the one whose service row that Body's island installs. Its
+/// header also places the resident TOURCRAFT there.
+export const flightBoardedOn = (
+  content: TourcraftContent,
+  body: number
+): TourcraftFlightRecord | undefined =>
+  [...content.flights.values()].find(f =>
+    content.promotion.bodyPlacements.some(
+      b => b.offset === body && b.islands.some(i => i.group === f.group)
+    )
+  );
+/// The flight whose service row a group's bind installs, if any.
+export const flightForGroup = (
+  content: TourcraftContent,
+  group: number
+): TourcraftFlightRecord | undefined =>
+  [...content.flights.values()].find(f => f.group === group);
+
 /// One taxi record of a group's `$41800` list, installed in `slot` by `$51BEE`: VESTA's
 /// Politburo City lists three (#1085). Its metadata goes to `$6D60+o` and its fare to `$6DA0+o`.
 export interface IslandTaxiRecord {
@@ -343,6 +386,8 @@ export interface TourcraftContent {
   readonly arithmetic: CraftArithmetic;
   readonly contentSha256: string;
   readonly craft: Row;
+  /// Each TOURCRAFT Flight by its stream (`$66D2A` outward, `$66E4E` return), #1254.
+  readonly flights: ReadonlyMap<string, TourcraftFlightRecord>;
   readonly gameplay: TourcraftGameplay;
   readonly geometry: ReadonlyMap<string, PromotedGeometry>;
   readonly head: DionHead;
@@ -716,7 +761,10 @@ const readPromotion = (
   const services = rows(raw['services'], `${PROMOTION}.services`);
   same(
     services.map(s => [s['group'], s['entry'], s['head'], s['route']]),
-    [[3, 13, 279, '$66D2A']],
+    [
+      [3, 13, 279, '$66D2A'],
+      [23, 13, 279, '$66E4E']
+    ],
     `${PROMOTION}.services`
   );
   return {
@@ -1312,6 +1360,7 @@ export const loadTourcraftContent = async (
     locationTriggers
   );
   const islandServices = readIslandServices(programmes['islandServices']);
+  const flights = readFlights(programmes['flights']);
   const keymap = record(
     programmes['registrationKeymap'],
     'programmes.registrationKeymap'
@@ -1498,6 +1547,7 @@ export const loadTourcraftContent = async (
       { path: TOURCRAFT_MANIFEST, text: manifestDocument.text }
     ]),
     craft,
+    flights,
     gameplay: {
       debris,
       initial: initial as TourcraftGameplay['initial'],
@@ -1862,16 +1912,6 @@ const validateProgrammes = (
   scripts: Row,
   locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>
 ): void => {
-  const arrival = record(raw['arrivalResidence'], 'arrivalResidence');
-  same(arrival['heading'], 0xfd_7a, 'arrivalResidence.heading');
-  same(
-    arrival['source'],
-    {
-      range: ['$66E4E', '$66E58'],
-      sha256: '975395b8df892b6f7dc85e8d1720f5e3f6c3af76465d5d8bd7e38a6419f05b74'
-    },
-    'arrivalResidence.source'
-  );
   const opcodes = new Map(
     rows(scripts['opcodes'], 'scripts.opcodes').map(r => [r['op'], r['name']])
   );
@@ -1885,6 +1925,7 @@ const validateProgrammes = (
       .filter(r =>
         [
           'outward-script-29',
+          'return-script-2A',
           'election-77',
           'first-election-continuation',
           'mining-13',
@@ -2012,6 +2053,7 @@ const validateProgrammes = (
         24,
         28,
         41,
+        42,
         115,
         118,
         119,
@@ -2048,14 +2090,6 @@ const validateProgrammes = (
   const poll = record(raw['poll'], 'programmes.poll');
   ints(poll['bytes'], 'programmes.poll.bytes', 2, 0, 255);
   provenance(poll['source'], 'programmes.poll.source');
-  const playback = record(raw['playback'], 'programmes.playback');
-  const h = record(playback['header'], 'programmes.playback.header');
-  for (const k of ['x', 'z', 'eyeY']) {
-    int(h[k], `programmes.playback.header.${k}`);
-  }
-  int(h['yaw'], 'programmes.playback.header.yaw', 0, 1023);
-  ints(h['systemEye'], 'programmes.playback.header.systemEye', 3);
-  provenance(playback['source'], 'programmes.playback.source');
   const faces = record(raw['faceSequences'], 'programmes.faceSequences');
   same(
     Object.keys(faces).sort(),
@@ -2256,22 +2290,81 @@ const validateProgrammes = (
       address(row['trajectory'], `hostileActorLists.${key}.trajectory`);
     }
   }
-  const actions = rows(playback['actions'], 'programmes.playback.actions');
-  same(actions.length, 134, 'programmes.playback.actions.length');
-  let previous = 0;
-  for (const [i, action] of actions.entries()) {
-    previous = int(
-      action['frame'],
-      `programmes.playback.actions[${i}].frame`,
-      previous,
-      927
-    );
-    int(action['value'], `programmes.playback.actions[${i}].value`, 0, 127);
-    if (action['kind'] !== 'key' && action['kind'] !== 'stick') {
-      fail(`programmes.playback.actions[${i}].kind: invalid control`);
-    }
-  }
-  same(actions.at(-1)?.['frame'], 927, 'programmes.playback.lastConsumedFrame');
+};
+
+/// The two TOURCRAFT Flights, each pinned to its row, group, script, landing Body and the
+/// length of its used stream; the last action is the recorded Leave `$26`.
+const FLIGHTS = [
+  ['$66D2A', '$51ADE', 3, 0x29, 100, 134, 927],
+  ['$66E4E', '$51AEE', 23, 0x2a, 60, 113, 856]
+] as const;
+const readFlights = (
+  v: unknown
+): ReadonlyMap<string, TourcraftFlightRecord> => {
+  const raw = record(v, 'programmes.flights');
+  same(
+    Object.keys(raw).sort(),
+    FLIGHTS.map(f => f[0]),
+    'programmes.flights'
+  );
+  return new Map(
+    FLIGHTS.map(([stream, row, group, script, lands, used, last]) => {
+      const at = `programmes.flights.${stream}`;
+      const f = record(raw[stream], at);
+      same(
+        [f['row'], f['group'], f['script'], f['lands'], f['lastConsumedFrame']],
+        [row, group, script, lands, last],
+        at
+      );
+      provenance(f['source'], `${at}.source`);
+      const h = record(f['header'], `${at}.header`);
+      same(h['eyeY'], 63, `${at}.header.eyeY`);
+      const actions = rows(f['actions'], `${at}.actions`);
+      same(actions.length, used, `${at}.actions.length`);
+      let previous = 0;
+      const read = actions.map((action, i) => {
+        previous = int(
+          action['frame'],
+          `${at}.actions[${i}].frame`,
+          previous,
+          last
+        );
+        const kind = action['kind'];
+        if (kind !== 'key' && kind !== 'stick') {
+          return fail(`${at}.actions[${i}].kind: invalid control`);
+        }
+        return {
+          frame: previous,
+          kind,
+          value: int(action['value'], `${at}.actions[${i}].value`, 0, 127)
+        } as const;
+      });
+      same(
+        [read.at(-1)?.frame, read.at(-1)?.kind, read.at(-1)?.value],
+        [last, 'key', 0x26],
+        `${at}.leave`
+      );
+      const systemEye = ints(h['systemEye'], `${at}.header.systemEye`, 3);
+      return [
+        stream,
+        {
+          actions: read,
+          group,
+          header: {
+            systemEye: [systemEye[0]!, systemEye[1]!, systemEye[2]!],
+            x: int(h['x'], `${at}.header.x`),
+            yaw: int(h['yaw'], `${at}.header.yaw`, 0, 65_535),
+            z: int(h['z'], `${at}.header.z`)
+          },
+          lands,
+          lastConsumedFrame: last,
+          row,
+          script,
+          stream
+        }
+      ] as const;
+    })
+  );
 };
 
 const validateInitial = (initial: Row): void => {

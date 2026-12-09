@@ -206,10 +206,10 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
     routeIndex: 0
   });
   expect(session.snapshot.eye).toEqual([0x0a_b2_93_c2, 63, 0x06_23_8b_ef]);
-  // With the TAXICARD shown, `*` calls TOLOSA's taxi; B admits nothing until it stops.
+  // With the TAXICARD shown, `*` calls TOLOSA's taxi. (B here, facing the TOURCRAFT, would
+  // fly the return, #1254.)
   expect([session.snapshot.card, session.snapshot.reveal]).toEqual([true, 0]);
-  press(session, 'board');
-  expect(session.snapshot.tourcraft!.buses!.ride.passenger).toBe(0);
+  expect(session.snapshot.candidate?.slot).toBe(13);
   press(session, 'star');
   expect(session.snapshot.tourcraft!.buses!.ride).toMatchObject({
     call: true,

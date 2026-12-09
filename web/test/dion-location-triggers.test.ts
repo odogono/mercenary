@@ -147,8 +147,8 @@ const availability = (s: TourcraftSession, id: number) =>
 test('availability table is exported by rule and all Location Triggers are admitted', () => {
   const s = new TriggerSession(content);
   const table = new Map(scriptState(s).availabilityBytes);
-  // 41 admitted Location Triggers + implicit script $10 (16) + 10 base/opening/trip/pickup/registration scripts + 2 ballot scripts ($02, $03) + 6 endgame scripts ($11, $12, $76, $79, $7A, $81) = 60.
-  expect(table.size).toBe(60);
+  // 41 admitted Location Triggers + implicit script $10 (16) + 11 base/opening/trip/return/pickup/registration scripts + 2 ballot scripts ($02, $03) + 6 endgame scripts ($11, $12, $76, $79, $7A, $81) = 61.
+  expect(table.size).toBe(61);
   expect(table.get(4)).toBe(0xe0);
   expect(table.get(16)).toBe(0xa0);
   expect(table.get(18)).toBe(0xa0);

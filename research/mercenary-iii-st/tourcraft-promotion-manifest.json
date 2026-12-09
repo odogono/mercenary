@@ -2740,6 +2740,35 @@
     },
     {
       "disposition": "recovered",
+      "evidence": "docs/research/mercenary-iii-tolosa-onward-services.md",
+      "headerRange": [
+        "$66E4E",
+        "$66E64"
+      ],
+      "id": "return-playback-source-evidence",
+      "lastConsumedFrame": 856,
+      "source": "gameplay-opening",
+      "sourceRange": {
+        "range": [
+          "$66E4E",
+          "$66F48"
+        ],
+        "sha256": "a09fb0f2ea00aad333803143085710f636e1b52afce75bdd50687792991a2c7a"
+      },
+      "unusedActionFrame": 864,
+      "unusedActionRange": [
+        "$66F46",
+        "$66F48"
+      ],
+      "usage": "pin complete return source boundary including the unused final Enter; export only the header and 113 used actions (#1254)",
+      "usedActionCount": 113,
+      "usedActionRange": [
+        "$66E64",
+        "$66F46"
+      ]
+    },
+    {
+      "disposition": "recovered",
       "evidence": "docs/research/mercenary-iii-tourcraft-clock.md",
       "id": "outward-script-29",
       "source": "gameplay-opening",
@@ -2749,6 +2778,19 @@
           "$708BF"
         ],
         "sha256": "970d61ee5b27fb9c6d8ecdd668eade4dabc6570bbcf0227d481d2769edf32f1f"
+      }
+    },
+    {
+      "disposition": "recovered",
+      "evidence": "docs/research/mercenary-iii-tolosa-onward-services.md",
+      "id": "return-script-2A",
+      "source": "gameplay-opening",
+      "sourceRange": {
+        "range": [
+          "$708BF",
+          "$70A1E"
+        ],
+        "sha256": "0b187fdeafeb3492a6918b4f68bcae2637115c721acaad7b93646f92c2bed1ee"
       }
     },
     {
@@ -3013,7 +3055,7 @@
         ],
         "sha256": "975395b8df892b6f7dc85e8d1720f5e3f6c3af76465d5d8bd7e38a6419f05b74"
       },
-      "usage": "TOLOSA service context placement heading only; return playback excluded"
+      "usage": "TOLOSA service context placement heading: the return flight's header (#1254)"
     }
   ],
   "placements": [
@@ -4117,7 +4159,7 @@
     "head": 279,
     "route": "$66E4E",
     "source": "$51AEE",
-    "usage": "context binding only; return playback not admitted"
+    "usage": "the return flight's service row, bound on TOLOSA (#1254)"
   },
   "presentationGeometry": [
     {
@@ -8022,6 +8064,14 @@
       "route": "$66D2A",
       "slot": 13,
       "source": "$51ADE"
+    },
+    {
+      "entry": 13,
+      "group": 23,
+      "head": 279,
+      "route": "$66E4E",
+      "slot": 13,
+      "source": "$51AEE"
     }
   ],
   "skyBodies": [

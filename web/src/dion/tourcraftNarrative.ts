@@ -201,6 +201,7 @@ export class TourcraftNarrative extends DionNarrative {
             [27, 160],
             [28, 160],
             [41, 192],
+            [42, 192],
             [51, 128],
             [52, 128],
             [111, 224],

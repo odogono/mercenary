@@ -109,7 +109,11 @@ import {
   type DionSnapshot
 } from './session.ts';
 import { requestSound, tickSound, type DionSoundState } from './sound.ts';
-import type { TourcraftContent } from './tourcraftContent.ts';
+import {
+  flightBoardedOn,
+  flightForGroup,
+  type TourcraftContent
+} from './tourcraftContent.ts';
 import {
   DION_KILL_FLASH,
   FLEET_TOTAL,
@@ -3317,12 +3321,70 @@ export class TourcraftSession extends DionSession {
     }
   }
 
+  /// The TOURCRAFT Flight whose service row the bound group installs (#1254): outward on
+  /// METIS, the return on TOLOSA; none elsewhere.
+  private boardableFlight() {
+    return this.state.location === 65_535
+      ? undefined
+      : flightForGroup(this.promoted, this.content.world.metisGroup);
+  }
+  /// `$55474..$5554E`: B at resident 13 admits the player to the bound group's TOURCRAFT
+  /// Flight, ahead of a fleet's admission (`$5546C` only falls back to it for other
+  /// candidates), and starts that flight's pilot script.
+  private handleTourcraftBoard(): boolean {
+    const candidate = this.state.candidate;
+    const flight = this.boardableFlight();
+    if (
+      this.state.pending === 'board' &&
+      candidate?.slot === 13 &&
+      !this.state.taxi.passenger &&
+      this.fleetRide().passenger === 0 &&
+      flight !== undefined
+    ) {
+      this.state = { ...this.state, pending: null };
+      const header = this.content.world.models.get(13)?.header;
+      if (
+        !(
+          this.expanded.owners['candidate']!['regionFlags']! &
+          REGION_EXTERIOR_BIT
+        ) ||
+        this.expanded.flight?.mode === 'surface' ||
+        this.expanded.flight?.mode === 'space' ||
+        candidate.exponent > 9 ||
+        ![1, 13].includes(header?.op ?? 0) ||
+        header?.mode !== 64
+      ) {
+        this.state = { ...this.state, admission: 10 };
+        return true;
+      }
+      if (!/[1-9]/.test(this.state.cash.slice(0, 8))) {
+        this.narrative.idMessage(12);
+        this.state = { ...this.state, admission: 10 };
+        return true;
+      }
+      this.cue('key_click');
+      this.narrative.start(flight.script);
+      this.state = {
+        ...this.state,
+        admission: 0,
+        tourcraft: { ...this.expanded, armed: true, flight: null }
+      };
+      return true;
+    }
+    return false;
+  }
+
   protected override handleInput(): void {
     if (this.expanded.dead) {
       this.state = { ...this.state, pending: null };
       return;
     }
-    if (this.handleEagle() || this.handleCarry() || this.handleHead()) {
+    if (
+      this.handleEagle() ||
+      this.handleCarry() ||
+      this.handleHead() ||
+      this.handleTourcraftBoard()
+    ) {
       return;
     }
     // A group whose list holds taxis takes the TAXICARD keys, B and a passenger's L (#1253);
@@ -3355,43 +3417,6 @@ export class TourcraftSession extends DionSession {
       (pending === 'star' || pending === 'board')
     ) {
       this.state = { ...this.state, pending: null };
-      return;
-    }
-    const candidate = this.state.candidate;
-    if (
-      this.state.pending === 'board' &&
-      candidate?.slot === 13 &&
-      !this.state.taxi.passenger &&
-      this.state.location === 60
-    ) {
-      this.state = { ...this.state, pending: null };
-      const header = this.content.world.models.get(13)?.header;
-      if (
-        !(
-          this.expanded.owners['candidate']!['regionFlags']! &
-          REGION_EXTERIOR_BIT
-        ) ||
-        this.expanded.flight?.mode === 'surface' ||
-        this.expanded.flight?.mode === 'space' ||
-        candidate.exponent > 9 ||
-        ![1, 13].includes(header?.op ?? 0) ||
-        header?.mode !== 64
-      ) {
-        this.state = { ...this.state, admission: 10 };
-        return;
-      }
-      if (!/[1-9]/.test(this.state.cash.slice(0, 8))) {
-        this.narrative.idMessage(12);
-        this.state = { ...this.state, admission: 10 };
-        return;
-      }
-      this.cue('key_click');
-      this.narrative.start(0x29);
-      this.state = {
-        ...this.state,
-        admission: 0,
-        tourcraft: { ...this.expanded, armed: true, flight: null }
-      };
       return;
     }
     super.handleInput();
@@ -3904,7 +3929,11 @@ export class TourcraftSession extends DionSession {
     }
 
     if (e.armed) {
-      const flight = new TourcraftFlight(this.promoted);
+      const flight = new TourcraftFlight(
+        this.promoted,
+        undefined,
+        this.boardableFlight()!.stream
+      );
       // Header initialization owns this atomic frame, retaining the global tick
       // phase and existing VM; the first pilot fetch is playback frame 2.
       flight.frame(0);
@@ -3939,13 +3968,10 @@ export class TourcraftSession extends DionSession {
         (this.intent.pitch < 0 ? 1 : this.intent.pitch > 0 ? 2 : 0) |
         (this.intent.turn < 0 ? 4 : this.intent.turn > 0 ? 8 : 0);
       const enteringBody = flight.state.arrival !== null;
+      // Body Entry installs the landing Body's service row, whose stream header places the
+      // resident TOURCRAFT there.
       const bodyYaw = enteringBody
-        ? (Number(
-            record(
-              this.promoted.programmes['arrivalResidence'],
-              'arrivalResidence'
-            )['heading']
-          ) >>>
+        ? (flightBoardedOn(this.promoted, flight.state.arrival!)!.header.yaw >>>
             2) &
           255
         : undefined;

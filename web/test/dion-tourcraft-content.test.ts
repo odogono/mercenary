@@ -300,13 +300,24 @@ describe('bounded TOURCRAFT content admission', () => {
 
 test('exported control header and OBSERVER records retain R6 original field order', async () => {
   const content = await load(documents());
-  const playback = content.programmes['playback'] as { header: unknown };
-  expect(playback.header).toEqual({
+  const flights = content.programmes['flights'] as Record<
+    string,
+    { header: unknown }
+  >;
+  expect(flights['$66D2A']!.header).toEqual({
     eyeY: 63,
     systemEye: [0x3_a9_80, 64, 0xb_18_a0],
     x: 0x09_e1_79_64,
     yaw: 0x1_fc,
     z: 0x04_2a_78_b2
+  });
+  // The return's header (#1254, docs/research/mercenary-iii-tolosa-onward-services.md).
+  expect(flights['$66E4E']!.header).toEqual({
+    eyeY: 63,
+    systemEye: [1_666_000, 64, 1_817_600],
+    x: 0x0a_b2_95_55,
+    yaw: 0xfd_7a,
+    z: 0x06_23_89_eb
   });
   const encounter = content.programmes['encounter'] as {
     trajectories: { records: unknown[] }[];

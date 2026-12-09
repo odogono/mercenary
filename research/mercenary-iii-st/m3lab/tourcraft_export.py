@@ -710,7 +710,7 @@ ENDGAME_SCRIPTS = (0x11, 0x12, 0x76, 0x79, 0x7A, 0x81)
 # programmes 16..48 (un-gating Location Triggers 136, 137, 140, 142, 143).
 ADMITTED_ENCOUNTER_PROGRAMMES = (0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48)
 # Base scripts whose availability bytes `$7352+n` are tracked alongside admitted Location Triggers.
-BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS)
+BASE_AVAILABILITY_SCRIPTS = (25, 51, 52, 41, 42, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS)
 # 68000 handler pins for opcodes introduced by Location Trigger scripts (#1131, ADR 0002).
 LOCATION_TRIGGER_HANDLER_PINS = (
     ('op $10 (set_flag)', 0x52CCA, 0x52D18, 'd15fdc2a62012949a825b87b8069ffebe9ba9b1f51fe4c01aca33c709af6c4af'),
@@ -913,13 +913,46 @@ def _hostile_actor_list(ram: Ram, addr: int) -> list[dict]:
     return out
 
 
+# The TOURCRAFT's two service rows in `$51A3E` (#1254): each plays its stream from the
+# 22-byte header; the used actions run to the record the recorded Leave consumes, and the
+# one after it (Enter) is never read. `lands` is the Body offset its Body Landing binds.
+TOURCRAFT_FLIGHTS = (
+    {'row': 0x51ADE, 'group': 3, 'stream': 0x66D2A, 'end': 0x66E4C, 'used': 134, 'last': 927,
+     'script': 0x29, 'lands': 100},
+    {'row': 0x51AEE, 'group': 23, 'stream': 0x66E4E, 'end': 0x66F46, 'used': 113, 'last': 856,
+     'script': 0x2A, 'lands': 60},
+)
+
+
+def tourcraft_flight(ram: Ram, flight: dict) -> dict:
+    """One TOURCRAFT Flight's stream: the header (`$52742` loads eye X/Z, yaw and System
+    eye) and the actions playback consumes, each a low frame byte and a control byte."""
+    at = flight['stream']
+    actions, epoch, previous = [], 0, 0
+    for a in range(at + 22, flight['end'], 2):
+        low, control = ram.byte(a), ram.byte(a+1)
+        if low < previous:
+            epoch += 256
+        actions.append({'frame': epoch+low, 'kind': 'stick' if control & 128 else 'key',
+                        'value': control & 127, 'source': ram.slice(a, a+2)})
+        previous = low
+    require_equal(len(actions), flight['used'], f"flights.{hexaddr(at)}.actions.length")
+    require_equal(actions[-1]['frame'], flight['last'], f"flights.{hexaddr(at)}.lastConsumedFrame")
+    require_equal((actions[-1]['kind'], actions[-1]['value']), ('key', 0x26), f"flights.{hexaddr(at)}.leave")
+    return {'row': hexaddr(flight['row']), 'group': flight['group'], 'script': flight['script'],
+            'lands': flight['lands'], 'source': ram.slice(at, flight['end'] + 2),
+            'header': {'x': ram.slong(at), 'z': ram.slong(at+4), 'yaw': ram.word(at+8),
+                       'systemEye': [ram.slong(a) for a in (at+10, at+14, at+18)], 'eyeY': 63},
+            'actions': actions, 'lastConsumedFrame': flight['last']}
+
+
 def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     for role, lo, hi, sha in LOCATION_TRIGGER_HANDLER_PINS:
         ram.require(lo, hi, sha, role)
     statics = static_strings(ram)
     scripts = []
     for row in spec['nonGeometryClosure']:
-        if row['id'] in ('outward-script-29', 'election-77', 'first-election-continuation', 'mining-13',
+        if row['id'] in ('outward-script-29', 'return-script-2A', 'election-77', 'first-election-continuation', 'mining-13',
                          'mining-continuation', 'final-election-continuation'):
             lo, hi = (int(v[1:], 16) for v in row['sourceRange']['range'])
             routine = decode_range(ram, lo, hi, statics)
@@ -932,30 +965,16 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     scripts.append(script_graph(ram, statics, ENDGAME_SCRIPTS, (), 'dion-endgame'))
     admitted_triggers, gated_triggers, trigger_graph = location_trigger_scripts(ram, statics, triggers)
     scripts.append(trigger_graph)
-    entry_ids = sorted({41, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
+    entry_ids = sorted({41, 42, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
     availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers})
-    actions, epoch, previous = [], 0, 0
-    for at in range(0x66D40, 0x66E4C, 2):
-        low, control = ram.byte(at), ram.byte(at+1)
-        if low < previous:
-            epoch += 256
-        actions.append({'frame': epoch+low, 'kind': 'stick' if control & 128 else 'key',
-                        'value': control & 127, 'source': ram.slice(at, at+2)})
-        previous = low
-    require_equal(len(actions), 134, 'playback.actions.length')
-    return {'arrivalResidence': {'source': ram.slice(0x66E4E, 0x66E58),
-                                 'heading': ram.word(0x66E56)},
-            'availability': {str(i): ram.byte(AVAILABILITY + i) for i in availability_ids},
+    return {'availability': {str(i): ram.byte(AVAILABILITY + i) for i in availability_ids},
             'gatedLocationTriggers': gated_triggers,
             'islandServices': island_services(spec, ram),
             'scripts': scripts,
             'poll': {'bytes': [ram.byte(0x6EAA), ram.byte(0x6EAB)], 'source': ram.slice(0x6EAA, 0x6EAC)},
             'entries': {str(i): hexaddr(BASE + ram.word(ENTRY_TABLE+2*i)) for i in entry_ids},
             'registrationKeymap': {'bytes': list(ram.bytes(*KEYMAP)), 'source': ram.slice(*KEYMAP)},
-            'playback': {'source': ram.slice(0x66D2A, 0x66E4E),
-                         'header': {'x': ram.slong(0x66D2A), 'z': ram.slong(0x66D2E), 'yaw': ram.word(0x66D32),
-                                    'systemEye': [ram.slong(a) for a in (0x66D34, 0x66D38, 0x66D3C)], 'eyeY': 63},
-                         'actions': actions, 'lastConsumedFrame': 927},
+            'flights': {hexaddr(f['stream']): tourcraft_flight(ram, f) for f in TOURCRAFT_FLIGHTS},
             'headSequences': {hexaddr(a): list(ram.bytes(a, ram.data.index(0, a)+1))
                               for a in sorted({BASE+int(i['value'][1:], 16) for r in scripts for i in r['instructions']
                                                if i.get('name') == 'store2' and i['operands'][0]['address'] == '$6FF4A'})},
