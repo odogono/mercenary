@@ -110,8 +110,8 @@ import {
 } from './session.ts';
 import { requestSound, tickSound, type DionSoundState } from './sound.ts';
 import {
-  flightBoardedOn,
   flightForGroup,
+  residenceYaw,
   type TourcraftContent
 } from './tourcraftContent.ts';
 import {
@@ -3931,7 +3931,6 @@ export class TourcraftSession extends DionSession {
     if (e.armed) {
       const flight = new TourcraftFlight(
         this.promoted,
-        undefined,
         this.boardableFlight()!.stream
       );
       // Header initialization owns this atomic frame, retaining the global tick
@@ -3971,9 +3970,7 @@ export class TourcraftSession extends DionSession {
       // Body Entry installs the landing Body's service row, whose stream header places the
       // resident TOURCRAFT there.
       const bodyYaw = enteringBody
-        ? (flightBoardedOn(this.promoted, flight.state.arrival!)!.header.yaw >>>
-            2) &
-          255
+        ? residenceYaw(this.promoted, flight.state.arrival!)
         : undefined;
       if (enteringBody) {
         this.bindBodyEntry(flight.state.arrival!, [

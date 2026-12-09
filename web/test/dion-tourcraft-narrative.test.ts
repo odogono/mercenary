@@ -54,8 +54,8 @@ test('preserves all 39 pilot requests with the frame-139 reentry', () => {
 
 test('requests the return pilot texts at the strict atomic frames, with the frame-100 reentry (#1254)', () => {
   // docs/research/mercenary-iii-tourcraft-return-timing.md (#1269). At frame 100 the first call
-  // requests the third text before space entry; the reentry's second call finds the message
-  // bar busy and does nothing.
+  // makes the fourth request (the third text) before space entry; the reentry's second call
+  // finds the message bar busy and does nothing.
   const vm = idle();
   expect(vm.start(0x2a)).toBe(true);
   const requests: number[] = [];

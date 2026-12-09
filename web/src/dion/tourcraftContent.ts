@@ -331,17 +331,24 @@ export interface TourcraftFlightRecord {
 }
 /// The outward flight's stream, which the opening's METIS binds.
 export const OUTWARD_FLIGHT = '$66D2A';
-/// The flight boarded on `body`: the one whose service row that Body's island installs. Its
-/// header also places the resident TOURCRAFT there.
+/// The Body a flight is boarded on: the one whose island binds its service row's group.
+export const flightBody = (
+  content: TourcraftContent,
+  flight: TourcraftFlightRecord
+): number =>
+  content.promotion.bodyPlacements.find(b =>
+    b.islands.some(i => i.group === flight.group)
+  )!.offset;
+/// The flight boarded on `body`, if any.
 export const flightBoardedOn = (
   content: TourcraftContent,
   body: number
 ): TourcraftFlightRecord | undefined =>
-  [...content.flights.values()].find(f =>
-    content.promotion.bodyPlacements.some(
-      b => b.offset === body && b.islands.some(i => i.group === f.group)
-    )
-  );
+  [...content.flights.values()].find(f => flightBody(content, f) === body);
+/// The resident TOURCRAFT's yaw byte that Body Entry on `body` gives it: from the stream
+/// header of the service row that Body installs.
+export const residenceYaw = (content: TourcraftContent, body: number): number =>
+  (flightBoardedOn(content, body)!.header.yaw >>> 2) & 255;
 /// The flight whose service row a group's bind installs, if any.
 export const flightForGroup = (
   content: TourcraftContent,

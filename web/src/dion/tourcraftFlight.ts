@@ -29,6 +29,7 @@ import { int, list, record } from './read.ts';
 import { tourcraftBoxes } from './tourcraftBoxes.ts';
 import {
   OUTWARD_FLIGHT,
+  flightBody,
   type TourcraftBody,
   type TourcraftContent
 } from './tourcraftContent.ts';
@@ -154,12 +155,6 @@ export interface TourcraftFlightState {
   readonly stream: string;
 }
 
-/// The Body offset whose island binds `group`.
-const groupBody = (content: TourcraftContent, group: number): number =>
-  content.promotion.bodyPlacements.find(b =>
-    b.islands.some(i => i.group === group)
-  )!.offset;
-
 export class TourcraftFlight {
   state: TourcraftFlightState;
   private readonly program: CraftProgram;
@@ -168,11 +163,13 @@ export class TourcraftFlight {
     kind: string;
     value: number;
   }[];
+  /// `from` is a state to resume, or the stream of the TOURCRAFT Flight to start.
   constructor(
     private readonly content: TourcraftContent,
-    restore?: TourcraftFlightState,
-    stream: string = OUTWARD_FLIGHT
+    from: TourcraftFlightState | string = OUTWARD_FLIGHT
   ) {
+    const restore = typeof from === 'string' ? undefined : from;
+    const stream = typeof from === 'string' ? from : from.stream;
     const slots: CraftSlot[] = list(
       content.craft['parameters'],
       'craft.parameters'
@@ -207,16 +204,16 @@ export class TourcraftFlight {
     };
     // R4: EAGLE slot3's parameter tail equals slot1 ($56F3A..$56F56).
     slots.push({ ...slots[1]!, slot: 3 });
-    const flight = content.flights.get(restore?.stream ?? stream);
+    const flight = content.flights.get(stream);
     if (flight === undefined) {
-      throw new Error(`no TOURCRAFT Flight ${restore?.stream ?? stream}`);
+      throw new Error(`no TOURCRAFT Flight ${stream}`);
     }
     this.actions = flight.actions;
     const h = flight.header;
     const { systemEye, yaw } = h;
     this.state = restore ?? {
       arrival: null,
-      body: groupBody(content, flight.group),
+      body: flightBody(content, flight),
       cabinOffset: 0,
       craft: {
         contact: 63,

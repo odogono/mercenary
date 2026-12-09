@@ -14,7 +14,8 @@ import { createTaxi } from './service.ts';
 import type { DionResumeRecord, DionSnapshot } from './session.ts';
 import {
   OUTWARD_FLIGHT,
-  flightBoardedOn,
+  flightBody,
+  residenceYaw,
   type TourcraftContent
 } from './tourcraftContent.ts';
 import {
@@ -60,7 +61,7 @@ const flightPath = (content: TourcraftContent, stream = OUTWARD_FLIGHT) => {
   }
   let path = paths.get(stream);
   if (!path) {
-    const flight = new TourcraftFlight(content, undefined, stream),
+    const flight = new TourcraftFlight(content, stream),
       last = content.flights.get(stream)!.lastConsumedFrame,
       states = new Map<number, TourcraftFlightState>();
     for (let pass = 0; pass < last; pass++) {
@@ -207,7 +208,12 @@ const excludeRides = (
   const tourcraft = e as Record<string, unknown>;
   const flight = tourcraft['flight'] as Record<string, unknown> | null;
   if (
-    (tourcraft['armed'] === true && raw['location'] === 100) ||
+    (tourcraft['armed'] === true &&
+      [...content.flights.values()].some(
+        f =>
+          f.stream !== OUTWARD_FLIGHT &&
+          flightBody(content, f) === raw['location']
+      )) ||
     (typeof flight === 'object' &&
       flight !== null &&
       flight['pilot'] === 'tourcraft' &&
@@ -216,7 +222,7 @@ const excludeRides = (
   ) {
     throw new Error('Excluded TOURCRAFT return');
   }
-  const b = (e as Record<string, unknown>)['buses'];
+  const b = tourcraft['buses'];
   if (typeof b !== 'object' || b === null) {
     return;
   }
@@ -1809,15 +1815,28 @@ export const readTourcraftResume = (
         (craft.y + (flight.mode === 'foot' ? -63 : 56)) >>> 0,
         craft.z
       ];
-      const yaw =
+      // Before its Body Landing the resident keeps the yaw it was boarded at: the opening's, or
+      // the one an earlier flight's exit on this Body left it.
+      const exitYaw = (stream: string) =>
+        (flightPath(content, stream).get(
+          content.flights.get(stream)!.lastConsumedFrame
+        )!.craft.yaw >>>
+          2) &
+        255;
+      const yaws =
         flight.mode === 'foot'
-          ? (terminal.craft.yaw >>> 2) & 255
+          ? [exitYaw(flight.stream)]
           : flight.body === played.lands
-            ? (flightBoardedOn(content, played.lands)!.header.yaw >>> 2) & 255
-            : seedResidents.find(r => r.slot === 13)!.yaw;
+            ? [residenceYaw(content, played.lands)]
+            : [
+                seedResidents.find(r => r.slot === 13)!.yaw,
+                ...[...content.flights.values()]
+                  .filter(f => f.lands === flightBody(content, played))
+                  .map(f => exitYaw(f.stream))
+              ];
       if (
         resident.position.some((v, i) => v !== position[i]) ||
-        resident.yaw !== yaw ||
+        !yaws.includes(resident.yaw) ||
         (flight.mode !== 'foot' &&
           (resident.cell !== candidateState.cell ||
             resident.zone !== candidateState.tourcraft!.playerZone))

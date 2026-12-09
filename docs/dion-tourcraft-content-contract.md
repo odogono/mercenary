@@ -47,7 +47,7 @@ All sources pin the same Mercenary III program `4e8b74122910bcaa109b944eebb6f0ec
 | `promotion.json` | `scope`, `sources`, `groups`, `surfaceCells`, `structures`, `placements`, `bodyPlacements`, `residents`, `residentModels`, `services`, `geometry`, `legacyModels`, `skyBodies`, `skyDrawLists`, `spaceScan`, `renderSupportSelection`, `reachableScriptEntries`, and the disposition and closure inventories | `loadTourcraftContent` |
 | `geometry/<family>-<address>.json` | `geometry`: one Geometry Identity's forms; `<family>` is `detail`, `ground`, `island`, `model`, `sky-tail` or `structure` | `loadTourcraftContent` |
 | `presentation/gameplay.json` | `initial`, `modelBindings`, `modelBindingSources`, `blinkPhase` | `loadTourcraftContent` |
-| `presentation/programmes.json` | `entries`, `scripts`, `poll`, `playback`, `faceSequences`, `headSequences`, `encounter`, `collisionTone`, `sharedReturn` | `loadTourcraftContent` |
+| `presentation/programmes.json` | `entries`, `scripts`, `poll`, `flights` (one TOURCRAFT Flight per service row), `faceSequences`, `headSequences`, `encounter`, `collisionTone`, `sharedReturn` | `loadTourcraftContent` |
 | `presentation/head.json` | `openTable`, `documents`, `art`, `strips`, `itemField`, `switchField`, `locationLabels`, `random`, `fruitReels` | `loadTourcraftContent` (`readDionHead`) |
 | `presentation/support.json` | `bodies`, `groups`, `palettes`, `framePalette`, `modelColours`, `glyphs`, `tokens`, `drawPriority`, `rotationTable` | `loadTourcraftContent` |
 | `presentation/system.json` | `bodies`, `drawLists`, `spacePalette`, `spaceScan`, `sine` | `loadTourcraftContent` |

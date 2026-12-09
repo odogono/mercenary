@@ -82,8 +82,14 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
   const launchClock = 14_877;
   let landed: number | null = null;
   let leave: readonly [number, number] | null = null;
+  const requests: number[] = [];
   for (let n = 0; n < 1200 && flight(s)!.mode !== 'foot'; n += 1) {
+    const serial = s.snapshot.narrative.message.serial;
+    const frameWord = flight(s)!.frameWord;
     s.advance(11 / 50);
+    if (s.snapshot.narrative.message.serial !== serial) {
+      requests.push(frameWord);
+    }
     const { accumulator, seconds } = s.snapshot.clock;
     if (flight(s)!.frameWord === 351 && flight(s)!.mode === 'space') {
       // 27,329 s at the top of 351. (Dion charges the landing's rate one frame later, so
@@ -102,6 +108,10 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
   expect(landed).toBe(352);
   // The recorded Leave's frame: 27,440 s, fraction 424.
   expect(leave).toEqual([27_440, 424]);
+  // Pilot script `$2A`'s requests, frame 100's included (its reentry call is busy-blocked).
+  expect(requests.filter(frame => frame <= 622)).toEqual([
+    16, 38, 81, 100, 122, 180, 202, 456, 475, 497, 554, 573, 592, 614
+  ]);
   expect(flight(s)!.mode).toBe('foot');
   // 14,877 s (fraction 947) at B → 27,440 s (fraction 72) at the first on-foot top: +12,563 s.
   expect(s.snapshot.clock.seconds - launchClock).toBe(12_563);
@@ -138,7 +148,13 @@ test('a second outward flight from the return’s exit lands on TOLOSA as the fi
   };
   fly(s);
   expect(s.snapshot.location).toBe(METIS);
-  expect(fly(s)).toBe(13_832);
+  // A Save during the second outward flight loads: the resident keeps the yaw the
+  // return's exit left it until TOLOSA's Body Entry.
+  press(s, 'board');
+  until(s, () => flight(s) !== null && flight(s)!.mode === 'space', 400);
+  expect(flight(s)!.stream).toBe('$66D2A');
+  expect(() => restore(s)).not.toThrow();
+  until(s, () => flight(s)!.mode === 'foot', 1200);
   expect(s.snapshot.location).toBe(TOLOSA);
   expect({
     cell: s.snapshot.cell,

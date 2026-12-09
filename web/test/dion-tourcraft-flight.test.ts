@@ -47,14 +47,15 @@ test('replays the return from TOLOSA to METIS at the strict atomic frames (#1254
   // docs/research/mercenary-iii-tourcraft-return-timing.md (#1269): space entry at 100,
   // Body Landing and Body Entry on METIS at 351 with the rotation subtraction skipped,
   // recorded Leave at 856, first on-foot top at 857.
-  const flight = new TourcraftFlight(content, undefined, '$66E4E');
+  const flight = new TourcraftFlight(content, '$66E4E');
   expect(flight.state.body).toBe(100);
   const transitions: [number, string][] = [];
   const keys: number[] = [];
   let contact: number | null = null;
   for (let frame = 0; frame <= 857; frame += 1) {
     const before = flight.state.mode;
-    flight.frame(0);
+    // A Body Rotation the playback must ignore: `$4EF3C` skips the subtraction.
+    flight.frame(0, undefined, undefined, () => 0x12_34);
     if (flight.consumedKey !== null) {
       keys.push(flight.consumedKey);
     }
