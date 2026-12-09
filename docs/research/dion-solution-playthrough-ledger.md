@@ -293,7 +293,7 @@ None in this chapter.
 
 ## TOLOSA’s taxi to P C BIL HQ BUILDING (`tolosa-taxi`)
 
-Run 2026-12-09T17:58:46.279Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+Run 2026-12-09T21:36:16.828Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
 It assumes: standing on foot on TOLOSA at 01-00 at the end of the TOURCRAFT arrival (the console’s switch to TOLOSA runs the recorded arrival to its terminal frame).
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
