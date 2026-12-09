@@ -115,6 +115,13 @@
       "V.3": "passed"
     }
   },
+  "eris-bus": {
+    "started": "2026-12-09T08:59:05.737Z",
+    "steps": {
+      "B.1": "passed",
+      "B.2": "passed"
+    }
+  },
   "tolosa-taxi": {
     "started": "2026-12-09T06:42:23.431Z",
     "steps": {
