@@ -35,6 +35,7 @@ const POLITBURO_CITY = 5;
 const GAEA = 32;
 const CHALDEA = 15;
 const TOLOSA_BASE = 23;
+const LOGOS = 8;
 
 class RideSession extends TourcraftSession {
   /// Stand in an island cell's centre through the session's own placement, which binds it.
@@ -65,6 +66,28 @@ class RideSession extends TourcraftSession {
   }
   setCash(cash: string): void {
     this.state = { ...this.state, cash };
+  }
+  /// Each script the narrative is asked to start from now on, with whether it started and
+  /// whether the player was aboard.
+  readonly starts: {
+    aboard: boolean;
+    cell: number;
+    script: number;
+    started: boolean;
+  }[] = [];
+  spyStarts(): void {
+    const narrative = this.narrative;
+    const start = narrative.start.bind(narrative);
+    narrative.start = (script: number) => {
+      const started = start(script);
+      this.starts.push({
+        aboard: this.aboard,
+        cell: this.state.cell,
+        script,
+        started
+      });
+      return started;
+    };
   }
   /// The ID messages the session asks for from now on, shown or not.
   readonly requested: number[] = [];
@@ -526,5 +549,43 @@ describe('CHALDEA METROPOLIS', () => {
     // The fleet drives on without its passenger.
     frames(s, 10);
     expect(taxi(s, 16).position).not.toEqual(where);
+  });
+});
+
+describe('a Location Trigger aboard a taxi', () => {
+  // #1268: the surface reader runs at each cell a taxi carries the player into, as on a bus
+  // (docs/research/mercenary-iii-taxi-location-triggers.md). CHALDEA's `$89` at (7,7) is
+  // the observed case but stays gated (#1131); LOGOS's (2,3) row starts `$8A`, admitted.
+  test('LOGOS slot 16 to (2,5) starts script $8A at (2,3) with the player aboard', () => {
+    const s = new RideSession(content);
+    frames(s);
+    expect(switchTo(s, 'logos')[0]).toBe('switched to LOGOS');
+    expect(s.snapshot.tourcraft!.owners['location']!['group']).toBe(LOGOS);
+    const row = content.locationTriggers
+      .get(LOGOS)!
+      .find(r => r.cell === 0x32 && r.region === 0xff);
+    expect(row?.script).toBe(0x8a);
+    showCard(s);
+    press(s, 'star');
+    until(s, () => fleet(s).counter === TAXI_WAIT, 3000);
+    approach(s, 16);
+    press(s, 'board');
+    expect(fleet(s).ride.passenger).toBe(16);
+    for (let n = 0; n < 5; n += 1) {
+      press(s, 'plus');
+    }
+    expect(fleet(s).ride.destination).toBe(0x52);
+    s.spyStarts();
+    press(s, 'star');
+    until(
+      s,
+      () => fleet(s).ride.destination === 0 && fleet(s).counter === TAXI_WAIT,
+      2000
+    );
+    expect(s.aboard).toBe(true);
+    expect(s.snapshot.cell).toBe(0x52);
+    expect(s.starts).toEqual([
+      { aboard: true, cell: 0x32, script: 0x8a, started: true }
+    ]);
   });
 });
