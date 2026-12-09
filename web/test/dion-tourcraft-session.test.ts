@@ -170,9 +170,12 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
       );
       expect(residence.group).toBe(23);
     }
+    // Slot 16 is METIS's taxi until TOLOSA binds, then the first of TOLOSA's fleet (#1253).
     const taxi = state.tourcraft!.residents.find(r => r.slot === 16)!;
-    expect(taxi.position).toEqual(state.taxi.position);
-    expect(taxi.yaw).toBe((state.taxi.heading >>> 2) & 255);
+    const fleet = state.tourcraft!.buses;
+    const tolosa = fleet?.group === 23 ? fleet.buses[0]! : null;
+    expect(taxi.position).toEqual(tolosa?.position ?? state.taxi.position);
+    expect(taxi.yaw).toBe(tolosa?.yaw ?? (state.taxi.heading >>> 2) & 255);
     expect(taxi.group).toBe(0);
   }
   expect(session.snapshot.clock.seconds - launchClock).toBe(13_832);
@@ -191,20 +194,27 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
     yaw: 94,
     zone: 8
   });
-  expect(session.snapshot.taxi).toMatchObject({
+  // TOLOSA's taxi, now on the fleet engine (#1253), is where the single-taxi engine had it.
+  const tolosa = session.snapshot.tourcraft!.buses!;
+  expect(tolosa.group).toBe(23);
+  expect(tolosa.counter).toBe(0);
+  expect(tolosa.buses[0]).toMatchObject({
     cell: 2,
-    counter: 0,
     heading: 768,
     position: [179_518_464, 25, 102_989_952],
     progress: 48_128,
     routeIndex: 0
   });
   expect(session.snapshot.eye).toEqual([0x0a_b2_93_c2, 63, 0x06_23_8b_ef]);
-  for (const action of ['star', 'board'] as const) {
-    press(session, action);
-    expect(session.snapshot.taxi.call).toBe(false);
-    expect(session.snapshot.taxi.passenger).toBe(false);
-  }
+  // With the TAXICARD shown, `*` calls TOLOSA's taxi; B admits nothing until it stops.
+  expect([session.snapshot.card, session.snapshot.reveal]).toEqual([true, 0]);
+  press(session, 'board');
+  expect(session.snapshot.tourcraft!.buses!.ride.passenger).toBe(0);
+  press(session, 'star');
+  expect(session.snapshot.tourcraft!.buses!.ride).toMatchObject({
+    call: true,
+    passenger: 0
+  });
 });
 
 // These are explicitly perturbed guard probes of the ordinary approach checkpoint,

@@ -307,10 +307,12 @@ export interface IslandBusRecord {
   readonly slot: number;
 }
 /// One taxi record of a group's `$41800` list, installed in `slot` by `$51BEE`: VESTA's
-/// Politburo City lists three (#1085). Its metadata goes to `$6D60+o` and its price to `$6DA0+o`.
+/// Politburo City lists three (#1085). Its metadata goes to `$6D60+o` and its fare to `$6DA0+o`.
 export interface IslandTaxiRecord {
+  /// The Fare: BCD hundredths of cash taken each tick the player is aboard (#1259); 0 is free.
+  readonly fare: number;
+  /// `$6D60+o`: arrival message (high byte), boarding message, descriptor word.
   readonly metadata: number;
-  readonly price: number;
   /// Negative: a taxi's rate word.
   readonly rate: number;
   /// A closed loop of 4-adjacent island cells.
@@ -1590,6 +1592,14 @@ const ISLAND_SERVICE_PINS = [
 ] as const;
 const SERVICE_SLOT_COUNT = 12;
 const LONG = 0xff_ff_ff_ff;
+/// A Fare long: eight BCD digits, the last two hundredths.
+const bcdFare = (v: unknown, at: string): number => {
+  const fare = int(v, at, 0, LONG);
+  if (!/^\d{8}$/.test(fare.toString(16).padStart(8, '0'))) {
+    fail(`${at}: not eight BCD digits`);
+  }
+  return fare;
+};
 
 /// A source range's length in bytes, after checking it lies inside `within`.
 const span = (
@@ -1702,7 +1712,7 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
   const groupRows = rows(raw['groups'], 'islandServices.groups');
   same(
     groupRows.map(g => g['group']),
-    WORKSPACE_GROUPS.filter(g => g !== 3 && g !== 23),
+    WORKSPACE_GROUPS.filter(g => g !== 3),
     'islandServices.groups.group'
   );
   const groups = new Map<number, IslandServiceGroup>();
@@ -1773,7 +1783,7 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
     }
     let bytes = count < SERVICE_SLOT_COUNT ? 2 : 0;
     // The records follow one another from the list's start, one per slot from 16; a bus record
-    // has a route number word, a taxi record a metadata long and a price long (`$51BEE`).
+    // has a route number word, a taxi record a metadata long and a fare long (`$51BEE`).
     let next = listAt;
     const buses: IslandBusRecord[] = [];
     const taxis: IslandTaxiRecord[] = [];
@@ -1804,8 +1814,8 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
         });
       } else {
         taxis.push({
+          fare: bcdFare(row['fare'], `${rat}.fare`),
           metadata: int(row['metadata'], `${rat}.metadata`, 0, LONG),
-          price: int(row['price'], `${rat}.price`, 0, LONG),
           rate: int(row['rate'], `${rat}.rate`, -0x80_00, -1),
           route: read.points,
           slot: 16 + i
@@ -1862,26 +1872,6 @@ const validateProgrammes = (
     },
     'arrivalResidence.source'
   );
-  const ambient = record(raw['ambientTaxi'], 'ambientTaxi');
-  same(ambient['group'], 23, 'ambientTaxi.group');
-  same(ambient['rate'], -1024, 'ambientTaxi.rate');
-  same(ambient['metadata'], 0x00_28_02_12, 'ambientTaxi.metadata');
-  same(ambient['price'], 0, 'ambientTaxi.price');
-  same(
-    ambient['source'],
-    {
-      range: ['$42AC8', '$42AF2'],
-      sha256: 'ebb757cb91680769ca2af1d0c42ff9a4cea8a33f442334487ecba8dcda9f5f82'
-    },
-    'ambientTaxi.source'
-  );
-  const route = rows(ambient['route'], 'ambientTaxi.route');
-  same(route.length, 14, 'ambientTaxi.route.length');
-  for (const point of route) {
-    int(point['x'], 'ambientTaxi.x', 0, 15);
-    int(point['z'], 'ambientTaxi.z', 0, 15);
-    int(point['control'], 'ambientTaxi.control', 0, 7);
-  }
   const opcodes = new Map(
     rows(scripts['opcodes'], 'scripts.opcodes').map(r => [r['op'], r['name']])
   );

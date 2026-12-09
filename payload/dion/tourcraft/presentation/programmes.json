@@ -1,89 +1,4 @@
 {
-  "ambientTaxi": {
-    "group": 23,
-    "metadata": 2621970,
-    "price": 0,
-    "rate": -1024,
-    "route": [
-      {
-        "control": 0,
-        "x": 1,
-        "z": 0
-      },
-      {
-        "control": 1,
-        "x": 2,
-        "z": 0
-      },
-      {
-        "control": 1,
-        "x": 3,
-        "z": 0
-      },
-      {
-        "control": 0,
-        "x": 4,
-        "z": 0
-      },
-      {
-        "control": 0,
-        "x": 4,
-        "z": 1
-      },
-      {
-        "control": 2,
-        "x": 3,
-        "z": 1
-      },
-      {
-        "control": 0,
-        "x": 2,
-        "z": 1
-      },
-      {
-        "control": 2,
-        "x": 2,
-        "z": 2
-      },
-      {
-        "control": 3,
-        "x": 2,
-        "z": 3
-      },
-      {
-        "control": 1,
-        "x": 2,
-        "z": 4
-      },
-      {
-        "control": 1,
-        "x": 1,
-        "z": 4
-      },
-      {
-        "control": 3,
-        "x": 1,
-        "z": 3
-      },
-      {
-        "control": 3,
-        "x": 1,
-        "z": 2
-      },
-      {
-        "control": 3,
-        "x": 1,
-        "z": 1
-      }
-    ],
-    "source": {
-      "range": [
-        "$42AC8",
-        "$42AF2"
-      ],
-      "sha256": "ebb757cb91680769ca2af1d0c42ff9a4cea8a33f442334487ecba8dcda9f5f82"
-    }
-  },
   "arrivalResidence": {
     "heading": 64890,
     "source": {
@@ -3828,8 +3743,8 @@
         },
         "taxis": [
           {
+            "fare": 69905,
             "metadata": 657064458,
-            "price": 69905,
             "rate": -1024,
             "route": [
               {
@@ -4003,8 +3918,8 @@
             }
           },
           {
+            "fare": 69905,
             "metadata": 791347718,
-            "price": 69905,
             "rate": -1024,
             "route": [
               {
@@ -4178,8 +4093,8 @@
             }
           },
           {
+            "fare": 69905,
             "metadata": 439091778,
-            "price": 69905,
             "rate": -1024,
             "route": [
               {
@@ -4473,8 +4388,8 @@
         },
         "taxis": [
           {
+            "fare": 1118481,
             "metadata": 455934490,
-            "price": 1118481,
             "rate": -1024,
             "route": [
               {
@@ -4863,8 +4778,8 @@
         },
         "taxis": [
           {
+            "fare": 135505,
             "metadata": 472777246,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -5358,8 +5273,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 472777246,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -5853,8 +5768,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -6108,8 +6023,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -6363,8 +6278,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -6618,8 +6533,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -6873,8 +6788,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -7128,8 +7043,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -7383,8 +7298,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -7638,8 +7553,8 @@
             }
           },
           {
+            "fare": 135505,
             "metadata": 542,
-            "price": 135505,
             "rate": -1024,
             "route": [
               {
@@ -11485,6 +11400,141 @@
       },
       {
         "buses": [],
+        "group": 23,
+        "list": "$42AC8",
+        "passengers": [
+          {
+            "cell": 1,
+            "descriptor": 558,
+            "fare": 0,
+            "head": 279,
+            "heading": 64890,
+            "message": 42,
+            "poseSource": {
+              "range": [
+                "$66E4E",
+                "$66E58"
+              ],
+              "sha256": "975395b8df892b6f7dc85e8d1720f5e3f6c3af76465d5d8bd7e38a6419f05b74"
+            },
+            "slot": 13,
+            "source": {
+              "range": [
+                "$51AEE",
+                "$51AFE"
+              ],
+              "sha256": "595bae2a2c23de5338686b2797481873a9ba429824de68a62d7039e7c2dcdbaf"
+            },
+            "x": 179475797,
+            "yaw": 94,
+            "z": 102992363,
+            "zone": 8
+          }
+        ],
+        "pointerSource": {
+          "range": [
+            "$41830",
+            "$41832"
+          ],
+          "sha256": "0bd3bfb1d4c81d187a51adb3b9e9e8fe0cca9b3f148dec9c56dae5a3efdf40c1"
+        },
+        "source": {
+          "range": [
+            "$42AC8",
+            "$42AF2"
+          ],
+          "sha256": "ebb757cb91680769ca2af1d0c42ff9a4cea8a33f442334487ecba8dcda9f5f82"
+        },
+        "taxis": [
+          {
+            "fare": 0,
+            "metadata": 2621970,
+            "rate": -1024,
+            "route": [
+              {
+                "control": 0,
+                "x": 1,
+                "z": 0
+              },
+              {
+                "control": 1,
+                "x": 2,
+                "z": 0
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 2,
+                "x": 3,
+                "z": 1
+              },
+              {
+                "control": 0,
+                "x": 2,
+                "z": 1
+              },
+              {
+                "control": 2,
+                "x": 2,
+                "z": 2
+              },
+              {
+                "control": 3,
+                "x": 2,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 2,
+                "z": 4
+              },
+              {
+                "control": 1,
+                "x": 1,
+                "z": 4
+              },
+              {
+                "control": 3,
+                "x": 1,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 1,
+                "z": 2
+              },
+              {
+                "control": 3,
+                "x": 1,
+                "z": 1
+              }
+            ],
+            "slot": 16,
+            "source": {
+              "range": [
+                "$42AC8",
+                "$42AF0"
+              ],
+              "sha256": "e0d5b4d8fa98a27586ec0fc48fca17a9a9d3002235b4b0dba447475f5aa8b445"
+            }
+          }
+        ]
+      },
+      {
+        "buses": [],
         "group": 24,
         "list": "$42AF2",
         "passengers": [],
@@ -11504,8 +11554,8 @@
         },
         "taxis": [
           {
+            "fare": 332049,
             "metadata": 640221718,
-            "price": 332049,
             "rate": -1024,
             "route": [
               {

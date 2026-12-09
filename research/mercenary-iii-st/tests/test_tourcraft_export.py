@@ -435,11 +435,11 @@ class TourcraftExportTests(unittest.TestCase):
                                                        {'x': 5, 'z': 2, 'control': 2}])
         self.assertEqual(listed['buses'][1]['source']['range'], ['$42A86', '$42A90'])
         self.assertEqual(listed['taxis'], [])
-        # A taxi (rate < 0) has a metadata long and a price long in place of the route number (#1085).
+        # A taxi (rate < 0) has a metadata long and a fare long in place of the route number (#1085, #1259).
         put(0x42A7A, bytes.fromhex('fc00 272a020a 00011111 0400 0501 0522 ffff 0000'.replace(' ', '')))
         listed = service_list(Ram(bytes(data)), 17)
         self.assertEqual(listed['buses'], [])
-        self.assertEqual([(t['slot'], t['rate'], t['metadata'], t['price']) for t in listed['taxis']],
+        self.assertEqual([(t['slot'], t['rate'], t['metadata'], t['fare']) for t in listed['taxis']],
                          [(16, -1024, 0x272A020A, 0x11111)])
         self.assertEqual(listed['taxis'][0]['source']['range'], ['$42A7A', '$42A8C'])
         self.assertEqual(listed['source']['range'], ['$42A7A', '$42A8E'])
@@ -636,21 +636,25 @@ class TourcraftExportTests(unittest.TestCase):
         for script_id in BALLOT_SCRIPTS:
             self.assertIn(programmes['entries'][str(script_id)], vesta_addrs)
 
-    def test_island_services_skip_metis_and_tolosa_and_pin_their_routines(self):
+    def test_island_services_skip_metis_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):
             island_services(self.spec, Ram(bytes(RAM_SIZE)))
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55, 56])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55, 56])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
         clotho_bus = next(g for g in services['groups'] if g['group'] == 50)['buses'][0]
         self.assertEqual((clotho_bus['slot'], clotho_bus['rate'], clotho_bus['routeNumber'], len(clotho_bus['route'])),
                          (16, 512, 13616, 28))
+        tolosa = next(g for g in services['groups'] if g['group'] == 23)['taxis']
+        self.assertEqual([(t['slot'], t['rate'], t['metadata'], t['fare'], len(t['route'])) for t in tolosa],
+                         [(16, -1024, 0x00280212, 0, 14)])
         chaldea = next(g for g in services['groups'] if g['group'] == 15)
+        self.assertEqual([t['fare'] for t in chaldea['taxis']], [0x21151] * 10)
         self.assertEqual([len(t['route']) for t in chaldea['taxis']], [96, 96, 48, 48, 48, 48, 48, 48, 48, 48])
         self.assertEqual(services['heights']['descent'], [25, 20, 16, 13, 10, 7, 5, 3, 2, 1] + [0] * 10)
         self.assertEqual(services['heights']['rise'], [5, 10, 20, 35, 45, 45, 40, 30, 20, 20, 22, 26, 25])

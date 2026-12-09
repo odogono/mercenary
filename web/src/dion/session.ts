@@ -341,6 +341,10 @@ export class DionSession implements TitleSession<
     return this.content.world.opening.clock.step;
   }
   protected tickExtra(): void {}
+  /// Whether the player rides a taxi, and so does not walk.
+  protected passengerAboard(): boolean {
+    return this.state.taxi.passenger;
+  }
   protected advanceSound(previous: DionSoundState, control: number) {
     const sound = tickSound(
       this.content.sound,
@@ -489,7 +493,7 @@ export class DionSession implements TitleSession<
       eye[1],
       eye[2] + Math.round(moved.position.z - eye[2])
     ];
-    if (this.state.taxi.passenger) {
+    if (this.passengerAboard()) {
       this.state = { ...this.state, heading: nextHeading };
       return;
     }

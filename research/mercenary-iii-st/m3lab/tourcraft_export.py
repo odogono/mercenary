@@ -817,8 +817,8 @@ ISLAND_SERVICE_PINS = (
 PASSENGER_ROWS, POSE_RECORDS, GROUP_LISTS = 0x51A4E, 0x663B2, 0x41800
 DESCENT, RISE, HEIGHTS_END = 0x51CA2, 0x51CB7, 0x51CC5
 SERVICE_SLOTS = range(16, 28)
-# METIS and TOLOSA keep their reviewed taxi data (`ambientTaxi`, `web/dion/metis.json`).
-REVIEWED_SERVICE_GROUPS = (3, 23)
+# METIS keeps its reviewed taxi data (`web/dion/metis.json`); every other group is exported here.
+REVIEWED_SERVICE_GROUPS = (3,)
 BUS_MODEL = 'model-02f5d0'
 
 
@@ -853,7 +853,8 @@ def service_list(ram: Ram, group: int) -> dict:
 
     A record is a rate word (0 ends the list), then for a bus (rate > 0) a route-number word,
     then route byte pairs (x = b0 & 15, z = b1 & 15, control = b1 >> 4) to a negative word.
-    A taxi record (rate < 0) has a metadata long and a price long in place of the route number:
+    A taxi record (rate < 0) has a metadata long and a fare long in place of the route number:
+    the fare is BCD hundredths of cash taken each tick the player is aboard (#1259).
     Eris's lists hold only buses, VESTA's Politburo City only taxis (#1085)."""
     pointer = GROUP_LISTS + 2 + 2 * group
     start = at = GROUP_LISTS + ram.word(pointer)
@@ -865,7 +866,7 @@ def service_list(ram: Ram, group: int) -> dict:
             break
         record = at
         if rate < 0:
-            metadata, price, at = ram.long(at + 2), ram.long(at + 6), at + 10
+            metadata, fare, at = ram.long(at + 2), ram.long(at + 6), at + 10
         else:
             number, at = ram.word(at + 2), at + 4
         route = []
@@ -878,7 +879,7 @@ def service_list(ram: Ram, group: int) -> dict:
         if len(route) < 2:
             raise ValueError(f'{hexaddr(record)}: a route needs two points')
         if rate < 0:
-            taxis.append({'slot': slot, 'rate': rate, 'metadata': metadata, 'price': price, 'route': route,
+            taxis.append({'slot': slot, 'rate': rate, 'metadata': metadata, 'fare': fare, 'route': route,
                           'source': ram.slice(record, at)})
         else:
             buses.append({'slot': slot, 'rate': rate, 'routeNumber': number, 'route': route,
@@ -889,7 +890,7 @@ def service_list(ram: Ram, group: int) -> dict:
 
 def island_services(spec: dict, ram: Ram) -> dict:
     """The services each admitted island's bind installs (#1067): `$51B82`'s passenger rows
-    and `$51BEE`'s bus list, for every admitted workspace group but METIS's and TOLOSA's, and
+    and `$51BEE`'s bus list, for every admitted workspace group but METIS's, and
     the shared height sequences the bus step `$51DA8` writes: descent `$51CA2` and rise
     `$51CB7`, each ending at `$FF`."""
     pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in ISLAND_SERVICE_PINS]
@@ -944,11 +945,6 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     require_equal(len(actions), 134, 'playback.actions.length')
     return {'arrivalResidence': {'source': ram.slice(0x66E4E, 0x66E58),
                                  'heading': ram.word(0x66E56)},
-            'ambientTaxi': {'source': ram.slice(0x42AC8, 0x42AF2), 'group': 23,
-                            'rate': ram.sword(0x42AC8), 'metadata': ram.long(0x42ACA),
-                            'price': ram.long(0x42ACE),
-                            'route': [{'x': ram.byte(a)&15, 'z': ram.byte(a+1)&15,
-                                       'control': ram.byte(a+1)>>4} for a in range(0x42AD2, 0x42AEE, 2)]},
             'availability': {str(i): ram.byte(AVAILABILITY + i) for i in availability_ids},
             'gatedLocationTriggers': gated_triggers,
             'islandServices': island_services(spec, ram),
