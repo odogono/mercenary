@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  admits,
   boardBus,
   busStops,
   changeCell,
@@ -41,7 +42,7 @@ const ROUTE_15 = 16;
 const install = (group: number) => installBuses(content, group, [0, 0]);
 const bus = (service: DionBusService, slot: number) =>
   service.buses.find(b => b.slot === slot)!;
-const pass = (service: DionBusService, cell: number) =>
+const servicePassIn = (service: DionBusService, cell: number) =>
   servicePass(content, service, cell, [0, 0]);
 
 /// Run the empty fleet with the player standing in `cell` until `slot` halts there inside
@@ -49,7 +50,7 @@ const pass = (service: DionBusService, cell: number) =>
 const haltFor = (slot: number, cell: number): DionBusService => {
   let service = install(CAPITAL_CITY);
   for (let n = 0; n < 20_000; n += 1) {
-    service = pass(service, cell).service;
+    service = servicePassIn(service, cell).service;
     if (
       bus(service, slot).cell === cell &&
       service.counter >= 2 &&
@@ -61,7 +62,7 @@ const haltFor = (slot: number, cell: number): DionBusService => {
   throw new Error(`slot ${slot} never halted in ${cell.toString(16)}`);
 };
 
-/// Ride `slot` with the player's cell following it, pressing L after `requestAfter` passes
+/// Ride `slot` with the player's cell following it, pressing L after `requestAfter` Service Passes
 /// (never when null). Returns the cells the bus turned through and where it set the player
 /// down.
 const ride = (
@@ -78,7 +79,7 @@ const ride = (
       service = requestStop(service);
     }
     const before = bus(service, slot).routeIndex;
-    const stepped = pass(service, cell);
+    const stepped = servicePassIn(service, cell);
     service = stepped.service;
     if (bus(service, slot).routeIndex !== before) {
       turns.push(bus(service, slot).cell);
@@ -147,11 +148,11 @@ describe('a ridden bus', () => {
   test('a Stop Request made past the last turn before a Bus Stop still exits there', () => {
     const boarded = boardBus(haltFor(ROUTE_15, BUS_STATION), ROUTE_15);
     const late = ride(boarded, ROUTE_15, null, 3000);
-    // Find when the bus turns at (9,14)'s predecessor, (8,14), then ask on the next pass.
+    // Find when the bus turns at (9,14)'s predecessor, (8,14), then ask on the next Service Pass.
     let service = boarded;
     let cell = BUS_STATION;
     for (let n = 0; n < 3000; n += 1) {
-      service = pass(service, cell).service;
+      service = servicePassIn(service, cell).service;
       if (bus(service, ROUTE_15).cell !== cell) {
         cell = bus(service, ROUTE_15).cell;
         service = changeCell(service);
@@ -164,6 +165,24 @@ describe('a ridden bus', () => {
     expect(ride(requestStop(service), ROUTE_15, null).cell).toBe(
       WILMOT_AD_AGENCY
     );
+  });
+});
+
+describe('admission', () => {
+  test('B admits only while C is 2..30 and the bus is in reach (proximity 9 or less)', () => {
+    const halted = haltFor(ROUTE_15, BUS_STATION);
+    const at = (counter: number) => ({ ...halted, counter });
+    const reach = (exponent: number) => ({ exponent, slot: ROUTE_15 });
+    expect(admits(content, at(30), reach(9))).toBe(true);
+    expect(admits(content, at(2), reach(9))).toBe(true);
+    expect(admits(content, at(31), reach(9))).toBe(false);
+    expect(admits(content, at(1), reach(9))).toBe(false);
+    expect(admits(content, at(30), reach(10))).toBe(false);
+    expect(admits(content, at(30), null)).toBe(false);
+    // Any bus slot of the list, 16..27; nobody aboard.
+    expect(admits(content, at(30), { exponent: 9, slot: 27 })).toBe(true);
+    expect(admits(content, at(30), { exponent: 9, slot: 11 })).toBe(false);
+    expect(admits(content, boardBus(at(30), 17), reach(9))).toBe(false);
   });
 });
 
@@ -298,7 +317,7 @@ const boardAtStation = (s: TourcraftSession) => {
         bus(fleet(s), ROUTE_15).cell === BUS_STATION && fleet(s).counter === 35,
       6000
     );
-    // The descent holds C at 31 a while; B's ten passes must meet C at 30 or less, with the
+    // The descent holds C at 31 a while; B's ten Service Passes must meet C at 30 or less, with the
     // bus the selected candidate in reach.
     until(s, () => fleet(s).counter <= 30, 200);
     approach(s, ROUTE_15);

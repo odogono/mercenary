@@ -7,7 +7,7 @@ import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 ///
 /// - `$51B82` places the bound group's passenger rows (slots 12..15);
 /// - `$51BEE` installs the bound group's bus list in slots 16.., each at its first point;
-/// - `$518F0` is one service pass: up to 16 bus steps `$51DA8`, ending early once a bus is
+/// - `$518F0` is one Service Pass: up to 16 bus steps `$51DA8`, ending early once a bus is
 ///   in the player's cell;
 /// - `$51F40` turns a bus at each route point; `$59E90` updates its cell.
 ///
@@ -34,7 +34,7 @@ import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 /// - with a passenger (`$6EB2`) the fleet waits at its stop (`$51E58`, C = 2) until Start
 ///   (`$6EBE`), then cruises past every point until a taxi turns at a point while the
 ///   player's cell is the destination (`$51FAA`), which clears Start and stops it again;
-/// - a pass with a passenger is `$6EAE & 7` + 1 steps, `$6EAE` being the ridden service's
+/// - a Service Pass with a passenger is `$6EAE & 7` + 1 steps, `$6EAE` being the ridden service's
 ///   control as the player last changed cell (`$55F44`), or the 16-step form when that is 0.
 
 /// One installed bus (slot 16..27). Positions are unsigned 32-bit longs (high word the
@@ -78,7 +78,7 @@ export interface DionRide {
   readonly call: boolean;
   /// `$6EAE`: the ridden service's next-point control (`$6DD0+o`) as it stood when the
   /// player last changed cell (`$55F30`), 0 when they changed cell with no passenger. It
-  /// sets a ridden pass's steps and marks the Bus Stop a turning bus holds at.
+  /// sets a ridden Service Pass's steps and marks the Bus Stop a turning bus holds at.
   readonly control: number;
   /// `$6EB8`: the index of the selected entry in the ridden taxi's destination list (`$7522`);
   /// admission leaves it on the last entry, so `+` first selects the first.
@@ -518,9 +518,9 @@ export const installBuses = (
   };
 };
 
-/// $518F0: one service pass (one per frame on foot or in a craft over a Body, never in space).
+/// $518F0: one Service Pass (one per frame on foot or in a craft over a Body, never in space).
 /// `playerCell` is `$71F5`, the player's cell in the bound island, as the previous frame
-/// left it. `message` is the arrival message the pass asked for, or 0; `turned`, whether the
+/// left it. `message` is the arrival message the Service Pass asked for, or 0; `turned`, whether the
 /// ridden bus turned at a point; `setDown`, whether a bus set its passenger down.
 export const servicePass = (
   content: TourcraftContent,
@@ -634,6 +634,24 @@ export const endRide = (service: DionBusService): DionBusService => ({
   ...service,
   ride: { ...service.ride, fare: 0, passenger: 0, start: false }
 });
+
+/// `$519AE..$519EE`: whether B's countdown admits `candidate` to the bound list. The fleet's
+/// counter C must be 2..30 (at or past its stop's descent), and the candidate one of the
+/// list's services in reach (proximity exponent 9 or less), in slots 16..27, below 20 on a
+/// taxi list, with nobody aboard. The region and Body tests are the session's.
+export const admits = (
+  content: TourcraftContent,
+  service: DionBusService,
+  candidate: { readonly exponent: number; readonly slot: number } | null
+): boolean =>
+  candidate !== null &&
+  service.ride.passenger === 0 &&
+  service.counter >= TAXI_WAIT &&
+  service.counter <= 30 &&
+  candidate.exponent <= 9 &&
+  candidate.slot >= FIRST_BUS_SLOT &&
+  candidate.slot < (taxiBranch(content, service.group) ? 20 : 28) &&
+  service.buses.some(b => b.slot === candidate.slot);
 
 /// `$51A00..$51A1A`, `$51A46`: admit the player to bus `slot`. The Stop Request, the call
 /// and the named stop are cleared; a bus takes no Fare and shows no message.

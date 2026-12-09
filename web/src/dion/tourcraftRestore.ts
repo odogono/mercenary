@@ -215,8 +215,7 @@ const readBuses = (
   value: unknown,
   content: TourcraftContent,
   location: number,
-  eye: readonly number[],
-  admission: number
+  eye: readonly number[]
 ): void => {
   if (value === null) {
     return;
@@ -228,7 +227,8 @@ const readBuses = (
   );
   // L and the zero-cash set-down leave the chosen destination (`$6EBC`) as the original
   // does, so it is kept on foot, as are a bus's Stop Request, named stop and the control
-  // `$6EAE` last took. A ride itself was refused by `excludeRides`.
+  // `$6EAE` last took. A ride itself was refused by `excludeRides`, ahead of the inherited
+  // decoder.
   const ride = keys(
     b['ride'],
     [
@@ -245,7 +245,6 @@ const readBuses = (
     'buses.ride'
   );
   const saved = unsigned(b['group'], 'buses.group', 56);
-  excludeRide(b, ride, content, admission);
   unsigned(ride['cursor'], 'buses.ride.cursor', 255);
   unsigned(ride['destination'], 'buses.ride.destination', 255);
   unsigned(ride['control'], 'buses.ride.control', 15);
@@ -713,13 +712,7 @@ export const readTourcraftResume = (
       'timedDetonator: armed or pending blast without EXPLOSIVE slot'
     );
   }
-  readBuses(
-    e['buses'],
-    content,
-    base.snapshot.location,
-    base.snapshot.eye,
-    base.snapshot.admission
-  );
+  readBuses(e['buses'], content, base.snapshot.location, base.snapshot.eye);
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
     e['collision'],
