@@ -459,6 +459,9 @@ describe('CHALDEA METROPOLIS', () => {
     press(s, 'leave');
     expect(fleet(s).ride.passenger).toBe(0);
     expect(s.snapshot.eye).toEqual(where);
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
   });
 
   test('slots 21 to 25 never stop for a call', () => {
@@ -515,6 +518,11 @@ describe('CHALDEA METROPOLIS', () => {
       where[2]
     ]);
     expect(s.snapshot.cell).not.toBe(0x70);
+    // On foot with a destination still chosen, as the original leaves `$6EBC`, a Save loads.
+    expect(fleet(s).ride.destination).not.toBe(0);
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
     // The fleet drives on without its passenger.
     frames(s, 10);
     expect(taxi(s, 16).position).not.toEqual(where);

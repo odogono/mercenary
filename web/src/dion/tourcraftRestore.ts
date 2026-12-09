@@ -175,7 +175,8 @@ const readBuses = (
     'buses'
   );
   // Save and Resume during a taxi ride are #1257's: until then a Save holding a call, a
-  // passenger, Start, a destination or a Fare is refused by name.
+  // passenger, Start or a Fare is refused by name. L and the zero-cash set-down leave the
+  // chosen destination (`$6EBC`) as the original does, so it is kept on foot.
   const ride = keys(
     b['ride'],
     ['call', 'cursor', 'destination', 'fare', 'passenger', 'start'],
@@ -185,12 +186,12 @@ const readBuses = (
     ride['call'] !== false ||
     ride['start'] !== false ||
     ride['passenger'] !== 0 ||
-    ride['destination'] !== 0 ||
     ride['fare'] !== 0
   ) {
     throw new Error('Excluded island taxi ride');
   }
   unsigned(ride['cursor'], 'buses.ride.cursor', 255);
+  unsigned(ride['destination'], 'buses.ride.destination', 255);
   const saved = unsigned(b['group'], 'buses.group', 56);
   const group = content.islandServices.groups.get(saved);
   if (

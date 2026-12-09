@@ -709,10 +709,10 @@ export class TourcraftSession extends DionSession {
       fleet.counter > 30 ||
       candidate === null ||
       candidate.exponent > 9 ||
-      !(this.admissionFlags() & 0x40_00) ||
+      !(this.admissionFlags() & REGION_EXTERIOR_BIT) ||
       candidate.slot < 16 ||
       candidate.slot >= 20 ||
-      this.state.location === 0x78
+      this.state.location === VOID_BODY
     ) {
       return;
     }
@@ -791,6 +791,15 @@ export class TourcraftSession extends DionSession {
       cardDestination: 0,
       cash: '0'.repeat(12),
       eye: [this.state.eye[0], 63, this.state.eye[2]]
+    };
+    // The VBL moves the player between frames; the owners sample the new pose now, so a
+    // Save before the next frame holds a coherent one.
+    this.state = {
+      ...this.state,
+      tourcraft: updateTourcraftOwners(this.promoted, this.state, {
+        ...this.state,
+        frame: this.state.frame - 1
+      })
     };
     this.cue('leave');
   }
