@@ -655,8 +655,20 @@ The player's request, made with the TAXICARD, that a Settlement's Taxis stop for
 _Avoid_: Hail, booking
 
 **Bus**:
-A Dion service craft that runs a lettered route between stops in one Settlement. A player with the BUS PASS boards it at a stop and leaves at the next stop on request. Unlike a Taxi, it is not called and has no chosen destination.
+A Dion service craft that runs a lettered route in one Settlement. An empty Bus halts wherever its route passes the cell the player is standing in, and the player boards it there with B; the player leaves at the next Bus Stop after a Stop Request. The BUS PASS is not needed to board: while it is open, it names the next Bus Stop. Unlike a Taxi, a Bus is not called, has no chosen destination and charges no Fare.
 _Avoid_: Coach, shuttle, service slot
+
+**Bus Stop**:
+A point on a Bus route marked as a stop: the only place a rider is set down, and the place the BUS PASS names as NEXT STOP. A Bus may halt for a waiting player at a point that is not a Bus Stop, and may pass a labelled place without one.
+_Avoid_: Station, halt, route point (for a marked one)
+
+**Stop Request**:
+The rider's request, made with L at any time during a Bus ride, to be set down at the next Bus Stop. It lasts after the player leaves, until their next boarding.
+_Avoid_: Bell, leave request, next-stop request
+
+**Service Pass**:
+One frame's update of a Settlement's Taxis and Buses. B lets a player board for the next ten Service Passes only.
+_Avoid_: Tick, bus step, pass (alone, which reads as the BUS PASS)
 
 **Body Coordinate**:
 A position on a Body's surface, measured in Surface Cells from that Body's own origin. The surface is 4096 cells an axis and wraps on both, so two Body Coordinates far apart in number may be neighbours, and no Body Coordinate is outside the surface. It is the only address that identifies a location on a Body on its own.
