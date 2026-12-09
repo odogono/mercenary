@@ -141,7 +141,7 @@ The lettering token `$9E` holds "15" while the bus is drawn, and "15" is visible
 
 **Two failed boarding attempts (observed).** Facing away from the bus, the selected candidate was a null resident, or the bus at proximity 10, so B admitted nothing (`eris/runs/r1`). Facing the bus at proximity 9, all ten passes ran while the bus counter stood at 31, just outside the window (`eris/runs/r2`).
 
-**A Location Trigger fired during the ride (observed).** The route passes cells (9,10) and (9,12), two of the location-trigger cells [#1065](mercenary-iii-eris-body-landing.md) lists, and script `$88` ran: "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!" and "P C BIL FORCES ON EXERCISE MANOUVRES". It wrote the encounter request word `$6FF48` and set flag `$23`, and dark craft were visible after the exit. The trigger answers the player's cell, so a ride sets it off as walking would. The run did not follow the encounter past frame 3,400.
+**A Location Trigger fired during the ride (observed).** The route passes cells (9,10) and (9,12), two of the location-trigger cells [#1065](mercenary-iii-eris-body-landing.md) lists, and script `$88` ran: "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!" and "P C BIL FORCES ON EXERCISE MANOUVRES". It wrote the encounter request word `$6FF48` and set flag `$23`, and dark craft were visible after the exit. The trigger answers the player's cell, so a ride sets it off as walking would. The run did not follow the encounter past frame 3,400. A taxi ride does the same: script `$89` started on a CHALDEA ride through `$77` ([#1265](mercenary-iii-taxi-location-triggers.md)).
 
 **Repeat (observed).** Two rides from the same `.sav` ended in byte-identical RAM. A cold-boot replay through the ride matched the track in pose, passenger, leave flag, location, next stop and cash.
 
@@ -207,7 +207,7 @@ What differs from METIS's taxi:
 
 - **A called taxi** should stop at the first route point in the player's current cell reached by any service in slots 16–20, halt the group's whole fleet, and keep the call until admission or Start. With no call it should never stop for a player on foot. Dion's `stepTaxi` in `web/src/dion/service.ts` already tests the call and the taxi's own cell, which is right for a group with one service.
 - **Fares** need the per-tick charge, the zero-cash ejection and the three exits that clear the fare.
-- **Buses** need admission (B with the bus counter 2–30 and proximity 9 or less), the next-stop panel, L at any time and the set-down at the next marked stop. Empty buses stop for the player's cell. Location Triggers keep firing while the player rides.
+- **Buses** need admission (B with the bus counter 2–30 and proximity 9 or less), the next-stop panel, L at any time and the set-down at the next marked stop. Empty buses stop for the player's cell. Location Triggers keep firing while the player rides a bus or, as [#1265](mercenary-iii-taxi-location-triggers.md) observed, a taxi.
 - **CHALDEA** needs a per-slot rule for boarding and stopping, which `islandServices` does not carry.
 
 ## Port content and what is already exported
