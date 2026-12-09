@@ -143,6 +143,8 @@ Neither script contains an account, cash or flag opcode beyond the shared messag
 
 ## Question 2: the TOURCRAFT return
 
+> **Strict timing:** [the strict atomic measurement](mercenary-iii-tourcraft-return-timing.md) (#1254) confirms this run's frames and exit pose. It measures the clock gain as +12,563 s, not +12,762 s, and gives the pilot `$2A` request frames that Dion is tested against.
+
 ### Observed flight
 
 Run `runs/tourcraft-return/`, text track `runs/tourcraft-return.txt`. The one input is B at frame 952, with read-only PC captures. `runs/t6-tour/` is an earlier identical replay. Its `admit`, `launch` and `before-b` RAM hashes are identical, and its endpoint is the same.
