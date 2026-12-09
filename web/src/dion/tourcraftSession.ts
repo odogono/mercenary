@@ -41,6 +41,7 @@ import {
   type SlotResidence
 } from '../structure/transporter.ts';
 import {
+  METIS_TAXI_KEY,
   NO_RIDE,
   TAXI_WAIT,
   admits,
@@ -57,6 +58,7 @@ import {
   stepDestination,
   taxiBranch,
   taxiDestinations,
+  taxiKey,
   taxiSlots,
   type DionBusService,
   type DionRide
@@ -472,6 +474,15 @@ export class TourcraftSession extends DionSession {
           bil.body === 0 &&
           bil.cell === 0x32
         );
+      },
+      () => {
+        const fleet = this.state.tourcraft?.buses;
+        return (
+          this.state.taxi.passenger ||
+          (fleet != null &&
+            fleet.ride.passenger !== 0 &&
+            taxiBranch(this.promoted, fleet.group))
+        );
       }
     );
     const owners = initialTourcraftOwners(promoted);
@@ -663,9 +674,17 @@ export class TourcraftSession extends DionSession {
       new Set(labels?.records.keys() ?? [])
     );
   }
+  /// METIS's taxi key, whose reviewed service carries no metadata long (#1262).
+  protected override startMetisDriverScript(destination: number): void {
+    this.narrative.startDriverScript(
+      this.promoted.driverScripts,
+      METIS_TAXI_KEY,
+      this.state.cell,
+      destination
+    );
+  }
   /// The TAXICARD keys for a taxi fleet (`$4DB88..$4DD22`), B's admission request and L at
-  /// the stop (`$5573C`). The Start script lookup `$4DBF4` and the drivers' narrative are
-  /// #1262's, so these taxis are silent but for their records' own messages.
+  /// the stop (`$5573C`). Start requests the taxi's Driver Script (`$4DBF4`, #1262).
   private handleFleetInput(fleet: DionBusService): void {
     const action = this.state.pending;
     this.state = { ...this.state, pending: null };
@@ -694,6 +713,12 @@ export class TourcraftSession extends DionSession {
           return;
         }
         this.setFleet({ ...fleet, ride: { ...ride, start: true } });
+        this.narrative.startDriverScript(
+          this.promoted.driverScripts,
+          taxiKey(this.promoted, fleet.group, ride.passenger),
+          this.state.cell,
+          ride.destination
+        );
       } else {
         this.setFleet({ ...fleet, ride: { ...ride, call: true } });
       }

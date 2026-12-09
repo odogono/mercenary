@@ -293,7 +293,7 @@ None in this chapter.
 
 ## TOLOSA’s taxi to P C BIL HQ BUILDING (`tolosa-taxi`)
 
-Run 2026-12-09T06:42:23.431Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+Run 2026-12-09T21:36:16.828Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
 It assumes: standing on foot on TOLOSA at 01-00 at the end of the TOURCRAFT arrival (the console’s switch to TOLOSA runs the recorded arrival to its terminal frame).
 
 3 passed, 0 failed, 0 not reached. Page errors: 0.
@@ -302,7 +302,7 @@ It assumes: standing on foot on TOLOSA at 01-00 at the end of the TOURCRAFT arri
 | --- | --- | --- | --- | --- | --- | --- |
 | T.1 | [mercenary-iii-services-census.md](mercenary-iii-services-census.md) Question 3: why a called taxi stops | Show the TAXICARD and press * to call the taxi. | TOLOSA | passed | 0:00:30 | 00-02-13 |
 | T.2 | [mercenary-iii-tolosa-onward-services.md](mercenary-iii-tolosa-onward-services.md) Question 1: the TOLOSA taxi | Walk up to the taxi, board it with B and select a destination with +. | TOLOSA | passed | 0:01:00 | 00-02-44 |
-| T.3 | [mercenary-iii-tolosa-onward-services.md](mercenary-iii-tolosa-onward-services.md) Question 1: the TOLOSA taxi | Press * to start, wait for the taxi to stop, and leave it with L. | TOLOSA | passed | 0:01:55 | 00-03-38 |
+| T.3 | [mercenary-iii-tolosa-onward-services.md](mercenary-iii-tolosa-onward-services.md) Question 1: the TOLOSA taxi | Press * to start, wait for the taxi to stop, and leave it with L. | TOLOSA | passed | 0:02:03 | 00-03-47 |
 
 ### Gaps
 

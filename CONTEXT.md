@@ -650,6 +650,10 @@ _Avoid_: Cab, shuttle, ambient taxi (for the service as a whole), service slot
 The cash a Taxi takes for every tick the player is aboard, from boarding until they leave. Boarding does not check cash; when the cash runs out, the player is set down wherever the Taxi is. METIS and TOLOSA have no Fare.
 _Avoid_: Price, ticket, toll
 
+**Driver Script**:
+A Damocles Script a Taxi plays for its passenger: chosen by the ride's origin and destination when the passenger Starts, or continued on a timer while the passenger stays aboard, as CHALDEA's robot drivers do. Some play only once.
+_Avoid_: Taxi narrative, chatter (for the whole), commentary
+
 **Taxi Call**:
 The player's request, made with the TAXICARD, that a Settlement's Taxis stop for them. It names no place: the Taxis stop where one of them next reaches the cell the player is standing in, and the request lasts until the player boards or Starts.
 _Avoid_: Hail, booking

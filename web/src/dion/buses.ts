@@ -264,6 +264,16 @@ export const serviceRecords = (
 export const taxiBranch = (content: TourcraftContent, group: number): boolean =>
   groupOf(content, group).taxis.some(t => t.slot === FIRST_BUS_SLOT);
 
+export { METIS_TAXI_KEY } from './tourcraftContent.ts';
+
+/// The Driver Script key `$6ECF` of the taxi in `slot`: its metadata long's low byte (#1262).
+export const taxiKey = (
+  content: TourcraftContent,
+  group: number,
+  slot: number
+): number =>
+  groupOf(content, group).taxis.find(t => t.slot === slot)!.metadata & 0xff;
+
 /// The slots of the bound group's list that hold taxis, which draw the TAXI model.
 export const taxiSlots = (
   content: TourcraftContent,

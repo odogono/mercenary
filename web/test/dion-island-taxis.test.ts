@@ -288,7 +288,14 @@ describe('TOLOSA ENTERPRISE BASE', () => {
       press(s, action);
       expect(fleet(s).ride.destination).toBe(0x12);
     }
+    // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
+    until(s, () => !s.snapshot.narrative.flags[6], 5000);
+    s.spyStarts();
     press(s, 'star');
+    // The first trip's Driver Script, once only (#1262).
+    expect(s.starts).toEqual([
+      { aboard: true, cell: 0x01, script: 0x35, started: true }
+    ]);
     const points: number[] = [];
     until(
       s,
@@ -370,8 +377,20 @@ describe('VESTA Politburo City', () => {
       kind: 'card',
       lines: ['ELECTION  ', 'REGISTRAR ']
     });
+    // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
+    until(s, () => !s.snapshot.narrative.flags[6], 5000);
+    s.spyStarts();
     press(s, 'star');
     expect(fleet(s).ride.start).toBe(true);
+    // Slot 17's Driver Script for any trip from here (#1262).
+    expect(s.starts).toEqual([
+      { aboard: true, cell: 0x47, script: 0x6d, started: true }
+    ]);
+    until(
+      s,
+      () => s.snapshot.narrative.message.text === "OK - WE'RE ON OUR WAY",
+      20
+    );
     s.spyMessages();
     until(
       s,
@@ -550,6 +569,34 @@ describe('CHALDEA METROPOLIS', () => {
     frames(s, 10);
     expect(taxi(s, 16).position).not.toEqual(where);
   });
+
+  test('set down past step 5 of the driver turning their head, a Save on foot loads', () => {
+    // #1262: `$59` and the robot chatter install the driver's sequence `$0440`, eight
+    // steps long, which keeps running after the player is set down.
+    const s = chaldea();
+    s.standIn(GAEA, CHALDEA, 0x70);
+    frames(s);
+    until(s, () => taxi(s, 16).routeIndex === 95, 6000);
+    press(s, 'star');
+    until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
+    approach(s, 16);
+    press(s, 'board');
+    press(s, 'plus');
+    press(s, 'star');
+    until(
+      s,
+      () =>
+        s.snapshot.driver.selector === 0x4_40 && s.snapshot.driver.index > 5,
+      6000
+    );
+    s.setCash('000000000000');
+    frames(s);
+    expect(s.aboard).toBe(false);
+    expect(s.snapshot.driver.index).toBeGreaterThan(5);
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
+  });
 });
 
 describe('a Location Trigger aboard a taxi', () => {
@@ -584,7 +631,9 @@ describe('a Location Trigger aboard a taxi', () => {
     );
     expect(s.aboard).toBe(true);
     expect(s.snapshot.cell).toBe(0x52);
+    // Start from (6,0) first plays the LOGOS driver's once-only `$38` (#1262).
     expect(s.starts).toEqual([
+      { aboard: true, cell: 0x06, script: 0x38, started: true },
       { aboard: true, cell: 0x32, script: 0x8a, started: true }
     ]);
   });

@@ -387,12 +387,22 @@ export interface TourcraftIslandServices {
     readonly rise: readonly number[];
   };
 }
+/// One narrative record `$4DBF4` scans at a Taxi's Start (#1262): the taxi's key (its
+/// metadata's low byte), the origin and destination cells (0 for any) and the Driver Script.
+export interface DriverScriptRecord {
+  readonly destination: number;
+  readonly key: number;
+  readonly origin: number;
+  readonly script: number;
+}
 /// An admitted expanded payload, deliberately distinct from the I2 session's content.
 /// I4 constructs its own mutable session from `gameplay.initial`, never `legacy`'s opening.
 export interface TourcraftContent {
   readonly arithmetic: CraftArithmetic;
   readonly contentSha256: string;
   readonly craft: Row;
+  /// The Driver Script records of Dion's taxis, METIS's among them, in table order (#1262).
+  readonly driverScripts: readonly DriverScriptRecord[];
   /// Each TOURCRAFT Flight by its stream (`$66D2A` outward, `$66E4E` return), #1254.
   readonly flights: ReadonlyMap<string, TourcraftFlightRecord>;
   readonly gameplay: TourcraftGameplay;
@@ -1359,14 +1369,29 @@ export const loadTourcraftContent = async (
   const programmes = get(`${TOURCRAFT_ROOT}/presentation/programmes.json`);
   header(programmes, 'programmes', 'dion-play-programmes', 'gameplay-opening');
   const locationTriggers = readLocationTriggers(programmes['locationTriggers']);
+  const driverScripts = readDriverScripts(programmes['driverScripts']);
   validateProgrammes(
     programmes,
     promotionRaw,
     legacy,
     get(`${TOURCRAFT_ROOT}/scripts.json`),
-    locationTriggers
+    locationTriggers,
+    driverScripts
   );
   const islandServices = readIslandServices(programmes['islandServices']);
+  // `$4DBF4` finds a record for every taxi's key, its metadata long's low byte, and METIS's.
+  same(
+    [...new Set(driverScripts.map(r => r.key))].sort((a, b) => a - b),
+    [
+      ...new Set([
+        METIS_TAXI_KEY,
+        ...[...islandServices.groups.values()].flatMap(g =>
+          g.taxis.map(t => t.metadata & 0xff)
+        )
+      ])
+    ].sort((a, b) => a - b),
+    'driverScripts.records.keys'
+  );
   const flights = readFlights(programmes['flights']);
   const keymap = record(
     programmes['registrationKeymap'],
@@ -1554,6 +1579,7 @@ export const loadTourcraftContent = async (
       { path: TOURCRAFT_MANIFEST, text: manifestDocument.text }
     ]),
     craft,
+    driverScripts,
     flights,
     gameplay: {
       debris,
@@ -1647,6 +1673,62 @@ const ISLAND_SERVICE_PINS = [
     'a643c0e12e5e098686ad782e3584e24de908c610af6139b6bcf7d14e860379c3'
   ]
 ] as const;
+/// The routines the Driver Script records are read against (#1262), in export order.
+const DRIVER_SCRIPT_PINS = [
+  [
+    'start lookup',
+    '$4DBF4',
+    '$4DC3C',
+    '42edff16be360aa35896326a8671ea9cea2e1f20db4c7e167f2eee138e071ac2'
+  ],
+  [
+    'script request',
+    '$55A08',
+    '$55A7E',
+    'c3d767b89b67dcf80f6546c069558b614b37a5e854eaea55081fe2d77f5fa1bb'
+  ],
+  [
+    'op $2B (if_taxi_passenger)',
+    '$52F3E',
+    '$52F54',
+    'effaf5f2681bc7b974d2240db17726bfa46981c73bc5b1aab04872efce32163f'
+  ]
+] as const;
+/// METIS's taxi key `$0E`: its reviewed service record carries no metadata long (#1262).
+export const METIS_TAXI_KEY = 0x0e;
+
+const readDriverScripts = (v: unknown): readonly DriverScriptRecord[] => {
+  const raw = record(v, 'driverScripts');
+  same(
+    raw['pins'],
+    DRIVER_SCRIPT_PINS.map(([role, lo, hi, sha256]) => ({
+      range: [lo, hi],
+      role,
+      sha256
+    })),
+    'driverScripts.pins'
+  );
+  const records = rows(raw['records'], 'driverScripts.records').map((r, i) => {
+    const at = `driverScripts.records.${i}`;
+    return {
+      destination: int(r['destination'], `${at}.destination`, 0, 255),
+      key: int(r['key'], `${at}.key`, 1, 255),
+      origin: int(r['origin'], `${at}.origin`, 0, 255),
+      script: int(r['script'], `${at}.script`, 0, 255)
+    };
+  });
+  if (records.length === 0) {
+    fail('driverScripts.records: empty');
+  }
+  // The table lies within the group lists `$41800..$42BD8`, after its records' four bytes each.
+  if (
+    span(raw['source'], 'driverScripts.source', ISLAND_LISTS) <
+    4 * records.length + 1
+  ) {
+    fail('driverScripts.source: shorter than its records');
+  }
+  return records;
+};
 const SERVICE_SLOT_COUNT = 12;
 const LONG = 0xff_ff_ff_ff;
 /// A Fare long: eight BCD digits, the last two hundredths.
@@ -1917,7 +1999,8 @@ const validateProgrammes = (
   promotion: Row,
   legacy: DionContent,
   scripts: Row,
-  locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>
+  locationTriggers: ReadonlyMap<number, readonly LocationTrigger[]>,
+  driverScripts: readonly DriverScriptRecord[]
 ): void => {
   const opcodes = new Map(
     rows(scripts['opcodes'], 'scripts.opcodes').map(r => [r['op'], r['name']])
@@ -1945,7 +2028,8 @@ const validateProgrammes = (
         'pickup-responses',
         'vesta-election',
         'dion-endgame',
-        'location-triggers'
+        'location-triggers',
+        'taxi-drivers'
       ),
     'programmes.scripts.closure'
   );
@@ -2067,7 +2151,8 @@ const validateProgrammes = (
         121,
         122,
         129,
-        ...triggerScripts
+        ...triggerScripts,
+        ...driverScripts.map(r => r.script)
       ].filter(id => !gatedSet.has(id))
     )
   ]

@@ -6,7 +6,10 @@ import {
   emptyNarrative,
   type DionScriptState
 } from './script.ts';
-import type { TourcraftContent } from './tourcraftContent.ts';
+import type {
+  DriverScriptRecord,
+  TourcraftContent
+} from './tourcraftContent.ts';
 import { FLEET_TOTAL } from './tourcraftEncounter.ts';
 
 export const pollDecimal = (v: number) => (v >> 4) * 10 + (v & 15);
@@ -172,7 +175,9 @@ export class TourcraftNarrative extends DionNarrative {
       readonly mineSites: number;
       readonly shields: number;
     } = () => ({ fleetRemaining: FLEET_TOTAL, mineSites: 6, shields: 5 }),
-    private readonly bilInLogosPrison: () => boolean = () => false
+    private readonly bilInLogosPrison: () => boolean = () => false,
+    /// `$2B` (`$52F3E`): the player is a Taxi's passenger (`$6EB3` bit 6 with rate `$6CBC` < 0).
+    private readonly taxiPassenger: () => boolean = () => false
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -275,6 +280,27 @@ export class TourcraftNarrative extends DionNarrative {
     };
     return true;
   }
+  /// `$4DBF4` at a Taxi's Start (#1262): request the Driver Script of the first record for the
+  /// taxi's key whose origin and destination match (0 matching any) and whose script
+  /// `$55A1A` finds available, skipping consumed once-only scripts.
+  startDriverScript(
+    records: readonly DriverScriptRecord[],
+    key: number,
+    origin: number,
+    destination: number
+  ): void {
+    const bytes = new Map(this.state.availabilityBytes);
+    const record = records.find(
+      r =>
+        r.key === key &&
+        (r.origin === 0 || r.origin === origin) &&
+        (r.destination === 0 || r.destination === destination) &&
+        ((bytes.get(r.script) ?? 0) & 128) !== 0
+    );
+    if (record !== undefined) {
+      this.start(record.script);
+    }
+  }
   private enter(pc: number): void {
     const flags = [...this.state.flags];
     flags[6] = true;
@@ -348,14 +374,15 @@ export class TourcraftNarrative extends DionNarrative {
       case 0x12:
       case 0x17:
       case 0x23:
-      case 0x29: {
+      case 0x29:
+      case 0x2b: {
         if (i.op === 0x23 && op[0] !== CASH) {
           throw new Error('Unsupported account');
         }
         // `$17`: the operand below the poll byte `$6EAA`, compared as BCD bytes. `$23`: the
         // 48-bit account at least the long and word operands, as BCD digits. `$29` (`if_6B84`,
         // `$52FE0`): `cmpi.l #$44010032, $6b84.l` (PCB SEATED slot 218 inside LOGOS `8:$32`
-        // Floor 0 Region 1).
+        // Floor 0 Region 1). `$2B` (`$52F3E`): the player rides a Taxi (#1262).
         const condition =
           i.op === 0x0b
             ? op[0] === this.state.lastKey
@@ -371,7 +398,9 @@ export class TourcraftNarrative extends DionNarrative {
                     )
                   : i.op === 0x29
                     ? this.bilInLogosPrison()
-                    : Boolean(this.state.flags[op[0]!]);
+                    : i.op === 0x2b
+                      ? this.taxiPassenger()
+                      : Boolean(this.state.flags[op[0]!]);
         if (i.op === 0x0b && condition) {
           this.effects.push({ kind: 'click' });
         }
