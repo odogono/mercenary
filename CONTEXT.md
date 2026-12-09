@@ -670,6 +670,14 @@ _Avoid_: Bell, leave request, next-stop request
 One frame's update of a Settlement's Taxis and Buses. B lets a player board for the next ten Service Passes only.
 _Avoid_: Tick, bus step, pass (alone, which reads as the BUS PASS)
 
+**TOURCRAFT**:
+Mr Bil's private spacecraft, which carries a passenger between METIS and TOLOSA on a recorded TOURCRAFT Flight that the passenger does not steer. It is not a Taxi or a Bus, which stay within one Settlement.
+_Avoid_: Shuttle, private craft, spacecraft (alone)
+
+**TOURCRAFT Flight**:
+One recorded passenger flight of the TOURCRAFT: outward from METIS to TOLOSA, or the return from TOLOSA to METIS. The Body the player boards on chooses which; each ends with a Body Landing on the other Body and sets the player down there on foot. Either may be flown again.
+_Avoid_: Journey, trip, playback (for the flight as a whole)
+
 **Body Coordinate**:
 A position on a Body's surface, measured in Surface Cells from that Body's own origin. The surface is 4096 cells an axis and wraps on both, so two Body Coordinates far apart in number may be neighbours, and no Body Coordinate is outside the surface. It is the only address that identifies a location on a Body on its own.
 _Avoid_: World coordinate, absolute position, Island-Local Cell, Body Coordinate Step
