@@ -565,11 +565,15 @@ try {
     );
     root['start'] = String(ride?.start ?? snapshot.taxi.start);
     root['call'] = String(ride?.call ?? snapshot.taxi.call);
-    // The ridden fleet taxi's slot and its current route point, empty when not riding one; and
+    // The ridden fleet service's slot and its current route point, empty when not riding one; and
     // each fleet service as `slot:x:z`. Read by the Solution Playthrough.
     const ridden = fleet?.buses.find(b => b.slot === ride?.passenger);
     root['taxiSlot'] = ridden === undefined ? '' : String(ridden.slot);
     root['taxiPoint'] = ridden === undefined ? '' : String(ridden.routeIndex);
+    // A bus ride's Stop Request (`$717C`) and the Bus Stop the BUS PASS names, 0 for its own
+    // lines (#1261).
+    root['stopRequest'] = String(ride?.stopRequest ?? false);
+    root['panelStop'] = String(snapshot.cardDestination);
     root['services'] = (fleet?.buses ?? [])
       .map(b => `${b.slot}:${b.position[0]}:${b.position[2]}`)
       .join(' ');

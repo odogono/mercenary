@@ -275,6 +275,22 @@ It assumes: registered as election candidate MERCENARY via the CANDIDATE’S LOG
 
 None in this chapter.
 
+## ERIS route 15 from BUS STATION to WILMOT AD AGENCY (`eris-bus`)
+
+Run 2026-12-09T08:59:05.737Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
+It assumes: standing on foot at the centre of ERIS CAPITAL CITY 09-08 (BUS STATION) on the New Game’s cash and clock, carrying the New Game’s BUS PASS at the head (the console’s switch to ERIS and goto 9 8; #1259 reaches the stop naturally from a cold boot, a route this chapter does not replay).
+
+2 passed, 0 failed, 0 not reached. Page errors: 0.
+
+| Step | Source | The step | Target | Outcome | Run time | Panel clock |
+| --- | --- | --- | --- | --- | --- | --- |
+| B.1 | [mercenary-iii-services-census.md](mercenary-iii-services-census.md) Question 2: the ERIS bus | Open the BUS PASS, wait at the stop for route 15’s slot 16 and board it with B. | ERIS | passed | 0:07:15 | 00-08-59 |
+| B.2 | [mercenary-iii-services-census.md](mercenary-iii-services-census.md) Question 2: the ERIS bus | Press L while the bus is moving and ride to the next stop. | ERIS | passed | 0:08:37 | 00-10-21 |
+
+### Gaps
+
+None in this chapter.
+
 ## TOLOSA’s taxi to P C BIL HQ BUILDING (`tolosa-taxi`)
 
 Run 2026-12-09T06:42:23.431Z. Start: a built Session Resume record: a fresh session moved on by its own actions.
