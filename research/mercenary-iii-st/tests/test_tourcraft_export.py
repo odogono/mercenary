@@ -8,7 +8,7 @@ from pathlib import Path
 
 from m3lab.tourcraft_export import (select_catalogue, digest, content_identity, legacy_document, pickup_scripts,
                                    floor_tables, admit_bodies, body_records, admit_tokens, sky_draw_list,
-                                   admit_sky, passenger_rows, service_list, island_services,
+                                   admit_sky, passenger_rows, service_list, island_services, driver_records,
                                    location_triggers, location_trigger_scripts, KEYMAP,
                                    ADMITTED_ENCOUNTER_PROGRAMMES, BALLOT_SCRIPTS, ENDGAME_SCRIPTS,
                                    LOCATION_TRIGGER_HANDLER_PINS,
@@ -662,6 +662,26 @@ class TourcraftExportTests(unittest.TestCase):
         vesta_addrs = {i['address'] for i in vesta_election['instructions']}
         for script_id in BALLOT_SCRIPTS:
             self.assertIn(programmes['entries'][str(script_id)], vesta_addrs)
+
+    def test_driver_records_follow_the_start_lookup(self):
+        # #1262: `$4DBF4` scans `$41800 + word[$41800]`; each Dion taxi key's records are kept
+        # in table order with origin and destination un-swapped.
+        with self.assertRaisesRegex(ValueError, 'start lookup'):
+            driver_records(self.spec, Ram(bytes(RAM_SIZE)))
+        opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
+        if not opening.is_file():
+            self.skipTest('Restricted Material is not linked')
+        drivers = driver_records(self.spec, Ram.load(opening))
+        self.assertEqual(drivers['source']['range'], ['$4187C', '$41AA5'])
+        self.assertEqual(sorted({r['key'] for r in drivers['records']}),
+                         [0x06, 0x0A, 0x0E, 0x12, 0x16, 0x1A, 0x1E, 0x42])
+        self.assertEqual([r for r in drivers['records'] if r['key'] == 0x12], [
+            {'key': 0x12, 'origin': 0x01, 'destination': 0x12, 'script': 0x35},
+            {'key': 0x12, 'origin': 0, 'destination': 0, 'script': 0x43}])
+        self.assertEqual([r['script'] for r in drivers['records'] if r['key'] == 0x0E],
+                         [0x33, 0x34, 0x40, 0x41, 0x42])
+        # Key `$46`'s block belongs to no taxi Dion offers.
+        self.assertNotIn(0x46, {r['key'] for r in drivers['records']})
 
     def test_island_services_skip_metis_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):

@@ -888,6 +888,42 @@ def service_list(ram: Ram, group: int) -> dict:
             'source': ram.slice(start, at), 'buses': buses, 'taxis': taxis}
 
 
+# The taxis' Driver Scripts (#1262). At Start, `$4DBF4` scans the 4-byte records at
+# `$41800 + word[$41800]` (to a zero key) for the ridden taxi's key `$6ECF` (its metadata's low
+# byte), origin `$71F5` and destination `$6EBC`, each stored nibble-swapped, zero for any. It
+# requests each match's script through `$55A1A` until one is available. Opcode `$2B`
+# (`$52F3E`) tests that the player is a passenger (`$6EB3` bit 6) of a taxi (`$6CBC` < 0).
+DRIVER_SCRIPT_PINS = (
+    ('start lookup', 0x4DBF4, 0x4DC3C, '42edff16be360aa35896326a8671ea9cea2e1f20db4c7e167f2eee138e071ac2'),
+    ('script request', 0x55A08, 0x55A7E, 'c3d767b89b67dcf80f6546c069558b614b37a5e854eaea55081fe2d77f5fa1bb'),
+    ('op $2B (if_taxi_passenger)', 0x52F3E, 0x52F54, 'effaf5f2681bc7b974d2240db17726bfa46981c73bc5b1aab04872efce32163f'))
+# METIS's taxi key; its service record is reviewed rather than exported (`REVIEWED_SERVICE_GROUPS`).
+METIS_TAXI_KEY = 0x0E
+
+
+def nibble_swap(value: int) -> int:
+    return ((value & 15) << 4) | (value >> 4)
+
+
+def driver_records(spec: dict, ram: Ram) -> dict:
+    """The narrative records of the keys Dion's taxis carry, in table order, with origin and
+    destination as cell codes (0 for any)."""
+    pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in DRIVER_SCRIPT_PINS]
+    keys = {METIS_TAXI_KEY} | {t['metadata'] & 0xFF for g in spec['scope']['workspaceGroups']
+                               if g not in REVIEWED_SERVICE_GROUPS for t in service_list(ram, g)['taxis']}
+    start = at = GROUP_LISTS + ram.word(GROUP_LISTS)
+    records = []
+    while ram.byte(at):
+        key, origin, destination, script = ram.bytes(at, at + 4)
+        if key in keys:
+            records.append({'key': key, 'origin': nibble_swap(origin), 'destination': nibble_swap(destination),
+                            'script': script})
+        at += 4
+    if not records or keys - {r['key'] for r in records}:
+        raise ValueError(f"driverScripts: keys without records {sorted(keys - {r['key'] for r in records})}")
+    return {'pins': pins, 'records': records, 'source': ram.slice(start, at + 1)}
+
+
 def island_services(spec: dict, ram: Ram) -> dict:
     """The services each admitted island's bind installs (#1067): `$51B82`'s passenger rows
     and `$51BEE`'s bus list, for every admitted workspace group but METIS's, and
@@ -965,9 +1001,14 @@ def programme_records(spec: dict, ram: Ram, triggers: list[dict]) -> dict:
     scripts.append(script_graph(ram, statics, ENDGAME_SCRIPTS, (), 'dion-endgame'))
     admitted_triggers, gated_triggers, trigger_graph = location_trigger_scripts(ram, statics, triggers)
     scripts.append(trigger_graph)
-    entry_ids = sorted({41, 42, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS, *admitted_triggers})
-    availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers})
+    drivers = driver_records(spec, ram)
+    driver_ids = sorted({r['script'] for r in drivers['records']})
+    scripts.append(script_graph(ram, statics, driver_ids, (), 'taxi-drivers'))
+    entry_ids = sorted({41, 42, 119, 19, 28, 115, 24, *VESTA_REGISTRATION_SCRIPTS, *BALLOT_SCRIPTS, *ENDGAME_SCRIPTS,
+                        *admitted_triggers, *driver_ids})
+    availability_ids = sorted({*BASE_AVAILABILITY_SCRIPTS, *admitted_triggers, *driver_ids})
     return {'availability': {str(i): ram.byte(AVAILABILITY + i) for i in availability_ids},
+            'driverScripts': drivers,
             'gatedLocationTriggers': gated_triggers,
             'islandServices': island_services(spec, ram),
             'scripts': scripts,

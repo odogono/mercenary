@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { Chapter, type SolutionStep } from '../core/ledger.ts';
-import { attribute, listenToMessages, number, pressUntil } from './session.ts';
+import {
+  attribute,
+  awaitMessage,
+  listenToMessages,
+  messages,
+  number,
+  pressUntil
+} from './session.ts';
 import { startFrom } from './starts.ts';
 import { face, walk } from './steering.ts';
 import { DION } from './title.ts';
@@ -17,6 +24,7 @@ import { DION } from './title.ts';
 ///    `P C BIL HQ BUILDING` (`02-01`).
 /// 4. Start (`NumpadMultiply`): the taxi drives route points 1 to 6 and stops at the destination;
 ///    `L` sets the player down on foot at `02-01`. The ride is free, so the cash does not change.
+///    The driver plays the first trip's Driver Script `$35` once (#1262), as the original did.
 
 const TOLOSA = 0x64;
 const ARRIVAL_CELL = 0x01;
@@ -47,7 +55,7 @@ const STEP = {
     cite: { note: TOLOSA_NOTE, section: 'Question 1: the TOLOSA taxi' },
     id: 'T.3',
     proves:
-      'Start drives the taxi through route points 1 to 6 to P C BIL HQ BUILDING, and L sets the player down on foot at 02-01 with the cash unchanged',
+      'Start drives the taxi through route points 1 to 6 to P C BIL HQ BUILDING while the driver plays the first trip’s Driver Script $35, and L sets the player down on foot at 02-01 with the cash unchanged',
     says: 'Press * to start, wait for the taxi to stop, and leave it with L.',
     target: { body: 'TOLOSA' }
   }
@@ -184,6 +192,15 @@ test('Evidence Playthrough: TOLOSA’s taxi to P C BIL HQ BUILDING', async ({
   });
 
   await chapter.step(STEP.ride, async () => {
+    // A Start while another script runs drops its Driver Script (`$55A1A`): the New Game's
+    // opening messages, still running after the switch, must finish first.
+    await expect
+      .poll(async () => attribute(page, 'script-active'), {
+        intervals: [250],
+        timeout: 180_000
+      })
+      .toBe('false');
+    const heard = (await messages(page)).length;
     await pressUntil(
       page,
       'NumpadMultiply',
@@ -202,6 +219,12 @@ test('Evidence Playthrough: TOLOSA’s taxi to P C BIL HQ BUILDING', async ({
     expect(await number(page, 'cell'), 'on foot at 02-01').toBe(BIL_HQ);
     expect(await attribute(page, 'pilot'), 'on foot').toBe('none');
     expect(await attribute(page, 'cash'), 'the ride is free').toBe(cash);
+    // `$35` greets the player as Mr Bil's guest and ends at his headquarters.
+    await awaitMessage(page, 'DO PLEASE GO STRAIGHT INTO RECEPTION', 180_000);
+    expect(
+      (await messages(page)).slice(heard).some(m => m.includes('HELLO AGAIN')),
+      'the first trip plays $35, not $43'
+    ).toBe(false);
   });
 
   await chapter.finish();

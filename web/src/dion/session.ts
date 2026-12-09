@@ -342,6 +342,13 @@ export class DionSession implements TitleSession<
   }
   protected tickExtra(): void {}
   /// Whether the player rides a taxi, and so does not walk.
+  /// The METIS taxi's Driver Script at Start. I2's legacy content holds only the prison's
+  /// two first-trip scripts; the TOURCRAFT session looks every record up (#1262).
+  protected startMetisDriverScript(destination: number): void {
+    if (this.state.cell === 0x62) {
+      this.narrative.start(destination === 0x60 ? 0x34 : 0x33);
+    }
+  }
   protected passengerAboard(): boolean {
     return this.state.taxi.passenger;
   }
@@ -677,9 +684,7 @@ export class DionSession implements TitleSession<
           return;
         }
         this.state = { ...this.state, taxi: { ...taxi, start: true } };
-        if (this.state.cell === 0x62) {
-          this.narrative.start(taxi.destination === 0x60 ? 0x34 : 0x33);
-        }
+        this.startMetisDriverScript(taxi.destination);
       } else {
         this.state = { ...this.state, taxi: { ...taxi, call: true } };
       }

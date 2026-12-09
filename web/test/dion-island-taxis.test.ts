@@ -288,7 +288,14 @@ describe('TOLOSA ENTERPRISE BASE', () => {
       press(s, action);
       expect(fleet(s).ride.destination).toBe(0x12);
     }
+    // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
+    until(s, () => !s.snapshot.narrative.flags[6], 5000);
+    s.spyStarts();
     press(s, 'star');
+    // The first trip's Driver Script, once only (#1262).
+    expect(s.starts).toEqual([
+      { aboard: true, cell: 0x01, script: 0x35, started: true }
+    ]);
     const points: number[] = [];
     until(
       s,
@@ -370,8 +377,20 @@ describe('VESTA Politburo City', () => {
       kind: 'card',
       lines: ['ELECTION  ', 'REGISTRAR ']
     });
+    // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
+    until(s, () => !s.snapshot.narrative.flags[6], 5000);
+    s.spyStarts();
     press(s, 'star');
     expect(fleet(s).ride.start).toBe(true);
+    // Slot 17's Driver Script for any trip from here (#1262).
+    expect(s.starts).toEqual([
+      { aboard: true, cell: 0x47, script: 0x6d, started: true }
+    ]);
+    until(
+      s,
+      () => s.snapshot.narrative.message.text === "OK - WE'RE ON OUR WAY",
+      20
+    );
     s.spyMessages();
     until(
       s,
@@ -584,7 +603,9 @@ describe('a Location Trigger aboard a taxi', () => {
     );
     expect(s.aboard).toBe(true);
     expect(s.snapshot.cell).toBe(0x52);
+    // Start from (6,0) first plays the LOGOS driver's once-only `$38` (#1262).
     expect(s.starts).toEqual([
+      { aboard: true, cell: 0x06, script: 0x38, started: true },
       { aboard: true, cell: 0x32, script: 0x8a, started: true }
     ]);
   });
