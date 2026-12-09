@@ -40,7 +40,13 @@ const FUSE_SECONDS = 180;
 const CLEAR_OF_THE_EAGLE = 500;
 /// How far apart the EXPLOSIVEs are dropped. One can rest on another, but a third on that pair is
 /// refused with NO ROOM, so each goes down on open ground, out of the 128 units a Drop rests within.
-/// Eight in a line span 2,100 units, well inside the charge-9 blast's reach of 32,768.
+///
+/// They go down round the Eagle, on a circle `CLEAR_OF_THE_EAGLE` out, rather than in a line away
+/// from it. Neither ICARUS nor DAMOCLES has air, and with ten objects carried, the carry limit,
+/// there is no room for a suit (docs/research/damocles-environmental-hazards.md, #1215): each Drop
+/// runs the hazard evaluator, which starts the ten seconds again, so the walk back from the last
+/// one must be short. From the end of a line 2,100 units long the player suffocates on the way.
+/// Eight on the circle span some 4.2 radians, well inside the charge-9 blast's reach of 32,768.
 const APART = 300;
 /// Lloyds' special reward for ICARUS destroyed in time, in hundredths.
 const SPECIAL_REWARD = 2_500_000_000;
@@ -186,8 +192,12 @@ const playStackedExplosives = async (
         page,
         null,
         {
-          x: parked!.at.x + CLEAR_OF_THE_EAGLE + index * APART,
-          z: parked!.at.z
+          x:
+            parked!.at.x +
+            CLEAR_OF_THE_EAGLE * Math.cos((index * APART) / CLEAR_OF_THE_EAGLE),
+          z:
+            parked!.at.z +
+            CLEAR_OF_THE_EAGLE * Math.sin((index * APART) / CLEAR_OF_THE_EAGLE)
         },
         name,
         60

@@ -501,7 +501,7 @@ export const EXPLOSIVES = {
     cite: { note: ENDGAME, section: `${DETONATOR_NOTE}; Live runs for #649` },
     id: '8.6b',
     proves:
-      'seven EXPLOSIVEs are dropped in a line clear of the Eagle, 300 units apart, since a third on a pair is refused with NO ROOM; the TIMED DETONATOR opens on its panel, takes charge 9 and a fuse, arms the eighth EXPLOSIVE from the head with `*`, and the armed EXPLOSIVE is dropped at the end of the line, all inside the blast’s reach',
+      'seven EXPLOSIVEs are dropped round the Eagle, 500 units out and 300 apart, since a third on a pair is refused with NO ROOM; the TIMED DETONATOR opens on its panel, takes charge 9 and a fuse, arms the eighth EXPLOSIVE from the head with `*`, and the armed EXPLOSIVE is dropped next to them, all inside the blast’s reach; with no air and no room for a suit among ten carried objects, each Drop starts the ten seconds again and the walk back to the Eagle is 500 units, so the player lives',
     says: 'Lay eight EXPLOSIVEs close together, set the TIMED DETONATOR to charge 9, arm the last and drop it beside the others.',
     target: { body: ICARUS }
   }
@@ -731,5 +731,129 @@ export const ARRIVAL = {
       'a fresh New Game plays the recovered descent, space sweep, Eris approach and landing with all 15 script070110 messages in order and hands over on foot at Capital Spaceport at 02-47-28',
     says: 'Watch the recovered Arrival from New Game through all 15 script070110 messages to the 02-47-28 Capital Spaceport handover.',
     target: { body: ERIS, cell: '07-08', floor: 0, island: CAPITAL }
+  }
+} as const satisfies Record<string, SolutionStep>;
+
+const HAZARDS_NOTE = 'damocles-environmental-hazards.md';
+const EVALUATOR = {
+  note: HAZARDS_NOTE,
+  section:
+    'Hazard evaluator (`$0543FA`), its four callers, and protective items'
+} as const;
+const COUNTDOWN = {
+  note: HAZARDS_NOTE,
+  section:
+    'Survival countdown, indoor/aboard shielding, and Death State (`$050F0E`)'
+} as const;
+/// Where the arrival Poses stand: ICARUS's TAKOUSHI BASE, BACCHUS's Transporter.
+const ICARUS_POSE = { body: ICARUS, cell: '02-01' } as const;
+const BACCHUS_POSE = { body: 'BACCHUS', cell: '02-08' } as const;
+
+/// Damocles's Environmental Hazards (#1214), an Evidence Playthrough (#1215): no air, too hot,
+/// too cold and too high a pressure, each played from a built start on a Body that has it, with
+/// and without the protective objects that counter it.
+export const HAZARDS = {
+  acme: {
+    cite: EVALUATOR,
+    id: '13.9',
+    proves:
+      'on foot on ICARUS carrying only the ACME UNIVERSAL, no warning is raised and no alarm sounds for fifteen seconds; the T gauge stands at the reading, clamped to 48, and P at 0; dropping it runs the evaluator, which raises NO AIR and sounds the alarm',
+    says: 'Stand on ICARUS carrying the ACME UNIVERSAL, then put it down.',
+    target: ICARUS_POSE
+  },
+  coldSuit: {
+    cite: {
+      note: HAZARDS_NOTE,
+      section:
+        'Original Atari ST bug at `$054434` / `$05443A` (cold-protection infinite loop)'
+    },
+    id: '13.10',
+    proves:
+      'on foot on BACCHUS carrying THERMAL UNDIES, no warning is raised and no alarm sounds for fifteen seconds: the port passes the cold test where the ST loops for ever',
+    says: 'Stand on BACCHUS carrying THERMAL UNDIES.',
+    target: BACCHUS_POSE
+  },
+  escape: {
+    cite: {
+      note: HAZARDS_NOTE,
+      section: 'High-pressure emergency escape (`$05581C`)'
+    },
+    id: '13.13',
+    proves:
+      'aboard EAGLE NINE S E over TRITON, diving some 30 degrees below level until the pressure passes 64 presents PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED and lifts the craft back into space, still aboard',
+    says: 'Fly EAGLE NINE S E down into TRITON until the emergency escape lifts it out.',
+    target: { body: 'TRITON' }
+  },
+  fried: {
+    cite: COUNTDOWN,
+    id: '13.4',
+    proves:
+      'ten seconds after TOO HOT!, YOU’VE BEEN FRIED shows and the player is in the Damocles Death State: the screen fades to dead and YOU’RE A BIT DEAD follows',
+    says: 'Wait out the ten seconds.',
+    target: { body: ICARUS }
+  },
+  frozen: {
+    cite: COUNTDOWN,
+    id: '13.6',
+    proves:
+      'ten seconds after TOO COLD!, YOU’VE BEEN FROZEN shows and the player is in the Damocles Death State: the screen fades to dead and YOU’RE A BIT DEAD follows',
+    says: 'Wait out the ten seconds.',
+    target: { body: 'BACCHUS' }
+  },
+  heldIndoors: {
+    cite: COUNTDOWN,
+    id: '13.11',
+    proves:
+      'on METIS, walking out of NIXON INTR COURT raises NO AIR and sounds the alarm; walking back in holds the countdown, armed, and silences it, and the player lives on indoors for fifteen seconds',
+    says: 'Walk out of NIXON INTR COURT on METIS, and straight back in.',
+    target: { body: METIS, cell: '05-06' }
+  },
+  noAir: {
+    cite: EVALUATOR,
+    id: '13.1',
+    proves:
+      'on foot on ICARUS carrying nothing, NO AIR! is the warning and the alarm sounds: the P gauge reads 0 and the T gauge steps to the reading, 64 by day or 39 by night, clamped to 48',
+    says: 'Stand on ICARUS carrying nothing.',
+    target: ICARUS_POSE
+  },
+  outAgain: {
+    cite: COUNTDOWN,
+    id: '13.12',
+    proves:
+      'walking out of NIXON INTR COURT again sounds the alarm again with a fresh ten seconds, and walking back in holds it again',
+    says: 'Walk out again, and back in.',
+    target: { body: METIS, cell: '05-06' }
+  },
+  pressureSuit: {
+    cite: EVALUATOR,
+    id: '13.3',
+    proves:
+      'on foot on ICARUS carrying only a PRESSURE SUIT, NO AIR is countered and TOO HOT! is the warning instead, and the alarm sounds',
+    says: 'Stand on ICARUS carrying a PRESSURE SUIT.',
+    target: ICARUS_POSE
+  },
+  suffocated: {
+    cite: COUNTDOWN,
+    id: '13.2',
+    proves:
+      'ten seconds after NO AIR!, YOU’VE BEEN SUFFOCATED shows and the player is in the Damocles Death State: the screen fades to dead, the readings are 0 and 0 while the gauges keep the rows they had, and YOU’RE A BIT DEAD follows',
+    says: 'Wait out the ten seconds.',
+    target: { body: ICARUS }
+  },
+  suits: {
+    cite: EVALUATOR,
+    id: '13.7',
+    proves:
+      'on foot on ICARUS carrying a PRESSURE SUIT and the HEAT RESIST SUIT, no warning is raised and no alarm sounds for fifteen seconds; dropping the HEAT RESIST SUIT runs the evaluator, which raises TOO HOT! and sounds the alarm',
+    says: 'Stand on ICARUS carrying a PRESSURE SUIT and the HEAT RESIST SUIT, then put the HEAT RESIST SUIT down.',
+    target: ICARUS_POSE
+  },
+  tooCold: {
+    cite: EVALUATOR,
+    id: '13.5',
+    proves:
+      'on foot on BACCHUS carrying nothing, where the pressure, 11, is above NO AIR’s 10, TOO COLD! is the warning and the alarm sounds',
+    says: 'Stand on BACCHUS carrying nothing.',
+    target: BACCHUS_POSE
   }
 } as const satisfies Record<string, SolutionStep>;

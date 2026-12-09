@@ -365,6 +365,26 @@ export const MEGA_TRADING_HAGGLED_START = {
   reward: 0x20
 } as const satisfies StartWithoutStand;
 
+/// The PRESSURE SUIT's Price at the Trading Post at Capital City 15-03 on ERIS, in hundredths
+/// (docs/research/damocles-trading-post-prices.md).
+const PRESSURE_SUIT_PRICE = 420_000;
+
+/// The BOOK endings' start: Chapter 4's haggled one, suited for MIDAS, which has no air and is
+/// too hot (docs/research/damocles-environmental-hazards.md): on foot there the player dies ten
+/// seconds out of the craft without a PRESSURE SUIT and the HEAT RESIST SUIT (#1215).
+export const SUITED_FOR_MIDAS_START = {
+  ...MEGA_TRADING_HAGGLED_START,
+  assumes: [
+    ...MEGA_TRADING_HAGGLED_START.assumes.slice(0, 1),
+    'EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; and a PRESSURE SUIT (slot 134), bought for 4,200.00 at the Trading Post at Capital City 15-03 on ERIS, and the HEAT RESIST SUIT, taken in ERIS POWER GENERATION at Capital City 14-05, for MIDAS, which has no air and is too hot: no route fetching them is played',
+    ...MEGA_TRADING_HAGGLED_START.assumes.slice(2, 3),
+    'a balance of 9,800.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it after the PRESSURE SUIT’s 4,200.00',
+    ...MEGA_TRADING_HAGGLED_START.assumes.slice(4)
+  ],
+  balance: MEGA_TRADING_START.balance - PRESSURE_SUIT_PRICE,
+  carried: [...MEGA_TRADING_START.carried, 'object-slot-134', 'object-slot-136']
+} as const satisfies StartWithoutStand;
+
 /// The last line of `MEGA_TRADING_START`'s assumptions, with the clock no longer a New Game's.
 const LATE_LINE =
   'unlike a played Chapter 3: session time is a New Game’s, not about an hour on';
@@ -437,7 +457,7 @@ export const WEST_OF_AUTHORS_HOUSE = { x: -2400, z: -30 } as const;
 /// carrying nothing, with the first offer accepted at 20 million. Atlas Travel places it.
 export const AUTHORS_HOUSE_START = {
   assumes: [
-    'on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units, and TOO COLD! would kill a player without a suit on the way',
+    'on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units',
     'nothing carried',
     'the first offer accepted (script flag bit 0) and the State Office triggers spent',
     HAGGLED_LINE,

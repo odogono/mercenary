@@ -4251,8 +4251,7 @@ export class DamoclesSession implements TitleSession<
   /// One tick aboard: every `ticksPerPass`-th runs a frame of the craft Mover (ADR 0051).
   private tickCraft(): void {
     const program = this.craftProgram;
-    const craft = this.craft;
-    if (craft === null || program === null || this.craftHeld !== null) {
+    if (this.craft === null || program === null || this.craftHeld !== null) {
       return;
     }
     this.craftTicks += 1;
@@ -4264,6 +4263,12 @@ export class DamoclesSession implements TitleSession<
     // `$05948C` steps the noise pointer as the pass's frame joins the main loop, before the pass
     // itself: the traced landing drew the word after it (#576).
     this.mainLoopPass();
+    // The pass reads the craft as the main loop left it: its tail's emergency escape `$05581C`
+    // may have launched it (#1215).
+    const craft = this.craft;
+    if (craft === null) {
+      return;
+    }
     if (this.space !== null) {
       this.tickSpace(program, craft, this.space);
       return;

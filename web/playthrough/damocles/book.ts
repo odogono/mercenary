@@ -39,6 +39,9 @@ import { entranceOf, flyToEntrance, takeOffClear } from './travel.ts';
 
 const MIDAS = 'body-2';
 const CRYSTAL_SLOT = 95;
+/// Farther than this from THE MIDAS PROJECT's door, in world units, a touchdown is flown on from
+/// rather than walked from.
+const FAR_FROM_THE_DOOR = 3000;
 const BOOK_SLOT = 131;
 const CRYSTAL = 'MAGIC CRYSTAL';
 const BOOK = 'BOOK';
@@ -49,9 +52,16 @@ const HI_FI = 'HI-FI';
 /// The HI-FI sold back where Chapter 3 bought it: still the post's Last Offered Object, it quotes
 /// at Buy Rate 16, its whole Price, 2,500.00 × 16, in hundredths.
 const HI_FI_REFUND = 4_000_000;
-/// What the played route carries to the BOOK besides the crystal: the HI-FI is sold, and the Eagle
-/// is parked outside.
-const ROUTE_ALSO_CARRIED = ['KEY - EAGLE 9SE', 'ANTIGRAV'] as const;
+/// What the played route carries to the BOOK besides the crystal: the HI-FI is sold, the Eagle
+/// is parked outside, and the suits MIDAS asks for are kept.
+const ROUTE_ALSO_CARRIED = [
+  'KEY - EAGLE 9SE',
+  'ANTIGRAV',
+  'PRESSURE SUIT',
+  'HEAT RESIST SUIT'
+] as const;
+/// Turns enough to see the whole Carried Stack: the route's objects, the crystal and the BOOK.
+const STACK_TURNS = ROUTE_ALSO_CARRIED.length + 2;
 /// Lloyds' special reward and the 20 million the start's accepted offer promised, in hundredths.
 const SPECIAL_REWARD = 2_500_000_000;
 const PROMISED_REWARD = 2_000_000_000;
@@ -116,8 +126,8 @@ const fetchResident = async (
 };
 
 /// 8.0: in MEGA TRADING's trading room, where Chapter 4's start stands with the HI-FI just bought,
-/// sell it back for its whole Price: the BOOK route has no use for it, and Chapter 4's balance,
-/// 14,000.00, is short of the BOOK's. The ANTIGRAV is kept, so the Eagle can be carried.
+/// sell it back for its whole Price: the BOOK route has no use for it, and the start's balance,
+/// 9,800.00, is short of the BOOK's. The ANTIGRAV is kept, so the Eagle can be carried.
 const sellTheHiFi = async ({
   areas,
   chapter,
@@ -158,13 +168,27 @@ const fetchCrystal = async ({
     await takeOffClear(page);
     await launch(page);
     await crossTo(page, MIDAS);
-    await flyTo(
-      page,
-      await entranceOf(page, CRYSTAL_PYRAMID),
-      CRYSTAL_PYRAMID,
-      { landAnywhere: true, timeoutSeconds: 600 }
-    );
+    const door = await entranceOf(page, CRYSTAL_PYRAMID);
+    await flyTo(page, door, CRYSTAL_PYRAMID, {
+      landAnywhere: true,
+      timeoutSeconds: 600
+    });
     expect(await attribute(page, 'occupancy'), 'on foot').toBe('');
+    // The descent from space can touch down a long walk short of the door, too long to walk;
+    // the player boards again where the craft stands and flies the rest, a short hop.
+    const short = Math.hypot(
+      Number(await attribute(page, 'x')) - door.x,
+      Number(await attribute(page, 'z')) - door.z
+    );
+    if (short > FAR_FROM_THE_DOOR) {
+      await pressUntil(
+        page,
+        'b',
+        async () => (await attribute(page, 'occupancy')) === EAGLE,
+        'board the Eagle again'
+      );
+      await flyToEntrance(page, CRYSTAL_PYRAMID, { timeoutSeconds: 600 });
+    }
     await takeTheEagle(page, {
       at: {
         x: Number(await attribute(page, 'x')),
@@ -222,7 +246,10 @@ const crystalToEris = async ({ chapter, page }: Playing): Promise<void> => {
       'outside the Trading Post',
       150
     );
-    expect(await carriedNames(page), 'the crystal carried').toContain(CRYSTAL);
+    expect(
+      await carriedNames(page, STACK_TURNS),
+      'the crystal carried'
+    ).toContain(CRYSTAL);
   });
 };
 
@@ -265,7 +292,10 @@ const readPage = async (
 };
 
 const crystalGone = async (page: Page): Promise<void> => {
-  expect(await carriedNames(page), 'the crystal taken').not.toContain(CRYSTAL);
+  expect(
+    await carriedNames(page, STACK_TURNS),
+    'the crystal taken'
+  ).not.toContain(CRYSTAL);
 };
 
 /// 8.0 to 8.2, the route every wish is read at the end of, from Chapter 4's start (#1094, #1105):
