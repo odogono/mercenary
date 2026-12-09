@@ -847,13 +847,11 @@ export class TourcraftSession extends DionSession {
     if (!changed) {
       return;
     }
-    // A bus rider's cell change runs the surface reader as walking would (#1261, census
-    // "A Location Trigger fired during the ride"). Whether a taxi rider's does is #1265.
-    if (this.busFleet() !== null) {
-      this.cellChanged();
-    } else {
-      this.setFleet(changeCell(this.expanded.buses!));
-    }
+    // A rider's cell change runs the surface reader as walking would, on a bus (#1261, census
+    // "A Location Trigger fired during the ride") or a taxi (#1268; #1265 observed CHALDEA's
+    // script `$89` start at (7,7) with the player aboard,
+    // docs/research/mercenary-iii-taxi-location-triggers.md).
+    this.cellChanged();
   }
   /// `$5157E`, every unpaused tick: the Fare comes off the cash. `$5159E`: when the cash
   /// would go below zero it is set to zero and the player is set down on foot where the taxi
