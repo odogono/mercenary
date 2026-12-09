@@ -643,8 +643,16 @@ One named inhabited grouping on a Body, recovered as the named area a Structure 
 _Avoid_: City, base, town, Damocles Island, Structure Workspace, area
 
 **Taxi**:
-A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. Most Taxis charge a fare from cash for as long as the player is aboard. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
+A Dion service craft that runs a fixed route around one Settlement. A player holding the TAXICARD calls it, boards it, picks a destination on its route, and leaves with L at that destination on foot. Most Taxis charge a Fare for as long as the player is aboard. It belongs to its Settlement, not to its Body, so a Body may have taxis in one Settlement and none in another. It is not a TOURCRAFT, which carries a passenger between Bodies.
 _Avoid_: Cab, shuttle, ambient taxi (for the service as a whole), service slot
+
+**Fare**:
+The cash a Taxi takes for every tick the player is aboard, from boarding until they leave. Boarding does not check cash; when the cash runs out, the player is set down wherever the Taxi is. METIS and TOLOSA have no Fare.
+_Avoid_: Price, ticket, toll
+
+**Taxi Call**:
+The player's request, made with the TAXICARD, that a Settlement's Taxis stop for them. It names no place: the Taxis stop where one of them next reaches the cell the player is standing in, and the request lasts until the player boards or Starts.
+_Avoid_: Hail, booking
 
 **Bus**:
 A Dion service craft that runs a lettered route between stops in one Settlement. A player with the BUS PASS boards it at a stop and leaves at the next stop on request. Unlike a Taxi, it is not called and has no chosen destination.

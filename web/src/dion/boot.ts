@@ -553,11 +553,26 @@ try {
             .map(value => String(value | 0))
             .join(' ')
         : '';
-    root['passenger'] = String(snapshot.taxi.passenger);
-    root['counter'] = String(snapshot.taxi.counter);
-    root['destination'] = String(snapshot.taxi.destination);
-    root['start'] = String(snapshot.taxi.start);
-    root['call'] = String(snapshot.taxi.call);
+    // The taxi ride: METIS's single taxi, or off METIS the bound island's fleet (#1253).
+    const fleet = snapshot.location === 60 ? null : snapshot.tourcraft!.buses;
+    const ride = fleet?.ride;
+    root['passenger'] = String(
+      ride ? ride.passenger !== 0 : snapshot.taxi.passenger
+    );
+    root['counter'] = String(fleet?.counter ?? snapshot.taxi.counter);
+    root['destination'] = String(
+      ride?.destination ?? snapshot.taxi.destination
+    );
+    root['start'] = String(ride?.start ?? snapshot.taxi.start);
+    root['call'] = String(ride?.call ?? snapshot.taxi.call);
+    // The ridden fleet taxi's slot and its current route point, empty when not riding one; and
+    // each fleet service as `slot:x:z`. Read by the Solution Playthrough.
+    const ridden = fleet?.buses.find(b => b.slot === ride?.passenger);
+    root['taxiSlot'] = ridden === undefined ? '' : String(ridden.slot);
+    root['taxiPoint'] = ridden === undefined ? '' : String(ridden.routeIndex);
+    root['services'] = (fleet?.buses ?? [])
+      .map(b => `${b.slot}:${b.position[0]}:${b.position[2]}`)
+      .join(' ');
     root['reveal'] = String(snapshot.reveal);
     root['day'] = String(snapshot.day);
     root['cash'] = snapshot.cash;

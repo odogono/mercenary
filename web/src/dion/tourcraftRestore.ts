@@ -171,9 +171,27 @@ const readBuses = (
   }
   const b = keys(
     value,
-    ['buses', 'counter', 'group', 'height', 'inCell'],
+    ['buses', 'counter', 'group', 'height', 'inCell', 'ride'],
     'buses'
   );
+  // Save and Resume during a taxi ride are #1257's: until then a Save holding a call, a
+  // passenger, Start or a Fare is refused by name. L and the zero-cash set-down leave the
+  // chosen destination (`$6EBC`) as the original does, so it is kept on foot.
+  const ride = keys(
+    b['ride'],
+    ['call', 'cursor', 'destination', 'fare', 'passenger', 'start'],
+    'buses.ride'
+  );
+  if (
+    ride['call'] !== false ||
+    ride['start'] !== false ||
+    ride['passenger'] !== 0 ||
+    ride['fare'] !== 0
+  ) {
+    throw new Error('Excluded island taxi ride');
+  }
+  unsigned(ride['cursor'], 'buses.ride.cursor', 255);
+  unsigned(ride['destination'], 'buses.ride.destination', 255);
   const saved = unsigned(b['group'], 'buses.group', 56);
   const group = content.islandServices.groups.get(saved);
   if (
@@ -944,22 +962,6 @@ export const readTourcraftResume = (
   prior.forEach(v => unsigned(v, 'priorEye'));
   const residents = list(e['residents'], 'residents');
   const seedResidents = initialTourcraftResidents(content);
-  if (base.snapshot.location === 100) {
-    const taxi = base.snapshot.taxi;
-    const route = list(
-      record(content.programmes['ambientTaxi'], 'ambientTaxi')['route'],
-      'route'
-    );
-    if (
-      taxi.routeIndex >= route.length ||
-      taxi.passenger ||
-      taxi.call ||
-      taxi.start ||
-      taxi.destination !== 0
-    ) {
-      throw new Error('Excluded TOLOSA passenger service');
-    }
-  }
   if (residents.length !== seedResidents.length) {
     throw new Error('Incomplete residents');
   }

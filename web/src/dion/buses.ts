@@ -12,12 +12,23 @@ import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 /// - `$51F40` turns a bus at each route point; `$59E90` updates its cell.
 ///
 /// The branch is chosen by slot 16's rate sign alone. The empty-bus branch (`$51DB2`, rate
-/// positive, no passenger) serves ERIS's lists, which hold only buses. The taxi branch
-/// (`$51EC6`, rate negative) serves VESTA's Politburo City, which lists three taxis
-/// (#1086): with no passenger and no call it writes Y = 25 to every slot, clears C and moves
-/// all, so its taxis never stop. A taxi moves at the negated rate, as `service.ts` moves
-/// TOLOSA's. Boarding (`$6EAE` batching, control bit 3, the next-stop panel `$4DC3E`, a
-/// taxi's call and arrival test) is out of scope, so a pass is always the 16-call form.
+/// positive, no passenger) serves the bus lists. Boarding a bus (control bit 3, the
+/// next-stop panel `$4DC3E`) is #1261's.
+///
+/// The taxi branch (`$51EC6`, rate negative) serves every taxi group but METIS's (#1253,
+/// docs/research/mercenary-iii-services-census.md). A taxi moves at the negated rate. The
+/// group shares one counter, one height pointer and one in-cell flag, so its whole fleet
+/// halts and rises together:
+///
+/// - with no passenger and no Taxi Call, `$51EDA` writes Y = 25 to every slot, clears C and
+///   moves all, so no taxi stops;
+/// - a Taxi Call (`$6EC0`) names no place: the fleet keeps a stop `$51F40` starts only while
+///   a taxi in slots 16..20 shares the player's cell (F negative);
+/// - with a passenger (`$6EB2`) the fleet waits at its stop (`$51E58`, C = 2) until Start
+///   (`$6EBE`), then cruises past every point until a taxi turns at a point while the
+///   player's cell is the destination (`$51FAA`), which clears Start and stops it again;
+/// - a pass with a passenger is `$6EAE & 7` + 1 steps, `$6EAE` being the ridden taxi's
+///   control nibble (`$55F44`), or the 16-step form when that is 0.
 
 /// One installed bus (slot 16..27). Positions are unsigned 32-bit longs (high word the
 /// cell coordinate); `progress` is the 16-bit word `$6C7E+o` whose carry reaches a point.
@@ -51,7 +62,33 @@ export interface DionBusService {
   /// F, `$71F6`: 0, 1 when a bus in slots 21..27 is in the player's cell, `$FFFF` when
   /// one in slots 16..20 is.
   readonly inCell: number;
+  /// The taxi ride. `$51BEE` clears the call, Start and destination at every install.
+  readonly ride: DionTaxiRide;
 }
+/// The original's single taxi passenger state, for the bound group's fleet.
+export interface DionTaxiRide {
+  /// `$6EC0`: the Taxi Call.
+  readonly call: boolean;
+  /// `$6EB8`: the index of the selected entry in the ridden taxi's destination list (`$7522`);
+  /// admission leaves it on the last entry, so `+` first selects the first.
+  readonly cursor: number;
+  /// `$6EBC`: the destination cell, 0 for none.
+  readonly destination: number;
+  /// `$6EC6`: the Fare, BCD hundredths of cash a tick; 0 when free or not aboard.
+  readonly fare: number;
+  /// `$6EB2` / 4: the slot the player rides, 0 for none.
+  readonly passenger: number;
+  /// `$6EBE`: Start.
+  readonly start: boolean;
+}
+export const NO_RIDE: DionTaxiRide = {
+  call: false,
+  cursor: 0,
+  destination: 0,
+  fare: 0,
+  passenger: 0,
+  start: false
+};
 export interface DionPassengerPose {
   readonly cell: number;
   readonly position: readonly [number, number, number];
@@ -68,6 +105,12 @@ const CRUISE_Y = 25;
 const AT_POINT = 35;
 const DESCENDING = 30;
 const MOVES_PER_PASS = 16;
+/// `$51E58`: C at which the descent writes its next height.
+const DESCENT_COUNT = 34;
+/// `$51EAC`: C while the fleet waits at its stop, and the count at which L is admitted.
+export const TAXI_WAIT = 2;
+/// The highest slot whose presence in the player's cell sets F negative (`$59ECA`).
+const CALLED_SLOT_LIMIT = 20;
 const TERMINATOR = 0xff;
 const LOW = 0xff_ff;
 const HIGH = 0xff_ff_00_00;
@@ -164,11 +207,13 @@ const cellUpdate = (
 };
 
 /// A group's service records in slot order, from slot 16: buses and taxis alike, each with
-/// the movement word its step adds (a bus's rate, a taxi's negated rate).
+/// the movement word its step adds (a bus's rate, a taxi's negated rate) and a taxi's
+/// metadata long (0 for a bus).
 export const serviceRecords = (
   content: TourcraftContent,
   group: number
 ): readonly {
+  readonly metadata: number;
   readonly route: readonly IslandRoutePoint[];
   readonly slot: number;
   readonly speed: number;
@@ -177,12 +222,14 @@ export const serviceRecords = (
   const services = groupOf(content, group);
   return [
     ...services.buses.map(b => ({
+      metadata: 0,
       route: b.route,
       slot: b.slot,
       speed: b.rate,
       taxi: false
     })),
     ...services.taxis.map(t => ({
+      metadata: t.metadata,
       route: t.route,
       slot: t.slot,
       speed: -t.rate,
@@ -205,18 +252,28 @@ export const taxiSlots = (
 const routes = (content: TourcraftContent, service: DionBusService) =>
   serviceRecords(content, service.group);
 
-/// `$51DE4`: move every bus one step; a carry turns it at its next point.
+/// One step's result: the service, and the arrival message `$51FCA` requested, if any.
+interface Stepped {
+  readonly message: number;
+  readonly service: DionBusService;
+}
+const still = (service: DionBusService): Stepped => ({ message: 0, service });
+
+/// `$51DE4` / `$51F02`: move every bus or taxi one step; a carry turns it at its next point.
+/// A taxi's turn (`$51FAA`) ends the ride's Start once the player's cell is the destination,
+/// and asks for that taxi's arrival message when the player is aboard, whichever taxi it is.
 const moveAll = (
   content: TourcraftContent,
   service: DionBusService,
   playerCell: number,
   origin: readonly [number, number]
-): DionBusService => {
+): Stepped => {
   const records = routes(content, service);
-  let { counter, height } = service;
+  let { counter, height, ride } = service;
   let inCell = 0;
+  let message = 0;
   const buses = service.buses.map((previous, i) => {
-    const route = records[i]!.route;
+    const record = records[i]!;
     const progress = previous.progress + previous.rate;
     let bus: DionBus = {
       ...previous,
@@ -228,17 +285,30 @@ const moveAll = (
       progress: progress & LOW
     };
     if (progress > LOW) {
-      bus = nextPoint(bus, route, (bus.routeIndex + 1) % route.length);
+      bus = nextPoint(
+        bus,
+        record.route,
+        (bus.routeIndex + 1) % record.route.length
+      );
       counter = AT_POINT;
       height = 0;
+      if (record.taxi && playerCell === ride.destination) {
+        if (ride.passenger !== 0 && message === 0) {
+          message = record.metadata >>> 24;
+        }
+        ride = { ...ride, destination: 0, start: false };
+      }
     }
     const updated = cellUpdate(bus, origin, playerCell);
     if (updated.hit) {
-      inCell = bus.slot <= 20 ? 0xff_ff : inCell | 1;
+      inCell = bus.slot <= CALLED_SLOT_LIMIT ? 0xff_ff : inCell | 1;
     }
     return updated.bus;
   });
-  return { ...service, buses, counter, height, inCell };
+  return {
+    message,
+    service: { ...service, buses, counter, height, inCell, ride }
+  };
 };
 
 const withY = (service: DionBusService, y: number): DionBusService => ({
@@ -250,22 +320,76 @@ const withY = (service: DionBusService, y: number): DionBusService => ({
   }))
 });
 
-/// `$51DA8` on the empty-bus branch: move all, or the stop's descend/idle/rise.
+/// `$51E58`: the taxi fleet's stop. C counts down from 35; at 34 the descent writes its next
+/// height and returns C to 35 until its terminator; then C settles at 2 to wait, or at 1
+/// once Start is set, which also clears the call. From 1 the rise writes its heights at
+/// C = 1 until its terminator leaves C at 0, and the fleet moves on.
+const taxiStop = (
+  content: TourcraftContent,
+  heights: readonly number[],
+  service: DionBusService,
+  playerCell: number,
+  origin: readonly [number, number]
+): Stepped => {
+  const counter = service.counter - 1;
+  // P stays within `$51CA2..$51CC4`; the bytes past it are `$FF` as well.
+  const b = heights[service.height] ?? TERMINATOR;
+  if (counter === 0) {
+    // `$51E24` rise: a terminator leaves P in place.
+    return still(
+      b & 0x80
+        ? { ...service, counter }
+        : { ...withY(service, b), counter: 1, height: service.height + 1 }
+    );
+  }
+  if (counter > DESCENT_COUNT) {
+    return moveAll(content, { ...service, counter }, playerCell, origin);
+  }
+  if (counter === DESCENT_COUNT) {
+    // `$51E6A` descend: P advances past a terminator too.
+    return still(
+      b & 0x80
+        ? { ...service, counter, height: service.height + 1 }
+        : {
+            ...withY(service, b),
+            counter: counter + 1,
+            height: service.height + 1
+          }
+    );
+  }
+  return still(
+    service.ride.start
+      ? {
+          ...service,
+          counter: 1,
+          ride: { ...service.ride, call: false }
+        }
+      : { ...service, counter: TAXI_WAIT }
+  );
+};
+
+/// `$51DA8`: one step of the bound list, on the empty-bus or the taxi branch.
 const step = (
   content: TourcraftContent,
   heights: readonly number[],
   previous: DionBusService,
   playerCell: number,
   origin: readonly [number, number]
-): DionBusService => {
+): Stepped => {
   if (taxiBranch(content, previous.group)) {
-    // `$51EC6`: no passenger, no call.
-    return moveAll(
-      content,
-      withY({ ...previous, counter: 0 }, CRUISE_Y),
-      playerCell,
-      origin
-    );
+    // `$51EC6`: an empty fleet stops only for a call while F is negative; a ridden one
+    // cruises past every point once Start is set, its stop's descent cut short.
+    const { ride } = previous;
+    const cruise =
+      ride.passenger === 0
+        ? !(ride.call && previous.inCell & 0x80_00)
+        : ride.start && previous.counter > TAXI_WAIT;
+    const service = cruise
+      ? withY({ ...previous, counter: 0 }, CRUISE_Y)
+      : previous;
+    return service.counter === 0
+      ? moveAll(content, service, playerCell, origin)
+      : taxiStop(content, heights, service, playerCell, origin);
   }
   const service =
     previous.inCell === 0 ? { ...previous, counter: 0 } : previous;
@@ -277,24 +401,28 @@ const step = (
   const b = heights[service.height] ?? TERMINATOR;
   if (counter === 0) {
     // `$51CDE` rise: a terminator leaves P in place.
-    return b & 0x80
-      ? { ...service, counter }
-      : { ...withY(service, b), counter: 1, height: service.height + 1 };
+    return still(
+      b & 0x80
+        ? { ...service, counter }
+        : { ...withY(service, b), counter: 1, height: service.height + 1 }
+    );
   }
   if (counter > DESCENDING) {
     return moveAll(content, { ...service, counter }, playerCell, origin);
   }
   if (counter !== DESCENDING) {
-    return { ...service, counter };
+    return still({ ...service, counter });
   }
   // `$51D30` descend: P advances past a terminator too.
-  return b & 0x80
-    ? { ...service, counter, height: service.height + 1 }
-    : {
-        ...withY(service, b),
-        counter: counter + 1,
-        height: service.height + 1
-      };
+  return still(
+    b & 0x80
+      ? { ...service, counter, height: service.height + 1 }
+      : {
+          ...withY(service, b),
+          counter: counter + 1,
+          height: service.height + 1
+        }
+  );
 };
 
 /// $51BEE: install a group's list against the bound island origin (cells), with C=35 and P at descent start.
@@ -333,28 +461,122 @@ export const installBuses = (
     counter: buses.length === 0 ? 0 : AT_POINT,
     group,
     height: 0,
-    inCell: 0
+    inCell: 0,
+    ride: NO_RIDE
   };
 };
 
 /// $518F0: one service pass (one per frame on foot or in a craft over a Body, never in space).
-/// `playerCell` is `$71F5`, the player's cell in the bound island.
+/// `playerCell` is `$71F5`, the player's cell in the bound island, as the previous frame
+/// left it. `message` is the arrival message the pass asked for, or 0.
+export const servicePass = (
+  content: TourcraftContent,
+  service: DionBusService,
+  playerCell: number,
+  origin: readonly [number, number]
+): Stepped => {
+  const heights = busHeights(content);
+  const ridden = service.buses.find(b => b.slot === service.ride.passenger);
+  // `$55F44`: `$6EAE` is the ridden service's control nibble, 0 with no passenger.
+  const batch = (ridden?.control ?? 0) & 7;
+  let next = service;
+  let message = 0;
+  for (
+    let move = 0;
+    move < (batch === 0 ? MOVES_PER_PASS : batch + 1);
+    move += 1
+  ) {
+    const stepped = step(content, heights, next, playerCell, origin);
+    next = stepped.service;
+    message ||= stepped.message;
+    if (batch === 0 && next.inCell !== 0) {
+      break;
+    }
+  }
+  return { message, service: next };
+};
+
+/// `servicePass` without its message.
 export const busPass = (
   content: TourcraftContent,
   service: DionBusService,
   playerCell: number,
   origin: readonly [number, number]
-): DionBusService => {
-  const heights = busHeights(content);
-  let next = service;
-  for (let move = 0; move < MOVES_PER_PASS; move += 1) {
-    next = step(content, heights, next, playerCell, origin);
-    if (next.inCell !== 0) {
-      break;
+): DionBusService => servicePass(content, service, playerCell, origin).service;
+
+/// The cells of `slot`'s route that carry a location label, in route order, each once: the
+/// list `$4DC9C` builds at admission. A taxi with none (CHALDEA's slots 18..25) offers no
+/// destination.
+export const taxiDestinations = (
+  content: TourcraftContent,
+  group: number,
+  slot: number,
+  labelled: ReadonlySet<number>
+): readonly number[] => {
+  const record = serviceRecords(content, group).find(r => r.slot === slot);
+  const cells: number[] = [];
+  for (const point of record?.route ?? []) {
+    const cell = (point.z << 4) | point.x;
+    if (labelled.has(cell) && !cells.includes(cell)) {
+      cells.push(cell);
     }
   }
-  return next;
+  return cells;
 };
+
+/// `$4DCD6` (`+`) / `$4DD08` (`-`): the next or previous destination, skipping the player's
+/// cell and wrapping. Unchanged when the list offers nothing but the player's cell, where
+/// the original would search for ever.
+export const stepDestination = (
+  ride: DionTaxiRide,
+  destinations: readonly number[],
+  playerCell: number,
+  direction: 1 | -1
+): DionTaxiRide => {
+  const n = destinations.length;
+  for (let k = 1; k <= n; k += 1) {
+    const cursor = (((ride.cursor + direction * k) % n) + n) % n;
+    if (destinations[cursor] !== playerCell) {
+      return { ...ride, cursor, destination: destinations[cursor]! };
+    }
+  }
+  return ride;
+};
+
+/// `$51A00..$51A36`: admit the player to `slot`: the call is cleared, the record's Fare is
+/// taken up and no destination is chosen. Returns the boarding message (`$6D61+o`); 0 is
+/// "LOCKED".
+export const boardTaxi = (
+  content: TourcraftContent,
+  service: DionBusService,
+  slot: number,
+  destinations: number
+): { readonly message: number; readonly service: DionBusService } => {
+  const record = groupOf(content, service.group).taxis.find(
+    t => t.slot === slot
+  )!;
+  return {
+    message: (record.metadata >>> 16) & 0xff,
+    service: {
+      ...service,
+      ride: {
+        call: false,
+        cursor: Math.max(0, destinations - 1),
+        destination: 0,
+        fare: record.fare,
+        passenger: slot,
+        start: false
+      }
+    }
+  };
+};
+
+/// L at the stop (`$55754`), ordinary Leave (`$556C4`) and the cash running out (`$5159E`):
+/// the passenger, Start and Fare are cleared. The call was cleared at admission.
+export const endRide = (service: DionBusService): DionBusService => ({
+  ...service,
+  ride: { ...service.ride, fare: 0, passenger: 0, start: false }
+});
 
 /// $51B82: the group's passenger rows (slots 12..15) as resident poses.
 export const passengerRows = (

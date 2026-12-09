@@ -122,7 +122,7 @@ There are 68 services:
 
 - **The craft table at `$51A3E`:** 19 records for INTERCITY and TOURCRAFT.
 - **The route table at `$41800`:** 49 vehicles, bound from slot 16 per group:
-  - **17 TAXIs:** each has a negative first word, a driver-head long and a long `$6DA0`.
+  - **17 TAXIs:** each has a negative first word, a driver-head long and a long `$6DA0`. (Correction, #1259: that long is the taxi's Fare, BCD hundredths of cash a tick; see [the services census](mercenary-iii-services-census.md#corrections-to-earlier-reports).)
   - **32 BUSes:** each has a two-character route number in `$6DA0`, for example `11`, `30` and `47` in group 2.
 
 Their heads are entries 259–290, in 16 pairs of front and profile. They are nameless records with no header, and some of them carry the static face tokens `$A0`–`$A6`.
