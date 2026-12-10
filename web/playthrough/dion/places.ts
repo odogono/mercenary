@@ -27,7 +27,7 @@ const harness = (page: Page) =>
   page.evaluate(async () => {
     const scope = window as unknown as {
       dionPlaythrough?: Promise<{
-        bodies: { centre: number[]; offset: number }[];
+        bodies: { arrival: number; centre: number[]; offset: number }[];
         residents: { position: number[]; slot: number }[];
         structure: (
           group: number,
@@ -54,6 +54,9 @@ const harness = (page: Page) =>
       const metis = tourcraftFrameWorld(content, 3);
       return {
         bodies: content.system.bodies.map(body => ({
+          // The space scan lands on the nearest Body once the range's exponent falls
+          // `arrivalGap` (7) below the Body's size exponent (`tourcraftFlight.ts`).
+          arrival: 2 ** ((body.encodedSize >>> 16) - 7),
           centre: [...body.centre],
           offset: body.offset
         })),
@@ -122,10 +125,13 @@ export const structureAt = async (
   return found;
 };
 
-/// A Body's centre in the System, by its table offset (44 ERIS), and every other Body's.
+/// A Body's centre in the System, by its table offset (44 ERIS), and every other Body's, with
+/// the distance from its centre within which a crossing in space arrives over it.
 export const bodies = async (
   page: Page
-): Promise<readonly { centre: readonly number[]; offset: number }[]> => {
+): Promise<
+  readonly { arrival: number; centre: readonly number[]; offset: number }[]
+> => {
   await harness(page);
   return page.evaluate(
     async () =>
@@ -133,7 +139,7 @@ export const bodies = async (
         await (
           window as unknown as {
             dionPlaythrough: Promise<{
-              bodies: { centre: number[]; offset: number }[];
+              bodies: { arrival: number; centre: number[]; offset: number }[];
             }>;
           }
         ).dionPlaythrough
