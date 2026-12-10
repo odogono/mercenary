@@ -3,7 +3,7 @@ import {
   LIFT_REGION,
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
-import { serviceRecords, taxiDestinations } from './buses.ts';
+import { boardable, serviceRecords, taxiDestinations } from './buses.ts';
 import { DION_DEBRIS_PASSES } from './debris.ts';
 import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
@@ -339,7 +339,7 @@ const readRide = (
     return;
   }
   const ridden = records.find(r => r.slot === passenger);
-  if (ridden === undefined) {
+  if (ridden === undefined || !boardable(content, group, passenger)) {
     throw new Error('Passenger outside the bound list');
   }
   if (fare !== ridden.fare) {
@@ -363,6 +363,10 @@ const readRide = (
     }
     return;
   }
+  // Boarding a Taxi clears the Stop Request, and only L aboard a Bus sets it.
+  if (bool(ride['stopRequest'], 'buses.ride.stopRequest')) {
+    throw new Error('Stop Request aboard a Taxi');
+  }
   const labels = content.head.locationLabels.get(group);
   const destinations = taxiDestinations(
     content,
@@ -380,7 +384,12 @@ const readRide = (
   if (start && destination === 0) {
     throw new Error('Start without a destination');
   }
-  if (state.cardDestination !== 0 && state.cardDestination !== destination) {
+  // Arrival clears the destination, and the TAXICARD keeps the cell last chosen until L.
+  if (
+    state.cardDestination !== 0 &&
+    state.cardDestination !== destination &&
+    !(destination === 0 && destinations.includes(state.cardDestination))
+  ) {
     throw new Error('Card names another destination');
   }
 };

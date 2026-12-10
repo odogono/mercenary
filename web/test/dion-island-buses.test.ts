@@ -498,5 +498,10 @@ test('a bus ride holding a taxi’s keys is refused by name', () => {
   };
   expect(() => readTourcraftResume(aboard, content)).not.toThrow();
   refused(aboard, 'start', 'Start aboard a Bus');
+  const charged = structuredClone(aboard);
+  saved(charged, 'tourcraft', 'buses', 'ride')['fare'] = 0x1_11_11;
+  expect(() => readTourcraftResume(charged, content)).toThrow(
+    "Fare is not the ridden record's"
+  );
   refused(onFoot, 'call', 'Taxi Call without a Taxi');
 });

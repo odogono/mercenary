@@ -3,13 +3,14 @@ import { expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
+import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
   tourcraftWhere
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { Resumes, press, until } from './dion-journey.ts';
+import { Resumes, press, saved, until } from './dion-journey.ts';
 
 /// #1254: B at the TOURCRAFT on TOLOSA flies the return to METIS, held to the strict atomic
 /// run of the original (docs/research/mercenary-iii-tourcraft-return-timing.md, #1269).
@@ -193,6 +194,13 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
   step(x => x.snapshot.location === METIS);
   expect(flight(s)!.frameWord).toBe(352);
   r.save();
+  // Landed on METIS, a flight in space contradicts its Body.
+  s.deliverEvents(() => true);
+  const landed = structuredClone(s.captureResume());
+  saved(landed, 'tourcraft', 'flight')['mode'] = 'space';
+  expect(() => readTourcraftResume(landed, content)).toThrow(
+    'Flight Location disagrees'
+  );
   step(x => flight(x)!.frameWord >= 700);
   expect(flight(s)!.mode).toBe('surface');
   r.save();

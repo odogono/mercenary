@@ -697,6 +697,12 @@ describe('Save and Resume aboard a taxi', () => {
         3000
       );
       frames(s, 5);
+    });
+    // Arrived: the destination is cleared, and the TAXICARD keeps the cell until L.
+    expect(fleet(r.run).ride.destination).toBe(0);
+    expect(r.run.snapshot.cardDestination).toBe(0x45);
+    r.save();
+    r.play(s => {
       press(s, 'leave');
       frames(s, 5);
     });
@@ -739,6 +745,13 @@ describe('Save and Resume aboard a taxi', () => {
     expect(fleet(r.run).ride.fare).toBe(0x2_11_51);
     expect(timed(r.run)).not.toBeNull();
     r.save();
+    // CHALDEA's list holds taxis past slot 19, and B admits only those below 20.
+    r.run.deliverEvents(() => true);
+    const unboardable = structuredClone(r.run.captureResume());
+    ride(unboardable)['passenger'] = 20;
+    expect(() => readTourcraftResume(unboardable, content)).toThrow(
+      'Passenger outside the bound list'
+    );
     r.play(s => {
       until(s, () => arrived(s), 6000);
       press(s, 'leave');
@@ -747,7 +760,7 @@ describe('Save and Resume aboard a taxi', () => {
     expect(r.run.aboard).toBe(false);
     expect(r.run.snapshot.cell).toBe(0x70);
     r.expectSame();
-  });
+  }, 30_000);
 
   test('a ride whose fields disagree is refused by name', () => {
     const s = new RideSession(content);
@@ -805,6 +818,11 @@ describe('Save and Resume aboard a taxi', () => {
       "Fare is not the ridden record's"
     );
     refused(chosen, v => (ride(v)['call'] = true), 'Taxi Call held aboard');
+    refused(
+      chosen,
+      v => (ride(v)['stopRequest'] = true),
+      'Stop Request aboard a Taxi'
+    );
     refused(
       chosen,
       v => (saved(v, 'taxi')['passenger'] = true),
