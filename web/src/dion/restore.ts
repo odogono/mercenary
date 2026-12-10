@@ -38,12 +38,19 @@ const enumeration = <T extends string>(
 const nullableInt = (value: unknown, path: string) =>
   value === null ? null : int(value, path, 0, 0xff_ff_ff);
 
+const METIS_CARD_DESTINATIONS: ReadonlySet<number> = new Set([
+  0, 0x62, 0x60, 2
+]);
+
 export const readDionResume = (
   value: unknown,
   content?: DionContent,
   driverIndexMax = 4,
   /// Whether every frame is `ticksPerFrame` ticks, as D1's are; the TOURCRAFT reader checks its own.
-  fixedCadence = true
+  fixedCadence = true,
+  /// The cells the panel may name: METIS's taxi destinations, unless the TOURCRAFT reader
+  /// passes a fleet ride's labelled cells (#1257).
+  cardDestinations: ReadonlySet<number> = METIS_CARD_DESTINATIONS
 ): DionResumeRecord => {
   const raw = record(value, 'snapshot');
   const s = record(raw['snapshot'], 'snapshot.state');
@@ -245,7 +252,7 @@ export const readDionResume = (
   if (![0, 1, 2, 34, 35].includes(snapshot.taxi.counter)) {
     throw new Error('unsupported taxi counter');
   }
-  if (![0, 0x62, 0x60, 2].includes(snapshot.cardDestination)) {
+  if (!cardDestinations.has(snapshot.cardDestination)) {
     throw new Error('unknown card destination');
   }
   if (![0, 0x62, 0x60, 2].includes(snapshot.taxi.destination)) {

@@ -3,7 +3,7 @@ import {
   LIFT_REGION,
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
-import { serviceRecords, taxiBranch } from './buses.ts';
+import { boardable, serviceRecords, taxiDestinations } from './buses.ts';
 import { DION_DEBRIS_PASSES } from './debris.ts';
 import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
@@ -167,75 +167,38 @@ const servicesBody = (content: TourcraftContent, group: number) =>
     b.islands.some(i => i.group === group)
   )?.offset;
 
-/// Save and Resume during a taxi or bus ride are #1257's: until then a Save holding a call, a
-/// passenger, Start or a Fare, or B's admission countdown on a bus list, is refused by name.
-const excludeRide = (
-  buses: Readonly<Record<string, unknown>>,
-  ride: Readonly<Record<string, unknown>>,
-  content: TourcraftContent,
-  admission: unknown
-): void => {
-  const group = buses['group'];
-  if (
-    typeof group === 'number' &&
-    content.islandServices.groups.has(group) &&
-    !taxiBranch(content, group) &&
-    (ride['passenger'] !== 0 || admission !== 0)
-  ) {
-    throw new Error('Excluded island bus ride');
-  }
-  if (
-    ride['call'] !== false ||
-    ride['start'] !== false ||
-    ride['passenger'] !== 0 ||
-    ride['fare'] !== 0
-  ) {
-    throw new Error('Excluded island taxi ride');
-  }
-};
-/// The ride exclusions, ahead of the inherited decoder, whose METIS taxi checks would
-/// otherwise refuse a ride's panel state first under another name.
-const excludeRides = (
+/// The cells the panel may name in a Save (#1257). Aboard a fleet service the card names the
+/// ridden group's labelled cells, the chosen destination on a Taxi and the named Bus Stop on
+/// a Bus; otherwise the inherited METIS set stands. `readBuses` ties the cell to the ride.
+const rideCardDestinations = (
   raw: Readonly<Record<string, unknown>>,
   content: TourcraftContent
-): void => {
+): ReadonlySet<number> | undefined => {
   const e = raw['tourcraft'];
-  if (typeof e !== 'object' || e === null) {
-    return;
-  }
-  // Save and Resume during the TOURCRAFT's return are #1257's: from B on TOLOSA (armed) until
-  // the automatic exit on METIS, a Save is refused by name.
-  const tourcraft = e as Record<string, unknown>;
-  const flight = tourcraft['flight'] as Record<string, unknown> | null;
-  if (
-    (tourcraft['armed'] === true &&
-      [...content.flights.values()].some(
-        f =>
-          f.stream !== OUTWARD_FLIGHT &&
-          flightBody(content, f) === raw['location']
-      )) ||
-    (typeof flight === 'object' &&
-      flight !== null &&
-      flight['pilot'] === 'tourcraft' &&
-      flight['stream'] !== OUTWARD_FLIGHT &&
-      flight['mode'] !== 'foot')
-  ) {
-    throw new Error('Excluded TOURCRAFT return');
-  }
-  const b = tourcraft['buses'];
+  const b =
+    typeof e === 'object' && e !== null
+      ? (e as Record<string, unknown>)['buses']
+      : null;
   if (typeof b !== 'object' || b === null) {
-    return;
+    return undefined;
   }
-  const ride = (b as Record<string, unknown>)['ride'];
-  if (typeof ride === 'object' && ride !== null) {
-    excludeRide(
-      b as Record<string, unknown>,
-      ride as Record<string, unknown>,
-      content,
-      raw['admission']
-    );
+  const { group, ride } = b as Record<string, unknown>;
+  if (
+    typeof group !== 'number' ||
+    typeof ride !== 'object' ||
+    ride === null ||
+    (ride as Record<string, unknown>)['passenger'] === 0
+  ) {
+    return undefined;
   }
+  const labels = content.head.locationLabels.get(group);
+  return new Set([0, ...(labels?.records.keys() ?? [])]);
 };
+
+type RideState = Pick<
+  DionSnapshot,
+  'cardDestination' | 'eye' | 'location' | 'taxi'
+>;
 
 /// The bound island's service state: null, or one bus or taxi per record of that group's list
 /// in slot order from 16, each moving by its record's word, with each field within its
@@ -245,9 +208,11 @@ const excludeRides = (
 const readBuses = (
   value: unknown,
   content: TourcraftContent,
-  location: number,
-  eye: readonly number[]
+  state: RideState,
+  flight: unknown,
+  armed: unknown
 ): void => {
+  const { eye, location } = state;
   if (value === null) {
     return;
   }
@@ -258,8 +223,7 @@ const readBuses = (
   );
   // L and the zero-cash set-down leave the chosen destination (`$6EBC`) as the original
   // does, so it is kept on foot, as are a bus's Stop Request, named stop and the control
-  // `$6EAE` last took. A ride itself was refused by `excludeRides`, ahead of the inherited
-  // decoder.
+  // `$6EAE` last took. A ride (#1257) is checked against the ridden record below.
   const ride = keys(
     b['ride'],
     [
@@ -346,6 +310,88 @@ const readBuses = (
     }
     position.forEach(p => unsigned(p, `buses.${i}.position`));
   });
+  readRide(ride, records, content, saved, state, flight, armed);
+};
+
+/// The ride's own fields against the bound list (#1257): one passenger in one of its slots,
+/// charged that record's Fare, with a Taxi's call, Start and destination as its keys leave
+/// them and the panel naming no cell the ride could not.
+const readRide = (
+  ride: Readonly<Record<string, unknown>>,
+  records: ReturnType<typeof serviceRecords>,
+  content: TourcraftContent,
+  group: number,
+  state: RideState,
+  flight: unknown,
+  armed: unknown
+): void => {
+  const call = bool(ride['call'], 'buses.ride.call');
+  const start = bool(ride['start'], 'buses.ride.start');
+  const passenger = unsigned(ride['passenger'], 'buses.ride.passenger', 255);
+  const fare = unsigned(ride['fare'], 'buses.ride.fare', 0xff_ff_ff_ff);
+  if (passenger === 0) {
+    if (start || fare !== 0) {
+      throw new Error('Ride without a passenger');
+    }
+    if (call && !records.some(r => r.taxi)) {
+      throw new Error('Taxi Call without a Taxi');
+    }
+    return;
+  }
+  const ridden = records.find(r => r.slot === passenger);
+  if (ridden === undefined || !boardable(content, group, passenger)) {
+    throw new Error('Passenger outside the bound list');
+  }
+  if (fare !== ridden.fare) {
+    throw new Error("Fare is not the ridden record's");
+  }
+  if (call) {
+    throw new Error('Taxi Call held aboard');
+  }
+  if (
+    state.taxi.passenger ||
+    armed === true ||
+    (typeof flight === 'object' &&
+      flight !== null &&
+      (flight as Record<string, unknown>)['mode'] !== 'foot')
+  ) {
+    throw new Error('Conflicting passenger custody');
+  }
+  if (!ridden.taxi) {
+    if (start) {
+      throw new Error('Start aboard a Bus');
+    }
+    return;
+  }
+  // Boarding a Taxi clears the Stop Request, and only L aboard a Bus sets it.
+  if (bool(ride['stopRequest'], 'buses.ride.stopRequest')) {
+    throw new Error('Stop Request aboard a Taxi');
+  }
+  const labels = content.head.locationLabels.get(group);
+  const destinations = taxiDestinations(
+    content,
+    group,
+    passenger,
+    new Set(labels?.records.keys() ?? [])
+  );
+  const destination = Number(ride['destination']);
+  if (
+    Number(ride['cursor']) >= Math.max(1, destinations.length) ||
+    (destination !== 0 && !destinations.includes(destination))
+  ) {
+    throw new Error('Destination off the ridden route');
+  }
+  if (start && destination === 0) {
+    throw new Error('Start without a destination');
+  }
+  // Arrival clears the destination, and the TAXICARD keeps the cell last chosen until L.
+  if (
+    state.cardDestination !== 0 &&
+    state.cardDestination !== destination &&
+    !(destination === 0 && destinations.includes(state.cardDestination))
+  ) {
+    throw new Error('Card names another destination');
+  }
 };
 
 export const readTourcraftResume = (
@@ -396,7 +442,6 @@ export const readTourcraftResume = (
     ],
     'sound'
   );
-  excludeRides(raw, content);
   const admitted = tourcraftNarrativeContent(content);
   // The selector-specific check below bounds the index; the base decoder takes the longest
   // admitted pilot sequence (CHALDEA's `$0440` has eight).
@@ -404,7 +449,8 @@ export const readTourcraftResume = (
     value,
     undefined,
     Math.max(...[...admitted.service.headTurns.values()].map(d => d.length)),
-    false
+    false,
+    rideCardDestinations(raw, content)
   );
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
   // would otherwise ignore, before assigning the expanded owners.
@@ -750,7 +796,7 @@ export const readTourcraftResume = (
       'timedDetonator: armed or pending blast without EXPLOSIVE slot'
     );
   }
-  readBuses(e['buses'], content, base.snapshot.location, base.snapshot.eye);
+  readBuses(e['buses'], content, base.snapshot, e['flight'], e['armed']);
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
     e['collision'],

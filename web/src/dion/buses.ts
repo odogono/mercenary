@@ -235,6 +235,8 @@ export const serviceRecords = (
   content: TourcraftContent,
   group: number
 ): readonly {
+  /// `$6EC6` while this service is ridden: a taxi's Fare, 0 for a bus.
+  readonly fare: number;
   readonly metadata: number;
   readonly route: readonly IslandRoutePoint[];
   readonly slot: number;
@@ -244,6 +246,7 @@ export const serviceRecords = (
   const services = groupOf(content, group);
   return [
     ...services.buses.map(b => ({
+      fare: 0,
       metadata: 0,
       route: b.route,
       slot: b.slot,
@@ -251,6 +254,7 @@ export const serviceRecords = (
       taxi: false
     })),
     ...services.taxis.map(t => ({
+      fare: t.fare,
       metadata: t.metadata,
       route: t.route,
       slot: t.slot,
@@ -659,9 +663,17 @@ export const admits = (
   service.counter >= TAXI_WAIT &&
   service.counter <= 30 &&
   candidate.exponent <= 9 &&
-  candidate.slot >= FIRST_BUS_SLOT &&
-  candidate.slot < (taxiBranch(content, service.group) ? 20 : 28) &&
+  boardable(content, service.group, candidate.slot) &&
   service.buses.some(b => b.slot === candidate.slot);
+
+/// The slots B's countdown (`$519AE..$519EE`) can admit to on `group`'s list: 16..27, below 20 on a taxi
+/// list.
+export const boardable = (
+  content: TourcraftContent,
+  group: number,
+  slot: number
+): boolean =>
+  slot >= FIRST_BUS_SLOT && slot < (taxiBranch(content, group) ? 20 : 28);
 
 /// `$51A00..$51A1A`, `$51A46`: admit the player to bus `slot`. The Stop Request, the call
 /// and the named stop are cleared; a bus takes no Fare and shows no message.

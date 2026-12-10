@@ -3,13 +3,14 @@ import { expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
+import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
   tourcraftWhere
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { press, until } from './dion-journey.ts';
+import { Resumes, press, saved, until } from './dion-journey.ts';
 
 /// #1254: B at the TOURCRAFT on TOLOSA flies the return to METIS, held to the strict atomic
 /// run of the original (docs/research/mercenary-iii-tourcraft-return-timing.md, #1269).
@@ -75,8 +76,10 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
   // (14,877 s, fraction 947) is the state one frame of ticks (11 × 32) after this seed.
   s.setClock(14_877, 947 + 11 * 32);
   press(s, 'board');
-  // From B to the automatic exit a Save is refused by name, until #1257.
-  expect(() => restore(s)).toThrow('Excluded TOURCRAFT return');
+  // From B to the automatic exit a Save loads (#1257).
+  expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+    s.snapshot
+  );
   until(s, () => flight(s) !== null, 5);
   expect(flight(s)!.stream).toBe('$66E4E');
   const launchClock = 14_877;
@@ -98,7 +101,9 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
     }
     if (landed === null && s.snapshot.location === METIS) {
       landed = flight(s)!.frameWord;
-      expect(() => restore(s)).toThrow('Excluded TOURCRAFT return');
+      expect(
+        new TourcraftSession(content, restore(s).snapshot).snapshot
+      ).toEqual(s.snapshot);
     }
     if (flight(s)!.frameWord === 856 && flight(s)!.mode !== 'foot') {
       leave = [seconds, accumulator];
@@ -163,4 +168,46 @@ test('a second outward flight from the return’s exit lands on TOLOSA as the fi
   }).toEqual(arrival);
   expect(flight(s)!.stream).toBe('$66D2A');
   expect(() => restore(s)).not.toThrow();
+});
+
+/// #1257: a Save at each phase of the return resumes to the uninterrupted run's first on-foot
+/// frame on METIS, Session State for Session State.
+test('Save and Resume on the return: after B on TOLOSA, in space, after the METIS Body Landing and in the descent', () => {
+  const r = new Resumes(content, onTolosa());
+  const s = r.run;
+  until(s, () => !s.snapshot.narrative.flags[6], 2000);
+  s.setClock(14_877, 947 + 11 * 32);
+  press(s, 'board');
+  expect(s.snapshot.tourcraft!.armed).toBe(true);
+  expect(flight(s)).toBeNull();
+  r.save();
+  const step = (until: (x: TourcraftSession) => boolean) =>
+    r.play(x => {
+      for (let n = 0; n < 1200 && !until(x); n += 1) {
+        x.advance(11 / 50);
+      }
+      expect(until(x)).toBe(true);
+    });
+  step(x => flight(x)?.mode === 'space');
+  expect(s.snapshot.location).toBe(65_535);
+  r.save();
+  step(x => x.snapshot.location === METIS);
+  expect(flight(s)!.frameWord).toBe(352);
+  r.save();
+  // Landed on METIS, a flight in space contradicts its Body.
+  s.deliverEvents(() => true);
+  const landed = structuredClone(s.captureResume());
+  saved(landed, 'tourcraft', 'flight')['mode'] = 'space';
+  expect(() => readTourcraftResume(landed, content)).toThrow(
+    'Flight Location disagrees'
+  );
+  step(x => flight(x)!.frameWord >= 700);
+  expect(flight(s)!.mode).toBe('surface');
+  r.save();
+  step(x => flight(x)!.mode === 'foot');
+  expect(s.snapshot.cell).toBe(SPACEPORT);
+  expect([s.snapshot.clock.seconds, s.snapshot.clock.accumulator]).toEqual([
+    27_440, 72
+  ]);
+  r.expectSame();
 });

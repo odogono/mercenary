@@ -40,7 +40,7 @@ Most Dion bugs are "Damocles does this and Dion does not". Read the Damocles own
 
 When an interpolation, cadence or input change touches one Title, check every row above for the other.
 
-`tourcraftSession.ts` orchestrates actions and atomic frames. New mutable owners must survive the Save codec and restore validation before the first frame is published. Browser Save/Resume checks live in `web/e2e/dion-tourcraft.e2e.ts`. The Solution Playthrough in `web/playthrough/dion/` plays a published Mercenary III solution by keys, from a New Game or from a start `starts.ts` builds with the session’s own actions and round-trips through the Save codec; its [Gap Ledger](../research/dion-solution-playthrough-ledger.md) lists what the session cannot follow yet. Run it with `bun run test:playthrough --project dion`.
+`tourcraftSession.ts` orchestrates actions and atomic frames. New mutable owners must survive the Save codec and restore validation before the first frame is published. To prove a feature resumes, save it mid-way with `Resumes` in `web/test/dion-journey.ts`: it replays every resumed run alongside the uninterrupted one and requires the same Session State at the end. Browser Save/Resume checks live in `web/e2e/dion-tourcraft.e2e.ts`. The Solution Playthrough in `web/playthrough/dion/` plays a published Mercenary III solution by keys, from a New Game or from a start `starts.ts` builds with the session’s own actions and round-trips through the Save codec; its [Gap Ledger](../research/dion-solution-playthrough-ledger.md) lists what the session cannot follow yet. Run it with `bun run test:playthrough --project dion`.
 
 ## Current decisions and historical evidence
 
