@@ -46,6 +46,30 @@ export const launch = async (page: Page): Promise<void> => {
 /// the nearest; the crossing comes in from the side its neighbours leave most open.
 const APPROACH = 4500;
 
+/// `data-space`'s `x y z`, or null out of space.
+const spacePosition = (text: string | null): Point | null => {
+  if (text === null || text === '') {
+    return null;
+  }
+  const [x, , z] = text.split(' ').map(Number);
+  return { x: x!, z: z! };
+};
+
+/// How near the segment from `a` to `b` passes `point`.
+const segmentDistance = (a: Point, b: Point, point: Point): number => {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const length = dx * dx + dz * dz;
+  const t =
+    length === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / length)
+        );
+  return Math.hypot(a.x + t * dx - point.x, a.z + t * dz - point.z);
+};
+
 /// In space, fly to the Body at table offset `offset` until the craft arrives over it. The
 /// crossing first draws clear of the Body it left, then flies to a point `APPROACH` out on the
 /// open side of the Body, stops, and flies at the centre. Resolves aboard, over the Body.
@@ -65,14 +89,23 @@ export const crossTo = async (
     throw new SteeringError(`no Body at offset ${offset}`);
   }
   const [cx, , cz] = target.centre as [number, number, number];
+  const from = spacePosition(await attribute(page, 'space'));
+  if (from === null) {
+    throw new SteeringError('not in space');
+  }
+  const middle = { x: cx, z: cz };
   const neighbours = all.filter(
     body =>
       body.offset !== offset &&
       Math.hypot(body.centre[0]! - cx, body.centre[2]! - cz) < 4 * APPROACH
   );
-  // Of the eight ways in, the one whose approach point lies farthest from every neighbour.
+  // Of the eight ways in, the one whose two legs, out here to the approach point and in to the
+  // centre, pass farthest outside every neighbour's arrival. The approach point alone is not
+  // enough: from GAEA, DION's north approach point is clear, but the way to it passes 262
+  // units outside CLOTHO's arrival, which a few units of heading error carry the craft into
+  // (#1277).
   let approach = { x: cx, z: cz - APPROACH };
-  let clearest = -1;
+  let clearest = -Infinity;
   for (let eighth = 0; eighth < 8; eighth += 1) {
     const angle = (eighth * Math.PI) / 4;
     const point = {
@@ -80,9 +113,15 @@ export const crossTo = async (
       z: cz + Math.cos(angle) * APPROACH
     };
     const clearance = Math.min(
-      ...neighbours.map(body =>
-        Math.hypot(body.centre[0]! - point.x, body.centre[2]! - point.z)
-      )
+      ...neighbours.map(body => {
+        const at = { x: body.centre[0]!, z: body.centre[2]! };
+        return (
+          Math.min(
+            segmentDistance(from, point, at),
+            segmentDistance(point, middle, at)
+          ) - body.arrival
+        );
+      })
     );
     if (clearance > clearest) {
       clearest = clearance;
@@ -137,9 +176,13 @@ export const crossTo = async (
       const trace: string[] = [];
       let sampledAt = 0;
       let leg: 'approach' | 'centre' | 'leave' = 'leave';
+      let last: { x: number; y: number; z: number } | null = null;
       for (;;) {
         await nextFrame();
         const at = position();
+        if (at !== null) {
+          last = at;
+        }
         if (at === null) {
           key('ArrowLeft', false);
           key('ArrowRight', false);
@@ -147,7 +190,8 @@ export const crossTo = async (
           key('ArrowDown', false);
           return {
             arrived: Number(node.dataset['location']),
-            pilot: node.dataset['pilot'] ?? ''
+            pilot: node.dataset['pilot'] ?? '',
+            trace: `${trace.join(' | ')} | ${leg} at ${last?.x}, ${last?.y}, ${last?.z}`
           };
         }
         if (performance.now() > deadline) {
@@ -218,7 +262,7 @@ export const crossTo = async (
   }
   if (outcome.arrived !== offset) {
     throw new SteeringError(
-      `left space over Body ${outcome.arrived}, not ${offset}`
+      `left space over Body ${outcome.arrived}, not ${offset}; trace: ${outcome.trace}`
     );
   }
   if (outcome.pilot === 'none') {
