@@ -25,7 +25,8 @@ const EAGLE = 3;
 
 const ETA_HOUSE: Place = { cell: 0x38, floor: 0, group: 18 };
 const STORES: Place = { cell: 0x29, floor: 0, group: 18 };
-const SNOW_ISLE_CELL = 0x43;
+/// The Snow Isle Trading Post at 03-04, where the POWERGLOVE is the counter's offer.
+const SNOW_ISLE: Place = { cell: 0x43, floor: 0, group: 16 };
 
 const A_TO_Z = 46;
 const RED_BEACON = 41;
@@ -174,21 +175,31 @@ test('Chapter 2: METIS to ERIS, and the A–Z computer, the Red Beacon Locator a
       'Snow Isle 03-04'
     );
     parked = landing.at;
-    if (!(await standsIn(page, ERIS, SNOW_ISLE_CELL))) {
+    if (!(await standsIn(page, ERIS, SNOW_ISLE.cell))) {
       throw new SteeringError(
         `landed ${Math.round(landing.off)} from the POWERGLOVE, in cell ${(await number(page, 'cell')).toString(16)}`
       );
     }
   });
 
-  await chapter.step(STEP.powerglove, () =>
-    take(
+  // The POWERGLOVE lies in the Trading Post's shop room (region 9), so the post offers it
+  // (`$56286`), and a Take of the offer is a purchase only that room allows (`$55364`). Its price
+  // is nothing. The way in is the south door, round the hall, and the shop's north door.
+  await chapter.step(STEP.powerglove, async () => {
+    const post = await structureAt(page, SNOW_ISLE);
+    await take(
       POWERGLOVE,
       /^POWERGLOVE$/,
-      at => ({ x: at.x, z: at.z - 300 }),
-      to => walk(page, [{ name: 'beside the POWERGLOVE', radius: 40, to }])
-    )
-  );
+      at => ({ x: at.x, z: at.z + REACH }),
+      to =>
+        walkThrough(
+          page,
+          post,
+          { x: to.x - post.origin.x, z: to.z - post.origin.z },
+          'beside the POWERGLOVE'
+        )
+    );
+  });
 
   await chapter.finish();
 });
