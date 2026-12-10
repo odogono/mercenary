@@ -8,7 +8,7 @@ import {
 } from '../src/dion/enhancedScene.ts';
 import { captureDionParts } from '../src/dion/frame.ts';
 import { generalCamera, levelCamera, toCamera } from '../src/dion/raster.ts';
-import { dionFrameState } from '../src/dion/session.ts';
+import { dionWalkerFrameState } from '../src/dion/session.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { formMesh } from '../src/enhanced/forms.ts';
@@ -64,7 +64,7 @@ const points: readonly (readonly [number, number, number])[] = [
 describe("the shared planner's Pose of a Dion camera", () => {
   test('turns a level camera onto the same view', () => {
     for (const heading of [0, 1, 255, 256, 511, 700, 1023]) {
-      const { cameraAngles, ...level } = dionFrameState(
+      const { cameraAngles, ...level } = dionWalkerFrameState(
         new TourcraftSession(tourcraft).snapshot
       );
       void cameraAngles;
@@ -79,7 +79,7 @@ describe("the shared planner's Pose of a Dion camera", () => {
   });
 
   test('turns a pitched and banked camera onto the same view', () => {
-    const base = dionFrameState(new TourcraftSession(tourcraft).snapshot);
+    const base = dionWalkerFrameState(new TourcraftSession(tourcraft).snapshot);
     for (const [roll, pitch, yaw] of [
       [0, 40, 300],
       [60, 0, 10],

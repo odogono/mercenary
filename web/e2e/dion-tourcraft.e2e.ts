@@ -243,8 +243,9 @@ test('production keyboard journey, flight Save/Load and reload Resume through au
       localStorage.getItem('mercenary.browser-shell.dion.session-resume.v1')!
     )
   );
-  expect(ambient.snapshot.snapshot.taxi.call).toBe(false);
-  expect(ambient.snapshot.snapshot.taxi.passenger).toBe(false);
+  // `*` called TOLOSA's taxi; B, facing the TOURCRAFT, boarded no taxi (#1253, #1263).
+  expect(ambient.snapshot.snapshot.tourcraft.buses.ride.call).toBe(true);
+  expect(ambient.snapshot.snapshot.tourcraft.buses.ride.passenger).toBe(0);
   expect(loaded && restored).toBe(true);
   expect(
     await page.evaluate(() =>

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
+import { TAXI_WAIT } from '../src/dion/buses.ts';
 import { dionControlActions } from '../src/dion/controls.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftFlight } from '../src/dion/tourcraftFlight.ts';
@@ -21,14 +22,19 @@ class EagleSession extends TourcraftSession {
   protected override admissionFlags(): number {
     return 0x40_00;
   }
+  /// B's countdown against METIS's fleet, waiting at its stop (#1263).
   boardTaxi() {
     this.target(16);
+    const tourcraft = this.state.tourcraft!;
     this.state = {
       ...this.state,
       admission: 10,
-      taxi: { ...this.state.taxi, counter: 2 }
+      tourcraft: {
+        ...tourcraft,
+        buses: { ...tourcraft.buses!, counter: TAXI_WAIT }
+      }
     };
-    this.admit();
+    (this as unknown as { admitFleet(): void }).admitFleet();
   }
   target(slot: number) {
     this.state = {

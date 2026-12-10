@@ -55,7 +55,8 @@ test('rejects contradictory progressed aliases and active reader/cursor custody 
   });
   expect(first).not.toBeNull();
   for (const mutation of [
-    (v: unknown) => change(v, ['snapshot', 'taxi'], 'passenger', true),
+    (v: unknown) =>
+      change(v, ['snapshot', 'tourcraft', 'buses', 'ride'], 'passenger', 16),
     (v: unknown) =>
       change(v, ['snapshot', 'tourcraft', 'flight'], 'mode', ['surface']),
     (v: unknown) => change(v, ['snapshot'], 'frameCounter', 65_000),

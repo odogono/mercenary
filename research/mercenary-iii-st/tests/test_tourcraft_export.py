@@ -683,17 +683,32 @@ class TourcraftExportTests(unittest.TestCase):
         # Key `$46`'s block belongs to no taxi Dion offers.
         self.assertNotIn(0x46, {r['key'] for r in drivers['records']})
 
-    def test_island_services_skip_metis_and_pin_their_routines(self):
+    def test_island_services_export_every_group_and_pin_their_routines(self):
         with self.assertRaisesRegex(ValueError, 'passenger rows'):
             island_services(self.spec, Ram(bytes(RAM_SIZE)))
         opening = ROOT / 'restricted/mercenary-iii-708/presentation/exact2/start.ram'
         if not opening.is_file():
             self.skipTest('Restricted Material is not linked')
         services = island_services(self.spec, Ram.load(opening))
-        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55, 56])
-        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([g['group'] for g in services['groups']], [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52, 53, 54, 55, 56])
+        self.assertEqual([len(g['buses']) for g in services['groups']], [0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['taxis']) for g in services['groups']], [0, 0, 1, 0, 3, 0, 0, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual([len(g['passengers']) for g in services['groups']], [0, 2, 1, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        # METIS's group 3, exported like every other (#1263), is the reviewed METIS taxi of
+        # payload/dion/service.json: its list, rate, metadata, route and destinations.
+        reviewed = json.loads((ROOT / 'payload/dion/service.json').read_text())
+        metis = next(g for g in services['groups'] if g['group'] == 3)
+        [taxi] = metis['taxis']
+        self.assertEqual(metis['list'], reviewed['taxi']['lookup']['definitions'])
+        self.assertEqual(taxi['source'], reviewed['taxi']['source'])
+        self.assertEqual((taxi['slot'], taxi['rate'], taxi['fare']), (16, reviewed['taxi']['rate'], 0))
+        self.assertEqual(f"${taxi['metadata']:08X}", reviewed['taxi']['metadata'])
+        self.assertEqual([[p['x'], p['z'], p['control']] for p in taxi['route']],
+                         [[*p['cell'], p['control']] for p in reviewed['taxi']['points']])
+        cells = [f"${p['z']:X}{p['x']:X}" for p in taxi['route']]
+        self.assertEqual([cells.index(d['code']) for d in reviewed['destinations']],
+                         [d['routeIndex'] for d in reviewed['destinations']])
+        self.assertEqual([d['code'] for d in reviewed['destinations']], ['$62', '$60', '$02'])
         clotho_bus = next(g for g in services['groups'] if g['group'] == 50)['buses'][0]
         self.assertEqual((clotho_bus['slot'], clotho_bus['rate'], clotho_bus['routeNumber'], len(clotho_bus['route'])),
                          (16, 512, 13616, 28))

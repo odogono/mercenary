@@ -3,14 +3,18 @@ import {
   LIFT_REGION,
   LIFT_STEP_TICKS
 } from '../structure/lift.ts';
-import { boardable, serviceRecords, taxiDestinations } from './buses.ts';
+import {
+  boardable,
+  newGameFleet,
+  serviceRecords,
+  taxiDestinations
+} from './buses.ts';
 import { DION_DEBRIS_PASSES } from './debris.ts';
 import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
 import { documentItems, openRow } from './head.ts';
 import { bool, int, list, record } from './read.ts';
-import { readDionResume } from './restore.ts';
-import { createTaxi } from './service.ts';
+import { readDionSnapshot } from './restore.ts';
 import type { DionResumeRecord, DionSnapshot } from './session.ts';
 import {
   OUTWARD_FLIGHT,
@@ -167,38 +171,30 @@ const servicesBody = (content: TourcraftContent, group: number) =>
     b.islands.some(i => i.group === group)
   )?.offset;
 
-/// The cells the panel may name in a Save (#1257). Aboard a fleet service the card names the
-/// ridden group's labelled cells, the chosen destination on a Taxi and the named Bus Stop on
-/// a Bus; otherwise the inherited METIS set stands. `readBuses` ties the cell to the ride.
-const rideCardDestinations = (
+/// The cells the panel may name in a Save (#1257, #1263): none, or one of the bound group's
+/// labelled cells, the chosen destination on a Taxi and the named Bus Stop on a Bus. In
+/// space no group is bound. `readBuses` ties the cell to the ride.
+const cardDestinations = (
   raw: Readonly<Record<string, unknown>>,
   content: TourcraftContent
-): ReadonlySet<number> | undefined => {
+): ReadonlySet<number> => {
   const e = raw['tourcraft'];
   const b =
     typeof e === 'object' && e !== null
       ? (e as Record<string, unknown>)['buses']
       : null;
-  if (typeof b !== 'object' || b === null) {
-    return undefined;
-  }
-  const { group, ride } = b as Record<string, unknown>;
-  if (
-    typeof group !== 'number' ||
-    typeof ride !== 'object' ||
-    ride === null ||
-    (ride as Record<string, unknown>)['passenger'] === 0
-  ) {
-    return undefined;
+  const group =
+    typeof b === 'object' && b !== null
+      ? (b as Record<string, unknown>)['group']
+      : null;
+  if (raw['location'] === 65_535 || typeof group !== 'number') {
+    return new Set([0]);
   }
   const labels = content.head.locationLabels.get(group);
   return new Set([0, ...(labels?.records.keys() ?? [])]);
 };
 
-type RideState = Pick<
-  DionSnapshot,
-  'cardDestination' | 'eye' | 'location' | 'taxi'
->;
+type RideState = Pick<DionSnapshot, 'cardDestination' | 'eye' | 'location'>;
 
 /// The bound island's service state: null, or one bus or taxi per record of that group's list
 /// in slot order from 16, each moving by its record's word, with each field within its
@@ -349,7 +345,6 @@ const readRide = (
     throw new Error('Taxi Call held aboard');
   }
   if (
-    state.taxi.passenger ||
     armed === true ||
     (typeof flight === 'object' &&
       flight !== null &&
@@ -445,17 +440,17 @@ export const readTourcraftResume = (
   const admitted = tourcraftNarrativeContent(content);
   // The selector-specific check below bounds the index; the base decoder takes the longest
   // admitted pilot sequence (CHALDEA's `$0440` has eight).
-  const base = readDionResume(
+  const base = readDionSnapshot(
     value,
     undefined,
     Math.max(...[...admitted.service.headTurns.values()].map(d => d.length)),
     false,
-    rideCardDestinations(raw, content)
+    cardDestinations(raw, content)
   );
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
   // would otherwise ignore, before assigning the expanded owners.
   keys(raw, [...Object.keys(base.snapshot), 'tourcraft'], 'state');
-  for (const name of ['clock', 'driver', 'gauges', 'sign', 'taxi'] as const) {
+  for (const name of ['clock', 'driver', 'gauges', 'sign'] as const) {
     keys(raw[name], Object.keys(base.snapshot[name]), name);
   }
   keys(n['message'], Object.keys(base.snapshot.narrative.message), 'message');
@@ -464,9 +459,6 @@ export const readTourcraftResume = (
   }
   for (const [i, v] of base.snapshot.eye.entries()) {
     unsigned(v, `eye[${i}]`);
-  }
-  for (const [i, v] of base.snapshot.taxi.position.entries()) {
-    unsigned(v, `taxi.position[${i}]`);
   }
   if (base.snapshot.narrative.stack.length > 8) {
     throw new Error('Return stack exceeds eight');
@@ -940,7 +932,8 @@ export const readTourcraftResume = (
           remaining: 0,
           selector: 0
         }) ||
-      JSON.stringify(state.taxi) !== JSON.stringify(createTaxi(admitted)) ||
+      JSON.stringify(e['buses']) !==
+        JSON.stringify(newGameFleet(content, admitted)) ||
       state.sign.code !== 32 ||
       state.sign.index !== 0 ||
       state.reveal !== 49 - state.tick ||
@@ -1430,16 +1423,6 @@ export const readTourcraftResume = (
       if (!allowed.includes(a['bodyOffset'] as number)) {
         throw new Error('Wrong TOURCRAFT Body');
       }
-    } else if (a['slot'] === 16 && e['buses'] === null) {
-      const taxi = base.snapshot.taxi;
-      if (
-        a['bodyOffset'] !== surfaceBody(base.snapshot.location) ||
-        a['cell'] !== taxi.cell ||
-        a['yaw'] !== ((taxi.heading >>> 2) & 255) ||
-        JSON.stringify(a['position']) !== JSON.stringify(taxi.position)
-      ) {
-        throw new Error('Wrong ambient taxi residence');
-      }
     }
   });
   if (e['flight'] !== null) {
@@ -1525,9 +1508,6 @@ export const readTourcraftResume = (
     ) {
       throw new Error('Premature playback exit');
     }
-    if (base.snapshot.taxi.passenger) {
-      throw new Error('Conflicting passenger custody');
-    }
     if (manual) {
       if (
         f['nextAction'] !== 0 ||
@@ -1578,7 +1558,7 @@ export const readTourcraftResume = (
   } else if (!bodies.includes(base.snapshot.location)) {
     throw new Error('Missing flight for Location');
   }
-  if (e['armed'] && (e['flight'] !== null || base.snapshot.taxi.passenger)) {
+  if (e['armed'] && e['flight'] !== null) {
     throw new Error('Invalid armed playback');
   }
   const world = tourcraftFrameWorld(

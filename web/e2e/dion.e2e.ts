@@ -260,7 +260,7 @@ test('/dion activates and calls through keyboard controls, saves and reloads its
     )
   );
   expect(saved.identity.title).toBe('dion');
-  expect(saved.snapshot.snapshot.taxi.call).toBe(true);
+  expect(saved.snapshot.snapshot.tourcraft.buses.ride.call).toBe(true);
   await page.reload();
   await expect(screen).toHaveAttribute('data-state', 'ready');
   await expect(screen).toHaveAttribute('data-call', 'true');

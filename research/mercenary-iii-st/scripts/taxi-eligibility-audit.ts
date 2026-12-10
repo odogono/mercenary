@@ -37,7 +37,7 @@ export const auditTaxiEligibility = async ({ includeLate = true } = {}) => {
   });
   assert.equal(
     expanded.contentSha256,
-    "6f9a2554c941973a7d311883561f193000179843ce5144222f9f5c2e8783bcb2",
+    "42e929e9797ec380c265dbccd4628d000facebbc00f15f6a8c2ce810a9ff281a",
   );
   return withTaxiSource(async (source) => {
     const controls = source.dionControlCaptures(source.content);

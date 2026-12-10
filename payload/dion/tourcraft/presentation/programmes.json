@@ -7641,6 +7641,201 @@
       },
       {
         "buses": [],
+        "group": 3,
+        "list": "$41F18",
+        "passengers": [
+          {
+            "cell": 2,
+            "descriptor": 558,
+            "fare": 0,
+            "head": 279,
+            "heading": 508,
+            "message": 41,
+            "poseSource": {
+              "range": [
+                "$66D2A",
+                "$66D34"
+              ],
+              "sha256": "d7652b93c856f99c8632c8f9456373853be7fde0bc29bdae5ede4e0375c9525f"
+            },
+            "slot": 13,
+            "source": {
+              "range": [
+                "$51ADE",
+                "$51AEE"
+              ],
+              "sha256": "6009369e896131922b057eea2b698c8b1c58e872753e11fd6afa70318f3afdf0"
+            },
+            "x": 165771620,
+            "yaw": 127,
+            "z": 69892274,
+            "zone": 0
+          }
+        ],
+        "pointerSource": {
+          "range": [
+            "$41808",
+            "$4180A"
+          ],
+          "sha256": "90b2d5f2ccd3e9e445f92d77500154feebdbad74c9dc368adc67a4f79702a666"
+        },
+        "source": {
+          "range": [
+            "$41F18",
+            "$41F5A"
+          ],
+          "sha256": "1e94788c19b9e47b7937dff51b7fd614ef019d6767592f7d72a07a5c1d49382b"
+        },
+        "taxis": [
+          {
+            "fare": 0,
+            "metadata": 623378958,
+            "rate": -1024,
+            "route": [
+              {
+                "control": 0,
+                "x": 2,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 1,
+                "z": 6
+              },
+              {
+                "control": 0,
+                "x": 0,
+                "z": 6
+              },
+              {
+                "control": 3,
+                "x": 0,
+                "z": 5
+              },
+              {
+                "control": 7,
+                "x": 0,
+                "z": 4
+              },
+              {
+                "control": 7,
+                "x": 0,
+                "z": 3
+              },
+              {
+                "control": 3,
+                "x": 0,
+                "z": 2
+              },
+              {
+                "control": 0,
+                "x": 0,
+                "z": 1
+              },
+              {
+                "control": 1,
+                "x": 1,
+                "z": 1
+              },
+              {
+                "control": 1,
+                "x": 2,
+                "z": 1
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 1
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 2,
+                "z": 0
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 0
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 0
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 1
+              },
+              {
+                "control": 1,
+                "x": 4,
+                "z": 2
+              },
+              {
+                "control": 0,
+                "x": 4,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 3,
+                "z": 3
+              },
+              {
+                "control": 1,
+                "x": 2,
+                "z": 3
+              },
+              {
+                "control": 0,
+                "x": 1,
+                "z": 3
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 4
+              },
+              {
+                "control": 2,
+                "x": 1,
+                "z": 5
+              },
+              {
+                "control": 0,
+                "x": 1,
+                "z": 6
+              }
+            ],
+            "slot": 16,
+            "source": {
+              "range": [
+                "$41F18",
+                "$41F58"
+              ],
+              "sha256": "44c095d23f33c8bcaae37bf233dcccfc9a8b655579d4a8c25e55838cfdf10c5a"
+            }
+          }
+        ]
+      },
+      {
+        "buses": [],
         "group": 4,
         "list": "$41AA6",
         "passengers": [],

@@ -216,7 +216,7 @@ What differs from METIS's taxi:
 
 | Group | Route table | Labels | Narrative and scripts | Fare | Exported now | Missing for a port |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 3 METIS | `$41F18..$41F58` | 4, 3 on the route | Key `$0E`; `$33`, `$34`, `$40`–`$42` | 0 | `payload/dion/service.json`; `scripts.json` has `$33`, `$34`; `head.json` labels | Scripts `$40`–`$42` |
+| 3 METIS | `$41F18..$41F58` | 4, 3 on the route | Key `$0E`; `$33`, `$34`, `$40`–`$42` | 0 | `islandServices` (#1263), checked against `payload/dion/service.json`; every Driver Script (#1262); `head.json` labels | Nothing |
 | 23 TOLOSA | `$42AC8..$42AF2` | 2 | Key `$12`; `$35`, `$43` | 0 | `ambientTaxi`; `head.json` labels | Narrative and scripts |
 | 5 VESTA | `$41F5A..$4203E` | 8 | Keys `$0A`, `$06`, `$42`; blocks `$4187C..$41920`, `$41A00..$41A54`; scripts `$07`–`$0D`, `$60`–`$6D` | 111.11 | `islandServices` route, metadata and fare (`price`); `head.json` labels | Narrative, scripts, cabin sequences, fare charging |
 | 8 LOGOS | `$42040..$4208C` | 7 | Key `$1A`; block `$41974..$419A0`; `$38`–`$3B`, `$4D`–`$53` | 1,111.11 | As VESTA | As VESTA |

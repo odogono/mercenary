@@ -3,6 +3,7 @@ import {
   type SessionResumeStorage
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
+import { taxiBranch } from './buses.ts';
 import { list, record } from './read.ts';
 import {
   DION_STORAGE,
@@ -20,7 +21,7 @@ import {
 } from './tourcraftRestore.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
 
-export const TOURCRAFT_SAVE_SCHEMA_VERSION = 21;
+export const TOURCRAFT_SAVE_SCHEMA_VERSION = 22;
 const MAX_BYTES = 262_144;
 const limit = (encoded: string) => {
   if (new TextEncoder().encode(encoded).length > MAX_BYTES) {
@@ -31,7 +32,12 @@ export const tourcraftWhere = (session: TourcraftSession) => {
   const s = session.snapshot;
   const name =
     s.location === 65_535 ? 'SPACE' : bodyName(session.promoted, s.location);
-  return `${name} ${s.cell & 15}-${s.cell >> 4}${s.tourcraft?.flight?.mode !== 'foot' && s.tourcraft?.flight ? (s.tourcraft.flight.pilot === 'eagle' ? ' · EAGLE' : ' · TOURCRAFT') : s.taxi.passenger ? ' · TAXI' : ''}`;
+  const fleet = s.tourcraft?.buses;
+  const taxi =
+    fleet != null &&
+    fleet.ride.passenger !== 0 &&
+    taxiBranch(session.promoted, fleet.group);
+  return `${name} ${s.cell & 15}-${s.cell >> 4}${s.tourcraft?.flight?.mode !== 'foot' && s.tourcraft?.flight ? (s.tourcraft.flight.pilot === 'eagle' ? ' · EAGLE' : ' · TOURCRAFT') : taxi ? ' · TAXI' : ''}`;
 };
 export const encodeTourcraftRecord = (
   content: TourcraftContent,
@@ -69,7 +75,7 @@ export const encodeTourcraftRecord = (
 export const decodeTourcraftRecord = (
   encoded: string,
   content: TourcraftContent
-): DionSaveRecord => {
+): DionSaveRecord<DionResumeRecord> => {
   try {
     limit(encoded);
     const r = record(JSON.parse(encoded), 'Save');

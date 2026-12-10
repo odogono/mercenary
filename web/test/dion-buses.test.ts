@@ -302,5 +302,14 @@ test("passenger rows place their slots at the rows' poses", () => {
     ).toBe(true);
   }
   expect(passengerRows(content, 16)).toEqual([]);
-  expect(() => passengerRows(content, 3)).toThrow('group 3');
+  // METIS's row is the TOURCRAFT where the opening holds it (#1263).
+  expect(passengerRows(content, 3)).toEqual([
+    {
+      cell: 2,
+      position: [165_771_620, 0, 69_892_274],
+      slot: 13,
+      yaw: 127,
+      zone: 0
+    }
+  ]);
 });

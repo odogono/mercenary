@@ -1,3 +1,4 @@
+import type { DionContent } from './content.ts';
 import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 
 /// The buses and passenger rows an island's bind installs on ERIS (#1067), as pure
@@ -22,8 +23,8 @@ import type { IslandRoutePoint, TourcraftContent } from './tourcraftContent.ts';
 /// - the descent's terminator, with a passenger, sets the player down (`$51D72`): the
 ///   passenger is cleared, every slot goes back to Y = 25 and C to 0. The Stop Request stays.
 ///
-/// The taxi branch (`$51EC6`, rate negative) serves every taxi group but METIS's (#1253,
-/// docs/research/mercenary-iii-services-census.md). A taxi moves at the negated rate. The
+/// The taxi branch (`$51EC6`, rate negative) serves every taxi group, METIS's included (#1253,
+/// #1263, docs/research/mercenary-iii-services-census.md). A taxi moves at the negated rate. The
 /// group shares one counter, one height pointer and one in-cell flag, so its whole fleet
 /// halts and rises together:
 ///
@@ -55,7 +56,7 @@ export interface DionBus {
   readonly slot: number;
   readonly yaw: number;
   /// `$641F+o`. While the bus shares the player's cell the original takes it from
-  /// `$59F08`, which is not modelled: it is 0 here, as it is out of the player's cell.
+  /// `$59F08`, which the session samples after each pass; 0 out of the player's cell.
   readonly zone: number;
 }
 export interface DionBusService {
@@ -156,9 +157,8 @@ export const busHeights = (content: TourcraftContent): readonly number[] => [
 const lane = (long: number, low: number): number => ((long & HIGH) | low) >>> 0;
 
 /// `$51F40` for a bus without a passenger: take the point at `cursor` as current and head
-/// for the next. This is TOLOSA's rule in `service.ts` `nextPoint`, but that one is bound
-/// to the D1 content's single taxi route and rate and writes only one lane, so it is not
-/// reused: here the X/Z low words are first set to `$7F80`/`$8080`, a decreasing
+/// for the next. The D1 witness's `service.ts` `nextPoint` is bound to the D1 content's
+/// single taxi route and rate and writes only one lane, so it is not reused: here the X/Z low words are first set to `$7F80`/`$8080`, a decreasing
 /// direction moves by NOT r (−r−1), and the high words are never snapped. The caller
 /// sets C = 35 and P to the descent start.
 const nextPoint = (
@@ -224,7 +224,8 @@ const cellUpdate = (
     return { bus: { ...bus, cell: 0, zone: 0 }, hit: false };
   }
   const cell = ((dz << 4) | dx) & 0xff;
-  // The zone of a bus in the player's cell (`$59F08`) is not modelled.
+  // The zone of a bus in the player's cell (`$59F08`) needs the bound cell's detail; the
+  // session samples it after the pass (`sampleZones`).
   return { bus: { ...bus, cell, zone: 0 }, hit: cell === playerCell };
 };
 
@@ -268,8 +269,6 @@ export const serviceRecords = (
 export const taxiBranch = (content: TourcraftContent, group: number): boolean =>
   groupOf(content, group).taxis.some(t => t.slot === FIRST_BUS_SLOT);
 
-export { METIS_TAXI_KEY } from './tourcraftContent.ts';
-
 /// The Driver Script key `$6ECF` of the taxi in `slot`: its metadata long's low byte (#1262).
 export const taxiKey = (
   content: TourcraftContent,
@@ -289,15 +288,20 @@ const routes = (content: TourcraftContent, service: DionBusService) =>
   serviceRecords(content, service.group);
 
 /// One step's result: the service; the arrival message `$51FCA` requested, if any; whether
-/// the ridden bus turned at a point (`$51E14` then reads the next stop); and whether the
-/// player was set down (`$51D72`).
+/// the ridden bus turned at a point (`$51E14` then reads the next stop); whether the player
+/// was set down (`$51D72`); and whether a taxi fleet's stop armed the set-down sound on its
+/// first descent step (`$51E84`) or the lift-off sound on its first rise step (`$51E3E`).
 interface Stepped {
+  readonly descends: boolean;
+  readonly liftOff: boolean;
   readonly message: number;
   readonly service: DionBusService;
   readonly setDown: boolean;
   readonly turned: boolean;
 }
 const still = (service: DionBusService): Stepped => ({
+  descends: false,
+  liftOff: false,
   message: 0,
   service,
   setDown: false,
@@ -353,9 +357,8 @@ const moveAll = (
     return updated.bus;
   });
   return {
+    ...still({ ...service, buses, counter, height, inCell, ride }),
     message,
-    service: { ...service, buses, counter, height, inCell, ride },
-    setDown: false,
     turned
   };
 };
@@ -368,6 +371,10 @@ const withY = (service: DionBusService, y: number): DionBusService => ({
     position: [bus.position[0], y, bus.position[2]]
   }))
 });
+
+/// The index of the rise's first height in `busHeights`: past the descent and its `$FF`.
+const riseStart = (heights: readonly number[]): number =>
+  heights.indexOf(TERMINATOR) + 1;
 
 /// `$51E58`: the taxi fleet's stop. C counts down from 35; at 34 the descent writes its next
 /// height and returns C to 35 until its terminator; then C settles at 2 to wait, or at 1
@@ -384,27 +391,33 @@ const taxiStop = (
   // P stays within `$51CA2..$51CC4`; the bytes past it are `$FF` as well.
   const b = heights[service.height] ?? TERMINATOR;
   if (counter === 0) {
-    // `$51E24` rise: a terminator leaves P in place.
-    return still(
-      b & 0x80
-        ? { ...service, counter }
-        : { ...withY(service, b), counter: 1, height: service.height + 1 }
-    );
+    // `$51E24` rise: a terminator leaves P in place. The first height arms the lift-off.
+    return b & 0x80
+      ? still({ ...service, counter })
+      : {
+          ...still({
+            ...withY(service, b),
+            counter: 1,
+            height: service.height + 1
+          }),
+          liftOff: service.height === riseStart(heights)
+        };
   }
   if (counter > DESCENT_COUNT) {
     return moveAll(content, { ...service, counter }, playerCell, origin);
   }
   if (counter === DESCENT_COUNT) {
-    // `$51E6A` descend: P advances past a terminator too.
-    return still(
-      b & 0x80
-        ? { ...service, counter, height: service.height + 1 }
-        : {
+    // `$51E6A` descend: P advances past a terminator too. The first height arms the set-down.
+    return b & 0x80
+      ? still({ ...service, counter, height: service.height + 1 })
+      : {
+          ...still({
             ...withY(service, b),
             counter: counter + 1,
             height: service.height + 1
-          }
-    );
+          }),
+          descends: service.height === 0
+        };
   }
   return still(
     service.ride.start
@@ -532,6 +545,67 @@ export const installBuses = (
   };
 };
 
+/// The bound group's fleet as a New Game finds it, where the opening capture holds slot 16
+/// part-way along its route (`$6C8C` progress, `$6C4C` cursor) rather than where `$51BEE`
+/// would install it. Each other service is installed; the fleet is empty, with no call.
+export const openingFleet = (
+  content: TourcraftContent,
+  group: number,
+  origin: readonly [number, number],
+  opening: {
+    readonly cell: number;
+    readonly position: readonly [number, number, number];
+    readonly progress: number;
+    readonly routeIndex: number;
+    readonly yaw: number;
+  }
+): DionBusService => {
+  const installed = installBuses(content, group, origin);
+  const records = serviceRecords(content, group);
+  return {
+    ...installed,
+    buses: installed.buses.map((bus, i) =>
+      bus.slot === FIRST_BUS_SLOT
+        ? {
+            ...nextPoint(bus, records[i]!.route, opening.routeIndex),
+            cell: opening.cell,
+            position: [
+              opening.position[0] >>> 0,
+              opening.position[1],
+              opening.position[2] >>> 0
+            ],
+            progress: opening.progress,
+            yaw: opening.yaw
+          }
+        : bus
+    ),
+    counter: 0
+  };
+};
+
+/// A New Game's fleet: the opening's bound group, with slot 16 where the opening capture
+/// holds it (`opening` is that group's content).
+export const newGameFleet = (
+  content: TourcraftContent,
+  opening: DionContent
+): DionBusService => {
+  const resident = opening.world.residents.find(
+    r => r.slot === FIRST_BUS_SLOT
+  )!;
+  return openingFleet(
+    content,
+    opening.world.metisGroup,
+    opening.world.opening.groupOrigin,
+    {
+      cell: resident.cell,
+      position: resident.position,
+      progress: opening.service.opening.taxiProgress,
+      routeIndex: opening.service.opening.taxiRouteIndex,
+      yaw: resident.yaw
+    }
+  );
+};
+
 /// $518F0: one Service Pass (one per frame on foot or in a craft over a Body, never in space).
 /// `playerCell` is `$71F5`, the player's cell in the bound island, as the previous frame
 /// left it. `message` is the arrival message the Service Pass asked for, or 0; `turned`, whether the
@@ -545,6 +619,8 @@ export const servicePass = (
   const heights = busHeights(content);
   const batch = service.ride.control & 7;
   let next = service;
+  let descends = false;
+  let liftOff = false;
   let message = 0;
   let setDown = false;
   let turned = false;
@@ -555,6 +631,8 @@ export const servicePass = (
   ) {
     const stepped = step(content, heights, next, playerCell, origin);
     next = stepped.service;
+    descends ||= stepped.descends;
+    liftOff ||= stepped.liftOff;
     message ||= stepped.message;
     setDown ||= stepped.setDown;
     turned ||= stepped.turned;
@@ -562,7 +640,7 @@ export const servicePass = (
       break;
     }
   }
-  return { message, service: next, setDown, turned };
+  return { descends, liftOff, message, service: next, setDown, turned };
 };
 
 /// `servicePass` without its message.

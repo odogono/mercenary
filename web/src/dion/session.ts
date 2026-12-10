@@ -28,13 +28,7 @@ import {
 import type { DionPanelView } from './panel.ts';
 import { readDionResume } from './restore.ts';
 import { DionNarrative, type DionScriptState } from './script.ts';
-import {
-  createTaxi,
-  stepTaxi,
-  taxiControl,
-  type DionTaxi,
-  type DionTaxiProfile
-} from './service.ts';
+import { createTaxi, stepTaxi, taxiControl, type DionTaxi } from './service.ts';
 import { dionDay } from './sky.ts';
 import {
   freshSound,
@@ -109,18 +103,23 @@ export interface DionSnapshot {
   /// The animated sign: its buffer character and script index (`$B3F2`/`$B3F4`).
   readonly sign: { readonly code: number; readonly index: number };
   readonly sound: DionSoundState;
-  readonly taxi: DionTaxi;
   /// Ticks run since the session began.
   readonly tick: number;
   readonly tourcraft?: TourcraftState;
 }
 
-export interface DionResumeRecord {
+/// The D1 slice's Session State: the shared state and METIS's single taxi (`service.ts`).
+export interface D1Snapshot extends DionSnapshot {
+  readonly taxi: DionTaxi;
+}
+
+export interface DionResumeRecord<S extends DionSnapshot = DionSnapshot> {
   readonly remainder: number;
-  readonly snapshot: Omit<DionSnapshot, 'doors'> & {
+  readonly snapshot: Omit<S, 'doors'> & {
     readonly doors: readonly (readonly [number, DionDoorState])[];
   };
 }
+export type D1ResumeRecord = DionResumeRecord<D1Snapshot>;
 
 const SPACE = 0x20;
 /// `$50F22`, the R key's toggle (`$568C4`, scancode `$13`): running latches the walk step `$71CE`
@@ -130,9 +129,11 @@ const RUN_STEP = 10;
 const RUN_TURN = 3;
 const SIGN_BUFFER = 0xb3_f2;
 
-export class DionSession implements TitleSession<
-  DionSnapshot,
-  DionResumeRecord
+/// What the D1 slice and the TOURCRAFT session share: the clock, walking, doors, the animated
+/// sign, the driver's head and the TAXICARD's reveal. Each binds its own services.
+export class DionSessionBase<S extends DionSnapshot> implements TitleSession<
+  S,
+  DionResumeRecord<S>
 > {
   intent: Intent = IDLE;
   /// `$71D2`: the run toggle, which the R key latches and the run lamp shows. It is Session State
@@ -144,16 +145,13 @@ export class DionSession implements TitleSession<
     readonly at: number;
     readonly registers: readonly (readonly [number, number])[];
   }[] = [];
-  protected state: DionSnapshot;
+  protected state: S;
   protected readonly substeps: number;
   protected readonly tickSeconds: number;
   protected readonly ticksPerFrame: number;
   protected readonly walkRules: WalkRules;
 
-  constructor(
-    protected content: DionContent,
-    restore?: DionResumeRecord
-  ) {
+  constructor(protected content: DionContent) {
     const { opening } = content.world;
     this.tickSeconds = 1 / content.presentation.ticksPerSecond.value;
     this.ticksPerFrame = content.presentation.ticksPerFrame.value;
@@ -187,7 +185,6 @@ export class DionSession implements TitleSession<
       phase: content.world.sky.phase,
       reveal: 0,
       sound: freshSound(),
-      taxi: createTaxi(content),
       // `$5AE62`: the prison binds its door shut, and with no key held it stays shut.
       doors: new Map(),
       eye: opening.eye,
@@ -201,19 +198,8 @@ export class DionSession implements TitleSession<
       region: opening.region,
       sign: { code: SPACE, index: 0 },
       tick: 0
-    };
-    if (restore !== undefined) {
-      restore = readDionResume(restore, content);
-      this.state = {
-        ...structuredClone(restore.snapshot),
-        doors: new Map(restore.snapshot.doors)
-      };
-      this.remainder = restore.remainder;
-      this.narrative.state = this.state.narrative;
-    }
-    if (new.target === DionSession) {
-      this.selectCandidate();
-    }
+      // A Title's own fields are added by its constructor before any reader runs.
+    } satisfies DionSnapshot as unknown as S;
   }
 
   /// Local solar time follows the observer's current longitude. The recovered sky's cached
@@ -283,7 +269,7 @@ export class DionSession implements TitleSession<
     return events;
   }
 
-  get snapshot(): DionSnapshot {
+  get snapshot(): S {
     return this.state;
   }
 
@@ -311,7 +297,7 @@ export class DionSession implements TitleSession<
     return this.state.tick % this.ticksPerFrame === 0;
   }
 
-  advance(seconds: number): DionSnapshot {
+  advance(seconds: number): S {
     this.remainder += Math.max(0, seconds);
     while (this.remainder + 1e-12 >= this.tickSeconds) {
       this.remainder -= this.tickSeconds;
@@ -323,34 +309,21 @@ export class DionSession implements TitleSession<
     return this.state;
   }
 
-  protected taxiProfile(): DionTaxiProfile {
-    return 'd1';
+  /// `$6EAE`, the ridden service's control, which sets the engine tone; 0 with none.
+  protected serviceControl(): number {
+    return 0;
   }
 
-  protected serviceContent(): DionContent {
-    return this.content;
-  }
-
-  /// Whether the single taxi service runs this frame; a Title binding other services
-  /// in its place returns false.
-  protected runsTaxi(): boolean {
-    return true;
-  }
+  /// The services' step after walking; the D1 slice's single taxi, its ride and admission.
+  protected stepServices(): void {}
 
   protected clockRate(): number {
     return this.content.world.opening.clock.step;
   }
   protected tickExtra(): void {}
-  /// Whether the player rides a taxi, and so does not walk.
-  /// The METIS taxi's Driver Script at Start. I2's legacy content holds only the prison's
-  /// two first-trip scripts; the TOURCRAFT session looks every record up (#1262).
-  protected startMetisDriverScript(destination: number): void {
-    if (this.state.cell === 0x62) {
-      this.narrative.start(destination === 0x60 ? 0x34 : 0x33);
-    }
-  }
+  /// Whether the player rides a service, and so does not walk.
   protected passengerAboard(): boolean {
-    return this.state.taxi.passenger;
+    return false;
   }
   protected advanceSound(previous: DionSoundState, control: number) {
     const sound = tickSound(
@@ -388,12 +361,10 @@ export class DionSession implements TitleSession<
     const tick = this.state.tick + 1;
     this.narrative.tick();
     const beforeSound = this.state.sound;
-    const control = taxiControl(
-      this.content,
-      this.state.taxi,
-      this.taxiProfile()
+    const { registers, sound } = this.advanceSound(
+      beforeSound,
+      this.serviceControl()
     );
-    const { registers, sound } = this.advanceSound(beforeSound, control);
     this.emitSound(tick / 50, registers);
     this.state = {
       ...this.state,
@@ -418,48 +389,7 @@ export class DionSession implements TitleSession<
     for (let substep = 0; substep < this.substeps; substep += 1) {
       this.walkSubstep();
     }
-    const previousTaxi = this.state.taxi;
-    const service = this.runsTaxi()
-      ? stepTaxi(
-          this.serviceContent(),
-          previousTaxi,
-          this.state.cell,
-          this.taxiProfile()
-        )
-      : { arrived: false, liftOff: false, setDown: false, taxi: previousTaxi };
-    this.state = { ...this.state, taxi: service.taxi };
-    if (service.liftOff) {
-      this.cue('lift_off');
-    }
-    if (service.setDown) {
-      this.cue('taxi_set_down');
-    }
-    if (service.arrived) {
-      this.narrative.idMessage(0x25);
-    }
-    if (service.taxi.passenger) {
-      const eye: Vec3 = [
-        service.taxi.position[0],
-        service.taxi.position[1] + 63,
-        service.taxi.position[2]
-      ];
-      const cell = this.cellAt(eye);
-      if (cell !== this.state.cell) {
-        this.cue('cut');
-        this.state = { ...this.state, doors: new Map() };
-      }
-      this.state = {
-        ...this.state,
-        cell,
-        eye,
-        heading:
-          (this.state.heading + service.taxi.heading - previousTaxi.heading) &
-          65_535,
-        region: this.regionAtEye(cell, eye)
-      };
-    } else {
-      this.admit();
-    }
+    this.stepServices();
     this.animateDriver();
     const sign = this.signBound()
       ? this.advanceSign(this.state.sign)
@@ -648,107 +578,10 @@ export class DionSession implements TitleSession<
     ) {
       return;
     }
-    const taxi = this.state.taxi;
-    if (action === 'board') {
-      if (!taxi.passenger) {
-        this.state = { ...this.state, admission: 10 };
-      }
-      return;
-    }
-    if (action === 'leave') {
-      if (taxi.passenger && taxi.counter === 2) {
-        this.state = {
-          ...this.state,
-          admission: 0,
-          cardDestination: 0,
-          taxi: { ...taxi, passenger: false, start: false }
-        };
-        this.cue('key_click');
-        this.cue('leave');
-      }
-      return;
-    }
-    if (action === 'activate') {
-      if (!this.state.card) {
-        this.state = { ...this.state, card: true, reveal: 64 };
-        this.cue('key_click');
-      }
-      return;
-    }
-    if (!this.state.card || this.state.reveal !== 0) {
-      return;
-    }
-    if (action === 'star') {
-      if (taxi.passenger) {
-        if (taxi.destination === 0 || taxi.start) {
-          return;
-        }
-        this.state = { ...this.state, taxi: { ...taxi, start: true } };
-        this.startMetisDriverScript(taxi.destination);
-      } else {
-        this.state = { ...this.state, taxi: { ...taxi, call: true } };
-      }
-      this.cue('key_click');
-      return;
-    }
-    if (taxi.passenger && !taxi.start) {
-      const choices = this.content.service.destinations
-        .map(item => item.code)
-        .filter(code => code !== this.state.cell);
-      const index = choices.indexOf(taxi.destination);
-      const direction = action === 'plus' ? 1 : -1;
-      const next =
-        index < 0
-          ? direction > 0
-            ? 0
-            : choices.length - 1
-          : (index + direction + choices.length) % choices.length;
-      this.state = {
-        ...this.state,
-        cardDestination: choices[next]!,
-        taxi: { ...taxi, destination: choices[next]! }
-      };
+    if (action === 'activate' && !this.state.card) {
+      this.state = { ...this.state, card: true, reveal: 64 };
       this.cue('key_click');
     }
-  }
-
-  protected admit(): void {
-    if (this.state.admission === 0) {
-      return;
-    }
-    this.state = { ...this.state, admission: this.state.admission - 1 };
-    const { candidate, taxi } = this.state;
-    // R1's ordered guards. Candidate is the preceding simulation frame's draw selection.
-    if (taxi.counter < 2 || taxi.counter > 30) {
-      return;
-    }
-    if (candidate === null || candidate.exponent > 9) {
-      return;
-    }
-    const flags = this.admissionFlags();
-    if (!(flags & 0x40_00)) {
-      return;
-    }
-    if (
-      candidate.slot < 16 ||
-      candidate.slot >= 20 ||
-      this.state.location === 0x78
-    ) {
-      return;
-    }
-    const eye: Vec3 = [
-      taxi.position[0],
-      taxi.position[1] + 63,
-      taxi.position[2]
-    ];
-    this.state = {
-      ...this.state,
-      admission: 0,
-      eye,
-      heading: taxi.heading,
-      taxi: { ...taxi, call: false, passenger: true }
-    };
-    this.narrative.idMessage(0x28);
   }
 
   protected admissionFlags(): number {
@@ -777,7 +610,7 @@ export class DionSession implements TitleSession<
   }
 
   protected frameState(): DionFrameState {
-    return dionFrameState(this.state);
+    return dionWalkerFrameState(this.state);
   }
 
   protected selectCandidate(): void {
@@ -910,7 +743,7 @@ export class DionSession implements TitleSession<
     this.state = { ...this.state, driver };
   }
 
-  captureResume(): DionResumeRecord {
+  captureResume(): DionResumeRecord<S> {
     return {
       remainder: Math.max(0, this.remainder),
       snapshot: structuredClone({ ...this.state, doors: [...this.state.doors] })
@@ -918,7 +751,195 @@ export class DionSession implements TitleSession<
   }
 }
 
-export const dionFrameState = (snapshot: DionSnapshot): DionFrameState => ({
+/// The D1 slice: the shared session with METIS's single taxi of `service.ts`, kept as the
+/// frozen research witness. The playable game runs `TourcraftSession` instead (#1263).
+export class DionSession extends DionSessionBase<D1Snapshot> {
+  constructor(content: DionContent, restore?: D1ResumeRecord) {
+    super(content);
+    this.state = { ...this.state, taxi: createTaxi(content) };
+    if (restore !== undefined) {
+      restore = readDionResume(restore, content);
+      this.state = {
+        ...structuredClone(restore.snapshot),
+        doors: new Map(restore.snapshot.doors)
+      };
+      this.remainder = restore.remainder;
+      this.narrative.state = this.state.narrative;
+    }
+    this.selectCandidate();
+  }
+
+  protected override serviceControl(): number {
+    return taxiControl(this.content, this.state.taxi);
+  }
+
+  protected override passengerAboard(): boolean {
+    return this.state.taxi.passenger;
+  }
+
+  protected override stepServices(): void {
+    const previousTaxi = this.state.taxi;
+    const service = stepTaxi(this.content, previousTaxi, this.state.cell);
+    this.state = { ...this.state, taxi: service.taxi };
+    if (service.liftOff) {
+      this.cue('lift_off');
+    }
+    if (service.setDown) {
+      this.cue('taxi_set_down');
+    }
+    if (service.arrived) {
+      this.narrative.idMessage(0x25);
+    }
+    if (service.taxi.passenger) {
+      const eye: Vec3 = [
+        service.taxi.position[0],
+        service.taxi.position[1] + 63,
+        service.taxi.position[2]
+      ];
+      const cell = this.cellAt(eye);
+      if (cell !== this.state.cell) {
+        this.cue('cut');
+        this.state = { ...this.state, doors: new Map() };
+      }
+      this.state = {
+        ...this.state,
+        cell,
+        eye,
+        heading:
+          (this.state.heading + service.taxi.heading - previousTaxi.heading) &
+          65_535,
+        region: this.regionAtEye(cell, eye)
+      };
+    } else {
+      this.admit();
+    }
+  }
+
+  protected override handleInput(): void {
+    const action = this.state.pending;
+    if (
+      action !== 'board' &&
+      action !== 'leave' &&
+      action !== 'star' &&
+      action !== 'plus' &&
+      action !== 'minus'
+    ) {
+      super.handleInput();
+      return;
+    }
+    this.state = { ...this.state, pending: null };
+    const taxi = this.state.taxi;
+    if (action === 'board') {
+      if (!taxi.passenger) {
+        this.state = { ...this.state, admission: 10 };
+      }
+      return;
+    }
+    if (action === 'leave') {
+      if (taxi.passenger && taxi.counter === 2) {
+        this.state = {
+          ...this.state,
+          admission: 0,
+          cardDestination: 0,
+          taxi: { ...taxi, passenger: false, start: false }
+        };
+        this.cue('key_click');
+        this.cue('leave');
+      }
+      return;
+    }
+    if (!this.state.card || this.state.reveal !== 0) {
+      return;
+    }
+    if (action === 'star') {
+      if (taxi.passenger) {
+        if (taxi.destination === 0 || taxi.start) {
+          return;
+        }
+        this.state = { ...this.state, taxi: { ...taxi, start: true } };
+        this.startMetisDriverScript(taxi.destination);
+      } else {
+        this.state = { ...this.state, taxi: { ...taxi, call: true } };
+      }
+      this.cue('key_click');
+      return;
+    }
+    if (taxi.passenger && !taxi.start) {
+      const choices = this.content.service.destinations
+        .map(item => item.code)
+        .filter(code => code !== this.state.cell);
+      const index = choices.indexOf(taxi.destination);
+      const direction = action === 'plus' ? 1 : -1;
+      const next =
+        index < 0
+          ? direction > 0
+            ? 0
+            : choices.length - 1
+          : (index + direction + choices.length) % choices.length;
+      this.state = {
+        ...this.state,
+        cardDestination: choices[next]!,
+        taxi: { ...taxi, destination: choices[next]! }
+      };
+      this.cue('key_click');
+    }
+  }
+
+  private admit(): void {
+    if (this.state.admission === 0) {
+      return;
+    }
+    this.state = { ...this.state, admission: this.state.admission - 1 };
+    const { candidate, taxi } = this.state;
+    // R1's ordered guards. Candidate is the preceding simulation frame's draw selection.
+    if (taxi.counter < 2 || taxi.counter > 30) {
+      return;
+    }
+    if (candidate === null || candidate.exponent > 9) {
+      return;
+    }
+    const flags = this.admissionFlags();
+    if (!(flags & 0x40_00)) {
+      return;
+    }
+    if (
+      candidate.slot < 16 ||
+      candidate.slot >= 20 ||
+      this.state.location === 0x78
+    ) {
+      return;
+    }
+    const eye: Vec3 = [
+      taxi.position[0],
+      taxi.position[1] + 63,
+      taxi.position[2]
+    ];
+    this.state = {
+      ...this.state,
+      admission: 0,
+      eye,
+      heading: taxi.heading,
+      taxi: { ...taxi, call: false, passenger: true }
+    };
+    this.narrative.idMessage(0x28);
+  }
+
+  /// The prison's two first-trip scripts at Start; the D1 content holds no others.
+  private startMetisDriverScript(destination: number): void {
+    if (this.state.cell === 0x62) {
+      this.narrative.start(destination === 0x60 ? 0x34 : 0x33);
+    }
+  }
+
+  protected override frameState(): DionFrameState {
+    return dionFrameState(this.state);
+  }
+}
+
+/// The frame state of the shared session, before a Title adds its services' residents.
+export const dionWalkerFrameState = (
+  snapshot: DionSnapshot
+): DionFrameState => ({
   cell: snapshot.cell,
   day: snapshot.day,
   doors: snapshot.doors,
@@ -926,19 +947,33 @@ export const dionFrameState = (snapshot: DionSnapshot): DionFrameState => ({
   eye: snapshot.eye,
   frameCounter: snapshot.frameCounter,
   heading: snapshot.heading,
-  passenger: snapshot.taxi.passenger ? 16 : null,
+  passenger: null,
   pitch: snapshot.pitch,
   region: snapshot.region,
-  residents: new Map([
-    [16, { position: snapshot.taxi.position, yaw: snapshot.taxi.heading >> 2 }]
-  ]),
+  residents: new Map(),
   roll: 0,
   signCode: snapshot.sign.code
 });
 
+export const dionFrameState = (snapshot: D1Snapshot): DionFrameState => ({
+  ...dionWalkerFrameState(snapshot),
+  passenger: snapshot.taxi.passenger ? 16 : null,
+  residents: new Map([
+    [16, { position: snapshot.taxi.position, yaw: snapshot.taxi.heading >> 2 }]
+  ])
+});
+
 export const dionPanelView = (
-  snapshot: DionSnapshot,
+  snapshot: D1Snapshot,
   content: DionContent
+): DionPanelView =>
+  dionCardPanelView(snapshot, content, snapshot.taxi.passenger);
+
+/// The panel with the TAXICARD as a passenger sees it when `passenger` is set.
+export const dionCardPanelView = (
+  snapshot: DionSnapshot,
+  content: DionContent,
+  passenger: boolean
 ): DionPanelView => {
   const [gx, gz] = content.world.opening.groupOrigin;
   const roster = content.panel.strings.roster;
@@ -948,7 +983,7 @@ export const dionPanelView = (
       ? { kind: 'logo' }
       : {
           kind: 'card',
-          lines: snapshot.taxi.passenger
+          lines: passenger
             ? snapshot.cardDestination === 0
               ? (content.panel.strings.card.get('selectToStart') ?? [
                   '+ SELECT -',

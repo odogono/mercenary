@@ -105,20 +105,28 @@ describe('bounded TOURCRAFT content admission', () => {
     expect(content.legacy.world.roads).toBeUndefined();
     const services = content.islandServices;
     expect([...services.groups.keys()]).toEqual([
-      0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24,
+      0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24,
       26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 50, 51, 52,
       53, 54, 55, 56
     ]);
     expect([...services.groups.values()].map(g => g.buses.length)).toEqual([
-      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 0, 1, 1, 0,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+      0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12, 2, 4, 0, 0, 0, 0, 1, 1,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
     ]);
     expect([...services.groups.values()].map(g => g.passengers.length)).toEqual(
       [
-        0, 2, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 1, 0, 0, 1, 1, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        0, 2, 1, 0, 2, 0, 1, 1, 0, 0, 0, 0, 4, 0, 1, 2, 1, 1, 0, 1, 0, 0, 1, 1,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
       ]
     );
+    // METIS MOONBASE (3) lists its free taxi in slot 16 on the reviewed 26-point route, and
+    // places the TOURCRAFT (13) at the spaceport (#1263; payload/dion/service.json).
+    const metis = services.groups.get(3)!;
+    expect(
+      metis.taxis.map(t => [t.slot, t.rate, t.metadata, t.fare, t.route.length])
+    ).toEqual([[16, -1024, 0x25_28_02_0e, 0, 26]]);
+    expect(metis.buses).toEqual([]);
+    expect(metis.passengers.map(p => [p.slot, p.cell])).toEqual([[13, 2]]);
     // DION's BIRMINGHAM ISLAND (2) holds 2 passenger rows and 9 buses; DION NORTH (27) and
     // DION EAST (28) each hold 1 passenger row and 1 bus (#1162;
     // docs/research/mercenary-iii-dion-body-landing.md).
@@ -179,6 +187,7 @@ describe('bounded TOURCRAFT content admission', () => {
       [14, 55]
     ]);
     const expectedTaxis = new Map<number, number>([
+      [3, 1],
       [5, 3],
       [8, 1],
       [15, 10],

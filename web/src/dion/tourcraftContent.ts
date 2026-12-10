@@ -377,8 +377,7 @@ export interface IslandServiceGroup {
   /// The taxi records among slots 16.., in order; only Politburo City (5) has any.
   readonly taxis: readonly IslandTaxiRecord[];
 }
-/// The island services of every admitted workspace group but METIS's (3) and TOLOSA's
-/// (23), which keep their reviewed taxi data, and the bus step's shared heights.
+/// The island services of every admitted workspace group, and the bus step's shared heights.
 export interface TourcraftIslandServices {
   readonly groups: ReadonlyMap<number, IslandServiceGroup>;
   /// Descent `$51CA2` and rise `$51CB7`, each without its `$FF` terminator.
@@ -1379,16 +1378,15 @@ export const loadTourcraftContent = async (
     driverScripts
   );
   const islandServices = readIslandServices(programmes['islandServices']);
-  // `$4DBF4` finds a record for every taxi's key, its metadata long's low byte, and METIS's.
+  // `$4DBF4` finds a record for every taxi's key, its metadata long's low byte.
   same(
     [...new Set(driverScripts.map(r => r.key))].sort((a, b) => a - b),
     [
-      ...new Set([
-        METIS_TAXI_KEY,
-        ...[...islandServices.groups.values()].flatMap(g =>
+      ...new Set(
+        [...islandServices.groups.values()].flatMap(g =>
           g.taxis.map(t => t.metadata & 0xff)
         )
-      ])
+      )
     ].sort((a, b) => a - b),
     'driverScripts.records.keys'
   );
@@ -1694,9 +1692,6 @@ const DRIVER_SCRIPT_PINS = [
     'effaf5f2681bc7b974d2240db17726bfa46981c73bc5b1aab04872efce32163f'
   ]
 ] as const;
-/// METIS's taxi key `$0E`: its reviewed service record carries no metadata long (#1262).
-export const METIS_TAXI_KEY = 0x0e;
-
 const readDriverScripts = (v: unknown): readonly DriverScriptRecord[] => {
   const raw = record(v, 'driverScripts');
   same(
@@ -1851,7 +1846,7 @@ const readIslandServices = (v: unknown): TourcraftIslandServices => {
   const groupRows = rows(raw['groups'], 'islandServices.groups');
   same(
     groupRows.map(g => g['group']),
-    WORKSPACE_GROUPS.filter(g => g !== 3),
+    WORKSPACE_GROUPS,
     'islandServices.groups.group'
   );
   const groups = new Map<number, IslandServiceGroup>();
