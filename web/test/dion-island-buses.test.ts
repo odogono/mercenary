@@ -11,6 +11,8 @@ import {
   servicePass,
   type DionBusService
 } from '../src/dion/buses.ts';
+import type { DionResumeRecord } from '../src/dion/session.ts';
+import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -22,9 +24,11 @@ import {
 } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import {
+  Resumes,
   frames,
   loadTestTourcraftContent,
   press,
+  saved,
   until
 } from './dion-journey.ts';
 
@@ -281,6 +285,26 @@ const openBusPass = (s: TourcraftSession) => {
   s.advance(64 / 50);
 };
 
+/// One frame's intent towards `slot`: turn to face it, and walk while it is further off than
+/// 400.
+const steer = (s: TourcraftSession, slot: number) => {
+  const target = bus(fleet(s), slot).position;
+  const [x, , z] = s.snapshot.eye;
+  const desired =
+    (Math.atan2(target[0] - x, target[2] - z) * 1024) / (2 * Math.PI) - 512;
+  const difference =
+    ((((desired - s.snapshot.heading + 1536) % 1024) + 1024) % 1024) - 512;
+  s.intent = {
+    ...IDLE,
+    turn: Math.abs(difference) > 8 ? Math.sign(difference) : 0,
+    walk:
+      Math.abs(difference) <= 16 &&
+      Math.hypot(target[0] - x, target[2] - z) > 400
+        ? 1
+        : 0
+  };
+};
+
 /// Turn towards `slot` and walk up to it until it is the selected candidate in reach.
 const approach = (s: TourcraftSession, slot: number) => {
   for (let frame = 0; frame < 200; frame += 1) {
@@ -288,21 +312,7 @@ const approach = (s: TourcraftSession, slot: number) => {
     if (c?.slot === slot && c.exponent <= 9) {
       break;
     }
-    const target = bus(fleet(s), slot).position;
-    const [x, , z] = s.snapshot.eye;
-    const desired =
-      (Math.atan2(target[0] - x, target[2] - z) * 1024) / (2 * Math.PI) - 512;
-    const difference =
-      ((((desired - s.snapshot.heading + 1536) % 1024) + 1024) % 1024) - 512;
-    s.intent = {
-      ...IDLE,
-      turn: Math.abs(difference) > 8 ? Math.sign(difference) : 0,
-      walk:
-        Math.abs(difference) <= 16 &&
-        Math.hypot(target[0] - x, target[2] - z) > 400
-          ? 1
-          : 0
-    };
+    steer(s, slot);
     frames(s);
   }
   s.intent = IDLE;
@@ -364,8 +374,10 @@ describe('ERIS Capital City in the session', () => {
     expect(fleet(s).ride).toMatchObject({ fare: 0, stopRequest: false });
     expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
     expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
-    // A Save aboard is refused until #1257.
-    expect(() => restore(s)).toThrow('Excluded island bus ride');
+    // A Save aboard loads (#1257).
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
     until(s, () => bus(fleet(s), ROUTE_15).cell === 0x99, 2000);
     until(s, () => fleet(s).counter === 0, 200);
     press(s, 'leave');
@@ -401,11 +413,90 @@ describe('ERIS Capital City in the session', () => {
     expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
   });
 
-  test('B armed is refused by Save on a bus list', () => {
+  test('a Save with B armed on a bus list loads', () => {
     const s = atStation();
     s.press('board');
     frames(s);
     expect(s.snapshot.admission).toBeGreaterThan(0);
-    expect(() => restore(s)).toThrow('Excluded island bus ride');
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
   });
+});
+
+/// #1257: a Save at each point of a bus ride resumes to the uninterrupted run's set-down,
+/// Session State for Session State.
+test('Save and Resume on route 15: during B\u2019s countdown, aboard with the next Bus Stop named, and with a Stop Request pending', () => {
+  const r = new Resumes(content, atStation());
+  const s = r.run;
+  openBusPass(s);
+  // B while route 15 is still out of reach (exponent 10) at its stop: the countdown runs
+  // on while the player closes in, and admits at the first pass in reach.
+  until(
+    s,
+    () =>
+      bus(fleet(s), ROUTE_15).cell === BUS_STATION && fleet(s).counter === 35,
+    6000
+  );
+  until(
+    s,
+    () => {
+      steer(s, ROUTE_15);
+      return (
+        fleet(s).counter <= 30 &&
+        s.snapshot.candidate?.slot === ROUTE_15 &&
+        s.snapshot.candidate.exponent === 10
+      );
+    },
+    100
+  );
+  s.press('board');
+  steer(s, ROUTE_15);
+  frames(s);
+  expect(s.snapshot.admission).toBeGreaterThan(0);
+  expect(s.aboard).toBe(false);
+  // A Save holds no keys: release them, as resuming does.
+  s.intent = IDLE;
+  r.save();
+  r.play(x => {
+    for (let n = 0; n < 20 && x.snapshot.admission !== 0; n += 1) {
+      steer(x, ROUTE_15);
+      frames(x);
+    }
+    x.intent = IDLE;
+  });
+  expect(fleet(s).ride.passenger).toBe(ROUTE_15);
+  expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
+  r.save();
+  r.play(x => {
+    until(x, () => bus(fleet(x), ROUTE_15).cell === 0x99, 2000);
+    until(x, () => fleet(x).counter === 0, 200);
+    press(x, 'leave');
+  });
+  expect(fleet(s).ride.stopRequest).toBe(true);
+  expect(s.aboard).toBe(true);
+  r.save();
+  r.play(x => {
+    until(x, () => !x.aboard, 4000);
+    frames(x, 5);
+  });
+  expect(s.snapshot.cell).toBe(WILMOT_AD_AGENCY);
+  r.expectSame();
+});
+
+test('a bus ride holding a taxi’s keys is refused by name', () => {
+  const s = atStation();
+  s.deliverEvents(() => true);
+  const onFoot = structuredClone(s.captureResume());
+  boardAtStation(s);
+  s.deliverEvents(() => true);
+  const aboard = structuredClone(s.captureResume());
+  const refused = (from: DionResumeRecord, key: string, name: string) => {
+    const candidate = structuredClone(from);
+    saved(candidate, 'tourcraft', 'buses', 'ride')[key] = true;
+    expect(() => readTourcraftResume(candidate, content)).toThrow(name);
+  };
+  expect(() => readTourcraftResume(aboard, content)).not.toThrow();
+  refused(aboard, 'start', 'Start aboard a Bus');
+  refused(onFoot, 'call', 'Taxi Call without a Taxi');
 });

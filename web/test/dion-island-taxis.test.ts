@@ -10,6 +10,9 @@ import {
   executeDionConsoleCommand,
   parseDionConsoleCommand
 } from '../src/dion/console.ts';
+import type { DionResumeRecord } from '../src/dion/session.ts';
+import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
+import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -18,10 +21,12 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import {
+  Resumes,
   dionBodyConsoleHost,
   frames,
   loadTestTourcraftContent,
   press,
+  saved,
   until
 } from './dion-journey.ts';
 
@@ -346,8 +351,10 @@ describe('VESTA Politburo City', () => {
     const halted = fleet(s).buses.map(b => b.position);
     frames(s, 20);
     expect(fleet(s).buses.map(b => b.position)).toEqual(halted);
-    // A Save with the call set is refused until #1257.
-    expect(() => restore(s)).toThrow('Excluded island taxi ride');
+    // A Save with the call set loads (#1257).
+    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
+      s.snapshot
+    );
 
     approach(s, 17);
     press(s, 'board');
@@ -636,5 +643,203 @@ describe('a Location Trigger aboard a taxi', () => {
       { aboard: true, cell: 0x06, script: 0x38, started: true },
       { aboard: true, cell: 0x32, script: 0x8a, started: true }
     ]);
+  });
+});
+
+const ride = (v: DionResumeRecord) => saved(v, 'tourcraft', 'buses', 'ride');
+const timed = (s: TourcraftSession) =>
+  (s.snapshot.narrative as TourcraftScriptState).timedTarget;
+
+/// #1257: a Save at each point of a taxi ride resumes to the uninterrupted run's on-foot
+/// endpoint, Session State for Session State.
+describe('Save and Resume aboard a taxi', () => {
+  test('VESTA slot 17: at the call’s dwell, after boarding and mid-ride with the Fare charged', () => {
+    const r = new Resumes(content, new RideSession(content));
+    r.play(s => {
+      frames(s);
+      switchTo(s, 'vesta');
+      s.standIn(VESTA, POLITBURO_CITY, 0x47);
+      frames(s);
+      showCard(s);
+      until(
+        s,
+        () => taxi(s, 17).routeIndex === 31 && fleet(s).counter === 0,
+        4000
+      );
+      press(s, 'star');
+      until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
+    });
+    expect(fleet(r.run).ride.call).toBe(true);
+    r.save();
+    r.play(s => {
+      approach(s, 17);
+      press(s, 'board');
+    });
+    expect(fleet(r.run).ride).toMatchObject({ fare: 0x1_11_11, passenger: 17 });
+    r.save();
+    r.play(s => {
+      press(s, 'plus');
+      press(s, 'plus');
+      until(s, () => !s.snapshot.narrative.flags[6], 5000);
+      press(s, 'star');
+      frames(s, 40);
+    });
+    const cash = r.run.snapshot.cash;
+    frames(r.run);
+    expect(r.run.snapshot.cash).not.toBe(cash);
+    expect(r.run.aboard).toBe(true);
+    expect(fleet(r.run).ride.start).toBe(true);
+    r.save();
+    r.play(s => {
+      until(
+        s,
+        () => fleet(s).ride.destination === 0 && fleet(s).counter === TAXI_WAIT,
+        3000
+      );
+      frames(s, 5);
+      press(s, 'leave');
+      frames(s, 5);
+    });
+    expect(r.run.aboard).toBe(false);
+    expect(r.run.snapshot.cell).toBe(0x45);
+    r.expectSame();
+  });
+
+  test('CHALDEA slot 16: mid-ride with the robot chatter\u2019s timed continuation pending', () => {
+    const arrived = (s: TourcraftSession) =>
+      fleet(s).ride.destination === 0 && fleet(s).counter === TAXI_WAIT;
+    const r = new Resumes(content, chaldea());
+    // Ride (0,7) to (8,8), then on from there to VESTA LINK SPACEPORT (0,7), whose Start
+    // plays the robot chatter on its ring (#1262).
+    r.play(s => {
+      s.standIn(GAEA, CHALDEA, 0x70);
+      frames(s);
+      until(s, () => taxi(s, 16).routeIndex === 95, 6000);
+      press(s, 'star');
+      until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
+      approach(s, 16);
+      press(s, 'board');
+      press(s, 'plus');
+      press(s, 'star');
+      until(s, () => arrived(s), 2000);
+      until(s, () => !s.snapshot.narrative.flags[6], 5000);
+      for (let k = 0; k < 20 && fleet(s).ride.destination !== 0x70; k += 1) {
+        press(s, 'plus');
+      }
+      press(s, 'star');
+      // Past the first ring line, with the next one armed.
+      until(
+        s,
+        () => s.snapshot.narrative.message.text === "I'M ASSURED IT'S THIS WAY",
+        400
+      );
+      until(s, () => timed(s) !== null, 200);
+    });
+    expect(r.run.aboard).toBe(true);
+    expect(fleet(r.run).ride.fare).toBe(0x2_11_51);
+    expect(timed(r.run)).not.toBeNull();
+    r.save();
+    r.play(s => {
+      until(s, () => arrived(s), 6000);
+      press(s, 'leave');
+      frames(s, 5);
+    });
+    expect(r.run.aboard).toBe(false);
+    expect(r.run.snapshot.cell).toBe(0x70);
+    r.expectSame();
+  });
+
+  test('a ride whose fields disagree is refused by name', () => {
+    const s = new RideSession(content);
+    frames(s);
+    switchTo(s, 'vesta');
+    s.standIn(VESTA, POLITBURO_CITY, 0x47);
+    frames(s);
+    showCard(s);
+    until(
+      s,
+      () => taxi(s, 17).routeIndex === 31 && fleet(s).counter === 0,
+      4000
+    );
+    const capture = () => {
+      s.deliverEvents(() => true);
+      return structuredClone(s.captureResume());
+    };
+    press(s, 'star');
+    until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
+    const called = capture();
+    approach(s, 17);
+    press(s, 'board');
+    const boarded = capture();
+    press(s, 'plus');
+    press(s, 'plus');
+    expect(fleet(s).ride.destination).toBe(0x45);
+    expect(s.snapshot.cardDestination).toBe(0x45);
+    const chosen = capture();
+    const refused = (
+      from: DionResumeRecord,
+      edit: (record: DionResumeRecord) => void,
+      name: string
+    ) => {
+      const candidate = structuredClone(from);
+      edit(candidate);
+      expect(() => readTourcraftResume(candidate, content)).toThrow(name);
+    };
+    for (const from of [called, boarded, chosen]) {
+      expect(() => readTourcraftResume(from, content)).not.toThrow();
+    }
+    refused(
+      called,
+      v => (ride(v)['fare'] = 0x1_11_11),
+      'Ride without a passenger'
+    );
+    refused(called, v => (ride(v)['start'] = true), 'Ride without a passenger');
+    refused(
+      chosen,
+      v => (ride(v)['passenger'] = 30),
+      'Passenger outside the bound list'
+    );
+    refused(
+      chosen,
+      v => (ride(v)['fare'] = 0x2_11_51),
+      "Fare is not the ridden record's"
+    );
+    refused(chosen, v => (ride(v)['call'] = true), 'Taxi Call held aboard');
+    refused(
+      chosen,
+      v => (saved(v, 'taxi')['passenger'] = true),
+      'Conflicting passenger custody'
+    );
+    refused(
+      chosen,
+      v => (saved(v, 'tourcraft')['armed'] = true),
+      'Conflicting passenger custody'
+    );
+    refused(
+      chosen,
+      v => (ride(v)['destination'] = 0x47 + 0x80),
+      'Destination off the ridden route'
+    );
+    refused(
+      chosen,
+      v => (ride(v)['cursor'] = 8),
+      'Destination off the ridden route'
+    );
+    refused(
+      boarded,
+      v => (ride(v)['start'] = true),
+      'Start without a destination'
+    );
+    refused(
+      chosen,
+      v => (saved(v)['cardDestination'] = 0x46),
+      'Card names another destination'
+    );
+    // A cell no label names stays refused by the inherited decoder.
+    refused(
+      chosen,
+      v => (saved(v)['cardDestination'] = 0xff),
+      'unknown card destination'
+    );
   });
 });

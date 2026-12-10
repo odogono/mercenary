@@ -235,6 +235,8 @@ export const serviceRecords = (
   content: TourcraftContent,
   group: number
 ): readonly {
+  /// `$6EC6` while this service is ridden: a taxi's Fare, 0 for a bus.
+  readonly fare: number;
   readonly metadata: number;
   readonly route: readonly IslandRoutePoint[];
   readonly slot: number;
@@ -244,6 +246,7 @@ export const serviceRecords = (
   const services = groupOf(content, group);
   return [
     ...services.buses.map(b => ({
+      fare: 0,
       metadata: 0,
       route: b.route,
       slot: b.slot,
@@ -251,6 +254,7 @@ export const serviceRecords = (
       taxi: false
     })),
     ...services.taxis.map(t => ({
+      fare: t.fare,
       metadata: t.metadata,
       route: t.route,
       slot: t.slot,

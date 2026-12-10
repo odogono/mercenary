@@ -6,7 +6,12 @@ import {
   parseDionConsoleCommand,
   type DionConsoleHost
 } from '../src/dion/console.ts';
-import { DionSession, type DionAction } from '../src/dion/session.ts';
+import { record } from '../src/dion/read.ts';
+import {
+  DionSession,
+  type DionAction,
+  type DionResumeRecord
+} from '../src/dion/session.ts';
 import {
   loadTourcraftContent,
   type TourcraftContent
@@ -135,3 +140,57 @@ export const assertBodiesSwitchRenderAndSave = (
     expect(restored.snapshot.eye).toEqual(session.snapshot.eye);
   }
 };
+
+/// #1257: one uninterrupted run and, from each `save()`, a run resumed from a Save made there
+/// through the codec. `play` steps every run alike; `expectSame` holds each resumed run to the
+/// uninterrupted one's whole Session State.
+export class Resumes<S extends TourcraftSession> {
+  readonly runs: S[];
+  constructor(
+    private readonly content: TourcraftContent,
+    run: S
+  ) {
+    this.runs = [run];
+  }
+  get run(): S {
+    return this.runs[0]!;
+  }
+  save(): void {
+    const s = this.run;
+    s.deliverEvents(() => true);
+    const { snapshot } = decodeTourcraftRecord(
+      encodeTourcraftRecord(this.content, s.captureResume(), tourcraftWhere(s)),
+      this.content
+    );
+    const Run = s.constructor as new (
+      content: TourcraftContent,
+      restore: DionResumeRecord
+    ) => S;
+    const resumed = new Run(this.content, snapshot);
+    expect(resumed.snapshot).toEqual(s.snapshot);
+    this.runs.push(resumed);
+  }
+  play(step: (s: S) => void): void {
+    for (const s of this.runs) {
+      step(s);
+    }
+  }
+  expectSame(): void {
+    for (const s of this.runs) {
+      s.deliverEvents(() => true);
+    }
+    this.runs
+      .slice(1)
+      .forEach(s => expect(s.snapshot).toEqual(this.run.snapshot));
+  }
+}
+
+/// The record at `path` within a captured Session State, to edit a field in place.
+export const saved = (
+  value: DionResumeRecord,
+  ...path: string[]
+): Record<string, unknown> =>
+  path.reduce(
+    (part, key) => record(part[key], key),
+    record(value.snapshot, 'snapshot')
+  );
