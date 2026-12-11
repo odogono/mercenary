@@ -1204,7 +1204,11 @@ export class DamoclesSession implements TitleSession<
     // The original's Load restores `$78A2` as it was saved (#1293); a record from before schema
     // 33 holds none, and its first question searches.
     if (restore?.selectedIsland != null) {
-      if (!this.surface.islands.some(i => i.id === restore.selectedIsland)) {
+      // In space the Pose still names the launch Body, so its islands are no test.
+      if (
+        this.space !== null ||
+        !this.surface.islands.some(i => i.id === restore.selectedIsland)
+      ) {
         throw new Error('saved Selected Island is not an island of this Body');
       }
       this.selectedIslandId = restore.selectedIsland;

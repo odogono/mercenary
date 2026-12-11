@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 import type { Catalogue } from '../src/catalogue/data.ts';
+import { nearestIsland } from '../src/coast/islands.ts';
 import {
   executeDamoclesConsoleCommand,
   parseDamoclesConsoleCommand,
@@ -57,7 +58,7 @@ import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 /// The fields an older record does not carry: the form counters (#805), the Trading Post
 /// words (#1024), the Carried Stack's bytes (#1035) and the Selected Island (#1293).
-const withoutFormClock = ({
+const withoutLaterSchemaFields = ({
   formClock,
   selectedIsland,
   stackBytes,
@@ -999,10 +1000,32 @@ const schema11 = (snapshot: DamoclesSaveSnapshot): string => {
 /// #1293: the original's Load restores the Selected Island `$78A2` and does not search
 /// (`$552A0..` copies `$6140..$7E18` back). On BIRMINGHAM ISLAND's east coast the nearest origin
 /// is DION EAST's, so a Save made there holding BIRMINGHAM ISLAND reads land only if it keeps it.
-/// A point on BIRMINGHAM ISLAND's east coast nearer DION EAST's origin.
 const birminghamStrip = () => {
   const { cellUnits } = surfaceOf('body-4').grid;
   return { x: 3288 * cellUnits, y: 63, z: 1320.25 * cellUnits };
+};
+/// Aboard on BIRMINGHAM ISLAND, turned east and climbing, until the craft is over the strip:
+/// still inside BIRMINGHAM ISLAND's extent box and on its land, but nearer DION EAST's origin.
+/// The strip is a cell wide here, so the flight starts close enough to cross it while slow.
+const intoTheStrip = (): DamoclesSession => {
+  const session = onDion();
+  expect(session.travelToAtlas({ bodyId: 'body-4', x: 3281, z: 1321 })).toEqual(
+    { kind: 'travelled' }
+  );
+  const { cellUnits } = surfaceOf('body-4').grid;
+  const cellX = () => Math.floor(session.snapshot.pose.position.x / cellUnits);
+  session.throttleKey(0x05);
+  while (session.snapshot.pose.heading > 2.6) {
+    passes(session, 1, { turn: -1 });
+  }
+  passes(session, 30);
+  passes(session, 20, { pitch: 1 });
+  session.throttleKey(0x0a);
+  while (cellX() < 3288) {
+    passes(session, 1);
+  }
+  expect(cellX()).toBe(3288);
+  return session;
 };
 describe('the Selected Island across a Save (#1293)', () => {
   const BIRMINGHAM = 'island-dion-063174';
@@ -1018,17 +1041,30 @@ describe('the Selected Island across a Save (#1293)', () => {
     ).toBe(BIRMINGHAM);
   });
 
-  test('a Save in the strip resumes holding BIRMINGHAM ISLAND, and reads land', () => {
-    const there = standingAt('body-4', birminghamStrip()).captureResume();
-    const held = decoded(encoded({ ...there, selectedIsland: BIRMINGHAM }));
-    expect(held.selectedIsland).toBe(BIRMINGHAM);
-    const resumed = new DamoclesSession(content, held);
-    expect(resumed.snapshot.landSea).toBe('land');
-    expect(resumed.captureResume().selectedIsland).toBe(BIRMINGHAM);
-    // A record from before schema 33 holds none, so its first question searches: DION EAST's sea.
-    const { selectedIsland, ...older } = held;
-    void selectedIsland;
-    const searched = new DamoclesSession(content, older);
+  test('a Save in the strip resumes holding BIRMINGHAM ISLAND, and reads land as the uninterrupted game does', () => {
+    const session = intoTheStrip();
+    const position = session.snapshot.pose.position;
+    expect(nearestIsland(surfaceOf('body-4'), position)?.id).toBe(DION_EAST);
+    expect(session.snapshot.landSea).toBe('land');
+    const saved = session.captureResume();
+    expect(saved.selectedIsland).toBe(BIRMINGHAM);
+    cues(session);
+    const resumed = new DamoclesSession(content, decoded(encoded(saved)));
+    expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
+    expect(resumed.captureResume()).toEqual(saved);
+    inStep(resumed, session, each => passes(each, 3));
+    expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
+  });
+
+  test('a schema-32 Save in the strip holds no island, so its first question searches DION EAST', () => {
+    const saved = intoTheStrip().captureResume();
+    const older = decodeDamoclesSave(
+      JSON.stringify({ ...JSON.parse(encoded(saved)), schemaVersion: 32 }),
+      identity(),
+      saveContent()
+    );
+    expect(older.snapshot.selectedIsland).toBeUndefined();
+    const searched = new DamoclesSession(content, older.snapshot);
     expect(searched.snapshot.landSea).toBe('sea');
     expect(searched.captureResume().selectedIsland).toBe(DION_EAST);
   });
@@ -1040,6 +1076,25 @@ describe('the Selected Island across a Save (#1293)', () => {
         new DamoclesSession(
           content,
           decoded(encoded({ ...there, selectedIsland: 'island-eris-063272' }))
+        )
+    ).toThrow('saved Selected Island is not an island of this Body');
+  });
+
+  test('refuses a Selected Island in space, though the Pose still names the launch Body', () => {
+    const session = onDion();
+    session.throttleKey(0x05);
+    passes(session, 30);
+    passes(session, 20, { pitch: 1 });
+    session.launchCraft();
+    toSpace(session);
+    const saved = session.captureResume();
+    expect(saved.selectedIsland).toBeNull();
+    expect(saved.pose.body).toBe('body-4');
+    expect(
+      () =>
+        new DamoclesSession(
+          content,
+          decoded(encoded({ ...saved, selectedIsland: BIRMINGHAM }))
         )
     ).toThrow('saved Selected Island is not an island of this Body');
   });
@@ -1187,8 +1242,8 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     // The drive stepped the noise pointer, which a migrated record restarts from New Game's.
     // An older record carries no form counters (#805).
     expect(migrated.formClock).toBeUndefined();
-    expect(withoutFormClock(migrated)).toEqual({
-      ...withoutFormClock(current),
+    expect(withoutLaterSchemaFields(migrated)).toEqual({
+      ...withoutLaterSchemaFields(current),
       angleBytes: [],
       encounter: null,
       script: { ...current.script, noise: NEW_GAME_NOISE },
@@ -2073,8 +2128,8 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
       })
     );
     expect(migrated.formClock).toBeUndefined();
-    expect(withoutFormClock(migrated)).toEqual({
-      ...withoutFormClock(current),
+    expect(withoutLaterSchemaFields(migrated)).toEqual({
+      ...withoutLaterSchemaFields(current),
       encounter: null,
       footTicks: 0
     });
