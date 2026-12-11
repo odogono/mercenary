@@ -217,3 +217,58 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
   ]);
   r.expectSame();
 });
+
+/// #1273: after the return, waiting on foot on METIS runs the default election and mining
+/// chains as on TOLOSA, and leaves the state the original continues from
+/// (docs/research/mercenary-iii-campaign-after-return.md, #1255).
+test('waiting on METIS after the return runs the election and mining: flags, availability, zero cash, and B refused', () => {
+  const s = onTolosa();
+  fly(s);
+  expect(s.snapshot.location).toBe(METIS);
+  expect(s.snapshot.clock.seconds).toBeLessThan(32_400);
+  const waitTo = (seconds: number) => {
+    while (s.snapshot.clock.seconds < seconds) {
+      s.advance(Math.min(60, seconds - s.snapshot.clock.seconds));
+      s.drainSound();
+    }
+  };
+  waitTo(32_399);
+  expect(s.snapshot.narrative.flags[9]).toBe(false);
+  // The election chain's last continuation requests the passive OBSERVER (`$FFDB`), which
+  // lasts only a few frames, so the window is played frame by frame.
+  let requested = false;
+  while (s.snapshot.clock.seconds < 32_600) {
+    s.advance(11 / 50);
+    s.drainSound();
+    const { encounter } = s.snapshot.tourcraft!;
+    requested ||= encounter.request === 0xff_db || encounter.programme === 36;
+  }
+  expect(requested).toBe(true);
+  expect(s.snapshot.narrative.flags[9]).toBe(true);
+  waitTo(61_199);
+  expect(BigInt(s.snapshot.cash)).toBeGreaterThan(0n);
+  waitTo(61_300);
+  expect(s.snapshot.location).toBe(METIS);
+  const set = [9, 13, 15, 23];
+  expect(s.snapshot.narrative.flags.map((f, n) => [n, f])).toEqual(
+    s.snapshot.narrative.flags.map((_, n) => [n, set.includes(n)])
+  );
+  const availability = new Map(
+    (s.snapshot.narrative as TourcraftScriptState).availabilityBytes
+  );
+  expect([0x77, 0x13, 0x29, 0x2a].map(n => availability.get(n))).toEqual([
+    0x20, 0x20, 0xc0, 0xc0
+  ]);
+  expect(s.snapshot.cash).toBe('000000000000');
+  expect(s.snapshot.tourcraft!.encounter.request).toBe(0);
+  // B at the TOURCRAFT is refused for zero cash: the guard's message, and no flight.
+  expect(s.snapshot.candidate?.slot).toBe(13);
+  const serial = s.snapshot.narrative.message.serial;
+  // The return's finished flight stays recorded in foot mode; a refused B starts no other.
+  const landed = flight(s);
+  expect(landed!.mode).toBe('foot');
+  press(s, 'board');
+  expect(s.snapshot.tourcraft!.armed).toBe(false);
+  expect(flight(s)).toEqual(landed);
+  expect(s.snapshot.narrative.message.serial).toBe(serial + 1);
+}, 600_000);
