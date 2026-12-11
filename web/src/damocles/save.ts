@@ -242,7 +242,10 @@ import { residentSlot, type Pose } from './world.ts';
 /// Version 32 lets the message presenting be an Environmental Hazard's warning, escape or death,
 /// system strings 4 to 6, 8 and 30 to 32 (#1214). The hazard itself is not kept: a load runs the
 /// evaluator again (`$058EC0`), so a schema-31 record or older migrates unchanged.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 32 as const;
+/// Version 33 carries the Selected Island (#1293), as the original's Load restores `$78A2`
+/// without searching. A schema-32 record or older migrates with none held, so its first
+/// question searches, as every earlier port's restore did.
+export const DAMOCLES_SAVE_SCHEMA_VERSION = 33 as const;
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -265,7 +268,7 @@ const PRE_31_UNPORTED_SWITCH_BITS =
 /// The older schemas a restore migrates rather than refuses.
 const MIGRATED_SCHEMA_VERSIONS: readonly unknown[] = [
   11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
-  30, 31
+  30, 31, 32
 ];
 export const DAMOCLES_DESTINATION = 'damocles' as const;
 
@@ -432,6 +435,9 @@ export interface DamoclesSaveSnapshot {
   readonly safeGate?: boolean;
   readonly script: DamoclesSaveScript;
   readonly scrollCounter: number;
+  /// `$78A2`, the Selected Island's id (#1293), null with none held or in space; absent from a
+  /// record before schema 33, which resumes with none held.
+  readonly selectedIsland?: string | null;
   /// The pitch rate, nearest Body and range, or null for the first world's, as a migrated record
   /// resumes with.
   readonly spaceMemory: DamoclesSaveSpaceMemory | null;
@@ -2130,6 +2136,15 @@ export const decodeDamoclesSave = (
   // An older schema has no Trading Post words; the session rebinds the post the player stands at.
   const tradingPost =
     schema >= 28 ? tradingPostOf(snapshot['tradingPost']) : undefined;
+  // An older schema holds no Selected Island, and nor may a record that leaves it out; the
+  // session searches afresh, as before.
+  const selectedIsland =
+    schema >= 33 && snapshot['selectedIsland'] !== undefined
+      ? snapshot['selectedIsland'] === null ||
+        typeof snapshot['selectedIsland'] === 'string'
+        ? snapshot['selectedIsland']
+        : fail('snapshot.selectedIsland must be an island id or null')
+      : undefined;
   if (
     bodyTurnOrigins !== null &&
     (!Array.isArray(bodyTurnOrigins) ||
@@ -2550,6 +2565,7 @@ export const decodeDamoclesSave = (
       ...(formClock === undefined ? {} : { formClock }),
       ...(tradingPost === undefined ? {} : { tradingPost }),
       ...(stackBytes === undefined ? {} : { stackBytes }),
+      ...(selectedIsland === undefined ? {} : { selectedIsland }),
       frameAccumulator,
       headCommands,
       impactPassed,

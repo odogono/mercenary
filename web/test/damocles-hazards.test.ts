@@ -379,13 +379,13 @@ describe('Environmental Hazards in a session (#1214)', () => {
         where: 'ERIS'
       })
     ) as Record<string, unknown>;
-    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBe(32);
+    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBe(33);
     const decoded = decodeDamoclesSave(
       JSON.stringify({ ...record, schemaVersion: 31 }),
       identity,
       content
     );
-    expect(decoded.schemaVersion).toBe(32);
+    expect(decoded.schemaVersion).toBe(33);
   });
 
   test('boarding during a countdown ends it and silences the alarm', () => {
