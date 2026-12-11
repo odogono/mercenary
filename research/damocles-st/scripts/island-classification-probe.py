@@ -29,6 +29,12 @@ That is how a selection kept from an earlier position is observed: the engine
 searches only when the player leaves the selected record's extent box, so the
 record a point reads can depend on where the player came from.
 
+A point may name ``switchTo`` (#1295), the new island's vertex list as ``$78A2``
+holds it, in hex: the probe also captures the classify that first holds it, at
+``$0560F2``'s return in either frame loop, as ``switch``. That is the frame the
+island changes, whose scene cell ``$7A2C``/``$7A34`` is still measured from the
+old island's origin.
+
 Run from the repository root:
 
   python3 research/damocles-st/scripts/island-classification-probe.py \
@@ -77,6 +83,9 @@ STATE = 0x7A16
 STATE_LEN = 0x100  # $7A16..$7B15 covers $7A16, $7A1A, $7A2C.., $7A92.., $794E is low
 
 CELL = 0x10000
+# Where `$0560F2` returns in each frame loop (`$05968C`, `$05985C`), before `$794A` masks it.
+SWITCH_RETURNS = (0x059690, 0x059860)
+
 # $058F64 masks each body position high word to twelve bits.
 SURFACE_CELLS = 0x1000
 
@@ -103,6 +112,10 @@ def _wait_for(path: Path, process: subprocess.Popen[str], seconds: float) -> Non
             break
         time.sleep(0.02)
     raise LabError(f"Timed out waiting for {path}; process status={process.poll()}")
+
+
+def _lines(following: str | list[str]) -> list[str]:
+    return following if isinstance(following, list) else [following]
 
 
 def _poke_word(address: int, value: int) -> str:
@@ -175,6 +188,28 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
     stops = [*vias, point]
     via_bins: list[tuple[Path, Path]] = []
     following = (f'b VBL = "VBL+{settle_vbls}" :once :quiet :file {endpoint.resolve()}')
+    switch_bins: dict[int, tuple[Path, Path]] = {}
+    if "switchTo" in point:
+        # #1295: capture the classify that selects `switchTo` (a vertex-list address, as
+        # `$78A2` holds it): the frame the island changes. `$0560F2` returns to `$059690`
+        # or `$059860`, one per frame loop, before the answer is masked by `$794A`. Each
+        # capture then arms the settle as before, so the row still reads the settled frame.
+        armed = []
+        for ret in SWITCH_RETURNS:
+            observe = run / f"{point['id']}.switch{ret:x}.observe.bin"
+            state = run / f"{point['id']}.switch{ret:x}.state.bin"
+            switch_bins[ret] = (observe, state)
+            script = run / f"{point['id']}.switch{ret:x}.txt"
+            script.write_text("\n".join([
+                "setopt hex",
+                f"savebin {observe.resolve()} ${OBSERVE:x} ${OBSERVE_LEN:x}",
+                f"savebin {state.resolve()} ${STATE:x} ${STATE_LEN:x}",
+                following,
+                "",
+            ]), encoding="utf-8")
+            armed.append(f"b pc = ${ret:x} && ($78a2).l = ${int(point['switchTo'], 16):x}"
+                         f" :trace :once :quiet :file {script.resolve()}")
+        following = armed
     for index in range(len(vias) - 1, -1, -1):
         via_observe = run / f"{point['id']}.via{index}.observe.bin"
         via_state = run / f"{point['id']}.via{index}.state.bin"
@@ -185,7 +220,7 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
             f"savebin {via_observe.resolve()} ${OBSERVE:x} ${OBSERVE_LEN:x}",
             f"savebin {via_state.resolve()} ${STATE:x} ${STATE_LEN:x}",
             *place(stops[index + 1]),
-            following,
+            *_lines(following),
             "",
         ]), encoding="utf-8")
         following = (f'b VBL = "VBL+{settle_vbls}" :trace :once :quiet :file {step.resolve()}')
@@ -220,7 +255,7 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
                     "hatari-stop",
                     "hatari-debug setopt hex",
                     *[f"hatari-debug {poke}" for poke in pokes],
-                    f"hatari-debug {following}",
+                    *[f"hatari-debug {line}" for line in _lines(following)],
                     "hatari-cont",
                 ])
                 try:
@@ -250,6 +285,14 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
 
     row = _reading(observe_bin.read_bytes(), state_bin.read_bytes())
     row = {"id": point["id"], "requested": [point["x"], point["z"]], **row}
+    switched = {ret: bins for ret, bins in switch_bins.items() if bins[1].is_file()}
+    if "switchTo" in point:
+        if len(switched) != 1:
+            return {"id": point["id"], "requested": [point["x"], point["z"]],
+                    "unobserved": f"{len(switched)} switch-frame captures, want one"}
+        (ret, (observe, state)), = switched.items()
+        row["switch"] = {"return": f"${ret:06X}",
+                         **_reading(observe.read_bytes(), state.read_bytes())}
     if vias:
         row["via"] = [
             {"requested": [where["x"], where["z"]],

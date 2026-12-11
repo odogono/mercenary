@@ -171,10 +171,13 @@ test('the recorded route lands the EAGLE on DION, 424 cells west of the original
 /// that record's extent box (`$571F4..$57202`), searching (`$57544`) only once it leaves. On
 /// BIRMINGHAM ISLAND's east coast the nearest origin is DION EAST's, so the island held there,
 /// and with it the Land/Sea Answer and the bound workspace, depends on the path the craft took.
-/// The paths and the original's settled answers are the Hatari probe's
+/// The paths and the original's answers are the Hatari probe's
 /// (research/mercenary-iii-st/dion-island-selection-path-evidence.json, run
-/// `island-selection-002`).
+/// `island-selection-002`): `answer` on the frame after the move, `settled` two frames later.
+/// On a frame whose step switches island, `answer` still reads the cell measured from the old
+/// island's origin (#1295).
 interface SelectionStep {
+  readonly answer: 'core' | 'land' | 'sea';
   readonly role: string;
   readonly settled: {
     readonly answer: 'core' | 'land' | 'sea';
@@ -219,6 +222,14 @@ test.each(selectionPaths.map(o => [o.id, o.path] as const))(
     const s = landedOnDion();
     for (const step of path) {
       const [x, z] = step.settled.body;
+      s.moveCraft(Math.round(x * 65_536), Math.round(z * 65_536));
+      frames(s);
+      expect([
+        step.role,
+        s.snapshot.tourcraft!.owners['craft']!['landBits']
+      ]).toEqual([step.role, LAND_SEA[step.answer]]);
+      // The original's craft held still between the two frames; the port's drifts, so it is
+      // set back.
       s.moveCraft(Math.round(x * 65_536), Math.round(z * 65_536));
       frames(s);
       const owners = s.snapshot.tourcraft!.owners;

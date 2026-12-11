@@ -1,0 +1,26 @@
+{
+  "description": "The frame the Selected Island changes (#1295), on DION from research/damocles-st/snapshots/dion-north-airborne.sav, which holds DION NORTH. `$058F64` measures the scene cell `$7A2C`/`$7A34` from the held island's origin early in the frame; `$0560F2` searches later and installs the new origin through `$04EB46`, then classifies the cell it already has. So the switch frame should read the cell measured from the old origin against the new island. `switchTo` is the new island's vertex list as `$78A2` holds it, and the probe captures the classify that first holds it (`switch`) as well as the settled frame.",
+  "body": "body-4",
+  "startRecord": "DION NORTH",
+  "points": [
+    {
+      "id": "north-to-birmingham-core",
+      "x": 3260,
+      "z": 1322,
+      "switchTo": "6344a"
+    },
+    {
+      "id": "north-to-east-core",
+      "x": 3320,
+      "z": 1306,
+      "switchTo": "634fa"
+    },
+    {
+      "id": "birmingham-to-east-core",
+      "x": 3320,
+      "z": 1306,
+      "via": [{ "x": 3260, "z": 1322 }],
+      "switchTo": "634fa"
+    }
+  ]
+}

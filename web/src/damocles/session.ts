@@ -374,7 +374,9 @@ export interface DamoclesSnapshot {
   readonly islandCell: ErisCell;
   /// Where the player stands against `island`: on its core, elsewhere on it, or at sea. The
   /// renderer reads it to colour the ground plane, and leaving refuses on its `sea` answer. The
-  /// coast a player cannot walk across is the same answer, and is not wired yet (#394).
+  /// coast a player cannot walk across is the same answer, and is not wired yet (#394). It is
+  /// the answer `$78A6` publishes, so on the frame the Selected Island changes it reads the old
+  /// island's cell against the new island (#1295).
   readonly landSea: LandSea;
   /// What the panel's location field shows: the Body's name, or VOID while the player stands in
   /// a Transporter (#998).
@@ -1054,6 +1056,12 @@ export class DamoclesSession implements TitleSession<
   /// `$059312` does; a rebuild of the same Body's surface keeps it. The Save carries it (#1293):
   /// the original's Load restores `$78A2` and does not search.
   private selectedIslandId: string | null = null;
+  /// On the frame a craft step switches the Selected Island, the island the scene cell
+  /// `$7A2C`/`$7A34` is still measured from (#1295): `$058F64` measures it before `$0560F2`
+  /// searches and installs the new origin, so the answer that frame publishes in `$78A6` reads
+  /// the old island's cell against the new island. The next frame, or a path that measures
+  /// afresh (`$057D16`), clears it.
+  private switchedFrom: ErisIsland | undefined;
   /// How many Models were in hand when `surface` was built.
   private surfaceModels = 0;
   /// Waves of Models that have landed, and how many of them `surface` has seen.
@@ -1713,6 +1721,7 @@ export class DamoclesSession implements TitleSession<
   private enterSurface(surface: ErisSurface): void {
     this.surface = surface;
     this.selectedIslandId = null;
+    this.switchedFrom = undefined;
   }
 
   /// `$0560F2`'s selection step: keep the Selected Island while the Pose stays in its extent
@@ -1720,13 +1729,25 @@ export class DamoclesSession implements TitleSession<
   /// draw after the craft pass; on foot nothing does but the disembark path `$057D1A`, which
   /// follows an aboard frame at the same position (docs/research/damocles-island-census.md).
   private stepSelectedIsland(): ErisIsland | undefined {
-    const island = selectIsland(
-      this.surface,
-      this.pose.position,
-      this.heldIsland()
-    );
+    const held = this.heldIsland();
+    const island = selectIsland(this.surface, this.pose.position, held);
+    this.switchedFrom =
+      held !== undefined && island !== undefined && island !== held
+        ? held
+        : undefined;
     this.selectedIslandId = island?.id ?? null;
     return island;
+  }
+
+  /// The Land/Sea Answer the last classify published in `$78A6`, which the leave check and the
+  /// next frame's draw read: on a switch frame, measured from the old island (#1295).
+  private publishedLandSea(): LandSea {
+    return classifyPosition(
+      this.surface,
+      this.pose.position,
+      this.selectedIsland(),
+      this.switchedFrom
+    ).kind;
   }
 
   /// `$05A6EC`: fire the first location-trigger entry that names the cell, the region and the
@@ -2569,7 +2590,7 @@ export class DamoclesSession implements TitleSession<
         island === undefined
           ? cellOf(this.pose.position, this.surface.grid)
           : islandLocalCell(this.pose.position, this.surface.grid, island),
-      landSea: classifyPosition(this.surface, this.pose.position, island).kind,
+      landSea: this.publishedLandSea(),
       locationName: this.locationName(),
       message: this.script.message,
       occupancy: this.occupancy,
@@ -4349,7 +4370,9 @@ export class DamoclesSession implements TitleSession<
     );
     this.craft = inIslandFrame(frame.state, this.surface);
     this.pose = this.poseFromCraft(this.craft);
-    if (frame.outcome !== 'space') {
+    if (frame.outcome === 'space') {
+      this.switchedFrom = undefined;
+    } else {
       this.stepSelectedIsland();
     }
     // Aboard there is no region walk: the region boarded from stays current, as it did on the
@@ -4665,6 +4688,8 @@ export class DamoclesSession implements TitleSession<
   /// on Eris, the only Body it is recovered for, so the port takes the answer unmasked.
   /// Not modelled: the engine flag `$7C0C`, `$78EE`, and the pause `$051036`.
   private touchDown(): void {
+    // `$057D16` measures the scene cell afresh before `$057D1A` classifies.
+    this.switchedFrom = undefined;
     const sea =
       classifyPosition(this.surface, this.pose.position, this.selectedIsland())
         .kind === 'sea';
@@ -4838,11 +4863,11 @@ export class DamoclesSession implements TitleSession<
       return { kind: 'refused' };
     }
     // 2. The occupied object is in ground contact `$7ACA` ($0544A8).
-    // 3. Not at sea by the island classification. 4. Not on the VOID staging Body.
+    // 3. Not at sea by the island classification `$78A6` publishes. 4. Not on the VOID
+    // staging Body.
     if (
       this.craft?.contact === 0 ||
-      classifyPosition(this.surface, this.pose.position, this.selectedIsland())
-        .kind === 'sea' ||
+      this.publishedLandSea() === 'sea' ||
       this.pose.body === VOID_BODY
     ) {
       return { kind: 'refused' };
@@ -5841,6 +5866,7 @@ export class DamoclesSession implements TitleSession<
     this.arrivalFloor = null;
     // On foot nothing steps the Selected Island, so a jump searches afresh where it lands.
     this.selectedIslandId = null;
+    this.switchedFrom = undefined;
     this.bindAt(this.pose);
     this.settleTransporter();
   }

@@ -1,0 +1,126 @@
+{
+  "description": "The engine's answers on the frame the Selected Island changes (#1295), for dion-island-switch-frame.json: run island-classification-20261211T202757Z-7f95e94a, island-classification-probe.py restoring research/damocles-st/snapshots/dion-north-airborne.sav once per point, which holds DION NORTH, under Hatari 2.6.1 from Homebrew on almere rather than the pinned build. `switch` is captured where `$0560F2` returns (`$059860`, before `$794A` masks the answer) on the first classify holding the new island's vertex list in `$78A2`; the row itself is the frame settled 12 VBLs later. On every switch frame the scene cell `$7A2C`/`$7A34` is still measured from the old island's origin, and the answer is sea; settled, it is measured from the new origin, and the answer is core.",
+  "run": "island-classification-20261211T202757Z-7f95e94a",
+  "body": "body-4",
+  "snapshot": "dion-north-airborne.sav",
+  "observations": [
+    {
+      "id": "north-to-birmingham-core",
+      "requested": [
+        3260,
+        1322
+      ],
+      "nearestRecord": 405876,
+      "originX": 3252,
+      "originZ": 1314,
+      "vertexList": 406602,
+      "classification": 0,
+      "landColour": 48,
+      "islandListRoot": 405876,
+      "bodyX": 3260.0031127929688,
+      "bodyZ": 1322.0022888183594,
+      "sceneX": 8.00311279296875,
+      "sceneZ": 8.002288818359375,
+      "switch": {
+        "return": "$059860",
+        "nearestRecord": 405876,
+        "originX": 3252,
+        "originZ": 1314,
+        "vertexList": 406602,
+        "classification": 65535,
+        "landColour": 48,
+        "islandListRoot": 405876,
+        "bodyX": 3260.001022338867,
+        "bodyZ": 1322.000747680664,
+        "sceneX": -55.99897766113281,
+        "sceneZ": -55.99925231933594
+      },
+      "attempts": 1
+    },
+    {
+      "id": "north-to-east-core",
+      "requested": [
+        3320,
+        1306
+      ],
+      "nearestRecord": 405896,
+      "originX": 3316,
+      "originZ": 1298,
+      "vertexList": 406778,
+      "classification": 0,
+      "landColour": 64,
+      "islandListRoot": 405876,
+      "bodyX": 3320.0027465820312,
+      "bodyZ": 1306.0020141601562,
+      "sceneX": 4.00274658203125,
+      "sceneZ": 8.00201416015625,
+      "switch": {
+        "return": "$059860",
+        "nearestRecord": 405896,
+        "originX": 3316,
+        "originZ": 1298,
+        "vertexList": 406778,
+        "classification": 65535,
+        "landColour": 64,
+        "islandListRoot": 405876,
+        "bodyX": 3320.001022338867,
+        "bodyZ": 1306.000747680664,
+        "sceneX": 4.0010223388671875,
+        "sceneZ": -71.99925231933594
+      },
+      "attempts": 1
+    },
+    {
+      "id": "birmingham-to-east-core",
+      "requested": [
+        3320,
+        1306
+      ],
+      "nearestRecord": 405896,
+      "originX": 3316,
+      "originZ": 1298,
+      "vertexList": 406778,
+      "classification": 0,
+      "landColour": 64,
+      "islandListRoot": 405876,
+      "bodyX": 3320.001449584961,
+      "bodyZ": 1306.0010681152344,
+      "sceneX": 4.0014495849609375,
+      "sceneZ": 8.001068115234375,
+      "switch": {
+        "return": "$059860",
+        "nearestRecord": 405896,
+        "originX": 3316,
+        "originZ": 1298,
+        "vertexList": 406778,
+        "classification": 65535,
+        "landColour": 64,
+        "islandListRoot": 405876,
+        "bodyX": 3320.0004272460938,
+        "bodyZ": 1306.0003051757812,
+        "sceneX": 68.00042724609375,
+        "sceneZ": -7.99969482421875
+      },
+      "via": [
+        {
+          "requested": [
+            3260,
+            1322
+          ],
+          "nearestRecord": 405876,
+          "originX": 3252,
+          "originZ": 1314,
+          "vertexList": 406602,
+          "classification": 0,
+          "landColour": 48,
+          "islandListRoot": 405876,
+          "bodyX": 3260.0023193359375,
+          "bodyZ": 1322.001708984375,
+          "sceneX": 8.0023193359375,
+          "sceneZ": 8.001708984375
+        }
+      ],
+      "attempts": 1
+    }
+  ]
+}

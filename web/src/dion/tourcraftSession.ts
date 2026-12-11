@@ -414,6 +414,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   private levelPitch = 0;
   /// `$52700..$5271E`: whether the death prompt (`$21`) has been queued once after death.
   private deathMessage = false;
+  /// On the frame a step switches the Selected Island, the island the cell `$70C2`/`$70CA` is
+  /// still measured from (#1295): `$59CE4` measures it before `$571A8` searches and `$4F0D8`
+  /// installs the new origin, so the answer `$6F56` holds until the next classify reads the old
+  /// island's cell against the new island. Unsaved, as the frame's own cell is.
+  private switchedFrom: string | null = null;
   /// `$53020` / `$051D74`: whether the bit shifted out of `screenFlash` this tick paints the view white.
   private flashWhiteState = false;
   get flashWhite(): boolean {
@@ -631,6 +636,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   /// eye, as the original's search there does, and answer its group.
   private enterIsland(body: number, eye: readonly number[]): number {
     const selectedIsland = entryIsland(this.promoted, body, eye);
+    // `$5A1F4` measures the cell afresh after the search.
+    this.switchedFrom = null;
     this.state = {
       ...this.state,
       tourcraft: { ...this.expanded, selectedIsland }
@@ -655,6 +662,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         : kept
           ? held
           : nearestPromotedIsland(this.promoted, body, position).id;
+    this.switchedFrom = held !== null && selectedIsland !== held ? held : null;
     if (selectedIsland !== this.expanded.selectedIsland) {
       this.state = {
         ...this.state,
@@ -1417,7 +1425,13 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     }
     this.state = {
       ...this.state,
-      tourcraft: updateTourcraftOwners(this.promoted, this.state, previous)
+      tourcraft: updateTourcraftOwners(
+        this.promoted,
+        this.state,
+        previous,
+        false,
+        this.switchedFrom
+      )
     };
     this.refreshPawn(previous);
     if (
@@ -3714,7 +3728,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           this.promoted,
           this.state,
           this.state,
-          true
+          true,
+          this.switchedFrom
         )
       };
       const won = Boolean(this.narrative.state.flags[22]);
