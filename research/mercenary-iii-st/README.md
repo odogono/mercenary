@@ -1,6 +1,6 @@
 # Mercenary III ST laboratory
 
-For production Dion changes, use [the implementation and payload map](../../docs/agents/dion.md). The `capture`/`export` quick start below produces the older D1 slice; production uses `m3lab.tourcraft_export`. R8 taxi audits retain historical source via `taxi-source.ts`; they are reference investigations, not prototype migration requirements (ADR 0073).
+For production Dion changes, use [the implementation and payload map](../../docs/agents/dion.md). The `capture`/`export` quick start below produces the legacy `payload/dion/*.json` documents the TOURCRAFT export depends on; production uses `m3lab.tourcraft_export`. R8 taxi audits retain historical source via `taxi-source.ts`; they are reference investigations, not prototype migration requirements (ADR 0073).
 
 The reproducible Hatari harness and MIII-only decoders behind `payload/dion/` (#647, #648). Facts from it belong to the **Mercenary III research baseline** pinned in [`config/baseline.json`](config/baseline.json). They are neither Damocles Working-Authority Evidence nor Authoritative Evidence.
 

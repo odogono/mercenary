@@ -1,27 +1,19 @@
-import type { DionAction, DionSession } from '../src/dion/session.ts';
+import type { DionAction } from '../src/dion/session.ts';
 import type { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 
 /// Journey steps shared by Bun tests, Playwright specs and the browser fixture
 /// (`e2e/dion-fixture.ts`), so this module imports nothing Node or Bun only.
 
-/// The D1 slice's session or the TOURCRAFT one.
-export type AnyDionSession = DionSession | TourcraftSession;
-
-/// METIS's taxi at the opening: the D1 slice's single taxi, or slot 16 of the TOURCRAFT
-/// session's fleet (#1263).
+/// METIS's taxi at the opening: slot 16 of the session's fleet (#1263).
 export const openingTaxi = (
-  session: AnyDionSession
+  session: TourcraftSession
 ): {
   readonly counter: number;
   readonly passenger: boolean;
   readonly position: readonly [number, number, number];
 } => {
-  const snapshot = session.snapshot;
-  if ('taxi' in snapshot) {
-    return snapshot.taxi;
-  }
-  const fleet = snapshot.tourcraft!.buses!;
+  const fleet = session.snapshot.tourcraft!.buses!;
   return {
     counter: fleet.counter,
     passenger: fleet.ride.passenger !== 0,
@@ -32,19 +24,19 @@ export const openingTaxi = (
 
 /// Advances `count` frames' worth of ticks: eleven a frame, or four while the EAGLE is flown
 /// (ADR 0058).
-export const frames = (session: AnyDionSession, count = 1): void => {
+export const frames = (session: TourcraftSession, count = 1): void => {
   for (let frame = 0; frame < count; frame += 1) {
     const flight = session.snapshot.tourcraft?.flight;
     const flown = flight?.pilot === 'eagle' && flight.mode !== 'foot';
     session.advance((flown ? 4 : 11) / 50);
   }
 };
-export const press = (session: AnyDionSession, action: DionAction): void => {
+export const press = (session: TourcraftSession, action: DionAction): void => {
   session.press(action);
   frames(session);
 };
 export const until = (
-  session: AnyDionSession,
+  session: TourcraftSession,
   done: () => boolean,
   limit = 2000
 ): void => {
@@ -55,7 +47,7 @@ export const until = (
     throw new Error('Journey condition was not reached');
   }
 };
-export const boardOpeningTaxi = (session: AnyDionSession): void => {
+export const boardOpeningTaxi = (session: TourcraftSession): void => {
   until(session, () => session.snapshot.reveal === 0);
   press(session, 'activate');
   session.advance(64 / 50);

@@ -157,11 +157,9 @@ export const busHeights = (content: TourcraftContent): readonly number[] => [
 const lane = (long: number, low: number): number => ((long & HIGH) | low) >>> 0;
 
 /// `$51F40` for a bus without a passenger: take the point at `cursor` as current and head
-/// for the next. The D1 witness's `service.ts` `nextPoint` is bound to the D1 content's
-/// single taxi route and rate and writes only one lane, so it is not reused: here the X/Z
-/// low words are first set to `$7F80`/`$8080`, a decreasing direction moves by NOT r
-/// (−r−1), and the high words are never snapped. The caller
-/// sets C = 35 and P to the descent start.
+/// for the next. The X/Z low words are first set to `$7F80`/`$8080`, a decreasing
+/// direction moves by NOT r (−r−1), and the high words are never snapped. The caller sets
+/// C = 35 and P to the descent start.
 const nextPoint = (
   bus: DionBus,
   route: readonly IslandRoutePoint[],

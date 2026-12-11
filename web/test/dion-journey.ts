@@ -23,12 +23,10 @@ import {
   frames,
   openingTaxi,
   press,
-  until,
-  type AnyDionSession
+  until
 } from './dion-steps.ts';
 
 export { boardOpeningTaxi, frames, openingTaxi, press, until };
-export type { AnyDionSession };
 
 export const loadTestTourcraftContent = (): Promise<TourcraftContent> =>
   loadTourcraftContent(async path => {
