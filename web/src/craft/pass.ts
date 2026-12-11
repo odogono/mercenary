@@ -58,7 +58,7 @@ export interface CraftArithmetic {
 const log = (f: number): number => long(high(f), craftLog(f & 0xff_ff));
 
 /// A log fraction turned back into a mantissa: `ror.w #4`, `andi.w #$1FFE`, then `$60000`.
-const exp = (arithmetic: CraftArithmetic, f: number): number => {
+const exp = (arithmetic: Pick<CraftArithmetic, 'exp'>, f: number): number => {
   const word = f & 0xff_ff;
   const index = ((word >>> 4) | (word << 12)) & 0x1f_fe;
   return long(high(f), arithmetic.exp[index / 2]!);
@@ -79,8 +79,10 @@ export const craftDivide = (
 ): number => exp(arithmetic, u32(log(a) - log(b)));
 
 /// A square: the log doubled as a long.
-export const craftSquare = (arithmetic: CraftArithmetic, f: number): number =>
-  exp(arithmetic, u32(log(f) * 2));
+export const craftSquare = (
+  arithmetic: Pick<CraftArithmetic, 'exp'>,
+  f: number
+): number => exp(arithmetic, u32(log(f) * 2));
 
 /// A square root: `asr.l #1` of the log, then `lsr.w #4` and `andi.w #$FFE` into `$60000`.
 export const craftSqrt = (arithmetic: CraftArithmetic, f: number): number => {

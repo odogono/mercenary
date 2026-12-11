@@ -1,6 +1,8 @@
 /* eslint-disable unicorn/consistent-function-scoping -- page.evaluate serializes its callback; browser helpers must be declared inside it. */
 import { expect, test } from '@playwright/test';
 
+import { NO_ARITHMETIC } from '../src/coast/islands.ts';
+
 test('Authentic Targ draws coloured concave faces with depth and clipping', async ({
   page
 }) => {
@@ -235,6 +237,7 @@ test('Enhanced Targ draws the same faces through the shared planner, depth-teste
           ],
           pose: targPose(view),
           surface: {
+            arithmetic: NO_ARITHMETIC,
             baseColour: null,
             floorLabelGlyphs: {},
             grid: {

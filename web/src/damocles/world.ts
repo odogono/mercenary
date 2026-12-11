@@ -12,7 +12,7 @@ import {
   type StructureSelection
 } from '../catalogue/data.ts';
 import type { ModelLookup } from '../catalogue/modelStore.ts';
-import { nearestIsland } from '../coast/islands.ts';
+import { NO_ARITHMETIC, nearestIsland } from '../coast/islands.ts';
 import { ROAD_HORIZON_DISTANCES } from '../coast/roads.ts';
 import { AUTHORED_HAZE, atmosphereOf } from '../enhanced/atmosphere.ts';
 import type { PlacementForms } from '../enhanced/forms.ts';
@@ -172,14 +172,6 @@ export const bodyCellOf = (position: Vector3, grid: ErisGrid): ErisCell => ({
   z: wrapSurface(Math.floor(position.z / grid.cellUnits))
 });
 
-/// The island record the Working Authority measures from: the one nearest the player's Body
-/// Coordinate, which `$056490` keeps in `$7894` and `$056464` publishes the origin of.
-///
-/// The metric itself is unrecovered — `$056490` reads tables at `$60000`, `$64000` and `$4BD34`
-/// that the islands note did not decode. Every observed selection matched a plain nearest-origin
-/// reading, so that is what this measures, on the wrapping surface rather than on a plane. It
-/// will matter where two records sit close together, as Lachesis's ten do
-/// (docs/research/damocles-eris-islands.md, "Named gaps").
 /// The Island-Local Cell of a position: its Body Coordinate less the island's origin, taken
 /// signed across the wrap, which is the high word `$058F88`..`$058F96` publishes to `$7A2C`.
 ///
@@ -207,7 +199,7 @@ export const islandLocalCell = (
 /// it. Y is untouched.
 export const inIslandFrame = <T extends Vector3>(
   position: T,
-  surface: Pick<ErisSurface, 'grid' | 'islands'>
+  surface: Pick<ErisSurface, 'arithmetic' | 'grid' | 'islands'>
 ): T => {
   const span = SURFACE_CELLS * surface.grid.cellUnits;
   const island = nearestIsland(surface, position);
@@ -816,6 +808,12 @@ export const erisSurfaceFrom = (
       ),
       structureGroup: island.structureGroup
     }));
+  // The `$60000` antilog table `$056490` squares through. A Catalogue without the craft pass
+  // has none, and a Body of several islands then cannot be searched.
+  const arithmetic =
+    catalogue.craft === null
+      ? NO_ARITHMETIC
+      : { exp: catalogue.craft.arithmetic.exp.words };
   // The workspace origin is a Body Coordinate too, laid in the Pose frame as the placements
   // are (ADR 0095), so a cell counted from it agrees with one counted from the Pose.
   const units = doc.grid.cellUnits;
@@ -826,6 +824,7 @@ export const erisSurfaceFrom = (
       z: (anchor.origin.z + 0.5) * units
     },
     {
+      arithmetic,
       grid: {
         cellsPerAxis: doc.grid.cellsPerAxis,
         cellUnits: units,
@@ -856,7 +855,11 @@ export const erisSurfaceFrom = (
     const placement = placementOf(instance, models, doc, grid);
     if (placement !== undefined) {
       // A Body Coordinate placement is laid where the Pose frame meets it (ADR 0095).
-      const position = inIslandFrame(placement.position, { grid, islands });
+      const position = inIslandFrame(placement.position, {
+        arithmetic,
+        grid,
+        islands
+      });
       placements.push(
         position === placement.position ? placement : { ...placement, position }
       );
@@ -910,6 +913,7 @@ export const erisSurfaceFrom = (
     }
   }
   return {
+    arithmetic,
     // `$794D` says whether the Body has air; how thick its Haze is, is authored (ADR 0088).
     atmosphere: atmosphereOf(
       hasAtmosphere(body.bodySurface?.sky ?? null),

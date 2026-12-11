@@ -15,8 +15,10 @@ export const promotedBody = (content: TourcraftContent, offset: number) => {
 
 /// The island whose workspace is bound at a raw-unit position on a Body: the one nearest
 /// the position on the wrapping surface, as Damocles measures it (`nearestIsland`,
-/// docs/research/damocles-eris-islands.md). Mercenary III's island list and Body entry are
-/// Damocles's (docs/research/mercenary-iii-eris-body-landing.md), so this is the same rule.
+/// docs/research/damocles-island-census.md). Mercenary III's island list, Body entry and
+/// nearest-island walk `$57544` are Damocles's, relocated
+/// (docs/research/mercenary-iii-eris-body-landing.md, docs/research/dion-surface-recovery.md),
+/// so this is the same rule, squared through Mercenary III's own antilog table.
 /// A Body of one island always binds that island. Space (65535) and no Body (−1) keep
 /// METIS's workspace bound, as the opening binds it.
 export const activeIsland = (
@@ -33,6 +35,7 @@ export const activeIsland = (
   }
   const nearest = nearestIsland(
     {
+      arithmetic: content.arithmetic,
       grid: { cellUnits: 65_536 },
       islands: islands.map(island => ({
         boxes: [],

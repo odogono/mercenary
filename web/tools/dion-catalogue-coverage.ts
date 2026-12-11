@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { loadDionCatalogue } from '../src/dion/catalogue.ts';
 import { readSelection } from '../src/dionCatalogue/inspection.ts';
 import {
+  craftPath,
   preparePreview,
   readRenderSupport,
   supportPath
@@ -13,7 +14,11 @@ const root = resolve(import.meta.dir, '../..');
 const read = (path: string): Promise<unknown> =>
   Bun.file(resolve(root, `.${path}`)).json();
 const store = await loadDionCatalogue(read);
-const support = readRenderSupport(await read(supportPath), store.catalogue);
+const support = readRenderSupport(
+  await read(supportPath),
+  store.catalogue,
+  await read(craftPath)
+);
 const headings = [0, 128, 256, 512, 768];
 const acceptedLimits = ['complete sky Body inventory waived by D1'];
 const records = [];

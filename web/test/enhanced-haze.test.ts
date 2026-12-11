@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { BodySky } from '../src/catalogue/data.ts';
+import { NO_ARITHMETIC } from '../src/coast/islands.ts';
 import { hasAtmosphere } from '../src/damocles/sky.ts';
 import { AUTHORED_HAZE, atmosphereOf } from '../src/enhanced/atmosphere.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
@@ -18,6 +19,7 @@ const NIGHT = '#000022';
 const surface = (
   atmosphere: EnhancedSurface['atmosphere']
 ): EnhancedSurface => ({
+  arithmetic: NO_ARITHMETIC,
   atmosphere,
   baseColour: '#003300',
   floorLabelGlyphs: {},

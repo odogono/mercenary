@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Mesh } from '../src/catalogue/data.ts';
+import { NO_ARITHMETIC } from '../src/coast/islands.ts';
 import {
   DEFAULT_ENHANCED_STROKES,
   FLOATS_PER_VERTEX,
@@ -15,6 +16,7 @@ import { enhancedStrokesOf } from '../src/shell/preferences.ts';
 /// widens line and road strokes, and glow adds a halo stream the renderer adds over them.
 
 const surface: EnhancedSurface = {
+  arithmetic: NO_ARITHMETIC,
   baseColour: null,
   floorLabelGlyphs: {},
   grid: { cellsPerAxis: 16, cellUnits: 0x1_00_00, origin: { x: 0, z: 0 } },

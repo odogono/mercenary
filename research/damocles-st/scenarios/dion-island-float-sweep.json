@@ -1,0 +1,260 @@
+{
+  "description": "The engine's answers to the #1286 float points of dion-island-points.json: run island-classification-20261211T132250Z-4e375410, island-classification-probe.py restoring research/damocles-st/snapshots/dion-north-airborne.sav once per point. Each point is within a hundredth of a cell of the bisector of two origins, where $056490's float sum and exact Euclidean distance pick different records. The craft is in flight and drifts about 0.004 cells between the poke and the capture, so `raw` is the position the last search ran at, in raw units: the one whose float sum for `record` equals the captured $7890 (`sum`) bit for bit, either the poked (`requestedRaw`) or the republished $7A92/$7A9A (`publishedRaw`). The search stopped at the poked position where the craft stayed inside the selected record's outer box, and kept running to the republished one where it did not. `record` is $7894, `classification` $78A6, and `floatRecord`/`euclideanRecord` what each metric picks at `raw`.",
+  "run": "island-classification-20261211T132250Z-4e375410",
+  "body": "body-4",
+  "snapshot": "dion-north-airborne.sav",
+  "observations": [
+    {
+      "id": "float-birmingham-island-not-dion-east-0",
+      "searchedAt": "published",
+      "raw": [
+        214584613,
+        83046978
+      ],
+      "requestedRaw": [
+        214584433,
+        83046846
+      ],
+      "publishedRaw": [
+        214584613,
+        83046978
+      ],
+      "record": "island-dion-063188",
+      "sum": "002B14FC",
+      "classification": "sea",
+      "floatRecord": "island-dion-063188",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-east-1",
+      "searchedAt": "published",
+      "raw": [
+        214712290,
+        83555525
+      ],
+      "requestedRaw": [
+        214712064,
+        83555359
+      ],
+      "publishedRaw": [
+        214712290,
+        83555525
+      ],
+      "record": "island-dion-063174",
+      "sum": "002B107E",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-east-2",
+      "searchedAt": "requested",
+      "raw": [
+        215156648,
+        85335697
+      ],
+      "requestedRaw": [
+        215156648,
+        85335697
+      ],
+      "publishedRaw": [
+        215156916,
+        85335894
+      ],
+      "record": "island-dion-063174",
+      "sum": "002A113E",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-east-3",
+      "searchedAt": "requested",
+      "raw": [
+        215538598,
+        86861480
+      ],
+      "requestedRaw": [
+        215538598,
+        86861480
+      ],
+      "publishedRaw": [
+        215538802,
+        86861630
+      ],
+      "record": "island-dion-063174",
+      "sum": "002A173C",
+      "classification": "land",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-north-0",
+      "searchedAt": "requested",
+      "raw": [
+        215683636,
+        87748044
+      ],
+      "requestedRaw": [
+        215683636,
+        87748044
+      ],
+      "publishedRaw": [
+        215683883,
+        87748226
+      ],
+      "record": "island-dion-063174",
+      "sum": "002B10C4",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-063174"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-north-1",
+      "searchedAt": "published",
+      "raw": [
+        215128094,
+        88304634
+      ],
+      "requestedRaw": [
+        215127890,
+        88304484
+      ],
+      "publishedRaw": [
+        215128094,
+        88304634
+      ],
+      "record": "island-dion-06317e",
+      "sum": "002B1004",
+      "classification": "sea",
+      "floatRecord": "island-dion-06317e",
+      "euclideanRecord": "island-dion-06317e"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-north-2",
+      "searchedAt": "published",
+      "raw": [
+        214386426,
+        89045876
+      ],
+      "requestedRaw": [
+        214386200,
+        89045710
+      ],
+      "publishedRaw": [
+        214386426,
+        89045876
+      ],
+      "record": "island-dion-063174",
+      "sum": "002B1286",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-06317e"
+    },
+    {
+      "id": "float-birmingham-island-not-dion-north-3",
+      "searchedAt": "published",
+      "raw": [
+        213830402,
+        89602014
+      ],
+      "requestedRaw": [
+        213830114,
+        89601802
+      ],
+      "publishedRaw": [
+        213830402,
+        89602014
+      ],
+      "record": "island-dion-063174",
+      "sum": "002B1704",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-06317e"
+    },
+    {
+      "id": "float-dion-east-not-birmingham-island-0",
+      "searchedAt": "published",
+      "raw": [
+        214648120,
+        83301401
+      ],
+      "requestedRaw": [
+        214647852,
+        83301204
+      ],
+      "publishedRaw": [
+        214648120,
+        83301401
+      ],
+      "record": "island-dion-063174",
+      "sum": "002B129C",
+      "classification": "sea",
+      "floatRecord": "island-dion-063174",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-dion-east-not-birmingham-island-1",
+      "searchedAt": "published",
+      "raw": [
+        214743446,
+        83682842
+      ],
+      "requestedRaw": [
+        214743220,
+        83682676
+      ],
+      "publishedRaw": [
+        214743446,
+        83682842
+      ],
+      "record": "island-dion-063188",
+      "sum": "002A1F08",
+      "classification": "sea",
+      "floatRecord": "island-dion-063188",
+      "euclideanRecord": "island-dion-063188"
+    },
+    {
+      "id": "float-dion-east-not-birmingham-island-2",
+      "searchedAt": "published",
+      "raw": [
+        214838521,
+        84064415
+      ],
+      "requestedRaw": [
+        214838274,
+        84064233
+      ],
+      "publishedRaw": [
+        214838521,
+        84064415
+      ],
+      "record": "island-dion-063188",
+      "sum": "002A19FA",
+      "classification": "sea",
+      "floatRecord": "island-dion-063188",
+      "euclideanRecord": "island-dion-063174"
+    },
+    {
+      "id": "float-dion-east-not-birmingham-island-3",
+      "searchedAt": "published",
+      "raw": [
+        214870825,
+        84191487
+      ],
+      "requestedRaw": [
+        214870537,
+        84191275
+      ],
+      "publishedRaw": [
+        214870825,
+        84191487
+      ],
+      "record": "island-dion-063188",
+      "sum": "002A188C",
+      "classification": "sea",
+      "floatRecord": "island-dion-063188",
+      "euclideanRecord": "island-dion-063188"
+    }
+  ]
+}

@@ -1,4 +1,10 @@
 import { triangulate } from '../catalogue/geometry.ts';
+import {
+  craftAdd,
+  craftFloat,
+  craftSquare,
+  type CraftArithmetic
+} from '../craft/pass.ts';
 import type { Vector3 } from '../orientation/index.ts';
 
 export interface CoastGrid {
@@ -15,17 +21,24 @@ export interface CoastIsland {
   };
   readonly origin: { readonly x: number; readonly z: number };
 }
+/// Straight-line distance, for a surface no Reference Build searches: Targ's authored Islands.
+export const STRAIGHT_LINE = 'straight-line';
+/// How `nearestIsland` measures a surface: through a Title's `$60000` antilog table, as
+/// `$056490` does, or by straight-line distance where the surface is authored.
+export type IslandArithmetic =
+  Pick<CraftArithmetic, 'exp'> | typeof STRAIGHT_LINE;
 export interface CoastSurface<T extends CoastIsland = CoastIsland> {
+  readonly arithmetic: IslandArithmetic;
   readonly grid: CoastGrid;
   readonly islands: readonly T[];
 }
 const SURFACE_CELLS = 4096;
-const wrapSurface = (cell: number): number =>
-  ((cell % SURFACE_CELLS) + SURFACE_CELLS) % SURFACE_CELLS;
 const surfaceSpan = (from: number, to: number): number => {
-  const gap = wrapSurface(from - to);
+  const gap = (((from - to) % SURFACE_CELLS) + SURFACE_CELLS) % SURFACE_CELLS;
   return Math.min(gap, SURFACE_CELLS - gap);
 };
+const wrapSurface = (cell: number): number =>
+  ((cell % SURFACE_CELLS) + SURFACE_CELLS) % SURFACE_CELLS;
 const surfaceOffset = (from: number, origin: number): number => {
   const gap = wrapSurface(from - origin);
   return gap >= SURFACE_CELLS / 2 ? gap - SURFACE_CELLS : gap;
@@ -34,27 +47,89 @@ const bodyCellOf = (p: Vector3, grid: CoastGrid) => ({
   x: wrapSurface(Math.floor(p.x / grid.cellUnits)),
   z: wrapSurface(Math.floor(p.z / grid.cellUnits))
 });
-/// The record `$056490` keeps in `$7894`: the one whose origin is nearest by straight-line
-/// distance from the position itself, sub-cell part included. Measuring from the whole cell
-/// instead ties at points the engine does not tie: the #395 sweep of DION found four such
-/// points, and the fractional distance picks the engine's record at all of them
-/// (docs/research/damocles-island-census.md).
+/// The table a surface with at most one island record carries: it never searches, so never
+/// reads one. A surface of several records that carries it throws rather than measuring by
+/// some other rule.
+export const NO_ARITHMETIC: Pick<CraftArithmetic, 'exp'> = {
+  exp: new Uint16Array()
+};
+
+/// What `$056488` seeds `$7890` with before the walk: larger than any real sum.
+const UNSET = 0x7f_ff_10_00;
+/// Where a Surface Cell's origin sits in the long `$056490` subtracts from: the cell word
+/// shifted into the high word.
+const CELL_LONG = 0x1_00_00;
+
+/// One axis of the sum: the gap from a position (a long whose high word is the cell) to an
+/// origin cell, as a float through `$04BDD4`, squared through the log tables.
+const squared = (
+  arithmetic: Pick<CraftArithmetic, 'exp'>,
+  origin: number,
+  at: number
+): number => craftSquare(arithmetic, craftFloat(origin * CELL_LONG - at));
+
+/// The record `$056490` keeps in `$7894` (#1286). For each record in list order it takes
+/// `(origin word << 16) − $7A92` and the same in z, converts each with `$04BDD4` (which
+/// sign-extends from 28 bits, so the gap is taken the short way round the surface), squares
+/// each through the log tables, adds the squares with `$04BD34` and keeps the record whose sum
+/// compares smallest as a signed long. The compare is a strict `<`, so the earlier record wins
+/// a tie, and there is no square root.
+///
+/// The sum is exact Euclidean distance to within about a thousandth, so this and exact
+/// distance pick different records only within about a hundredth of a cell of the bisector of
+/// two origins (docs/research/damocles-island-census.md).
+///
+/// The engine runs this search only on Body entry and when the player leaves the selected
+/// record's outer box; this function searches at every call (#1288).
+const nearestInStraightLine = <T extends CoastIsland>(
+  islands: readonly T[],
+  position: Vector3,
+  grid: CoastGrid
+): T | undefined => {
+  const x = position.x / grid.cellUnits;
+  const z = position.z / grid.cellUnits;
+  let nearest: T | undefined;
+  let best = Number.POSITIVE_INFINITY;
+  for (const island of islands) {
+    const distance =
+      surfaceSpan(x, island.origin.x) ** 2 +
+      surfaceSpan(z, island.origin.z) ** 2;
+    if (distance < best) {
+      best = distance;
+      nearest = island;
+    }
+  }
+  return nearest;
+};
+
 export const nearestIsland = <T extends CoastIsland>(
   surface: CoastSurface<T>,
   position: Vector3
 ): T | undefined => {
-  const here = {
-    x: wrapSurface(position.x / surface.grid.cellUnits),
-    z: wrapSurface(position.z / surface.grid.cellUnits)
-  };
+  const scale = CELL_LONG / surface.grid.cellUnits;
+  const x = Math.floor(position.x * scale);
+  const z = Math.floor(position.z * scale);
+  // One record always wins: no sum reaches the seed.
+  if (surface.islands.length <= 1) {
+    return surface.islands[0];
+  }
+  const { arithmetic } = surface;
+  if (arithmetic === STRAIGHT_LINE) {
+    return nearestInStraightLine(surface.islands, position, surface.grid);
+  }
+  if (arithmetic.exp.length === 0) {
+    throw new Error('nearestIsland: island records with no antilog table');
+  }
   let nearest: T | undefined;
-  let best = Number.POSITIVE_INFINITY;
+  let best = UNSET | 0;
   for (const island of surface.islands) {
-    const distance =
-      surfaceSpan(here.x, island.origin.x) ** 2 +
-      surfaceSpan(here.z, island.origin.z) ** 2;
-    if (distance < best) {
-      best = distance;
+    const sum =
+      craftAdd(
+        squared(arithmetic, island.origin.x, x),
+        squared(arithmetic, island.origin.z, z)
+      ) | 0;
+    if (sum < best) {
+      best = sum;
       nearest = island;
     }
   }

@@ -1,3 +1,4 @@
+import type { CraftArithmetic } from '../craft/pass.ts';
 import type { DionCatalogue } from '../dion/catalogue.ts';
 import {
   int,
@@ -7,6 +8,10 @@ import {
   record,
   type Provenance
 } from '../dion/read.ts';
+import {
+  TOURCRAFT_ROOT,
+  readCraftArithmetic
+} from '../dion/tourcraftContent.ts';
 import {
   readGlyph,
   readRoads,
@@ -19,7 +24,11 @@ import { sitePath } from '../shell/sitePath.ts';
 export const supportPath = sitePath(
   '/payload/dion/catalogue/render-support.json'
 );
+/// The craft tables Dion play reads, whose antilog table the coast previews search with.
+export const craftPath = sitePath(`${TOURCRAFT_ROOT}/presentation/craft.json`);
 export interface RenderSupport {
+  /// The `$60000` antilog table the nearest-island search squares through.
+  readonly arithmetic: Pick<CraftArithmetic, 'exp'>;
   readonly bodies: ReadonlyMap<
     string,
     {
@@ -58,7 +67,8 @@ export interface RenderSupport {
 }
 export const readRenderSupport = (
   value: unknown,
-  catalogue: DionCatalogue
+  catalogue: DionCatalogue,
+  craft: unknown
 ): RenderSupport => {
   const at = supportPath;
   const raw = record(value, at);
@@ -242,6 +252,7 @@ export const readRenderSupport = (
     );
   }
   return {
+    arithmetic: { exp: readCraftArithmetic(record(craft, craftPath)).exp },
     bodies,
     colours: words('modelColours', 60),
     fixed,

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
+import { STRAIGHT_LINE, nearestIsland } from '../src/coast/islands.ts';
+import { craftAdd, craftFloat, craftSquare } from '../src/craft/pass.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import {
   classifyPosition,
@@ -527,6 +529,86 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
     const answer = answerAt(surface, 3287.5, 1317.5);
     expect(answer.kind).toBe('sea');
     expect(answer.island?.id).toBe('island-dion-063188');
+  });
+});
+
+/// The engine's answers at the #1286 float points: positions within a hundredth of a cell of
+/// the bisector of two DION origins, where `$056490`'s float sum and exact distance pick
+/// different records (research/damocles-st/scenarios/dion-island-float-sweep.json). `raw` is
+/// where the last search ran, in raw units: the position whose sum equals the captured `$7890`.
+interface FloatObservation {
+  readonly euclideanRecord: string;
+  readonly id: string;
+  readonly raw: readonly [number, number];
+  readonly record: string;
+  readonly sum: string;
+}
+
+const floatRows = async (): Promise<readonly FloatObservation[]> =>
+  (
+    await Bun.file(
+      new URL(
+        '../../research/damocles-st/scenarios/dion-island-float-sweep.json',
+        import.meta.url
+      )
+    ).json()
+  ).observations;
+/// A raw-unit Body position, as `$7A92`/`$7A9A` hold it.
+const rawAt = (row: FloatObservation) => ({
+  x: row.raw[0],
+  y: 63,
+  z: row.raw[1]
+});
+/// One axis of `$056490`'s sum: the gap to an origin cell as a float, squared.
+const squaredGap = (
+  arithmetic: Parameters<typeof craftSquare>[0],
+  origin: number,
+  raw: number
+) => craftSquare(arithmetic, craftFloat(origin * 0x1_00_00 - raw));
+
+describe('the #1286 sweep of DION, on the bisectors where the float sum decides', () => {
+  test('selects the record the engine did at all 12 points', async () => {
+    const surface = await dion();
+    const observed = await floatRows();
+    expect(observed).toHaveLength(12);
+    for (const row of observed) {
+      expect({
+        id: row.id,
+        island: nearestIsland(surface, rawAt(row))?.id
+      }).toEqual({ id: row.id, island: row.record });
+    }
+  });
+
+  test('is not straight-line distance, which picks another record at 7 of them', async () => {
+    const surface = await dion();
+    const straight: ErisSurface = { ...surface, arithmetic: STRAIGHT_LINE };
+    const observed = await floatRows();
+    const differing = observed.filter(
+      row => row.euclideanRecord !== row.record
+    );
+    expect(differing).toHaveLength(7);
+    for (const row of differing) {
+      expect(nearestIsland(straight, rawAt(row))?.id).toBe(row.euclideanRecord);
+    }
+  });
+
+  test("computes the engine's own $7890 sum, bit for bit", async () => {
+    const surface = await dion();
+    const { arithmetic } = surface;
+    if (arithmetic === STRAIGHT_LINE) {
+      throw new Error('DION is searched through its antilog table');
+    }
+    for (const row of await floatRows()) {
+      const island = surface.islands.find(i => i.id === row.record)!;
+      const sum = craftAdd(
+        squaredGap(arithmetic, island.origin.x, row.raw[0]),
+        squaredGap(arithmetic, island.origin.z, row.raw[1])
+      );
+      expect({
+        id: row.id,
+        sum: sum.toString(16).toUpperCase().padStart(8, '0')
+      }).toEqual({ id: row.id, sum: row.sum });
+    }
   });
 });
 

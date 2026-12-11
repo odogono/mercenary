@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 import type { AssembledCatalogue, Mesh, Model } from '../src/catalogue/data.ts';
+import { NO_ARITHMETIC } from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { DamoclesSession } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
@@ -220,6 +221,7 @@ describe('the Enhanced planner', () => {
     const forms = placementForms(black, black.id, 164)!;
     const own = variant(black, black.id);
     const surface = {
+      arithmetic: NO_ARITHMETIC,
       baseColour: null,
       floorLabelGlyphs: {},
       formTables: tables,

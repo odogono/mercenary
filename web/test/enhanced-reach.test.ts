@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Mesh } from '../src/catalogue/data.ts';
+import { NO_ARITHMETIC } from '../src/coast/islands.ts';
 import { FLOATS_PER_VERTEX, planEnhancedFrame } from '../src/enhanced/frame.ts';
 import { ENHANCED_PRESENTATION } from '../src/enhanced/presentation.ts';
 import type { EnhancedSurface, ScenePlacement } from '../src/enhanced/scene.ts';
@@ -10,6 +11,7 @@ import type { EnhancedSurface, ScenePlacement } from '../src/enhanced/scene.ts';
 /// `$800B` far marker is one point (`$053688`), and anything else is not drawn.
 
 const surface: EnhancedSurface = {
+  arithmetic: NO_ARITHMETIC,
   baseColour: null,
   floorLabelGlyphs: {},
   grid: { cellsPerAxis: 16, cellUnits: 0x1_00_00, origin: { x: 0, z: 0 } },

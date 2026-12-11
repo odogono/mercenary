@@ -50,6 +50,7 @@ export const bodyCoast = (
   content: TourcraftContent,
   offset: number
 ): CoastSurface<DionCoastIsland> => ({
+  arithmetic: content.arithmetic,
   grid: { cellUnits: 65_536 },
   islands: promotedBody(content, offset).islands.map(i => {
     const v = content.geometry.get(i.geometry)!.variants['base']!;
