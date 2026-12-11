@@ -1061,7 +1061,7 @@ export class DamoclesSession implements TitleSession<
   /// searches and installs the new origin, so the answer that frame publishes in `$78A6` reads
   /// the old island's cell against the new island. The next frame, or a path that measures
   /// afresh (`$057D16`), clears it.
-  private switchedFrom: ErisIsland | undefined;
+  private switchedFrom: string | null = null;
   /// How many Models were in hand when `surface` was built.
   private surfaceModels = 0;
   /// Waves of Models that have landed, and how many of them `surface` has seen.
@@ -1721,7 +1721,7 @@ export class DamoclesSession implements TitleSession<
   private enterSurface(surface: ErisSurface): void {
     this.surface = surface;
     this.selectedIslandId = null;
-    this.switchedFrom = undefined;
+    this.switchedFrom = null;
   }
 
   /// `$0560F2`'s selection step: keep the Selected Island while the Pose stays in its extent
@@ -1733,8 +1733,8 @@ export class DamoclesSession implements TitleSession<
     const island = selectIsland(this.surface, this.pose.position, held);
     this.switchedFrom =
       held !== undefined && island !== undefined && island !== held
-        ? held
-        : undefined;
+        ? held.id
+        : null;
     this.selectedIslandId = island?.id ?? null;
     return island;
   }
@@ -1746,7 +1746,7 @@ export class DamoclesSession implements TitleSession<
       this.surface,
       this.pose.position,
       this.selectedIsland(),
-      this.switchedFrom
+      this.surface.islands.find(i => i.id === this.switchedFrom)
     ).kind;
   }
 
@@ -4371,7 +4371,7 @@ export class DamoclesSession implements TitleSession<
     this.craft = inIslandFrame(frame.state, this.surface);
     this.pose = this.poseFromCraft(this.craft);
     if (frame.outcome === 'space') {
-      this.switchedFrom = undefined;
+      this.switchedFrom = null;
     } else {
       this.stepSelectedIsland();
     }
@@ -4689,7 +4689,7 @@ export class DamoclesSession implements TitleSession<
   /// Not modelled: the engine flag `$7C0C`, `$78EE`, and the pause `$051036`.
   private touchDown(): void {
     // `$057D16` measures the scene cell afresh before `$057D1A` classifies.
-    this.switchedFrom = undefined;
+    this.switchedFrom = null;
     const sea =
       classifyPosition(this.surface, this.pose.position, this.selectedIsland())
         .kind === 'sea';
@@ -4907,6 +4907,8 @@ export class DamoclesSession implements TitleSession<
     this.spaceEntry = null;
     this.occupied = null;
     this.boardedFrom = undefined;
+    // On foot the session classifies afresh from the Pose, so the switch frame's cell goes too.
+    this.switchedFrom = null;
     // `$0544DA`: on foot, the hazard evaluator runs.
     this.evaluateHazard();
     return { kind: 'left' };
@@ -5866,7 +5868,7 @@ export class DamoclesSession implements TitleSession<
     this.arrivalFloor = null;
     // On foot nothing steps the Selected Island, so a jump searches afresh where it lands.
     this.selectedIslandId = null;
-    this.switchedFrom = undefined;
+    this.switchedFrom = null;
     this.bindAt(this.pose);
     this.settleTransporter();
   }

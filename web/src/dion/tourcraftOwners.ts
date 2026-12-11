@@ -43,7 +43,9 @@ const landSea = (
     coast,
     { x: f.craft.x, y: f.craft.y, z: f.craft.z },
     coast.islands.find(i => i.id === held),
-    coast.islands.find(i => i.id === (measuredFrom ?? held))
+    measuredFrom === null
+      ? undefined
+      : coast.islands.find(i => i.id === measuredFrom)
   ).kind;
   return kind === 'sea' ? 65_535 : kind === 'core' ? 0 : 1;
 };

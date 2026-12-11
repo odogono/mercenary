@@ -4289,16 +4289,21 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     const copied = dionFlightView(this.content.world.rotationTable, f);
     // The classifier runs in the aboard draw; on foot only the disembark path runs it, after
     // an aboard pass at the same position, so a foot pass on the same Body leaves it alone.
-    const searched =
+    const onFoot =
       f.mode === 'foot' &&
       f.body === this.state.location &&
       promotedIsland(this.promoted, f.body, this.expanded.selectedIsland) !==
-        undefined
-        ? false
-        : this.stepSelectedIsland(f.mode === 'space' ? null : f.body, {
-            x: dionFlightEye(f)[0]!,
-            z: dionFlightEye(f)[2]!
-          });
+        undefined;
+    if (onFoot) {
+      // The disembark path measures the cell afresh (`$58DDA`) before classifying.
+      this.switchedFrom = null;
+    }
+    const searched = onFoot
+      ? false
+      : this.stepSelectedIsland(f.mode === 'space' ? null : f.body, {
+          x: dionFlightEye(f)[0]!,
+          z: dionFlightEye(f)[2]!
+        });
     const e = this.expanded;
     const group =
       f.mode === 'space' ? null : this.groupAt(f.body, [c.x, c.y, c.z]);
