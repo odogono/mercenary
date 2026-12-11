@@ -638,8 +638,12 @@ _Avoid_: Island (for the Flyover sense), continent, landmass patch, workspace, S
 The number format Damocles and Mercenary III compute in: a binary exponent over a signed mantissa normalised between one and two, multiplied and squared by adding logarithms from a table rather than exactly. The craft pass, the object selection and the choice of the **Damocles Island** nearest the player are all computed in it, so their answers differ slightly from exact arithmetic.
 _Avoid_: Native float, log float, fixed point
 
+**Selected Island**:
+The one **Damocles Island** the player is held against on the Body in hand: the island whose frame the Pose is kept in, whose coast gives the **Land/Sea Answer** and whose location table fires. It is chosen by the nearest-origin search on Body entry and kept while the player stays inside its extent box, so near a coast it can differ from the island whose origin is nearest; which island owns a fixed placement is still asked by the nearest search, never of the Selected Island.
+_Avoid_: Nearest island, active island, home island, current island
+
 **Land/Sea Answer**:
-Where a position on a Body stands against the Damocles Island nearest it, in three values: `core` inside that island's authored inner box, `land` elsewhere on it, and `sea` off it. It is one query, not three rules: the coast a player cannot walk across, the refusal to leave a craft over water, and the colour the ground plane is drawn in are the same answer read by three consumers. It is measured against one island — the nearest — so it never merges two, and a Body carrying only a coastline-less record answers `core` everywhere, having no coast.
+Where the player's position on a Body stands against the **Selected Island**, in three values: `core` inside that island's authored inner box, `land` elsewhere on it, and `sea` off it. It is one query, not three rules: the coast a player cannot walk across, the refusal to leave a craft over water, and the colour the ground plane is drawn in are the same answer read by three consumers. It is measured against one island, so it never merges two, and a Body carrying only a coastline-less record answers `core` everywhere, having no coast.
 _Avoid_: Land test, water check, coastline collision, Damocles Island
 
 **Settlement**:
