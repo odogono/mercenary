@@ -1050,7 +1050,7 @@ export class DamoclesSession implements TitleSession<
   /// does anything but a wave of that Body's Models landing (ADR 0048).
   private surface: ErisSurface;
   /// The Selected Island's id (#1288, ADR 0100): the record `$78A2` holds, stepped from the Pose
-  /// by `selectedIsland`. Null until the first step after Body entry, which searches afresh, as
+  /// by `stepSelectedIsland`. Null until the first step after Body entry, which searches afresh, as
   /// `$059312` does; a rebuild of the same Body's surface keeps it. It is not saved: a restore
   /// is a Body entry.
   private selectedIslandId: string | null = null;
@@ -1200,8 +1200,7 @@ export class DamoclesSession implements TitleSession<
     }
     // A restore may name a Body other than the document's, so the surface is anchored from the
     // Pose before anything binds against it.
-    this.surface = this.surfaceFor(this.pose.body);
-    this.selectedIslandId = null;
+    this.enterSurface(this.surfaceFor(this.pose.body));
     // A Save from before ADR 0095 may hold a position across the wrap. Brought into frame, it
     // may stand in a structure its Save could not see: that one is bound afresh.
     const saved = this.pose;
@@ -1690,8 +1689,18 @@ export class DamoclesSession implements TitleSession<
     if (this.space !== null) {
       return undefined;
     }
-    const held = this.surface.islands.find(i => i.id === this.selectedIslandId);
-    return held ?? this.stepSelectedIsland();
+    return this.heldIsland() ?? this.stepSelectedIsland();
+  }
+
+  /// The island `selectedIslandId` names on the Body in hand, if any.
+  private heldIsland(): ErisIsland | undefined {
+    return this.surface.islands.find(i => i.id === this.selectedIslandId);
+  }
+
+  /// Enter a Body's surface: as `$059312` does, the next step searches afresh.
+  private enterSurface(surface: ErisSurface): void {
+    this.surface = surface;
+    this.selectedIslandId = null;
   }
 
   /// `$0560F2`'s selection step: keep the Selected Island while the Pose stays in its extent
@@ -1699,8 +1708,11 @@ export class DamoclesSession implements TitleSession<
   /// draw after the craft pass; on foot nothing does but the disembark path `$057D1A`, which
   /// follows an aboard frame at the same position (docs/research/damocles-island-census.md).
   private stepSelectedIsland(): ErisIsland | undefined {
-    const held = this.surface.islands.find(i => i.id === this.selectedIslandId);
-    const island = selectIsland(this.surface, this.pose.position, held);
+    const island = selectIsland(
+      this.surface,
+      this.pose.position,
+      this.heldIsland()
+    );
     this.selectedIslandId = island?.id ?? null;
     return island;
   }
@@ -2961,9 +2973,10 @@ export class DamoclesSession implements TitleSession<
   private cellByte(
     bodyId: string,
     position: Vector3,
-    island = nearestIsland(this.surfaceFor(bodyId), position)
+    held?: ErisIsland
   ): number {
     const surface = this.surfaceFor(bodyId);
+    const island = held ?? nearestIsland(surface, position);
     if (island === undefined) {
       return -1;
     }
@@ -4539,8 +4552,7 @@ export class DamoclesSession implements TitleSession<
     const surface = this.surfaceFor(bodyId);
     this.space = null;
     this.spaceEntry = null;
-    this.surface = surface;
-    this.selectedIslandId = null;
+    this.enterSurface(surface);
     this.bodyTurn = turn;
     this.subStellar = point.terminator;
     this.boundPlacement = null;
@@ -5621,8 +5633,7 @@ export class DamoclesSession implements TitleSession<
       pose.body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(pose.body.slice(5)));
-    this.surface = surface;
-    this.selectedIslandId = null;
+    this.enterSurface(surface);
     this.pose = pose;
     this.freeLookPitch = 0;
     this.bodyTurn = turn;
@@ -5743,8 +5754,7 @@ export class DamoclesSession implements TitleSession<
       this.bodyTurn = this.turnOf(Number(pose.body.slice(5)));
       this.subStellar = null;
     }
-    this.surface = surface;
-    this.selectedIslandId = null;
+    this.enterSurface(surface);
     this.surfaceModels = this.content.models.size;
     this.pose = pose;
     this.freeLookPitch = 0;
@@ -5814,6 +5824,8 @@ export class DamoclesSession implements TitleSession<
     };
     this.boundPlacement = null;
     this.arrivalFloor = null;
+    // On foot nothing steps the Selected Island, so a jump searches afresh where it lands.
+    this.selectedIslandId = null;
     this.bindAt(this.pose);
     this.settleTransporter();
   }
@@ -6174,8 +6186,7 @@ export class DamoclesSession implements TitleSession<
       body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(body.slice(5)));
-    this.surface = surface;
-    this.selectedIslandId = null;
+    this.enterSurface(surface);
     this.bodyTurn = turn;
     if (body !== this.pose.body) {
       this.subStellar = null;
