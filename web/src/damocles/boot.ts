@@ -94,7 +94,6 @@ import {
 import { craftProgram } from './craftProgram.ts';
 import { readHazardEnvironment } from './hazards.ts';
 import { AUTHORS_COMPUTER_SLOT } from './headCommands.ts';
-import { classifyPosition } from './islands.ts';
 import { stMakeCode } from './keys.ts';
 import { DAMOCLES_MUSIC_PATH, parseDamoclesMusic } from './music.ts';
 import { damoclesPanelViewModel } from './panel.ts';
@@ -1526,16 +1525,13 @@ try {
     const routine: StarRoutine =
       space !== null
         ? 'space'
-        : onFoot &&
-            classifyPosition(shown.surface, shown.pose.position).kind === 'core'
+        : onFoot && shown.landSea === 'core'
           ? 'onFoot'
           : 'flight';
     // `$05309A` cuts the sky at the view's centre row in ground contact over land (`$7AAA ≠ 0`,
     // `$78A6 ≥ 0`), and in flight leaves the rest to the ground fill.
     const horizonCut =
-      onFoot ||
-      (shown.craft?.contact !== 0 &&
-        classifyPosition(shown.surface, shown.pose.position).kind !== 'sea');
+      onFoot || (shown.craft?.contact !== 0 && shown.landSea !== 'sea');
     const stars =
       starArithmetic === null
         ? null
@@ -1615,7 +1611,8 @@ try {
       shown.formClock,
       [],
       enhancedStrokesOf(preferences.current()),
-      quoteReadoutText(shown.quote)
+      quoteReadoutText(shown.quote),
+      shown.island ?? undefined
     );
     // A Cast Shadow is Enhanced presentation only, and the player may turn it off. Only
     // Sunlight casts one, and a frame without Sunlight draws every face in its recovered colour.

@@ -205,6 +205,19 @@ the pinned images, so a capture from another checkout restores. `score` also
 accepts a probe run directory and re-reads its captures, which is how the Eris
 runs were rescored. See [the island census](../../docs/research/damocles-island-census.md).
 
+A point may name `via` positions (#1288). The probe pokes and captures each in
+turn, letting each settle, before the point itself, all in one session, and
+`score` predicts the point from the record held at the last `via`. That is how a
+record kept from an earlier position shows up: `dion-island-selection-path.json`,
+run on almere:
+
+```sh
+scripts/remote-run.sh -- sh -c 'cd ../research/damocles-st && \
+  python3 scripts/island-classification-probe.py \
+    --snapshot snapshots/dion-north-airborne.sav \
+    --points scenarios/dion-island-selection-path.json --json'
+```
+
 ## Arrival route probe (#326)
 
 ```sh

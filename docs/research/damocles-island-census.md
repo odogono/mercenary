@@ -540,27 +540,50 @@ republished `$7A92`/`$7A9A` at 9. At those positions the float search picks the
 engine's record at **12 of 12** and exact Euclidean distance at 5. The test
 `web/test/damocles-islands.test.ts` replays the 12 answers and the 12 sums.
 
-**The search runs only when the player leaves the selected record's outer box.**
+**The search runs only when the player leaves the selected record's extent box.**
 `$056488` has two callers. Body entry calls it at `$059312`. The classifier
 `$0560F2` calls it at `$05614E`, and only when no record is selected (`$78A2` is
 zero) or the island-local cell (the high words of `$7A2C`/`$7A34`) is outside the
-selected record's outer box, the four words before `$78A2`. Inside that box it
+selected record's extent box, the four words before `$78A2`. Inside that box it
 classifies against the current record and does not search, even where another
 origin is nearer. Before that, while the last answer was core (`$78A6` = 0),
 `$7A30` is zero and the cell is inside the core box, it returns without
 classifying at all. The captures agree:
 
 - In the accepted Eris and LACHESIS runs, every capture whose `$7890` is stale lies
-  inside the starting record's outer box, and every capture outside it holds a
+  inside the starting record's extent box, and every capture outside it holds a
   freshly computed sum.
 - In the float sweep, the search stopped at the poked position at exactly the 3
-  points where the craft drifted on inside the selected record's outer box, and
+  points where the craft drifted on inside the selected record's extent box, and
   ran on to the republished position at the 9 where it was outside.
 
-The port searches at every query, so it does not keep a record the engine would
-keep; [#1288](https://github.com/odogono/mercenary/issues/1288) tracks that. The
-#395 sweeps restore a snapshot and poke one position each, so they search afresh
-at nearly every point, and their answers are unaffected.
+The #395 sweeps restore a snapshot and poke one position each, so they search
+afresh at nearly every point, and their answers are unaffected. The core
+shortcut changes no answer: inside the selected record's core box the answer is
+core either way, so the port classifies instead of skipping.
+
+**A probed path shows the kept record (#1288).** `island-classification-probe.py`
+now takes `via` positions, poked and captured in turn before the point itself, in
+one session. `research/damocles-st/scenarios/dion-island-selection-path.json`
+asks for two BIRMINGHAM ISLAND land points on its east coast, (3288, 1320.25) and
+(3290.75, 1330). Both are inside its extent box and outside DION NORTH's, but
+nearer DION EAST's origin by the float sum. Each is poked once directly from
+`dion-north-airborne.sav`, which holds DION NORTH, and once after BIRMINGHAM
+ISLAND's core (3260, 1322):
+
+| Item | Value |
+| --- | --- |
+| Run | `island-classification-20261211T151836Z-9bfa567a` (almere) |
+| Engine answers | `research/damocles-st/scenarios/dion-island-selection-path-observed.json` |
+| Direct | `$7894` = `$063188` DION EAST, `$78A6` = `$FFFF` sea, at both points |
+| Through the core | the core reads `$063174` and core; the point then reads `$063174` BIRMINGHAM ISLAND and `1` land, at both points |
+
+`island-points.py score` folds the `via` steps into its prediction and agrees at 4
+of 4. About 26 square cells of BIRMINGHAM ISLAND's land are nearer DION EAST's
+origin, outside DION NORTH's extent box; a stateless search answers sea at all of
+them. The port now holds the **Selected Island** and steps it only on an aboard
+frame, where the engine runs `$0560F2` (ADR 0100). A restore is treated as Body
+entry: whether the engine keeps `$78A2` across a load is not tested.
 
 ## Gaps
 
@@ -583,6 +606,6 @@ at nearly every point, and their answers are unaffected.
   only the vertices and edges.
 - ~~**The nearest-record metric**~~ — **closed by #1286.** `$056490` compares
   a float sum of squares, decoded above, and the port computes it bit for bit.
-- **The selected record is kept while the player is inside its outer box**, and
-  the port does not model that yet
-  ([#1288](https://github.com/odogono/mercenary/issues/1288)).
+- ~~**The selected record is kept while the player is inside its extent box**~~
+  — **closed by #1288.** The probed path above, and the port's Selected Island
+  (ADR 0100). Dion's adoption is [#1291](https://github.com/odogono/mercenary/issues/1291).

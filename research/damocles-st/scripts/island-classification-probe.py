@@ -23,6 +23,12 @@ itself selected and classified. Nothing is decoded from the capture: the machine
 publishes ``$7894``, ``$789A``, ``$789E``, ``$794E``, ``$7A1A`` and ``$78A6``, and
 the probe only compares them with the static decode.
 
+A point may name ``via`` positions (#1288): the probe pokes each in turn, lets
+it settle and captures it before poking the point itself, all in one session.
+That is how a selection kept from an earlier position is observed: the engine
+searches only when the player leaves the selected record's extent box, so the
+record a point reads can depend on where the player came from.
+
 Run from the repository root:
 
   python3 research/damocles-st/scripts/island-classification-probe.py \
@@ -129,6 +135,9 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
     observe_bin = stem.with_suffix(".observe.bin")
     state_bin = stem.with_suffix(".state.bin")
     parse.write_text("c\n", encoding="utf-8")
+    # A retry reuses the names, and a capture left by the last attempt would read as this one's.
+    for stale in run.glob(f"{point['id']}.*.bin"):
+        stale.unlink()
     lines = ["setopt hex",
              f"savebin {observe_bin.resolve()} ${OBSERVE:x} ${OBSERVE_LEN:x}",
              f"savebin {state_bin.resolve()} ${STATE:x} ${STATE_LEN:x}"]
@@ -137,25 +146,50 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
     lines.append("quit")
     endpoint.write_text("\n".join((*lines, "")), encoding="utf-8")
 
-    x = int(round(point["x"] * CELL))
-    y = int(round(point.get("y", 63 / CELL) * CELL))
-    z = int(round(point["z"] * CELL))
-    # $7AB2/$7AB6/$7ABA is the staged body position. $058F64 publishes it into
-    # $7A92/$7A96/$7A9A and derives the scene camera $7A2C/$7A34 from it by
-    # subtracting the workspace origin $789A/$789E, and the frame loop calls
-    # $058F64 every frame ($0594F6, $0595D6, $0597B8). $7A3C/$7A44 is the
-    # last-known-good position $059690 snaps back to when the classifier says
-    # sea, so it moves with the probe unless --no-commit asks for the snap-back.
-    pokes = [_poke_long(0x7AB2, x), _poke_long(0x7AB6, y), _poke_long(0x7ABA, z)]
-    # $7AA2 is yaw and $7AC0 is pitch, both ten-bit, $0200 facing +z and level,
-    # rising pitch putting the nose down (damocles-arrival-routes.md). An
-    # overhead validation view is a pitch poke, not a different capture.
-    if "yaw" in point:
-        pokes.append(_poke_word(0x7AA2, int(point["yaw"]) & 0x3FF))
-    if "pitch" in point:
-        pokes.append(_poke_word(0x7AC0, int(point["pitch"]) & 0x3FF))
-    if commit:
-        pokes.extend([_poke_long(0x7A3C, x), _poke_long(0x7A44, z)])
+    def place(where: dict[str, Any]) -> list[str]:
+        x = int(round(where["x"] * CELL))
+        y = int(round(where.get("y", point.get("y", 63 / CELL)) * CELL))
+        z = int(round(where["z"] * CELL))
+        # $7AB2/$7AB6/$7ABA is the staged body position. $058F64 publishes it into
+        # $7A92/$7A96/$7A9A and derives the scene camera $7A2C/$7A34 from it by
+        # subtracting the workspace origin $789A/$789E, and the frame loop calls
+        # $058F64 every frame ($0594F6, $0595D6, $0597B8). $7A3C/$7A44 is the
+        # last-known-good position $059690 snaps back to when the classifier says
+        # sea, so it moves with the probe unless --no-commit asks for the snap-back.
+        pokes = [_poke_long(0x7AB2, x), _poke_long(0x7AB6, y), _poke_long(0x7ABA, z)]
+        # $7AA2 is yaw and $7AC0 is pitch, both ten-bit, $0200 facing +z and level,
+        # rising pitch putting the nose down (damocles-arrival-routes.md). An
+        # overhead validation view is a pitch poke, not a different capture.
+        if "yaw" in point:
+            pokes.append(_poke_word(0x7AA2, int(point["yaw"]) & 0x3FF))
+        if "pitch" in point:
+            pokes.append(_poke_word(0x7AC0, int(point["pitch"]) & 0x3FF))
+        if commit:
+            pokes.extend([_poke_long(0x7A3C, x), _poke_long(0x7A44, z)])
+        return pokes
+
+    # Each via step is a breakpoint script that captures the settled step, pokes the
+    # next position and arms the next settle; the last arms the endpoint. The
+    # scripts run with :trace, so the machine keeps running between steps.
+    vias = list(point.get("via", []))
+    stops = [*vias, point]
+    via_bins: list[tuple[Path, Path]] = []
+    following = (f'b VBL = "VBL+{settle_vbls}" :once :quiet :file {endpoint.resolve()}')
+    for index in range(len(vias) - 1, -1, -1):
+        via_observe = run / f"{point['id']}.via{index}.observe.bin"
+        via_state = run / f"{point['id']}.via{index}.state.bin"
+        via_bins.insert(0, (via_observe, via_state))
+        step = run / f"{point['id']}.via{index}.txt"
+        step.write_text("\n".join([
+            "setopt hex",
+            f"savebin {via_observe.resolve()} ${OBSERVE:x} ${OBSERVE_LEN:x}",
+            f"savebin {via_state.resolve()} ${STATE:x} ${STATE_LEN:x}",
+            *place(stops[index + 1]),
+            following,
+            "",
+        ]), encoding="utf-8")
+        following = (f'b VBL = "VBL+{settle_vbls}" :trace :once :quiet :file {step.resolve()}')
+    pokes = place(stops[0])
 
     command = build_hatari_command(
         hatari_binary=hatari, tos=tos, disk_a=program,
@@ -186,8 +220,7 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
                     "hatari-stop",
                     "hatari-debug setopt hex",
                     *[f"hatari-debug {poke}" for poke in pokes],
-                    f'hatari-debug b VBL = "VBL+{settle_vbls}" :once :quiet '
-                    f":file {endpoint.resolve()}",
+                    f"hatari-debug {following}",
                     "hatari-cont",
                 ])
                 try:
@@ -215,11 +248,20 @@ def _observe_point(point: dict[str, Any], *, run: Path, hatari: Path, tos: Path,
             if fifo_path.exists():
                 fifo_path.unlink()
 
-    obs = observe_bin.read_bytes()
-    state = state_bin.read_bytes()
+    row = _reading(observe_bin.read_bytes(), state_bin.read_bytes())
+    row = {"id": point["id"], "requested": [point["x"], point["z"]], **row}
+    if vias:
+        row["via"] = [
+            {"requested": [where["x"], where["z"]],
+             **_reading(observe.read_bytes(), state.read_bytes())}
+            for where, (observe, state) in zip(vias, via_bins)
+        ]
+    return row
+
+
+def _reading(obs: bytes, state: bytes) -> dict[str, Any]:
+    """What the engine published in one capture."""
     return {
-        "id": point["id"],
-        "requested": [point["x"], point["z"]],
         "nearestRecord": u32(obs, 0x7894 - OBSERVE),
         "originX": u16(obs, 0x789A - OBSERVE),
         "originZ": u16(obs, 0x789E - OBSERVE),
@@ -273,8 +315,10 @@ def run_points(points: list[dict[str, Any]], *, roms: Path, settle_vbls: int,
             # to twelve bits), so a point asked for at a negative cell comes
             # back wrapped. Compare on the torus or Snow Island's west coast
             # looks like a lost poke.
-            if (_cell_gap(row["bodyX"], point["x"]) < tolerance
-                    and _cell_gap(row["bodyZ"], point["z"]) < tolerance):
+            steps = [*row.get("via", []), row]
+            if all(_cell_gap(step["bodyX"], step["requested"][0]) < tolerance
+                   and _cell_gap(step["bodyZ"], step["requested"][1]) < tolerance
+                   for step in steps):
                 row["attempts"] = attempt + 1
                 break
         else:

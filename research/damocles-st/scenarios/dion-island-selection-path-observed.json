@@ -1,0 +1,122 @@
+{
+  "description": "The engine's answers to dion-island-selection-path.json (#1288): run island-classification-20261211T151836Z-9bfa567a, island-classification-probe.py restoring research/damocles-st/snapshots/dion-north-airborne.sav once per point, which holds DION NORTH. A `direct` point is poked straight from that pose; a `via-core` point first pokes BIRMINGHAM ISLAND's core (3260, 1322), settles 12 VBLs and captures it (`via`), then pokes the same target. The same position reads DION EAST ($063188) and sea ($FFFF) directly, and BIRMINGHAM ISLAND ($063174) and land (1) through the core: the engine keeps the selected record while the player stays inside its extent box.",
+  "run": "island-classification-20261211T151836Z-9bfa567a",
+  "body": "body-4",
+  "snapshot": "dion-north-airborne.sav",
+  "observations": [
+    {
+      "id": "birmingham-strip-1320-direct",
+      "requested": [
+        3288.0,
+        1320.25
+      ],
+      "nearestRecord": 405896,
+      "originX": 3316,
+      "originZ": 1298,
+      "vertexList": 406778,
+      "classification": 65535,
+      "landColour": 64,
+      "islandListRoot": 405876,
+      "bodyX": 3288.003448486328,
+      "bodyZ": 1320.2525329589844,
+      "sceneX": -27.996551513671875,
+      "sceneZ": 22.252532958984375,
+      "attempts": 1
+    },
+    {
+      "id": "birmingham-strip-1320-via-core",
+      "requested": [
+        3288.0,
+        1320.25
+      ],
+      "nearestRecord": 405876,
+      "originX": 3252,
+      "originZ": 1314,
+      "vertexList": 406602,
+      "classification": 1,
+      "landColour": 48,
+      "islandListRoot": 405876,
+      "bodyX": 3288.0023040771484,
+      "bodyZ": 1320.251693725586,
+      "sceneX": 36.00230407714844,
+      "sceneZ": 6.2516937255859375,
+      "via": [
+        {
+          "requested": [
+            3260,
+            1322
+          ],
+          "nearestRecord": 405876,
+          "originX": 3252,
+          "originZ": 1314,
+          "vertexList": 406602,
+          "classification": 0,
+          "landColour": 48,
+          "islandListRoot": 405876,
+          "bodyX": 3260.0017852783203,
+          "bodyZ": 1322.0013122558594,
+          "sceneX": 8.001785278320312,
+          "sceneZ": 8.001312255859375
+        }
+      ],
+      "attempts": 1
+    },
+    {
+      "id": "birmingham-strip-1330-direct",
+      "requested": [
+        3290.75,
+        1330.0
+      ],
+      "nearestRecord": 405896,
+      "originX": 3316,
+      "originZ": 1298,
+      "vertexList": 406778,
+      "classification": 65535,
+      "landColour": 64,
+      "islandListRoot": 405876,
+      "bodyX": 3290.7527465820312,
+      "bodyZ": 1330.0020141601562,
+      "sceneX": -25.24725341796875,
+      "sceneZ": 32.00201416015625,
+      "attempts": 1
+    },
+    {
+      "id": "birmingham-strip-1330-via-core",
+      "requested": [
+        3290.75,
+        1330.0
+      ],
+      "nearestRecord": 405876,
+      "originX": 3252,
+      "originZ": 1314,
+      "vertexList": 406602,
+      "classification": 1,
+      "landColour": 48,
+      "islandListRoot": 405876,
+      "bodyX": 3290.7516479492188,
+      "bodyZ": 1330.001220703125,
+      "sceneX": 38.75164794921875,
+      "sceneZ": 16.001220703125,
+      "via": [
+        {
+          "requested": [
+            3260,
+            1322
+          ],
+          "nearestRecord": 405876,
+          "originX": 3252,
+          "originZ": 1314,
+          "vertexList": 406602,
+          "classification": 0,
+          "landColour": 48,
+          "islandListRoot": 405876,
+          "bodyX": 3260.0027465820312,
+          "bodyZ": 1322.0020141601562,
+          "sceneX": 8.00274658203125,
+          "sceneZ": 8.00201416015625
+        }
+      ],
+      "attempts": 1
+    }
+  ]
+}

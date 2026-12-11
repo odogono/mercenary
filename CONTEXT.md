@@ -639,7 +639,7 @@ The number format Damocles and Mercenary III compute in: a binary exponent over 
 _Avoid_: Native float, log float, fixed point
 
 **Selected Island**:
-The one **Damocles Island** the player is held against on the Body in hand: the island whose frame the Pose is kept in, whose coast gives the **Land/Sea Answer** and whose location table fires. It is chosen by the nearest-origin search on Body entry and kept while the player stays inside its extent box, so near a coast it can differ from the island whose origin is nearest; which island owns a fixed placement is still asked by the nearest search, never of the Selected Island.
+The one **Damocles Island** the player is held against on the Body in hand: the island whose coast gives the **Land/Sea Answer** and whose location table fires. It is chosen by the nearest-origin search on Body entry and kept while the player stays inside its extent box, so near a coast it can differ from the island whose origin is nearest; which island owns a fixed placement is still asked by the nearest search, never of the Selected Island.
 _Avoid_: Nearest island, active island, home island, current island
 
 **Land/Sea Answer**:

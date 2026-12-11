@@ -4,7 +4,8 @@ import {
   NO_TABLE,
   STRAIGHT_LINE,
   islandSum,
-  nearestIsland
+  nearestIsland,
+  selectIsland
 } from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import {
@@ -534,6 +535,97 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
     const answer = answerAt(surface, 3287.5, 1317.5);
     expect(answer.kind).toBe('sea');
     expect(answer.island?.id).toBe('island-dion-063188');
+  });
+});
+
+/// The engine's answers at the #1288 path points
+/// (research/damocles-st/scenarios/dion-island-selection-path-observed.json): each restores a
+/// pose holding DION NORTH, pokes any `via` positions in turn, then the point itself.
+interface PathReading {
+  readonly bodyX: number;
+  readonly bodyZ: number;
+  readonly classification: number;
+  readonly nearestRecord: number;
+}
+interface PathObservation extends PathReading {
+  readonly id: string;
+  readonly via?: readonly PathReading[];
+}
+
+const pathRows = async (): Promise<readonly PathObservation[]> =>
+  (
+    await Bun.file(
+      new URL(
+        '../../research/damocles-st/scenarios/dion-island-selection-path-observed.json',
+        import.meta.url
+      )
+    ).json()
+  ).observations;
+
+/// `$78A6` as the engine publishes it: 0 core, 1 land, `$FFFF` sea.
+const engineClass = (word: number): LandSea =>
+  word === 0 ? 'core' : word === 1 ? 'land' : 'sea';
+const cellsAt = (surface: ErisSurface, reading: PathReading): Vector3 => ({
+  x: reading.bodyX * surface.grid.cellUnits,
+  y: 63,
+  z: reading.bodyZ * surface.grid.cellUnits
+});
+const recordId = (address: number) =>
+  `island-dion-${address.toString(16).padStart(6, '0')}`;
+
+describe('the Selected Island, kept along the path the player took (#1288)', () => {
+  test('replays the engine at every step of the probed paths on DION', async () => {
+    const surface = await dion();
+    const rows = await pathRows();
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      let held = surface.islands.find(i => i.id === 'island-dion-06317e');
+      for (const reading of [...(row.via ?? []), row]) {
+        held = selectIsland(surface, cellsAt(surface, reading), held);
+        const answer = classifyPosition(
+          surface,
+          cellsAt(surface, reading),
+          held
+        );
+        expect({ id: row.id, island: held?.id, kind: answer.kind }).toEqual({
+          id: row.id,
+          island: recordId(reading.nearestRecord),
+          kind: engineClass(reading.classification)
+        });
+      }
+    }
+  });
+
+  test('keeps BIRMINGHAM ISLAND on its east coast from its interior, where the nearest search says DION EAST and sea', async () => {
+    const surface = await dion();
+    const birmingham = surface.islands.find(i => i.id === 'island-dion-063174');
+    const coast = {
+      x: 3288 * surface.grid.cellUnits,
+      y: 63,
+      z: 1320.25 * surface.grid.cellUnits
+    };
+    expect(nearestIsland(surface, coast)?.id).toBe('island-dion-063188');
+    expect(classifyPosition(surface, coast).kind).toBe('sea');
+    const kept = selectIsland(surface, coast, birmingham);
+    expect(kept?.id).toBe('island-dion-063174');
+    expect(classifyPosition(surface, coast, kept).kind).toBe('land');
+  });
+
+  test('searches afresh once the player leaves the extent box, and with nothing held', async () => {
+    const surface = await dion();
+    const birmingham = surface.islands.find(i => i.id === 'island-dion-063174');
+    // DION EAST's core: outside BIRMINGHAM ISLAND's extent box x [3226, 3292).
+    const east = {
+      x: 3320 * surface.grid.cellUnits,
+      y: 63,
+      z: 1306 * surface.grid.cellUnits
+    };
+    expect(selectIsland(surface, east, birmingham)?.id).toBe(
+      'island-dion-063188'
+    );
+    expect(selectIsland(surface, east, undefined)?.id).toBe(
+      'island-dion-063188'
+    );
   });
 });
 

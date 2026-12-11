@@ -10,9 +10,9 @@ classifier at ``$0560F2``--``$0563F2``.
 
 The record prediction is ``$056490`` decoded (#1286): the program's float sum of
 squares, see ``float_key``. The engine runs that search only on Body entry and when
-the player leaves the selected record's outer box (``$0560F2`` -> ``$05614E``), so
+the player leaves the selected record's extent box (``$0560F2`` -> ``$05614E``), so
 a probe that restores a snapshot keeps the snapshot's record at every point inside
-that record's outer box; ``--start-record`` names it.
+that record's extent box; ``--start-record`` names it.
 
 The point set is the one the Eris sweep (#391) used, per record: the core, four
 offshore points six cells beyond the extent box on each axis, and a pair three
@@ -277,8 +277,8 @@ def inside_polygon(island: dict, x: float, z: float) -> bool:
     return inside
 
 
-def in_outer_box(island: dict, x: float, z: float) -> bool:
-    """Whether the island-local cell is inside the record's outer box, the test
+def in_extent_box(island: dict, x: float, z: float) -> bool:
+    """Whether the island-local cell is inside the record's extent box, the test
     ``$05613E``..``$05614C`` makes before it searches again."""
     lx, lz = local(island, x, z)
     box = island["boxes"][0]
@@ -289,8 +289,8 @@ def in_outer_box(island: dict, x: float, z: float) -> bool:
 def selected(exp: list[int], islands: list[dict], x: float, z: float,
              start: dict | None = None) -> dict:
     """The record the engine holds at a position reached directly from ``start``: kept
-    while the position is inside its outer box, otherwise searched for afresh."""
-    if start is not None and in_outer_box(start, x, z):
+    while the position is inside its extent box, otherwise searched for afresh."""
+    if start is not None and in_extent_box(start, x, z):
         return start
     return nearest_float(exp, islands, x, z)
 
@@ -346,7 +346,7 @@ def float_points(exp: list[int], islands: list[dict], per_kind: int,
 
     The two differ only within about a hundredth of a cell of the bisector of two
     origins, so each neighbouring pair's bisector is sampled every two cells along it
-    and every 1/400 cell across it. Points inside ``start``'s outer box are dropped:
+    and every 1/400 cell across it. Points inside ``start``'s extent box are dropped:
     the engine keeps ``start`` there without searching, so they would test nothing.
     """
     found: dict[tuple, list] = {}
@@ -363,7 +363,7 @@ def float_points(exp: list[int], islands: list[dict], per_kind: int,
                 cx, cz = mx - uz * t, mz + ux * t
                 for s in range(-8, 9):
                     x, z = round(cx + ux * s / 400, 4), round(cz + uz * s / 400, 4)
-                    if start is not None and in_outer_box(start, x, z):
+                    if start is not None and in_extent_box(start, x, z):
                         continue
                     e = nearest(islands, x, z)
                     f = nearest_float(exp, islands, x, z)
@@ -557,7 +557,13 @@ def score(args: argparse.Namespace) -> int:
         # the probe accepts a point within its tolerance, and the classifier
         # answers for where the player actually is.
         x, z = row["bodyX"], row["bodyZ"]
-        want = predict(exp, islands, x, z, start)
+        # A point reached through via positions (#1288) starts from whatever the
+        # last of them held: each step keeps the record it arrived with while it
+        # stays inside that record's extent box.
+        held = start
+        for step in row.get("via", []):
+            held = selected(exp, islands, step["bodyX"], step["bodyZ"], held)
+        want = predict(exp, islands, x, z, held)
         # $056490 keeps its running best in $7894 while it walks the list, so a
         # capture that stops the main loop mid-walk reads an early record there
         # (#395: 4 of 211 Lachesis points, 1 of 324 Lucan, none reproducible).
@@ -566,19 +572,19 @@ def score(args: argparse.Namespace) -> int:
         published = [row["originX"], row["originZ"]]
         owner = next((i for i in islands
                       if [c & 0xFFFF for c in i["sourceOrigin"]] == published), None)
-        selected = owner["sourceAddress"] if owner else row["nearestRecord"]
-        engine_record = by_address.get(selected)
+        chosen = owner["sourceAddress"] if owner else row["nearestRecord"]
+        engine_record = by_address.get(chosen)
         got = WORD_CLASS.get(row["classification"], f"${row['classification']:04X}")
         rows.append({
             "id": p["id"], "kind": p.get("kind", "edge" if "-edge" in p["id"] else "other"), "x": x, "z": z,
             "engineRecord": engine_record["id"] if engine_record else hex(row["nearestRecord"]),
             "engineOrigin": published,
-            "midWalk": selected != row["nearestRecord"],
+            "midWalk": chosen != row["nearestRecord"],
             "engineKind": got,
             "predictedRecord": want["island"], "predictedKind": want["kind"],
-            "recordAgrees": selected == want["record"],
+            "recordAgrees": chosen == want["record"],
             "kindAgrees": got == want["kind"],
-            "metrics": {m: a == selected for m, a in want["byMetric"].items()},
+            "metrics": {m: a == chosen for m, a in want["byMetric"].items()},
         })
     if args.json:
         print(json.dumps({"rows": rows, "missing": missing}, indent=2))
@@ -617,7 +623,7 @@ def main() -> int:
                      help="contest points kept for each steal pair and metric split")
     gen.add_argument("--start-record",
                      help="the record the probe's snapshot holds (id or area name); float "
-                          "points inside its outer box are dropped")
+                          "points inside its extent box are dropped")
     gen.add_argument("--append", action="store_true",
                      help="add only the float group to an existing --out point set")
     sc = sub.add_parser("score")

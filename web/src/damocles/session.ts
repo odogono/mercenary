@@ -296,6 +296,7 @@ import {
   placementForms,
   placementHeading,
   residentSlot,
+  selectIsland,
   startPose,
   structureInCell,
   withFieldAt,
@@ -1048,6 +1049,11 @@ export class DamoclesSession implements TitleSession<
   /// The Body the session is standing on. A switch rebuilds it; walking never does, and nor
   /// does anything but a wave of that Body's Models landing (ADR 0048).
   private surface: ErisSurface;
+  /// The Selected Island's id (#1288, ADR 0100): the record `$78A2` holds, stepped from the Pose
+  /// by `stepSelectedIsland`. Null until the first step after Body entry, which searches afresh, as
+  /// `$059312` does; a rebuild of the same Body's surface keeps it. It is not saved: a restore
+  /// is a Body entry.
+  private selectedIslandId: string | null = null;
   /// How many Models were in hand when `surface` was built.
   private surfaceModels = 0;
   /// Waves of Models that have landed, and how many of them `surface` has seen.
@@ -1194,7 +1200,7 @@ export class DamoclesSession implements TitleSession<
     }
     // A restore may name a Body other than the document's, so the surface is anchored from the
     // Pose before anything binds against it.
-    this.surface = this.surfaceFor(this.pose.body);
+    this.enterSurface(this.surfaceFor(this.pose.body));
     // A Save from before ADR 0095 may hold a position across the wrap. Brought into frame, it
     // may stand in a structure its Save could not see: that one is bound afresh.
     const saved = this.pose;
@@ -1675,6 +1681,42 @@ export class DamoclesSession implements TitleSession<
     }
   }
 
+  /// The Selected Island, as the player-facing questions read it: the island-local cell, the
+  /// Land/Sea Answer, the location table and the A TO Z COMPUTER's group. Which island owns a
+  /// fixed placement is still `nearestIsland`. With none held yet, as just after Body entry, it
+  /// is the search `$059312` runs there.
+  private selectedIsland(): ErisIsland | undefined {
+    if (this.space !== null) {
+      return undefined;
+    }
+    return this.heldIsland() ?? this.stepSelectedIsland();
+  }
+
+  /// The island `selectedIslandId` names on the Body in hand, if any.
+  private heldIsland(): ErisIsland | undefined {
+    return this.surface.islands.find(i => i.id === this.selectedIslandId);
+  }
+
+  /// Enter a Body's surface: as `$059312` does, the next step searches afresh.
+  private enterSurface(surface: ErisSurface): void {
+    this.surface = surface;
+    this.selectedIslandId = null;
+  }
+
+  /// `$0560F2`'s selection step: keep the Selected Island while the Pose stays in its extent
+  /// box, search afresh when it leaves (`selectIsland`). Only an aboard frame runs it, in the
+  /// draw after the craft pass; on foot nothing does but the disembark path `$057D1A`, which
+  /// follows an aboard frame at the same position (docs/research/damocles-island-census.md).
+  private stepSelectedIsland(): ErisIsland | undefined {
+    const island = selectIsland(
+      this.surface,
+      this.pose.position,
+      this.heldIsland()
+    );
+    this.selectedIslandId = island?.id ?? null;
+    return island;
+  }
+
   /// `$05A6EC`: fire the first location-trigger entry that names the cell, the region and the
   /// Floor the eye now stands in, through the launcher the pickups and landings use.
   private walkLocationTable(): void {
@@ -1683,7 +1725,7 @@ export class DamoclesSession implements TitleSession<
       index === null
         ? undefined
         : this.boundPlacement?.selection?.structure.regions[index];
-    const island = nearestIsland(this.surface, this.pose.position);
+    const island = this.selectedIsland();
     if (index === null || region === undefined || island === undefined) {
       return;
     }
@@ -2459,7 +2501,7 @@ export class DamoclesSession implements TitleSession<
   }
 
   get snapshot(): DamoclesSnapshot {
-    const island = nearestIsland(this.surface, this.pose.position);
+    const island = this.selectedIsland();
     return {
       balance: this.script.balance,
       blastCentre: this.blastCentre,
@@ -2515,7 +2557,7 @@ export class DamoclesSession implements TitleSession<
         island === undefined
           ? cellOf(this.pose.position, this.surface.grid)
           : islandLocalCell(this.pose.position, this.surface.grid, island),
-      landSea: classifyPosition(this.surface, this.pose.position).kind,
+      landSea: classifyPosition(this.surface, this.pose.position, island).kind,
       locationName: this.locationName(),
       message: this.script.message,
       occupancy: this.occupancy,
@@ -2900,7 +2942,11 @@ export class DamoclesSession implements TitleSession<
       body: this.space === null ? this.pose.body : null,
       cell:
         this.space === null
-          ? this.cellByte(this.pose.body, this.pose.position)
+          ? this.cellByte(
+              this.pose.body,
+              this.pose.position,
+              this.selectedIsland()
+            )
           : 0,
       position: {
         x: this.pose.position.x,
@@ -2923,9 +2969,14 @@ export class DamoclesSession implements TitleSession<
 
   /// The Association B cell byte `$73AB` of a place on a Body: its island's local cell, X plus
   /// 16 × Z, as a Drop copies `$7B5D`. A structure resident takes its structure's cell.
-  private cellByte(bodyId: string, position: Vector3): number {
+  /// The player's own cell is counted from the Selected Island, passed as `island`.
+  private cellByte(
+    bodyId: string,
+    position: Vector3,
+    held?: ErisIsland
+  ): number {
     const surface = this.surfaceFor(bodyId);
-    const island = nearestIsland(surface, position);
+    const island = held ?? nearestIsland(surface, position);
     if (island === undefined) {
       return -1;
     }
@@ -3516,13 +3567,13 @@ export class DamoclesSession implements TitleSession<
     if (this.space !== null) {
       return table.fallback;
     }
-    const island = nearestIsland(this.surface, this.pose.position);
+    const island = this.selectedIsland();
     return island === undefined
       ? table.fallback
       : aToZRows(
           table,
           island.structureGroup,
-          this.cellByte(this.pose.body, this.pose.position)
+          this.cellByte(this.pose.body, this.pose.position, island)
         );
   }
 
@@ -4283,6 +4334,9 @@ export class DamoclesSession implements TitleSession<
     );
     this.craft = inIslandFrame(frame.state, this.surface);
     this.pose = this.poseFromCraft(this.craft);
+    if (frame.outcome !== 'space') {
+      this.stepSelectedIsland();
+    }
     // Aboard there is no region walk: the region boarded from stays current, as it did on the
     // AUTHOR'S CHAIR (#1047), until the craft reaches another structure's cell or leave rebinds.
     this.bindAt(this.pose);
@@ -4300,7 +4354,8 @@ export class DamoclesSession implements TitleSession<
     // runs the pool on foot, where the launcher refuses.
     const landedOnLand =
       frame.outcome === 'landed' &&
-      classifyPosition(this.surface, this.pose.position).kind !== 'sea';
+      classifyPosition(this.surface, this.pose.position, this.selectedIsland())
+        .kind !== 'sea';
     this.runPool(true, !landedOnLand);
     if (frame.outcome === 'landed') {
       this.touchDown();
@@ -4497,7 +4552,7 @@ export class DamoclesSession implements TitleSession<
     const surface = this.surfaceFor(bodyId);
     this.space = null;
     this.spaceEntry = null;
-    this.surface = surface;
+    this.enterSurface(surface);
     this.bodyTurn = turn;
     this.subStellar = point.terminator;
     this.boundPlacement = null;
@@ -4596,7 +4651,8 @@ export class DamoclesSession implements TitleSession<
   /// Not modelled: the engine flag `$7C0C`, `$78EE`, and the pause `$051036`.
   private touchDown(): void {
     const sea =
-      classifyPosition(this.surface, this.pose.position).kind === 'sea';
+      classifyPosition(this.surface, this.pose.position, this.selectedIsland())
+        .kind === 'sea';
     if (sea) {
       this.effects.push({ cue: 'splash', type: 'sound-request' });
       return;
@@ -4770,7 +4826,8 @@ export class DamoclesSession implements TitleSession<
     // 3. Not at sea by the island classification. 4. Not on the VOID staging Body.
     if (
       this.craft?.contact === 0 ||
-      classifyPosition(this.surface, this.pose.position).kind === 'sea' ||
+      classifyPosition(this.surface, this.pose.position, this.selectedIsland())
+        .kind === 'sea' ||
       this.pose.body === VOID_BODY
     ) {
       return { kind: 'refused' };
@@ -5576,7 +5633,7 @@ export class DamoclesSession implements TitleSession<
       pose.body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(pose.body.slice(5)));
-    this.surface = surface;
+    this.enterSurface(surface);
     this.pose = pose;
     this.freeLookPitch = 0;
     this.bodyTurn = turn;
@@ -5697,7 +5754,7 @@ export class DamoclesSession implements TitleSession<
       this.bodyTurn = this.turnOf(Number(pose.body.slice(5)));
       this.subStellar = null;
     }
-    this.surface = surface;
+    this.enterSurface(surface);
     this.surfaceModels = this.content.models.size;
     this.pose = pose;
     this.freeLookPitch = 0;
@@ -5767,6 +5824,8 @@ export class DamoclesSession implements TitleSession<
     };
     this.boundPlacement = null;
     this.arrivalFloor = null;
+    // On foot nothing steps the Selected Island, so a jump searches afresh where it lands.
+    this.selectedIslandId = null;
     this.bindAt(this.pose);
     this.settleTransporter();
   }
@@ -6127,7 +6186,7 @@ export class DamoclesSession implements TitleSession<
       body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(body.slice(5)));
-    this.surface = surface;
+    this.enterSurface(surface);
     this.bodyTurn = turn;
     if (body !== this.pose.body) {
       this.subStellar = null;

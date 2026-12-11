@@ -1,0 +1,63 @@
+{
+  "description": "Points that read differently by the path to them (#1288), on DION from research/damocles-st/snapshots/dion-north-airborne.sav, which holds DION NORTH. Each target is BIRMINGHAM ISLAND land inside its extent box but nearer DION EAST's origin by $056490's float sum, and outside DION NORTH's extent box. Poked directly, the engine leaves DION NORTH's box and searches, so it should select DION EAST and answer sea. Poked after the BIRMINGHAM ISLAND core position named in `via`, it should keep BIRMINGHAM ISLAND, because the move never leaves that record's extent box, and answer land. `expect` is island-points.py's prediction with the selection kept along the path.",
+  "body": "body-4",
+  "startRecord": "DION NORTH",
+  "points": [
+    {
+      "id": "birmingham-strip-1320-direct",
+      "x": 3288.0,
+      "z": 1320.25,
+      "kind": "selection-path",
+      "expect": {
+        "record": 405896,
+        "island": "island-dion-063188",
+        "kind": "sea"
+      }
+    },
+    {
+      "id": "birmingham-strip-1320-via-core",
+      "x": 3288.0,
+      "z": 1320.25,
+      "kind": "selection-path",
+      "via": [
+        {
+          "x": 3260,
+          "z": 1322
+        }
+      ],
+      "expect": {
+        "record": 405876,
+        "island": "island-dion-063174",
+        "kind": "land"
+      }
+    },
+    {
+      "id": "birmingham-strip-1330-direct",
+      "x": 3290.75,
+      "z": 1330.0,
+      "kind": "selection-path",
+      "expect": {
+        "record": 405896,
+        "island": "island-dion-063188",
+        "kind": "sea"
+      }
+    },
+    {
+      "id": "birmingham-strip-1330-via-core",
+      "x": 3290.75,
+      "z": 1330.0,
+      "kind": "selection-path",
+      "via": [
+        {
+          "x": 3260,
+          "z": 1322
+        }
+      ],
+      "expect": {
+        "record": 405876,
+        "island": "island-dion-063174",
+        "kind": "land"
+      }
+    }
+  ]
+}

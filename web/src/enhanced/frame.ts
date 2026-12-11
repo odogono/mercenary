@@ -35,6 +35,7 @@ import {
   type EnhancedPresentation,
   type EnhancedSurface,
   type Pose,
+  type SceneIsland,
   type ScenePlacement
 } from './scene.ts';
 import {
@@ -653,7 +654,10 @@ export const planEnhancedFrame = (
   strokes: EnhancedStrokes = DEFAULT_ENHANCED_STROKES,
   /// The text every Quote Readout prints, the formatted Quote (#1027). Null where the Title has
   /// no Trading Post.
-  quoteText: string | null = null
+  quoteText: string | null = null,
+  /// The island the player is held against (#1288, ADR 0100), whose core box decides the ground
+  /// plane. Absent, the nearest island answers, as on Body entry.
+  selectedIsland: SceneIsland | undefined = undefined
 ): EnhancedFramePlan => {
   const camera = new Camera({
     farPlane: doc.camera.farPlane,
@@ -785,7 +789,7 @@ export const planEnhancedFrame = (
   // Aboard, the flight branch takes the island's colour only while Y's high word `$7A30` is
   // zero, and the Body's `$7C88` above that (`$05982E`..`$05983C`): over LACHESIS at Y
   // `$1800000` the ST fills `$411`, not the land's `$211` (#573).
-  const here = classifyPosition(surface, pose.position);
+  const here = classifyPosition(surface, pose.position, selectedIsland);
   const grounded = Math.floor(pose.position.y / 0x1_00_00) === 0;
   const underfoot = here.kind === 'core' && grounded ? here.island : undefined;
   const base = inSpace
