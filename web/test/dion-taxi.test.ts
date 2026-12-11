@@ -23,6 +23,9 @@ const [gx, gz] = content.promotion.bodyPlacements
 const origin = [gx, gz] as const;
 
 const taxi = (service: DionBusService): DionBus => service.buses[0]!;
+/// METIS's arrival message `$51FCA`: its taxi's metadata high byte.
+const ARRIVAL =
+  content.islandServices.groups.get(METIS)!.taxis[0]!.metadata >>> 24;
 
 /// One frame's Service Pass with the player in `playerCell`; the ride takes the taxi's control
 /// when the player changes cell, as the session's `cellChanged` does.
@@ -92,7 +95,7 @@ describe('METIS taxi service at eleven ticks per frame', () => {
         if (taxi(service).heading !== previous) {
           observed.push(frame);
         }
-        expect(result.message !== 0).toBe(frame === frames);
+        expect(result.message).toBe(frame === frames ? ARRIVAL : 0);
         // The rise's first height arms the lift-off (`$51E3E`).
         expect(result.liftOff).toBe(frame === 1);
         expect(result.descends).toBe(false);

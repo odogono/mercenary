@@ -44,7 +44,8 @@ export const openingTaxi = (
   return {
     counter: fleet.counter,
     passenger: fleet.ride.passenger !== 0,
-    position: fleet.buses.find(b => b.slot === 16)!.position
+    // The fleet is sorted by slot, so the first is slot 16, the taxi.
+    position: fleet.buses[0]!.position
   };
 };
 

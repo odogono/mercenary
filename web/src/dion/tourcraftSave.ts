@@ -3,7 +3,7 @@ import {
   type SessionResumeStorage
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
-import { taxiBranch } from './buses.ts';
+import { ridingTaxi } from './buses.ts';
 import { list, record } from './read.ts';
 import {
   DION_STORAGE,
@@ -32,11 +32,7 @@ export const tourcraftWhere = (session: TourcraftSession) => {
   const s = session.snapshot;
   const name =
     s.location === 65_535 ? 'SPACE' : bodyName(session.promoted, s.location);
-  const fleet = s.tourcraft?.buses;
-  const taxi =
-    fleet != null &&
-    fleet.ride.passenger !== 0 &&
-    taxiBranch(session.promoted, fleet.group);
+  const taxi = ridingTaxi(session.promoted, s.tourcraft?.buses);
   return `${name} ${s.cell & 15}-${s.cell >> 4}${s.tourcraft?.flight?.mode !== 'foot' && s.tourcraft?.flight ? (s.tourcraft.flight.pilot === 'eagle' ? ' · EAGLE' : ' · TOURCRAFT') : taxi ? ' · TAXI' : ''}`;
 };
 export const encodeTourcraftRecord = (

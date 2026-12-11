@@ -440,13 +440,13 @@ export const readTourcraftResume = (
   const admitted = tourcraftNarrativeContent(content);
   // The selector-specific check below bounds the index; the base decoder takes the longest
   // admitted pilot sequence (CHALDEA's `$0440` has eight).
-  const base = readDionSnapshot(
-    value,
-    undefined,
-    Math.max(...[...admitted.service.headTurns.values()].map(d => d.length)),
-    false,
-    cardDestinations(raw, content)
-  );
+  const base = readDionSnapshot(value, undefined, {
+    cardDestinations: cardDestinations(raw, content),
+    driverIndexMax: Math.max(
+      ...[...admitted.service.headTurns.values()].map(d => d.length)
+    ),
+    fixedCadence: false
+  });
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
   // would otherwise ignore, before assigning the expanded owners.
   keys(raw, [...Object.keys(base.snapshot), 'tourcraft'], 'state');

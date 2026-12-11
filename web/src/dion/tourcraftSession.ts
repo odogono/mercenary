@@ -54,6 +54,7 @@ import {
   nextBusStop,
   passengerRows,
   requestStop,
+  ridingTaxi,
   servicePass,
   stepDestination,
   taxiBranch,
@@ -474,14 +475,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           bil.cell === 0x32
         );
       },
-      () => {
-        const fleet = this.state.tourcraft?.buses;
-        return (
-          fleet != null &&
-          fleet.ride.passenger !== 0 &&
-          taxiBranch(this.promoted, fleet.group)
-        );
-      }
+      () => ridingTaxi(this.promoted, this.state.tourcraft?.buses)
     );
     const owners = initialTourcraftOwners(promoted);
     this.state = {
@@ -4695,9 +4689,7 @@ export const tourcraftPanelView = (
 ) => {
   // A taxi's passenger sees the TAXICARD with the bound group's label for the destination
   // (`$4DF46`): its twenty characters as two lines of ten.
-  const fleet = state.tourcraft!.buses;
-  const riding =
-    (fleet?.ride.passenger ?? 0) !== 0 && taxiBranch(content, fleet!.group);
+  const riding = ridingTaxi(content, state.tourcraft!.buses);
   const card = dionCardPanelView(state, content.legacy, riding);
   const lines = riding ? labelLines(state, content) : undefined;
   const view =

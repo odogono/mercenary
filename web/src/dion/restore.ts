@@ -51,13 +51,11 @@ export const readDionResume = (
   value: unknown,
   content?: DionContent
 ): D1ResumeRecord => {
-  const base = readDionSnapshot(
-    value,
-    content,
-    4,
-    true,
-    METIS_CARD_DESTINATIONS
-  );
+  const base = readDionSnapshot(value, content, {
+    cardDestinations: METIS_CARD_DESTINATIONS,
+    driverIndexMax: 4,
+    fixedCadence: true
+  });
   const s = record(record(value, 'snapshot')['snapshot'], 'snapshot.state');
   const taxi = record(s['taxi'], 'taxi');
   const snapshot: D1ResumeRecord['snapshot'] = {
@@ -89,11 +87,19 @@ export const readDionResume = (
 export const readDionSnapshot = (
   value: unknown,
   content: DionContent | undefined,
-  driverIndexMax: number,
-  /// Whether every frame is `ticksPerFrame` ticks, as D1's are; the TOURCRAFT reader checks its own.
-  fixedCadence: boolean,
-  /// The cells the panel may name.
-  cardDestinations: ReadonlySet<number>
+  {
+    cardDestinations,
+    driverIndexMax,
+    fixedCadence
+  }: {
+    /// The cells the panel may name.
+    readonly cardDestinations: ReadonlySet<number>;
+    /// The highest Driver Script index the session may be at.
+    readonly driverIndexMax: number;
+    /// Whether every frame is `ticksPerFrame` ticks, as D1's are; the TOURCRAFT reader checks
+    /// its own.
+    readonly fixedCadence: boolean;
+  }
 ): DionResumeRecord => {
   const raw = record(value, 'snapshot');
   const s = record(raw['snapshot'], 'snapshot.state');
