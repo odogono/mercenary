@@ -1,19 +1,23 @@
 import { NO_BOXES, bindBoxes, type BoundBoxes } from '../craft/pass.ts';
 import { int, list, pair, record } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
-import { activeIsland } from './tourcraftIslands.ts';
+import { heldPromotedIsland } from './tourcraftIslands.ts';
 
 /// The selected Dion detail's two recovered box lists, bound to its own
-/// workspace cell. Drawing groups are distinct from these collision lists.
+/// workspace cell. Drawing groups are distinct from these collision lists. The workspace is the
+/// one bound: the Selected Island's (`held`), or with none held, as at a landing, the nearest.
 export const tourcraftBoxes = (
   content: TourcraftContent,
   body: number,
-  point: { readonly x: number; readonly z: number }
+  point: { readonly x: number; readonly z: number },
+  held: string | null = null
 ): BoundBoxes => {
-  const home = activeIsland(content, body, {
-    x: point.x >>> 0,
-    z: point.z >>> 0
-  });
+  const home = heldPromotedIsland(
+    content,
+    body,
+    { x: point.x >>> 0, z: point.z >>> 0 },
+    held
+  );
   const group = home.group;
   const cell =
     (((point.z >>> 16) - home.origin[1]) & 15) * 16 +

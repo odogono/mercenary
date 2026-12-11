@@ -6,8 +6,7 @@ import { list, record } from './read.ts';
 import type { DionSnapshot } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import type { TourcraftFlightState } from './tourcraftFlight.ts';
-import { bodyCoast } from './tourcraftFrame.ts';
-import { activeGroup, activeIsland } from './tourcraftIslands.ts';
+import { bodyCoast, heldPromotedIsland } from './tourcraftIslands.ts';
 import type { TourcraftScriptState } from './tourcraftNarrative.ts';
 import { numericCarries, type TourcraftState } from './tourcraftState.ts';
 import { dionFlightView } from './tourcraftView.ts';
@@ -19,10 +18,12 @@ const word = (yes: boolean) => (yes ? 65_535 : 0);
 /// frame. Inactive carries retain their previous bits.
 /// `$6F56`, the Land/Sea answer: −1 ($FFFF) sea, 0 an island's core, 1 land. TOLOSA's set-down
 /// reads $FFFF; on another admitted Body beyond METIS it is the shared classification of the
-/// craft's position (#1067); METIS and space keep the retained word.
+/// craft's position (#1067) against the Selected Island (#1291); METIS and space keep the
+/// retained word.
 const landSea = (
   content: TourcraftContent,
   f: TourcraftFlightState,
+  held: string | null,
   retained: number
 ): number => {
   if (f.body === 100) {
@@ -35,11 +36,12 @@ const landSea = (
   ) {
     return retained;
   }
-  const kind = classifyPosition(bodyCoast(content, f.body), {
-    x: f.craft.x,
-    y: f.craft.y,
-    z: f.craft.z
-  }).kind;
+  const coast = bodyCoast(content, f.body);
+  const kind = classifyPosition(
+    coast,
+    { x: f.craft.x, y: f.craft.y, z: f.craft.z },
+    coast.islands.find(i => i.id === held)
+  ).kind;
   return kind === 'sea' ? 65_535 : kind === 'core' ? 0 : 1;
 };
 
@@ -120,7 +122,12 @@ export const updateTourcraftOwners = (
                 content.arithmetic.sine[(cachedCraft!.roll + 256) & 1023]!,
               cosYaw: content.arithmetic.sine[(cachedCraft!.yaw + 256) & 1023]!,
               eyeHeight: f.craft.supported,
-              landBits: landSea(content, f, old['craft']!['landBits']!),
+              landBits: landSea(
+                content,
+                f,
+                e.selectedIsland,
+                old['craft']!['landBits']!
+              ),
               occupancyWord: f.mode === 'foot' ? 63 : 0,
               panelSpeed: f.craft.panelSpeed >>> 0,
               parameterSlot:
@@ -192,7 +199,12 @@ export const updateTourcraftOwners = (
     Object.assign(view, { latitude, longitude });
     location = {
       ...location,
-      group: activeGroup(content, s.location, s.eye),
+      group: heldPromotedIsland(
+        content,
+        s.location,
+        { x: s.eye[0], z: s.eye[2] },
+        e.selectedIsland
+      ).group,
       surfaceBody: s.location
     };
   }
@@ -221,10 +233,12 @@ export const updateTourcraftOwners = (
       bodyAtmosphere: body.flags[3]!,
       clipRows: !f || f.mode === 'foot' || f.craft.contact === 0 ? 136 : 68,
       dayBits: word(day),
-      landColour: activeIsland(content, body.offset, {
-        x: s.eye[0],
-        z: s.eye[2]
-      }).landColour,
+      landColour: heldPromotedIsland(
+        content,
+        body.offset,
+        { x: s.eye[0], z: s.eye[2] },
+        e.selectedIsland
+      ).landColour,
       skyColour: day ? body.skyDay : body.skyNight,
       skyDayColour: body.skyDay,
       skyNightColour: body.skyNight,
@@ -236,7 +250,12 @@ export const updateTourcraftOwners = (
   if (sampled) {
     // Space keeps METIS's workspace, as it always has.
     const worldBody = s.location === 65_535 ? 60 : s.location;
-    const home = activeIsland(content, worldBody, { x: s.eye[0], z: s.eye[2] });
+    const home = heldPromotedIsland(
+      content,
+      worldBody,
+      { x: s.eye[0], z: s.eye[2] },
+      e.selectedIsland
+    );
     // Relative world carry uses the active group's workspace origin. These are
     // retained independently of the physical and copied poses.
     const origin = home.origin;

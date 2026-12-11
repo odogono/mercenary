@@ -815,7 +815,7 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
 
 describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)', () => {
   test('Save/Resume v18 preserves active Player Projectiles, fireCooldown, debris burst, shot flag, and pairBytes', () => {
-    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(22);
+    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(23);
     const s = boardEagle();
     s.fire(true);
     frames(s, 1);

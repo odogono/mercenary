@@ -6,7 +6,7 @@ import {
   tourcraftFrameWorld,
   tourcraftOpeningFrameState
 } from '../src/dion/tourcraftFrame.ts';
-import { activeIsland } from '../src/dion/tourcraftIslands.ts';
+import { nearestPromotedIsland } from '../src/dion/tourcraftIslands.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import {
   assertBodiesSwitchRenderAndSave,
@@ -138,14 +138,14 @@ describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)',
     assertBodiesSwitchRenderAndSave(content, BATCH_4_BODIES);
   });
 
-  test('negative-origin LUCAN island (group 35, [-100, -173]) resolves via activeIsland and renders Authentic & Enhanced', () => {
+  test('negative-origin LUCAN island (group 35, [-100, -173]) resolves via nearestPromotedIsland and renders Authentic & Enhanced', () => {
     // Signed origin [-100, -173] maps to unsigned 12-bit cells [3996, 3923] in Body Coordinates.
     const eye = [
       ((-100 & 0xf_ff) << 16) + 0x80_00,
       63,
       ((-173 & 0xf_ff) << 16) + 0x80_00
     ] as const;
-    const island = activeIsland(content, 64, { x: eye[0], z: eye[2] });
+    const island = nearestPromotedIsland(content, 64, { x: eye[0], z: eye[2] });
     expect(island.group).toBe(35);
     expect(island.origin).toEqual([-100, -173]);
 

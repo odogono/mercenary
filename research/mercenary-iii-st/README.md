@@ -32,6 +32,7 @@ Each issue's runs live in the main checkout's `restricted/mercenary-iii-<issue>/
 | `scripts/dion-body-landing-evidence.py` | writes and checks `dion-body-landing-evidence.json`: the manual Body Landing on DION, its three islands (`BIRMINGHAM ISLAND` group 2, `DION NORTH` group 27, `DION EAST` group 28), Location Triggers, per-cell Trading Post rates (`$20C84..$20CB8`), buying `EXPLOSIVE` 81 (`2:E9`), `EXPLOSIVE` 75 (`27:25`) and `JULES TROPHY` 129 (`27:52`), `2:E9`'s keyless door, `VERDANT PARTY HQ` (`2:E3`, `TRANSPORTER a` 72) and group 27 mine sites, read from the Restricted captures of [#1161](../../docs/research/mercenary-iii-dion-body-landing.md); reuses the ERIS ledger's readers and `m3lab.body_records` |
 | `scripts/m68dis.py` | 68000 disassembly of RAM windows, for comparing a Mercenary III routine with its Damocles counterpart; needs capstone (recipe in its docstring) |
 | `scripts/compare-slices.py` | the counterpart comparison of [the Transporter report](../../docs/research/mercenary-iii-transporter.md): `compare` classifies each instruction of paired windows (identical / address-only / differs, optionally `--align`ed) and hashes both slices; `find` locates a window's Damocles counterpart; needs capstone |
+| `m3lab/island_selection.py` | whether DION keeps its Selected Island along a flown path: `dion-island-selection-path.json` in, `dion-island-selection-path-evidence.json` out ([#1291](#dion-island-selection-path-1291)) |
 | `m3lab/route.py` | driving a played route through the original under Hatari, inputs keyed by game frame, with a closed-loop `Planner`; from the ERIS and VESTA Body Landing probes (#1065, #1084); see [Live runs](#live-runs) |
 | `scripts/taxi-*.ts` | R8 taxi Save audits, pinned by `taxi-source.ts` and run under `bun test` in `web/` |
 | `scripts/taxi-source-eligibility.ts`, `scripts/taxi-eligibility-audit.ts` | R8a necessary source checks and 11 additional ordinary input witnesses; [source eligibility/reference rule](../../docs/research/mercenary-iii-tourcraft-source-eligibility.md), with universal proof gaps retained |
@@ -147,6 +148,37 @@ islands, street-furniture models and lettering. It writes them only under
 `scene` stands the original at any pose through its own object-destination
 path; `web/tools/dion-scene.ts` compares that frame with the browser planner.
 See [the surface report](../../docs/research/dion-surface-recovery.md).
+
+## DION island selection path (#1291)
+
+The classifier `$571A8` keeps the record `$6F52` names while the island-local
+cell (`$70C2`/`$70CA` high words) stays in that record's outer box
+(`$571F4..$57202`), and runs the nearest walk `$57544` only when the cell leaves
+it. `m3lab.island_selection` shows it on DION, mirroring the Damocles probe of
+#1288. It replays the #1161 landing route (aboard, `$7142` = 0, airborne), then
+writes `$7146`/`$714E` at the main-loop top, holds the position for two frames
+against the craft's motion, and saves RAM at `$5A812`, just after the aboard
+draw's classifier call. A standing player after Body setup (`$7142` = 1) runs
+no classifier, so the coast probe's teleports cannot show a kept record. Every
+point starts at DION NORTH's core. The targets are BIRMINGHAM ISLAND land
+inside its outer box, where DION EAST's origin is nearer by the walk's float
+sum. Moved there directly, the craft selects DION EAST (`$63086`, group 28)
+and reads sea. Moved there through BIRMINGHAM ISLAND's core, it keeps
+BIRMINGHAM ISLAND (`$63072`, group 2) and reads land. Run it on almere, where
+the Homebrew Hatari is the documented deviation:
+
+```sh
+scripts/remote-run.sh -- sh -c 'cd ../research/mercenary-iii-st && \
+  M3_HATARI=/opt/homebrew/bin/hatari M3_HATARI_SHA256=47de9d76c6d40520d0cbe26e31d14809a8768875c18632410e4c503532e52331 \
+  python3 -m m3lab.island_selection run'
+python3 -m m3lab.island_selection run --run <copied run directory>   # rewrite the evidence from captures
+python3 -m m3lab.island_selection check                               # the committed run's captures
+PYTHONPATH=.:tests python3 -m unittest tests.test_island_selection
+```
+
+The run's captures stay on almere under `restricted/mercenary-iii-1291/runs/`
+until copied into the main checkout's. The test checks the committed evidence
+without them, and regenerates it when they are present.
 
 ## Dion object recovery
 

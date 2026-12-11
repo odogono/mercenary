@@ -87,6 +87,8 @@ export interface DionEnhancedScene {
   readonly inSpace: boolean;
   readonly pose: Pose;
   readonly residents: readonly ScenePlacement[];
+  /// The Selected Island (#1291), whose core box decides the ground plane; absent, the nearest.
+  readonly selectedIsland: SceneIsland | undefined;
   readonly sky: SkyPass | null;
   /// On a Body, its sky's Bodies for any drawn eye at this frame's phase (ADR 0078).
   readonly skyBodiesAt?: (pose: Pose) => readonly SkyItem[];
@@ -889,6 +891,11 @@ export const dionEnhancedScene = (
     ...(skyBodiesAt === undefined ? {} : { skyBodiesAt }),
     structure,
     sun: world.tourcraft?.system.bodies[0]?.id ?? null,
+    // `sceneIslands` keeps the coast's island order.
+    selectedIsland:
+      surface.islands[
+        world.coast?.islands.findIndex(i => i.id === state.selectedIsland) ?? -1
+      ],
     surface,
     viewFixed
   };
@@ -916,7 +923,9 @@ export const planDionEnhancedFrame = (
     outputHeight,
     scene.clock,
     scene.viewFixed,
-    strokes
+    strokes,
+    null,
+    scene.selectedIsland
   );
 
 /// Whether one frame's view follows on from the last, for the Enhanced view to draw between

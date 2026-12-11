@@ -293,7 +293,7 @@ test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Sa
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('walking onto another island binds its workspace and services', () => {
+test('walking never moves the Selected Island, so the workspace and services stay bound (#1291)', () => {
   const s = new ErisSession(content);
   frames(s);
   s.switchToBody('eris');
@@ -304,14 +304,17 @@ test('walking onto another island binds its workspace and services', () => {
   const boundary = 592 * 65_536 - 64;
   s.standFor(48 * 65_536, boundary, 512);
   expect(owners(s)['location']!['group']).toBe(18);
+  const held = s.snapshot.tourcraft!.selectedIsland;
+  // Walking past it on foot: the original runs its classifier `$571A8` only in the aboard
+  // draw and on disembark, so nothing on foot searches again.
   s.intent = { ...IDLE, walk: 1 };
-  for (let i = 0; i < 40 && owners(s)['location']!['group'] === 18; i++) {
-    frames(s);
-  }
+  frames(s, 40);
   s.intent = IDLE;
-  expect(owners(s)['location']!['group']).toBe(16);
-  expect(s.frameInputs()[0].metisGroup).toBe(16);
-  expect(s.snapshot.tourcraft!.buses?.group).toBe(16);
+  expect(s.snapshot.eye[2]).toBeGreaterThan(boundary);
+  expect(s.snapshot.tourcraft!.selectedIsland).toBe(held);
+  expect(owners(s)['location']!['group']).toBe(18);
+  expect(s.frameInputs()[0].metisGroup).toBe(18);
+  expect(s.snapshot.tourcraft!.buses?.group).toBe(18);
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 

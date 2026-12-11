@@ -164,9 +164,12 @@ export class TourcraftFlight {
     value: number;
   }[];
   /// `from` is a state to resume, or the stream of the TOURCRAFT Flight to start.
+  /// `selectedIsland` is the session's Selected Island, whose workspace binds the craft's
+  /// collision boxes over the Body in hand.
   constructor(
     private readonly content: TourcraftContent,
-    from: TourcraftFlightState | string = OUTWARD_FLIGHT
+    from: TourcraftFlightState | string = OUTWARD_FLIGHT,
+    private readonly selectedIsland: string | null = null
   ) {
     const restore = typeof from === 'string' ? undefined : from;
     const stream = typeof from === 'string' ? from : from.stream;
@@ -494,7 +497,12 @@ export class TourcraftFlight {
       this.state = { ...this.state, priorPose: [craft.x, craft.y, craft.z] };
       const prior = craft;
       const priorY = craft.y;
-      const boxes = tourcraftBoxes(this.content, body, craft);
+      const boxes = tourcraftBoxes(
+        this.content,
+        body,
+        craft,
+        this.selectedIsland
+      );
       const slot = this.program.slots.find(
         s => s.slot === (this.state.pilot === 'eagle' ? 3 : 1)
       )!;

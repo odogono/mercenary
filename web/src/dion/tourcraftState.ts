@@ -104,6 +104,11 @@ export interface TourcraftState {
   readonly safeGate: boolean;
   /// `$53020`: 16-bit screen flash shift register (e.g. `$AAAA` on Instant Prison completion).
   readonly screenFlash: number;
+  /// `$6F52`: the Selected Island on the Body in hand (#1291), by id, or null in space. Body
+  /// entry (`$5A1F0`) selects the nearest; each craft pass over a Body keeps it while the
+  /// player stays in its extent box (`$571A8`); nothing on foot moves it. Its group is the
+  /// bound workspace. The Save carries it, as the original's Load restores `$6F52`.
+  readonly selectedIsland: string | null;
   /// `$6ECA`: SHIELD charges remaining (seeded to 5).
   readonly shieldCharges: number;
   /// `$57DA`: up to 9 structure-damage entries (seeded with `8:$32`).
