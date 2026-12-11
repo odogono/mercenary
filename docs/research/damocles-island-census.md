@@ -468,9 +468,13 @@ selection by the record that owns the published origin and lists any mid-walk
   stubs answer core everywhere.
 - ~~**Shapes `E` and `F` are unlike anything on Eris**~~ — **closed by #1211**
   (see above).
-- **Why some shapes are shared by pointer and others duplicated** is not
-  recovered, and nothing in the record distinguishes the two cases.
-- **The nearest-record metric** is constrained but not decoded. The DION sweep
+- ~~**Why some shapes are shared by pointer and others duplicated**~~ — **closed
+  as not recoverable.** A shared definition and a duplicated one draw the same
+  island, and nothing in the record tells them apart, so the choice has no effect
+  on behaviour. The reason lies in how the data was authored, which the ROM does
+  not record. The port reads each record's shape from the Data Payload either way.
+- **The nearest-record metric** is constrained but not decoded; tracked by
+  #1286. The DION sweep
   rules out Manhattan and Chebyshev distance and whole-cell measurement, and
   sub-cell Euclidean distance matches all 92 points to within 0.17 cells;
   the CYCLOPES, GAEA, LACHESIS and LUCAN sweeps agree, judged by the published
