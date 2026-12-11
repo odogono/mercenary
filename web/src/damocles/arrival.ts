@@ -578,12 +578,12 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
   {
     pitch: 512,
     roll: 0,
-    speed: 0x00_00_18_fc,
-    vbl: 7233,
+    speed: 0,
+    vbl: ARRIVAL_REST_VBL,
     x: 4_681_905,
     y: 63,
     yaw: 512,
-    z: 8_940_588
+    z: 8_940_589
   },
   {
     pitch: 512,
@@ -622,7 +622,7 @@ const UNMEASURED_CELL = { x: 100, z: 100 };
 /// The altitude, in raw units, below which the Arrival draws Eris's Haze at its ordinary
 /// thickness: four Region cells, the authored Haze half distance (`atmosphere.ts`). Above it the
 /// Haze thins with the square of the altitude, so the descent through Eris's atmosphere shows
-/// the ground below rather than a wall of sky colour (Enhanced presentation only).
+/// the ground below rather than a wall of sky colour.
 const ARRIVAL_HAZE_ALTITUDE = 0x4_00_00;
 
 /// The factor the Arrival scales Eris's Haze half distance by at `altitude`: 1 at or below

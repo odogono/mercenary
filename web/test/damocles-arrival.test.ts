@@ -220,14 +220,28 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
           if (trimmed !== '') {
             emitted.push(trimmed);
           }
+          // A cue fires while its VBL is processed, as every `script070110` cue does.
           if (trimmed === 'LANDING COMPLETED') {
             landingAt = vbl;
           } else if (trimmed === 'YOU ARE DISEMBARKED') {
             disembarkedAt = vbl;
+            // The craft is stopped at the runway rest point.
+            const stopped = arrival.present(base);
+            expect(stopped.craft?.speed).toBe(0);
+            expect(stopped.craft?.panelSpeed).toBe(0);
+            expect(stopped.pose.position).toEqual({
+              x: 4_681_905,
+              y: 63,
+              z: 8_940_589
+            });
           }
         }
       }
       const row = arrival.present(base).displayCells.cells.trim();
+      // The last message is held until handover clears the row.
+      if (vbl === ARRIVAL_TOTAL_VBLS - 2) {
+        expect(row).toBe('YOU ARE DISEMBARKED');
+      }
       if (expected.includes(row) && seenOnRow.at(-1) !== row) {
         seenOnRow.push(row);
       }
@@ -237,7 +251,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(seenOnRow).toEqual(expected);
     expect(landingAt).toBe(ARRIVAL_TOUCHDOWN_VBL);
     expect(disembarkedAt).toBe(ARRIVAL_REST_VBL);
-    // The final blank clearing line has already finished well before handover.
+    // Handover clears the row.
     expect(arrival.present(base).displayCells.cells.trim()).toBe('');
   });
 
