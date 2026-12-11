@@ -5,6 +5,7 @@ import {
   ARRIVAL_ERIS_LANDING_VBL,
   ARRIVAL_HANDOVER_CLOCK_SECONDS,
   ARRIVAL_LEAVE_VBL,
+  ARRIVAL_REST_VBL,
   ARRIVAL_SCRIPT_MESSAGES,
   ARRIVAL_START_CLOCK_SECONDS,
   ARRIVAL_SWEEP_START_VBL,
@@ -12,6 +13,7 @@ import {
   ARRIVAL_TOUCHDOWN_VBL,
   ARRIVAL_VBL_SECONDS,
   DamoclesArrivalDirector,
+  arrivalHazeScale,
   skipDamoclesArrival,
   stepDamoclesFrame,
   type DamoclesArrivalPhase
@@ -207,6 +209,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
 
     const emitted: string[] = [];
     const seenOnRow: string[] = [];
+    // The landing messages wait for the craft to touch down and come to rest.
+    let landingAt = -1;
+    let disembarkedAt = -1;
     for (let vbl = 0; vbl < ARRIVAL_TOTAL_VBLS; vbl += 1) {
       arrival.step(ARRIVAL_VBL_SECONDS);
       for (const effect of arrival.drainEffects()) {
@@ -214,6 +219,11 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
           const trimmed = effect.text.trim();
           if (trimmed !== '') {
             emitted.push(trimmed);
+          }
+          if (trimmed === 'LANDING COMPLETED') {
+            landingAt = vbl;
+          } else if (trimmed === 'YOU ARE DISEMBARKED') {
+            disembarkedAt = vbl;
           }
         }
       }
@@ -225,6 +235,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
 
     expect(emitted).toEqual(expected);
     expect(seenOnRow).toEqual(expected);
+    expect(landingAt).toBe(ARRIVAL_TOUCHDOWN_VBL);
+    expect(disembarkedAt).toBe(ARRIVAL_REST_VBL);
     // The final blank clearing line has already finished well before handover.
     expect(arrival.present(base).displayCells.cells.trim()).toBe('');
   });
@@ -301,6 +313,40 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(cues.get('descent-start')).toBe(1);
     expect(cues.get('descent-step')).toBe(ARRIVAL_DESCENT_END_VBL);
     expect(cues.get('descent-end')).toBe(1);
+  });
+
+  test('the craft parked at handover is not drawn while the player is aboard it', () => {
+    const base = new DamoclesSession(content).snapshot;
+    const craft = 'object-slot-7';
+    // The handover surface parks it at the runway rest point.
+    expect(
+      base.surface.placements.find(placement => placement.id === craft)
+        ?.position
+    ).toEqual({ x: 4_681_905, y: 0, z: 8_940_589 });
+    const arrival = freshDirector();
+    const ids = () =>
+      arrival.present(base).surface.placements.map(placement => placement.id);
+    expect(ids()).not.toContain(craft);
+    arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_ERIS_LANDING_VBL + 10));
+    expect(ids()).not.toContain(craft);
+    arrival.step(
+      ARRIVAL_VBL_SECONDS * (ARRIVAL_TOUCHDOWN_VBL - ARRIVAL_ERIS_LANDING_VBL)
+    );
+    expect(ids()).not.toContain(craft);
+    arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_LEAVE_VBL - arrival.vbl));
+    expect(arrival.present(base).occupancy).toEqual({ kind: 'onFoot' });
+    expect(ids()).toContain(craft);
+  });
+
+  test('the Haze thins high in Eris atmosphere and is ordinary on the runway', () => {
+    const arrival = freshDirector();
+    expect(arrival.hazeScale()).toBe(1);
+    arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_ERIS_LANDING_VBL + 1));
+    expect(arrival.hazeScale()).toBeGreaterThan(1000);
+    arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_TOUCHDOWN_VBL - arrival.vbl));
+    expect(arrival.hazeScale()).toBe(1);
+    expect(arrivalHazeScale(0x4_00_00)).toBe(1);
+    expect(arrivalHazeScale(0x8_00_00)).toBe(4);
   });
 
   test('done entry bypasses the Arrival completely', () => {

@@ -1579,8 +1579,17 @@ try {
             });
     // The surface comes from the Session Snapshot rather than the presentation document, so a
     // Body switch or a Save restored onto another Body draws that Body's workspace (#379).
+    const weatheredShown = weatheredSurface(shown.surface, shown.pose.body);
+    // During the Arrival's descent through Eris's atmosphere the Haze thins with altitude, so
+    // the ground shows below the craft instead of a wall of sky colour.
+    const arrivalHaze = arriving ? arrival.hazeScale() : 1;
     const plan = planEnhancedFrame(
-      weatheredSurface(shown.surface, shown.pose.body),
+      arrivalHaze === 1
+        ? weatheredShown
+        : {
+            ...weatheredShown,
+            atmosphere: weathered(weatheredShown.atmosphere, arrivalHaze)
+          },
       pose,
       zoomedDoc(shown.viewExponent),
       shown.structure,
