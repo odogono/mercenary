@@ -140,7 +140,8 @@ def parse_tops(log: Path) -> dict[int, State]:
 
 def run(out: Path, spec: dict, end_frame: int, track_from: int | None = None,
         full_frames: Iterable[int] = (), pc_captures: Iterable[tuple[int, str]] = (),
-        arm_frame: int | None = None, timeout: int = 3600) -> dict:
+        arm_frame: int | None = None, timeout: int = 3600,
+        frame_commands: Iterable[tuple[int, list[str]]] = ()) -> dict:
     """Cold-boot and replay `spec` to `end_frame`.
 
     spec: {'boot': [[vbl, kind, value]], 'inputs': [[frame, kind, value]]}.
@@ -148,6 +149,8 @@ def run(out: Path, spec: dict, end_frame: int, track_from: int | None = None,
     full_frames: save f<N>.ram and f<N>.png at those frames.
     pc_captures: [(pc, name)], armed at arm_frame; each saves name.ram the first time
     its PC executes.
+    frame_commands: [(frame, debugger lines)] run at that frame's loop top, after its
+    inputs and full-frame saves; probes use them for writes and breakpoints (#1291).
     Returns {'end': state at end_frame, 'track': {frame: state}}.
     """
     pins = _pins()
@@ -161,6 +164,8 @@ def run(out: Path, spec: dict, end_frame: int, track_from: int | None = None,
         fsteps.setdefault(frame, []).append(_write(kind, value))
     for f in full_frames:
         fsteps.setdefault(f, []).extend([f'savebin {out}/f{f}.ram 0 $100000', f'screenshot {out}/f{f}.png'])
+    for f, lines in frame_commands:
+        fsteps.setdefault(f, []).extend(lines)
     for pc, name in pc_captures:
         (out / f'{name}.ini').write_text(f'r\nsavebin {out}/{name}.ram 0 $100000\n')
         fsteps.setdefault(arm_frame if arm_frame is not None else 0, []).append(

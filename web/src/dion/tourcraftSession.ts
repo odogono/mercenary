@@ -137,12 +137,17 @@ import {
   type TourcraftBatch
 } from './tourcraftEvents.ts';
 import { TourcraftFlight, switchableBodies } from './tourcraftFlight.ts';
+import { REGION_EXTERIOR_BIT, tourcraftFrameWorld } from './tourcraftFrame.ts';
 import {
-  REGION_EXTERIOR_BIT,
-  surfaceBody,
-  tourcraftFrameWorld
-} from './tourcraftFrame.ts';
-import { activeGroup, activeIsland, bodyName } from './tourcraftIslands.ts';
+  bodyName,
+  entryIsland,
+  heldPromotedIsland,
+  keepsPromotedIsland,
+  nearestGroup,
+  nearestPromotedIsland,
+  promotedIsland,
+  surfaceBody
+} from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
   tourcraftNarrativeContent,
@@ -234,12 +239,6 @@ export type TourcraftGotoObjectOutcome =
       readonly slot: number;
     };
 
-/// Where a Body switch stands the player on a Body with no opening or playback arrival: the
-/// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
-/// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
-/// A cell offset sign-extended from 12 bits, as `$571A8` compares it.
-const signed12 = (v: number) => (v << 20) >> 20;
-
 /// The BUS model entry `$51BEE` gives every bus it installs: `($4BD10)+$27E`.
 const BUS_MODEL = 319;
 /// The TAXI model entry it gives every taxi: `($4BD10)+$27C` (#1086).
@@ -303,6 +302,9 @@ const dionExtentGap = (
   );
 };
 
+/// Where a Body switch stands the player on a Body with no opening or playback arrival: the
+/// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
+/// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
 const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
@@ -541,6 +543,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         residents: initialTourcraftResidents(promoted),
         safeGate: false,
         screenFlash: 0,
+        selectedIsland: entryIsland(
+          promoted,
+          this.state.location,
+          this.state.eye
+        ),
         shieldCharges: DION_INITIAL_SHIELD_CHARGES,
         structureDamage: [...promoted.gameplay.initialStructureDamage],
         switches: 0,
@@ -564,8 +571,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       this.contents.clear();
       this.worlds.clear();
       if (this.state.location !== 65_535) {
+        // The original's Load restores `$6F52` and `$6FDE` and rebuilds that workspace.
         this.content = this.contentFor(
-          activeGroup(promoted, this.state.location, this.state.eye),
+          this.groupAt(this.state.location, this.state.eye),
           this.state.location
         );
       }
@@ -609,9 +617,51 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     }
     return world;
   }
-  /// The workspace bound on a Body at an eye position (`activeIsland`).
+  /// The workspace bound on a Body at the player's eye: the Selected Island's group (#1291), or
+  /// the nearest island's where none is held on that Body.
   private groupAt(body: number, eye: readonly number[]): number {
-    return activeGroup(this.promoted, body, eye);
+    return heldPromotedIsland(
+      this.promoted,
+      body,
+      { x: eye[0]!, z: eye[2]! },
+      this.expanded.selectedIsland
+    ).group;
+  }
+  /// Body entry or an authored teleport onto a Body (`$5A1F0`): select the island nearest the
+  /// eye, as the original's search there does, and answer its group.
+  private enterIsland(body: number, eye: readonly number[]): number {
+    const selectedIsland = entryIsland(this.promoted, body, eye);
+    this.state = {
+      ...this.state,
+      tourcraft: { ...this.expanded, selectedIsland }
+    };
+    return this.groupAt(body, eye);
+  }
+  /// `$571A8`'s selection step after a craft pass over a Body: keep the Selected Island while
+  /// the craft stays in its extent box, and otherwise search for the nearest (`$57544`). A
+  /// pass onto another Body is Body entry, and space holds none. Answers whether it searched,
+  /// since the original reinstalls the bus list (`$51BEE`) after every search.
+  private stepSelectedIsland(
+    body: number | null,
+    position: { readonly x: number; readonly z: number }
+  ): boolean {
+    const held =
+      body === this.state.location ? this.expanded.selectedIsland : null;
+    const kept =
+      body !== null && keepsPromotedIsland(this.promoted, body, position, held);
+    const selectedIsland =
+      body === null
+        ? null
+        : kept
+          ? held
+          : nearestPromotedIsland(this.promoted, body, position).id;
+    if (selectedIsland !== this.expanded.selectedIsland) {
+      this.state = {
+        ...this.state,
+        tourcraft: { ...this.expanded, selectedIsland }
+      };
+    }
+    return body !== null && !kept;
   }
   /// The bound island's group, whose island services run here; null in space.
   private servicesGroup(): number | null {
@@ -1050,47 +1100,13 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       })
     });
   }
-  /// Walking onto another island binds it: its workspace, the cell and region there, and its
-  /// services, as standing there through `placeOnFoot` does.
-  private rebindWalked(): void {
-    if (this.state.location === 65_535) {
-      return;
-    }
-    const group = this.groupAt(this.state.location, this.state.eye);
-    if (group === this.content.world.metisGroup) {
-      return;
-    }
-    this.content = this.contentFor(group, this.state.location);
-    const cell = this.cellAt(this.state.eye);
-    this.state = {
-      ...this.state,
-      cell,
-      doors: new Map(),
-      region: this.regionAtEye(cell, this.state.eye)
-    };
-    this.bindIslandServices(true);
-  }
-  /// `$571A8` aboard over a Body: outside the bound island's outer rectangle, the nearest
-  /// island is bound again (`$57544`), reinstalling its buses at their first points.
-  private rebindOutside(): void {
+  /// `$571A8` aboard over a Body: after a craft pass that searched (`$57544`), the original
+  /// reinstalls the bound island's bus list (`$51BEE`) at its first points, whether or not the
+  /// search changed the island; a pass the keep test held does not.
+  private reinstallAfterSearch(searched: boolean): void {
     const f = this.expanded.flight;
     const group = this.servicesGroup();
-    if (f === null || f.mode !== 'surface' || group === null) {
-      return;
-    }
-    const island = activeIsland(this.promoted, this.state.location, {
-      x: this.state.eye[0],
-      z: this.state.eye[2]
-    });
-    const outer = record(
-      this.promoted.geometry.get(island.geometry)!.variants['base']!['outer'],
-      'island.outer'
-    );
-    const [x0, x1] = list(outer['x'], 'outer.x') as [number, number];
-    const [z0, z1] = list(outer['z'], 'outer.z') as [number, number];
-    const x = signed12((this.state.eye[0] >>> 16) - island.origin[0]);
-    const z = signed12((this.state.eye[2] >>> 16) - island.origin[1]);
-    if (x >= x0 && x < x1 && z >= z0 && z < z1) {
+    if (!searched || f === null || f.mode !== 'surface' || group === null) {
       return;
     }
     this.bindIslandServices(this.expanded.buses?.group !== group);
@@ -2192,7 +2208,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     if (!saved || saved.pilot !== 'eagle' || saved.mode === 'foot') {
       return;
     }
-    const flight = new TourcraftFlight(this.promoted, saved);
+    const flight = new TourcraftFlight(
+      this.promoted,
+      saved,
+      this.expanded.selectedIsland
+    );
     change(flight);
     const owners = this.expanded.owners;
     this.state = {
@@ -2569,7 +2589,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       dest.position[1] + ARRIVAL_EYE_OFFSET,
       dest.position[2]
     ];
-    this.content = this.contentFor(this.groupAt(body, eye), body);
+    this.content = this.contentFor(this.enterIsland(body, eye), body);
     this.state = {
       ...this.state,
       doors: new Map(),
@@ -2795,9 +2815,10 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     const previousFloor = this.floor;
     const boundGroup = this.content.world.metisGroup;
     if (this.state.location !== 65_535) {
-      // Standing on another island binds that island's workspace.
+      // An authored teleport is a fresh selection, as Body entry's: the nearest island at
+      // the eye is selected and its workspace bound.
       this.content = this.contentFor(
-        this.groupAt(this.state.location, eye),
+        this.enterIsland(this.state.location, eye),
         this.state.location
       );
     }
@@ -2962,8 +2983,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       resident = this.resident(slot)!;
     }
     const floor = resident.association === 0 ? 0 : resident.body;
+    // A resident's own island is a fixed placement's, the nearest search's.
     const targetWorld = this.contentFor(
-      this.groupAt(resident.bodyOffset, resident.position),
+      nearestGroup(this.promoted, resident.bodyOffset, resident.position),
       resident.bodyOffset
     ).world;
     const entry = targetWorld.cells.find(c => c.cell === resident!.cell);
@@ -3047,7 +3069,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     if (offset === 100) {
       // The completed playback is the only on-foot TOLOSA state the strict
       // restore admits, so the arrival is its terminal frame, run whole.
-      const flight = new TourcraftFlight(this.promoted);
+      const flight = new TourcraftFlight(
+        this.promoted,
+        undefined,
+        this.expanded.selectedIsland
+      );
       for (let pass = 0; flight.state.mode !== 'foot' && pass < 2000; pass++) {
         flight.frame(0);
       }
@@ -3075,7 +3101,10 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       if (arrival === undefined) {
         throw new Error(`Body ${offset} has no recorded arrival`);
       }
-      this.content = this.contentFor(this.groupAt(offset, arrival.eye), offset);
+      this.content = this.contentFor(
+        this.enterIsland(offset, arrival.eye),
+        offset
+      );
       this.state = {
         ...this.state,
         doors: new Map(),
@@ -3306,7 +3335,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       this.narrative.idMessage(3);
       return true;
     }
-    const flight = new TourcraftFlight(this.promoted);
+    const flight = new TourcraftFlight(
+      this.promoted,
+      undefined,
+      this.expanded.selectedIsland
+    );
     flight.boardEagle(this.state.location, resident.position, resident.yaw * 4);
     this.state = {
       ...this.state,
@@ -3927,7 +3960,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     if (e.armed) {
       const flight = new TourcraftFlight(
         this.promoted,
-        this.boardableFlight()!.stream
+        this.boardableFlight()!.stream,
+        e.selectedIsland
       );
       // Header initialization owns this atomic frame, retaining the global tick
       // phase and existing VM; the first pilot fetch is playback frame 2.
@@ -3950,7 +3984,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       return;
     }
     if (e.flight !== null && e.flight.mode !== 'foot') {
-      const flight = new TourcraftFlight(this.promoted, e.flight);
+      const flight = new TourcraftFlight(
+        this.promoted,
+        e.flight,
+        e.selectedIsland
+      );
       const before = flight.state.mode;
       if (flight.state.pilot === 'eagle') {
         this.handleInput();
@@ -4047,13 +4085,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         this.cue('cut');
         this.cue('key_click');
       }
-      this.publishFlight(bodyYaw);
-      this.rebindOutside();
+      this.reinstallAfterSearch(this.publishFlight(bodyYaw));
     } else {
       const priorPose = this.state.eye;
       const priorCell = this.state.cell;
       super.frame();
-      this.rebindWalked();
       this.runBuses(priorCell);
       // Passenger `$51966..$51982` binds and samples after the service copy;
       // an empty service samples against the preceding player binding.
@@ -4220,7 +4256,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     offset: number,
     eye: readonly [number, number, number]
   ): void {
-    this.content = this.contentFor(this.groupAt(offset, eye), offset);
+    this.content = this.contentFor(this.enterIsland(offset, eye), offset);
     this.state = {
       ...this.state,
       cell: 0,
@@ -4228,14 +4264,27 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       location: offset,
       region: 0
     };
-    // Body Entry forces the island bind (`$5A1E0` clears `$6FDE`).
+    // Body Entry forces the island bind: `$5A1EA` sets the group word `$6FDE` to `$FFFF`, and `$5A1F0` runs the nearest search `$57544`.
     this.bindIslandServices(true);
   }
-  private publishFlight(bodyYaw?: number): void {
-    const e = this.expanded;
-    const f = e.flight!;
+  /// Answers whether the Selected Island step searched (`stepSelectedIsland`).
+  private publishFlight(bodyYaw?: number): boolean {
+    const f = this.expanded.flight!;
     const c = f.craft;
     const copied = dionFlightView(this.content.world.rotationTable, f);
+    // The classifier runs in the aboard draw; on foot only the disembark path runs it, after
+    // an aboard pass at the same position, so a foot pass on the same Body leaves it alone.
+    const searched =
+      f.mode === 'foot' &&
+      f.body === this.state.location &&
+      promotedIsland(this.promoted, f.body, this.expanded.selectedIsland) !==
+        undefined
+        ? false
+        : this.stepSelectedIsland(f.mode === 'space' ? null : f.body, {
+            x: dionFlightEye(f)[0]!,
+            z: dionFlightEye(f)[2]!
+          });
+    const e = this.expanded;
     const group =
       f.mode === 'space' ? null : this.groupAt(f.body, [c.x, c.y, c.z]);
     if (
@@ -4314,6 +4363,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     if (crossed) {
       this.cellChanged();
     }
+    return searched;
   }
   private zoneAt(
     eye: readonly [number, number, number],
@@ -4424,6 +4474,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
             }),
         yaw
       },
+      // The Selected Island (#1291): the coast `drawCoast` and the Enhanced ground classify by.
+      selectedIsland: e.selectedIsland,
       tokens: new Map([
         ...faceOutputs(this.promoted, e),
         [0x99, e.devices.machine.reels],
@@ -4705,10 +4757,12 @@ export const tourcraftPanelView = (
     : flight?.mode === 'space'
       ? flight.space.nearest
       : state.location;
-  const home = activeIsland(content, state.location, {
-    x: state.eye[0],
-    z: state.eye[2]
-  });
+  const home = heldPromotedIsland(
+    content,
+    state.location,
+    { x: state.eye[0], z: state.eye[2] },
+    state.tourcraft!.selectedIsland
+  );
   return {
     ...view,
     centre: tourcraftCentre(state, content) ?? view.centre,
@@ -4797,7 +4851,12 @@ const tourcraftCentre = (
               content.head,
               state.location === 65_535
                 ? 49
-                : activeGroup(content, state.location, state.eye),
+                : heldPromotedIsland(
+                    content,
+                    state.location,
+                    { x: state.eye[0], z: state.eye[2] },
+                    state.tourcraft!.selectedIsland
+                  ).group,
               state.cell
             )
           }

@@ -126,6 +126,9 @@ export interface DionFrameState {
   /// Each installed bus's two-character route number (`$6DA0+o`), by slot: drawing that bus
   /// writes it to token `$9E` (`$54444`).
   readonly routeLettering?: ReadonlyMap<number, readonly number[]>;
+  /// The Selected Island's id (#1291), whose coast gives the Land/Sea Answer. Absent or null,
+  /// the nearest island answers, as on Body entry.
+  readonly selectedIsland?: string | null;
   /// The character the animated sign buffer `$B3F2` holds.
   readonly signCode: number;
   readonly skyView?: TourcraftSkyView;
@@ -1826,7 +1829,11 @@ const drawCoast = (view: View): number => {
   const surface = view.world.coast!;
   const [x, y, z] = view.state.eye;
   const eye = { x, y, z };
-  const here = classifyPosition(surface, eye);
+  const here = classifyPosition(
+    surface,
+    eye,
+    surface.islands.find(i => i.id === view.state.selectedIsland)
+  );
   const underfoot =
     here.kind === 'core' && y < 65_536 ? here.island : undefined;
   const base = underfoot?.landColour ?? view.world.framePalette.land;

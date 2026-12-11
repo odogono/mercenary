@@ -634,12 +634,16 @@ _Avoid_: Model, building shape
 One landmass on a Body in Damocles, recovered as a closed coastline outline placed at its own origin in Body Coordinates and painted in its own land colour. It is not the authored Flyover Island, and it is not the Structure Workspace it selects: an island carries no name of its own, may bind no workspace at all, and a Body may carry many. A Body's surface outside every island is sea in that Body's own base colour.
 _Avoid_: Island (for the Flyover sense), continent, landmass patch, workspace, Settlement
 
+**Mercenary III Island**:
+One landmass on a Body in Mercenary III, recovered from that Title's own image in the same shape as a **Damocles Island**: a closed coastline outline at its own origin, painted in its own land colour. Unlike a Damocles Island, each one names a workspace group, and whichever is the **Selected Island** decides the workspace bound: the two never disagree. It shares a Damocles Island's routines, never its records: neither Title's islands are evidence for the other's.
+_Avoid_: Damocles Island (for Mercenary III), Island (for the Flyover sense), Dion island, active island, workspace
+
 **Damocles Float**:
 The number format Damocles and Mercenary III compute in: a binary exponent over a signed mantissa normalised between one and two, multiplied and squared by adding logarithms from a table rather than exactly. The craft pass, the object selection and the choice of the **Damocles Island** nearest the player are all computed in it, so their answers differ slightly from exact arithmetic.
 _Avoid_: Native float, log float, fixed point
 
 **Selected Island**:
-The one **Damocles Island** the player is held against on the Body in hand: the island whose coast gives the **Land/Sea Answer** and whose location table fires. It is chosen by the nearest-origin search on Body entry and kept while the player stays inside its extent box, so near a coast it can differ from the island whose origin is nearest; which island owns a fixed placement is still asked by the nearest search, never of the Selected Island.
+The one **Damocles Island** or **Mercenary III Island** the player is held against on the Body in hand: the island whose coast gives the **Land/Sea Answer** and whose location table fires. It is chosen by the nearest-origin search on Body entry and kept while the player stays inside its extent box, so near a coast it can differ from the island whose origin is nearest; which island owns a fixed placement is still asked by the nearest search, never of the Selected Island.
 _Avoid_: Nearest island, active island, home island, current island
 
 **Land/Sea Answer**:

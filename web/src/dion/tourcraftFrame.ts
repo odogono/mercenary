@@ -1,11 +1,10 @@
-import type { CoastSurface } from '../coast/islands.ts';
 import {
   doorUnkeyed,
   structureRemoved,
   type StructureDamage
 } from '../damocles/timedDetonator.ts';
 import type { CatalogueGeometry } from './catalogue.ts';
-import { type DionCoastIsland, type DionFrameWorld } from './frame.ts';
+import { type DionFrameWorld } from './frame.ts';
 import { playableModel } from './modelForms.ts';
 import {
   address,
@@ -18,7 +17,7 @@ import {
   triple
 } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
-import { promotedBody } from './tourcraftIslands.ts';
+import { bodyCoast, promotedBody, surfaceBody } from './tourcraftIslands.ts';
 import {
   readDetail,
   readDionOpening,
@@ -38,51 +37,6 @@ export const REGION_EXTERIOR_BIT = 0x40_00;
 
 /// Region flags for an empty workspace cell (bit 15 terminal + exterior bit 14).
 const EMPTY_REGION_FLAGS = 0x80_00 | REGION_EXTERIOR_BIT;
-
-const box = (v: unknown) => {
-  const r = record(v, 'island.box');
-  return { x: pair(r['x'], 'island.box.x'), z: pair(r['z'], 'island.box.z') };
-};
-
-/// A Body's coast: every island record, at its Body Coordinate origin as `nearestIsland` and
-/// the Enhanced scene measure it against the absolute eye, with its land colour.
-export const bodyCoast = (
-  content: TourcraftContent,
-  offset: number
-): CoastSurface<DionCoastIsland> => ({
-  arithmetic: content.arithmetic,
-  grid: { cellUnits: 65_536 },
-  islands: promotedBody(content, offset).islands.map(i => {
-    const v = content.geometry.get(i.geometry)!.variants['base']!;
-
-    return {
-      boxes: [
-        box(v['outer']),
-        box(v['core']),
-        ...list(v['sea'], 'island.sea').map(box)
-      ],
-      coastline: {
-        edges: list(v['edges'], 'island.edges').map(v => {
-          const e = record(v, 'island.edge');
-          return (
-            (int(e['to'], 'edge.to') << 8) | (int(e['from'], 'edge.from') * 4)
-          );
-        }),
-        vertices: list(v['vertices'], 'island.vertices').map(v =>
-          pair(v, 'island.vertex')
-        )
-      },
-      id: i.id,
-      landColour: i.landColour,
-      origin: { x: i.origin[0], z: i.origin[1] }
-    };
-  })
-});
-
-/// The surface Body offset to bind for a location: maps space (`65_535`) and `TourcraftFlight`'s
-/// "no Body" sentinel (`-1`) back to `METIS` (`60`).
-export const surfaceBody = (location: number): number =>
-  location === 65_535 || location === -1 ? 60 : location;
 
 /// Only admitted export records enter the planner. No inspection selection, fetch,
 /// campaign mutation or Save policy lives at this presentation boundary.

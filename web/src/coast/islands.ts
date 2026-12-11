@@ -251,15 +251,24 @@ export const selectIsland = <T extends CoastIsland>(
   surface: CoastSurface<T>,
   position: Vector3,
   held: T | undefined
-): T | undefined => {
-  const extent = held?.boxes[0];
-  if (held !== undefined && extent !== undefined) {
-    const [x, z] = localPoint(position, surface.grid, held);
-    if (withinBox(extent, [Math.floor(x), Math.floor(z)])) {
-      return held;
-    }
+): T | undefined =>
+  held !== undefined && keepsIsland(surface, position, held)
+    ? held
+    : nearestIsland(surface, position);
+
+/// The keep test alone (`$05613E..$05614C`): whether the floored island-local cell lies in
+/// `held`'s extent box, so that `selectIsland` keeps it without searching.
+export const keepsIsland = <T extends CoastIsland>(
+  surface: CoastSurface<T>,
+  position: Vector3,
+  held: T
+): boolean => {
+  const extent = held.boxes[0];
+  if (extent === undefined) {
+    return false;
   }
-  return nearestIsland(surface, position);
+  const [x, z] = localPoint(position, surface.grid, held);
+  return withinBox(extent, [Math.floor(x), Math.floor(z)]);
 };
 
 /// The vertex pair an edge word names.

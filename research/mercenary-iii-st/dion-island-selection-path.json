@@ -1,0 +1,48 @@
+{
+ "description": "Points on DION (Body offset 16) that should read differently by the path to them (#1291), flown aboard: m3lab.island_selection replays the #1161 landing route and moves the craft by writing $7146/$714E. Every point starts at DION NORTH's core (record $6307C, origin 3316,1378, core box x -5..13, z -5..13). Each target is BIRMINGHAM ISLAND land ($63072, origin 3252,1314, outer box x -26..40, z -16..32) and nearer DION EAST's origin ($63086, 3316,1298) by $57544's float sum, with half a cell of margin on both tests; DION EAST's outer box (x -16..40) does not hold it, so DION EAST answers sea there. A `direct` point moves straight from DION NORTH's core to the target, leaving DION NORTH's box, so the walk should select DION EAST and answer sea. A `via-core` point first moves to BIRMINGHAM ISLAND's core (3260.5,1322.5), which leaves DION NORTH's box and selects BIRMINGHAM ISLAND; the move to the target stays inside that record's outer box, so it should be kept and answer land. The points were chosen from this image's records with the walk's own float sums, not from Damocles.",
+ "evidenceDescription": "Mercenary III's answers to dion-island-selection-path.json (#1291): one cold boot replaying the #1161 DION landing route, aboard ($7142 = 0) and airborne, then a write of $7146/$714E at the main-loop top of every fourth frame from 2000, written again on the next two frames to hold the flying craft. Each step saves RAM at the poke frame's loop top before the write (`heldBefore6F44`), at $5A812 just after the aboard draw's classifier call in that frame (the step itself), and at $5A812 two frames later (`settled`). The craft's own motion in the frame moves it from the requested point before the classifier reads it, so `body` and `relative` are what was read. In a frame where the walk switches records, $70C2/$70CA are still relative to the old origin, so that frame answers against a stale cell; `settled` is answered against the new one. `insideHeldOuterBox` is the keep test $571F4..$57202 on the frame's own cell; `bestSumChanged` is a changed $6F40, which proves the walk ran. `predicted` applies the keep test to the held record and otherwise the float-sum walk $57544, over this image's records and $60000 table.",
+ "bodyOffset": 16,
+ "start": {
+  "name": "DION NORTH core",
+  "x": 3320.5,
+  "z": 1382.5
+ },
+ "points": [
+  {
+   "id": "birmingham-strip-1325-direct",
+   "kind": "direct",
+   "x": 3289.5,
+   "z": 1325.0
+  },
+  {
+   "id": "birmingham-strip-1325-via-core",
+   "kind": "via-core",
+   "x": 3289.5,
+   "z": 1325.0,
+   "via": [
+    {
+     "x": 3260.5,
+     "z": 1322.5
+    }
+   ]
+  },
+  {
+   "id": "birmingham-strip-1328-direct",
+   "kind": "direct",
+   "x": 3290.5,
+   "z": 1328.5
+  },
+  {
+   "id": "birmingham-strip-1328-via-core",
+   "kind": "via-core",
+   "x": 3290.5,
+   "z": 1328.5,
+   "via": [
+    {
+     "x": 3260.5,
+     "z": 1322.5
+    }
+   ]
+  }
+ ]
+}

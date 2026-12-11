@@ -83,6 +83,15 @@ class DionBodySession extends TourcraftSession {
       }
     ).placeOnFoot([x, this.state.eye[1], z]);
   }
+  /// Move the craft to a raw-unit X/Z, as a pass between two frames would.
+  moveCraft(x: number, z: number): void {
+    const e = this.state.tourcraft!,
+      f = e.flight!;
+    this.state = {
+      ...this.state,
+      tourcraft: { ...e, flight: { ...f, craft: { ...f.craft, x, z } } }
+    };
+  }
   /// Capture Enhanced parts for the current frame state.
   captureParts() {
     const [world, state] = (
@@ -157,6 +166,93 @@ test('the recorded route lands the EAGLE on DION, 424 cells west of the original
   expect(tourcraftWhere(s)).toMatch(/^DION .* · EAGLE$/);
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
+
+/// #1291: Mercenary III keeps its Selected Island (`$6F52`) while the island-local cell stays in
+/// that record's extent box (`$571F4..$57202`), searching (`$57544`) only once it leaves. On
+/// BIRMINGHAM ISLAND's east coast the nearest origin is DION EAST's, so the island held there,
+/// and with it the Land/Sea Answer and the bound workspace, depends on the path the craft took.
+/// The paths and the original's settled answers are the Hatari probe's
+/// (research/mercenary-iii-st/dion-island-selection-path-evidence.json, run
+/// `island-selection-002`).
+interface SelectionStep {
+  readonly role: string;
+  readonly settled: {
+    readonly answer: 'core' | 'land' | 'sea';
+    readonly body: readonly [number, number];
+    readonly group6FDE: number;
+  };
+}
+const selectionPaths = (
+  JSON.parse(
+    readFileSync(
+      new URL(
+        '../../research/mercenary-iii-st/dion-island-selection-path-evidence.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  ) as {
+    observations: readonly {
+      readonly id: string;
+      readonly path: readonly SelectionStep[];
+    }[];
+  }
+).observations;
+const LAND_SEA = { core: 0, land: 1, sea: 0xff_ff } as const;
+
+const landedOnDion = () => {
+  const s = new DionBodySession(content);
+  const { boarded, landingFrame } = DION_ROUTE;
+  replayRoute(
+    s,
+    (w, given) => given >= boarded && w === landingFrame,
+    0,
+    DION_ROUTE
+  );
+  expect(s.snapshot.tourcraft!.flight!.mode).toBe('surface');
+  return s;
+};
+
+test.each(selectionPaths.map(o => [o.id, o.path] as const))(
+  'the craft holds the Selected Island the original held along %s (#1291)',
+  (_, path) => {
+    const s = landedOnDion();
+    for (const step of path) {
+      const [x, z] = step.settled.body;
+      s.moveCraft(Math.round(x * 65_536), Math.round(z * 65_536));
+      frames(s);
+      const owners = s.snapshot.tourcraft!.owners;
+      expect([
+        step.role,
+        owners['location']!['group'],
+        owners['craft']!['landBits']
+      ]).toEqual([
+        step.role,
+        step.settled.group6FDE,
+        LAND_SEA[step.settled.answer]
+      ]);
+      expect(s.world.metisGroup).toBe(step.settled.group6FDE);
+      // Both renderers classify the coast by it: the Authentic `drawCoast` reads the frame
+      // state's, and the Enhanced ground the scene's.
+      const frame = s.expandedFrameState();
+      expect(frame.selectedIsland).toBe(s.snapshot.tourcraft!.selectedIsland);
+      const coast = s.world.coast!.islands;
+      const scene = dionEnhancedScene(s.world, frame);
+      expect(scene.selectedIsland).toBeDefined();
+      expect(scene.selectedIsland).toBe(
+        scene.surface.islands[
+          coast.findIndex(i => i.id === frame.selectedIsland)
+        ]
+      );
+    }
+    // The Save carries it, as the original's Load restores `$6F52` without searching.
+    const resumed = restore(s);
+    expect(resumed.snapshot).toEqual(s.snapshot);
+    frames(s);
+    frames(resumed);
+    expect(resumed.snapshot).toEqual(s.snapshot);
+  }
+);
 
 test('all three DION islands, their buses and passengers, console switch, and TRANSPORTER a (72) bind cleanly', () => {
   const s = new DionBodySession(content);

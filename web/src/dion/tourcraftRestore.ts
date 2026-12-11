@@ -31,8 +31,13 @@ import {
   TourcraftFlight,
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
-import { surfaceBody, tourcraftFrameWorld } from './tourcraftFrame.ts';
-import { activeGroup } from './tourcraftIslands.ts';
+import { tourcraftFrameWorld } from './tourcraftFrame.ts';
+import {
+  entryIsland,
+  heldPromotedIsland,
+  promotedIsland,
+  surfaceBody
+} from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
   type TourcraftScriptState
@@ -196,17 +201,40 @@ const cardDestinations = (
 
 type RideState = Pick<DionSnapshot, 'cardDestination' | 'eye' | 'location'>;
 
+/// The Selected Island (#1291): null in space, and on a Body one of that Body's islands. The
+/// original's Load restores `$6F52` without searching, so any of them may be held.
+const readSelectedIsland = (
+  value: unknown,
+  content: TourcraftContent,
+  location: number
+): string | null => {
+  if (location === 65_535) {
+    if (value !== null) {
+      throw new Error('selectedIsland: held in space');
+    }
+    return null;
+  }
+  if (
+    typeof value !== 'string' ||
+    promotedIsland(content, location, value) === undefined
+  ) {
+    throw new Error('selectedIsland: not an island of this Body');
+  }
+  return value;
+};
+
 /// The bound island's service state: null, or one bus or taxi per record of that group's list
 /// in slot order from 16, each moving by its record's word, with each field within its
 /// original width. On a Body the group is
-/// the island bound at the saved eye; in space it is the last one bound, frozen until the
+/// the Selected Island's; in space it is the last one bound, frozen until the
 /// next Body entry (`$51BEE` has no caller there).
 const readBuses = (
   value: unknown,
   content: TourcraftContent,
   state: RideState,
   flight: unknown,
-  armed: unknown
+  armed: unknown,
+  selectedIsland: string | null
 ): void => {
   const { eye, location } = state;
   if (value === null) {
@@ -248,7 +276,12 @@ const readBuses = (
     group === undefined ||
     (location === 65_535
       ? servicesBody(content, saved) === undefined
-      : activeGroup(content, location, eye) !== saved)
+      : heldPromotedIsland(
+          content,
+          location,
+          { x: eye[0], z: eye[2] },
+          selectedIsland
+        ).group !== saved)
   ) {
     throw new Error('buses.group: no island services bound here');
   }
@@ -615,6 +648,7 @@ export const readTourcraftResume = (
         'reading',
         'safeGate',
         'screenFlash',
+        'selectedIsland',
         'shieldCharges',
         'structureDamage',
         'switches',
@@ -787,7 +821,19 @@ export const readTourcraftResume = (
       'timedDetonator: armed or pending blast without EXPLOSIVE slot'
     );
   }
-  readBuses(e['buses'], content, base.snapshot, e['flight'], e['armed']);
+  const selectedIsland = readSelectedIsland(
+    e['selectedIsland'],
+    content,
+    base.snapshot.location
+  );
+  readBuses(
+    e['buses'],
+    content,
+    base.snapshot,
+    e['flight'],
+    e['armed'],
+    selectedIsland
+  );
   unsigned(e['playerZone'], 'playerZone', 8);
   const collision = keys(
     e['collision'],
@@ -914,6 +960,8 @@ export const readTourcraftResume = (
     if (
       state.location !== opening.location ||
       e['playerZone'] !== content.gameplay.initial['playerZone'] ||
+      e['selectedIsland'] !==
+        entryIsland(content, opening.location, opening.eye) ||
       state.cell !== opening.cell ||
       state.region !== opening.region ||
       state.heading !== opening.heading ||
@@ -1564,7 +1612,12 @@ export const readTourcraftResume = (
     content,
     base.snapshot.location === 65_535
       ? 3
-      : activeGroup(content, base.snapshot.location, base.snapshot.eye),
+      : heldPromotedIsland(
+          content,
+          base.snapshot.location,
+          { x: base.snapshot.eye[0], z: base.snapshot.eye[2] },
+          selectedIsland
+        ).group,
     undefined,
     surfaceBody(base.snapshot.location)
   );
@@ -1883,11 +1936,15 @@ export const readTourcraftResume = (
               content,
               candidateState.location === 65_535
                 ? 3
-                : activeGroup(
+                : heldPromotedIsland(
                     content,
                     candidateState.location,
-                    candidateState.eye
-                  ),
+                    {
+                      x: candidateState.eye[0],
+                      z: candidateState.eye[2]
+                    },
+                    candidateState.tourcraft!.selectedIsland
+                  ).group,
               undefined,
               surfaceBody(candidateState.location)
             ).rotationTable,
