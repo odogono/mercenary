@@ -79,7 +79,10 @@ test('samples the passenger zone after each refreshed METIS cell binding', () =>
       seen.add(state.cell);
     }
     previousCell = state.cell;
-    if (state.taxi.counter === 2 && state.taxi.destination === 0) {
+    if (
+      state.tourcraft!.buses!.counter === 2 &&
+      state.tourcraft!.buses!.ride.destination === 0
+    ) {
       break;
     }
   }
@@ -95,8 +98,8 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
   until(
     session,
     () =>
-      session.snapshot.taxi.counter === 2 &&
-      session.snapshot.taxi.destination === 0
+      session.snapshot.tourcraft!.buses!.counter === 2 &&
+      session.snapshot.tourcraft!.buses!.ride.destination === 0
   );
   press(session, 'leave');
   const target = content.gameplay.initial['residents'] as {
@@ -170,12 +173,11 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
       );
       expect(residence.group).toBe(23);
     }
-    // Slot 16 is METIS's taxi until TOLOSA binds, then the first of TOLOSA's fleet (#1253).
+    // Slot 16 is the first taxi of the bound fleet: METIS's, then TOLOSA's (#1253, #1263).
     const taxi = state.tourcraft!.residents.find(r => r.slot === 16)!;
-    const fleet = state.tourcraft!.buses;
-    const tolosa = fleet?.group === 23 ? fleet.buses[0]! : null;
-    expect(taxi.position).toEqual(tolosa?.position ?? state.taxi.position);
-    expect(taxi.yaw).toBe(tolosa?.yaw ?? (state.taxi.heading >>> 2) & 255);
+    const fleet = state.tourcraft!.buses!.buses[0]!;
+    expect(taxi.position).toEqual(fleet.position);
+    expect(taxi.yaw).toBe(fleet.yaw);
     expect(taxi.group).toBe(0);
   }
   expect(session.snapshot.clock.seconds - launchClock).toBe(13_832);

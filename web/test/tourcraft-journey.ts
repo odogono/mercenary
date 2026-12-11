@@ -3,6 +3,22 @@ import type { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import type { DionControlOperation } from './dion-controls.ts';
 
+/// The bound fleet's counter and ride, as the TAXICARD journey reads them (#1263).
+export const taxiRide = (
+  session: TourcraftSession
+): {
+  readonly counter: number;
+  readonly destination: number;
+  readonly passenger: boolean;
+} => {
+  const fleet = session.snapshot.tourcraft!.buses!;
+  return {
+    counter: fleet.counter,
+    destination: fleet.ride.destination,
+    passenger: fleet.ride.passenger !== 0
+  };
+};
+
 /// The external witness is chosen only from the uninterrupted control. Restored
 /// branches replay it verbatim, without observing/steering their own state.
 export const continueTourcraft = (
@@ -38,24 +54,23 @@ export const continueTourcraft = (
       throw new Error('Continuation exceeded its frame budget');
     }
   };
-  if (!session.snapshot.taxi.passenger && session.snapshot.cell !== 2) {
+  if (!taxiRide(session).passenger && session.snapshot.cell !== 2) {
     press('star');
-    until(() => session.snapshot.taxi.counter === 2);
+    until(() => taxiRide(session).counter === 2);
     press('board');
-    until(() => session.snapshot.taxi.passenger);
+    until(() => taxiRide(session).passenger);
   }
-  if (session.snapshot.taxi.passenger && session.snapshot.cell !== 2) {
-    while (session.snapshot.taxi.destination !== 2) {
+  if (taxiRide(session).passenger && session.snapshot.cell !== 2) {
+    while (taxiRide(session).destination !== 2) {
       press('plus');
     }
     press('star');
     until(
       () =>
-        session.snapshot.taxi.counter === 2 &&
-        session.snapshot.taxi.destination === 0
+        taxiRide(session).counter === 2 && taxiRide(session).destination === 0
     );
   }
-  if (session.snapshot.taxi.passenger) {
+  if (taxiRide(session).passenger) {
     press('leave');
   }
   const resident = session.snapshot.tourcraft!.residents.find(

@@ -1,8 +1,12 @@
 import type { DionContent } from './content.ts';
 import type { Vec3 } from './frame.ts';
 
-// Integer service rules recovered in R1/R4/#642. The passenger's cell is held
-// for a complete frame; crossing it permits the zero-nibble burst of 16 calls.
+/// The D1 slice's single METIS taxi, kept as the frozen research witness that the plain
+/// `DionSession` runs. The playable game runs every taxi, METIS's included, on the fleet of
+/// `buses.ts` (#1263).
+///
+/// Integer service rules recovered in R1/R4/#642. The passenger's cell is held
+/// for a complete frame; crossing it permits the zero-nibble burst of 16 calls.
 export interface DionTaxi {
   readonly call: boolean;
   readonly cell: number;
@@ -66,31 +70,9 @@ const nextPoint = (content: DionContent, taxi: DionTaxi): DionTaxi => {
   };
 };
 
-/// `$5A1F0`: install the first service point when a surface Body is bound.
-/// The cell remains cleared until the following service movement binds it.
-export const initializeBodyTaxi = (content: DionContent): DionTaxi => ({
-  ...nextPoint(content, {
-    ...createTaxi(content),
-    position: [0, 25, 0],
-    routeIndex: content.service.route.length - 1
-  }),
-  cell: 0,
-  counter: 35
-});
-
 // The same cell may occur twice with different controls. Before the mid-segment
 // crossing use the current point; after crossing use this segment's next point.
-/// D1 remains the frozen research/prototype witness. The expanded runtime uses
-/// the later recovered empty-service and NOT.W movement rules.
-export type DionTaxiProfile = 'd1' | 'tourcraft';
-export const taxiControl = (
-  content: DionContent,
-  taxi: DionTaxi,
-  profile: DionTaxiProfile = 'tourcraft'
-): number => {
-  if (profile === 'tourcraft' && !taxi.passenger) {
-    return 0;
-  }
+export const taxiControl = (content: DionContent, taxi: DionTaxi): number => {
   const current = content.service.route[taxi.routeIndex]!;
   const next =
     content.service.route[
@@ -109,29 +91,15 @@ export interface DionServiceStep {
 export const stepTaxi = (
   content: DionContent,
   previous: DionTaxi,
-  playerCell: number,
-  profile: DionTaxiProfile = 'tourcraft'
+  playerCell: number
 ): DionServiceStep => {
   let taxi = previous;
   let arrived = false;
   let liftOff = false;
   let setDown = false;
-  const nibble = taxiControl(content, taxi, profile) & 7;
+  const nibble = taxiControl(content, taxi) & 7;
   const limit = nibble === 0 ? 16 : nibble + 1;
   for (let pass = 0; pass < limit; pass += 1) {
-    if (
-      profile === 'tourcraft' &&
-      !taxi.passenger &&
-      !taxi.call &&
-      taxi.counter !== 0
-    ) {
-      taxi = {
-        ...taxi,
-        counter: 0,
-        heightIndex: 0,
-        position: [taxi.position[0], 25, taxi.position[2]]
-      };
-    }
     if (taxi.counter === 2) {
       if (taxi.passenger && taxi.start) {
         taxi = { ...taxi, counter: 1, heightIndex: -1 };
@@ -172,8 +140,8 @@ export const stepTaxi = (
     } else {
       const speed = -content.service.taxiRate;
       const direction = (taxi.heading >> 8) & 3;
-      // The ST uses NOT.W, not NEG.W, on the positive movement word.
-      const negative = profile === 'tourcraft' ? ~speed : -speed;
+      // D1 negates the movement word; the ST's NOT.W is the fleet's (`buses.ts`).
+      const negative = -speed;
       const dx = direction === 1 ? negative : direction === 3 ? speed : 0;
       const dz = direction === 0 ? negative : direction === 2 ? speed : 0;
       const position: Vec3 = [

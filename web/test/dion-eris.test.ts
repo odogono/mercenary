@@ -262,13 +262,13 @@ test('Eris’s buses drive while the player walks Capital City, and Resume where
   frames(resumed, 5);
   frames(s, 5);
   expect(resumed.snapshot).toEqual(s.snapshot);
-  // Back on METIS, slot 16 is the taxi again.
+  // Back on METIS, slot 16 is METIS's taxi again, installed by the island bind (#1263).
   s.switchToBody('metis');
-  expect(s.snapshot.tourcraft!.buses).toBeNull();
+  expect(s.snapshot.tourcraft!.buses).toMatchObject({ counter: 35, group: 3 });
   frames(s);
-  expect(
-    s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!.model
-  ).not.toBe(319);
+  expect(s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!.model).toBe(
+    318
+  );
 });
 
 test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Save Resumes', () => {

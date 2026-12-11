@@ -599,9 +599,8 @@ def resident_models(spec: dict, ram: Ram, catalogue: dict, load) -> None:
     # opening leaves them: each admitted group's passenger rows and bus slots.
     services = set()
     for g in spec['scope']['workspaceGroups']:
-        if g not in REVIEWED_SERVICE_GROUPS:
-            listed = service_list(ram, g)
-            services |= {row['slot'] for row in passenger_rows(ram, g) + listed['buses'] + listed['taxis']}
+        listed = service_list(ram, g)
+        services |= {row['slot'] for row in passenger_rows(ram, g) + listed['buses'] + listed['taxis']}
     objects = {o['slot']: o for o in catalogue['objects']}
     selected = {g['id'] for g in spec['geometry']}
     rows = []
@@ -817,8 +816,6 @@ ISLAND_SERVICE_PINS = (
 PASSENGER_ROWS, POSE_RECORDS, GROUP_LISTS = 0x51A4E, 0x663B2, 0x41800
 DESCENT, RISE, HEIGHTS_END = 0x51CA2, 0x51CB7, 0x51CC5
 SERVICE_SLOTS = range(16, 28)
-# METIS keeps its reviewed taxi data (`web/dion/metis.json`); every other group is exported here.
-REVIEWED_SERVICE_GROUPS = (3,)
 BUS_MODEL = 'model-02f5d0'
 
 
@@ -897,9 +894,6 @@ DRIVER_SCRIPT_PINS = (
     ('start lookup', 0x4DBF4, 0x4DC3C, '42edff16be360aa35896326a8671ea9cea2e1f20db4c7e167f2eee138e071ac2'),
     ('script request', 0x55A08, 0x55A7E, 'c3d767b89b67dcf80f6546c069558b614b37a5e854eaea55081fe2d77f5fa1bb'),
     ('op $2B (if_taxi_passenger)', 0x52F3E, 0x52F54, 'effaf5f2681bc7b974d2240db17726bfa46981c73bc5b1aab04872efce32163f'))
-# METIS's taxi key; its service record is reviewed rather than exported (`REVIEWED_SERVICE_GROUPS`).
-METIS_TAXI_KEY = 0x0E
-
 
 def nibble_swap(value: int) -> int:
     return ((value & 15) << 4) | (value >> 4)
@@ -909,8 +903,7 @@ def driver_records(spec: dict, ram: Ram) -> dict:
     """The narrative records of the keys Dion's taxis carry, in table order, with origin and
     destination as cell codes (0 for any)."""
     pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in DRIVER_SCRIPT_PINS]
-    keys = {METIS_TAXI_KEY} | {t['metadata'] & 0xFF for g in spec['scope']['workspaceGroups']
-                               if g not in REVIEWED_SERVICE_GROUPS for t in service_list(ram, g)['taxis']}
+    keys = {t['metadata'] & 0xFF for g in spec['scope']['workspaceGroups'] for t in service_list(ram, g)['taxis']}
     start = at = GROUP_LISTS + ram.word(GROUP_LISTS)
     records = []
     while ram.byte(at):
@@ -926,12 +919,12 @@ def driver_records(spec: dict, ram: Ram) -> dict:
 
 def island_services(spec: dict, ram: Ram) -> dict:
     """The services each admitted island's bind installs (#1067): `$51B82`'s passenger rows
-    and `$51BEE`'s bus list, for every admitted workspace group but METIS's, and
+    and `$51BEE`'s bus list, for every admitted workspace group, and
     the shared height sequences the bus step `$51DA8` writes: descent `$51CA2` and rise
     `$51CB7`, each ending at `$FF`."""
     pins = [{'role': role, **ram.require(lo, hi, sha, role)} for role, lo, hi, sha in ISLAND_SERVICE_PINS]
     groups = [{'group': g, 'passengers': passenger_rows(ram, g), **service_list(ram, g)}
-              for g in spec['scope']['workspaceGroups'] if g not in REVIEWED_SERVICE_GROUPS]
+              for g in spec['scope']['workspaceGroups']]
     descent, rise = list(ram.bytes(DESCENT, RISE)), list(ram.bytes(RISE, HEIGHTS_END))
     require_equal((descent[-1], rise[-1]), (0xFF, 0xFF), 'islandServices.heights.terminators')
     if any(b & 0x80 for b in descent[:-1] + rise[:-1]):

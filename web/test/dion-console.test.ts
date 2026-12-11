@@ -400,9 +400,14 @@ describe('Dion console play', () => {
   test('the ported verbs refuse aboard, and floor refuses outside its Floors', () => {
     class Aboard extends TourcraftSession {
       boardTaxi() {
+        const tourcraft = this.state.tourcraft!;
+        const buses = tourcraft.buses!;
         this.state = {
           ...this.state,
-          taxi: { ...this.state.taxi, passenger: true }
+          tourcraft: {
+            ...tourcraft,
+            buses: { ...buses, ride: { ...buses.ride, passenger: 16 } }
+          }
         };
       }
     }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
-import { METIS_TAXI_KEY } from '../src/dion/buses.ts';
+import { taxiKey } from '../src/dion/buses.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   TourcraftNarrative,
@@ -26,6 +26,8 @@ const promoted = await loadTourcraftContent(async path => {
   return { text, value: JSON.parse(text) };
 });
 const content = tourcraftNarrativeContent(promoted);
+/// METIS's taxi key, read from its group's exported list like every other (#1263).
+const METIS_TAXI_KEY = taxiKey(promoted, 3, 16);
 
 const TOLOSA_KEY = 0x12;
 const VESTA_SLOT_17_KEY = 0x06;

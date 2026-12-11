@@ -6,7 +6,7 @@ import {
 import { titleStorageKeys } from '../shell/title.ts';
 import type { DionContent } from './content.ts';
 import { readDionResume } from './restore.ts';
-import type { DionResumeRecord } from './session.ts';
+import type { D1ResumeRecord } from './session.ts';
 
 /// Mercenary III's title-local Save and Session Resume identity (#648).
 /// Records bind the pinned program and complete content fingerprint to a validated
@@ -109,11 +109,11 @@ export const decodeDionRecord = (
 };
 
 export const DION_SAVE_SCHEMA_VERSION = 1;
-export interface DionSaveRecord {
+export interface DionSaveRecord<R = D1ResumeRecord> {
   readonly identity: DionRecordIdentity;
   readonly savedAt: string;
   readonly schemaVersion: number;
-  readonly snapshot: DionResumeRecord;
+  readonly snapshot: R;
   readonly where: string;
 }
 export const encodeDionRecord = (record: DionSaveRecord): string =>
@@ -121,13 +121,13 @@ export const encodeDionRecord = (record: DionSaveRecord): string =>
 
 export const createDionSavePersistence = (options: {
   readonly capture: () => {
-    readonly snapshot: DionResumeRecord;
+    readonly snapshot: D1ResumeRecord;
     readonly where: string;
   };
   readonly content: DionContent;
   readonly identity: DionRecordIdentity;
   readonly release: () => void;
-  readonly restore: (snapshot: DionResumeRecord, slot: SaveSlot) => void;
+  readonly restore: (snapshot: D1ResumeRecord, slot: SaveSlot) => void;
   readonly storage: Storage | undefined;
 }): SavePersistence =>
   createSlotPersistence({

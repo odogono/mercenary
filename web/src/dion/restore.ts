@@ -1,6 +1,10 @@
 import type { DionContent } from './content.ts';
 import { bool, int, ints, list, record, text } from './read.ts';
-import type { DionAction, DionResumeRecord } from './session.ts';
+import type {
+  D1ResumeRecord,
+  DionAction,
+  DionResumeRecord
+} from './session.ts';
 
 const finite = (
   value: unknown,
@@ -42,15 +46,60 @@ const METIS_CARD_DESTINATIONS: ReadonlySet<number> = new Set([
   0, 0x62, 0x60, 2
 ]);
 
+/// The D1 slice's record: the shared state, and METIS's single taxi.
 export const readDionResume = (
   value: unknown,
-  content?: DionContent,
-  driverIndexMax = 4,
-  /// Whether every frame is `ticksPerFrame` ticks, as D1's are; the TOURCRAFT reader checks its own.
-  fixedCadence = true,
-  /// The cells the panel may name: METIS's taxi destinations, unless the TOURCRAFT reader
-  /// passes a fleet ride's labelled cells (#1257).
-  cardDestinations: ReadonlySet<number> = METIS_CARD_DESTINATIONS
+  content?: DionContent
+): D1ResumeRecord => {
+  const base = readDionSnapshot(value, content, {
+    cardDestinations: METIS_CARD_DESTINATIONS,
+    driverIndexMax: 4,
+    fixedCadence: true
+  });
+  const s = record(record(value, 'snapshot')['snapshot'], 'snapshot.state');
+  const taxi = record(s['taxi'], 'taxi');
+  const snapshot: D1ResumeRecord['snapshot'] = {
+    ...base.snapshot,
+    taxi: {
+      call: bool(taxi['call'], 'taxi.call'),
+      cell: int(taxi['cell'], 'taxi.cell', 0, 255),
+      counter: int(taxi['counter'], 'taxi.counter', 0, 35),
+      destination: int(taxi['destination'], 'taxi.destination', 0, 255),
+      heading: int(taxi['heading'], 'taxi.heading', 0, 1023),
+      heightIndex: int(taxi['heightIndex'], 'taxi.heightIndex', -1, 20),
+      passenger: bool(taxi['passenger'], 'taxi.passenger'),
+      position: tuple(taxi['position'], 'taxi.position'),
+      progress: int(taxi['progress'], 'taxi.progress', 0, 65_535),
+      routeIndex: int(taxi['routeIndex'], 'taxi.routeIndex', 0, 25),
+      start: bool(taxi['start'], 'taxi.start')
+    }
+  };
+  if (![0, 1, 2, 34, 35].includes(snapshot.taxi.counter)) {
+    throw new Error('unsupported taxi counter');
+  }
+  if (![0, 0x62, 0x60, 2].includes(snapshot.taxi.destination)) {
+    throw new Error('unknown taxi destination');
+  }
+  return { remainder: base.remainder, snapshot };
+};
+
+/// The state every Mercenary III session shares; each Title reads its services itself.
+export const readDionSnapshot = (
+  value: unknown,
+  content: DionContent | undefined,
+  {
+    cardDestinations,
+    driverIndexMax,
+    fixedCadence
+  }: {
+    /// The cells the panel may name.
+    readonly cardDestinations: ReadonlySet<number>;
+    /// The highest Driver Script index the session may be at.
+    readonly driverIndexMax: number;
+    /// Whether every frame is `ticksPerFrame` ticks, as D1's are; the TOURCRAFT reader checks
+    /// its own.
+    readonly fixedCadence: boolean;
+  }
 ): DionResumeRecord => {
   const raw = record(value, 'snapshot');
   const s = record(raw['snapshot'], 'snapshot.state');
@@ -60,7 +109,6 @@ export const readDionResume = (
   const narrative = record(s['narrative'], 'narrative');
   const message = record(narrative['message'], 'message');
   const sound = record(s['sound'], 'sound');
-  const taxi = record(s['taxi'], 'taxi');
   const sign = record(s['sign'], 'sign');
   const cash = text(s['cash'], 'cash');
   if (!/^\d{12}$/.test(cash)) {
@@ -231,32 +279,13 @@ export const readDionResume = (
       registers: ints(sound['registers'], 'sound.registers', 14, 0, 255),
       slew: int(sound['slew'], 'sound.slew', 0, 65_535)
     },
-    taxi: {
-      call: bool(taxi['call'], 'taxi.call'),
-      cell: int(taxi['cell'], 'taxi.cell', 0, 255),
-      counter: int(taxi['counter'], 'taxi.counter', 0, 35),
-      destination: int(taxi['destination'], 'taxi.destination', 0, 255),
-      heading: int(taxi['heading'], 'taxi.heading', 0, 1023),
-      heightIndex: int(taxi['heightIndex'], 'taxi.heightIndex', -1, 20),
-      passenger: bool(taxi['passenger'], 'taxi.passenger'),
-      position: tuple(taxi['position'], 'taxi.position'),
-      progress: int(taxi['progress'], 'taxi.progress', 0, 65_535),
-      routeIndex: int(taxi['routeIndex'], 'taxi.routeIndex', 0, 25),
-      start: bool(taxi['start'], 'taxi.start')
-    },
     tick: int(s['tick'], 'tick', 0, Number.MAX_SAFE_INTEGER)
   };
   if (fixedCadence && snapshot.frame !== Math.floor(snapshot.tick / 11)) {
     throw new Error('simulation phase disagrees with frame');
   }
-  if (![0, 1, 2, 34, 35].includes(snapshot.taxi.counter)) {
-    throw new Error('unsupported taxi counter');
-  }
   if (!cardDestinations.has(snapshot.cardDestination)) {
     throw new Error('unknown card destination');
-  }
-  if (![0, 0x62, 0x60, 2].includes(snapshot.taxi.destination)) {
-    throw new Error('unknown taxi destination');
   }
   if (
     new Set(snapshot.doors.map(([slot]) => slot)).size !== snapshot.doors.length

@@ -180,12 +180,13 @@ export const updateTourcraftOwners = (
   });
   let sky = old['sky']!;
   if (sampled && f?.mode !== 'space') {
-    // Taxi retains its original angular cache. Foot and numeric craft own the
+    // A service passenger (`$6EB2`) retains the original angular cache. Foot and numeric craft own the
     // surface refresh; Body phase contributes only its sampled high word.
-    const longitude = s.taxi.passenger
+    const riding = (e.buses?.ride.passenger ?? 0) !== 0;
+    const longitude = riding
       ? old['view']!['longitude']!
       : (s.eye[0] >>> 18) & 1023;
-    const latitude = s.taxi.passenger
+    const latitude = riding
       ? old['view']!['latitude']!
       : ((s.eye[2] >>> 18) + 256) & 1023;
     Object.assign(view, { latitude, longitude });

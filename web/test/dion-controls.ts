@@ -1,7 +1,7 @@
 import type { DionContent } from '../src/dion/content.ts';
 import { DionSession, type DionAction } from '../src/dion/session.ts';
 import { IDLE } from '../src/gameCore/index.ts';
-import { frames, press, until } from './dion-journey.ts';
+import { frames, press, until, type AnyDionSession } from './dion-journey.ts';
 
 // R3's 33 controls on six trajectories, expressed by semantic checkpoints at the
 // accepted cadence rather than importing original-engine VBL/CPU timing.
@@ -45,7 +45,7 @@ export type DionControlOperation =
   | { action: DionAction; kind: 'press' }
   | { intent: typeof IDLE; kind: 'intent' };
 export const applyDionControl = (
-  session: DionSession,
+  session: AnyDionSession,
   operation: DionControlOperation
 ): void => {
   if (operation.kind === 'advance') {

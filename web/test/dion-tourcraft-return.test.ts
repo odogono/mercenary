@@ -190,6 +190,12 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
     });
   step(x => flight(x)?.mode === 'space');
   expect(s.snapshot.location).toBe(65_535);
+  // In space no group is bound, so the card names no cell, not even one of METIS's (#1263).
+  const inSpace = structuredClone(s.captureResume());
+  saved(inSpace)['cardDestination'] = 0x62;
+  expect(() => readTourcraftResume(inSpace, content)).toThrow(
+    'unknown card destination'
+  );
   r.save();
   step(x => x.snapshot.location === METIS);
   expect(flight(s)!.frameWord).toBe(352);

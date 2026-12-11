@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { int, list, record } from "../../../web/src/dion/read.ts";
 import type { DionScriptState } from "../../../web/src/dion/script.ts";
-import type { DionSession, DionSnapshot } from "../../../web/src/dion/session.ts";
+import type { D1Snapshot, DionSession } from "../../../web/src/dion/session.ts";
 import {
   loadTourcraftContent,
   type TourcraftContent,
@@ -32,7 +32,7 @@ const apply = (
 };
 
 export interface CollisionFaceObservation {
-  readonly snapshot: DionSnapshot;
+  readonly snapshot: D1Snapshot;
   readonly faces: Record<"$A1" | "$A5", TaxiFaceState>;
   readonly faceSelection: FaceSelection;
 }
@@ -54,7 +54,7 @@ export const auditTaxiEarlyInitialization = async (
     async ({ SourceSession, content, codec, resume, dionControlCaptures }) => {
       assert.equal(
         expanded.contentSha256,
-        "6f9a2554c941973a7d311883561f193000179843ce5144222f9f5c2e8783bcb2",
+        "42e929e9797ec380c265dbccd4628d000facebbc00f15f6a8c2ce810a9ff281a",
       );
       const identity = codec.dionRecordIdentity(content);
       const controls = dionControlCaptures(content);

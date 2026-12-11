@@ -30,7 +30,7 @@ import {
   until
 } from './dion-journey.ts';
 
-/// #1253: every taxi but METIS's rides on the fleet engine, with its Fare, as the original's
+/// #1253, #1263: every taxi rides on the fleet engine, with its Fare, as the original's
 /// do (docs/research/mercenary-iii-services-census.md, #1259).
 
 const content = await loadTestTourcraftContent();
@@ -823,10 +823,14 @@ describe('Save and Resume aboard a taxi', () => {
       v => (ride(v)['stopRequest'] = true),
       'Stop Request aboard a Taxi'
     );
+    // A TOURCRAFT record holds every taxi in its fleet; a D1 single taxi is no field of it
+    // (#1263).
     refused(
       chosen,
-      v => (saved(v, 'taxi')['passenger'] = true),
-      'Conflicting passenger custody'
+      v => {
+        (v.snapshot as unknown as Record<string, unknown>)['taxi'] = {};
+      },
+      'state: missing or unknown field'
     );
     refused(
       chosen,
