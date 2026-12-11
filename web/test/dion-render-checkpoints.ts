@@ -1,18 +1,20 @@
-import { frameRgba, planDionFrame } from '../src/dion/frame.ts';
-import { drawDionPanel, panelRgba } from '../src/dion/panel.ts';
+import { prepareTourcraftFrame } from '../src/dion/tourcraftPresentation.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import {
-  DionSession,
-  dionFrameState,
-  dionPanelView
-} from '../src/dion/session.ts';
-import { dionContent } from './dion-documents.ts';
-import { boardOpeningTaxi, frames, press, until } from './dion-journey.ts';
+  boardOpeningTaxi,
+  frames,
+  loadTestTourcraftContent,
+  press,
+  until
+} from './dion-journey.ts';
+import { taxiRide } from './tourcraft-journey.ts';
 
-/// Fixed journeys for #672's before/after preservation check, captured before extraction.
+/// Fixed journeys for #672's before/after preservation check, captured before extraction, and
+/// played on the TOURCRAFT session since D1's retirement (#1280).
 export const dionRenderCheckpoints = async function* () {
-  const content = await dionContent();
+  const content = await loadTestTourcraftContent();
   for (const spaceport of [false, true]) {
-    const session = new DionSession(content);
+    const session = new TourcraftSession(content);
     for (const name of [
       'opening',
       'reveal',
@@ -43,28 +45,23 @@ export const dionRenderCheckpoints = async function* () {
         until(
           session,
           () =>
-            session.snapshot.taxi.destination === 0 &&
-            session.snapshot.taxi.counter === 2
+            taxiRide(session).destination === 0 &&
+            taxiRide(session).counter === 2
         );
       } else if (name === 'exit') {
         press(session, 'leave');
       } else if (name === 'night') {
         until(session, () => !session.snapshot.day);
       }
-      const state = dionFrameState(session.snapshot);
-      const planned = planDionFrame(content.world, state);
-      const rgba = new Uint8ClampedArray(320 * 200 * 4);
-      frameRgba(planned, rgba);
-      panelRgba(
-        drawDionPanel(content.panel, dionPanelView(session.snapshot, content)),
-        rgba.subarray(320 * 136 * 4)
-      );
+      session.drainSound();
+      const [world, state] = session.frameInputs();
+      const { planned, rgba } = prepareTourcraftFrame(session);
       yield {
         name: `${spaceport ? 'spaceport' : 'solicitor'}-${name}`,
         planned,
         rgba,
         state,
-        world: content.world
+        world
       };
     }
   }

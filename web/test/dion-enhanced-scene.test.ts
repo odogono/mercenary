@@ -383,15 +383,13 @@ describe('the Dion Enhanced scene’s named gaps (#818)', () => {
     expect([...gaps]).toEqual([]);
   });
 
-  test('the D1 slice names its undrawn roads, and nothing else', async () => {
+  test('no checkpoint frame names a gap', async () => {
     const gaps = new Set<string>();
     for await (const { state, world } of dionRenderCheckpoints()) {
       for (const gap of dionEnhancedScene(world, state).gaps) {
         gaps.add(gap);
       }
     }
-    expect([...gaps]).toEqual([
-      'the road network has no island record to be drawn with'
-    ]);
+    expect([...gaps]).toEqual([]);
   });
 });

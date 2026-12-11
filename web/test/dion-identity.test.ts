@@ -2,17 +2,20 @@ import { describe, expect, test } from 'bun:test';
 
 import { decodeDamoclesSave } from '../src/damocles/save.ts';
 import { damoclesTitle } from '../src/damocles/title.ts';
-import {
-  DION_STORAGE,
-  createDionSavePersistence,
-  decodeDionRecord,
-  dionRecordIdentity
-} from '../src/dion/save.ts';
-import { DionSession } from '../src/dion/session.ts';
+import { DION_STORAGE, DionRecordRefused } from '../src/dion/save.ts';
 import { dionTitle } from '../src/dion/title.ts';
+import type { TourcraftContent } from '../src/dion/tourcraftContent.ts';
+import {
+  TOURCRAFT_SAVE_SCHEMA_VERSION,
+  createTourcraftSavePersistence,
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  tourcraftWhere
+} from '../src/dion/tourcraftSave.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { decodeSave, type SaveEnvironment } from '../src/session/save.ts';
 import { titleStorageKeys } from '../src/shell/title.ts';
-import { dionContent } from './dion-documents.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
 
 /// Mercenary III's reserved identity (#647, D1 item 7): its own Title, storage keys and
 /// record identity, and refusal in both directions between it and the other Titles.
@@ -35,11 +38,30 @@ const memory = (entries: Record<string, string>): Storage => {
   };
 };
 
+const content: TourcraftContent = await loadTestTourcraftContent();
+
+/// A New Game's record as the Save codec writes it.
+const newGameRecord = (): Record<string, unknown> => {
+  const session = new TourcraftSession(content);
+  return JSON.parse(
+    encodeTourcraftRecord(
+      content,
+      session.captureResume(),
+      tourcraftWhere(session),
+      '2026-10-01T00:00:00Z'
+    )
+  );
+};
+const identity = newGameRecord()['identity'] as Record<string, unknown>;
+
+const decode = (encoded: string) => () =>
+  decodeTourcraftRecord(encoded, content);
+
 const dionRecord = (identity: object): string =>
   JSON.stringify({
     identity,
     savedAt: '2026-10-01T00:00:00Z',
-    schemaVersion: 1,
+    schemaVersion: TOURCRAFT_SAVE_SCHEMA_VERSION,
     where: 'METIS'
   });
 
@@ -71,9 +93,8 @@ describe('the Mercenary III Title identity', () => {
     );
   });
 
-  test('names the Title, the pinned program and the content', async () => {
-    const content = await dionContent();
-    expect(dionRecordIdentity(content)).toEqual({
+  test('names the Title, the pinned program and the content', () => {
+    expect(identity).toEqual({
       contentSha256: content.contentSha256,
       destination: 'metis',
       programSha256:
@@ -82,48 +103,34 @@ describe('the Mercenary III Title identity', () => {
     });
   });
 
-  test('refuses Damocles and Targ records as foreign', async () => {
-    const identity = dionRecordIdentity(await dionContent());
-    expect(() =>
-      decodeDionRecord(
+  test('refuses Damocles and Targ records as foreign', () => {
+    expect(
+      decode(
         JSON.stringify({
           identity: { destination: 'damocles', title: 'damocles' },
           schemaVersion: 26
-        }),
-        identity
+        })
       )
-    ).toThrow('a Damocles record, not Mercenary III');
-    expect(() =>
-      decodeDionRecord(
-        JSON.stringify({ environment: {}, schemaVersion: 18 }),
-        identity
-      )
-    ).toThrow('not a Mercenary III record');
-    expect(() => decodeDionRecord('{', identity)).toThrow('not JSON');
+    ).toThrow(new DionRecordRefused('a damocles record, not Mercenary III'));
+    expect(
+      decode(JSON.stringify({ environment: {}, schemaVersion: 18 }))
+    ).toThrow(new DionRecordRefused('identity is not a record'));
+    expect(decode('{')).toThrow(DionRecordRefused);
+    expect(decode('{')).toThrow('JSON');
   });
 
-  test('refuses a Mercenary III record of other content or missing snapshot', async () => {
-    const identity = dionRecordIdentity(await dionContent());
-    expect(() =>
-      decodeDionRecord(
-        dionRecord({ ...identity, programSha256: 'f'.repeat(64) }),
-        identity
-      )
-    ).toThrow('another program image');
-    expect(() =>
-      decodeDionRecord(
-        dionRecord({ ...identity, contentSha256: 'e'.repeat(64) }),
-        identity
-      )
-    ).toThrow('other Mercenary III content');
-    expect(() => decodeDionRecord(dionRecord(identity), identity)).toThrow(
-      'snapshot is not a record'
-    );
+  test('refuses a Mercenary III record of other content or missing snapshot', () => {
+    expect(
+      decode(dionRecord({ ...identity, programSha256: 'f'.repeat(64) }))
+    ).toThrow('Incompatible Mercenary III content');
+    expect(
+      decode(dionRecord({ ...identity, contentSha256: 'e'.repeat(64) }))
+    ).toThrow('Incompatible Mercenary III content');
+    expect(decode(dionRecord(identity))).toThrow('Invalid Save envelope');
   });
 
-  test('is refused by the Damocles and Targ decoders', async () => {
-    const identity = dionRecordIdentity(await dionContent());
-    const record = dionRecord(identity);
+  test('is refused by the Damocles and Targ decoders', () => {
+    const record = JSON.stringify(newGameRecord());
     expect(() =>
       decodeDamoclesSave(record, {
         catalogueProgramSha256:
@@ -136,23 +143,23 @@ describe('the Mercenary III Title identity', () => {
     expect(() => decodeSave(record, {} as SaveEnvironment)).toThrow();
   });
 
-  test('describes its own slots, saves and restores only Mercenary III', async () => {
-    const content = await dionContent();
-    const identity = dionRecordIdentity(content);
-    let session = new DionSession(content);
+  test('describes its own slots, saves and restores only Mercenary III', () => {
+    let session = new TourcraftSession(content);
     const storage = memory({
       [DION_STORAGE.save(2)]: JSON.stringify({
         identity: { title: 'damocles' }
       }),
       [titleStorageKeys('damocles').save(1)]: dionRecord(identity)
     });
-    const persistence = createDionSavePersistence({
-      capture: () => ({ snapshot: session.captureResume(), where: 'METIS' }),
+    const persistence = createTourcraftSavePersistence({
+      capture: () => ({
+        snapshot: session.captureResume(),
+        where: tourcraftWhere(session)
+      }),
       content,
-      identity,
       release: () => {},
       restore: record => {
-        session = new DionSession(content, record);
+        session = new TourcraftSession(content, record);
       },
       storage
     });

@@ -6,7 +6,6 @@ import { isDeepStrictEqual } from "node:util";
 
 import { int, list, record } from "../../../web/src/dion/read.ts";
 import type { DionScriptState } from "../../../web/src/dion/script.ts";
-import type { D1Snapshot, DionSession } from "../../../web/src/dion/session.ts";
 import {
   loadTourcraftContent,
   type TourcraftContent,
@@ -15,12 +14,17 @@ import type { DionControlOperation } from "../../../web/test/dion-controls.ts";
 import { TaxiFaceModel, type TaxiFaceState } from "./taxi-face-model.ts";
 import type { FaceSelection } from "./taxi-face-snapshot.ts";
 import { TaxiHistoryModel } from "./taxi-history-model.ts";
-import { TAXI_SOURCE_REVISION, withTaxiSource } from "./taxi-source.ts";
+import {
+  TAXI_SOURCE_REVISION,
+  withTaxiSource,
+  type SourceSessionInstance,
+  type SourceSnapshot,
+} from "./taxi-source.ts";
 
 const LEGACY_PHASE_ALIGNMENT_TICKS = 13n;
 const sha = (bytes: string) => createHash("sha256").update(bytes).digest("hex");
 const apply = (
-  session: DionSession,
+  session: SourceSessionInstance,
   operations: readonly DionControlOperation[],
 ) => {
   for (const op of operations) {
@@ -32,7 +36,7 @@ const apply = (
 };
 
 export interface CollisionFaceObservation {
-  readonly snapshot: D1Snapshot;
+  readonly snapshot: SourceSnapshot;
   readonly faces: Record<"$A1" | "$A5", TaxiFaceState>;
   readonly faceSelection: FaceSelection;
 }
@@ -139,7 +143,7 @@ export const auditTaxiEarlyInitialization = async (
         };
         return { session, faces, bodyPhases, acceptedIds };
       };
-      const roundTrip = (session: DionSession) => {
+      const roundTrip = (session: SourceSessionInstance) => {
         const snapshot = session.captureResume();
         const saveBytes = codec.encodeDionRecord({
           identity,

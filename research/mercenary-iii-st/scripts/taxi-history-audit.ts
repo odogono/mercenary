@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import type { DionSession } from '../../../web/src/dion/session.ts';
 import { loadTourcraftContent } from '../../../web/src/dion/tourcraftContent.ts';
 import {
   compareTaxiDepartureSchedules,
@@ -15,10 +14,11 @@ import { readTaxiSourceCandidate } from './taxi-source-eligibility.ts';
 import {
   TAXI_SOURCE_PINS,
   TAXI_SOURCE_REVISION,
-  withTaxiSource
+  withTaxiSource,
+  type SourceSessionInstance
 } from './taxi-source.ts';
 
-const advanceTicks = (session: DionSession, count: number): void => {
+const advanceTicks = (session: SourceSessionInstance, count: number): void => {
   if (!Number.isInteger(count) || count < 0) {
     throw new Error('Nonintegral input duration');
   }

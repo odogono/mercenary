@@ -444,8 +444,7 @@ export const readTourcraftResume = (
     cardDestinations: cardDestinations(raw, content),
     driverIndexMax: Math.max(
       ...[...admitted.service.headTurns.values()].map(d => d.length)
-    ),
-    fixedCadence: false
+    )
   });
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
   // would otherwise ignore, before assigning the expanded owners.

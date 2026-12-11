@@ -34,7 +34,10 @@ for (const spaceport of [false, true]) {
             ? [0x09_e1_80_00, 63, 0x04_2a_80_80]
             : [0x09_df_80_80, 63, 0x04_30_80_00]
         );
-        expect(state.snapshot.taxi.passenger).toBe(name === 'arrival');
+        // METIS's taxi is slot 16 of the TOURCRAFT fleet (#1263).
+        expect(state.snapshot.tourcraft!.buses!.ride.passenger).toBe(
+          name === 'arrival' ? 16 : 0
+        );
       }
       images.push(await page.evaluate(() => window.dionFixture.pixels()));
       await page

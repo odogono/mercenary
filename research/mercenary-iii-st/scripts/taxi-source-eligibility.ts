@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import type { DionContent } from "../../../web/src/dion/content.ts";
-import type * as TaxiCodec from "../../../web/src/dion/save.ts";
+import type { SourceCodec, SourceSaveRecord } from "./taxi-source.ts";
 
 const refuse = (path: string, reason: string): never => {
   throw new Error(`${path}: ${reason}`);
@@ -53,8 +53,8 @@ const checkProjection = (
 // Caller must obtain the archived codec/content via withTaxiSource.
 export const readTaxiSourceCandidate = (
   encoded: string,
-  source: { readonly content: DionContent; readonly codec: typeof TaxiCodec },
-): TaxiCodec.DionSaveRecord => {
+  source: { readonly content: DionContent; readonly codec: SourceCodec },
+): SourceSaveRecord => {
   let raw: unknown;
   try {
     raw = JSON.parse(encoded);
@@ -73,7 +73,7 @@ export const readTaxiSourceCandidate = (
       "research requires the exact archived I2 content and program",
     );
   }
-  let record: TaxiCodec.DionSaveRecord;
+  let record: SourceSaveRecord;
   try {
     record = source.codec.decodeDionRecord(encoded, expected, source.content);
   } catch (error) {

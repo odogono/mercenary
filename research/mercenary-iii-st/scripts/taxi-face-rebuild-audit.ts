@@ -8,9 +8,10 @@ import {
   type DionFrameWorld
 } from '../../../web/src/dion/frame.ts';
 import { int, list, record } from '../../../web/src/dion/read.ts';
-import { dionFrameState } from '../../../web/src/dion/session.ts';
+import { dionWalkerFrameState } from '../../../web/src/dion/session.ts';
 import { tourcraftFrameWorld } from '../../../web/src/dion/tourcraftFrame.ts';
 import { auditTaxiEarlyInitialization } from './taxi-early-audit.ts';
+import type { SourceSnapshot } from './taxi-source.ts';
 import { TaxiFaceModel, type TaxiFaceState } from './taxi-face-model.ts';
 import {
   advanceFaceSnapshot,
@@ -18,6 +19,16 @@ import {
   rebuildFaceOutputs,
   type FaceSnapshot
 } from './taxi-face-snapshot.ts';
+
+// The archived I2 session's frame state: the walker's, with METIS's single taxi as
+// resident 16 and its passenger aboard it.
+const sourceFrameState = (snapshot: SourceSnapshot) => ({
+  ...dionWalkerFrameState(snapshot),
+  passenger: snapshot.taxi.passenger ? 16 : null,
+  residents: new Map([
+    [16, { position: snapshot.taxi.position, yaw: snapshot.taxi.heading >> 2 }]
+  ])
+});
 
 const tokens = ['$A1', '$A5'] as const;
 const sha = (bytes: string) => createHash('sha256').update(bytes).digest('hex');
@@ -118,7 +129,7 @@ export const auditTaxiFaceRebuild = async () => {
               [outputs[token].output >> 8]
             ])
           );
-        const state = dionFrameState(h.snapshot);
+        const state = sourceFrameState(h.snapshot);
         // Both calls plan the saved moment, before any later input/advance.
         // All non-face inputs come from the uninterrupted source observation.
         const reference = planDionFrame(world!, {

@@ -1,10 +1,13 @@
-import type { DionContent } from '../src/dion/content.ts';
-import { DionSession, type DionAction } from '../src/dion/session.ts';
+import type { DionAction } from '../src/dion/session.ts';
+import type { TourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
-import { frames, press, until, type AnyDionSession } from './dion-journey.ts';
+import { frames, metisTaxi, press, until } from './dion-steps.ts';
+import { taxiRide } from './tourcraft-journey.ts';
 
 // R3's 33 controls on six trajectories, expressed by semantic checkpoints at the
-// accepted cadence rather than importing original-engine VBL/CPU timing.
+// accepted cadence rather than importing original-engine VBL/CPU timing. They ride
+// METIS's taxi, slot 16 of the TOURCRAFT session's fleet (#1263).
 const checkpoints = {
   sol: [
     'mid-reveal',
@@ -44,12 +47,15 @@ export type DionControlOperation =
   | { kind: 'advance'; seconds: number }
   | { action: DionAction; kind: 'press' }
   | { intent: typeof IDLE; kind: 'intent' };
+/// Applies one control as the browser does: an advance is followed by draining its sound,
+/// so pending sound events never accumulate in the Session State.
 export const applyDionControl = (
-  session: AnyDionSession,
+  session: TourcraftSession,
   operation: DionControlOperation
 ): void => {
   if (operation.kind === 'advance') {
     session.advance(operation.seconds);
+    session.drainSound();
   } else if (operation.kind === 'press') {
     session.press(operation.action);
   } else {
@@ -57,15 +63,17 @@ export const applyDionControl = (
   }
 };
 const track = (
-  session: DionSession,
+  session: TourcraftSession,
   operations: DionControlOperation[]
-): DionSession =>
+): TourcraftSession =>
   new Proxy(session, {
     get: (target, property) => {
       if (property === 'advance') {
         return (seconds: number) => {
           operations.push({ kind: 'advance', seconds });
-          return target.advance(seconds);
+          const result = target.advance(seconds);
+          target.drainSound();
+          return result;
         };
       }
       if (property === 'press') {
@@ -86,14 +94,14 @@ const track = (
   });
 
 export const dionControlCaptures = (
-  content: DionContent,
-  create: () => DionSession = () => new DionSession(content)
+  content: TourcraftContent,
+  create: () => TourcraftSession = () => new TourcraftSession(content)
 ) => {
   const captures: {
     index: number;
     name: string;
     operations: DionControlOperation[];
-    record: ReturnType<DionSession['captureResume']>;
+    record: ReturnType<TourcraftSession['captureResume']>;
   }[] = [];
   for (const [route, names] of Object.entries(checkpoints)) {
     const operations: DionControlOperation[] = [];
@@ -115,7 +123,7 @@ export const dionControlCaptures = (
     s.advance(64 / 50);
     press(s, 'star');
     capture('called');
-    while (s.snapshot.taxi.counter !== 2) {
+    while (taxiRide(s).counter !== 2) {
       frames(s);
     }
     capture('waiting');
@@ -133,7 +141,7 @@ export const dionControlCaptures = (
     capture('admission-second');
     // Complete the same uninterrupted opening after the failed early B.
     s.intent = { ...IDLE, walk: 1 };
-    while (s.snapshot.eye[2] > s.snapshot.taxi.position[2] - 500) {
+    while (s.snapshot.eye[2] > metisTaxi(s).position[2] - 500) {
       frames(s);
     }
     s.intent = IDLE;
@@ -176,11 +184,11 @@ export const dionControlCaptures = (
       press(s, 'leave');
       capture('L-post');
     }
-    while (s.snapshot.taxi.destination !== 0) {
+    while (taxiRide(s).destination !== 0) {
       frames(s);
     }
     capture('clear');
-    while (s.snapshot.taxi.counter !== 2) {
+    while (taxiRide(s).counter !== 2) {
       frames(s);
     }
     capture('dwell');

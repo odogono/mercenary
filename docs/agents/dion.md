@@ -1,6 +1,6 @@
 # Dion implementation and payload changes
 
-Start production Mercenary III work in [`web/src/dion/boot.ts`](../../web/src/dion/boot.ts). It loads expanded content and runs `TourcraftSession`. `TourcraftSession` extends `DionSessionBase` in `session.ts`; the base keeps the foot step and doors, while input, Free Look, every taxi and bus, and anything TOURCRAFT changes land in `tourcraftSession.ts`. The plain `DionSession` adds the D1 slice's single taxi (`service.ts`), kept only as a research witness. The older `payload/dion/*.json` remain D1 research/test fixtures and immutable export dependencies; the playable export is `payload/dion/tourcraft/`. The [source map](../../web/src/README.md) covers the shared engine.
+Start production Mercenary III work in [`web/src/dion/boot.ts`](../../web/src/dion/boot.ts). It loads expanded content and runs `TourcraftSession`. `TourcraftSession` extends `DionSessionBase` in `session.ts`; the base keeps the foot step and doors, while input, Free Look, every taxi and bus, and anything TOURCRAFT changes land in `tourcraftSession.ts`. The older `payload/dion/*.json` remain research/test fixtures and immutable export dependencies; the R8 taxi audits load the retired D1 session from the revision `taxi-source.ts` pins (#1280); the playable export is `payload/dion/tourcraft/`. The [source map](../../web/src/README.md) covers the shared engine.
 
 ## Find the owner
 

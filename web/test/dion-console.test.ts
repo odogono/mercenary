@@ -7,7 +7,7 @@ import {
   parseDionConsoleCommand,
   type DionConsoleHost
 } from '../src/dion/console.ts';
-import { DionSession, type DionAction } from '../src/dion/session.ts';
+import { type DionAction } from '../src/dion/session.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   decodeTourcraftRecord,
@@ -17,7 +17,6 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import type { PreferencesStore } from '../src/shell/preferences.ts';
 import type { SavePersistence } from '../src/shell/saves.ts';
-import { dionContent } from './dion-documents.ts';
 import { frames } from './dion-journey.ts';
 
 const tourcraft = await loadTourcraftContent(async path => {
@@ -42,12 +41,18 @@ const host = (
   ...overrides
 });
 
-const run = (session: DionSession | TourcraftSession, line: string) =>
-  executeDionConsoleCommand(
-    parseDionConsoleCommand(line)!,
-    // The clocks are the D1 session's own, which the clock tests restore from edited Saves.
-    host(session as TourcraftSession)
-  )[0];
+const run = (session: TourcraftSession, line: string) =>
+  executeDionConsoleCommand(parseDionConsoleCommand(line)!, host(session))[0];
+
+/// The session resumed from a Save of it, through the codec.
+const resumed = (session: TourcraftSession) =>
+  new TourcraftSession(
+    tourcraft,
+    decodeTourcraftRecord(
+      encodeTourcraftRecord(tourcraft, session.captureResume(), 'METIS'),
+      tourcraft
+    ).snapshot
+  );
 
 describe('Dion console clocks', () => {
   test('the playable session keeps console clocks through Save/Resume and the next frame', () => {
@@ -80,9 +85,8 @@ describe('Dion console clocks', () => {
     }
   });
 
-  test('sets Body Time and daylight while leaving the panel clock independent', async () => {
-    const content = await dionContent();
-    const session = new DionSession(content);
+  test('sets Body Time and daylight while leaving the panel clock independent', () => {
+    const session = new TourcraftSession(tourcraft);
     const clock = session.snapshot.clock;
     for (const value of ['0:00:00', '12:00:00', '23-59-59', '9:01:02']) {
       expect(run(session, `time ${value}`)).toBe(
@@ -92,41 +96,33 @@ describe('Dion console clocks', () => {
       expect(run(session, 'time')).toBe(
         `time ${value.replaceAll('-', ':').padStart(8, '0')}`
       );
-      expect(
-        run(new DionSession(content, session.captureResume()), 'time')
-      ).toBe(run(session, 'time'));
+      expect(run(resumed(session), 'time')).toBe(run(session, 'time'));
     }
     run(session, 'time 12:00');
     expect(session.snapshot.day).toBe(true);
     run(session, 'time 0:00');
     expect(session.snapshot.day).toBe(false);
-    const saved = session.captureResume();
-    const east = new DionSession(content, {
-      ...saved,
-      snapshot: {
-        ...saved.snapshot,
-        eye: [
-          saved.snapshot.eye[0] + 0x4_00_00,
-          saved.snapshot.eye[1],
-          saved.snapshot.eye[2]
-        ]
-      }
-    });
-    expect(
-      (east.bodyTime() - session.bodyTime() + 86_400) % 86_400
-    ).toBeCloseTo(86_400 / 1024, 4);
+    // Four cells east, a goto apart on a session past its opening frame.
+    const moving = new TourcraftSession(tourcraft);
+    moving.advance(11 / 50);
+    run(moving, 'goto 1 5');
+    const west = moving.bodyTime();
+    run(moving, 'goto 5 5');
+    expect((moving.bodyTime() - west + 86_400) % 86_400).toBeCloseTo(
+      86_400 / 1024,
+      4
+    );
   });
 
-  test('sets and restores the panel clock, preserving its day, fraction and sky', async () => {
-    const content = await dionContent();
-    const session = new DionSession(content);
+  test('sets and restores the panel clock, preserving its day, fraction and sky', () => {
+    const session = new TourcraftSession(tourcraft);
     const before = session.snapshot;
     expect(run(session, 'clock 23-59-59')).toBe('clock 23:59:59');
     expect(run(session, 'clock')).toBe('clock 23:59:59');
     expect(session.snapshot.phase).toBe(before.phase);
     expect(session.snapshot.clock.accumulator).toBe(before.clock.accumulator);
     expect(session.snapshot.clock.day).toBe(before.clock.day);
-    const restored = new DionSession(content, session.captureResume());
+    const restored = resumed(session);
     session.advance(1);
     restored.advance(1);
     expect(restored.snapshot).toEqual(session.snapshot);
