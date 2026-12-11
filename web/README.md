@@ -61,8 +61,8 @@ by Damocles. The panel stays pixel-scaled; the choice is stored for Dion alone. 
 or lost WebGL returns the current session to Authentic without overwriting that choice;
 select Enhanced again to retry, or reload to retry the stored choice.
 
-The eighteen fixed pre-extraction checkpoints in `test/fixtures/dion-authentic-672.json`
-preserve indexed pixels, palette metadata, composed RGBA output and planner results. The
+The eighteen fixed checkpoints on the #672 METIS journeys, played on the TOURCRAFT
+session, in `test/fixtures/dion-authentic-672.json` preserve indexed pixels, palette metadata, composed RGBA output and planner results. The
 original eleven RAM-buffer comparisons can also be reproduced using the #647 loop-top
 captures and their saved `states.json` (all inputs and generated outputs stay restricted):
 

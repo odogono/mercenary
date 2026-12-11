@@ -6,7 +6,10 @@ import { DamoclesSession } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { drawDionPanel } from '../src/dion/panel.ts';
-import { DionSession, dionPanelView } from '../src/dion/session.ts';
+import {
+  TourcraftSession,
+  tourcraftPanelView
+} from '../src/dion/tourcraftSession.ts';
 import { flyoverPanelViewModel } from '../src/flyover/dashboard.ts';
 import { playerState } from '../src/gameCore/index.ts';
 import { GameplaySession, type SessionSnapshot } from '../src/session/index.ts';
@@ -19,7 +22,7 @@ import {
 } from '../src/shell/panel.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
-import { dionContent } from './dion-documents.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 import { emptyContent } from './fixtures/save.ts';
 
@@ -230,9 +233,9 @@ const differs = (a: Uint8Array, b: Uint8Array): boolean =>
 
 describe('the Mercenary III panel attitude (#715)', () => {
   test('carries the heading and pitch words to the panel', async () => {
-    const content = await dionContent();
-    const snapshot = new DionSession(content).snapshot;
-    const view = dionPanelView(
+    const content = await loadTestTourcraftContent();
+    const snapshot = new TourcraftSession(content).snapshot;
+    const view = tourcraftPanelView(
       { ...snapshot, heading: 0x1_23, pitch: 0x0_45 },
       content
     );
@@ -241,12 +244,12 @@ describe('the Mercenary III panel attitude (#715)', () => {
   });
 
   test('moves the compass strip with the heading and the pitch strip with the pitch', async () => {
-    const content = await dionContent();
-    const snapshot = new DionSession(content).snapshot;
+    const content = await loadTestTourcraftContent();
+    const snapshot = new TourcraftSession(content).snapshot;
     const drawn = (heading: number, pitch: number): Uint8Array =>
       drawDionPanel(
-        content.panel,
-        dionPanelView({ ...snapshot, heading, pitch }, content)
+        content.legacy.panel,
+        tourcraftPanelView({ ...snapshot, heading, pitch }, content)
       ).pixels;
     const level = drawn(snapshot.heading, snapshot.pitch);
     // One sixteenth of a turn on either word is four strip steps.

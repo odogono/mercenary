@@ -4,6 +4,16 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { DionContent } from '../../../web/src/dion/content.ts';
+import type { Vec3 } from '../../../web/src/dion/frame.ts';
+import type {
+  DionResumeRecord,
+  DionSessionBase,
+  DionSnapshot
+} from '../../../web/src/dion/session.ts';
+import type { SessionResumeStorage } from '../../../web/src/shell/resume.ts';
+import type { DionControlOperation } from '../../../web/test/dion-controls.ts';
+
 // Historical research source, never a runtime migration loader. Archive both
 // code and served text: current implementations may retain schema 1 while
 // changing code or content. Do not weaken this boundary to make an audit pass.
@@ -27,22 +37,108 @@ export const TAXI_SOURCE_PINS = {
     '6cfebc17d75094ce638fcc98dd5b61deab27ee8b5500d7aba8e19dce19ec9e92'
 };
 
+/// The archived I2 modules' shapes, declared here because the current tree no longer
+/// holds the D1 session, its taxi or its codec (#1280). They describe the pinned files
+/// above and change only with them.
+export interface SourceTaxi {
+  readonly call: boolean;
+  readonly cell: number;
+  readonly counter: number;
+  readonly destination: number;
+  readonly heading: number;
+  readonly heightIndex: number;
+  readonly passenger: boolean;
+  readonly position: Vec3;
+  readonly progress: number;
+  readonly routeIndex: number;
+  readonly start: boolean;
+}
+export interface SourceTaxiStep {
+  readonly arrived: boolean;
+  readonly liftOff: boolean;
+  readonly setDown: boolean;
+  readonly taxi: SourceTaxi;
+}
+export interface SourceSnapshot extends DionSnapshot {
+  readonly taxi: SourceTaxi;
+}
+export type SourceResumeRecord = DionResumeRecord<SourceSnapshot>;
+export type SourceSessionInstance = DionSessionBase<SourceSnapshot>;
+export type SourceSessionClass = new (
+  content: DionContent,
+  restore?: SourceResumeRecord
+) => SourceSessionInstance;
+export interface SourceRecordIdentity {
+  readonly contentSha256: string;
+  readonly destination: 'metis';
+  readonly programSha256: string;
+  readonly title: 'dion';
+}
+export interface SourceSaveRecord {
+  readonly identity: SourceRecordIdentity;
+  readonly savedAt: string;
+  readonly schemaVersion: number;
+  readonly snapshot: SourceResumeRecord;
+  readonly where: string;
+}
+export interface SourceCodec {
+  readonly DION_SAVE_SCHEMA_VERSION: number;
+  readonly decodeDionRecord: (
+    encoded: string,
+    expected: SourceRecordIdentity,
+    content?: DionContent
+  ) => SourceSaveRecord;
+  readonly dionRecordIdentity: (content: DionContent) => SourceRecordIdentity;
+  readonly encodeDionRecord: (record: SourceSaveRecord) => string;
+}
+export interface SourceResume {
+  readonly dionWhere: (session: SourceSessionInstance) => string;
+  readonly encodeDionResume: (
+    content: DionContent,
+    session: SourceSessionInstance
+  ) => string;
+  readonly readDionResume: (
+    storage: SessionResumeStorage | undefined,
+    content: DionContent
+  ) => {
+    readonly reason: string | null;
+    readonly session: SourceSessionInstance;
+  };
+}
+export interface SourceControlCapture {
+  readonly index: number;
+  readonly name: string;
+  readonly operations: DionControlOperation[];
+  readonly record: SourceResumeRecord;
+}
+export interface SourceService {
+  readonly stepTaxi: (
+    content: DionContent,
+    previous: SourceTaxi,
+    playerCell: number
+  ) => SourceTaxiStep;
+}
+
 const loadSource = async (root: string) => {
   const { DionSession: SourceSession } = (await import(
     join(root, 'web/src/dion/session.ts')
-  )) as typeof import('../../../web/src/dion/session.ts');
+  )) as { readonly DionSession: SourceSessionClass };
   const { dionContent } = (await import(
     join(root, 'web/test/dion-documents.ts')
-  )) as typeof import('../../../web/test/dion-documents.ts');
+  )) as { readonly dionContent: () => Promise<DionContent> };
   const { dionControlCaptures } = (await import(
     join(root, 'web/test/dion-controls.ts')
-  )) as typeof import('../../../web/test/dion-controls.ts');
+  )) as {
+    readonly dionControlCaptures: (
+      content: DionContent
+    ) => SourceControlCapture[];
+  };
   const codec = (await import(
     join(root, 'web/src/dion/save.ts')
-  )) as typeof import('../../../web/src/dion/save.ts');
+  )) as SourceCodec;
   const resume = (await import(
     join(root, 'web/src/dion/resume.ts')
-  )) as typeof import('../../../web/src/dion/resume.ts');
+  )) as SourceResume;
   const content = await dionContent();
   if (
     codec.dionRecordIdentity(content).contentSha256 !==

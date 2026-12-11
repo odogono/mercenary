@@ -6,7 +6,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TOURCRAFT_SAVE_SCHEMA_VERSION } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import type { DionControlOperation } from '../test/dion-controls.ts';
-import { boardOpeningTaxi } from '../test/dion-journey.ts';
+import { boardOpeningTaxi } from '../test/dion-steps.ts';
 import { continueTourcraft } from '../test/tourcraft-journey.ts';
 import { installDionClock } from './dion-clock.ts';
 

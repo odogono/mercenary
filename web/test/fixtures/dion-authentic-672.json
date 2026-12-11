@@ -1,21 +1,21 @@
 {
-  "capture": "Unmodified implementation before #672 renderer extraction",
+  "capture": "TOURCRAFT session along the #672 journeys, re-pinned when D1 retired (#1280)",
   "checkpoints": [
     {
       "name": "solicitor-opening",
-      "indexed": "e60efaf31915fae7cb77419cb5f61d0a47e42038624f739e654790e0796b137b",
-      "rgba": "a90a5ac46ba21ec12e182cd45a837ad3c907151a0452b96242b9445283b37273",
+      "indexed": "3906c09d4f42c4dedfee8e40bd588a0a015befed5e843b3ef5c11452cdbfa9ef",
+      "rgba": "832a22a8be6d1509542795a1d6f65a8433e45dda8ad1d051a0bff27ab9fc9591",
       "palette": [
-        0, 0, 0, 0, 0, 1109, 819, 1092, 853, 582, 1366, 820, 1911, 1093, 546,
-        1621
+        0, 0, 1109, 1092, 1366, 820, 1041, 802, 853, 582, 819, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 22,
         "models": [16, 220, 219, 181, 3, 124],
-        "polygons": 49
+        "polygons": 48
       },
       "candidate": {
         "distance": 63,
@@ -25,16 +25,16 @@
     },
     {
       "name": "solicitor-reveal",
-      "indexed": "e60efaf31915fae7cb77419cb5f61d0a47e42038624f739e654790e0796b137b",
-      "rgba": "8ed1adf3dc1ddd0580e2531cd81b60e9ff2fd450a97cad1050caf486447de5aa",
+      "indexed": "3906c09d4f42c4dedfee8e40bd588a0a015befed5e843b3ef5c11452cdbfa9ef",
+      "rgba": "8e1d818171cde5c125328e06e1023070c6bb3523d93e1e379852d3cb4a728abf",
       "palette": [
-        0, 0, 0, 0, 0, 1109, 819, 1092, 853, 582, 1366, 820, 1911, 1093, 546,
-        1621
+        0, 0, 1109, 1092, 1366, 820, 1041, 802, 853, 582, 819, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 22,
         "models": [16, 220, 219, 181, 3, 124],
         "polygons": 33
@@ -47,17 +47,18 @@
     },
     {
       "name": "solicitor-boarding",
-      "indexed": "14cc04a40948ad6b21d3e6246a1292ad7336283beaaa96308b71017de1be1b07",
-      "rgba": "b31a03f4ce0e71b72d62fe1059aa64e3edc8e024273ba554caa3c297ce3e4358",
+      "indexed": "240f8b18d6fafa67b2cdf353d60a9d356ff8af7d41a0d7e41518edbee5cfa3c7",
+      "rgba": "73375afe0b2ffabf2bef34a0f0aaa012294c2303246cd9775dfb703afb83043c",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 582, 820, 1366, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 582, 820, 1366, 1041, 853, 1092, 3, 853, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [181, 3, 124, 220, 219, 16],
+        "models": [165, 181, 3, 124, 220, 219, 16],
         "polygons": 14
       },
       "candidate": {
@@ -68,17 +69,18 @@
     },
     {
       "name": "solicitor-selection",
-      "indexed": "14cc04a40948ad6b21d3e6246a1292ad7336283beaaa96308b71017de1be1b07",
-      "rgba": "ba47c53e6836696c7856027c2969ccbd11a93cf4a58728a23327a522e229b300",
+      "indexed": "240f8b18d6fafa67b2cdf353d60a9d356ff8af7d41a0d7e41518edbee5cfa3c7",
+      "rgba": "9dc70329f84f40c84fb47f28da60e6ca3e0b2fd16b310da546da513fddcde1f7",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 582, 820, 1366, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 582, 820, 1366, 1041, 853, 1092, 3, 853, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [181, 3, 124, 220, 219, 16],
+        "models": [165, 181, 3, 124, 220, 219, 16],
         "polygons": 14
       },
       "candidate": {
@@ -89,15 +91,16 @@
     },
     {
       "name": "solicitor-travel",
-      "indexed": "07bdc9e67c37b047dad904701205026374524a605c6f0b77e0b3853451a070e7",
-      "rgba": "dea2d2fb82220502ff5aa0fe56b3b27c8d7addafb6d7c4377aa61844f898c93a",
+      "indexed": "aa423746261b3d837d3a1bc41afaf2f2e24ef19e5e9a76c596b9e8b2e50963ed",
+      "rgba": "ac99c21ea6ba6a526a98ed24bf4b5ae6fdba394bc0a587dca6bbe80b5c5b494e",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 582, 853, 820, 1366, 802, 1911, 1093, 546, 1621
+        0, 0, 582, 820, 1366, 802, 1041, 1092, 853, 819, 3, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 6,
         "models": [254, 255, 16],
         "polygons": 18
@@ -110,18 +113,19 @@
     },
     {
       "name": "solicitor-turn",
-      "indexed": "7ac0a5bb94226801b2c49e29260fd1a35c820c35f841153083f308d50820ef08",
-      "rgba": "d942c7d5b8a8141b97c71a45bf361fc3307d797f751f033ceb333ba0d41326ce",
+      "indexed": "00b2a6e73c62f6f1c2c2b3b04c6e51d8ebd94660d4e51d6d35a2df09a6e92c3c",
+      "rgba": "a9ec9b65485964e2dcffd7e218aabbb448d347574047ea47515873fb4d24eb61",
       "palette": [
-        0, 0, 0, 0, 0, 0, 582, 820, 853, 1366, 819, 1092, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 582, 820, 1366, 853, 819, 1092, 1041, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [255, 254, 16],
-        "polygons": 19
+        "models": [165, 255, 254, 16],
+        "polygons": 18
       },
       "candidate": {
         "distance": 63,
@@ -131,17 +135,18 @@
     },
     {
       "name": "solicitor-arrival",
-      "indexed": "ef08e00b7517e0e97ba20df588c481f88960c495ebc10862fd73602a83e5345b",
-      "rgba": "45fa485638277c62754015cf012d83d5aa86f441acda84d91abc432daa2071d5",
+      "indexed": "ff97d321c46e37921aac181cb7af5fee50e1d22da8e1d7c2a06cc57bf5038ccc",
+      "rgba": "0ecb887eee5a865202992c9f8302ff5f35b522b0882c93fd2c3f8bd5b2338f57",
       "palette": [
-        0, 0, 0, 0, 0, 0, 582, 820, 853, 1366, 819, 1092, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 582, 820, 1366, 853, 819, 1092, 1041, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [255, 254, 16],
+        "models": [165, 255, 254, 16],
         "polygons": 18
       },
       "candidate": {
@@ -152,62 +157,61 @@
     },
     {
       "name": "solicitor-exit",
-      "indexed": "9b0caf40e6f20cfd04909aff4a2e017b3bacc2c14046b9092db4b2c8fe3d891b",
-      "rgba": "ce4104755ae453a9e8a38e48f6ccac4cf4dbe4209f383090793d3ae65d2fa0d2",
+      "indexed": "6bf800823be483ec6fba1a3702dac30748ba67459d284f68c18a5c600406920c",
+      "rgba": "369be17cec1003321052caf32f4b7a40464bad7027b3c3f35e74930ccc95ad50",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 0, 819, 1092, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 0, 0, 1366, 853, 819, 1092, 1041, 1911, 1093, 546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 1,
-        "models": [255, 254, 16],
-        "polygons": 8
+        "models": [165, 255, 254, 16],
+        "polygons": 12
       },
       "candidate": {
-        "distance": 38,
-        "exponent": 5,
+        "distance": 1025.7041483780788,
+        "exponent": 10,
         "slot": 16
       }
     },
     {
       "name": "solicitor-night",
-      "indexed": "8d15c3eb819440ae9b6d9096d6d4d16a0ada2d5ebd0071cf6300b7170b1a8514",
-      "rgba": "7c20752cc93d06389b3975094a046965415183c8e1386116ac70584a58e5a0e2",
+      "indexed": "d4fe8ae3ee14b48a781d798aa9c36926179ad48034d28152cb60803b586bc0c7",
+      "rgba": "ae674f95495be0ca3fcc0a43611f0d6db7d0a6869b27564f02bbdb6f79956ca8",
       "palette": [
-        0, 0, 0, 0, 1366, 820, 819, 1092, 17, 802, 582, 1041, 1911, 1093, 546,
-        1621
+        0, 0, 0, 0, 0, 0, 819, 1092, 17, 802, 582, 1041, 1911, 1093, 546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 1,
-        "models": [255, 254, 16],
-        "polygons": 36
+        "models": [165, 255, 254],
+        "polygons": 8
       },
       "candidate": {
-        "distance": 19456.03710933961,
+        "distance": 23873.96810335475,
         "exponent": 14,
-        "slot": 16
+        "slot": 255
       }
     },
     {
       "name": "spaceport-opening",
-      "indexed": "e60efaf31915fae7cb77419cb5f61d0a47e42038624f739e654790e0796b137b",
-      "rgba": "a90a5ac46ba21ec12e182cd45a837ad3c907151a0452b96242b9445283b37273",
+      "indexed": "3906c09d4f42c4dedfee8e40bd588a0a015befed5e843b3ef5c11452cdbfa9ef",
+      "rgba": "832a22a8be6d1509542795a1d6f65a8433e45dda8ad1d051a0bff27ab9fc9591",
       "palette": [
-        0, 0, 0, 0, 0, 1109, 819, 1092, 853, 582, 1366, 820, 1911, 1093, 546,
-        1621
+        0, 0, 1109, 1092, 1366, 820, 1041, 802, 853, 582, 819, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 22,
         "models": [16, 220, 219, 181, 3, 124],
-        "polygons": 49
+        "polygons": 48
       },
       "candidate": {
         "distance": 63,
@@ -217,16 +221,16 @@
     },
     {
       "name": "spaceport-reveal",
-      "indexed": "e60efaf31915fae7cb77419cb5f61d0a47e42038624f739e654790e0796b137b",
-      "rgba": "8ed1adf3dc1ddd0580e2531cd81b60e9ff2fd450a97cad1050caf486447de5aa",
+      "indexed": "3906c09d4f42c4dedfee8e40bd588a0a015befed5e843b3ef5c11452cdbfa9ef",
+      "rgba": "8e1d818171cde5c125328e06e1023070c6bb3523d93e1e379852d3cb4a728abf",
       "palette": [
-        0, 0, 0, 0, 0, 1109, 819, 1092, 853, 582, 1366, 820, 1911, 1093, 546,
-        1621
+        0, 0, 1109, 1092, 1366, 820, 1041, 802, 853, 582, 819, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 22,
         "models": [16, 220, 219, 181, 3, 124],
         "polygons": 33
@@ -239,17 +243,18 @@
     },
     {
       "name": "spaceport-boarding",
-      "indexed": "14cc04a40948ad6b21d3e6246a1292ad7336283beaaa96308b71017de1be1b07",
-      "rgba": "b31a03f4ce0e71b72d62fe1059aa64e3edc8e024273ba554caa3c297ce3e4358",
+      "indexed": "240f8b18d6fafa67b2cdf353d60a9d356ff8af7d41a0d7e41518edbee5cfa3c7",
+      "rgba": "73375afe0b2ffabf2bef34a0f0aaa012294c2303246cd9775dfb703afb83043c",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 582, 820, 1366, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 582, 820, 1366, 1041, 853, 1092, 3, 853, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [181, 3, 124, 220, 219, 16],
+        "models": [165, 181, 3, 124, 220, 219, 16],
         "polygons": 14
       },
       "candidate": {
@@ -260,17 +265,18 @@
     },
     {
       "name": "spaceport-selection",
-      "indexed": "14cc04a40948ad6b21d3e6246a1292ad7336283beaaa96308b71017de1be1b07",
-      "rgba": "30ef0f0d9dda2bf7ffc02e52c22bfb272c7176362d75edaa4f3e0124b06ae7fe",
+      "indexed": "240f8b18d6fafa67b2cdf353d60a9d356ff8af7d41a0d7e41518edbee5cfa3c7",
+      "rgba": "a311baef2d47f8888a16f2052910ce31241315880d27f293ae551eb30ac2d7d5",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 582, 820, 1366, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 582, 820, 1366, 1041, 853, 1092, 3, 853, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [181, 3, 124, 220, 219, 16],
+        "models": [165, 181, 3, 124, 220, 219, 16],
         "polygons": 14
       },
       "candidate": {
@@ -281,15 +287,16 @@
     },
     {
       "name": "spaceport-travel",
-      "indexed": "07bdc9e67c37b047dad904701205026374524a605c6f0b77e0b3853451a070e7",
-      "rgba": "a51d1ab0722eeeaea350b8b1ca72039668749cfc762d7b1dfc19a7560fb56805",
+      "indexed": "aa423746261b3d837d3a1bc41afaf2f2e24ef19e5e9a76c596b9e8b2e50963ed",
+      "rgba": "2b875a8fce0b8c8860d3ebe3a0995e8c3d9eb63bcb126f75ef0d8a6929127e25",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 582, 853, 820, 1366, 802, 1911, 1093, 546, 1621
+        0, 0, 582, 820, 1366, 802, 1041, 1092, 853, 819, 3, 853, 1911, 1093,
+        546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 6,
         "models": [254, 255, 16],
         "polygons": 18
@@ -302,18 +309,19 @@
     },
     {
       "name": "spaceport-turn",
-      "indexed": "7ac0a5bb94226801b2c49e29260fd1a35c820c35f841153083f308d50820ef08",
-      "rgba": "4d9d2109566e1751deaee8fdd8f938bee0186f857e595844df0832277d5074b6",
+      "indexed": "00b2a6e73c62f6f1c2c2b3b04c6e51d8ebd94660d4e51d6d35a2df09a6e92c3c",
+      "rgba": "b535d94f4e7997b749c94225b1352dcdeb28314d8bb53510c3dd1fb60174b2af",
       "palette": [
-        0, 0, 0, 0, 0, 0, 582, 820, 853, 1366, 819, 1092, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 582, 820, 1366, 853, 819, 1092, 1041, 1911, 1093, 546,
+        1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
-        "models": [255, 254, 16],
-        "polygons": 19
+        "models": [165, 255, 254, 16],
+        "polygons": 18
       },
       "candidate": {
         "distance": 63,
@@ -323,15 +331,15 @@
     },
     {
       "name": "spaceport-arrival",
-      "indexed": "3a3647df43aa2caf139fbbdb402159bb0f3e8466a9efa4b601bcc998dd8debda",
-      "rgba": "22e18b35b3ae6fbb022fdfdc6c760fc99ca949ae182ed70bcec9b4827e4c2996",
+      "indexed": "7451e61e758b5b0f9951e38d6babf69089ccc2e3af2b7c395e19c387bd93281e",
+      "rgba": "1a34452194eb591e344dbc7c2c6f69eef0510a3e9065570788f138c29fd24406",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 853, 582, 820, 1366, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 0, 0, 582, 853, 820, 1366, 1041, 1911, 1093, 546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 3,
         "models": [165, 13, 16],
         "polygons": 12
@@ -344,37 +352,39 @@
     },
     {
       "name": "spaceport-exit",
-      "indexed": "9b0caf40e6f20cfd04909aff4a2e017b3bacc2c14046b9092db4b2c8fe3d891b",
-      "rgba": "c9e838adf7a84b5abb209980626e2ecc0e65a39f6795b445a1044633a973c69f",
-      "palette": [0, 0, 0, 0, 0, 0, 0, 0, 853, 0, 0, 0, 1911, 1093, 546, 1621],
+      "indexed": "4cab1f339ee9e3118bc30411b281981c79b428ce15469a672b2e7e9158ada47b",
+      "rgba": "90a6a54f80a1f34ea7d684d55cabd87e7eb7627e36682d6fa5e24632359a84b2",
+      "palette": [
+        0, 0, 0, 0, 0, 0, 0, 0, 853, 0, 1366, 1041, 1911, 1093, 546, 1621
+      ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 1,
         "models": [165, 13, 16],
-        "polygons": 2
+        "polygons": 6
       },
       "candidate": {
-        "distance": 38,
-        "exponent": 5,
+        "distance": 1024.7048355502184,
+        "exponent": 10,
         "slot": 16
       }
     },
     {
       "name": "spaceport-night",
-      "indexed": "e2045177d7e7538176c935223e05da8021e1bc83b93c666e8dfa481fac358035",
-      "rgba": "b5d64c528e0e108c5f049ec2b5e01da213fd46b827e0eba2f29ea841ea7f3742",
+      "indexed": "d5c6116bb888e8dbaf178c32d5cae9151f072951c5be2363d9b08daa698d9710",
+      "rgba": "d6b2008fa32bb99cb79bdf9f27dd07f59c3244b3db5c1c846f39eb2c4061f1bd",
       "palette": [
-        0, 0, 0, 0, 0, 0, 0, 0, 17, 582, 1041, 802, 1911, 1093, 546, 1621
+        0, 0, 0, 0, 0, 0, 1366, 820, 17, 582, 1041, 802, 1911, 1093, 546, 1621
       ],
       "horizonRow": 68,
       "land": 1041,
       "stats": {
-        "gaps": ["complete sky Body inventory waived by D1"],
+        "gaps": [],
         "lines": 1,
-        "models": [165, 13],
-        "polygons": 2
+        "models": [165, 13, 16],
+        "polygons": 32
       },
       "candidate": {
         "distance": 2618.9381435994246,

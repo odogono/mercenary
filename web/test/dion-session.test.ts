@@ -1,14 +1,25 @@
 import { describe, expect, test } from 'bun:test';
 
-import { DionSession } from '../src/dion/session.ts';
-import { dionContent } from './dion-documents.ts';
+import type { DionResumeRecord } from '../src/dion/session.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
+
+const content = await loadTestTourcraftContent();
+
+/// A record one frame in: past the opening face phase, whose restore checks the opening VM
+/// word for word, so a test can halt the VM (`pc: null`) or edit its narrative.
+const afterFirstFrame = (): DionResumeRecord => {
+  const session = new TourcraftSession(content);
+  session.advance(11 / 50);
+  return session.captureResume();
+};
 
 /// The I1 session's clocks (ADR 0058): fifty ticks a second, a frame every eleven, and the
 /// elapsed clock's own VBL rule from the recovered accumulator.
 
 describe('the Mercenary III session', () => {
   test('opens at the recovered fresh game in the prison cell', async () => {
-    const session = new DionSession(await dionContent());
+    const session = new TourcraftSession(content);
     const { snapshot } = session;
     expect(snapshot.cell).toBe(0x62);
     expect(snapshot.region).toBe(1);
@@ -20,9 +31,8 @@ describe('the Mercenary III session', () => {
   });
 
   test('runs a frame every eleven ticks whatever the step size', async () => {
-    const content = await dionContent();
-    const coarse = new DionSession(content);
-    const fine = new DionSession(content);
+    const coarse = new TourcraftSession(content);
+    const fine = new TourcraftSession(content);
     coarse.advance(1);
     for (let index = 0; index < 600; index += 1) {
       fine.advance(1 / 600);
@@ -34,7 +44,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('counts the first second on the twenty-first tick, then every fifty', async () => {
-    const session = new DionSession(await dionContent());
+    const session = new TourcraftSession(content);
     session.advance(20 / 50);
     expect(session.snapshot.clock.seconds).toBe(0);
     session.advance(1 / 50);
@@ -46,7 +56,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('walks 48 units a frame toward the door on the shared foot step', async () => {
-    const session = new DionSession(await dionContent());
+    const session = new TourcraftSession(content);
     session.intent = { ...session.intent, walk: 1 };
     // Heading `$400` faces −Z, the prison door: one frame is eight substeps of 6 units.
     session.advance(11 / 50);
@@ -57,23 +67,20 @@ describe('the Mercenary III session', () => {
   });
 
   test('holds the eye in the room while the door is shut', async () => {
-    const content = await dionContent();
-    const session = new DionSession(content);
-    session.intent = { ...session.intent, walk: 1 };
-    const held = session.captureResume();
-    const keyless = new DionSession(content, {
+    const held = afterFirstFrame();
+    const keyless = new TourcraftSession(content, {
       ...held,
       snapshot: {
         ...held.snapshot,
         narrative: { ...held.snapshot.narrative, keyA: false, pc: null }
       }
     });
-    keyless.intent = session.intent;
+    keyless.intent = { ...keyless.intent, walk: 1 };
     keyless.advance(20);
-    const cell = content.world.cells.find(item => item.cell === 0x62)!;
+    const [world] = keyless.frameInputs();
+    const cell = world.cells.find(item => item.cell === 0x62)!;
     const originZ =
-      (content.world.opening.groupOrigin[1] + cell.z) * 0x1_00_00 +
-      cell.origin[1];
+      (world.opening.groupOrigin[1] + cell.z) * 0x1_00_00 + cell.origin[1];
     // The doorway region shares the room's edge at z −840, so the clearance does not apply;
     // the scan refuses the shut doorway and the eye stands on the edge, where #645 saw the
     // keyless player held.
@@ -83,7 +90,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('turns two heading units a substep', async () => {
-    const session = new DionSession(await dionContent());
+    const session = new TourcraftSession(content);
     session.intent = { ...session.intent, turn: 1 };
     session.advance(11 / 50);
     expect(session.snapshot.heading).toBe(0x4_00 + 16);
@@ -93,9 +100,8 @@ describe('the Mercenary III session', () => {
   });
 
   test('walks the same whatever the step size', async () => {
-    const content = await dionContent();
-    const coarse = new DionSession(content);
-    const fine = new DionSession(content);
+    const coarse = new TourcraftSession(content);
+    const fine = new TourcraftSession(content);
     for (const session of [coarse, fine]) {
       session.intent = { ...session.intent, turn: 0.5, walk: 1 };
     }
@@ -108,10 +114,9 @@ describe('the Mercenary III session', () => {
   });
 
   test('restores the same playable moment and tick phase', async () => {
-    const content = await dionContent();
-    const session = new DionSession(content);
+    const session = new TourcraftSession(content);
     session.advance(3.147);
-    const restored = new DionSession(content, session.captureResume());
+    const restored = new TourcraftSession(content, session.captureResume());
     expect(restored.snapshot).toEqual(session.snapshot);
     session.advance(0.153);
     restored.advance(0.153);
@@ -120,10 +125,9 @@ describe('the Mercenary III session', () => {
 });
 
 test('loads the first head-turn count before toggling and restarts repeated selectors', async () => {
-  const content = await dionContent();
-  const fresh = new DionSession(content).captureResume();
+  const fresh = afterFirstFrame();
   const create = (selector: number) =>
-    new DionSession(content, {
+    new TourcraftSession(content, {
       ...fresh,
       snapshot: {
         ...fresh.snapshot,
@@ -134,7 +138,7 @@ test('loads the first head-turn count before toggling and restarts repeated sele
   session.advance(11 / 50);
   expect(session.snapshot.narrative.cabin).toBe(0);
   expect(session.snapshot.driver.profile).toBe(true);
-  const saved = new DionSession(content, session.captureResume());
+  const saved = new TourcraftSession(content, session.captureResume());
   for (let frame = 0; frame < 7; frame += 1) {
     session.advance(11 / 50);
     saved.advance(11 / 50);
@@ -144,7 +148,7 @@ test('loads the first head-turn count before toggling and restarts repeated sele
   session.advance(11 / 50);
   expect(session.snapshot.driver.profile).toBe(false);
   const record = session.captureResume();
-  const repeated = new DionSession(content, {
+  const repeated = new TourcraftSession(content, {
     ...record,
     snapshot: {
       ...record.snapshot,

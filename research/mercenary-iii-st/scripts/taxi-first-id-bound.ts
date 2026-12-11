@@ -3,15 +3,19 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { DionTaxi } from '../../../web/src/dion/service.ts';
-import { TAXI_SOURCE_REVISION, withTaxiSource } from './taxi-source.ts';
+import {
+  TAXI_SOURCE_REVISION,
+  withTaxiSource,
+  type SourceService,
+  type SourceTaxi
+} from './taxi-source.ts';
 
 interface RelaxedInput {
   readonly call: boolean;
   readonly playerCell: number;
 }
 interface Node {
-  readonly taxi: DionTaxi;
+  readonly taxi: SourceTaxi;
   readonly inputs: readonly RelaxedInput[];
 }
 
@@ -24,7 +28,7 @@ export const auditTaxiFirstIdBound = async () =>
     const path = join(source.root, 'web/src/dion/service.ts');
     const { stepTaxi } = (await import(
       path
-    )) as typeof import('../../../web/src/dion/service.ts');
+    )) as SourceService;
     const fresh = new source.SourceSession(source.content).snapshot.taxi;
     let nodes = new Map<string, Node>([
       [JSON.stringify(fresh), { taxi: fresh, inputs: [] }]

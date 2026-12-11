@@ -7,11 +7,11 @@ import baseline from './fixtures/dion-authentic-672.json';
 const hash = (bytes: Uint8Array | Uint8ClampedArray) =>
   createHash('sha256').update(bytes).digest('hex');
 
-test('Authentic preserves every captured index, palette, composed pixel and planner result from before #672', async () => {
+test('Authentic preserves every captured index, palette, composed pixel and planner result along the #672 journeys', async () => {
   let count = 0;
   for await (const { name, planned, rgba } of dionRenderCheckpoints()) {
     const expected = baseline.checkpoints.find(item => item.name === name)!;
-    // `lit` (#1114) is newer than the baseline: a readout, not a planner result it pinned.
+    // `lit` (#1114) is a readout, not a planner result the baseline pins.
     const { lit: _lit, ...stats } = planned.stats;
     expect({
       candidate: planned.candidate,

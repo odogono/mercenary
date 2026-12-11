@@ -1,52 +1,40 @@
-import { loadDionContent } from '../src/dion/content.ts';
-import { frameRgba, planDionFrame } from '../src/dion/frame.ts';
-import { PANEL_TOP, drawDionPanel, panelRgba } from '../src/dion/panel.ts';
-import { encodeDionResume, readDionResume } from '../src/dion/resume.ts';
+import { drawDionPanel } from '../src/dion/panel.ts';
+import { DION_STORAGE } from '../src/dion/save.ts';
+import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { prepareTourcraftFrame } from '../src/dion/tourcraftPresentation.ts';
 import {
-  DION_STORAGE,
-  decodeDionRecord,
-  dionRecordIdentity
-} from '../src/dion/save.ts';
-import {
-  DionSession,
-  dionFrameState,
-  dionPanelView
-} from '../src/dion/session.ts';
+  createTourcraftResumePersistence,
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  readTourcraftSession
+} from '../src/dion/tourcraftSave.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import {
   applyDionControl,
   dionControlCaptures
 } from '../test/dion-controls.ts';
-import {
-  boardOpeningTaxi,
-  frames,
-  press,
-  until
-} from '../test/dion-journey.ts';
+import { boardOpeningTaxi, frames, press, until } from '../test/dion-steps.ts';
+import { taxiRide } from '../test/tourcraft-journey.ts';
 
-const content = await loadDionContent(async pathname => {
+const content = await loadTourcraftContent(async pathname => {
   const response = await fetch(pathname);
   const text = await response.text();
   return { text, value: JSON.parse(text) };
 });
-let session = new DionSession(content);
+let session = new TourcraftSession(content);
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;
 const image = context.createImageData(320, 200);
 const result = document.getElementById('result')!;
+// The production page's Authentic frame and panel (`boot.ts`), drawn as it draws them.
 const draw = () => {
-  frameRgba(
-    planDionFrame(content.world, dionFrameState(session.snapshot)),
-    image.data
-  );
-  panelRgba(
-    drawDionPanel(content.panel, dionPanelView(session.snapshot, content)),
-    image.data.subarray(PANEL_TOP * 320 * 4)
-  );
+  session.drainSound();
+  image.data.set(prepareTourcraftFrame(session).rgba);
   context.putImageData(image, 0, 0);
   const state = session.captureResume();
   result.textContent = JSON.stringify({
     cell: session.snapshot.cell,
-    counter: session.snapshot.taxi.counter,
+    counter: taxiRide(session).counter,
     eye: session.snapshot.eye,
     heading: session.snapshot.heading,
     tick: session.snapshot.tick
@@ -61,15 +49,27 @@ const stateText = (value: unknown): string =>
         )
       : item
   );
+/// The Session State a step leaves, with the doors listed and the live intent standing in
+/// for the snapshot's `liveIntent`, which is brought up to date only when captured.
+const sessionState = (current: TourcraftSession): string =>
+  stateText({
+    ...current.snapshot,
+    doors: [...current.snapshot.doors],
+    tourcraft: { ...current.snapshot.tourcraft!, liveIntent: current.intent }
+  });
+const panelPixels = (current: TourcraftSession): string =>
+  JSON.stringify(
+    drawDionPanel(current.promoted.legacy.panel, current.panelView()).pixels
+  );
 const api = {
   checkpoint: (name: string, spaceport = false) => {
     if (name === 'opening') {
-      session = new DionSession(content);
+      session = new TourcraftSession(content);
     } else if (name === 'reveal') {
       press(session, 'activate');
       session.advance(16 / 50);
     } else if (name === 'boarding') {
-      session = new DionSession(content);
+      session = new TourcraftSession(content);
       boardOpeningTaxi(session);
     } else if (name === 'selection') {
       press(session, 'plus');
@@ -85,8 +85,7 @@ const api = {
       until(
         session,
         () =>
-          session.snapshot.taxi.destination === 0 &&
-          session.snapshot.taxi.counter === 2
+          taxiRide(session).destination === 0 && taxiRide(session).counter === 2
       );
     } else if (name === 'exit') {
       press(session, 'leave');
@@ -102,31 +101,39 @@ const api = {
     const controls = dionControlCaptures(content);
     let comparisons = 0;
     for (const { index, name, operations, record } of controls) {
-      const uninterrupted = new DionSession(content);
+      const uninterrupted = new TourcraftSession(content);
       for (const op of operations.slice(0, index)) {
         applyDionControl(uninterrupted, op);
       }
-      const encoded = encodeDionResume(content, uninterrupted);
-      const saved = new DionSession(
+      const saved = new TourcraftSession(
         content,
-        decodeDionRecord(encoded, dionRecordIdentity(content), content).snapshot
+        decodeTourcraftRecord(
+          encodeTourcraftRecord(content, uninterrupted.captureResume(), name),
+          content
+        ).snapshot
       );
-      localStorage.setItem(DION_STORAGE.resume, encoded);
-      const resumed = readDionResume(localStorage, content).session;
+      const resume = createTourcraftResumePersistence({
+        content,
+        onFailure: reason => {
+          throw new Error(`${name}: ${reason}`);
+        },
+        session: () => uninterrupted,
+        storage: localStorage
+      });
+      resume.dirty();
+      resume.checkpoint(true);
+      const read = readTourcraftSession(localStorage, content);
+      if (read.reason !== null) {
+        throw new Error(`${name}: ${read.reason}`);
+      }
+      const resumed = read.session;
       if (stateText(uninterrupted.captureResume()) !== stateText(record)) {
         throw new Error(`${name}: control differs`);
       }
+      const expectedPanel = panelPixels(uninterrupted);
       for (const restored of [saved, resumed]) {
         restored.intent = uninterrupted.intent;
-        const panel = drawDionPanel(
-          content.panel,
-          dionPanelView(restored.snapshot, content)
-        );
-        const expected = drawDionPanel(
-          content.panel,
-          dionPanelView(uninterrupted.snapshot, content)
-        );
-        if (JSON.stringify(panel.pixels) !== JSON.stringify(expected.pixels)) {
+        if (panelPixels(restored) !== expectedPanel) {
           throw new Error(`${name}: panel differs`);
         }
       }
@@ -141,15 +148,16 @@ const api = {
         for (const current of [uninterrupted, saved, resumed]) {
           applyDionControl(current, op);
         }
-        const expected = stateText(uninterrupted.snapshot);
+        const expected = sessionState(uninterrupted);
         for (const restored of [saved, resumed]) {
-          if (stateText(restored.snapshot) !== expected) {
+          if (sessionState(restored) !== expected) {
             throw new Error(`${name}: future differs`);
           }
           comparisons += 1;
         }
       }
     }
+    localStorage.removeItem(DION_STORAGE.resume);
     return { comparisons, controls: controls.length };
   }
 };

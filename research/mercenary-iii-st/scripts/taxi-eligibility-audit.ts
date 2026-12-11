@@ -5,19 +5,22 @@ import { join } from "node:path";
 
 import { IDLE } from "../../../web/src/gameCore/index.ts";
 import type { DionScriptState } from "../../../web/src/dion/script.ts";
-import type { DionSession } from "../../../web/src/dion/session.ts";
 import { loadTourcraftContent } from "../../../web/src/dion/tourcraftContent.ts";
 import type { DionControlOperation } from "../../../web/test/dion-controls.ts";
 import { TaxiFaceModel } from "./taxi-face-model.ts";
 import { TaxiHistoryModel } from "./taxi-history-model.ts";
 import { readTaxiSourceCandidate } from "./taxi-source-eligibility.ts";
-import { TAXI_SOURCE_REVISION, withTaxiSource } from "./taxi-source.ts";
+import {
+  TAXI_SOURCE_REVISION,
+  withTaxiSource,
+  type SourceSessionInstance,
+} from "./taxi-source.ts";
 
 type Operation =
   DionControlOperation | { kind: "steps"; seconds: number; count: number };
 const sha = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const apply = (session: DionSession, op: Operation) => {
+const apply = (session: SourceSessionInstance, op: Operation) => {
   if (op.kind === "advance") session.advance(op.seconds);
   else if (op.kind === "press") session.press(op.action);
   else if (op.kind === "intent") session.intent = op.intent;

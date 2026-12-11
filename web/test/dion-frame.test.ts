@@ -8,8 +8,9 @@ import {
   screenPolygon,
   toCamera
 } from '../src/dion/raster.ts';
-import { DionSession, dionFrameState } from '../src/dion/session.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { dionContent } from './dion-documents.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
 
 /// The recovered projection, clip and cull (#644) and the frame planner over the slice.
 
@@ -150,11 +151,10 @@ describe('the Mercenary III frame', () => {
   });
 
   test('is deterministic for a given snapshot', async () => {
-    const content = await dionContent();
-    const session = new DionSession(content);
+    const session = new TourcraftSession(await loadTestTourcraftContent());
     session.advance(3);
-    const a = planDionFrame(content.world, dionFrameState(session.snapshot));
-    const b = planDionFrame(content.world, dionFrameState(session.snapshot));
+    const a = planDionFrame(...session.frameInputs());
+    const b = planDionFrame(...session.frameInputs());
     expect(a.frame.pixels).toEqual(b.frame.pixels);
   });
 

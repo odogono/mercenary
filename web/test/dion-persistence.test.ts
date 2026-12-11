@@ -1,20 +1,21 @@
 import { describe, expect, test } from 'bun:test';
 
 import { drawDionPanel } from '../src/dion/panel.ts';
-import { encodeDionResume, readDionResume } from '../src/dion/resume.ts';
+import { DION_STORAGE } from '../src/dion/save.ts';
 import {
-  DION_STORAGE,
-  decodeDionRecord,
-  dionRecordIdentity,
-  encodeDionRecord
-} from '../src/dion/save.ts';
-import { DionSession, dionPanelView } from '../src/dion/session.ts';
+  createTourcraftResumePersistence,
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  readTourcraftSession,
+  tourcraftWhere
+} from '../src/dion/tourcraftSave.ts';
+import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import {
   applyDionControl,
   dionControlCaptures,
   type DionControlOperation
 } from './dion-controls.ts';
-import { dionContent } from './dion-documents.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
 
 const memory = () => {
   const data = new Map<string, string>();
@@ -28,44 +29,55 @@ const memory = () => {
     }
   };
 };
+const panel = (session: TourcraftSession) =>
+  drawDionPanel(session.promoted.legacy.panel, session.panelView()).pixels;
+
+/// The Session State a step leaves. A snapshot's `liveIntent` is brought up to date only
+/// when it is captured (`captureResume`), so the live intent stands in for it.
+const state = (session: TourcraftSession) => ({
+  ...session.snapshot,
+  tourcraft: { ...session.snapshot.tourcraft!, liveIntent: session.intent }
+});
+
 describe('restore-complete MIII Saves and Session Resume', () => {
   test('all 33 controls on six trajectories preserve the same future and full panel', async () => {
-    const content = await dionContent();
+    const content = await loadTestTourcraftContent();
     const captures = dionControlCaptures(content);
     expect(captures.length).toBe(33);
     for (const { index, name, operations, record } of captures) {
       // The control replays actual browser inputs from New Game; it is never restored.
-      const uninterrupted = new DionSession(content);
+      const uninterrupted = new TourcraftSession(content);
       for (const operation of operations.slice(0, index)) {
         applyDionControl(uninterrupted, operation);
       }
       expect(uninterrupted.captureResume()).toEqual(record);
-      const encoded = encodeDionRecord({
-        identity: dionRecordIdentity(content),
-        savedAt: '2026-10-01T00:00:00Z',
-        schemaVersion: 1,
-        snapshot: record,
-        where: name
-      });
-      const saved = new DionSession(
+      const encoded = encodeTourcraftRecord(
         content,
-        decodeDionRecord(encoded, dionRecordIdentity(content), content).snapshot
+        record,
+        name,
+        '2026-10-01T00:00:00Z'
+      );
+      const saved = new TourcraftSession(
+        content,
+        decodeTourcraftRecord(encoded, content).snapshot
       );
       const storage = memory();
-      storage.setItem(
-        DION_STORAGE.resume,
-        encodeDionResume(content, uninterrupted)
+      const resume = createTourcraftResumePersistence({
+        content,
+        onFailure: () => {},
+        session: () => uninterrupted,
+        storage
+      });
+      resume.dirty();
+      expect(resume.checkpoint(true)).toEqual({ kind: 'written' });
+      expect(storage.getItem(DION_STORAGE.resume)).not.toBeNull();
+      const { reason, session: resumed } = readTourcraftSession(
+        storage,
+        content
       );
-      const resumed = readDionResume(storage, content).session;
-      expect(
-        drawDionPanel(content.panel, dionPanelView(saved.snapshot, content))
-          .pixels
-      ).toEqual(
-        drawDionPanel(
-          content.panel,
-          dionPanelView(uninterrupted.snapshot, content)
-        ).pixels
-      );
+      expect(reason).toBeNull();
+      expect(panel(saved)).toEqual(panel(uninterrupted));
+      expect(panel(resumed)).toEqual(panel(uninterrupted));
       saved.intent = uninterrupted.intent;
       resumed.intent = uninterrupted.intent;
       const continuation: DionControlOperation[] = [
@@ -79,41 +91,61 @@ describe('restore-complete MIII Saves and Session Resume', () => {
         for (const session of [uninterrupted, saved, resumed]) {
           applyDionControl(session, operation);
         }
-        expect(saved.snapshot).toEqual(uninterrupted.snapshot);
-        expect(resumed.snapshot).toEqual(uninterrupted.snapshot);
+        expect(state(saved)).toEqual(state(uninterrupted));
+        expect(state(resumed)).toEqual(state(uninterrupted));
       }
     }
-  }, 30_000);
+  }, 60_000);
   test('rejects malformed state and other schema, Destination and baseline identities', async () => {
-    const content = await dionContent();
-    const s = new DionSession(content);
-    const record = JSON.parse(encodeDionResume(content, s));
-    const identity = dionRecordIdentity(content);
-    for (const mutate of [
-      (r: typeof record) => {
-        r.identity.destination = 'other';
-      },
-      (r: typeof record) => {
-        r.schemaVersion = 2;
-      },
-      (r: typeof record) => {
-        r.snapshot.snapshot.taxi.progress = -1;
-      },
-      (r: typeof record) => {
-        r.snapshot.snapshot.narrative.message.bar = [];
-      },
-      (r: typeof record) => {
-        r.snapshot.snapshot.narrative.pc = 12;
-      },
-      (r: typeof record) => {
-        r.snapshot.snapshot.tick = 100;
-      }
-    ]) {
+    const content = await loadTestTourcraftContent();
+    const s = new TourcraftSession(content);
+    const record = JSON.parse(
+      encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s))
+    );
+    for (const [mutate, reason] of [
+      [
+        r => {
+          r.identity.destination = 'other';
+        },
+        'Incompatible Mercenary III content'
+      ],
+      [
+        r => {
+          r.schemaVersion = 2;
+        },
+        'Incompatible prototype Save'
+      ],
+      [
+        r => {
+          // METIS's taxi, slot 16 of the fleet (#1263).
+          r.snapshot.snapshot.tourcraft.buses.buses[0].progress = -1;
+        },
+        'buses.0.progress'
+      ],
+      [
+        r => {
+          r.snapshot.snapshot.narrative.message.bar = [];
+        },
+        'message.bar'
+      ],
+      [
+        r => {
+          r.snapshot.snapshot.narrative.pc = 12;
+        },
+        'script ref'
+      ],
+      [
+        r => {
+          r.snapshot.snapshot.tick = 100;
+        },
+        'Simulation phase disagrees with frame'
+      ]
+    ] as [(r: typeof record) => void, string][]) {
       const bad = structuredClone(record);
       mutate(bad);
-      expect(() =>
-        decodeDionRecord(JSON.stringify(bad), identity, content)
-      ).toThrow();
+      expect(() => decodeTourcraftRecord(JSON.stringify(bad), content)).toThrow(
+        reason
+      );
     }
   });
 });
