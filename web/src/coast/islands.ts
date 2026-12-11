@@ -82,20 +82,25 @@ export const islandSum = (
   );
 };
 
+/// A record's squared straight-line distance from a position, in Surface Cells.
+const straightLine = (
+  grid: CoastGrid,
+  island: CoastIsland,
+  position: Vector3
+): number =>
+  surfaceSpan(position.x / grid.cellUnits, island.origin.x) ** 2 +
+  surfaceSpan(position.z / grid.cellUnits, island.origin.z) ** 2;
+
 /// The nearest island of an authored surface, by straight-line distance on the wrapping surface.
 const nearestByStraightLine = <T extends CoastIsland>(
   islands: readonly T[],
   position: Vector3,
   grid: CoastGrid
 ): T | undefined => {
-  const x = position.x / grid.cellUnits;
-  const z = position.z / grid.cellUnits;
   let nearest: T | undefined;
   let best = Number.POSITIVE_INFINITY;
   for (const island of islands) {
-    const distance =
-      surfaceSpan(x, island.origin.x) ** 2 +
-      surfaceSpan(z, island.origin.z) ** 2;
+    const distance = straightLine(grid, island, position);
     if (distance < best) {
       best = distance;
       nearest = island;
@@ -103,6 +108,14 @@ const nearestByStraightLine = <T extends CoastIsland>(
   }
   return nearest;
 };
+
+/// How far above the best squared straight-line distance a record may lie and still win on its
+/// `islandSum`. The sum is within 0.35% of the exact square: the truncated conversion costs at
+/// most 0.1% once squared, the log and antilog tables 0.06%, the add 0.05%. So a record more
+/// than 5% further cannot compare smaller than the nearest, and is not summed.
+const SHORTLIST = 1.05;
+/// The same margin in absolute terms, for a position within a raw unit of an origin.
+const SHORTLIST_CELLS = 1e-6;
 
 /// The record `$056490` keeps in `$7894` (#1286): walking the records in list order, the one
 /// whose `islandSum` compares smallest as a signed long. The compare is a strict `<`, so the
@@ -129,9 +142,32 @@ export const nearestIsland = <T extends CoastIsland>(
   if (arithmetic === NO_TABLE) {
     throw new Error('nearestIsland: island records with no antilog table');
   }
+  // Only records near the straight-line nearest can win, so only they are summed; the walk
+  // keeps list order, so a tie still goes to the earlier record. When no other record is that
+  // near, the nearest wins outright: every sum is below the seed.
+  let closest = Number.POSITIVE_INFINITY;
+  let runnerUp = Number.POSITIVE_INFINITY;
+  let first: T | undefined;
+  for (const island of surface.islands) {
+    const distance = straightLine(surface.grid, island, position);
+    if (distance < closest) {
+      runnerUp = closest;
+      closest = distance;
+      first = island;
+    } else if (distance < runnerUp) {
+      runnerUp = distance;
+    }
+  }
+  const reach = closest * SHORTLIST + SHORTLIST_CELLS;
+  if (runnerUp > reach) {
+    return first;
+  }
   let nearest: T | undefined;
   let best = UNSET | 0;
   for (const island of surface.islands) {
+    if (straightLine(surface.grid, island, position) > reach) {
+      continue;
+    }
     const sum = islandSum(arithmetic, surface.grid, island, position) | 0;
     if (sum < best) {
       best = sum;
