@@ -125,8 +125,9 @@ const SHORTLIST_CELLS = 1e-6;
 /// distance pick different records only within about a hundredth of a cell of the bisector of
 /// two origins (docs/research/damocles-island-census.md).
 ///
-/// The engine runs this search only on Body entry and when the player leaves the selected
-/// record's outer box; this function searches at every call (#1288).
+/// The engine runs this search only on Body entry and when the player leaves the Selected
+/// Island's extent box, so a player's island is `selectIsland`, which calls this only then.
+/// Which island owns a fixed placement is asked of this directly (ADR 0100).
 export const nearestIsland = <T extends CoastIsland>(
   surface: CoastSurface<T>,
   position: Vector3
@@ -207,8 +208,8 @@ export const islandOriginNear = (
 export type LandSea = 'core' | 'land' | 'sea';
 
 export interface LandSeaAnswer<T extends CoastIsland = CoastIsland> {
-  /// The record the answer was measured against — the nearest to the position, which is what
-  /// `$056490` keeps in `$7894`. Undefined only where the Body carries no record at all.
+  /// The record the answer was measured against: the player's Selected Island, or the nearest
+  /// where no island is given. Undefined only where the Body carries no record at all.
   readonly island: T | undefined;
   readonly kind: LandSea;
 }
@@ -237,6 +238,30 @@ const withinBox = (
   [x, z]: readonly [number, number]
 ): boolean => x >= box.x[0] && x < box.x[1] && z >= box.z[0] && z < box.z[1];
 
+/// The Selected Island at `position`, stepped from the one held before it (#1288).
+///
+/// `$0560F2` searches (`$05614E` into `$056488`) only when no record is selected (`$78A2` is
+/// zero) or when the island-local cell, the high words of `$7A2C`/`$7A34`, lies outside the
+/// selected record's extent box, the four words before `$78A2`; otherwise it keeps the record.
+/// So near a coast the Selected Island can be a record other than the nearest: on DION, BIRMINGHAM
+/// ISLAND's east coast is nearer DION EAST's origin, and the engine keeps BIRMINGHAM ISLAND
+/// there when the player comes from its interior (`dion-island-selection-path-observed.json`).
+/// With nothing held, as on Body entry (`$059312`), it is the nearest search.
+export const selectIsland = <T extends CoastIsland>(
+  surface: CoastSurface<T>,
+  position: Vector3,
+  held: T | undefined
+): T | undefined => {
+  const extent = held?.boxes[0];
+  if (held !== undefined && extent !== undefined) {
+    const [x, z] = localPoint(position, surface.grid, held);
+    if (withinBox(extent, [Math.floor(x), Math.floor(z)])) {
+      return held;
+    }
+  }
+  return nearestIsland(surface, position);
+};
+
 /// The vertex pair an edge word names.
 ///
 /// Each half is four times a vertex index plus four: the high vertex in bits 8..15 read as
@@ -263,7 +288,8 @@ export const coastlineEdges = (island: CoastIsland): readonly CoastlineEdge[] =>
     };
   });
 
-/// Where a position stands against the island nearest it.
+/// Where a position stands against `island`: the player's Selected Island (`selectIsland`), or
+/// by default the island nearest the position.
 ///
 /// This replays the staged test rather than filling the coastline polygon, because the stages
 /// carry answers a fill cannot give. The core box is authored — smaller than the 16-cell
@@ -279,9 +305,9 @@ export const coastlineEdges = (island: CoastIsland): readonly CoastlineEdge[] =>
 /// exactly on a coastline edge, which reads sea here.
 export const classifyPosition = <T extends CoastIsland>(
   surface: CoastSurface<T>,
-  position: Vector3
+  position: Vector3,
+  island: T | undefined = nearestIsland(surface, position)
 ): LandSeaAnswer<T> => {
-  const island = nearestIsland(surface, position);
   // No record to measure from is no coast, and so no sea: the same answer the 21 records
   // sharing the coastline-less stub give, whose extent and core boxes are the whole plane.
   if (island === undefined) {

@@ -30,7 +30,11 @@ import type { Vector3 } from '../orientation/index.ts';
 import type { ErisPresentationDocument } from './documents.ts';
 import { hasAtmosphere } from './sky.ts';
 
-export { nearestIsland, islandOriginNear } from '../coast/islands.ts';
+export {
+  nearestIsland,
+  islandOriginNear,
+  selectIsland
+} from '../coast/islands.ts';
 export {
   cellOf,
   insideCentralCellHalf,

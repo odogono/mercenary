@@ -35,14 +35,14 @@ An island descriptor's geometry pointer (`+4`, read at `$57524`) names a record 
   - Primitive words, ending at a zero word. A word with bit 14 set is a line with two vertex bytes, drawn through `$5873C`. Any other word is a polygon colour, followed by vertex bytes ending in zero, drawn through `$4FEA0`.
   - A vertex byte is the vertex's offset in the projected buffer, four bytes per vertex. Colour words follow the shared rule: with bit 15 set they index the scene palette, otherwise they are ST colours.
 - **Downwards, for the Land/Sea answer (`$571A8..$574A8`):**
-  - The outer box, then the core box. Each box is read as X lower, X upper, Z lower and Z upper.
+  - The extent box, then the core box. Each box is read as X lower, X upper, Z lower and Z upper.
   - Sea boxes, ending at a `$8000` word.
   - Edge words, ending at zero. An edge's low byte is four times its start vertex. Its high byte is the end vertex, with bit 15 swapping the two ends and bit 14 selecting the falling-line test (`$57390`).
 
 The answer goes to `$6F56`:
 
 - **Core (0):** the point is inside the core box.
-- **Sea (−1):** the point is outside the outer box, or inside a sea box.
+- **Sea (−1):** the point is outside the extent box, or inside a sea box.
 - **Land (+1) or sea (−1) by edge:** the single edge whose bounds hold the point decides, by which side of the edge the point lies; a swapped edge reverses the result.
 - **Land (+1):** no edge holds the point.
 
@@ -137,7 +137,7 @@ The remaining pixels in the structure scenes are mostly the known horizontal-edg
 | Rule that decided | Points |
 | --- | ---: |
 | Edge test | 16 |
-| Outside the outer box | 8 |
+| Outside the extent box | 8 |
 | No edge, so land | 5 |
 | Sea box | 5 |
 | Core box | 4 |
@@ -153,7 +153,7 @@ Coast views can reuse Damocles's port. MIII's routines are Damocles's, relocated
 | `$571A8..$576A2` | `$0560F2` | Land/Sea answer, nearest-island walk, island draw | 464 of 466, in order; the first 351 unbroken |
 | `$5A996..$5AB62` | `$0599D6` | Ground fill to the horizon at any height (#573) | 159 of 159 |
 
-The only difference is where the island changes. MIII calls its workspace builder there; Damocles has a branch of its own. The answer is published as 0, 1 and `$FFFF` for core, land and sea, at `$6F56` in MIII and `$78A6` in Damocles. The records have the same layout: an outer box, a core box, sea boxes, edges, and one coastless record shared by many placements (22 in MIII, 21 in Damocles).
+The only difference is where the island changes. MIII calls its workspace builder there; Damocles has a branch of its own. The answer is published as 0, 1 and `$FFFF` for core, land and sea, at `$6F56` in MIII and `$78A6` in Damocles. The records have the same layout: an extent box, a core box, sea boxes, edges, and one coastless record shared by many placements (22 in MIII, 21 in Damocles).
 
 So the Dion Catalogue (#685) and any later Dion play should draw coasts with the Damocles code that already ports these routines: `web/src/damocles/islands.ts`, the horizon fill from #573, and the any-range island drawing from #578. That code moves behind a pure seam that both Titles call, as walking did under ADR 0043. It reads Dion's own island records and land colours. Damocles's data stays out of Dion: this finding shares code, not evidence, and every Dion record still comes from MIII's own image.
 
