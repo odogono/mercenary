@@ -7,6 +7,7 @@ import { loadDionCatalogue } from '../src/dion/catalogue.ts';
 import { frameRgba } from '../src/dion/frame.ts';
 import { readSelection } from '../src/dionCatalogue/inspection.ts';
 import {
+  craftPath,
   preparePreview,
   readRenderSupport,
   supportPath
@@ -18,7 +19,11 @@ test('browser canvases reproduce the audited preview composition across every ge
   page
 }) => {
   const store = await loadDionCatalogue(read);
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const query of [
     'id=object-001',
     'id=placement-02-29',

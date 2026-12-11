@@ -13,6 +13,7 @@ const box = (value: unknown) => {
 
 export const catalogueCoast = async (
   store: GeometryStore,
+  arithmetic: CoastSurface['arithmetic'],
   bodyId: string,
   centre: readonly number[]
 ): Promise<CoastSurface<DionCoastIsland>> => {
@@ -44,5 +45,5 @@ export const catalogueCoast = async (
       origin: { x: i.origin[0]! - centre[0]!, z: i.origin[1]! - centre[1]! }
     });
   }
-  return { grid: { cellUnits: 65_536 }, islands };
+  return { arithmetic, grid: { cellUnits: 65_536 }, islands };
 };

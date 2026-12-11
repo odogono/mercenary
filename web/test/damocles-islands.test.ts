@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
+import {
+  NO_TABLE,
+  STRAIGHT_LINE,
+  islandSum,
+  nearestIsland
+} from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import {
   classifyPosition,
@@ -14,6 +20,7 @@ import {
   surfaceOffset,
   type ErisSurface
 } from '../src/damocles/world.ts';
+import type { Vector3 } from '../src/orientation/index.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 const load = async (): Promise<ErisSurface> => {
@@ -527,6 +534,162 @@ describe('the #395 sweep of DION, the first classifying sweep off Eris', () => {
     const answer = answerAt(surface, 3287.5, 1317.5);
     expect(answer.kind).toBe('sea');
     expect(answer.island?.id).toBe('island-dion-063188');
+  });
+});
+
+/// The engine's answers at the #1286 float points: positions within a hundredth of a cell of
+/// the bisector of two DION origins, where `$056490`'s float sum and exact distance pick
+/// different records (research/damocles-st/scenarios/dion-island-float-sweep.json). `raw` is
+/// where the last search ran, in raw units: the position whose sum equals the captured `$7890`.
+interface FloatObservation {
+  readonly euclideanRecord: string;
+  readonly id: string;
+  readonly raw: readonly [number, number];
+  readonly record: string;
+  readonly sum: string;
+}
+
+const floatRows = async (): Promise<readonly FloatObservation[]> =>
+  (
+    await Bun.file(
+      new URL(
+        '../../research/damocles-st/scenarios/dion-island-float-sweep.json',
+        import.meta.url
+      )
+    ).json()
+  ).observations;
+/// A raw-unit Body position, as `$7A92`/`$7A9A` hold it.
+const rawAt = (row: FloatObservation) => ({
+  x: row.raw[0],
+  y: 63,
+  z: row.raw[1]
+});
+
+describe('the #1286 sweep of DION, on the bisectors where the float sum decides', () => {
+  test('selects the record the engine did at all 12 points', async () => {
+    const surface = await dion();
+    const observed = await floatRows();
+    expect(observed).toHaveLength(12);
+    for (const row of observed) {
+      expect({
+        id: row.id,
+        island: nearestIsland(surface, rawAt(row))?.id
+      }).toEqual({ id: row.id, island: row.record });
+    }
+  });
+
+  test('is not straight-line distance, which picks another record at 7 of them', async () => {
+    const surface = await dion();
+    const straight: ErisSurface = { ...surface, arithmetic: STRAIGHT_LINE };
+    const observed = await floatRows();
+    const differing = observed.filter(
+      row => row.euclideanRecord !== row.record
+    );
+    expect(differing).toHaveLength(7);
+    for (const row of differing) {
+      expect(nearestIsland(straight, rawAt(row))?.id).toBe(row.euclideanRecord);
+    }
+  });
+
+  test("computes the engine's own $7890 sum, bit for bit", async () => {
+    const surface = await dion();
+    const { arithmetic } = surface;
+    if (arithmetic === STRAIGHT_LINE || arithmetic === NO_TABLE) {
+      throw new Error('DION is searched through its antilog table');
+    }
+    for (const row of await floatRows()) {
+      const island = surface.islands.find(i => i.id === row.record)!;
+      const sum = islandSum(arithmetic, surface.grid, island, rawAt(row));
+      expect({
+        id: row.id,
+        sum: sum.toString(16).toUpperCase().padStart(8, '0')
+      }).toEqual({ id: row.id, sum: row.sum });
+    }
+  });
+});
+
+/// `$056490` itself: every record summed, in list order, on a strict signed `<`.
+const fullWalk = (surface: ErisSurface, position: Vector3) => {
+  const { arithmetic } = surface;
+  if (arithmetic === STRAIGHT_LINE || arithmetic === NO_TABLE) {
+    throw new Error('a Damocles Body is searched through its antilog table');
+  }
+  let best = 0x7f_ff_10_00 | 0;
+  let nearest: ErisSurface['islands'][number] | undefined;
+  for (const island of surface.islands) {
+    const sum = islandSum(arithmetic, surface.grid, island, position) | 0;
+    if (sum < best) {
+      best = sum;
+      nearest = island;
+    }
+  }
+  return nearest;
+};
+
+describe('the straight-line shortlist in front of the float search', () => {
+  test('never changes the answer of the full walk, on the bisectors or off them', async () => {
+    let seed = 1286;
+    const random = () => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
+      return seed / 2 ** 31;
+    };
+    for (const surface of [
+      await dion(),
+      await surfaceOf('body-16', { x: 200, z: 0 })
+    ]) {
+      const cell = surface.grid.cellUnits;
+      const positions: Vector3[] = [];
+      for (let k = 0; k < 4000; k += 1) {
+        positions.push({
+          x: Math.floor(random() * SURFACE_CELLS * cell),
+          y: 63,
+          z: Math.floor(random() * SURFACE_CELLS * cell)
+        });
+      }
+      // Within a hundredth of a cell of each pair's bisector, where the float sum decides.
+      for (const a of surface.islands) {
+        for (const b of surface.islands) {
+          if (a === b) {
+            continue;
+          }
+          const dx = surfaceOffset(b.origin.x, a.origin.x);
+          const dz = surfaceOffset(b.origin.z, a.origin.z);
+          const length = Math.hypot(dx, dz);
+          for (let k = 0; k < 200; k += 1) {
+            const along = (random() - 0.5) * 80;
+            const across = (random() - 0.5) * 0.02;
+            positions.push({
+              x: Math.floor(
+                (a.origin.x +
+                  dx / 2 -
+                  (dz / length) * along +
+                  (dx / length) * across) *
+                  cell
+              ),
+              y: 63,
+              z: Math.floor(
+                (a.origin.z +
+                  dz / 2 +
+                  (dx / length) * along +
+                  (dz / length) * across) *
+                  cell
+              )
+            });
+          }
+        }
+      }
+      const straight: ErisSurface = { ...surface, arithmetic: STRAIGHT_LINE };
+      let decided = 0;
+      for (const position of positions) {
+        const walked = fullWalk(surface, position)?.id;
+        expect(nearestIsland(surface, position)?.id).toBe(walked);
+        if (nearestIsland(straight, position)?.id !== walked) {
+          decided += 1;
+        }
+      }
+      // Some of the positions are ones only the float sum decides.
+      expect(decided).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -73,8 +73,11 @@ by half the body selector (`$0592E8`–`$0592F6`):
 0592F6  move.l    a1, $7a16.w       ; this body's island-record list
 ```
 
-`$056490` walks that list every time the classifier runs and keeps the record
-nearest the player's **body** position `$7A92`/`$7A9A` in `$7894`. `$056464`
+`$056490` walks that list and keeps the record nearest the player's **body**
+position `$7A92`/`$7A9A` in `$7894`. It runs on Body entry and when the player
+leaves the selected record's outer box, not every time the classifier runs; the
+[island census](damocles-island-census.md#the-nearest-record-search-decoded-1286)
+decodes the search and its trigger (#1286). `$056464`
 then publishes the winner's origin and falls into `$04EB46`, which installs its
 group and rebuilds the 16×16 workspace:
 

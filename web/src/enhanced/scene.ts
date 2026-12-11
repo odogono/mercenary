@@ -9,7 +9,7 @@ import type {
   Recovery,
   StructureSelection
 } from '../catalogue/data.ts';
-import type { CoastIsland } from '../coast/islands.ts';
+import type { CoastIsland, IslandArithmetic } from '../coast/islands.ts';
 import type { Vector3 } from '../orientation/index.ts';
 import type { Atmosphere } from './atmosphere.ts';
 import type { FormTables, PlacementForms } from './forms.ts';
@@ -182,6 +182,8 @@ export type SceneFloorLabelGlyphs = Readonly<
 >;
 
 export interface EnhancedSurface<I extends SceneIsland = SceneIsland> {
+  /// How the nearest-island search measures this surface.
+  readonly arithmetic: IslandArithmetic;
   /// The Body's Atmosphere, which sets its Haze (ADR 0088). Null or absent on a Body without
   /// one.
   readonly atmosphere?: Atmosphere | null | undefined;

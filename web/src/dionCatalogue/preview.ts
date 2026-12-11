@@ -24,7 +24,7 @@ import { fieldOccurrence, type Selection } from './inspection.ts';
 import { addressOf, chosenVariant, modelForm } from './model.ts';
 import { type RenderSupport } from './support.ts';
 
-export { readRenderSupport, supportPath } from './support.ts';
+export { craftPath, readRenderSupport, supportPath } from './support.ts';
 
 const emptyProvenance: Provenance = { range: [0, 1], sha256: '0'.repeat(64) };
 // $561FC: Catalogue transform variants name the selector index, not its bit mask.
@@ -440,7 +440,7 @@ export const preparePreview = async (
     roadGroup = selectedIsland.group;
     const centre =
       repeat?.bodyCell ?? placement?.bodyCell ?? selectedIsland.origin;
-    coast = await catalogueCoast(store, b.id, centre);
+    coast = await catalogueCoast(store, support.arithmetic, b.id, centre);
   }
   const groundContext =
     geometry?.family === 'ground'

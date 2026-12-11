@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { type Mesh } from '../src/catalogue/data.ts';
+import { NO_TABLE } from '../src/coast/islands.ts';
 import {
   readErisPresentation,
   type ErisPresentationDocument
@@ -99,6 +100,7 @@ const placement = (
 });
 
 const surfaceOf = (placements: readonly ErisPlacement[]): ErisSurface => ({
+  arithmetic: NO_TABLE,
   baseColour: '#000066',
   body: { id: 'body-11', name: 'ERIS' },
   floorLabelGlyphs: {},

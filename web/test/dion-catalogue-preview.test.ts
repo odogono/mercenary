@@ -7,6 +7,7 @@ import {
 import { frameRgba } from '../src/dion/frame.ts';
 import { readSelection } from '../src/dionCatalogue/inspection.ts';
 import {
+  craftPath,
   preparePreview,
   readRenderSupport,
   supportPath
@@ -20,7 +21,11 @@ beforeAll(async () => {
   store = await loadDionCatalogue(read);
 });
 test('road ink follows the selected secondary island and ground workspace', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   // These groups happen to share ink in the baseline. Distinguish them to
   // expose binding to the body's first island or the default inspection group.
   const groups = new Map(support.groups);
@@ -62,7 +67,11 @@ test('road ink follows the selected secondary island and ground workspace', asyn
 });
 
 test('renders object forms, surface structures and upper Floors through the Dion planner', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const params of [
     'id=object-001',
     'id=placement-02-03&floor=4',
@@ -85,7 +94,8 @@ test('renders object forms, surface structures and upper Floors through the Dion
 test('rejects mismatched preview support with a document-specific diagnostic', async () => {
   const value = (await read(supportPath)) as { source: { title: string } };
   value.source.title = 'damocles';
-  expect(() => readRenderSupport(value, store.catalogue)).toThrow(
+  const craft = await read(craftPath);
+  expect(() => readRenderSupport(value, store.catalogue, craft)).toThrow(
     'render-support.json'
   );
 });
@@ -96,17 +106,22 @@ test('rejects missing render bindings instead of inventing palettes or glyphs', 
   };
   const palette = store.catalogue.structures[0]!.floorBindings[0]!.palette;
   delete value.palettes[String(palette)];
-  expect(() => readRenderSupport(value, store.catalogue)).toThrow(
+  const craft = await read(craftPath);
+  expect(() => readRenderSupport(value, store.catalogue, craft)).toThrow(
     `missing reference ${palette}`
   );
   const font = (await read(supportPath)) as typeof value;
   delete font.glyphs['0:20'];
-  expect(() => readRenderSupport(font, store.catalogue)).toThrow(
+  expect(() => readRenderSupport(font, store.catalogue, craft)).toThrow(
     'expected all eight fonts'
   );
 });
 test('empty geometry and invalid Floor or variant links have explicit dispositions', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const empty = await preparePreview(
     store,
     support,
@@ -123,7 +138,11 @@ test('empty geometry and invalid Floor or variant links have explicit dispositio
   }
 });
 test('LOGOS initial state draws no constructed geometry and MIDAS repeats retain exact residence', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const initial = await preparePreview(
     store,
     support,
@@ -157,7 +176,11 @@ test('LOGOS initial state draws no constructed geometry and MIDAS repeats retain
 });
 
 test('every stored geometry variant can be planned without unresolved vertex crashes', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const entry of store.catalogue.geometryIndex) {
     for (const variant of entry.dataVariants) {
       const preview = await preparePreview(
@@ -176,7 +199,11 @@ test('independent ground inspection loads its referenced street furniture', asyn
     g => g.family === 'model' && g.entries?.includes(305)
   )!;
   expect(inspection.peek(furniture.id)).toBeUndefined();
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     inspection,
     support,
@@ -202,10 +229,20 @@ test('shared coast classification reproduces the 36 evidenced Dion Land/Sea answ
   };
   expect(fixture.programSha256).toBe(store.catalogue.source.programSha256);
   expect(fixture.probes).toHaveLength(36);
+  const { arithmetic } = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const p of fixture.probes) {
     const body = store.catalogue.bodies.find(b => b.id === p.body)!;
     const island = body.islands.find(i => i.id === p.island)!;
-    const surface = await catalogueCoast(store, body.id, island.origin);
+    const surface = await catalogueCoast(
+      store,
+      arithmetic,
+      body.id,
+      island.origin
+    );
     const answer = classifyPosition(surface, {
       x: p.relative[0]! * 65_536,
       y: 63,
@@ -218,7 +255,11 @@ test('shared coast classification reproduces the 36 evidenced Dion Land/Sea answ
 });
 
 test('replays a selected upper Floor from an exact cell-local evidence camera', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -234,7 +275,11 @@ test('replays a selected upper Floor from an exact cell-local evidence camera', 
 });
 
 test('LOGOS absence retains its recovered cell ground and Body day palette', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const p = await preparePreview(
     store,
     support,
@@ -246,7 +291,11 @@ test('LOGOS absence retains its recovered cell ground and Body day palette', asy
 });
 
 test('ground selector 3 uses the recovered swap-and-negate transform 5', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -272,7 +321,11 @@ test('ground selector 3 uses the recovered swap-and-negate transform 5', async (
 });
 
 test('definition cameras expose large models, flat ground and first-group-only details', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const id of ['model-034dd4', 'ground-01d1bc', 'detail-02a808']) {
     const preview = await preparePreview(
       store,
@@ -288,7 +341,11 @@ test('definition cameras expose large models, flat ground and first-group-only d
 });
 
 test('Connection street furniture retains the viewer-selected lettered front', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -309,7 +366,11 @@ test('Connection street furniture retains the viewer-selected lettered front', a
 });
 
 test('captured MIDAS structure camera stays independent of resident world height', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -333,7 +394,11 @@ test('captured MIDAS structure camera stays independent of resident world height
 });
 
 test('upper Floor detail selection uses world height rather than lift-relative wall height', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -353,7 +418,11 @@ test('upper Floor detail selection uses world height rather than lift-relative w
 });
 
 test('Floor lettering uses its selected label while exact probes can retain a captured label', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   for (const query of [
     'id=placement-02-03&floor=4',
     'id=placement-18-8b&floor=10'
@@ -382,7 +451,11 @@ test('Floor lettering uses its selected label while exact probes can retain a ca
 });
 
 test('a Floor-zero host retains the nearby surface residents that occlude its lettering', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const preview = await preparePreview(
     store,
     support,
@@ -399,7 +472,11 @@ test('a Floor-zero host retains the nearby surface residents that occlude its le
 });
 
 test('a hooked resident binds its own key letter rather than a shared opening buffer', async () => {
-  const support = readRenderSupport(await read(supportPath), store.catalogue);
+  const support = readRenderSupport(
+    await read(supportPath),
+    store.catalogue,
+    await read(craftPath)
+  );
   const tokens = new Map(support.tokens);
   tokens.delete(0x87);
   const preview = await preparePreview(

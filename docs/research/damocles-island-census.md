@@ -372,9 +372,9 @@ DION NORTH, listed before DION EAST, wins theirs. From the position itself,
 fractional part included, there are no ties, and Euclidean distance picks the
 engine's `$7894` at **92 of 92**, the closest call decided by 0.17 cells. Manhattan
 distance misses 12 and Chebyshev 11, so neither is the metric. Eris's 115 points
-cannot tell the three apart. This constrains `$056490` without decoding it: what
-its tables at `$60000`/`$64000` and `$4BD34` compute behaves like Euclidean
-distance to within a fifth of a cell at every point measured.
+cannot tell the three apart. #1286 has since decoded `$056490`: it compares a
+float sum of squares that is Euclidean distance to within about a thousandth (see
+[the decoded search](#the-nearest-record-search-decoded-1286) below).
 
 **A position inside one island can be at sea.** BIRMINGHAM ISLAND's east coast
 is nearer DION EAST's origin than its own. All three `steal` points lie inside
@@ -458,6 +458,110 @@ with the published origin correct at all 12. So `island-points.py score` judges
 selection by the record that owns the published origin and lists any mid-walk
 `$7894`, and the fixtures carry the reading as `midWalk`.
 
+## The nearest-record search decoded (#1286)
+
+`$056488` seeds the best sum `$7890` with `$7FFF1000` and falls into `$056490`,
+which walks the list at `$7A16` ten bytes at a time until an x word of `$8000`.
+For each record:
+
+1. Each axis's gap is a long: the origin word shifted into the high word, less
+   the body position, `(x << 16) − $7A92` and `(z << 16) − $7A9A`.
+2. `$04BDD4` converts each to the program's float, a signed exponent word over a
+   signed mantissa word of magnitude `$1000`..`$1FFE`. It sign-extends from 28
+   bits first, so the gap is taken the short way round the 4096-cell surface,
+   and it truncates the mantissa.
+3. Each float is squared through the log table at `$64000` (the word there plus
+   the mantissa replaces the mantissa), `add.l` of the long to itself, then
+   `ror.w #4`, `andi.w #$1FFE` and the antilog table at `$60000`.
+4. `$04BD34` adds the two squares.
+5. `cmp.l $7890, d5` / `bge`: the sum replaces the best only if it compares
+   smaller as a signed long, and the record goes to `$7894`. A strict `<`, so the
+   earlier record wins a tie. There is no square root.
+
+The walk ends at `$056464`, which publishes the winner's origin. The port's
+`craftFloat`, `craftSquare` and `craftAdd` (`web/src/craft/pass.ts`) are these
+routines, transcribed for the craft pass under ADR 0051, and `nearestIsland`
+(`web/src/coast/islands.ts`) now uses them.
+
+**Mercenary III's walk is the same code.** [Dion surface
+recovery](dion-surface-recovery.md) matched `$571A8..$576A2` against Damocles
+with every address and literal masked, which would hide a different seed. A
+byte comparison closes that: Mercenary III's seed and walk at `$57544`, in
+`restricted/mercenary-iii-795/opening.ram`, against Damocles's `$056488..$056515`
+in the first-world RAM above. Of the 71 words, 8 differ. Seven are RAM
+addresses: `$7890` → `$6F40` (three times), `$7894` → `$6F44`, `$7A16` → `$70AC`,
+`$7A92` → `$7126` and `$7A9A` → `$712E`. The eighth is the displacement of the
+`beq` to the publish routine. The `$7FFF1000` seed, the conversion and squaring,
+the table bases, the `jsr` targets `$4BDD4` and `$4BD34` and the signed `bge`
+compare are byte-identical, so Dion measures the same way through its own
+table.
+
+**The table is the Catalogue's copy of the running one.** `island-points.py`
+and the port read the `$60000` table from the Catalogue
+(`payload/damocles/catalogue.json`, `craft.arithmetic.exp`), not from each run.
+That copy is byte-identical to `$60000..$62000` in the first-world RAM above
+(SHA-256 `f21d7cf0…`), the window the boot notes find stable across cold boots
+([boot and unpacking](../../research/damocles-st/BOOT-AND-UNPACKING.md)), and to
+Mercenary III's (the same SHA-256 in
+[the Mercenary III integration note](mercenary-iii-integration.md)).
+
+**The sum is the engine's, bit for bit.** The probe captures `$7890` with every
+point. `float_key` in `island-points.py` reproduces it exactly at all 190
+captures in the local Eris and LACHESIS runs where the search ran
+(`research/damocles-st/work/island-classification-*`), and at all 12 points of
+the sweep below.
+
+**Exact distance and the float sum disagree only on the bisectors.** The
+truncated mantissa and the twelve-bit log fraction put the sum within about a
+thousandth of exact Euclidean distance, so the two pick different records only
+within about a hundredth of a cell of the line halfway between two origins. A
+scan of every pair of origins within 256 cells on the multi-record bodies,
+sampled every two cells along 80 cells of each bisector, found such strips on
+DION and LUCAN and none on Eris, CYCLOPES, GAEA or LACHESIS. None of the #395
+sweeps' 793 points falls in one; the float search picks the engine's record at
+all of them, as exact distance did.
+
+**A sweep of DION's strips confirms it.** `island-points.py generate --append`
+added 12 `float` points to `dion-island-points.json`, each where the two metrics
+disagree.
+
+| Item | Value |
+| --- | --- |
+| Memstate | `dion-north-airborne.sav`, as above |
+| Points | the `float` points of `research/damocles-st/scenarios/dion-island-points.json` |
+| Engine answers | `research/damocles-st/scenarios/dion-island-float-sweep.json` |
+| Run | `island-classification-20261211T132250Z-4e375410` |
+
+The craft is in flight, and it drifts about 0.004 cells between the poke and the
+capture: a large part of a strip a hundredth of a cell wide. So each answer is
+read at the position the last search ran at, the one whose float sum for the
+selected record equals the captured `$7890`: the poked position at 3 points, the
+republished `$7A92`/`$7A9A` at 9. At those positions the float search picks the
+engine's record at **12 of 12** and exact Euclidean distance at 5. The test
+`web/test/damocles-islands.test.ts` replays the 12 answers and the 12 sums.
+
+**The search runs only when the player leaves the selected record's outer box.**
+`$056488` has two callers. Body entry calls it at `$059312`. The classifier
+`$0560F2` calls it at `$05614E`, and only when no record is selected (`$78A2` is
+zero) or the island-local cell (the high words of `$7A2C`/`$7A34`) is outside the
+selected record's outer box, the four words before `$78A2`. Inside that box it
+classifies against the current record and does not search, even where another
+origin is nearer. Before that, while the last answer was core (`$78A6` = 0),
+`$7A30` is zero and the cell is inside the core box, it returns without
+classifying at all. The captures agree:
+
+- In the accepted Eris and LACHESIS runs, every capture whose `$7890` is stale lies
+  inside the starting record's outer box, and every capture outside it holds a
+  freshly computed sum.
+- In the float sweep, the search stopped at the poked position at exactly the 3
+  points where the craft drifted on inside the selected record's outer box, and
+  ran on to the republished position at the 9 where it was outside.
+
+The port searches at every query, so it does not keep a record the engine would
+keep; [#1288](https://github.com/odogono/mercenary/issues/1288) tracks that. The
+#395 sweeps restore a snapshot and poke one position each, so they search afresh
+at nearly every point, and their answers are unaffected.
+
 ## Gaps
 
 - ~~**No live classification sweep off Eris**~~ — **closed by #395.** Every
@@ -477,10 +581,8 @@ selection by the record that owns the published origin and lists any mid-walk
   authored this way is not recorded in the ROM. The Data Payload keeps each
   record's own definition address, so the sharing stays visible; the port reads
   only the vertices and edges.
-- **The nearest-record metric** is constrained but not decoded; tracked by
-  #1286. The DION sweep rules out Manhattan and Chebyshev distance and
-  whole-cell measurement, and sub-cell Euclidean distance matches all 92 points
-  to within 0.17 cells; the CYCLOPES, GAEA, LACHESIS and LUCAN sweeps agree,
-  judged by the published origin (see the mid-walk note above). The function at
-  `$056490` is still undecoded, so whether it is exact or a table approximation
-  that differs below that margin is open.
+- ~~**The nearest-record metric**~~ — **closed by #1286.** `$056490` compares
+  a float sum of squares, decoded above, and the port computes it bit for bit.
+- **The selected record is kept while the player is inside its outer box**, and
+  the port does not model that yet
+  ([#1288](https://github.com/odogono/mercenary/issues/1288)).

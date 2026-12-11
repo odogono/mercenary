@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 import type { AssembledCatalogue, Mesh, Model } from '../src/catalogue/data.ts';
+import { NO_TABLE } from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { DamoclesSession } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
@@ -15,6 +16,7 @@ import {
   type FormTables
 } from '../src/enhanced/forms.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
+import type { EnhancedSurface } from '../src/enhanced/scene.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
@@ -219,7 +221,8 @@ describe('the Enhanced planner', () => {
     const black = model('BLACK BEACON');
     const forms = placementForms(black, black.id, 164)!;
     const own = variant(black, black.id);
-    const surface = {
+    const surface: EnhancedSurface = {
+      arithmetic: NO_TABLE,
       baseColour: null,
       floorLabelGlyphs: {},
       formTables: tables,

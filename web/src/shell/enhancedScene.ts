@@ -1,4 +1,5 @@
 import type { Mesh, Primitive } from '../catalogue/data.ts';
+import { STRAIGHT_LINE } from '../coast/islands.ts';
 import type { Atmosphere } from '../enhanced/atmosphere.ts';
 import {
   DEFAULT_ENHANCED_STROKES,
@@ -321,6 +322,9 @@ export const targEnhancedScene = (
   };
   const horizon = hex(options.horizon);
   const surface: EnhancedSurface = {
+    // Targ's surface is authored, and the Flyover lays several Islands on it: no Reference
+    // Build searches it, so its nearest Island is the nearest by straight-line distance.
+    arithmetic: STRAIGHT_LINE,
     atmosphere: roomId === undefined ? options.atmosphere : null,
     baseColour: roomId === undefined ? ground : null,
     floorLabelGlyphs: {},

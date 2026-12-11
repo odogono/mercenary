@@ -13,6 +13,7 @@ import {
 } from './inspection.ts';
 import { preparePreview, type Preview } from './preview.ts';
 import {
+  craftPath,
   readRenderSupport,
   supportPath,
   type RenderSupport
@@ -226,7 +227,11 @@ const start = async (): Promise<void> => {
     store = await loadDionCatalogue(read);
     entries = catalogueEntries(store.catalogue);
     try {
-      support = readRenderSupport(await read(supportPath), store.catalogue);
+      support = readRenderSupport(
+        await read(supportPath),
+        store.catalogue,
+        await read(craftPath)
+      );
       supportError = '';
     } catch (error) {
       support = undefined;

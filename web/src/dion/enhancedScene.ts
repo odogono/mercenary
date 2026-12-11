@@ -8,7 +8,7 @@ import type {
   StructureSelection,
   WallText
 } from '../catalogue/data.ts';
-import { islandOriginNear } from '../coast/islands.ts';
+import { NO_TABLE, islandOriginNear } from '../coast/islands.ts';
 import { ROAD_HORIZON_DISTANCES } from '../coast/roads.ts';
 import { AUTHORED_HAZE, atmosphereOf } from '../enhanced/atmosphere.ts';
 import type { FormClock, PlacementForms } from '../enhanced/forms.ts';
@@ -804,6 +804,8 @@ export const dionEnhancedScene = (
     body => body.offset === state.skyView?.body
   )?.flags[3];
   const surface: EnhancedSurface = {
+    // A world without a coast has no island records, so it never searches.
+    arithmetic: world.coast?.arithmetic ?? NO_TABLE,
     atmosphere: atmosphereOf(
       atmosphereFlag !== undefined && atmosphereFlag !== 0,
       AUTHORED_HAZE.mercenaryIII,

@@ -6,6 +6,7 @@ import { loadDionCatalogue } from '../src/dion/catalogue.ts';
 import { frameRgba } from '../src/dion/frame.ts';
 import { readSelection } from '../src/dionCatalogue/inspection.ts';
 import {
+  craftPath,
   preparePreview,
   readRenderSupport,
   supportPath,
@@ -46,7 +47,11 @@ if (
 ) {
   throw new Error('scene source differs from the Catalogue');
 }
-const support = readRenderSupport(await read(supportPath), store.catalogue);
+const support = readRenderSupport(
+  await read(supportPath),
+  store.catalogue,
+  await read(craftPath)
+);
 const gun = (v: number) => Math.round((v * 7) / 255);
 const differs = (a: Uint8ClampedArray, b: Uint8ClampedArray, at: number) =>
   [0, 1, 2].some(i => gun(a[at + i]!) !== gun(b[at + i]!));

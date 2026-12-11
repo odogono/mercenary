@@ -7,6 +7,7 @@ import {
   type Mesh,
   type StructureSelection
 } from '../src/catalogue/data.ts';
+import { NO_TABLE } from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import type { BoundStructureSnapshot } from '../src/damocles/save.ts';
 import type { ErisPlacement, ErisSurface } from '../src/damocles/world.ts';
@@ -115,6 +116,7 @@ const pose = {
   position: { x: HALF, y: 10, z: HALF }
 };
 const surface: ErisSurface = {
+  arithmetic: NO_TABLE,
   baseColour: '#000066',
   body: { id: 'body-11', name: 'ERIS' },
   floorLabelGlyphs: {},

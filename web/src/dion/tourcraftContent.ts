@@ -532,6 +532,28 @@ const header = (v: Row, at: string, kind: string, source?: string): void => {
     same(v['source'], source, `${at}.source`);
   }
 };
+/// The arithmetic tables of `presentation/craft.json`, checked against its header and the
+/// tables' declared sizes.
+/// The Dion Catalogue reads them too, for the nearest-island search its coast previews make.
+export const readCraftArithmetic = (craft: Row): CraftArithmetic => {
+  header(craft, 'craft', 'dion-play-craft', 'gameplay-opening');
+  const tables = record(craft['tables'], 'craft.tables');
+  const table = (name: string, count: number, max: number) => {
+    const r = record(tables[name], `craft.tables.${name}`);
+    provenance(r['provenance'], `craft.tables.${name}.provenance`);
+    return ints(r['values'], `craft.tables.${name}.values`, count, 0, max);
+  };
+  const arithmetic: CraftArithmetic = {
+    arctan: new Uint8Array(table('arctan', 257, 255)),
+    exp: new Uint16Array(table('exp', 4096, 65_535)),
+    octants: table('octants', 8, 65_535),
+    sine: new Uint32Array(table('sine', 1024, 0xff_ff_ff_ff))
+  };
+  table('negativeLog', 2049, 65_535);
+  table('positiveLog', 2048, 65_535);
+  table('positiveLogEndpoint', 1, 65_535);
+  return arithmetic;
+};
 const sources = (v: unknown, at: string): Row => {
   const all = record(v, at);
   same(
@@ -1468,22 +1490,7 @@ export const loadTourcraftContent = async (
   );
   same(systemRaw['spaceScan'], promotionRaw['spaceScan'], 'system.spaceScan');
   const craft = get(`${TOURCRAFT_ROOT}/presentation/craft.json`);
-  header(craft, 'craft', 'dion-play-craft', 'gameplay-opening');
-  const tables = record(craft['tables'], 'craft.tables');
-  const table = (name: string, count: number, max: number) => {
-    const r = record(tables[name], `craft.tables.${name}`);
-    provenance(r['provenance'], `craft.tables.${name}.provenance`);
-    return ints(r['values'], `craft.tables.${name}.values`, count, 0, max);
-  };
-  const arithmetic: CraftArithmetic = {
-    arctan: new Uint8Array(table('arctan', 257, 255)),
-    exp: new Uint16Array(table('exp', 4096, 65_535)),
-    octants: table('octants', 8, 65_535),
-    sine: new Uint32Array(table('sine', 1024, 0xff_ff_ff_ff))
-  };
-  table('negativeLog', 2049, 65_535);
-  table('positiveLog', 2048, 65_535);
-  table('positiveLogEndpoint', 1, 65_535);
+  const arithmetic = readCraftArithmetic(craft);
   const parameters = rows(craft['parameters'], 'craft.parameters');
   same(
     parameters.map(p => [p['slot'], p['routine']]),

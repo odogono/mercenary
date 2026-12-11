@@ -1,3 +1,4 @@
+import { STRAIGHT_LINE } from '../src/coast/islands.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
 import { ENHANCED_PRESENTATION } from '../src/enhanced/presentation.ts';
 import { FrameRenderer } from '../src/rendering/renderer.ts';
@@ -69,6 +70,7 @@ const authenticBefore = pixels(horizontal);
 shared.render(
   planEnhancedFrame(
     {
+      arithmetic: STRAIGHT_LINE,
       baseColour: '#ffffff',
       floorLabelGlyphs: {},
       grid: { cellsPerAxis: 16, cellUnits: 0x1_00_00, origin: { x: 0, z: 0 } },
