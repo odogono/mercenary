@@ -468,12 +468,19 @@ selection by the record that owns the published origin and lists any mid-walk
   stubs answer core everywhere.
 - ~~**Shapes `E` and `F` are unlike anything on Eris**~~ — **closed by #1211**
   (see above).
-- **Why some shapes are shared by pointer and others duplicated** is not
-  recovered, and nothing in the record distinguishes the two cases.
-- **The nearest-record metric** is constrained but not decoded. The DION sweep
-  rules out Manhattan and Chebyshev distance and whole-cell measurement, and
-  sub-cell Euclidean distance matches all 92 points to within 0.17 cells;
-  the CYCLOPES, GAEA, LACHESIS and LUCAN sweeps agree, judged by the published
-  origin (see the mid-walk note above). The function at `$056490` is still undecoded, so
-  whether it is exact or a table approximation that differs below that margin
-  is open.
+- ~~**Why some shapes are shared by pointer and others duplicated**~~ — **closed:
+  no behavioural effect.** No field marks a definition as shared or copied; only
+  the address differs, and each copy matches its original vertex for vertex and
+  edge word for edge word. The coastline scan at `$0561CE` only reads the
+  definitions, and no code is known to write one at runtime, so a shared
+  definition and a duplicated one draw the same island. Why the data was
+  authored this way is not recorded in the ROM. The Data Payload keeps each
+  record's own definition address, so the sharing stays visible; the port reads
+  only the vertices and edges.
+- **The nearest-record metric** is constrained but not decoded; tracked by
+  #1286. The DION sweep rules out Manhattan and Chebyshev distance and
+  whole-cell measurement, and sub-cell Euclidean distance matches all 92 points
+  to within 0.17 cells; the CYCLOPES, GAEA, LACHESIS and LUCAN sweeps agree,
+  judged by the published origin (see the mid-walk note above). The function at
+  `$056490` is still undecoded, so whether it is exact or a table approximation
+  that differs below that margin is open.
