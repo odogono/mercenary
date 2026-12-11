@@ -84,10 +84,10 @@ const cachedCoast = (
   return coast;
 };
 
-/// The Body a location binds: space (65535) and no Body (−1) keep METIS's workspace, as the
-/// opening binds it.
-const boundBody = (offset: number): number =>
-  offset === 65_535 || offset === -1 ? 60 : offset;
+/// The surface Body offset to bind for a location: maps space (`65_535`) and `TourcraftFlight`'s
+/// "no Body" sentinel (`-1`) back to `METIS` (`60`).
+export const surfaceBody = (location: number): number =>
+  location === 65_535 || location === -1 ? 60 : location;
 
 /// The island nearest a raw-unit position on a Body, measured on the wrapping surface as
 /// Damocles measures it (`nearestIsland`, docs/research/damocles-island-census.md).
@@ -101,7 +101,7 @@ export const nearestPromotedIsland = (
   offset: number,
   position: { readonly x: number; readonly z: number }
 ): PromotedIsland => {
-  const islands = promotedBody(content, boundBody(offset)).islands;
+  const islands = promotedBody(content, surfaceBody(offset)).islands;
   if (islands.length === 1) {
     return islands[0]!;
   }
@@ -148,7 +148,7 @@ export const promotedIsland = (
 ): PromotedIsland | undefined =>
   id === null
     ? undefined
-    : promotedBody(content, boundBody(offset)).islands.find(i => i.id === id);
+    : promotedBody(content, surfaceBody(offset)).islands.find(i => i.id === id);
 
 /// The Selected Island as a player-facing question reads it (#1291): the island `held` names,
 /// or with none held, as just after Body entry, the nearest.
@@ -172,25 +172,13 @@ export const keepsPromotedIsland = (
   position: { readonly x: number; readonly z: number },
   held: string | null
 ): boolean => {
-  const coast = cachedCoast(content, boundBody(offset));
+  const coast = cachedCoast(content, surfaceBody(offset));
   const island = coast.islands.find(i => i.id === held);
   return (
     island !== undefined &&
     keepsIsland(coast, { x: position.x, y: 0, z: position.z }, island)
   );
 };
-
-/// `$571A8`'s selection step: the island `held` names while `keepsPromotedIsland`, and
-/// otherwise the nearest.
-export const selectPromotedIsland = (
-  content: TourcraftContent,
-  offset: number,
-  position: { readonly x: number; readonly z: number },
-  held: string | null
-): PromotedIsland =>
-  keepsPromotedIsland(content, offset, position, held)
-    ? promotedIsland(content, offset, held)!
-    : nearestPromotedIsland(content, offset, position);
 
 /// A Body's name as the promotion records it (`ERIS`, `METIS`, `TOLOSA`).
 export const bodyName = (content: TourcraftContent, offset: number): string =>

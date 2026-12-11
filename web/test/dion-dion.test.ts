@@ -232,6 +232,18 @@ test.each(selectionPaths.map(o => [o.id, o.path] as const))(
         LAND_SEA[step.settled.answer]
       ]);
       expect(s.world.metisGroup).toBe(step.settled.group6FDE);
+      // Both renderers classify the coast by it: the Authentic `drawCoast` reads the frame
+      // state's, and the Enhanced ground the scene's.
+      const frame = s.expandedFrameState();
+      expect(frame.selectedIsland).toBe(s.snapshot.tourcraft!.selectedIsland);
+      const coast = s.world.coast!.islands;
+      const scene = dionEnhancedScene(s.world, frame);
+      expect(scene.selectedIsland).toBeDefined();
+      expect(scene.selectedIsland).toBe(
+        scene.surface.islands[
+          coast.findIndex(i => i.id === frame.selectedIsland)
+        ]
+      );
     }
     // The Save carries it, as the original's Load restores `$6F52` without searching.
     const resumed = restore(s);

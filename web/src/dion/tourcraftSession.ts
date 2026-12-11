@@ -137,19 +137,16 @@ import {
   type TourcraftBatch
 } from './tourcraftEvents.ts';
 import { TourcraftFlight, switchableBodies } from './tourcraftFlight.ts';
-import {
-  REGION_EXTERIOR_BIT,
-  surfaceBody,
-  tourcraftFrameWorld
-} from './tourcraftFrame.ts';
+import { REGION_EXTERIOR_BIT, tourcraftFrameWorld } from './tourcraftFrame.ts';
 import {
   bodyName,
   entryIsland,
   heldPromotedIsland,
   keepsPromotedIsland,
   nearestGroup,
+  nearestPromotedIsland,
   promotedIsland,
-  selectPromotedIsland
+  surfaceBody
 } from './tourcraftIslands.ts';
 import {
   TourcraftNarrative,
@@ -242,11 +239,6 @@ export type TourcraftGotoObjectOutcome =
       readonly slot: number;
     };
 
-/// Where a Body switch stands the player on a Body with no opening or playback arrival: the
-/// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
-/// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
-/// A cell offset sign-extended from 12 bits, as `$571A8` compares it.
-
 /// The BUS model entry `$51BEE` gives every bus it installs: `($4BD10)+$27E`.
 const BUS_MODEL = 319;
 /// The TAXI model entry it gives every taxi: `($4BD10)+$27C` (#1086).
@@ -310,6 +302,9 @@ const dionExtentGap = (
   );
 };
 
+/// Where a Body switch stands the player on a Body with no opening or playback arrival: the
+/// first loop top after the original's manual EAGLE landing there, eye X/Z and yaw `$7136`
+/// (docs/research/mercenary-iii-eris-body-landing.md, frame 1043, cell `$1CC/$F98`).
 const ARRIVALS: ReadonlyMap<
   number,
   { readonly eye: readonly [number, number, number]; readonly heading: number }
@@ -659,7 +654,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         ? null
         : kept
           ? held
-          : selectPromotedIsland(this.promoted, body, position, null).id;
+          : nearestPromotedIsland(this.promoted, body, position).id;
     if (selectedIsland !== this.expanded.selectedIsland) {
       this.state = {
         ...this.state,
@@ -1105,8 +1100,6 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       })
     });
   }
-  /// Walking onto another island binds it: its workspace, the cell and region there, and its
-  /// services, as standing there through `placeOnFoot` does.
   /// `$571A8` aboard over a Body: after a craft pass that searched (`$57544`), the original
   /// reinstalls the bound island's bus list (`$51BEE`) at its first points, whether or not the
   /// search changed the island; a pass the keep test held does not.
@@ -4481,6 +4474,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
             }),
         yaw
       },
+      // The Selected Island (#1291): the coast `drawCoast` and the Enhanced ground classify by.
+      selectedIsland: e.selectedIsland,
       tokens: new Map([
         ...faceOutputs(this.promoted, e),
         [0x99, e.devices.machine.reels],
@@ -4780,7 +4775,6 @@ export const tourcraftPanelView = (
     location:
       content.system.bodies.find(b => b.offset === body)?.name ?? view.location,
     running,
-    selectedIsland: state.tourcraft!.selectedIsland,
     ...(flight && flight.mode !== 'foot'
       ? {
           speed: {

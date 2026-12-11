@@ -31,4 +31,3 @@ Mercenary III's classifier `$571A8` is `$0560F2`, relocated: its keep test `$571
 - **Body entry and authored teleports search at once**, as `$5A1F0` does.
 - **The Save carries it** (schema 23), and a restore holds it without searching.
 - **A fixed placement's island stays the nearest search**: a resident's workspace for placement, and the sessionless Dion Catalogue.
-- The Arrival presentation classifies its shown pose with nothing held. That is the Body-entry answer.

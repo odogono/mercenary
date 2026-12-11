@@ -17,7 +17,7 @@ import {
   triple
 } from './read.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
-import { bodyCoast, promotedBody } from './tourcraftIslands.ts';
+import { bodyCoast, promotedBody, surfaceBody } from './tourcraftIslands.ts';
 import {
   readDetail,
   readDionOpening,
@@ -37,11 +37,6 @@ export const REGION_EXTERIOR_BIT = 0x40_00;
 
 /// Region flags for an empty workspace cell (bit 15 terminal + exterior bit 14).
 const EMPTY_REGION_FLAGS = 0x80_00 | REGION_EXTERIOR_BIT;
-
-/// The surface Body offset to bind for a location: maps space (`65_535`) and `TourcraftFlight`'s
-/// "no Body" sentinel (`-1`) back to `METIS` (`60`).
-export const surfaceBody = (location: number): number =>
-  location === 65_535 || location === -1 ? 60 : location;
 
 /// Only admitted export records enter the planner. No inspection selection, fetch,
 /// campaign mutation or Save policy lives at this presentation boundary.

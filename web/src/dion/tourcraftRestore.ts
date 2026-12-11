@@ -31,11 +31,12 @@ import {
   TourcraftFlight,
   type TourcraftFlightState
 } from './tourcraftFlight.ts';
-import { surfaceBody, tourcraftFrameWorld } from './tourcraftFrame.ts';
+import { tourcraftFrameWorld } from './tourcraftFrame.ts';
 import {
   entryIsland,
   heldPromotedIsland,
-  promotedIsland
+  promotedIsland,
+  surfaceBody
 } from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
@@ -200,11 +201,6 @@ const cardDestinations = (
 
 type RideState = Pick<DionSnapshot, 'cardDestination' | 'eye' | 'location'>;
 
-/// The bound island's service state: null, or one bus or taxi per record of that group's list
-/// in slot order from 16, each moving by its record's word, with each field within its
-/// original width. On a Body the group is
-/// the Selected Island's; in space it is the last one bound, frozen until the
-/// next Body entry (`$51BEE` has no caller there).
 /// The Selected Island (#1291): null in space, and on a Body one of that Body's islands. The
 /// original's Load restores `$6F52` without searching, so any of them may be held.
 const readSelectedIsland = (
@@ -227,6 +223,11 @@ const readSelectedIsland = (
   return value;
 };
 
+/// The bound island's service state: null, or one bus or taxi per record of that group's list
+/// in slot order from 16, each moving by its record's word, with each field within its
+/// original width. On a Body the group is
+/// the Selected Island's; in space it is the last one bound, frozen until the
+/// next Body entry (`$51BEE` has no caller there).
 const readBuses = (
   value: unknown,
   content: TourcraftContent,
