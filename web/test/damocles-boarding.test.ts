@@ -55,19 +55,20 @@ import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
-/// A Save Snapshot without its form counters, which a record older than #805 does not carry.
 /// The fields an older record does not carry: the form counters (#805), the Trading Post
-/// words (#1024) and the Carried Stack's bytes (#1035).
+/// words (#1024), the Carried Stack's bytes (#1035) and the Selected Island (#1293).
 const withoutFormClock = ({
   formClock,
+  selectedIsland,
   stackBytes,
   tradingPost,
   ...rest
 }: DamoclesSaveSnapshot): Omit<
   DamoclesSaveSnapshot,
-  'formClock' | 'stackBytes' | 'tradingPost'
+  'formClock' | 'selectedIsland' | 'stackBytes' | 'tradingPost'
 > => {
   void formClock;
+  void selectedIsland;
   void stackBytes;
   void tradingPost;
   return rest;
@@ -994,6 +995,55 @@ const schema11 = (snapshot: DamoclesSaveSnapshot): string => {
     snapshot: { ...older, script: olderScript(snapshot.script) }
   });
 };
+
+/// #1293: the original's Load restores the Selected Island `$78A2` and does not search
+/// (`$552A0..` copies `$6140..$7E18` back). On BIRMINGHAM ISLAND's east coast the nearest origin
+/// is DION EAST's, so a Save made there holding BIRMINGHAM ISLAND reads land only if it keeps it.
+/// A point on BIRMINGHAM ISLAND's east coast nearer DION EAST's origin.
+const birminghamStrip = () => {
+  const { cellUnits } = surfaceOf('body-4').grid;
+  return { x: 3288 * cellUnits, y: 63, z: 1320.25 * cellUnits };
+};
+describe('the Selected Island across a Save (#1293)', () => {
+  const BIRMINGHAM = 'island-dion-063174';
+  const DION_EAST = 'island-dion-063188';
+
+  test('a Save aboard on DION carries the island the craft holds', () => {
+    const session = onDion();
+    passes(session, 1);
+    const saved = decoded(encoded(session.captureResume()));
+    expect(saved.selectedIsland).toBe(BIRMINGHAM);
+    expect(
+      new DamoclesSession(content, saved).captureResume().selectedIsland
+    ).toBe(BIRMINGHAM);
+  });
+
+  test('a Save in the strip resumes holding BIRMINGHAM ISLAND, and reads land', () => {
+    const there = standingAt('body-4', birminghamStrip()).captureResume();
+    const held = decoded(encoded({ ...there, selectedIsland: BIRMINGHAM }));
+    expect(held.selectedIsland).toBe(BIRMINGHAM);
+    const resumed = new DamoclesSession(content, held);
+    expect(resumed.snapshot.landSea).toBe('land');
+    expect(resumed.captureResume().selectedIsland).toBe(BIRMINGHAM);
+    // A record from before schema 33 holds none, so its first question searches: DION EAST's sea.
+    const { selectedIsland, ...older } = held;
+    void selectedIsland;
+    const searched = new DamoclesSession(content, older);
+    expect(searched.snapshot.landSea).toBe('sea');
+    expect(searched.captureResume().selectedIsland).toBe(DION_EAST);
+  });
+
+  test('refuses a Selected Island that is not on the saved Body', () => {
+    const there = standingAt('body-4', birminghamStrip()).captureResume();
+    expect(
+      () =>
+        new DamoclesSession(
+          content,
+          decoded(encoded({ ...there, selectedIsland: 'island-eris-063272' }))
+        )
+    ).toThrow('saved Selected Island is not an island of this Body');
+  });
+});
 
 describe('the craft words across a Save and a Session Resume (#557)', () => {
   test('a Save taken mid-drive resumes driving, and the next passes match an uninterrupted run', () => {

@@ -1051,8 +1051,8 @@ export class DamoclesSession implements TitleSession<
   private surface: ErisSurface;
   /// The Selected Island's id (#1288, ADR 0100): the record `$78A2` holds, stepped from the Pose
   /// by `stepSelectedIsland`. Null until the first step after Body entry, which searches afresh, as
-  /// `$059312` does; a rebuild of the same Body's surface keeps it. It is not saved: a restore
-  /// is a Body entry.
+  /// `$059312` does; a rebuild of the same Body's surface keeps it. The Save carries it (#1293):
+  /// the original's Load restores `$78A2` and does not search.
   private selectedIslandId: string | null = null;
   /// How many Models were in hand when `surface` was built.
   private surfaceModels = 0;
@@ -1201,6 +1201,14 @@ export class DamoclesSession implements TitleSession<
     // A restore may name a Body other than the document's, so the surface is anchored from the
     // Pose before anything binds against it.
     this.enterSurface(this.surfaceFor(this.pose.body));
+    // The original's Load restores `$78A2` as it was saved (#1293); a record from before schema
+    // 33 holds none, and its first question searches.
+    if (restore?.selectedIsland != null) {
+      if (!this.surface.islands.some(i => i.id === restore.selectedIsland)) {
+        throw new Error('saved Selected Island is not an island of this Body');
+      }
+      this.selectedIslandId = restore.selectedIsland;
+    }
     // A Save from before ADR 0095 may hold a position across the wrap. Brought into frame, it
     // may stand in a structure its Save could not see: that one is bound afresh.
     const saved = this.pose;
@@ -3916,6 +3924,9 @@ export class DamoclesSession implements TitleSession<
       paletteMask: this.paletteMask,
       panelMask: this.panelMask,
       pendingBriefcaseDrop: this.pendingBriefcaseDrop,
+      // The island the next question reads: the original searched on Body entry, where this
+      // session waits for the first question. Space holds none; landing searches afresh.
+      selectedIsland: this.selectedIsland()?.id ?? null,
       stackBytes: [...this.stackBytes],
       // The bank is the craft's roll, which `craft` carries. Free Look is never saved.
       pose: {
