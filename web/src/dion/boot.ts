@@ -153,6 +153,14 @@ const fail = (error: unknown): void => {
   failure.textContent = error instanceof Error ? error.message : String(error);
 };
 
+const requiredBytes = async (pathname: string): Promise<Uint8Array> => {
+  const response = await fetch(sitePath(pathname));
+  if (!response.ok) {
+    throw new Error(`${pathname} answered HTTP ${response.status}`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+};
+
 const requiredJson = async (pathname: string): Promise<PayloadDocument> => {
   const response = await fetch(sitePath(pathname));
   if (!response.ok) {
@@ -177,7 +185,7 @@ try {
   } catch {
     storage = undefined;
   }
-  const promoted = await dionTitle.load(requiredJson);
+  const promoted = await dionTitle.load(requiredJson, requiredBytes);
   const content = promoted.legacy;
   const logo = dionLogoRgba(content.panel);
   chrome.showLogo(new ImageData(logo.data, logo.width, logo.height));

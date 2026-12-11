@@ -19,6 +19,7 @@ from .geometry import model_record, resolve_structure
 from .world import TOKEN_TABLE, extract_world, log_float
 from .census_objects import extract_objects
 from .head import extract_head
+from .panel import LOGO_IMAGE, playable_panel
 from .scripts import AVAILABILITY, decode_range, decode_instruction, BASE, ENTRY_TABLE, _summarise
 from .text import static_strings
 from .snapshot_owners import observe, FIELDS
@@ -1114,8 +1115,15 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
     programmes = {**programme_records(spec, ram, triggers), 'locationTriggers': triggers}
     prefix = '/payload/dion/tourcraft'
     output = {}
+    images = {}
     for row in spec['legacyDocuments']:
         data = legacy_document(root, row)
+        if row['kind'] == 'panel':
+            # The served panel carries its logo as a PNG (#701); everything else is the
+            # immutable dependency's exact value.
+            panel, logo = playable_panel(json.loads(data))
+            data = (json.dumps(panel, indent=1, sort_keys=False) + '\n').encode('utf-8')
+            images[f'{prefix}/{LOGO_IMAGE}'] = logo
         # Immutable historical dependency; retaining bytes also preserves the old Save audit.
         output[f"{prefix}/{row['kind']}.json"] = data
     output[f'{prefix}/promotion.json'] = encoded(metadata)
@@ -1146,7 +1154,9 @@ def build_export(root: Path, opening: Path) -> dict[str, bytes]:
                 'playableDocuments': [{'path': p, 'sha256': hashlib.sha256(output[p]).hexdigest()} for p in ordered]}
     # The manifest is last in the digest and contains no derived self-referential hash.
     output[f'{prefix}/manifest.json'] = encoded(manifest)
-    return output
+    # Images are not playable documents: each is pinned by the document that names it, and
+    # stays outside the content identity, which covers that document.
+    return {**output, **images}
 
 
 def write_export(output: Path, documents: dict[str, bytes]):
@@ -1158,7 +1168,7 @@ def write_export(output: Path, documents: dict[str, bytes]):
         target = output / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    return content_identity(list(documents.items()))
+    return content_identity([(p, d) for p, d in documents.items() if p.endswith('.json')])
 
 
 def main():

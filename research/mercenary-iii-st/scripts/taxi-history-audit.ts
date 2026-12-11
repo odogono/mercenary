@@ -45,7 +45,7 @@ await withTaxiSource(
     const expanded = await loadTourcraftContent(async path => {
       const text = readFileSync(join(root, path.slice(1)), 'utf8');
       return { text, value: JSON.parse(text) };
-    });
+    }, async path => new Uint8Array(readFileSync(join(root, path.slice(1)))));
     const control = dionControlCaptures(source).find(
       c => c.name === 'sp/Start-pre'
     )!;

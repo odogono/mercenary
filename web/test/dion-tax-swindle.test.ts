@@ -22,6 +22,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1190: `LOGOS` (`body-17`, offset `$44`, group `8`), Instant Prison construction
 /// (`$6EDE`, `$515DC..$516AC`), opcode `$29` (`if_6B84`, `$52FE0`), encounter programme `$CF`
@@ -31,7 +32,7 @@ import { frames, press, until } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const LOGOS_OFFSET = 0x44;
 const LOGOS_GROUP = 8;

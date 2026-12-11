@@ -11,6 +11,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1130: ERIS Capital City MINERAL TRADING (`18:FF`, cell 15-15, Location Trigger script
 /// `$9D` / 157). Trading Post geometry `0x52` (alias slot 274 -> `structure-013d42` slot 82,
@@ -23,7 +24,7 @@ import { frames } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const DOOR = 596;
 const EXPLOSIVE = 77;

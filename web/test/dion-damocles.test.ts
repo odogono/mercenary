@@ -17,6 +17,7 @@ import {
   replayRoute
 } from './dion-eris-route.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1113: playing on DAMOCLES, the first admitted Body with no workspace. #1110's recorded
 /// route lands the EAGLE there from a New Game on the original's inputs; the RED BEACON
@@ -27,7 +28,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const DAMOCLES = 116;
 const LOCATOR = 41;

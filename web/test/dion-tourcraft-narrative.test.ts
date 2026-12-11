@@ -6,11 +6,12 @@ import {
   TourcraftNarrative,
   tourcraftNarrativeContent
 } from '../src/dion/tourcraftNarrative.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const promoted = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 const content = tourcraftNarrativeContent(promoted);
 const idle = () => {
   const vm = new TourcraftNarrative(content);

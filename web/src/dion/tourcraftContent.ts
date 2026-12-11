@@ -6,6 +6,7 @@ import { readDionContent, type DionContent } from './content.ts';
 import { DION_DEBRIS_PASSES, type DionDebrisSpec } from './debris.ts';
 import { DION_DOCUMENTS, DION_PROGRAM_SHA256 } from './documents.ts';
 import { readDionHead, type DionHead } from './head.ts';
+import { DION_LOGO_IMAGE } from './logoPng.ts';
 import { modelForm, playableModel } from './modelForms.ts';
 import {
   address,
@@ -935,7 +936,8 @@ const readSystem = (raw: Row): TourcraftSystem => {
 /// No lazy fetch can bypass identity or admission: this resolves and validates the
 /// entire reviewed closure before returning any content to a Gameplay Session.
 export const loadTourcraftContent = async (
-  fetch: (path: string) => Promise<PayloadDocument>
+  fetch: (path: string) => Promise<PayloadDocument>,
+  fetchBytes: (path: string) => Promise<Uint8Array>
 ): Promise<TourcraftContent> => {
   const manifestDocument = await fetch(TOURCRAFT_MANIFEST);
   const manifest = parse(manifestDocument, TOURCRAFT_MANIFEST);
@@ -1138,6 +1140,8 @@ export const loadTourcraftContent = async (
     expectedPaths,
     `${TOURCRAFT_MANIFEST}.playableDocuments order/closure`
   );
+  // The panel's logo PNG is not a playable document: `panel.json` pins it (#701).
+  const logoPath = `${TOURCRAFT_ROOT}/${DION_LOGO_IMAGE}`;
   const legacy = await readDionContent(
     new Map(
       DION_DOCUMENTS.map(kind => {
@@ -1148,7 +1152,8 @@ export const loadTourcraftContent = async (
     {
       text: loaded.get(`${TOURCRAFT_ROOT}/presentation/taxi.json`)!.text,
       value: get(`${TOURCRAFT_ROOT}/presentation/taxi.json`)
-    }
+    },
+    { bytes: await fetchBytes(logoPath), path: logoPath }
   );
   same(
     legacy.source.capture.opening,

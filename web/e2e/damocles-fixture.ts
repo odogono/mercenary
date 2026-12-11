@@ -18,7 +18,11 @@ const requiredJson = async (pathname: string): Promise<PayloadDocument> => {
 };
 
 try {
-  const content = await damoclesTitle.load(requiredJson);
+  const content = await damoclesTitle.load(
+    requiredJson,
+    async pathname =>
+      new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+  );
   const session = damoclesTitle.create(content);
   const triangles = (): number =>
     planEnhancedFrame(

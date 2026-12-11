@@ -10,12 +10,13 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { applyDionControl } from './dion-controls.ts';
 import { boardOpeningTaxi } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 import { continueTourcraft } from './tourcraft-journey.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 test('restores partial ticks and first views at every flight phase and low-byte wrap', () => {
   const control = new TourcraftSession(content);

@@ -12,11 +12,12 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { tourcraftCarryWorld } from '../src/dion/tourcraftState.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const at = (session: TourcraftSession, frame: number) => {
   while (session.snapshot.frame < frame - 1) {

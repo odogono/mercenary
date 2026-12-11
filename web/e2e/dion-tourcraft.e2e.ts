@@ -12,10 +12,13 @@ import { installDionClock } from './dion-clock.ts';
 
 // The witness contains controls and durations only. The production browser
 // receives real keys; no session, pose, time-of-day or admission is injected.
-const content = await loadTourcraftContent(async path => {
-  const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
-  return { text, value: JSON.parse(text) };
-});
+const content = await loadTourcraftContent(
+  async path => {
+    const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
+    return { text, value: JSON.parse(text) };
+  },
+  async pathname => new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+);
 const control = new TourcraftSession(content);
 const operations: DionControlOperation[] = [];
 const prefix = new Proxy(control, {

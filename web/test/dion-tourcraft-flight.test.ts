@@ -4,12 +4,13 @@ import { expect, test } from 'bun:test';
 
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftFlight } from '../src/dion/tourcraftFlight.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const root = resolve(import.meta.dir, '../..');
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(resolve(root, `.${path}`), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 test('replays the supported craft journey without steering or phase deadlines', () => {
   const flight = new TourcraftFlight(content);

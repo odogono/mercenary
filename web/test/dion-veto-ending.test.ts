@@ -14,6 +14,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1182: Mercenary III's election win mechanics, BALLOT PAPER Scripts `$02`/`$03`,
 /// 6-advert overspend (`$10`), `VESTA PARLIAMENT` (`5:$64`), `BIL'S BILL` (`123`),
@@ -23,7 +24,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const bcd = (v: number) => (Math.floor(v / 10) << 4) | (v % 10);
 

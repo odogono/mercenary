@@ -54,7 +54,11 @@ export interface TitleRuntime<
   create(content: Content, restore?: Resume): TitleSession<Snapshot, Resume>;
   /// Fetch and validate the Title's Data Payload and authored documents. Called when the
   /// Title's Destination is committed, never at boot of another Title (ADR 0041).
-  load(fetch: (pathname: string) => Promise<PayloadDocument>): Promise<Content>;
+  /// `fetchBytes` reads a binary payload file, such as Mercenary III's logo PNG (#701).
+  load(
+    fetch: (pathname: string) => Promise<PayloadDocument>,
+    fetchBytes: (pathname: string) => Promise<Uint8Array>
+  ): Promise<Content>;
   panelViewModel(snapshot: Snapshot, content: Content): Panel;
   readonly slug: TitleSlug;
   readonly storage: TitleStorageKeys;

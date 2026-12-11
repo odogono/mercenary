@@ -11,6 +11,7 @@ import {
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { Resumes, press, saved, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1254: B at the TOURCRAFT on TOLOSA flies the return to METIS, held to the strict atomic
 /// run of the original (docs/research/mercenary-iii-tourcraft-return-timing.md, #1269).
@@ -18,7 +19,7 @@ import { Resumes, press, saved, until } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const METIS = 60;
 const TOLOSA = 100;

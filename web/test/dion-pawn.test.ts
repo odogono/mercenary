@@ -15,11 +15,12 @@ import {
   tourcraftCarryWorld
 } from '../src/dion/tourcraftState.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 const world = tourcraftCarryWorld(content);
 const carry = initialTourcraftCarry(content, world);
 const residents = initialTourcraftResidents(content);

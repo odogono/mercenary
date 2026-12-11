@@ -20,14 +20,18 @@ export const movePausedPlayer = async (target: AtlasDestination) => {
       );
     }
     const storage = window.localStorage;
-    const content = await damoclesTitle.load(async pathname => {
-      const response = await fetch(pathname);
-      if (!response.ok) {
-        throw new Error(`${pathname} answered HTTP ${response.status}`);
-      }
-      const text = await response.text();
-      return { text, value: JSON.parse(text) };
-    });
+    const content = await damoclesTitle.load(
+      async pathname => {
+        const response = await fetch(pathname);
+        if (!response.ok) {
+          throw new Error(`${pathname} answered HTTP ${response.status}`);
+        }
+        const text = await response.text();
+        return { text, value: JSON.parse(text) };
+      },
+      async pathname =>
+        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+    );
     const identity = damoclesSaveIdentity(
       content.catalogue,
       content.presentationSha256

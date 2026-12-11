@@ -14,6 +14,7 @@ import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { launchedIntoSpace } from './damocles-space-harness.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// The pass phase each Gameplay Session gives the Enhanced view to draw between passes by
 /// (ADR 0078, #825). Reading it is presentation only: it changes nothing a Save carries.
@@ -24,7 +25,7 @@ describe('Mercenary III', async () => {
   const tourcraft = await loadTourcraftContent(async path => {
     const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
     return { text, value: JSON.parse(text) };
-  });
+  }, payloadBytes);
 
   test('counts a pass every eleven ticks, and the fraction of one run since', () => {
     const session = new TourcraftSession(tourcraft);

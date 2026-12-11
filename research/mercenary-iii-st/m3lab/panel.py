@@ -41,6 +41,10 @@ pinned baseline; no code is translated here):
 
 from __future__ import annotations
 
+import hashlib
+import struct
+import zlib
+
 from .ram import Ram, hexaddr
 
 # Documented slices (docs/research/mercenary-iii-taxi-content-presentation.md,
@@ -459,3 +463,102 @@ def extract_panel(ram: Ram, entry: Ram | None = None) -> dict:
     ]
     out['gaps'] = gaps
     return out
+
+
+# The centre-box logo as a 4-bit indexed PNG (#701). The served playable panel carries the
+# logo this way so the panel and the Title Logo read one image. The pixels are panel
+# palette indices, which the browser reads with its own decoder; the PLTE colours are the
+# ones the panel shows below row 152, so the file also views correctly as the Title Logo,
+# and index 0 (the box's black) is transparent. Every row uses filter 0. Compressed bytes
+# depend on the zlib build, so provenance also hashes the mark (`logo_mark`).
+PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
+LOGO_IMAGE = 'logo.png'
+LOGO_WIDTH, LOGO_HEIGHT = 64, 32
+
+
+def logo_mark(rows: list[str]) -> bytes:
+    """Four bits per pixel, high nibble first, 32 bytes a row: the PNG's unfiltered rows."""
+    if len(rows) != LOGO_HEIGHT or any(len(row) != LOGO_WIDTH for row in rows):
+        raise ValueError(f'the logo is not {LOGO_WIDTH} by {LOGO_HEIGHT}')
+    return bytes.fromhex(''.join(rows))
+
+
+def _png_chunk(kind: bytes, data: bytes) -> bytes:
+    return (struct.pack('>I', len(data)) + kind + data
+            + struct.pack('>I', zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+
+def _gun(word: int, shift: int) -> int:
+    return round(((word >> shift) & 7) * 255 / 7)
+
+
+def logo_png(rows: list[str], colours: list[int]) -> bytes:
+    """The logo's rows as a 4-bit indexed PNG, coloured by sixteen ST colour words."""
+    if len(colours) != 16:
+        raise ValueError('the logo needs sixteen colours')
+    mark = logo_mark(rows)
+    span = LOGO_WIDTH // 2
+    raw = b''.join(b'\0' + mark[y * span:(y + 1) * span] for y in range(LOGO_HEIGHT))
+    plte = bytes(v for word in colours for v in (_gun(word, 8), _gun(word, 4), _gun(word, 0)))
+    return (PNG_SIGNATURE
+            + _png_chunk(b'IHDR', struct.pack('>IIBBBBB', LOGO_WIDTH, LOGO_HEIGHT, 4, 3, 0, 0, 0))
+            + _png_chunk(b'PLTE', plte)
+            + _png_chunk(b'tRNS', b'\0')
+            + _png_chunk(b'IDAT', zlib.compress(raw, 9))
+            + _png_chunk(b'IEND', b''))
+
+
+def read_logo_png(data: bytes) -> list[str]:
+    """The logo's rows of hex nibbles from a PNG `logo_png` wrote."""
+    if data[:8] != PNG_SIGNATURE:
+        raise ValueError('not a PNG')
+    at, chunks, idat = 8, {}, b''
+    while at < len(data):
+        (length,), kind = struct.unpack_from('>I', data, at), data[at + 4:at + 8]
+        body = data[at + 8:at + 8 + length]
+        idat += body if kind == b'IDAT' else b''
+        chunks.setdefault(kind, body)
+        at += 12 + length
+    if struct.unpack('>IIBBBBB', chunks[b'IHDR']) != (LOGO_WIDTH, LOGO_HEIGHT, 4, 3, 0, 0, 0):
+        raise ValueError(f'not a {LOGO_WIDTH} by {LOGO_HEIGHT} 4-bit indexed PNG')
+    span = LOGO_WIDTH // 2
+    raw = zlib.decompress(idat)
+    rows = []
+    for y in range(LOGO_HEIGHT):
+        line = raw[y * (span + 1):(y + 1) * (span + 1)]
+        if line[0] != 0:
+            raise ValueError(f'row {y} is filtered')
+        rows.append(line[1:].hex())
+    return rows
+
+
+def playable_panel(document: dict) -> tuple[dict, bytes]:
+    """The served panel (schema 2) and its logo PNG, from a schema 1 panel document.
+
+    Only `centre.logo.pixels` changes: it becomes `centre.logo.image`, which names the PNG
+    and pins its bytes and its decoded mark. The logo's provenance is unchanged.
+    """
+    if document.get('kind') != 'panel' or document.get('schemaVersion') != 1:
+        raise ValueError('not a schema 1 panel document')
+    logo = document['centre']['logo']
+    rows = logo['pixels']
+    palette = list(document['palette']['rows136to151'])
+    palette[4] = logo['colours']['colour4']
+    palette[1] = logo['colours']['colour1From152']
+    image = logo_png(rows, palette)
+    if read_logo_png(image) != rows:
+        raise ValueError('the logo PNG does not read back as the logo')
+    served = {key: item for key, item in document.items()}
+    served['schemaVersion'] = 2
+    served['centre'] = {**document['centre'], 'logo': {
+        **{key: item for key, item in logo.items() if key != 'pixels'},
+        'image': {
+            'file': LOGO_IMAGE,
+            'format': 'PNG, 4-bit indexed, every row filter 0: panel palette indices; PLTE in the '
+                      'colours the panel shows below row 152, index 0 transparent',
+            'sha256': hashlib.sha256(image).hexdigest(),
+            'markSha256': hashlib.sha256(logo_mark(rows)).hexdigest(),
+            'markEncoding': 'four bits per pixel, high nibble first, 32 bytes a row, top row first',
+        },
+    }}
+    return served, image

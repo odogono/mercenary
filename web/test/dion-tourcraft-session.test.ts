@@ -5,12 +5,13 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { boardOpeningTaxi, press, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 import { continueTourcraft } from './tourcraft-journey.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 test('starts from the coherent expanded opening without relaunching the prison VM', () => {
   const session = new TourcraftSession(content);

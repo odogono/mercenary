@@ -9,6 +9,7 @@ import {
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1099: VESTA's banks. The GAEA BANK's `$97` and LAWSON BANK's `$98` are location triggers
 /// (docs/research/mercenary-iii-vesta-body-landing.md). `$97` offers an advance and waits for
@@ -18,7 +19,7 @@ import { frames } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const RECEPTIONIST = 93; // GAEA BANK
 const WOMAN_RECEPTION = 198; // LAWSON BANK

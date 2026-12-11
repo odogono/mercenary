@@ -10,6 +10,7 @@ import {
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1131: Location Trigger scripts exported by rule across all admitted Bodies (ADR 0075):
 /// opcodes `$1C` (`set_71FA`) and `$27` (`model_swap_a`), representative METIS / TOLOSA /
@@ -19,7 +20,7 @@ import { frames } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const Y = 0x15;
 

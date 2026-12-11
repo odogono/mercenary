@@ -28,6 +28,7 @@ import {
   FLAG_BANKRUPT_BIL
 } from '../src/dion/tourcraftState.ts';
 import { frames, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1195: `BACCHUS` (`body-23`, offset `$5C`, group `24`), `FRUIT MACHINE` (`146`),
 /// `WHEEL OF FORTUNE` (`147`), `ELECTROMAGNET` (`131`), `LUCKY CHARM` (`192`), shared
@@ -37,7 +38,7 @@ import { frames, until } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const BACCHUS_OFFSET = 0x5c;
 const BACCHUS_GROUP = 24;

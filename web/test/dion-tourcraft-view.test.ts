@@ -13,12 +13,13 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { tourcraftView } from '../src/dion/tourcraftView.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { boardOpeningTaxi } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 import { continueTourcraft } from './tourcraft-journey.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 const table = list(
   record(content.support['rotationTable'], 'table')['words'],
   'words'

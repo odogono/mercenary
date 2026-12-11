@@ -17,6 +17,7 @@ import { IDLE } from '../src/gameCore/index.ts';
 import { Camera } from '../src/projection/index.ts';
 import { boardOpeningTaxi } from './dion-journey.ts';
 import { dionRenderCheckpoints } from './dion-render-checkpoints.ts';
+import { payloadBytes } from './payload-bytes.ts';
 import { continueTourcraft } from './tourcraft-journey.ts';
 
 /// Mercenary III through the shared Enhanced planner (#806).
@@ -24,7 +25,7 @@ import { continueTourcraft } from './tourcraft-journey.ts';
 const tourcraft = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 /// Where the shared planner's camera puts a point relative to the eye, as a unit direction in
 /// its view space: x right, y up, z forward.

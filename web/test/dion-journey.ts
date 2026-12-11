@@ -25,6 +25,7 @@ import {
   press,
   until
 } from './dion-steps.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 export { boardOpeningTaxi, frames, openingTaxi, press, until };
 
@@ -32,7 +33,7 @@ export const loadTestTourcraftContent = (): Promise<TourcraftContent> =>
   loadTourcraftContent(async path => {
     const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
     return { text, value: JSON.parse(text) };
-  });
+  }, payloadBytes);
 
 export const dionBodyConsoleHost = (
   session: TourcraftSession

@@ -14,6 +14,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1225 (Map 5 Batch 1): offer barren rocky Bodies AURORA (`body-18`, `$48`),
 /// JASON (`body-24`, `$60`), and SAPPHIRE (`body-28`, `$70`), share deduplicated
@@ -24,7 +25,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const BATCH_1_BODIES = [
   {

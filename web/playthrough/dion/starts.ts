@@ -226,10 +226,14 @@ export const startFrom = async (
     const { DION_STORAGE } = await import('../../src/dion/save.ts');
     const { ST_SCANCODES } = await import('../../src/dion/controls.ts');
     const { IDLE } = await import('../../src/gameCore/index.ts');
-    const content = await loadTourcraftContent(async path => {
-      const text = await (await fetch(path)).text();
-      return { text, value: JSON.parse(text) };
-    });
+    const content = await loadTourcraftContent(
+      async path => {
+        const text = await (await fetch(path)).text();
+        return { text, value: JSON.parse(text) };
+      },
+      async pathname =>
+        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+    );
     // The session's candidate is what a player stands facing; the seed sets it to each action's
     // object, outdoors, and lets the action run as the session would run it.
     class Seed extends TourcraftSession {
