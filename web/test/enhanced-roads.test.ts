@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { NO_ARITHMETIC } from '../src/coast/islands.ts';
+import { NO_TABLE } from '../src/coast/islands.ts';
 import { ROAD_HORIZON_DISTANCES, roadRadius } from '../src/coast/roads.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
 import { ENHANCED_PRESENTATION } from '../src/enhanced/presentation.ts';
@@ -25,7 +25,7 @@ const surface = (
   roads: SceneIsland['roads'],
   horizonDistances?: readonly number[]
 ): EnhancedSurface => ({
-  arithmetic: NO_ARITHMETIC,
+  arithmetic: NO_TABLE,
   baseColour: '#0000aa',
   floorLabelGlyphs: {},
   grid: { cellsPerAxis: 16, cellUnits: 0x1_00_00, origin: { x: 0, z: 0 } },

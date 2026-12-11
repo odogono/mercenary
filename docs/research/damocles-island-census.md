@@ -481,9 +481,29 @@ For each record:
 The walk ends at `$056464`, which publishes the winner's origin. The port's
 `craftFloat`, `craftSquare` and `craftAdd` (`web/src/craft/pass.ts`) are these
 routines, transcribed for the craft pass under ADR 0051, and `nearestIsland`
-(`web/src/coast/islands.ts`) now uses them. Mercenary III's walk `$57544` is the
-same code relocated ([Dion surface recovery](dion-surface-recovery.md)), so Dion
-measures the same way through its own table.
+(`web/src/coast/islands.ts`) now uses them.
+
+**Mercenary III's walk is the same code.** [Dion surface
+recovery](dion-surface-recovery.md) matched `$571A8..$576A2` against Damocles
+with every address and literal masked, which would hide a different seed. A
+byte comparison closes that: Mercenary III's seed and walk at `$57544`, in
+`restricted/mercenary-iii-795/opening.ram`, against Damocles's `$056488..$056515`
+in the first-world RAM above. Of the 71 words, 8 differ. Seven are RAM
+addresses: `$7890` → `$6F40` (three times), `$7894` → `$6F44`, `$7A16` → `$70AC`,
+`$7A92` → `$7126` and `$7A9A` → `$712E`. The eighth is the displacement of the
+`beq` to the publish routine. The `$7FFF1000` seed, the conversion and squaring,
+the table bases, the `jsr` targets `$4BDD4` and `$4BD34` and the signed `bge`
+compare are byte-identical, so Dion measures the same way through its own
+table.
+
+**The table is the Catalogue's copy of the running one.** `island-points.py`
+and the port read the `$60000` table from the Catalogue
+(`payload/damocles/catalogue.json`, `craft.arithmetic.exp`), not from each run.
+That copy is byte-identical to `$60000..$62000` in the first-world RAM above
+(SHA-256 `f21d7cf0…`), the window the boot notes find stable across cold boots
+([boot and unpacking](../../research/damocles-st/BOOT-AND-UNPACKING.md)), and to
+Mercenary III's (the same SHA-256 in
+[the Mercenary III integration note](mercenary-iii-integration.md)).
 
 **The sum is the engine's, bit for bit.** The probe captures `$7890` with every
 point. `float_key` in `island-points.py` reproduces it exactly at all 190

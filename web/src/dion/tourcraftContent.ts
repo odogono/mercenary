@@ -525,9 +525,18 @@ const parse = (d: PayloadDocument, at: string): Row => {
     );
   }
 };
-/// The arithmetic tables of `presentation/craft.json`, checked against their declared sizes.
+const header = (v: Row, at: string, kind: string, source?: string): void => {
+  same(v['kind'], kind, `${at}.kind`);
+  same(v['schemaVersion'], 1, `${at}.schemaVersion`);
+  if (source !== undefined) {
+    same(v['source'], source, `${at}.source`);
+  }
+};
+/// The arithmetic tables of `presentation/craft.json`, checked against its header and the
+/// tables' declared sizes.
 /// The Dion Catalogue reads them too, for the nearest-island search its coast previews make.
 export const readCraftArithmetic = (craft: Row): CraftArithmetic => {
+  header(craft, 'craft', 'dion-play-craft', 'gameplay-opening');
   const tables = record(craft['tables'], 'craft.tables');
   const table = (name: string, count: number, max: number) => {
     const r = record(tables[name], `craft.tables.${name}`);
@@ -544,13 +553,6 @@ export const readCraftArithmetic = (craft: Row): CraftArithmetic => {
   table('positiveLog', 2048, 65_535);
   table('positiveLogEndpoint', 1, 65_535);
   return arithmetic;
-};
-const header = (v: Row, at: string, kind: string, source?: string): void => {
-  same(v['kind'], kind, `${at}.kind`);
-  same(v['schemaVersion'], 1, `${at}.schemaVersion`);
-  if (source !== undefined) {
-    same(v['source'], source, `${at}.source`);
-  }
 };
 const sources = (v: unknown, at: string): Row => {
   const all = record(v, at);
@@ -1488,7 +1490,6 @@ export const loadTourcraftContent = async (
   );
   same(systemRaw['spaceScan'], promotionRaw['spaceScan'], 'system.spaceScan');
   const craft = get(`${TOURCRAFT_ROOT}/presentation/craft.json`);
-  header(craft, 'craft', 'dion-play-craft', 'gameplay-opening');
   const arithmetic = readCraftArithmetic(craft);
   const parameters = rows(craft['parameters'], 'craft.parameters');
   same(

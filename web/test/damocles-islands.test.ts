@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { STRAIGHT_LINE, nearestIsland } from '../src/coast/islands.ts';
-import { craftAdd, craftFloat, craftSquare } from '../src/craft/pass.ts';
+import {
+  NO_TABLE,
+  STRAIGHT_LINE,
+  islandSum,
+  nearestIsland
+} from '../src/coast/islands.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import {
   classifyPosition,
@@ -559,12 +563,6 @@ const rawAt = (row: FloatObservation) => ({
   y: 63,
   z: row.raw[1]
 });
-/// One axis of `$056490`'s sum: the gap to an origin cell as a float, squared.
-const squaredGap = (
-  arithmetic: Parameters<typeof craftSquare>[0],
-  origin: number,
-  raw: number
-) => craftSquare(arithmetic, craftFloat(origin * 0x1_00_00 - raw));
 
 describe('the #1286 sweep of DION, on the bisectors where the float sum decides', () => {
   test('selects the record the engine did at all 12 points', async () => {
@@ -595,15 +593,12 @@ describe('the #1286 sweep of DION, on the bisectors where the float sum decides'
   test("computes the engine's own $7890 sum, bit for bit", async () => {
     const surface = await dion();
     const { arithmetic } = surface;
-    if (arithmetic === STRAIGHT_LINE) {
+    if (arithmetic === STRAIGHT_LINE || arithmetic === NO_TABLE) {
       throw new Error('DION is searched through its antilog table');
     }
     for (const row of await floatRows()) {
       const island = surface.islands.find(i => i.id === row.record)!;
-      const sum = craftAdd(
-        squaredGap(arithmetic, island.origin.x, row.raw[0]),
-        squaredGap(arithmetic, island.origin.z, row.raw[1])
-      );
+      const sum = islandSum(arithmetic, surface.grid, island, rawAt(row));
       expect({
         id: row.id,
         sum: sum.toString(16).toUpperCase().padStart(8, '0')

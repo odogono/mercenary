@@ -12,7 +12,7 @@ import {
   type StructureSelection
 } from '../catalogue/data.ts';
 import type { ModelLookup } from '../catalogue/modelStore.ts';
-import { NO_ARITHMETIC, nearestIsland } from '../coast/islands.ts';
+import { NO_TABLE, nearestIsland } from '../coast/islands.ts';
 import { ROAD_HORIZON_DISTANCES } from '../coast/roads.ts';
 import { AUTHORED_HAZE, atmosphereOf } from '../enhanced/atmosphere.ts';
 import type { PlacementForms } from '../enhanced/forms.ts';
@@ -809,10 +809,15 @@ export const erisSurfaceFrom = (
       structureGroup: island.structureGroup
     }));
   // The `$60000` antilog table `$056490` squares through. A Catalogue without the craft pass
-  // has none, and a Body of several islands then cannot be searched.
+  // has none, which only a Body of at most one island, never searched, can do without.
+  if (catalogue.craft === null && islands.length > 1) {
+    throw new Error(
+      `${body.name} has ${islands.length} island records but the Catalogue carries no antilog table`
+    );
+  }
   const arithmetic =
     catalogue.craft === null
-      ? NO_ARITHMETIC
+      ? NO_TABLE
       : { exp: catalogue.craft.arithmetic.exp.words };
   // The workspace origin is a Body Coordinate too, laid in the Pose frame as the placements
   // are (ADR 0095), so a cell counted from it agrees with one counted from the Pose.
