@@ -37,7 +37,8 @@ import {
 ///
 /// Facts and VBL timings come from `docs/research/damocles-opening-arrival.md` and
 /// `docs/research/damocles-noise-draws.md`. The `script070110` schedule, VBL milestones, space
-/// and Eris flight waypoints and clock sweep follow the recovered ST run; the 80 Novadrive
+/// and Eris flight waypoints and clock sweep follow the recovered ST run, except that the last
+/// two messages wait for touchdown and rest (see `SCRIPT_SCHEDULE`); the 80 Novadrive
 /// descent streaks are a presentation-only authored radial approximation of `$051476`–`$0516CA`
 /// (matching the 607-VBL duration, 80-streak count and 320×136 ST view bounds rather than the
 /// 5-word noise-table draws).
@@ -60,6 +61,8 @@ export const ARRIVAL_DESCENT_END_VBL = 607;
 export const ARRIVAL_SWEEP_START_VBL = 1003;
 export const ARRIVAL_ERIS_LANDING_VBL = 1512;
 export const ARRIVAL_TOUCHDOWN_VBL = 6991;
+/// The craft comes to rest on the runway (`ERIS_WAYPOINTS` speed 0 from here).
+export const ARRIVAL_REST_VBL = 7233;
 export const ARRIVAL_LEAVE_VBL = 7332;
 export const ARRIVAL_TOTAL_VBLS = 7355;
 
@@ -116,9 +119,12 @@ const SCRIPT_SCHEDULE: readonly ScriptCue[] = [
   { id: 'system-string-50', vbl: 3686 },
   { id: 'script070110-inline-13', vbl: 4602 },
   { id: 'system-string-50', vbl: 5137 },
-  { id: 'script070110-inline-14', vbl: 5820 },
-  { id: 'script070110-inline-15', vbl: 6160 },
-  { id: 'system-string-50', vbl: 6320 }
+  // Retimed from the recovered 5820, 6160 and a blank at 6320. The script waits count VBLs, but
+  // the replayed flight is keyed to frames, which run slower over Eris, so on the ST `LANDING
+  // COMPLETED` shows 24 seconds before touchdown. Here it shows at touchdown, `YOU ARE
+  // DISEMBARKED` once the craft is at rest, and handover clears the row.
+  { id: 'script070110-inline-14', vbl: ARRIVAL_TOUCHDOWN_VBL },
+  { id: 'script070110-inline-15', vbl: ARRIVAL_REST_VBL }
 ];
 
 interface SpaceWaypoint {
@@ -572,12 +578,12 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
   {
     pitch: 512,
     roll: 0,
-    speed: 0x00_00_18_fc,
-    vbl: 7233,
+    speed: 0,
+    vbl: ARRIVAL_REST_VBL,
     x: 4_681_905,
     y: 63,
     yaw: 512,
-    z: 8_940_588
+    z: 8_940_589
   },
   {
     pitch: 512,
@@ -613,6 +619,18 @@ const TORUS_SPAN = SURFACE_CELLS * 65_536;
 const YAW_TURN = 1024;
 const UNMEASURED_ALTITUDE = 100 * 0x1_00_00;
 const UNMEASURED_CELL = { x: 100, z: 100 };
+/// The altitude, in raw units, below which the Arrival draws Eris's Haze at its ordinary
+/// thickness: four Region cells, the authored Haze half distance (`atmosphere.ts`). Above it the
+/// Haze thins with the square of the altitude, so the descent through Eris's atmosphere shows
+/// the ground below rather than a wall of sky colour.
+const ARRIVAL_HAZE_ALTITUDE = 0x4_00_00;
+
+/// The factor the Arrival scales Eris's Haze half distance by at `altitude`: 1 at or below
+/// `ARRIVAL_HAZE_ALTITUDE`, growing with the square of the altitude above it.
+export const arrivalHazeScale = (altitude: number): number =>
+  altitude <= ARRIVAL_HAZE_ALTITUDE
+    ? 1
+    : (altitude / ARRIVAL_HAZE_ALTITUDE) ** 2;
 
 interface Streak {
   readonly colour: string;
@@ -760,6 +778,16 @@ export class DamoclesArrivalDirector {
     return !this.finished;
   }
 
+  /// The factor to scale the Body's Haze half distance by for this VBL: 1 outside the Eris
+  /// approach and landing, and thinning with altitude during them (`arrivalHazeScale`).
+  hazeScale(): number {
+    if (this.finished || this.currentVbl < ARRIVAL_ERIS_LANDING_VBL) {
+      return 1;
+    }
+    const [a, b, t] = bracket(ERIS_WAYPOINTS, this.currentVbl);
+    return arrivalHazeScale(lerp(a.y, b.y, t));
+  }
+
   /// Advance the Arrival by `seconds` of frame time. Returns true when this call transitioned the
   /// Arrival into `'done'`.
   step(seconds: number): boolean {
@@ -852,11 +880,20 @@ export class DamoclesArrivalDirector {
     const cells = displayCells(this.display, activeText);
     const orientation = this.doc.orientation;
 
+    // The handover surface has the Arrival craft parked on the runway, where the player steps out
+    // of it. Aboard, the player is inside that craft, so its parked copy is not drawn.
+    const surface = {
+      ...base.surface,
+      placements: base.surface.placements.filter(
+        placement => placement.id !== ARRIVAL_CRAFT_INSTANCE
+      )
+    };
     const common = {
       bodyTurn: 0,
       display: this.display,
       displayCells: cells,
-      structure: null
+      structure: null,
+      surface
     } as const;
 
     if (vbl < ARRIVAL_DESCENT_END_VBL) {
@@ -1011,6 +1048,8 @@ export class DamoclesArrivalDirector {
     return {
       ...base,
       ...common,
+      // From the leave VBL the player is on foot, and the craft they stepped out of is drawn.
+      ...(onFoot ? { surface: base.surface } : {}),
       bodyName: base.bodyName,
       cell,
       craft: onFoot
