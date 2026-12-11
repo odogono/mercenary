@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 import type { Catalogue } from '../src/catalogue/data.ts';
-import { nearestIsland } from '../src/coast/islands.ts';
+import { classifyPosition, nearestIsland } from '../src/coast/islands.ts';
 import {
   executeDamoclesConsoleCommand,
   parseDamoclesConsoleCommand,
@@ -1097,6 +1097,47 @@ describe('the Selected Island across a Save (#1293)', () => {
           decoded(encoded({ ...saved, selectedIsland: BIRMINGHAM }))
         )
     ).toThrow('saved Selected Island is not an island of this Body');
+  });
+});
+
+/// #1295: aboard from DION NORTH's core, turned south-west and climbing, one pass at a time
+/// until the step selects BIRMINGHAM ISLAND. The crossing lands over BIRMINGHAM ISLAND's north
+/// coast, so the cell measured from DION NORTH's origin is outside its box while the cell
+/// measured from its own is land.
+const northToBirmingham = (): DamoclesSession => {
+  const session = onDion();
+  expect(session.travelToAtlas({ bodyId: 'body-4', x: 3320, z: 1382 })).toEqual(
+    { kind: 'travelled' }
+  );
+  expect(session.captureResume().selectedIsland).toBe('island-dion-06317e');
+  session.throttleKey(0x05);
+  passes(session, 8, { turn: 1 });
+  passes(session, 60);
+  passes(session, 30);
+  passes(session, 20, { pitch: 1 });
+  session.throttleKey(0x0a);
+  for (let pass = 0; pass < 200; pass += 1) {
+    passes(session, 1);
+    if (session.captureResume().selectedIsland !== 'island-dion-06317e') {
+      return session;
+    }
+  }
+  throw new Error('the flight never left DION NORTH');
+};
+describe('the frame the Selected Island changes (#1295)', () => {
+  test("reads the old island's cell against the new island for that frame, then land", () => {
+    const session = northToBirmingham();
+    expect(session.captureResume().selectedIsland).toBe('island-dion-063174');
+    const surface = surfaceOf('body-4');
+    const position = session.snapshot.pose.position;
+    // Measured from BIRMINGHAM ISLAND's own origin, the craft is over its land.
+    expect(
+      classifyPosition(surface, position, session.snapshot.island!).kind
+    ).toBe('land');
+    expect(session.snapshot.landSea).toBe('sea');
+    passes(session, 1);
+    expect(session.captureResume().selectedIsland).toBe('island-dion-063174');
+    expect(session.snapshot.landSea).toBe('land');
   });
 });
 

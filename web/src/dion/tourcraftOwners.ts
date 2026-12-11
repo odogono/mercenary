@@ -19,12 +19,14 @@ const word = (yes: boolean) => (yes ? 65_535 : 0);
 /// `$6F56`, the Land/Sea answer: −1 ($FFFF) sea, 0 an island's core, 1 land. TOLOSA's set-down
 /// reads $FFFF; on another admitted Body beyond METIS it is the shared classification of the
 /// craft's position (#1067) against the Selected Island (#1291); METIS and space keep the
-/// retained word.
+/// retained word. On the frame the Selected Island changes, the cell is measured from the island
+/// it switched from (#1295).
 const landSea = (
   content: TourcraftContent,
   f: TourcraftFlightState,
   held: string | null,
-  retained: number
+  retained: number,
+  measuredFrom: string | null
 ): number => {
   if (f.body === 100) {
     return 65_535;
@@ -40,7 +42,10 @@ const landSea = (
   const kind = classifyPosition(
     coast,
     { x: f.craft.x, y: f.craft.y, z: f.craft.z },
-    coast.islands.find(i => i.id === held)
+    coast.islands.find(i => i.id === held),
+    measuredFrom === null
+      ? undefined
+      : coast.islands.find(i => i.id === measuredFrom)
   ).kind;
   return kind === 'sea' ? 65_535 : kind === 'core' ? 0 : 1;
 };
@@ -49,7 +54,8 @@ export const updateTourcraftOwners = (
   content: TourcraftContent,
   s: DionSnapshot,
   previous: DionSnapshot,
-  skyTail = false
+  skyTail = false,
+  measuredFrom: string | null = null
 ): TourcraftState => {
   const e = s.tourcraft!;
   const f = e.flight;
@@ -126,7 +132,8 @@ export const updateTourcraftOwners = (
                 content,
                 f,
                 e.selectedIsland,
-                old['craft']!['landBits']!
+                old['craft']!['landBits']!,
+                measuredFrom
               ),
               occupancyWord: f.mode === 'foot' ? 63 : 0,
               panelSpeed: f.craft.panelSpeed >>> 0,

@@ -629,6 +629,63 @@ describe('the Selected Island, kept along the path the player took (#1288)', () 
   });
 });
 
+/// The engine's answers on the frame the Selected Island changes (#1295)
+/// (research/damocles-st/scenarios/dion-island-switch-frame-observed.json): each restores a pose
+/// holding DION NORTH, pokes any `via` position, then a core of another island. `switch` is the
+/// classify that first holds the new island; the row is the frame settled after it.
+interface SwitchObservation extends PathReading {
+  readonly id: string;
+  readonly sceneX: number;
+  readonly sceneZ: number;
+  readonly switch: PathReading & {
+    readonly sceneX: number;
+    readonly sceneZ: number;
+  };
+  readonly via?: readonly PathReading[];
+}
+
+describe('the frame the Selected Island changes (#1295)', () => {
+  test('classifies the cell measured from the old island against the new one, then settles', async () => {
+    const surface = await dion();
+    const rows: readonly SwitchObservation[] = (
+      await Bun.file(
+        new URL(
+          '../../research/damocles-st/scenarios/dion-island-switch-frame-observed.json',
+          import.meta.url
+        )
+      ).json()
+    ).observations;
+    expect(rows).toHaveLength(3);
+    const island = (address: number) =>
+      surface.islands.find(i => i.id === recordId(address))!;
+    for (const row of rows) {
+      const old = island(row.via?.at(-1)?.nearestRecord ?? 0x06_31_7e);
+      const next = island(row.switch.nearestRecord);
+      expect(next).not.toBe(old);
+      const at = cellsAt(surface, row.switch);
+      // `$7A2C`/`$7A34` on the switch frame: the old island's origin, not the new one's.
+      expect([
+        Math.round(row.switch.sceneX),
+        Math.round(row.switch.sceneZ)
+      ]).toEqual([
+        Math.round(row.switch.bodyX) - old.origin.x,
+        Math.round(row.switch.bodyZ) - old.origin.z
+      ]);
+      expect({
+        id: row.id,
+        settled: classifyPosition(surface, cellsAt(surface, row), next).kind,
+        switch: classifyPosition(surface, at, next, old).kind
+      }).toEqual({
+        id: row.id,
+        settled: engineClass(row.classification),
+        switch: engineClass(row.switch.classification)
+      });
+      // Measured from the new origin the same frame would read core.
+      expect(classifyPosition(surface, at, next).kind).toBe('core');
+    }
+  });
+});
+
 /// The engine's answers at the #1286 float points: positions within a hundredth of a cell of
 /// the bisector of two DION origins, where `$056490`'s float sum and exact distance pick
 /// different records (research/damocles-st/scenarios/dion-island-float-sweep.json). `raw` is

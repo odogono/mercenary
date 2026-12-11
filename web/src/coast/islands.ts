@@ -312,17 +312,24 @@ export const coastlineEdges = (island: CoastIsland): readonly CoastlineEdge[] =>
 /// authored lattice, found no point where this answer differs from an even-odd fill of the
 /// same polygon: 9,151,488 points, no disagreement (#394). The one tie is a position lying
 /// exactly on a coastline edge, which reads sea here.
+///
+/// `measuredFrom` is the island whose origin the island-local cell is measured from, which is
+/// `island` but on the frame the Selected Island changes (#1295): the frame measures the cell
+/// (`$58F64`, Mercenary III's `$59CE4`) before the classifier searches and installs the new
+/// origin (`$4EB46`, `$4F0D8`), so the switch frame reads the old island's cell against the new
+/// island's boxes and coastline.
 export const classifyPosition = <T extends CoastIsland>(
   surface: CoastSurface<T>,
   position: Vector3,
-  island: T | undefined = nearestIsland(surface, position)
+  island: T | undefined = nearestIsland(surface, position),
+  measuredFrom: CoastIsland | undefined = island
 ): LandSeaAnswer<T> => {
   // No record to measure from is no coast, and so no sea: the same answer the 21 records
   // sharing the coastline-less stub give, whose extent and core boxes are the whole plane.
   if (island === undefined) {
     return { island: undefined, kind: 'core' };
   }
-  const point = localPoint(position, surface.grid, island);
+  const point = localPoint(position, surface.grid, measuredFrom ?? island);
   const [extent, core, ...exclusions] = island.boxes;
   if (extent === undefined || !withinBox(extent, point)) {
     return { island, kind: 'sea' };

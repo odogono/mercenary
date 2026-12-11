@@ -194,6 +194,12 @@ python3 research/damocles-st/scripts/island-classification-probe.py --roms roms 
     --snapshot research/damocles-st/snapshots/dion-north-airborne.sav \
     --points research/damocles-st/scenarios/dion-island-points.json --json > dion.json
 
+# the frame the island changes (#1295): points naming `switchTo` also capture the
+# classify that first holds that island
+python3 research/damocles-st/scripts/island-classification-probe.py --roms roms \
+    --snapshot research/damocles-st/snapshots/dion-north-airborne.sav \
+    --points research/damocles-st/scenarios/dion-island-switch-frame.json --json > switch.json
+
 # score the engine's answers against the transcription of $056490 and $0560F2
 python3 research/damocles-st/scripts/island-points.py score \
     --points research/damocles-st/scenarios/dion-island-points.json --observed dion.json
