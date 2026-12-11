@@ -6,6 +6,12 @@ import baseline from './fixtures/dion-authentic-672.json';
 
 const hash = (bytes: Uint8Array | Uint8ClampedArray) =>
   createHash('sha256').update(bytes).digest('hex');
+/// The candidate's distance comes from `Math.hypot`, which is not correctly rounded: its
+/// last bit differs between platforms, so it is compared to a millionth.
+const settled = <C extends { readonly distance: number } | null>(
+  candidate: C
+): C =>
+  candidate && { ...candidate, distance: Math.round(candidate.distance * 1e6) };
 
 test('Authentic preserves every captured index, palette, composed pixel and planner result along the #672 journeys', async () => {
   let count = 0;
@@ -14,7 +20,7 @@ test('Authentic preserves every captured index, palette, composed pixel and plan
     // `lit` (#1114) is a readout, not a planner result the baseline pins.
     const { lit: _lit, ...stats } = planned.stats;
     expect({
-      candidate: planned.candidate,
+      candidate: settled(planned.candidate),
       horizonRow: planned.horizonRow,
       indexed: hash(planned.frame.pixels),
       land: planned.land,
@@ -22,7 +28,7 @@ test('Authentic preserves every captured index, palette, composed pixel and plan
       palette: planned.palette,
       rgba: hash(rgba),
       stats
-    }).toEqual(expected);
+    }).toEqual({ ...expected, candidate: settled(expected.candidate) });
     count += 1;
   }
   expect(count).toBe(18);

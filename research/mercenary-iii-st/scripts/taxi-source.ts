@@ -38,8 +38,11 @@ export const TAXI_SOURCE_PINS = {
 };
 
 /// The archived I2 modules' shapes, declared here because the current tree no longer
-/// holds the D1 session, its taxi or its codec (#1280). They describe the pinned files
-/// above and change only with them.
+/// holds the D1 session, its taxi or its codec (#1280). The taxi, codec, resume and
+/// controls are declared in full. The snapshot and session borrow the current shared
+/// `DionSnapshot` and `DionSessionBase`, which the archived `DionSession` predates, so a
+/// change to shared session state can still break these types (never the archived code
+/// the audits run); declare the archived shape here if it does.
 export interface SourceTaxi {
   readonly call: boolean;
   readonly cell: number;

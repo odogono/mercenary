@@ -2,12 +2,8 @@ import type { DionAction } from '../src/dion/session.ts';
 import type { TourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
-import { frames, press, until } from './dion-steps.ts';
+import { frames, metisTaxi, press, until } from './dion-steps.ts';
 import { taxiRide } from './tourcraft-journey.ts';
-
-/// METIS's taxi, slot 16 and so the first of the TOURCRAFT session's fleet (#1263).
-const metisTaxi = (session: TourcraftSession) =>
-  session.snapshot.tourcraft!.buses!.buses[0]!;
 
 // R3's 33 controls on six trajectories, expressed by semantic checkpoints at the
 // accepted cadence rather than importing original-engine VBL/CPU timing. They ride

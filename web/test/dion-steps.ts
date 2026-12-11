@@ -5,7 +5,14 @@ import { IDLE } from '../src/gameCore/index.ts';
 /// Journey steps shared by Bun tests, Playwright specs and the browser fixture
 /// (`e2e/dion-fixture.ts`), so this module imports nothing Node or Bun only.
 
-/// METIS's taxi at the opening: slot 16 of the session's fleet (#1263).
+/// METIS's taxi: slot 16 of the session's fleet (#1263).
+export const METIS_TAXI_SLOT = 16;
+export const metisTaxi = (session: TourcraftSession) =>
+  session.snapshot.tourcraft!.buses!.buses.find(
+    bus => bus.slot === METIS_TAXI_SLOT
+  )!;
+
+/// METIS's taxi at the opening, and whether the player rides it.
 export const openingTaxi = (
   session: TourcraftSession
 ): {
@@ -16,9 +23,8 @@ export const openingTaxi = (
   const fleet = session.snapshot.tourcraft!.buses!;
   return {
     counter: fleet.counter,
-    passenger: fleet.ride.passenger !== 0,
-    // The fleet is sorted by slot, so the first is slot 16, the taxi.
-    position: fleet.buses[0]!.position
+    passenger: fleet.ride.passenger === METIS_TAXI_SLOT,
+    position: metisTaxi(session).position
   };
 };
 

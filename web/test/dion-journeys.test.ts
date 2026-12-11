@@ -9,6 +9,7 @@ import {
   press,
   until
 } from './dion-journey.ts';
+import { METIS_TAXI_SLOT, metisTaxi } from './dion-steps.ts';
 
 const content = await loadTestTourcraftContent();
 
@@ -22,14 +23,14 @@ const resume = (session: TourcraftSession): TourcraftSession => {
 /// METIS's taxi, slot 16 of the TOURCRAFT fleet (#1263), and the fleet's ride.
 const taxi = (session: TourcraftSession) => {
   const fleet = session.snapshot.tourcraft!.buses!;
-  const bus = fleet.buses.find(b => b.slot === 16)!;
+  const bus = metisTaxi(session);
   return {
     call: fleet.ride.call,
     cell: bus.cell,
     counter: fleet.counter,
     destination: fleet.ride.destination,
     heading: bus.heading,
-    passenger: fleet.ride.passenger === 16,
+    passenger: fleet.ride.passenger === METIS_TAXI_SLOT,
     position: bus.position
   };
 };
