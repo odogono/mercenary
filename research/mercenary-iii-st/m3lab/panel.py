@@ -470,7 +470,8 @@ def extract_panel(ram: Ram, entry: Ram | None = None) -> dict:
 # palette indices, which the browser reads with its own decoder; the PLTE colours are the
 # ones the panel shows below row 152, so the file also views correctly as the Title Logo,
 # and index 0 (the box's black) is transparent. Every row uses filter 0. Compressed bytes
-# depend on the zlib build, so provenance also hashes the mark (`logo_mark`).
+# depend on the zlib build, so the panel pins the decoded mark (`logo_mark`), not the file:
+# a file hash would carry the zlib build into the served content identity.
 PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 LOGO_IMAGE = 'logo.png'
 LOGO_WIDTH, LOGO_HEIGHT = 64, 32
@@ -536,7 +537,7 @@ def playable_panel(document: dict) -> tuple[dict, bytes]:
     """The served panel (schema 2) and its logo PNG, from a schema 1 panel document.
 
     Only `centre.logo.pixels` changes: it becomes `centre.logo.image`, which names the PNG
-    and pins its bytes and its decoded mark. The logo's provenance is unchanged.
+    and pins its decoded mark. The logo's provenance is unchanged.
     """
     if document.get('kind') != 'panel' or document.get('schemaVersion') != 1:
         raise ValueError('not a schema 1 panel document')
@@ -556,7 +557,6 @@ def playable_panel(document: dict) -> tuple[dict, bytes]:
             'file': LOGO_IMAGE,
             'format': 'PNG, 4-bit indexed, every row filter 0: panel palette indices; PLTE in the '
                       'colours the panel shows below row 152, index 0 transparent',
-            'sha256': hashlib.sha256(image).hexdigest(),
             'markSha256': hashlib.sha256(logo_mark(rows)).hexdigest(),
             'markEncoding': 'four bits per pixel, high nibble first, 32 bytes a row, top row first',
         },

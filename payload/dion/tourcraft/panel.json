@@ -327,7 +327,6 @@
    "image": {
     "file": "logo.png",
     "format": "PNG, 4-bit indexed, every row filter 0: panel palette indices; PLTE in the colours the panel shows below row 152, index 0 transparent",
-    "sha256": "5fa3056ac3dd169244b02888c2aa1d80b23588555fe06c7f5345d22a5f085021",
     "markSha256": "2ce0aa3e12768a922cf46d568a572f1ee0e69a3bc0ad3e1f867ba962e112e98c",
     "markEncoding": "four bits per pixel, high nibble first, 32 bytes a row, top row first"
    }

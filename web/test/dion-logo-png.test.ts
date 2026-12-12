@@ -4,7 +4,6 @@ import { describe, expect, test } from 'bun:test';
 
 import { readDionContent } from '../src/dion/content.ts';
 import { readDionLogoPng } from '../src/dion/logoPng.ts';
-import { sha256 } from '../src/hash/index.ts';
 import {
   dionContent,
   dionLogo,
@@ -27,7 +26,7 @@ const pinned = (
 const served = dionPayload().get('panel')!;
 const image = (
   served.value as {
-    centre: { logo: { image: { markSha256: string; sha256: string } } };
+    centre: { logo: { image: { markSha256: string } } };
   }
 ).centre.logo.image;
 
@@ -82,19 +81,12 @@ const scanlines = (rows: readonly string[], filter = 0): Uint8Array =>
     ])
   );
 
-/// The PNG `bytes`, with `panel.json` re-pinned to its file hash so only the later checks
-/// can refuse it.
-const repinned = async (bytes: Uint8Array) => {
-  const payload = dionPayload();
-  payload.set(
-    'panel',
-    edited(served, { 'centre.logo.image.sha256': await sha256(bytes) })
-  );
-  return readDionContent(payload, dionPresentationDocument(), {
+/// The served panel read with the logo PNG `bytes` in place of the served file.
+const withLogo = (bytes: Uint8Array) =>
+  readDionContent(dionPayload(), dionPresentationDocument(), {
     bytes,
     path: '/payload/dion/tourcraft/logo.png'
   });
-};
 
 describe('the panel logo PNG', () => {
   test('reads back as the logo the pinned D1 panel holds', async () => {
@@ -112,52 +104,41 @@ describe('the panel logo PNG', () => {
     expect(JSON.stringify(pinned).length).toBeGreaterThan(2048);
   });
 
-  test('refuses a PNG whose bytes are not the file panel.json hashes', async () => {
-    const { bytes, path } = dionLogo();
-    const altered = bytes.slice();
-    altered.set([altered.at(-13)! ^ 1], altered.length - 13);
-    await expect(
-      readDionContent(dionPayload(), dionPresentationDocument(), {
-        bytes: altered,
-        path
-      })
-    ).rejects.toThrow(`${path} is not the PNG panel.json hashes`);
+  test('pins the decoded logo, not the file, so the zlib build cannot reach identity', () => {
+    expect(Object.keys(image).sort()).toEqual([
+      'file',
+      'format',
+      'markEncoding',
+      'markSha256'
+    ]);
   });
 
   test('refuses a re-encoded PNG whose indices are not the logo', async () => {
     const changed = [...pinned];
     changed[0] = `1${changed[0]!.slice(1)}`;
-    await expect(repinned(png(scanlines(changed)))).rejects.toThrow(
+    await expect(withLogo(png(scanlines(changed)))).rejects.toThrow(
       'is not the logo panel.json hashes'
     );
   });
 
   test('admits a re-encoding of the same indices', async () => {
-    const content = await repinned(png(scanlines(pinned)));
+    const content = await withLogo(png(scanlines(pinned)));
     expect(content.panel.centre.logo.pixels).toHaveLength(32);
   });
 
   test('refuses filtered rows, another depth and a file that is not a PNG', async () => {
-    await expect(repinned(png(scanlines(pinned, 1)))).rejects.toThrow(
+    await expect(withLogo(png(scanlines(pinned, 1)))).rejects.toThrow(
       'filters row 0'
     );
     const eightBit = png(scanlines(pinned));
     eightBit[8 + 8 + 8] = 8;
-    await expect(
-      readDionLogoPng(
-        { ...image, sha256: await sha256(eightBit) },
-        eightBit,
-        'logo.png'
-      )
-    ).rejects.toThrow('is not a 64 by 32 4-bit indexed PNG');
+    await expect(readDionLogoPng(image, eightBit, 'logo.png')).rejects.toThrow(
+      'is not a 64 by 32 4-bit indexed PNG'
+    );
     const text = new TextEncoder().encode('not a png');
-    await expect(
-      readDionLogoPng(
-        { ...image, sha256: await sha256(text) },
-        text,
-        'logo.png'
-      )
-    ).rejects.toThrow('logo.png is not a PNG');
+    await expect(readDionLogoPng(image, text, 'logo.png')).rejects.toThrow(
+      'logo.png is not a PNG'
+    );
   });
 
   test('refuses a panel that names another file', async () => {

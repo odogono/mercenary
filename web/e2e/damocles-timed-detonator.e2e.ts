@@ -21,14 +21,10 @@ const holding = async (page: Page, placed = false): Promise<void> => {
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
     const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     const saved = new DamoclesSession(content).captureResume();
     const held = placed
       ? ['object-slot-145']
@@ -192,14 +188,10 @@ test('a blast with $7A5A set removes the structure in its cell and the frame sto
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     // GAEA's Models are read before the Save is built, so that it binds UR CITY's structure.
     const first = new DamoclesSession(content);
     first.switchToPose('gaea-ur-city-4-2');

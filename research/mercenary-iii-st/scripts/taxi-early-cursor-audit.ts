@@ -30,7 +30,7 @@ export const auditTaxiEarlyCursorAmbiguity = async () => {
   );
   assert.equal(
     expanded.contentSha256,
-    'ece573d1f22086ca01b4d2c602d49bed30451e5db03c8dfb6a2ffcefdd10a869'
+    'fcb2d45b6f05fdf37572f40ff3b29e3e9cdfb97f322a179b54427868b7cdc215'
   );
   return withTaxiSource(async source => {
     const controls = source.dionControlCaptures(source.content);

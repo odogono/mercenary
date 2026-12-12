@@ -25,14 +25,10 @@ test('a carried Transporter’s digit hops into VOID’s room, and the ring hops
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
     const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     const session = new DamoclesSession(content);
     if (session.switchToPose('eris-transporter-11-8').kind !== 'switched') {
       throw new Error('no eris-transporter-11-8');

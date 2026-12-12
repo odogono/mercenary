@@ -23,14 +23,10 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     let session = new DamoclesSession(content);
     const pose = 'gaea-ur-city-4-2';
     if (session.switchToPose(pose).kind !== 'switched') {

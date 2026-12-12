@@ -14,12 +14,12 @@ const HEIGHT = 32;
 const SPAN = WIDTH / 2;
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/// What `panel.json` says the logo PNG is.
+/// What `panel.json` says the logo PNG is. It pins the decoded indices, not the file: this
+/// reader turns any PNG to the same indices however it was compressed, and compressed bytes
+/// depend on the zlib build, which must not reach the content identity.
 export interface DionLogoImage {
   /// SHA-256 of the logo's indices, four bits a pixel, high nibble first, rows in order.
   readonly markSha256: string;
-  /// SHA-256 of the PNG as served.
-  readonly sha256: string;
 }
 
 const inflate = async (data: Uint8Array): Promise<Uint8Array> =>
@@ -82,16 +82,13 @@ const packed = async (png: Uint8Array): Promise<Uint8Array> => {
   return mark;
 };
 
-/// Read the logo PNG to rows of palette indices, refusing any file whose bytes or whose
-/// decoded indices are not the ones `panel.json` pins.
+/// Read the logo PNG to rows of palette indices, refusing any file whose decoded indices
+/// are not the ones `panel.json` pins.
 export const readDionLogoPng = async (
   image: DionLogoImage,
   png: Uint8Array,
   where: string
 ): Promise<Uint8Array[]> => {
-  if ((await sha256(png)) !== image.sha256) {
-    throw new Error(`${where} is not the PNG panel.json hashes`);
-  }
   let mark: Uint8Array;
   try {
     mark = await packed(png);

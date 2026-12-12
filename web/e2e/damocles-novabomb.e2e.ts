@@ -22,14 +22,10 @@ const primed = async (page: Page): Promise<void> => {
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
     const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     const saved = new DamoclesSession(content).captureResume();
     const sideboard = 84;
     const snapshot = {

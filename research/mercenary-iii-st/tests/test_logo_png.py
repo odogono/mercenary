@@ -26,17 +26,14 @@ class LogoPngTests(unittest.TestCase):
     def test_the_served_png_reads_back_as_the_pinned_logo(self):
         self.assertEqual(read_logo_png(self.png), self.rows)
         image = self.served['centre']['logo']['image']
-        self.assertEqual(hashlib.sha256(self.png).hexdigest(), image['sha256'])
+        self.assertNotIn('sha256', image)
         self.assertEqual(hashlib.sha256(logo_mark(self.rows)).hexdigest(), image['markSha256'])
 
     def test_the_served_panel_is_the_pinned_panel_with_its_logo_moved(self):
         panel, png = playable_panel(self.legacy)
         self.assertEqual(read_logo_png(png), self.rows)
-        # The file hash depends on the zlib build; everything else is exact.
-        strip = lambda doc: {**doc, 'centre': {**doc['centre'], 'logo': {
-            **doc['centre']['logo'], 'image': {k: v for k, v in doc['centre']['logo']['image'].items()
-                                               if k != 'sha256'}}}}
-        self.assertEqual(strip(panel), strip(self.served))
+        # No file hash is served, so the panel does not depend on the zlib build.
+        self.assertEqual(panel, self.served)
         self.assertEqual(panel['schemaVersion'], 2)
         self.assertNotIn('pixels', panel['centre']['logo'])
         self.assertEqual(panel['centre']['logo']['provenance'], self.legacy['centre']['logo']['provenance'])

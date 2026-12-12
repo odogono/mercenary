@@ -29,7 +29,7 @@ export const DION_SCHEMA_VERSIONS = {
   service: 1,
   sound: 1,
   world: 1
-} as const satisfies Record<string, number>;
+} as const satisfies Record<DionDocumentKind, number>;
 export const DION_PAYLOAD = '/payload/dion';
 
 export const DION_DOCUMENTS = [

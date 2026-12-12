@@ -175,14 +175,6 @@ const panelSection = document.getElementById('panel')!;
 const panelScale = document.getElementById('panel-scale')!;
 const panelRoot = document.getElementById('panel-damocles')!;
 
-const requiredBytes = async (pathname: string): Promise<Uint8Array> => {
-  const response = await fetch(pathname);
-  if (!response.ok) {
-    throw new Error(`${pathname} answered HTTP ${response.status}`);
-  }
-  return new Uint8Array(await response.arrayBuffer());
-};
-
 const requiredJson = async (pathname: string): Promise<PayloadDocument> => {
   const response = await fetch(pathname);
   if (!response.ok) {
@@ -229,7 +221,7 @@ try {
   }
   const [loaded, [system, environment], titleLogo, panelDocument, music] =
     await Promise.all([
-      damoclesTitle.load(requiredJson, requiredBytes),
+      damoclesTitle.load(requiredJson),
       // The Gamma System document also carries the Bodies' environment bytes (#1214).
       requiredJson(sitePath('/payload/damocles/system.json')).then(
         document =>

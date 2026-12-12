@@ -96,14 +96,10 @@ export const startFrom = async (
     const { stackBytesUnder } =
       await import('../../src/damocles/stackBytes.ts');
     const { residentSlot } = await import('../../src/damocles/world.ts');
-    const content = await damoclesTitle.load(
-      async pathname => {
-        const text = await (await fetch(pathname)).text();
-        return { text, value: JSON.parse(text) };
-      },
-      async pathname =>
-        new Uint8Array(await (await fetch(pathname)).arrayBuffer())
-    );
+    const content = await damoclesTitle.load(async pathname => {
+      const text = await (await fetch(pathname)).text();
+      return { text, value: JSON.parse(text) };
+    });
     // Moved by the session's own teleport first, so its bound structure is the one the cell
     // selects; the pose is then set within that cell.
     let session = new DamoclesSession(content);

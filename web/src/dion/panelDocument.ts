@@ -222,8 +222,7 @@ export const readDionLogoImage = (
     fail(`centre.logo.image.file is not '${DION_LOGO_IMAGE}'`);
   }
   return {
-    markSha256: sha(image['markSha256'], 'centre.logo.image.markSha256'),
-    sha256: sha(image['sha256'], 'centre.logo.image.sha256')
+    markSha256: sha(image['markSha256'], 'centre.logo.image.markSha256')
   };
 };
 
