@@ -8,11 +8,12 @@ import {
   encodeTourcraftRecord
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 test('ordinary free waiting fires election and mining thresholds with complete Resume futures', () => {
   const control = new TourcraftSession(content);
   const waitTo = (seconds: number) => {

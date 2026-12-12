@@ -28,13 +28,16 @@ if (
   throw new Error('Require restricted evidence and output directories');
 }
 const root = resolve(import.meta.dir, '../..');
-const content = await loadTourcraftContent(async path => {
-  if (path.includes('/catalogue/')) {
-    throw new Error('runtime Catalogue read');
-  }
-  const text = readFileSync(join(root, path), 'utf8');
-  return { text, value: JSON.parse(text) };
-});
+const content = await loadTourcraftContent(
+  async path => {
+    if (path.includes('/catalogue/')) {
+      throw new Error('runtime Catalogue read');
+    }
+    const text = readFileSync(join(root, path), 'utf8');
+    return { text, value: JSON.parse(text) };
+  },
+  async path => new Uint8Array(readFileSync(join(root, path)))
+);
 mkdirSync(output, { recursive: true });
 const hash = (v: Uint8Array | Uint8ClampedArray) =>
   createHash('sha256').update(v).digest('hex');

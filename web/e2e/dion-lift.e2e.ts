@@ -7,12 +7,13 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { encodeTourcraftRecord } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
+import { payloadBytes } from '../test/payload-bytes.ts';
 import { installDionClock } from './dion-clock.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 // Stands in the hall of the METIS building in cell 4 (Floors 0 to 9, pitch 150) and walks
 // through its doorway into the lift car, as the ROM probe does (#835).

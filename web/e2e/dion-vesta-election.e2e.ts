@@ -6,6 +6,7 @@ import { DION_STORAGE } from '../src/dion/save.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { encodeTourcraftRecord } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
+import { payloadBytes } from '../test/payload-bytes.ts';
 
 /// #1086: the REGISTRATION CARD in the browser. The CANDIDATE'S LOG is taken and opened in a
 /// seeded session at the ELECTION REGISTRAR (synthetic admission, ADR 0075); the name and
@@ -14,7 +15,7 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 class Seed extends TourcraftSession {
   target(slot: number) {

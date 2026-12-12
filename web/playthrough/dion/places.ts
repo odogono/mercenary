@@ -47,10 +47,14 @@ const harness = (page: Page) =>
       const { tourcraftFrameWorld } =
         await import('../../src/dion/tourcraftFrame.ts');
       const { dionCellStructure } = await import('../../src/dion/world.ts');
-      const content = await loadTourcraftContent(async path => {
-        const text = await (await fetch(path)).text();
-        return { text, value: JSON.parse(text) };
-      });
+      const content = await loadTourcraftContent(
+        async path => {
+          const text = await (await fetch(path)).text();
+          return { text, value: JSON.parse(text) };
+        },
+        async pathname =>
+          new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+      );
       const metis = tourcraftFrameWorld(content, 3);
       return {
         bodies: content.system.bodies.map(body => ({

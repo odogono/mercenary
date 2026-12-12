@@ -16,11 +16,14 @@ import {
 import { boardOpeningTaxi, frames, press, until } from '../test/dion-steps.ts';
 import { taxiRide } from '../test/tourcraft-journey.ts';
 
-const content = await loadTourcraftContent(async pathname => {
-  const response = await fetch(pathname);
-  const text = await response.text();
-  return { text, value: JSON.parse(text) };
-});
+const content = await loadTourcraftContent(
+  async pathname => {
+    const response = await fetch(pathname);
+    const text = await response.text();
+    return { text, value: JSON.parse(text) };
+  },
+  async pathname => new Uint8Array(await (await fetch(pathname)).arrayBuffer())
+);
 let session = new TourcraftSession(content);
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;

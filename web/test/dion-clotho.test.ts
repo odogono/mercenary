@@ -24,6 +24,7 @@ import {
   replayRoute
 } from './dion-eris-route.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1136: playing on CLOTHO (`body-06`, offset 24, `CLOTHO NEW TOWN` / group 50). #1134's
 /// recorded 19-input leg from ERIS lands the EAGLE on CLOTHO 1,036 cells west of the original
@@ -36,7 +37,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const ledger = JSON.parse(
   readFileSync(

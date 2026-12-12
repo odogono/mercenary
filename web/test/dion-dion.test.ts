@@ -28,6 +28,7 @@ import {
   replayRoute
 } from './dion-eris-route.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1163: playing on DION (`body-04`, offset 16: `BIRMINGHAM ISLAND` / group 2,
 /// `DION NORTH` / group 27, `DION EAST` / group 28). #1161's recorded 13-input leg
@@ -46,7 +47,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const DION = 16;
 const BIRMINGHAM_ISLAND = 2;

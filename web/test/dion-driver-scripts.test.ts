@@ -15,6 +15,7 @@ import {
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { frames, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1262: at a Taxi's Start, `$4DBF4` looks the taxi's key, origin and destination up in the
 /// narrative records and requests the first available Driver Script
@@ -24,7 +25,7 @@ import { frames, until } from './dion-journey.ts';
 const promoted = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 const content = tourcraftNarrativeContent(promoted);
 /// METIS's taxi key, read from its group's exported list like every other (#1263).
 const METIS_TAXI_KEY = taxiKey(promoted, 3, 16);

@@ -49,11 +49,12 @@ import {
 } from '../src/dion/tourcraftState.ts';
 import { blendPlacements } from '../src/enhanced/interpolation.ts';
 import { press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const FLAG_ELECTED = 0x09;
 const FLAG_WON = 0x16;

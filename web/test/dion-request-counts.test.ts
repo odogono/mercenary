@@ -12,6 +12,7 @@ import {
 import { withTaxiSource } from '../../research/mercenary-iii-st/scripts/taxi-source.ts';
 import type { DionScriptState } from '../src/dion/script.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 test('complete narrative CFG abstraction certifies bounded request counts without claiming full source classes', async () => {
   const audit = await auditTaxiRequestCounts();
@@ -54,9 +55,9 @@ test('a natural partial busy script message certifies its actual face updates ra
       'utf8'
     );
     return { text, value: JSON.parse(text) };
-  });
+  }, payloadBytes);
   expect(expanded.contentSha256).toBe(
-    '42e929e9797ec380c265dbccd4628d000facebbc00f15f6a8c2ce810a9ff281a'
+    'fcb2d45b6f05fdf37572f40ff3b29e3e9cdfb97f322a179b54427868b7cdc215'
   );
   const programmes = expanded.programmes as unknown as {
     faceSequences: Record<string, { alternate: number[]; base: number[] }>;

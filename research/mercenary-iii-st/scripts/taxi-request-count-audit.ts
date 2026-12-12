@@ -241,10 +241,13 @@ export const auditTaxiRequestCounts = async ({ maxStates = 100_000 } = {}) => {
       'utf8'
     );
     return { text, value: JSON.parse(text) };
-  });
+  },
+  async (path) =>
+    new Uint8Array(readFileSync(join(import.meta.dir, '../../..', path.slice(1)))),
+  );
   assert.equal(
     expanded.contentSha256,
-    '42e929e9797ec380c265dbccd4628d000facebbc00f15f6a8c2ce810a9ff281a'
+    'fcb2d45b6f05fdf37572f40ff3b29e3e9cdfb97f322a179b54427868b7cdc215'
   );
   const sequences = record(
     record(expanded.programmes, 'programmes')['faceSequences'],

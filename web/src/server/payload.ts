@@ -1,11 +1,13 @@
 import { join } from 'node:path';
 
-/// The payload's only binary files, by exact path: the two typefaces and the Title Logos.
+/// The payload's only binary files, by exact path: the two typefaces, the Title Logos and
+/// Mercenary III's centre-box logo, which is its Title Logo too (#701).
 const BINARY_FILES = new Map([
   ['/payload/fonts/mercenary.woff2', 'font/woff2'],
   ['/payload/fonts/damocles.woff2', 'font/woff2'],
   ['/payload/targ-st/title.png', 'image/png'],
-  ['/payload/damocles/title.png', 'image/png']
+  ['/payload/damocles/title.png', 'image/png'],
+  ['/payload/dion/tourcraft/logo.png', 'image/png']
 ]);
 
 /// Whether an `Accept-Encoding` header admits gzip. A `q=0` weight is a refusal, so it

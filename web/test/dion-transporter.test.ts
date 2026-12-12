@@ -13,11 +13,12 @@ import {
 } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 class TransporterSession extends TourcraftSession {
   readonly heard: string[] = [];

@@ -1,3 +1,4 @@
+import { DION_LOGO_IMAGE, type DionLogoImage } from './logoPng.ts';
 import { fail, int, ints, list, record, text, word } from './read.ts';
 
 /// `payload/dion/panel.json`: the instrument panel of the Mercenary III research
@@ -204,8 +205,31 @@ export const centreArt = (value: unknown, path: string): Uint8Array[] => {
   return rows.map((row, index) => nibbles(row, `${path}[${index}]`, 64));
 };
 
-export const readDionPanelBody = (
+const sha = (value: unknown, path: string): string => {
+  const raw = text(value, path);
+  return /^[\da-f]{64}$/.test(raw) ? raw : fail(`${path} is not a SHA-256`);
+};
+
+/// What the panel says its logo PNG is (#701). The logo's indices are not in the document;
+/// the PNG carries them, read by `readDionLogoPng`.
+export const readDionLogoImage = (
   raw: Record<string, unknown>
+): DionLogoImage => {
+  const centre = record(raw['centre'], 'centre');
+  const logo = record(centre['logo'], 'centre.logo');
+  const image = record(logo['image'], 'centre.logo.image');
+  if (image['file'] !== DION_LOGO_IMAGE) {
+    fail(`centre.logo.image.file is not '${DION_LOGO_IMAGE}'`);
+  }
+  return {
+    markSha256: sha(image['markSha256'], 'centre.logo.image.markSha256')
+  };
+};
+
+/// Read the panel, given the logo's rows of palette indices from its PNG.
+export const readDionPanelBody = (
+  raw: Record<string, unknown>,
+  logoPixels: readonly Uint8Array[]
 ): DionPanelDocument => {
   const art = record(raw['panelArt'], 'panelArt');
   if (art['width'] !== 320 || art['height'] !== 64 || art['top'] !== 136) {
@@ -273,7 +297,7 @@ export const readDionPanelBody = (
       },
       logo: {
         ...card4(logoColours, 'centre.logo.colours'),
-        pixels: centreArt(logo['pixels'], 'centre.logo.pixels')
+        pixels: logoPixels
       },
       taxicard: {
         bands: { footer: band('footer'), title: band('title') },

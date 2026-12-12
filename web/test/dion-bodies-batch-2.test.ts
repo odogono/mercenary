@@ -24,6 +24,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1226 (Map 5 Batch 2): offer gas giants TRITON (`body-19`, `$4C`, `$6FDD = 120`)
 /// and JUNO (`body-22`, `$58`, `$6FDD = 180`), implement the `$59CAC..$59CCA -> $56ADC`
@@ -33,7 +34,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const PRESSURE_MESSAGE = 'PRESSURE TOO HIGH - EMERGENCY ESCAPE ACTIVATED';
 

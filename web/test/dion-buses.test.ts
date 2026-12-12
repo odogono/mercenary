@@ -10,6 +10,7 @@ import {
   type DionBusService
 } from '../src/dion/buses.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// Expected values come from the #1067 reference model
 /// (restricted/mercenary-iii-1067/probe/service_model.py), which reproduces the #1065
@@ -17,7 +18,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 /// slot, X, Y, Z, yaw, cell, progress, route index, incX, incZ, heading
 type BusRow = readonly [

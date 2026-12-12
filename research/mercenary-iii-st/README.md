@@ -245,7 +245,7 @@ The bounded TOURCRAFT export is implemented by `m3lab.tourcraft_export`, with it
 | `geometry.py` | Cells, structures, regions, details, ground, islands, models | `$5600C`, `$5AD2C..$5B2D2`, `$54AEE..$54D20`, `$56204`, `$5761A`, `$571A8`, `$545AE..$549BA` |
 | `world.py` | `world.json`: the fifteen occupied cells, residents, palettes, glyphs, frame facts | Above, plus `$55C58`, `$5A578`, `$7CA2`, `$3E000` |
 | `sky.py` | `world.json`: METIS observer/phase, 1,868 star records, colours and empty horizon | #646, `$50B10`, `$50B66`, `$571A8` |
-| `panel.py` | `panel.json`: artwork, centre box, fonts, strings, readout fields | `$59C2C`, `$4ED8E`, `$53294`, per-field writers |
+| `panel.py` | `panel.json`: artwork, centre box, fonts, strings, readout fields; `playable_panel` serves the centre-box logo as `tourcraft/logo.png` (#701) | `$59C2C`, `$4ED8E`, `$53294`, per-field writers |
 | `text.py`, `scripts.py` | `messages.json`, `scripts.json` | `$52AC4`, `$52860..$53002` |
 | `sound.py` | `sound.json` | `$530FC`, `$4CB54`/`$4CB6C` |
 | `service.py` | `service.json` | `$41F18`, `$51CA2`, `$518AC` |

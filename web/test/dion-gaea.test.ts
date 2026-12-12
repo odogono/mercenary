@@ -24,6 +24,7 @@ import {
   replayRoute
 } from './dion-eris-route.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1154: playing on GAEA (`body-08`, offset 32: `UR CITY` / group 7, `VULCAN ISLAND` /
 /// group 14, `CHALDEA METROPOLIS` / group 15). #1152's recorded 13-input leg from ERIS lands
@@ -40,7 +41,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const GAEA = 32;
 const UR_CITY = 7;

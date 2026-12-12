@@ -8,6 +8,7 @@ import {
   type DionDocumentKind,
   type DionSource
 } from './documents.ts';
+import { readDionLogoPng } from './logoPng.ts';
 import {
   readDionMessages,
   readDionScripts,
@@ -18,7 +19,11 @@ import {
   type DionService,
   type DionSoundProgramme
 } from './narrative.ts';
-import { readDionPanelBody, type DionPanelDocument } from './panelDocument.ts';
+import {
+  readDionLogoImage,
+  readDionPanelBody,
+  type DionPanelDocument
+} from './panelDocument.ts';
 import {
   DION_PRESENTATION_PATH,
   checkCoverage,
@@ -57,11 +62,20 @@ export const contentIdentity = async (
   texts: readonly string[]
 ): Promise<string> => sha256(texts.join('\u0000'));
 
-/// Read the six payload documents and the authored presentation, refusing any that
-/// belong to another Title or baseline, or that came from a different capture.
+/// The panel's logo PNG as served, and the path it was served at (#701).
+export interface DionLogoFile {
+  readonly bytes: Uint8Array;
+  readonly path: string;
+}
+
+/// Read the six payload documents, the panel's logo PNG and the authored presentation,
+/// refusing any that belong to another Title or baseline, or that came from a different
+/// capture. The logo PNG is pinned by `panel.json`, so the content identity, which covers
+/// that document's text, covers the PNG too.
 export const readDionContent = async (
   documents: ReadonlyMap<DionDocumentKind, PayloadDocument>,
-  presentation: PayloadDocument
+  presentation: PayloadDocument,
+  logo: DionLogoFile
 ): Promise<DionContent> => {
   const headers = new Map<
     DionDocumentKind,
@@ -89,8 +103,17 @@ export const readDionContent = async (
   const world = labelled(dionDocumentPath('world'), () =>
     readDionWorldBody(body('world'), source)
   );
+  const logoPixels = await readDionLogoPng(
+    labelled(dionDocumentPath('panel'), () => readDionLogoImage(body('panel'))),
+    logo.bytes,
+    logo.path
+  ).catch((error: unknown) => {
+    throw new DionDocumentError(
+      error instanceof Error ? error.message : String(error)
+    );
+  });
   const panel = labelled(dionDocumentPath('panel'), () =>
-    readDionPanelBody(body('panel'))
+    readDionPanelBody(body('panel'), logoPixels)
   );
   const messages = labelled(dionDocumentPath('messages'), () =>
     readDionMessages(body('messages'), 'messages')
@@ -130,17 +153,3 @@ export const readDionContent = async (
 };
 
 const DION_PAYLOAD_LABEL = '/payload/dion';
-
-/// Fetch and read the Destination's documents.
-export const loadDionContent = async (
-  fetch: (pathname: string) => Promise<PayloadDocument>
-): Promise<DionContent> => {
-  const [presentation, ...loaded] = await Promise.all([
-    fetch(DION_PRESENTATION_PATH),
-    ...DION_DOCUMENTS.map(kind => fetch(dionDocumentPath(kind)))
-  ]);
-  return readDionContent(
-    new Map(DION_DOCUMENTS.map((kind, index) => [kind, loaded[index]!])),
-    presentation!
-  );
-};

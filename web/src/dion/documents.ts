@@ -20,7 +20,16 @@ import {
 /// The pinned STX: `Mercenary III.STX`, 512,160 bytes.
 export const DION_PROGRAM_SHA256 =
   '4e8b74122910bcaa109b944eebb6f0ec18fdeb1175c34eea3c932d0e1b18b62c';
-export const DION_SCHEMA_VERSION = 1;
+/// The schema each document is read at. The served panel is at 2: its logo moved to a PNG
+/// (#701).
+export const DION_SCHEMA_VERSIONS = {
+  messages: 1,
+  panel: 2,
+  scripts: 1,
+  service: 1,
+  sound: 1,
+  world: 1
+} as const satisfies Record<DionDocumentKind, number>;
 export const DION_PAYLOAD = '/payload/dion';
 
 export const DION_DOCUMENTS = [
@@ -61,9 +70,9 @@ export const readDionHeader = (
 ): { readonly body: Record<string, unknown>; readonly source: DionSource } => {
   const raw = record(value, kind);
   const version = int(raw['schemaVersion'], `${kind}.schemaVersion`, 0);
-  if (version !== DION_SCHEMA_VERSION) {
+  if (version !== DION_SCHEMA_VERSIONS[kind]) {
     fail(
-      `${kind}.schemaVersion is ${version}; this build reads ${DION_SCHEMA_VERSION}`
+      `${kind}.schemaVersion is ${version}; this build reads ${DION_SCHEMA_VERSIONS[kind]}`
     );
   }
   if (raw['kind'] !== kind) {

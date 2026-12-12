@@ -11,11 +11,12 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 // The METIS building in cell 4: structure slot 154, Floors 0 to 9 at a pitch of 150, a
 // lift car at X −320..0, Z −1380..−1160 behind the doorway region `$83FC` and door `$254`.

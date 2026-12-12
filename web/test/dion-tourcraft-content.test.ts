@@ -11,6 +11,7 @@ import {
 } from '../src/dion/tourcraftContent.ts';
 import { payloadResponse } from '../src/server/payload.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const root = resolve(import.meta.dir, '../..');
 const documents = (): Map<string, PayloadDocument> => {
@@ -34,7 +35,7 @@ const load = (docs: Map<string, PayloadDocument>) =>
       throw new Error(`${path}: not served`);
     }
     return doc;
-  });
+  }, payloadBytes);
 interface TestDocument {
   geometry: { record: string };
   kind: string;

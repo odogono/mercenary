@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { CADENCE_SHIFT, ERIS_ROUTE, replayRoute } from './dion-eris-route.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1076: Dion replays #1065's recorded METIS-to-ERIS route from a New Game on the route's own
 /// inputs, with no seeded position or arrival
@@ -12,7 +13,7 @@ import { CADENCE_SHIFT, ERIS_ROUTE, replayRoute } from './dion-eris-route.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const { boarded, landingFrame, landingSystem, trace } = ERIS_ROUTE;
 const before = (word: number) => (w: number, given: number) =>

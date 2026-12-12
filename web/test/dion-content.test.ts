@@ -4,6 +4,7 @@ import { readDionContent } from '../src/dion/content.ts';
 import { DION_PROGRAM_SHA256 } from '../src/dion/documents.ts';
 import {
   dionContent,
+  dionLogo,
   dionPayload,
   dionPresentationDocument,
   edited
@@ -32,7 +33,7 @@ describe('the Mercenary III content boundary', () => {
       edited(payload.get('world')!, { 'roads.corners': [] })
     );
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('roads.corners');
   });
 
@@ -109,7 +110,7 @@ describe('the Mercenary III content boundary', () => {
       edited(payload.get('world')!, { 'source.title': 'damocles' })
     );
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('belongs to Title "damocles", not dion');
   });
 
@@ -122,7 +123,7 @@ describe('the Mercenary III content boundary', () => {
       })
     );
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('not the pinned Mercenary III baseline');
   });
 
@@ -135,20 +136,20 @@ describe('the Mercenary III content boundary', () => {
       })
     );
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('different capture runs');
   });
 
   test('refuses another schema and a renamed kind', async () => {
     const payload = dionPayload();
-    payload.set('panel', edited(payload.get('panel')!, { schemaVersion: 2 }));
+    payload.set('panel', edited(payload.get('panel')!, { schemaVersion: 1 }));
     await expect(
-      readDionContent(payload, dionPresentationDocument())
-    ).rejects.toThrow('schemaVersion is 2');
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
+    ).rejects.toThrow('schemaVersion is 1; this build reads 2');
     const renamed = dionPayload();
     renamed.set('scripts', edited(renamed.get('scripts')!, { kind: 'world' }));
     await expect(
-      readDionContent(renamed, dionPresentationDocument())
+      readDionContent(renamed, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('declares kind "world"');
   });
 
@@ -161,7 +162,7 @@ describe('the Mercenary III content boundary', () => {
       })
     );
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('names a missing plan vertex');
     const truncated = dionPayload();
     truncated.set(
@@ -173,7 +174,7 @@ describe('the Mercenary III content boundary', () => {
       })
     );
     await expect(
-      readDionContent(truncated, dionPresentationDocument())
+      readDionContent(truncated, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('the 64 ID messages');
   });
 
@@ -188,7 +189,7 @@ describe('the Mercenary III content boundary', () => {
       }
     });
     await expect(
-      readDionContent(payload, dionPresentationDocument())
+      readDionContent(payload, dionPresentationDocument(), dionLogo())
     ).rejects.toThrow('/payload/dion/world.json');
   });
 
@@ -196,18 +197,18 @@ describe('the Mercenary III content boundary', () => {
     const presentation = edited(dionPresentationDocument(), {
       'coverage.0.status': 'gap'
     });
-    await expect(readDionContent(dionPayload(), presentation)).rejects.toThrow(
-      'is a required I1 gap'
-    );
+    await expect(
+      readDionContent(dionPayload(), presentation, dionLogo())
+    ).rejects.toThrow('is a required I1 gap');
   });
 
   test('every recovered coverage item names a record the payload holds', async () => {
     const presentation = edited(dionPresentationDocument(), {
       'coverage.0.in': 'world.structures.999'
     });
-    await expect(readDionContent(dionPayload(), presentation)).rejects.toThrow(
-      'which the payload does not hold'
-    );
+    await expect(
+      readDionContent(dionPayload(), presentation, dionLogo())
+    ).rejects.toThrow('which the payload does not hold');
   });
 
   test('closes I2 content gaps and explicitly retains D1 visual waivers', async () => {

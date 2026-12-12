@@ -7,6 +7,7 @@ import { TOURCRAFT_SAVE_SCHEMA_VERSION } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import type { DionControlOperation } from '../test/dion-controls.ts';
 import { boardOpeningTaxi } from '../test/dion-steps.ts';
+import { payloadBytes } from '../test/payload-bytes.ts';
 import { continueTourcraft } from '../test/tourcraft-journey.ts';
 import { installDionClock } from './dion-clock.ts';
 
@@ -15,7 +16,7 @@ import { installDionClock } from './dion-clock.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 const control = new TourcraftSession(content);
 const operations: DionControlOperation[] = [];
 const prefix = new Proxy(control, {

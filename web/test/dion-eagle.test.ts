@@ -13,11 +13,12 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { BrowserControlProfile } from '../src/shell/input.ts';
 import { frames, press, until } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 class EagleSession extends TourcraftSession {
   protected override admissionFlags(): number {
     return 0x40_00;

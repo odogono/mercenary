@@ -5,6 +5,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// #1086: the election on VESTA. The ELECTION REGISTRAR's location triggers, the REGISTRATION
 /// CARD's name and Return, script `$0F`'s registration and the election result's candidate
@@ -13,7 +14,7 @@ import { frames, press } from './dion-journey.ts';
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const bcd = (v: number) => (Math.floor(v / 10) << 4) | (v % 10);
 

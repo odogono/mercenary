@@ -1,15 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { readDionContent, type DionContent } from '../src/dion/content.ts';
+import {
+  readDionContent,
+  type DionContent,
+  type DionLogoFile
+} from '../src/dion/content.ts';
 import {
   DION_DOCUMENTS,
   type DionDocumentKind
 } from '../src/dion/documents.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
 
-/// The tracked Mercenary III documents, read from disk as the dev server serves them.
+/// The tracked Mercenary III documents, read from disk as the dev server serves them. The
+/// panel is the served copy under `tourcraft/`, the only one that carries its logo as a PNG
+/// (#701); the pinned `payload/dion/panel.json` is an export input.
 const ROOT = join(import.meta.dir, '..', '..');
+const SERVED = '/payload/dion/tourcraft';
 
 const document = (path: string): PayloadDocument => {
   const text = readFileSync(join(ROOT, path), 'utf8');
@@ -18,8 +25,18 @@ const document = (path: string): PayloadDocument => {
 
 export const dionPayload = (): Map<DionDocumentKind, PayloadDocument> =>
   new Map(
-    DION_DOCUMENTS.map(kind => [kind, document(`payload/dion/${kind}.json`)])
+    DION_DOCUMENTS.map(kind => [
+      kind,
+      document(
+        kind === 'panel' ? `${SERVED}/panel.json` : `payload/dion/${kind}.json`
+      )
+    ])
   );
+
+export const dionLogo = (): DionLogoFile => {
+  const path = `${SERVED}/logo.png`;
+  return { bytes: new Uint8Array(readFileSync(join(ROOT, path))), path };
+};
 
 export const dionPresentationDocument = (): PayloadDocument =>
   document('web/dion/metis.json');
@@ -50,6 +67,10 @@ export const edited = (
 let cached: Promise<DionContent> | undefined;
 
 export const dionContent = (): Promise<DionContent> => {
-  cached ??= readDionContent(dionPayload(), dionPresentationDocument());
+  cached ??= readDionContent(
+    dionPayload(),
+    dionPresentationDocument(),
+    dionLogo()
+  );
   return cached;
 };

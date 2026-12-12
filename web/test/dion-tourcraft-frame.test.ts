@@ -17,6 +17,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const sine = (a: number) => Math.sin((((a & 1023) + 0.5) * 2 * Math.PI) / 1024);
 const cosine = (a: number) => sine(a + 256);
@@ -57,7 +58,7 @@ const admitted = () =>
       'utf8'
     );
     return { text, value: JSON.parse(text) };
-  });
+  }, payloadBytes);
 test('promoted METIS and TOLOSA worlds cover every cell with their admitted geometry', async () => {
   const content = await admitted();
   for (const group of [3, 23] as const) {

@@ -16,11 +16,12 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { DION_EXPLOSIVE_ARMED_MODEL } from '../src/dion/tourcraftState.ts';
 import { IDLE } from '../src/gameCore/index.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 /// DION NORTH (group 27, origin [3316, 1378]) six mine sites and safe drop coordinates
 /// within `gap < 256` (`$10 << 4`) of `detail-024bcc`'s scaled extent rectangle.

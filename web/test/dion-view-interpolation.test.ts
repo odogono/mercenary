@@ -12,6 +12,7 @@ import {
   type TourcraftSkyView
 } from '../src/dion/tourcraftSky.ts';
 import { ViewInterpolator } from '../src/enhanced/interpolation.ts';
+import { payloadBytes } from './payload-bytes.ts';
 
 /// Mercenary III's Enhanced view between frames (ADR 0078): its Bodies turn with the Body's
 /// whole phase, and its doors open part way, where the frame holds them.
@@ -19,7 +20,7 @@ import { ViewInterpolator } from '../src/enhanced/interpolation.ts';
 const tourcraft = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
-});
+}, payloadBytes);
 
 const TICK = 1 / 50;
 
