@@ -29,7 +29,9 @@ class Seed extends TourcraftSession {
       }
     };
   }
-  /// The System state at the original's landing entry over Eris (#1065), arrival raised.
+  /// The System state at the original's Body Landing entry `$5A15E` over Eris (#1065),
+  /// stopped with hold cleared so the next space frame runs Body Landing through the scan.
+  /// Mirrors `overEris` in `test/dion-eris.test.ts`: manual flight holds no pending arrival (#1075).
   overEris() {
     const e = this.state.tourcraft!,
       f = e.flight!;
@@ -39,17 +41,41 @@ class Seed extends TourcraftSession {
         ...e,
         flight: {
           ...f,
-          arrival: 44,
-          space: { ...f.space, x: 238_813, y: 93, z: 719_032 }
+          arrival: null,
+          craft: {
+            ...f.craft,
+            speed: 0xff_00_10_00,
+            throttle: 0xff_00_10_00
+          },
+          space: {
+            ...f.space,
+            hold: 0,
+            x: 238_813,
+            y: 93,
+            z: 719_032
+          }
         },
-        phases: e.phases.map((p, i) => (i === 44 / 4 ? 0x1d_72_7c : p))
+        // The Save carries the craft owner too, so it must agree with the stopped craft.
+        owners: {
+          ...e.owners,
+          craft: {
+            ...e.owners['craft'],
+            speed: 0xff_00_10_00,
+            throttle: 0xff_00_10_00
+          }
+        },
+        // Subtract four ticks of Eris's rotation rate (321) so `phases[11]` equals `$1D727C`
+        // when the next EAGLE frame runs.
+        phases: e.phases.map((p, i) =>
+          i === 44 / 4 ? 0x1d_72_7c - 4 * 321 : p
+        )
       }
     };
   }
 }
 
 // Board the EAGLE on METIS and fly it into space in the session, as the unit tests do; the
-// arrival over Eris is set from #1065's landing entry (synthetic admission, ADR 0075).
+// state over Eris is set from #1065's landing entry (synthetic admission, ADR 0075).
 const seed = new Seed(content);
 for (const [slot, action] of [
   [181, 'take'],
