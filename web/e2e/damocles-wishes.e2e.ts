@@ -23,6 +23,7 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
       damoclesSaveIdentity,
       encodeDamoclesSave
     } = await import('../src/damocles/save.ts');
+    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
     const content = await damoclesTitle.load(async pathname => {
       const text = await (await fetch(pathname)).text();
       return { text, value: JSON.parse(text) };
@@ -41,6 +42,9 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
       throw new Error(`no ${pose}`);
     }
     const saved = session.captureResume();
+    if (saved.stackBytes === undefined) {
+      throw new Error('the captured Resume has no Carried Stack bytes');
+    }
     const carried = ['object-slot-131', 'object-slot-95'];
     const snapshot = {
       ...saved,
@@ -67,7 +71,9 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
             ? { ...trigger, armed: false }
             : trigger
         )
-      }
+      },
+      // The Carried Stack's bytes stand under the carried slots, or the Resume is refused.
+      stackBytes: stackBytesUnder(saved.stackBytes, [131, 95])
     };
     return encodeDamoclesSave({
       identity: damoclesSaveIdentity(
