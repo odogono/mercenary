@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { BensonChannel } from '../src/benson/channel.ts';
-import { TalkHost, type TalkScript } from '../src/talk/host.ts';
+import { TargTalkHost, type TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { SURFACE, room } from '../src/world/index.ts';
 import { FakeWorld } from './fixtures/fakeWorld.ts';
@@ -16,21 +16,26 @@ const HANGAR = 5;
 const PRISON = 81;
 
 /// A Talk Script that does `body` when the game begins.
-const onBegin = (body: string): TalkScript => ({
+const onBegin = (body: string): TargTalkScript => ({
   name: 'test',
   replaces: [],
   source: `on begin\n${body}\nend begin\n`
 });
 
-const run = (world: FakeWorld, body: string): TalkHost => {
-  const host = new TalkHost([onBegin(body)], new BensonChannel(text), world, {
-    random: () => 0
-  });
+const run = (world: FakeWorld, body: string): TargTalkHost => {
+  const host = new TargTalkHost(
+    [onBegin(body)],
+    new BensonChannel(text),
+    world,
+    {
+      random: () => 0
+    }
+  );
   host.begin();
   return host;
 };
 
-const failures = (host: TalkHost) =>
+const failures = (host: TargTalkHost) =>
   host.reports.filter(
     report => report.kind !== 'run end' || report.outcome !== 'completed'
   );

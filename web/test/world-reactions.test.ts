@@ -9,11 +9,11 @@ import {
 } from '../src/session/index.ts';
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { createSessionResumePersistence } from '../src/shell/resume.ts';
-import type { TalkScript } from '../src/talk/host.ts';
 import {
   ReactionLimitError,
   type ReactionLimits
 } from '../src/talk/reactionBudget.ts';
+import type { TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World, room } from '../src/world/index.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
@@ -57,7 +57,7 @@ const content = {
     }
   ]
 };
-const script = (source: string): TalkScript => ({
+const script = (source: string): TargTalkScript => ({
   name: 'shrine',
   replaces: [],
   source
@@ -106,7 +106,8 @@ end begin
   });
 
   test('preserves separate object moves, queries current state, and returns reaction effects once', () => {
-    const session = create(roundTrip);
+    // Exactly enough for lost and received, charged once across session and host.
+    const session = create(roundTrip, { events: 2, fuel: 100_000 });
     const before = balance(session);
     const settled = session.begin();
     expect(() => session.captureSaveSnapshot()).not.toThrow();

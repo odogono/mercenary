@@ -1,5 +1,7 @@
 # Run Targ's scripts as Talk Scripts
 
+[ADR 0101](0101-share-northtalk-across-the-titles.md) extends Talk Scripts to Damocles and Mercenary III and shares the host across all three Titles. It replaces Targ's rules for overlapping prompts, system messages interrupting questions, restoring unfinished dialogue and dropping active Runs after script edits. The original Targ decision follows.
+
 Accepted, 2026-10-18. Amended by [ADR 0083](0083-step-targs-simulation-in-seconds.md): Talk Scripts reach the world through the World Port, World Events are delivered within the step they happen in, and Talk timing is in seconds rather than Benson ticks. Targ's game logic moves from Benson Scripts to **Talk Scripts**: maintained NorthTalk source, run on [`@northtalk/ts`](https://www.npmjs.com/package/@northtalk/ts)'s TS Core inside the Gameplay Session. This supersedes [ADR 0045](0045-author-scripts-as-named-typescript-steps.md) for Targ. ADR 0045 rejected linear scripts because a suspended JavaScript stack can't be saved; a NorthTalk Run's suspended state is a serializable continuation, so Talk Scripts read as linear dialogue and still save mid-wait. ADR 0045 continues to govern Damocles. Three spikes are the evidence ([the report](../research/targ-talk-scripts.md)).
 
 ## Decision

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { BensonChannel } from '../src/benson/channel.ts';
-import { TalkHost, type RegionScript } from '../src/talk/host.ts';
+import { TargTalkHost, type RegionScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { FakeWorld } from './fixtures/fakeWorld.ts';
 import { loadPayload } from './replay/artifacts.ts';
@@ -44,9 +44,9 @@ const scripts = [
 const host = (
   world: FakeWorld,
   regions: readonly RegionScript[],
-  saved?: ReturnType<TalkHost['captureSaveSnapshot']>
+  saved?: ReturnType<TargTalkHost['captureSaveSnapshot']>
 ) =>
-  new TalkHost(
+  new TargTalkHost(
     scripts,
     new BensonChannel(text),
     world,

@@ -57,14 +57,14 @@ import type {
   UndergroundDocument
 } from '../payload/documents.ts';
 import { indoorScene, type IndoorScene } from '../scene/index.ts';
-import {
-  TalkHost,
-  type TalkHostOptions,
-  type TalkScript
-} from '../talk/host.ts';
 import { ReactionBudget, ReactionLimitError } from '../talk/reactionBudget.ts';
 import type { TalkSaveSnapshot } from '../talk/save.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
+import {
+  TargTalkHost,
+  type TargTalkHostOptions,
+  type TargTalkScript
+} from '../talk/targ.ts';
 import type { WorldPort } from '../talk/worldPort.ts';
 import {
   SURFACE,
@@ -773,7 +773,7 @@ export class GameplaySession {
   /// The Benson Display, where messages play.
   benson: BensonChannel | undefined;
   /// The Talk Scripts, once `useTalkScripts` has loaded them (ADR 0080).
-  talk: TalkHost | undefined;
+  talk: TargTalkHost | undefined;
   private rewired = new Map<number, Alternate>();
   /// The Site Ledger, owned here (ADR 0018). Absent when the content carries no Sites.
   private sites: SiteLedger | undefined;
@@ -1009,8 +1009,8 @@ export class GameplaySession {
     content: SessionContent,
     benson: BensonChannel,
     talk: {
-      readonly options?: TalkHostOptions;
-      readonly scripts: readonly TalkScript[];
+      readonly options?: TargTalkHostOptions;
+      readonly scripts: readonly TargTalkScript[];
     }
   ): { readonly opening: SettledStep; readonly session: GameplaySession } {
     const session = new GameplaySession(content, openingPlayer(), benson);
@@ -1025,8 +1025,8 @@ export class GameplaySession {
     benson: BensonChannel | undefined,
     snapshot: SaveSnapshot,
     talk?: {
-      readonly options?: TalkHostOptions;
-      readonly scripts: readonly TalkScript[];
+      readonly options?: TargTalkHostOptions;
+      readonly scripts: readonly TargTalkScript[];
     }
   ): GameplaySession {
     validateSnapshotReferences(content, snapshot);
@@ -2100,10 +2100,10 @@ export class GameplaySession {
   /// Loads or restores the session's Talk Scripts. They hear World Events
   /// and Player Input and share its Benson Display.
   useTalkScripts(
-    scripts: readonly TalkScript[],
-    options: TalkHostOptions = {},
+    scripts: readonly TargTalkScript[],
+    options: TargTalkHostOptions = {},
     saved?: TalkSaveSnapshot
-  ): TalkHost {
+  ): TargTalkHost {
     this.requireRunning();
     if (this.benson === undefined) {
       throw new Error('Talk Scripts need the Benson Display and host state');
@@ -2117,7 +2117,7 @@ export class GameplaySession {
         );
       }
     }
-    this.talk = new TalkHost(
+    this.talk = new TargTalkHost(
       scripts,
       benson,
       this.worldPort(),
@@ -2283,11 +2283,12 @@ export class GameplaySession {
       if (batch.length === 0) {
         return delivered;
       }
-      for (const event of batch) {
-        budget.deliver(event);
+      if (this.talk === undefined) {
+        budget.deliverBatch(batch);
+      } else {
+        this.talk.deliver(batch);
       }
       delivered.push(...batch);
-      this.talk?.deliver(batch);
     }
   }
 

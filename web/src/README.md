@@ -9,10 +9,11 @@ One directory per concern. Pages load a `boot.ts` (`web/*.html` names which). Ea
   `panelDocument.ts` validates the recovered panel payload, `panelWriter.ts` owns Damocles's composer and raw-word adapters, and `panelView.ts`/`panelElement.ts` retain accessible readouts and controls. The authored Targ/Flyover rendition remains in `shell/` (ADR 0071).
 - `dion/`: Mercenary III (`dion.html`). `boot.ts` runs `TourcraftSession` from `tourcraftSession.ts`, with expanded content, manual EAGLE flight, taxi/TOURCRAFT, interactions and Save/Resume. `TourcraftSession` extends `DionSessionBase` in `session.ts`, which supplies the shared foot behaviour; every taxi and bus runs on the fleet in `buses.ts`. For feature owners, exporters and focused tests, use [the Dion map](../../docs/agents/dion.md).
 - `session/`: the Targ Gameplay Session (ADR 0018), its Save and lift journeys.
-- `benson/`: the Benson Display and Host Callout; the Gameplay Session owns the random stream (ADR 0083). `talk/` runs Targ’s maintained Talk Scripts (ADR 0080), which reach the world only through the World Port (`talk/worldPort.ts`, ADR 0083); the historical interpreter is a test oracle under `test/oracle/`.
+- `benson/` owns the Benson Display. `talk/targ.ts` connects Targ's Talk Scripts to the display, sound, Surface Regions and World Port (`talk/worldPort.ts`, ADR 0083). The historical interpreter is a test oracle under `test/oracle/`.
 
 ## Engine shared by titles
 
+- `talk/host.ts` runs one NorthTalk Group per Gameplay Session, including dialogue, input, reaction limits and continuation storage ([ADR 0101](../../docs/adr/0101-share-northtalk-across-the-titles.md)). Each Title supplies a `TalkTitle`. Targ currently uses the shared host and imports `talk/dialogue.talk` as `benson` to preserve Save compatibility.
 - `gameCore/`: the pure simulation step (state, intent, elapsed time).
 - `flight/`: Targ's craft Mover, the Reference Build's filters; Damocles and Mercenary III fly with `craft/pass.ts`. `onFoot/`: the on-foot Mover shared by Damocles and Mercenary III.
 - `craft/`: the evidenced Damocles/Mercenary III numeric craft and space passes, arithmetic tables and structural inputs. Each Title owns orchestration and effects (ADR 0074).

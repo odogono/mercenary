@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { intent } from '../src/gameCore/index.ts';
 import { GameplaySession } from '../src/session/index.ts';
-import type { TalkScript } from '../src/talk/host.ts';
 import { COMMERCE, ESCAPE, TALK_SCRIPTS } from '../src/talk/scripts.ts';
+import type { TargTalkScript } from '../src/talk/targ.ts';
 import { room } from '../src/world/index.ts';
 import { LegalRoute } from './legalCheckpoint.ts';
 import { presetting } from './talkParity.ts';
@@ -94,7 +94,7 @@ const recoverAboard = (route: LegalRoute): void => {
 /// Aboard the recovered ship in Room 5, script 7 already asking.
 const aboardInTheHangar = async (options?: {
   readonly novadrive?: boolean;
-  readonly talk?: readonly TalkScript[];
+  readonly talk?: readonly TargTalkScript[];
 }): Promise<LegalRoute> => {
   const route = await LegalRoute.open(
     options?.talk === undefined ? {} : { talk: options.talk }

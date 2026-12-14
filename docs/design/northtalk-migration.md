@@ -1,0 +1,43 @@
+# NorthTalk migration plan
+
+[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. This plan describes the work ahead. At the start of the migration only Targ runs Talk Scripts.
+
+## 1. Extract the shared host from Targ
+
+[TalkHost](../../web/src/talk/host.ts) now owns NorthTalk Group creation, loading, execution, dialogue, input, reaction limits and continuation storage. Each Gameplay Session has one Group. [Targ's adapter](../../web/src/talk/targ.ts) supplies its event vocabulary, World Port, sound, Surface Region owners and Benson Display. It imports the [common dialogue library](../../web/src/talk/dialogue.talk) under its existing name, `benson`. Keep the source unchanged through this phase because even a comment edit changes the library identity in Saves.
+
+The [host](../../web/test/talk-host.test.ts), [World Port](../../web/test/talk-world-port.test.ts), [Surface Region](../../web/test/talk-regions.test.ts) and [reaction](../../web/test/world-reactions.test.ts) tests cover existing Targ behaviour. The [shared host tests](../../web/test/shared-talk-host.test.ts) exercise another Title's display, event and fuel limits, script-owned objects and restoration during a timed wait. Phase 1 still replays a prompt saved while scrolling and requires a fresh answer even if the player had already pressed a key.
+
+## 2. Adopt the new behaviour in Targ
+
+Replace the tests for stacked prompts, repeated reports and discarded Runs with the following cases. Reuse these checks for both sequels.
+
+| Scenario | Required outcome |
+| --- | --- |
+| Two Runs ask questions while a report plays | Finish the report, then take one question at a time. Only the visible question receives an answer. |
+| A system message arrives as the question scrolls | The question stays visible. Accept an early answer once. With no early answer, give the full timeout after the reading hold. |
+| A queued conversation becomes stale | Recheck its conditions before speaking. A later eligible interaction can still occur. |
+| Two Runs reach the same delivery, or a purchase is interrupted | Pay once. Charging for a ship and securing its delivery happen together. |
+| Save during scrolling, a reading hold, an answer timeout or a queued report | Compare the restored display, input, remaining waits and subsequent effects with uninterrupted play. Repeat through Session Resume. |
+| A script or library changes between Save and Load | Restore compatible state. Refuse an unsafe continuation without changing the current session or stored record. |
+| A script faults or a chain of short Runs exhausts the Reaction Budget | Identify the script and event, stop the session and preserve the last good Save and Session Resume. |
+
+Exercise [ship rental](../../web/src/talk/scripts/commerce.talk) and [deliveries](../../web/src/talk/scripts/deliveries.talk) through the Gameplay Session. Include leaving and returning before dialogue finishes. Update the Targ Save schema with the new host state.
+
+## 3. Migrate Damocles
+
+Start with the V.I.P. Limo key response and the State Office offer. Together they exercise one-shot delivery, scrolling, timed answers, negotiation and a lasting world change. Use the [script tests](../../web/test/damocles-script.test.ts) and [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) as witnesses. Save after pressing Y during the question and confirm the same reward and key access as uninterrupted play.
+
+Cover the remaining pickups, location and landing responses, computers, Wishes and endings by subject. Move balance, inventory effects and other facts used by simulation out of the old interpreter before removing it. Preserve the Damocles Display's alignment and document paging. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
+
+## 4. Migrate Mercenary III
+
+Use the [production Dion session](../../web/src/dion/tourcraftSession.ts) and [Dion guide](../agents/dion.md). Start with [TOLOSA's first and repeat Taxi rides](../../web/test/dion-driver-scripts.test.ts). Verify that queued Driver Script lines can expire on leaving a Taxi and that a one-time exchange cannot play twice.
+
+Cover the opening, pickup and location responses, other Driver Scripts, TOURCRAFT flights, registration, voting and campaign outcomes. Verify name entry and cursor restoration, campaign changes used by the simulation, and dialogue across flight transitions. Preserve simulation phase through Save and Session Resume. Separate the decoded programmes from the service, route and flight data still needed by the session.
+
+## Before each Title switches
+
+1. Check a coverage map against the original entry inventory. Link each entry to a Talk Script and outcome test, or give the reason for retirement. Start from [Targ's replacements](../../web/src/talk/scripts.ts), [Damocles's 63 active triggers](../../web/src/damocles/scripts.ts) and [Dion's 122 admitted entries](../../web/test/dion-location-triggers.test.ts). Derive coverage from the identities so an equal count cannot hide a missing entry.
+2. Exercise each family in tests as it is ported. Run the complete candidate session through the [Solution Playthrough harness](../../web/playthrough/README.md) on almere and compare with the Title's Gap Ledger. Investigate every lost step and verify the agreed outcomes before switching.
+3. Switch the sequel's production session and Save schema together. Verify that old Saves are refused with New Game guidance and that the browser no longer loads the old interpreter. Retain useful comparisons under tests. Recheck all three Titles when the shared host changes.

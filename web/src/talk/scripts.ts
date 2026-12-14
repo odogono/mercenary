@@ -1,4 +1,3 @@
-import type { TalkScript } from './host.ts';
 import commerce from './scripts/commerce.talk' with { type: 'text' };
 import deliveries from './scripts/deliveries.talk' with { type: 'text' };
 import escape from './scripts/escape.talk' with { type: 'text' };
@@ -6,6 +5,7 @@ import opening from './scripts/opening.talk' with { type: 'text' };
 import reactions from './scripts/reactions.talk' with { type: 'text' };
 import rooms from './scripts/rooms.talk' with { type: 'text' };
 import shrine from './scripts/shrine.talk' with { type: 'text' };
+import type { TargTalkScript } from './targ.ts';
 
 /// The Talk Script that plays the opening, by name.
 export const OPENING = 'opening';
@@ -26,7 +26,7 @@ export const REACTIONS = 'reactions';
 export const SHRINE = 'shrine';
 
 /// Every Talk Script the game loads, and the Benson Scripts each replaces.
-export const TALK_SCRIPTS: readonly TalkScript[] = [
+export const TALK_SCRIPTS: readonly TargTalkScript[] = [
   { name: OPENING, replaces: [0], source: opening },
   { name: ESCAPE, replaces: [7], source: escape },
   {

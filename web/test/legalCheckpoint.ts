@@ -18,8 +18,8 @@ import {
   flightModel,
   loadSettings
 } from '../src/settings/index.ts';
-import type { TalkScript } from '../src/talk/host.ts';
 import { TALK_SCRIPTS } from '../src/talk/scripts.ts';
+import type { TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import type { TraceValue } from '../src/trace/index.ts';
 import {
@@ -60,7 +60,7 @@ export class LegalRoute {
     readonly bundle?: Bundle;
     /// Whether the new game begins, as live play does, and plays the opening.
     readonly opening?: boolean;
-    readonly talk?: readonly TalkScript[];
+    readonly talk?: readonly TargTalkScript[];
   }): Promise<LegalRoute> {
     const bundle = options?.bundle ?? (await loadPayload());
     const settings = loadSettings(

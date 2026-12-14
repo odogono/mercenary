@@ -15,11 +15,11 @@ import {
 } from '../src/session/save.ts';
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { BrowserControlProfile } from '../src/shell/input.ts';
-import type { TalkHostOptions, TalkScript } from '../src/talk/host.ts';
 import {
   TALK_SAVE_CODE_UNIT_LIMIT,
   TalkSaveRefused
 } from '../src/talk/save.ts';
+import type { TargTalkHostOptions, TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World, room } from '../src/world/index.ts';
 import { environment } from './fixtures/save.ts';
@@ -56,7 +56,7 @@ const script = (
   name: string,
   source: string,
   replaces: readonly number[] = []
-): TalkScript => ({ name, replaces, source });
+): TargTalkScript => ({ name, replaces, source });
 
 const benson = (): BensonChannel =>
   new BensonChannel(new TextTable(bundle.text!));
@@ -78,8 +78,8 @@ const onFoot = (): GameplaySession =>
 
 /// A session on foot with the given Talk Scripts.
 const withScripts = (
-  scripts: readonly TalkScript[],
-  options: TalkHostOptions = {}
+  scripts: readonly TargTalkScript[],
+  options: TargTalkHostOptions = {}
 ): GameplaySession => {
   const session = onFoot();
   session.useTalkScripts(scripts, options);
@@ -98,7 +98,7 @@ const envelope = (session: GameplaySession): SaveEnvelope => ({
 /// Talk Scripts.
 const saveAndRestore = (
   session: GameplaySession,
-  scripts: readonly TalkScript[]
+  scripts: readonly TargTalkScript[]
 ): GameplaySession =>
   GameplaySession.restore(
     content,
@@ -273,7 +273,7 @@ end begin
 });
 
 /// A Talk Script that says each key it hears, with its own name.
-const listener = (name: string): TalkScript =>
+const listener = (name: string): TargTalkScript =>
   script(
     name,
     `use show from benson
@@ -284,7 +284,7 @@ end pressed
   );
 
 /// Two Talk Scripts that each prompt for a Y: one at the start, one on boarding.
-const promptScripts: readonly TalkScript[] = [
+const promptScripts: readonly TargTalkScript[] = [
   script(
     'first',
     `use show, prompt from benson
@@ -452,7 +452,7 @@ end begin
   });
 
   test('reloads an edited Talk Script with its Script Variables, ending its Runs', () => {
-    const counter = (says: string): TalkScript =>
+    const counter = (says: string): TargTalkScript =>
       script(
         'counter',
         `use show from benson

@@ -54,13 +54,16 @@ export class ReactionBudget {
     this.fuel -= amount;
   }
 
-  deliver(event: unknown): void {
-    this.recent.push(event);
-    if (this.recent.length > RECENT_EVENTS) {
-      this.recent.shift();
-    }
-    if (this.events-- <= 0) {
-      this.exhausted('delivered events');
+  /// Charge the whole batch before any script can receive part of it.
+  deliverBatch(events: readonly unknown[]): void {
+    for (const event of events) {
+      this.recent.push(event);
+      if (this.recent.length > RECENT_EVENTS) {
+        this.recent.shift();
+      }
+      if (this.events-- <= 0) {
+        this.exhausted('delivered events');
+      }
     }
   }
 
