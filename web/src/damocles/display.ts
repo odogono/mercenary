@@ -177,13 +177,17 @@ export const documentMessageId = (
 export const isDocumentMessage = (id: string): id is DocumentMessageId =>
   /^document-\d+-\d+$/.test(id);
 
+/// Scripted dialogue supplies its own text. Documents and indexed lines
+/// still identify their source record throughout the scroll.
+type DisplaySource = DamoclesMessageId | 'dialogue';
+
 /// `$7BA2` as the bitplane a message's glyphs go to: 0 draws them in the row's colour 1, the
 /// ordinary green, and 1 in colour 2, the panel's light blue. Only the deferred path a Read
 /// queues (`$0547CE`) selects plane 1, and the row keeps each glyph's plane as it scrolls.
 export type RowPlane = 0 | 1;
 
 /// The plane a message draws in, which only a document body's Read changes.
-export const messagePlane = (id: DamoclesMessageId): RowPlane =>
+export const messagePlane = (id: DisplaySource): RowPlane =>
   isDocumentMessage(id) ? 1 : 0;
 
 export interface Reveal {
@@ -197,14 +201,14 @@ export interface Reveal {
   readonly pixels: number;
 }
 
-export type DamoclesDisplay =
+export type DamoclesDisplay<Id extends DisplaySource = DamoclesMessageId> =
   | {
       readonly cells: string;
       readonly kind: 'held';
       readonly plane: RowPlane;
     }
   | {
-      readonly id: DamoclesMessageId;
+      readonly id: Id;
       readonly kind: 'scrolling';
       readonly reveal: Reveal;
     };
@@ -234,16 +238,16 @@ export const BLANK_DAMOCLES_DISPLAY: DamoclesDisplay = {
 export const effectiveMessageRow = (text: string, offset = 0): string =>
   text.slice(offset, offset + DAMOCLES_ROW_CELLS).padEnd(DAMOCLES_ROW_CELLS);
 
-export const beneathOf = (display: DamoclesDisplay): Beneath =>
+export const beneathOf = (display: DamoclesDisplay<DisplaySource>): Beneath =>
   display.kind === 'held'
     ? { cells: display.cells, plane: display.plane }
     : { cells: display.reveal.beneath, plane: display.reveal.beneathPlane };
 
-export const startDisplay = (
-  id: DamoclesMessageId,
+export const startDisplay = <Id extends DisplaySource>(
+  id: Id,
   beneath: Beneath,
   offset = 0
-): DamoclesDisplay => ({
+): DamoclesDisplay<Id> => ({
   id,
   kind: 'scrolling',
   reveal: {
@@ -254,10 +258,10 @@ export const startDisplay = (
   }
 });
 
-export const advanceDisplay = (
-  display: DamoclesDisplay,
+export const advanceDisplay = <Id extends DisplaySource>(
+  display: DamoclesDisplay<Id>,
   text: string
-): DamoclesDisplay => {
+): DamoclesDisplay<Id> => {
   if (display.kind === 'held') {
     return display;
   }
@@ -272,7 +276,7 @@ export const advanceDisplay = (
 };
 
 export const displayCells = (
-  display: DamoclesDisplay,
+  display: DamoclesDisplay<DisplaySource>,
   text: string
 ): DisplayCells => {
   if (display.kind === 'held') {

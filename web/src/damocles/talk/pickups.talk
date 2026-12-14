@@ -1,0 +1,58 @@
+-- Damocles pickup responses. Claim each object before the first wait so a
+-- second take cannot repeat a response that's still queued or playing.
+
+use show, report, clear from dialogue
+
+script variable heard = []
+
+on took item
+  if item is in heard then return
+  put [...heard, item] into heard
+
+  -- Trigger 2. The Limo instructions leave the last line up for four
+  -- extra seconds, then clear for a full message interval.
+  if item = "V.I.P. Limo key" then
+    report ["    PROCEED BY CAR ALONG SPACEPORT EXIT ROAD",
+            "     THE STATE PRESIDENTS OFFICE IS LOCATED",
+            " AT THE FIRST ROAD JUNCTION - ENTER ON ARRIVAL"] and wait
+    wait 4 s
+    clear and wait
+    return
+  end if
+
+  -- Trigger 5.
+  if item = "Eagle 9SE key" then
+    report ["  YOUR SPACECRAFT IS WAITING READY ON THE PAD",
+            "         AT THE MOORBY SCHOOL OF FLYING",
+            "TAKE THE ROAD OPPOSITE ON LEAVING THIS BUILDING!"] and wait
+    wait 10 s
+    show "" and wait
+    return
+  end if
+
+  -- Trigger 6. The keypad instructions stay on the row.
+  if item = "Damocles File" then
+    report ["PLEASE USE THE FOLLOWING KEYPAD KEYS TO OPERATE",
+            "'ENTER' TO OPEN  '*' TO READ  '+' FOR NEXT ITEM"] and wait
+    return
+  end if
+
+  -- Triggers 11 and 20.
+  if item = "Author's Computer" then
+    report ["      PUT THAT COMPUTER BACK IMMEDIATELY!",
+            "     YOU ARE BEING WATCHED - VERY CAREFULLY", ""] and wait
+    return
+  end if
+  if item = "Magic Crystal" then
+    report [" THE MAGIC CRYSTAL WILL GRANT YOU A SINGLE WISH ", ""] and wait
+    return
+  end if
+
+  -- Trigger 62.
+  if item = "Cash Register" then
+    wait 3 s
+    report [" MESSAGE FROM CHAIRMAN - GUM DEPARTMENT STORES",
+            "  THAT'S A BIT MEAN - FIRST WE MAKE YOU A GIFT",
+            "           AND THEN YOU STEAL OUR TILL", ""] and wait
+  end if
+end took

@@ -1,0 +1,18 @@
+-- The unravelling and the warning on opening the Author's Computer.
+use report from dialogue
+
+script variable heard = []
+
+on computer action
+  if action is in heard then return
+  put [...heard, action] into heard
+  wait 2 s
+  if action = "destroyed" then
+    report ["  THE AUTHORS COMPUTER HAS JUST BEEN DESTROYED",
+            "     THIS WAS HOLDING THE UNIVERSE TOGETHER",
+            " THE FABRIC OF WHICH IS NOW SLOWLY UNRAVELLING", ""] and wait
+  else
+    report [" WARNING - UNINFORMED USE OF AUTHORS COMPUTERS",
+            "       CAN SERIOUSLY DAMAGE YOUR UNIVERSE", ""] and wait
+  end if
+end computer
