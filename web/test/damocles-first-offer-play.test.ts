@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 
 import type { AssembledCatalogue } from '../src/catalogue/data.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
+import { OFFER_KEY_SLOT } from '../src/damocles/gameplay.ts';
 import { stMakeCode } from '../src/damocles/keys.ts';
 import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
@@ -28,7 +29,6 @@ import {
   FOURTH_OFFER_BELOW,
   NO_KEY,
   OFFER_ACCEPTED_FLAG,
-  OFFER_KEY_SLOT,
   OTHER_LOCATION_TRIGGERS,
   SCRIPTS
 } from '../src/damocles/scripts.ts';

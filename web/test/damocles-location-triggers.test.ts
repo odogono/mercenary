@@ -5,6 +5,11 @@ import type {
   LocationEntry
 } from '../src/catalogue/data.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
+import {
+  BALANCE_MODULUS,
+  LOTTERY_TICKET_SLOT,
+  NEW_GAME_BALANCE
+} from '../src/damocles/gameplay.ts';
 import { locationTrigger } from '../src/damocles/locationTriggers.ts';
 import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
@@ -25,7 +30,6 @@ import {
 import {
   ANSWER_FRAMES,
   ANSWER_KEYS,
-  BALANCE_MODULUS,
   CASINO_WIN_BELOW,
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
@@ -33,9 +37,7 @@ import {
   GUM_GIFT_CREDITS,
   LOTTERY_DRAW_BELOW,
   LOTTERY_SECOND_PRIZE,
-  LOTTERY_TICKET_SLOT,
   MILLION_CREDITS,
-  NEW_GAME_BALANCE,
   OTHER_LOCATION_TRIGGERS
 } from '../src/damocles/scripts.ts';
 import {

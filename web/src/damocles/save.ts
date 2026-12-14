@@ -30,6 +30,14 @@ import {
   type DamoclesDocuments
 } from './documentBank.ts';
 import {
+  BALANCE_MODULUS,
+  NEW_GAME_BALANCE,
+  NEW_GAME_NOISE,
+  NOISE_WORDS,
+  OFFER_KEY_SLOT,
+  type GameplayState
+} from './gameplay.ts';
+import {
   GEIGER_COUNTER_BIT,
   GHETTOBLASTER_BIT,
   NOVAGEN_SAFE_SLOT,
@@ -39,6 +47,12 @@ import {
   pagesNoItems,
   type HeadCommandState
 } from './headCommands.ts';
+import {
+  ORDINARY_DISPLAY_FRAMES,
+  readBlockFrames,
+  type MessageState,
+  type Presenting
+} from './messages.ts';
 import { cellReadoutDigits } from './panel.ts';
 import { admittedPoses, type ArrivalPoses } from './poses.ts';
 import {
@@ -49,27 +63,20 @@ import {
   type ResidenceDeparture
 } from './residence.ts';
 import {
-  NEW_GAME_NOISE,
-  NOISE_WORDS,
-  SHORTENED_DISPLAY_FRAMES,
   initialScriptState,
   type Execution,
   type Frame,
-  type Presenting
+  type ScriptState
 } from './script.ts';
 import {
   ANSWER_FRAMES,
-  BALANCE_MODULUS,
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
   LANDING_TRIGGERS,
-  NEW_GAME_BALANCE,
   NO_KEY,
   OFFER_ACCEPTED_FLAG,
-  OFFER_KEY_SLOT,
   OFFER_REWARDS,
-  ORDINARY_DISPLAY_FRAMES,
   OTHER_LOCATION_TRIGGERS,
   SCRIPTS,
   SCRIPT_FOR_TRIGGER,
@@ -466,39 +473,24 @@ export type DamoclesSaveOccupancy =
   | { readonly kind: 'onFoot' }
   | { readonly instance: string; readonly kind: 'aboard' };
 
-export interface DamoclesSaveScript {
-  /// Record `$00F8`, the balance, as twelve packed-decimal digits.
-  readonly balance: number;
-  /// The slots whose carried flag a script set: the first offer's DOOR KEY A.
-  readonly carried: readonly number[];
+/// The existing Save format nests gameplay facts inside the script record.
+export interface DamoclesSaveScript extends GameplayState, MessageState {
   readonly counter: number;
-  readonly display: DamoclesDisplay;
   /// Bank word `$070102`, which the shared epilogue moves and restores.
   readonly displayDuration: number;
-  /// Bank word `$070104`, the encounter gate.
-  readonly encounter: number;
   readonly execution: Execution | null;
   /// `$7BD8` without the busy bit.
   readonly flags: number;
   /// `$7B61`, the key latch, `$FF` when empty.
   readonly key: number;
-  readonly message: Presenting | null;
-  /// The noise pointer `$7E18` as a word index.
-  readonly noise: number;
   /// `$7A88`, the one queued trigger index.
   readonly pending: number | null;
-  /// `$7B96`: the document body a Read has queued and the dispatch head has not yet presented.
-  readonly read: DocumentMessageId | null;
   /// Record `$00F9`'s first BCD word, the first offer's proposed reward.
   readonly reward: number;
   readonly triggers: readonly {
     readonly armed: boolean;
     readonly index: number;
   }[];
-  /// `$7B96` = `$8000`: a page action queued behind a Read of the BOOK.
-  readonly wish: boolean;
-  /// The noise words zaps have turned, one entry a zap.
-  readonly zaps: readonly number[];
 }
 
 /// One moving-object pool record (`$612A`, `$614A`–`$618A`, `$63A8`–`$6BA8` and Association B's
@@ -520,28 +512,44 @@ export interface DamoclesSaveEncounter {
   };
 }
 
-export const initialDamoclesSaveScript = (): DamoclesSaveScript => {
-  const script = initialScriptState();
-  return {
-    balance: script.balance,
-    carried: script.carried,
-    counter: script.counter,
-    display: script.display,
-    displayDuration: script.displayDuration,
-    encounter: script.encounter,
-    execution: script.execution,
-    flags: script.flags,
-    key: script.key,
-    message: script.message,
-    noise: script.noise,
-    pending: script.pending,
-    read: script.read,
-    reward: script.reward,
-    triggers: script.triggers.map(({ armed, index }) => ({ armed, index })),
-    wish: script.wish,
-    zaps: script.zaps
-  };
-};
+/// `busy`, and each trigger's script, queue bit and sticky bit, are recomputed rather than
+/// stored: they are content, and the recovered program has no writer that could move them.
+export const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
+  ...saved,
+  busy: saved.execution !== null,
+  triggers: saved.triggers.map(trigger => {
+    const arming = TRIGGER_ARMING.find(item => item.index === trigger.index);
+    return {
+      ...trigger,
+      queueable: ((arming?.byte ?? 0) & 0x20) !== 0,
+      script: SCRIPT_FOR_TRIGGER[trigger.index] ?? null,
+      sticky: ((arming?.byte ?? 0) & 0x40) !== 0
+    };
+  })
+});
+
+export const scriptForSave = (script: ScriptState): DamoclesSaveScript => ({
+  balance: script.balance,
+  carried: script.carried,
+  counter: script.counter,
+  display: script.display,
+  displayDuration: script.displayDuration,
+  encounter: script.encounter,
+  execution: script.execution,
+  flags: script.flags,
+  key: script.key,
+  message: script.message,
+  noise: script.noise,
+  pending: script.pending,
+  read: script.read,
+  reward: script.reward,
+  triggers: script.triggers.map(({ armed, index }) => ({ armed, index })),
+  wish: script.wish,
+  zaps: script.zaps
+});
+
+export const initialDamoclesSaveScript = (): DamoclesSaveScript =>
+  scriptForSave(initialScriptState());
 
 const word = (value: unknown, path: string): number =>
   integer(value, path, 0, 0xff_ff);
@@ -1095,9 +1103,9 @@ const blockDuration = (
     return displayDuration;
   }
   const text = recordText(content, message.id);
-  return text !== undefined && text.length - message.offset < DAMOCLES_ROW_CELLS
-    ? SHORTENED_DISPLAY_FRAMES
-    : ORDINARY_DISPLAY_FRAMES;
+  return text === undefined
+    ? ORDINARY_DISPLAY_FRAMES
+    : readBlockFrames(text, message.offset, ORDINARY_DISPLAY_FRAMES);
 };
 
 const presentingOf = (

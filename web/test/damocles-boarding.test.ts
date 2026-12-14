@@ -8,6 +8,7 @@ import {
   type DamoclesConsoleHost
 } from '../src/damocles/console.ts';
 import { readErisPresentation } from '../src/damocles/documents.ts';
+import { NEW_GAME_NOISE } from '../src/damocles/gameplay.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
 import { damoclesPanelViewModel } from '../src/damocles/panel.ts';
 import { catalogueResidence } from '../src/damocles/residence.ts';
@@ -25,7 +26,6 @@ import {
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import { createDamoclesSavePersistence } from '../src/damocles/saves.ts';
-import { NEW_GAME_NOISE } from '../src/damocles/script.ts';
 import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,

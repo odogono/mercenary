@@ -1,6 +1,5 @@
 import type { TradingPostRates } from '../catalogue/data.ts';
-import { credit } from './script.ts';
-import { BALANCE_MODULUS } from './scripts.ts';
+import { BALANCE_MODULUS, credit } from './gameplay.ts';
 
 /// The Trading Post economy (#1024, docs/research/damocles-trading-post-prices.md).
 ///
