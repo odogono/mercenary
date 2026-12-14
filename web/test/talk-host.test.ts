@@ -22,7 +22,7 @@ import {
 } from '../src/shell/resume.ts';
 import {
   TALK_SAVE_CODE_UNIT_LIMIT,
-  TalkSaveRefused
+  TalkSaveRefusedError
 } from '../src/talk/save.ts';
 import type { TargTalkHostOptions, TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
@@ -53,6 +53,7 @@ const program = BensonProgram.fromDocument(bundle.benson);
 const FRAME = 1 / 50;
 const DART = 1;
 const BRIEFING = 102;
+const LOCKED = 0;
 const TOO_HEAVY = 2;
 
 const none = (): void => undefined;
@@ -111,6 +112,29 @@ const saveAndRestore = (
     decodeSave(encodeSave(envelope(session)), environment).snapshot,
     { scripts }
   );
+
+const resume = (
+  game: GameplaySession,
+  scripts: readonly TargTalkScript[]
+): GameplaySession => {
+  const encoded = encodeSave(envelope(game));
+  const storage = {
+    getItem: () => encoded,
+    removeItem: none,
+    setItem: none
+  };
+  const read = readSessionResume(storage, environment);
+  const result = restoreSessionResume(read, saved =>
+    GameplaySession.restore(content, benson(), saved, { scripts })
+  );
+  if (result.kind !== 'restored') {
+    throw new Error('Session Resume failed');
+  }
+  expect(result.session.benson!.captureSaveSnapshot()).toEqual(
+    game.benson!.captureSaveSnapshot()
+  );
+  return result.session;
+};
 
 const shown = (session: GameplaySession): readonly string[] =>
   session.talk!.shown;
@@ -334,11 +358,11 @@ end begin`
     const restored = saveAndRestore(session, scripts);
     for (const game of [session, restored]) {
       afterLine(game, 'FIRST?');
-      expect(game.talk!.inputOwner).toBe('first');
+      expect(game.talk!.inputOwner?.script).toBe('first');
       expect(shown(game)).not.toContain('SECOND?');
       game.input('KeyY');
       afterLine(game, 'SECOND?');
-      expect(game.talk!.inputOwner).toBe('second');
+      expect(game.talk!.inputOwner?.script).toBe('second');
       expect(shown(game)).not.toContain('SECOND HEARD');
       game.input('KeyY');
       afterLine(game, 'SECOND HEARD');
@@ -356,30 +380,70 @@ end begin`
     expect(shown(restored)).toEqual(shown(session).slice(1));
   });
 
-  test('a system message cannot interrupt a scrolling or unanswered question', () => {
+  test('system messages wait for the visible question and survive a Save in order', () => {
     const session = prompts();
     session.begin();
     session.show(TOO_HEAVY);
     expect(session.benson!.activeMessageText).toBe('FIRST?');
     session.skipMessage();
     afterLine(session, 'FIRST?');
-    session.show(TOO_HEAVY);
+    session.show(LOCKED);
     advance(session, 12);
     expect(session.benson!.messageText.trim()).toBe('FIRST?');
-    session.input('KeyY');
-    afterLine(session, 'FIRST HEARD');
+    for (const game of [
+      session,
+      saveAndRestore(session, promptScripts),
+      resume(session, promptScripts)
+    ]) {
+      game.input('KeyY');
+      expect(game.benson!.activeMessageText).toBe('TOO HEAVY');
+      advanceUntil(game, () => game.benson!.activeMessageText === 'LOCKED');
+      afterLine(game, 'FIRST HEARD');
+      expect(game.talk!.isQuiet).toBeTrue();
+    }
   });
 
-  test('a key pressed while the prompt plays is latched for it', () => {
-    const session = prompts();
+  test.each([
+    ['KeyN', 'KeyY'],
+    ['KeyY', 'KeyN']
+  ])(
+    'a Y-only question accepts the first matching key from %s then %s',
+    (first, second) => {
+      const session = prompts();
+      session.begin();
+      untilShown(session, 'FIRST?');
+      expect(session.benson!.messagePlaying).toBe(true);
+      session.input(first);
+      session.input(second);
+      const restored = saveAndRestore(session, promptScripts);
+      afterLine(restored, 'FIRST HEARD');
+      expect(shown(restored)).toEqual(['FIRST HEARD']);
+    }
+  );
+
+  test('extra early keys cannot answer the next question', () => {
+    const scripts = [
+      script(
+        'both',
+        `use prompt, show from benson
+on begin
+  prompt "FIRST?" and wait
+  wait for pressed key
+  prompt "SECOND?" and wait
+  wait for pressed key
+  show "HEARD " & key and wait
+end begin`
+      )
+    ];
+    const session = withScripts(scripts);
     session.begin();
-    untilShown(session, 'FIRST?');
-    expect(session.benson!.messagePlaying).toBe(true);
-    session.input('KeyY');
-    session.input('KeyN');
-    const restored = saveAndRestore(session, promptScripts);
-    afterLine(restored, 'FIRST HEARD');
-    expect(shown(restored)).toEqual(['FIRST HEARD']);
+    session.input('KeyA');
+    session.input('KeyB');
+    const restored = resume(session, scripts);
+    afterLine(restored, 'SECOND?');
+    expect(restored.awaitingAnswer).toBeTrue();
+    restored.input('KeyC');
+    afterLine(restored, 'HEARD C');
   });
 
   test('with no prompt, every Talk Script hears it', () => {
@@ -430,7 +494,7 @@ end pressed
 });
 
 describe('a Save', () => {
-  test('resumes mid-report without repeating a line', () => {
+  test('Save and Session Resume preserve an active report and the one queued behind it', () => {
     const scripts = [
       script(
         'report',
@@ -440,18 +504,38 @@ on begin
   show "AFTER" and wait
 end begin
 `
+      ),
+      script(
+        'queued',
+        `use report from benson
+on begin
+  report ["Q1", "Q2"] and wait
+end begin`
       )
     ];
     const session = withScripts(scripts);
     session.begin();
     untilShown(session, 'L2');
-    const restored = saveAndRestore(session, scripts);
-    expect(restored.benson!.captureSaveSnapshot()).toEqual(
-      session.benson!.captureSaveSnapshot()
-    );
-    afterLine(restored, 'AFTER');
-    expect(shown(restored)).toEqual(['L3', 'AFTER']);
-    expect(failures(restored)).toEqual([]);
+    const games = [
+      session,
+      saveAndRestore(session, scripts),
+      resume(session, scripts)
+    ];
+    const initial = session.benson!.captureSaveSnapshot();
+    for (const game of games) {
+      expect(game.benson!.captureSaveSnapshot()).toEqual(initial);
+      afterLine(game, 'AFTER');
+      expect(shown(game).slice(game === session ? 2 : 0)).toEqual([
+        'L3',
+        'Q1',
+        'Q2',
+        'AFTER'
+      ]);
+      expect(game.benson!.captureSaveSnapshot()).toEqual(
+        session.benson!.captureSaveSnapshot()
+      );
+      expect(failures(game)).toEqual([]);
+    }
   });
 
   test('keeps a prompt’s hold on Player Input', () => {
@@ -459,7 +543,7 @@ end begin
     session.begin();
     afterLine(session, 'FIRST?');
     const restored = saveAndRestore(session, promptScripts);
-    expect(restored.talk!.inputOwner).toBe('first');
+    expect(restored.talk!.inputOwner?.script).toBe('first');
     restored.input('KeyY');
     afterLine(restored, 'FIRST HEARD');
     expect(restored.talk!.inputOwner).toBeUndefined();
@@ -481,25 +565,6 @@ on begin
 end begin`
       )
     ];
-    const resume = (game: GameplaySession) => {
-      const encoded = encodeSave(envelope(game));
-      const storage = {
-        getItem: () => encoded,
-        removeItem: none,
-        setItem: none
-      };
-      const read = readSessionResume(storage, environment);
-      const result = restoreSessionResume(read, saved =>
-        GameplaySession.restore(content, benson(), saved, { scripts })
-      );
-      if (result.kind !== 'restored') {
-        throw new Error('Session Resume failed');
-      }
-      expect(result.session.benson!.captureSaveSnapshot()).toEqual(
-        game.benson!.captureSaveSnapshot()
-      );
-      return result.session;
-    };
     for (const early of [true, false]) {
       const game = withScripts(scripts);
       game.begin();
@@ -507,10 +572,10 @@ end begin`
       if (early) {
         game.input('KeyY');
       }
-      const scrolling = resume(game);
+      const scrolling = resume(game, scripts);
       advance(game, 1);
       advance(scrolling, 1);
-      const holding = resume(scrolling);
+      const holding = resume(scrolling, scripts);
       const games = [game, scrolling, holding];
       for (const session of games) {
         advanceUntil(
@@ -521,16 +586,16 @@ end begin`
         );
         if (!early) {
           advance(session, 0.4);
-          expect(session.talk!.inputOwner).toBe('offer');
+          expect(session.talk!.inputOwner?.script).toBe('offer');
         }
       }
       if (!early) {
-        games.push(resume(holding));
+        games.push(resume(holding, scripts));
       }
       for (const session of games) {
         if (!early) {
           advance(session, 0.42);
-          expect(session.talk!.inputOwner).toBe('offer');
+          expect(session.talk!.inputOwner?.script).toBe('offer');
           session.advance(FRAME);
         }
         expect(session.talk!.inputOwner).toBeUndefined();
@@ -662,7 +727,7 @@ end begin
           },
           { scripts: promptScripts }
         )
-      ).toThrow(TalkSaveRefused);
+      ).toThrow(TalkSaveRefusedError);
     }
     session.input('KeyY');
     afterLine(session, 'FIRST HEARD');
@@ -748,7 +813,7 @@ end pressed
       GameplaySession.restore(content, benson(), broken, {
         scripts: [listener('one')]
       })
-    ).toThrow(TalkSaveRefused);
+    ).toThrow(TalkSaveRefusedError);
     expect(() =>
       GameplaySession.restore(content, benson(), broken, {
         scripts: [listener('one')]

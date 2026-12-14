@@ -25,7 +25,7 @@ import {
   type ReactionLimits
 } from './reactionBudget.ts';
 import {
-  TalkSaveRefused,
+  TalkSaveRefusedError,
   type Question,
   type TalkSaveSnapshot
 } from './save.ts';
@@ -39,6 +39,8 @@ export interface TalkScript {
 /// is true. The dialogue library sends a blank line to clear the display.
 export interface TalkDisplay {
   readonly messagePlaying: boolean;
+  /// A Title can hold system messages until the current question resolves.
+  showPendingMessage?(): void;
   showText(line: string): void;
 }
 
@@ -66,16 +68,44 @@ export interface TalkTitle<Event> {
   readonly scripts: readonly TalkScript[];
 }
 
+const DISPLAY_OPERATIONS = ['turn', 'show', 'report', 'prompt'] as const;
+
 /// A single display call. A turn lets a Run recheck the world at the front
 /// of the queue, just before it submits its next line.
 interface Block {
   readonly call: Call<unknown>;
   readonly lines: readonly string[];
-  readonly operation: string;
+  readonly operation: (typeof DISPLAY_OPERATIONS)[number];
 }
 
-const reportLines = (list: Value): string[] =>
-  Array.from({ length: list.length }, (_, at) => list.index(at + 1).asText()!);
+/// New and adopted calls use the same conversion from NorthTalk values.
+const blockFor = (
+  call: Call<unknown>,
+  operation: Block['operation'],
+  arg?: Value
+): Block => {
+  switch (operation) {
+    case 'turn':
+      return { call, lines: [], operation };
+    case 'show':
+    case 'prompt': {
+      const line = arg?.asText();
+      if (line === undefined) {
+        throw new Error('missing display text');
+      }
+      return { call, lines: [line], operation };
+    }
+    case 'report': {
+      if (arg?.kind !== 'list') {
+        throw new Error('missing report lines');
+      }
+      const lines = Array.from({ length: arg.length }, (_, at) =>
+        arg.index(at + 1).asText()!
+      );
+      return { call, lines, operation };
+    }
+  }
+};
 
 const MICROS = 1_000_000;
 /// No Talk Script wait is bounded by a deadline of its own.
@@ -102,8 +132,8 @@ export const keyName = (code: string): string =>
 
 export class TalkHost<Event> {
   private question: Question | null = null;
-  get inputOwner(): string | undefined {
-    return this.question?.script;
+  get inputOwner(): Pick<Question, 'script' | 'run'> | undefined {
+    return this.question ?? undefined;
   }
 
   /// Every Run's end and every failure, for tests and diagnostics.
@@ -146,7 +176,7 @@ export class TalkHost<Event> {
         this.checkDialogue();
         this.pump();
       } catch (error) {
-        throw new TalkSaveRefused(
+        throw new TalkSaveRefusedError(
           error instanceof Error ? error.message : String(error)
         );
       }
@@ -233,14 +263,13 @@ export class TalkHost<Event> {
       if (!call) {
         throw new Error('cannot resume display call');
       }
-      const { operation } = entry.operation;
-      const lines =
-        operation === 'turn'
-          ? []
-          : operation === 'report'
-            ? reportLines(entry.args[0]!)
-            : [entry.args[0]!.asText()!];
-      this.queue.push({ call, lines, operation });
+      const operation = DISPLAY_OPERATIONS.find(
+        op => op === entry.operation.operation
+      );
+      if (!operation) {
+        throw new Error('unknown display operation');
+      }
+      this.queue.push(blockFor(call, operation, entry.args[0]));
     }
     if (pending.size) {
       throw new Error('missing pending display call');
@@ -265,14 +294,14 @@ export class TalkHost<Event> {
     if (this.started > 0 && head?.operation === 'prompt') {
       if (
         this.question?.run !== head.call.runId ||
-        this.inputOwner !== head.call.scriptName
+        this.question.script !== head.call.scriptName
       ) {
         throw new Error('missing prompt owner');
       }
     } else if (
       this.question &&
       (this.started ||
-        this.question.answer !== null ||
+        this.question.keys.length ||
         !this.waitingForAnswer(this.question))
     ) {
       throw new Error('invalid prompt owner');
@@ -280,7 +309,7 @@ export class TalkHost<Event> {
   }
 
   get speaker(): string | undefined {
-    return this.inputOwner ?? this.queue[0]?.call.scriptName;
+    return this.question?.script ?? this.queue[0]?.call.scriptName;
   }
 
   get isQuiet(): boolean {
@@ -310,12 +339,17 @@ export class TalkHost<Event> {
   input(code: string): void {
     const key = keyName(code);
     if (this.question && this.started) {
-      if (this.question.answer === null) {
-        this.question = { ...this.question, answer: key };
+      // Only the Run knows which keys its guard accepts. Keep distinct
+      // presses in order so an ignored key cannot mask a later answer.
+      if (!this.question.keys.includes(key)) {
+        this.question = {
+          ...this.question,
+          keys: [...this.question.keys, key]
+        };
       }
       return;
     }
-    this.send(key, this.inputOwner);
+    this.send(key, this.question?.script);
     this.pump();
   }
 
@@ -387,7 +421,24 @@ export class TalkHost<Event> {
           );
         }
         if (report.kind === 'host error') {
-          throw new ReactionError(report.detail ?? report.code);
+          // NorthTalk reports host errors at Group level, without a Run ID.
+          // Give the surrounding handlers and events without blaming one Run.
+          const handlers = new Set<string>();
+          for (const entry of result.reports) {
+            if (entry.kind === 'run started') {
+              budget.ran(entry.script);
+              handlers.add(
+                `${entry.script} on ${entry.selector ?? 'function'}`
+              );
+            } else if (entry.kind === 'run end' && entry.handler) {
+              budget.ran(entry.script);
+              handlers.add(`${entry.script} on ${entry.handler}`);
+            }
+          }
+          const context = [...handlers].join(', ') || this.title.name;
+          throw new ReactionError(
+            budget.diagnostic(`${report.detail ?? report.code} (${context})`)
+          );
         }
         if (report.kind === 'stop') {
           throw new ReactionError(`${report.script}: ${report.reason}`);
@@ -413,9 +464,12 @@ export class TalkHost<Event> {
       if (this.question && !this.started) {
         if (!this.waitingForAnswer(this.question)) {
           this.question = null;
-        } else if (this.question.answer !== null) {
-          this.send(this.question.answer, this.question.script);
-          this.question = { ...this.question, answer: null };
+        } else if (this.question.keys.length) {
+          // Pump after each key. When this Run moves on, discard any keys
+          // left over so they cannot answer the next question.
+          const [key, ...keys] = this.question.keys;
+          this.send(key!, this.question.script);
+          this.question = { ...this.question, keys };
           continue;
         } else {
           return;
@@ -455,6 +509,9 @@ export class TalkHost<Event> {
   /// answering the block after its last line. Pump again for an answer or
   /// a display that finished synchronously.
   private settleDisplay(): boolean {
+    if (!this.question && !this.title.display.messagePlaying) {
+      this.title.display.showPendingMessage?.();
+    }
     if (this.title.display.messagePlaying) {
       return false;
     }
@@ -473,7 +530,7 @@ export class TalkHost<Event> {
     }
     if (block.operation === 'prompt') {
       this.question = {
-        answer: null,
+        keys: [],
         run: block.call.runId,
         script: block.call.scriptName
       };
@@ -501,11 +558,7 @@ export class TalkHost<Event> {
           'Shows a line asking for a key; once it shows, Player Input goes to this Run through the following answer wait.',
         mode: 'suspending',
         start: (call, line) => {
-          this.enqueue({
-            call,
-            lines: [line],
-            operation: 'prompt'
-          });
+          this.enqueue(blockFor(call, 'prompt', text(line)));
         }
       },
       report: {
@@ -515,11 +568,7 @@ export class TalkHost<Event> {
           "Shows lines back to back, with no other Talk Script's between them; answers after the last.",
         mode: 'suspending',
         start: (call, lines) => {
-          this.enqueue({
-            call,
-            lines: reportLines(lines),
-            operation: 'report'
-          });
+          this.enqueue(blockFor(call, 'report', lines));
         }
       },
       show: {
@@ -529,7 +578,7 @@ export class TalkHost<Event> {
           'Queues a line for the display; answers once it has played.',
         mode: 'suspending',
         start: (call, line) => {
-          this.enqueue({ call, lines: [line], operation: 'show' });
+          this.enqueue(blockFor(call, 'show', text(line)));
         }
       },
       turn: {
@@ -539,7 +588,7 @@ export class TalkHost<Event> {
           'Waits for the display so a Run can check eligibility before speaking.',
         mode: 'suspending',
         start: call => {
-          this.enqueue({ call, lines: [], operation: 'turn' });
+          this.enqueue(blockFor(call, 'turn'));
         }
       }
     });

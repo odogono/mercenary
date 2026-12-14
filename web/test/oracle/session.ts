@@ -356,6 +356,7 @@ export class BensonOracle {
       display:
         this.legacyDisplaySnapshot() ?? this.display.captureSaveSnapshot(),
       messagePlaying: this.host.messagePlaying,
+      pendingMessages: [],
       // A Save holds no Benson Script continuation or random state: a running
       // script is lost, and the interpreter's stream starts again from its seed.
       messageWaitSeconds: null

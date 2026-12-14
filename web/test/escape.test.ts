@@ -57,7 +57,7 @@ const phase = (route: LegalRoute): number =>
 
 /// Whether the Escape is still asking: its prompt holds Player Input.
 const asking = (route: LegalRoute): boolean =>
-  route.session.talk?.inputOwner === ESCAPE;
+  route.session.talk?.inputOwner?.script === ESCAPE;
 
 /// Presses Y at the launch prompt until the dispatcher answers, or does not.
 ///

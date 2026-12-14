@@ -1051,7 +1051,7 @@ try {
     // of a resume notice, which will still be there to show when the opening is over.
     // A short answer window can pass entirely under a resume notice.
     const publishedMessage =
-      session.talk?.inputOwner !== undefined && menu.layer() === 'none'
+      session.awaitingAnswer && menu.layer() === 'none'
         ? { source: 'game', text: snapshot.bensonMessage?.displayText ?? '' }
         : saveMessage.source === 'shell'
           ? saveMessage

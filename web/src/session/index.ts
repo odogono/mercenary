@@ -2232,16 +2232,18 @@ export class GameplaySession {
     };
   }
 
+  get awaitingAnswer(): boolean {
+    return this.talk?.inputOwner !== undefined;
+  }
+
   skipMessage(): void {
     this.requireRunning();
-    this.benson?.skipMessage(this.talk?.inputOwner !== undefined);
+    this.benson?.skipMessage(this.awaitingAnswer);
   }
 
   show(index: number): void {
     this.requireRunning();
-    if (this.talk?.inputOwner === undefined) {
-      this.benson?.showMessage(index, this.credits);
-    }
+    this.benson?.showMessage(index, this.credits, this.awaitingAnswer);
   }
 
   /// An object's message, if it has one. One whose description is a script is
@@ -2470,10 +2472,7 @@ export class GameplaySession {
       }
     }
     if (this.benson !== undefined && seconds > 0) {
-      for (const effect of this.benson.advance(
-        seconds,
-        this.talk?.inputOwner !== undefined
-      )) {
+      for (const effect of this.benson.advance(seconds, this.awaitingAnswer)) {
         events.push({ script: effect });
       }
     }

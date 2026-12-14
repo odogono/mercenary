@@ -164,7 +164,10 @@ describe('Session Resume startup', () => {
     const outcome = readSessionResume(storage, environment);
 
     expect(outcome.kind).toBe('invalid');
-    expect(outcome).toHaveProperty('reason');
+    expect(outcome).toHaveProperty(
+      'reason',
+      expect.stringContaining('start a New Game')
+    );
     expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe('not json');
   });
 
@@ -176,7 +179,11 @@ describe('Session Resume startup', () => {
     stale.schemaVersion = 25;
     storage.setItem(SESSION_RESUME_STORAGE_KEY, JSON.stringify(stale));
 
-    expect(readSessionResume(storage, environment).kind).toBe('invalid');
+    const outcome = readSessionResume(storage, environment);
+    expect(outcome.kind).toBe('invalid');
+    if (outcome.kind === 'invalid') {
+      expect(outcome.reason.match(/New Game/g)).toHaveLength(1);
+    }
     expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe(
       JSON.stringify(stale)
     );

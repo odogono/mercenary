@@ -115,7 +115,7 @@ test('resumes a scrolling prompt with its early answer exactly once', () => {
   session.talk.input('KeyY');
   const restored = new FerrySession(session.talk.captureSaveSnapshot());
   expect(restored.lines).toEqual([]);
-  expect(restored.talk.inputOwner).toBe('crossing');
+  expect(restored.talk.inputOwner?.script).toBe('crossing');
   restored.finishLine();
   expect(restored.talk.inputOwner).toBeUndefined();
   restored.talk.advance(1);
@@ -213,4 +213,18 @@ test('a changed dialogue library cannot silently discard a waiting Run', () => {
   group.broadcast({ name: 'begin' });
   group.pump(0n);
   expect(restore).toThrow('a pending Talk Script cannot continue');
+});
+
+test('a Group host error names the handlers and events in its pump', () => {
+  const { talk } = new FerrySession();
+  const group = talk['group'];
+  const kind = defineObjectKind<string>({ name: 'dock', props: {} });
+  const a = group.object(kind, 'a', 'a');
+  const b = group.object(kind, 'b', 'b');
+  // Each request is valid in isolation. Processing both creates a cycle.
+  group.setParent(a, b);
+  group.setParent(b, a);
+  expect(() => talk.deliver([{ pier: 1 }])).toThrow(
+    /invalid queued parent relationship.*crossing on docked.*"pier":1/
+  );
 });

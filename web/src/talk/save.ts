@@ -5,7 +5,7 @@
 export const TALK_SAVE_CODE_UNIT_LIMIT = 262_144;
 
 export interface Question {
-  readonly answer: string | null;
+  readonly keys: readonly string[];
   readonly run: string;
   readonly script: string;
 }
@@ -25,12 +25,12 @@ export interface TalkSaveSnapshot {
 
 /// A Save whose Talk Scripts can't be brought back in this build. Like an
 /// outdated schema, it is refused rather than restored without its story.
-export class TalkSaveRefused extends Error {
+export class TalkSaveRefusedError extends Error {
   constructor(reason: string) {
     super(
       `its story no longer loads in this version (${reason}); start a New Game`
     );
-    this.name = 'TalkSaveRefused';
+    this.name = 'TalkSaveRefusedError';
   }
 }
 
@@ -102,13 +102,14 @@ export const parseTalkSave = (value: unknown, at: string): TalkSaveSnapshot => {
     const entry = fields(out['question'], `${at}.question`, [
       'run',
       'script',
-      'answer'
+      'keys'
     ]);
+    const keys = entry['keys'];
+    if (!Array.isArray(keys) || new Set(keys).size !== keys.length) {
+      return fail(`${at}.question.keys must contain distinct keys`);
+    }
     question = {
-      answer:
-        entry['answer'] === null
-          ? null
-          : text(entry['answer'], `${at}.question.answer`),
+      keys: keys.map((key: unknown) => text(key, `${at}.question.keys`)),
       run: text(entry['run'], `${at}.question.run`),
       script: text(entry['script'], `${at}.question.script`)
     };

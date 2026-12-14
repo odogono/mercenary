@@ -1,10 +1,12 @@
 import {
   SAVE_SCHEMA_VERSION,
+  SaveVersionError,
   decodeSave,
   encodeSave,
   type SaveEnvironment,
   type SaveSnapshot
 } from '../session/save.ts';
+import { TalkSaveRefusedError } from '../talk/save.ts';
 import type { Location } from '../world/index.ts';
 import type { ReadStorage, RemoveStorage, WriteStorage } from './storage.ts';
 
@@ -22,6 +24,16 @@ export type SessionResumeRead =
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/// Only Targ protects a refused record until New Game or Load. Version and
+/// story refusals already include that guidance for manual Saves.
+const refused = (error: unknown) => ({
+  kind: 'invalid' as const,
+  reason:
+    error instanceof SaveVersionError || error instanceof TalkSaveRefusedError
+      ? error.message
+      : `${reasonOf(error)} — start a New Game`
+});
 
 /// Read the one automatic recovery record without letting it become a fourth Save slot.
 /// Preserve incompatible records until the player chooses a replacement.
@@ -50,7 +62,7 @@ export const readSessionResume = (
       snapshot: decodeSave(encoded, environment).snapshot
     };
   } catch (error) {
-    return { kind: 'invalid', reason: reasonOf(error) };
+    return refused(error);
   }
 };
 
@@ -68,7 +80,7 @@ export const restoreSessionResume = <T>(
   try {
     return { kind: 'restored', session: restore(read.snapshot) };
   } catch (error) {
-    return { kind: 'invalid', reason: reasonOf(error) };
+    return refused(error);
   }
 };
 

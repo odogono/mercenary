@@ -57,6 +57,10 @@ export interface BensonSaveSnapshot {
   readonly messagePlaying: boolean;
   /// The wait a Talk Script set for the messages that follow, or null for the pacing's own.
   readonly messageWaitSeconds: number | null;
+  readonly pendingMessages: readonly {
+    readonly credits: number;
+    readonly index: number;
+  }[];
 }
 
 export interface GameSaveSnapshot extends Omit<
@@ -151,6 +155,13 @@ export class SaveCodecError extends Error {
   constructor(message: string) {
     super(`Could not read Save: ${message}`);
     this.name = 'SaveCodecError';
+  }
+}
+
+export class SaveVersionError extends SaveCodecError {
+  constructor(version: number) {
+    super(`unsupported Save schemaVersion ${version}; start a New Game`);
+    this.name = 'SaveVersionError';
   }
 }
 
@@ -652,7 +663,8 @@ const benson = (value: unknown, at: string): BensonSaveSnapshot => {
     'activeMessageText',
     'display',
     'messagePlaying',
-    'messageWaitSeconds'
+    'messageWaitSeconds',
+    'pendingMessages'
   ]);
   const activeMessageText =
     out['activeMessageText'] === null
@@ -672,7 +684,23 @@ const benson = (value: unknown, at: string): BensonSaveSnapshot => {
     messageWaitSeconds:
       out['messageWaitSeconds'] === null
         ? null
-        : nonNegative(out['messageWaitSeconds'], `${at}.messageWaitSeconds`)
+        : nonNegative(out['messageWaitSeconds'], `${at}.messageWaitSeconds`),
+    pendingMessages: array(
+      out['pendingMessages'],
+      `${at}.pendingMessages`,
+      (value, path) => {
+        const message = exact(value, path, ['index', 'credits']);
+        return {
+          credits: integerInRange(
+            message['credits'],
+            `${path}.credits`,
+            0,
+            99_999_999
+          ),
+          index: nonNegativeInteger(message['index'], `${path}.index`)
+        };
+      }
+    )
   };
 };
 
@@ -1101,9 +1129,7 @@ const decodeEnvelope = (text: string): SaveEnvelope => {
   ]);
   const schemaVersion = integer(out['schemaVersion'], '$.schemaVersion');
   if (schemaVersion !== SAVE_SCHEMA_VERSION) {
-    return fail(
-      `unsupported Save schemaVersion ${schemaVersion}; start a New Game`
-    );
+    throw new SaveVersionError(schemaVersion);
   }
   const savedAt = string(out['savedAt'], '$.savedAt');
   let canonicalSavedAt: string;

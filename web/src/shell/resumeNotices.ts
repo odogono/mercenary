@@ -63,8 +63,7 @@ export const createSessionResumeNotices = (
       showFailure();
     },
     couldNotResume: reason => {
-      const guidance = reason.includes('New Game') ? '' : ' — START A NEW GAME';
-      failureText = `COULD NOT RESUME — ${reason.toUpperCase()}${guidance}`;
+      failureText = `COULD NOT RESUME — ${reason.toUpperCase()}`;
       showFailure();
     },
     dismiss: () => {
