@@ -39,11 +39,11 @@ The limit on execution fuel and delivered **World Events** shared by all **Talk 
 _Avoid_: timeout, frame budget
 
 **Player Input**:
-A key press left over after **Bindings** and dedicated interactions such as typing on the registration card, passed by name (`"Y"`, `"Q"`) to the **Input Owner** or, when there is none, to every **Talk Script**.
+A key press no **Binding** takes, passed by name (`"Y"`, `"Q"`) to the **Input Owner** or, when there is none, to every **Talk Script**.
 _Avoid_: key event, keystroke, World Event (for a key press)
 
 **Input Owner**:
-The **Talk Script** Run with the question currently before the player. It alone receives **Player Input** from the moment its prompt starts to appear until the question is resolved, while later questions wait their turn.
+The **Talk Script** Run that most recently started showing a prompt and is still running. It alone receives **Player Input** until another prompt takes over or its Run ends, when ownership returns to the previous active prompt.
 _Avoid_: focus, key owner
 
 **Benson Message**:

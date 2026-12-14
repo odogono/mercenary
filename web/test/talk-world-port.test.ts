@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { BensonChannel } from '../src/benson/channel.ts';
-import { TargTalkHost, type TalkScript } from '../src/talk/targ.ts';
+import { TargTalkHost, type TargTalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { SURFACE, room } from '../src/world/index.ts';
 import { FakeWorld } from './fixtures/fakeWorld.ts';
@@ -16,7 +16,7 @@ const HANGAR = 5;
 const PRISON = 81;
 
 /// A Talk Script that does `body` when the game begins.
-const onBegin = (body: string): TalkScript => ({
+const onBegin = (body: string): TargTalkScript => ({
   name: 'test',
   replaces: [],
   source: `on begin\n${body}\nend begin\n`

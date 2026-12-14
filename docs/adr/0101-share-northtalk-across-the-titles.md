@@ -26,7 +26,7 @@ Every Title applies one deterministic Reaction Budget to the entire chain of rea
 
 ## Dialogue and input
 
-Runs proceed concurrently and share one dialogue queue per Gameplay Session. A report's lines stay together. A consequential conversation waits its turn and rechecks that it still applies before speaking. Incidental commentary can expire, for example when a passenger leaves a Taxi.
+Runs proceed concurrently and share one dialogue queue per Gameplay Session. A report's lines stay together. A consequential conversation waits its turn and rechecks that it still applies before speaking. Incidental lines from a Driver Script can expire when a passenger leaves a Taxi.
 
 One question at a time holds Player Input. A second question waits until the first resolves, even if its Run started earlier. Accept answers from the moment the prompt starts scrolling. Start the answer timeout only after the reading hold finishes, so even a short answer window is available in full. Ordinary system messages cannot interrupt an unanswered question. Dedicated interactions such as typing on Mercenary III's registration card keep their own input.
 

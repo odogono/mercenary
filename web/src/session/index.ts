@@ -62,8 +62,8 @@ import type { TalkSaveSnapshot } from '../talk/save.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
 import {
   TargTalkHost,
-  type TalkHostOptions,
-  type TalkScript
+  type TargTalkHostOptions,
+  type TargTalkScript
 } from '../talk/targ.ts';
 import type { WorldPort } from '../talk/worldPort.ts';
 import {
@@ -1009,8 +1009,8 @@ export class GameplaySession {
     content: SessionContent,
     benson: BensonChannel,
     talk: {
-      readonly options?: TalkHostOptions;
-      readonly scripts: readonly TalkScript[];
+      readonly options?: TargTalkHostOptions;
+      readonly scripts: readonly TargTalkScript[];
     }
   ): { readonly opening: SettledStep; readonly session: GameplaySession } {
     const session = new GameplaySession(content, openingPlayer(), benson);
@@ -1025,8 +1025,8 @@ export class GameplaySession {
     benson: BensonChannel | undefined,
     snapshot: SaveSnapshot,
     talk?: {
-      readonly options?: TalkHostOptions;
-      readonly scripts: readonly TalkScript[];
+      readonly options?: TargTalkHostOptions;
+      readonly scripts: readonly TargTalkScript[];
     }
   ): GameplaySession {
     validateSnapshotReferences(content, snapshot);
@@ -2100,8 +2100,8 @@ export class GameplaySession {
   /// Loads or restores the session's Talk Scripts. They hear World Events
   /// and Player Input and share its Benson Display.
   useTalkScripts(
-    scripts: readonly TalkScript[],
-    options: TalkHostOptions = {},
+    scripts: readonly TargTalkScript[],
+    options: TargTalkHostOptions = {},
     saved?: TalkSaveSnapshot
   ): TargTalkHost {
     this.requireRunning();
@@ -2283,11 +2283,12 @@ export class GameplaySession {
       if (batch.length === 0) {
         return delivered;
       }
-      for (const event of batch) {
-        budget.deliver(event);
+      if (this.talk === undefined) {
+        budget.deliverBatch(batch);
+      } else {
+        this.talk.deliver(batch);
       }
       delivered.push(...batch);
-      this.talk?.deliver(batch);
     }
   }
 

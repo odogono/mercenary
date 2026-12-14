@@ -152,11 +152,11 @@ is absent.
 - `src/interaction/` — document-backed reach, candidates, outcomes, and object-conditioned
   predicates. `attempt` / `leave` return `{ host, outcome }` rather than mutating a shared
   Host Callout.
-- `src/benson/` — the live Benson Display and persistent Host Callout.
-  `src/talk/` runs Targ's maintained Talk Scripts (ADR 0080). The historical instruction
-  document and interpreter are kept under `test/oracle/` for Golden Trace and parity
-  comparisons; ordinary play neither loads nor serves them.
-- `src/session/` — the Gameplay Session: occupancy, the Host Callout projection, Semantic
+- `src/benson/` — the live Benson Display. The historical interpreter, its Host Callout
+  and instruction document live under `test/oracle/` for Golden Trace and parity comparisons.
+- `src/talk/host.ts` — the shared NorthTalk host (ADR 0101). `src/talk/targ.ts` connects
+  Targ's Talk Scripts to its World Port, Surface Regions, sound and Benson Display.
+- `src/session/` — the Gameplay Session: occupancy, Semantic
   Actions, `advance`, World Events and PresentationEvents. Talk Scripts read and write through
   the World Port (ADR 0083), and draw from the session's own random stream. The historical
   `session` and `navigation` Replay Gates inject the test oracle; their recorded outcomes

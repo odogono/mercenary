@@ -21,20 +21,28 @@ import librarySource from './dialogue.talk' with { type: 'text' };
 import { ReactionBudget, type ReactionLimits } from './reactionBudget.ts';
 import { TalkSaveRefused, type TalkSaveSnapshot } from './save.ts';
 
-export interface TalkSource {
+export interface TalkScript {
   readonly name: string;
   readonly source: string;
 }
 
 /// The Title controls pacing. A line holds the queue while messagePlaying
 /// is true. The dialogue library sends a blank line to clear the display.
-interface TalkDisplay {
+export interface TalkDisplay {
   readonly messagePlaying: boolean;
   showText(line: string): void;
 }
 
-/// The Title translates each event into a broadcast or a message to one
-/// owner. Only Titles with script-owned objects need owner and resolve.
+/// A Title with script-owned objects must also restore them from a Save.
+export interface TalkObjects {
+  owner(
+    group: Pick<TsGroup, 'object' | 'objectById'>,
+    script: string
+  ): HostObject | undefined;
+  readonly resolve: RestoreOptions['resolve'];
+}
+
+/// The Title translates each event into a broadcast or a message to one owner.
 export interface TalkTitle<Event> {
   deliver(
     group: Pick<TsGroup, 'broadcast' | 'deliver' | 'objectById'>,
@@ -44,13 +52,9 @@ export interface TalkTitle<Event> {
   readonly display: TalkDisplay;
   grants(core: TsCore): Readonly<Record<string, Grant<unknown>>>;
   readonly name: string;
-  owner?(
-    group: Pick<TsGroup, 'object' | 'objectById'>,
-    script: string
-  ): HostObject | undefined;
+  readonly objects?: TalkObjects;
   readonly reactionLimits?: ReactionLimits;
-  readonly resolve?: RestoreOptions['resolve'];
-  readonly scripts: readonly TalkSource[];
+  readonly scripts: readonly TalkScript[];
 }
 
 /// A Talk Script's claim on Player Input: the Run whose prompt took it.
@@ -159,8 +163,8 @@ export class TalkHost<Event> {
     return group;
   }
 
-  private load(group: TsGroup, script: TalkSource): void {
-    const owner = this.title.owner?.(group, script.name);
+  private load(group: TsGroup, script: TalkScript): void {
+    const owner = this.title.objects?.owner(group, script.name);
     group.load({
       grants: this.grants,
       limits: { maxWaitMs: LONGEST_WAIT_MS },
@@ -188,7 +192,7 @@ export class TalkHost<Event> {
         libraries: [this.library],
         name: this.title.name,
         onMismatch: 'reload changed',
-        resolve: (kind, id) => this.title.resolve?.(kind, id),
+        resolve: (kind, id) => this.title.objects?.resolve(kind, id),
         // This build's source: a Talk Script changed since the Save reloads
         // with its Script Variables, and the rest restore as they were.
         scriptSources: ({ name }) => ({
@@ -252,10 +256,12 @@ export class TalkHost<Event> {
 
   /// Tells a frame's World Events, in order, then lets the Talk Scripts run.
   deliver(events: readonly Event[]): void {
+    const budget = this.budget ?? this.newBudget();
+    budget.deliverBatch(events);
     for (const event of events) {
       this.title.deliver(this.group, event);
     }
-    this.pump();
+    this.pump(budget);
   }
 
   /// A key no Binding took, as Player Input: to the Input Owner alone, or to
@@ -305,8 +311,7 @@ export class TalkHost<Event> {
   /// Pumps until the display settles: answering a line that has played can
   /// let a Talk Script show the next in the same frame. A latched key goes in
   /// once its prompt's Run has reached what follows the prompt.
-  private pump(): void {
-    const budget = this.budget ?? this.newBudget();
+  private pump(budget = this.budget ?? this.newBudget()): void {
     for (;;) {
       const result = this.group.pump(BigInt(Math.round(this.now * MICROS)), {
         fuelCap: budget.fuelLeft
@@ -357,9 +362,7 @@ export class TalkHost<Event> {
   }
 
   /// Plays the next line of the block on the display once it is free,
-  /// answering the block after its last line. The engine's own messages cut
-  /// in whenever it shows them, and the block carries on with its next line.
-  /// True if a call was answered.
+  /// answering the block after its last line. True if a call was answered.
   private settleDisplay(): boolean {
     if (this.title.display.messagePlaying) {
       return false;

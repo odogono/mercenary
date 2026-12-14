@@ -1,5 +1,5 @@
 import { TALK_SCRIPTS } from '../src/talk/scripts.ts';
-import type { TalkScript } from '../src/talk/targ.ts';
+import type { TargTalkScript } from '../src/talk/targ.ts';
 import { LegalRoute } from './legalCheckpoint.ts';
 
 /// What the ported Talk Scripts are tested with (ADR 0080). Each scenario
@@ -13,7 +13,7 @@ export const talkScript = (...names: string[]) =>
 /// The Talk Scripts with one's Script Variable starting at `value` instead,
 /// for a route that begins where play would have set it.
 export const presetting = (
-  scripts: readonly TalkScript[],
+  scripts: readonly TargTalkScript[],
   script: string,
   variable: string,
   value: string
@@ -37,7 +37,7 @@ export const presetting = (
 
 /// A fresh route playing every Talk Script, these in place of their own.
 export const openRouteWith = (
-  scripts: readonly TalkScript[]
+  scripts: readonly TargTalkScript[]
 ): Promise<LegalRoute> => {
   const named = new Set(scripts.map(script => script.name));
   return LegalRoute.open({

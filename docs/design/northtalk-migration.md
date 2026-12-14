@@ -6,7 +6,7 @@
 
 [TalkHost](../../web/src/talk/host.ts) now owns NorthTalk Group creation, loading, execution, dialogue, input, reaction limits and continuation storage. Each Gameplay Session has one Group. [Targ's adapter](../../web/src/talk/targ.ts) supplies its event vocabulary, World Port, sound, Surface Region owners and Benson Display. It imports the [common dialogue library](../../web/src/talk/dialogue.talk) under its existing name, `benson`. Keep the source unchanged through this phase because even a comment edit changes the library identity in Saves.
 
-The [host](../../web/test/talk-host.test.ts), [World Port](../../web/test/talk-world-port.test.ts), [Surface Region](../../web/test/talk-regions.test.ts) and [reaction](../../web/test/world-reactions.test.ts) tests cover existing Targ behaviour. A [test session](../../web/test/shared-talk-host.test.ts) uses its own names, world and display to exercise dialogue, early input and restoration during a timed wait independently of Targ.
+The [host](../../web/test/talk-host.test.ts), [World Port](../../web/test/talk-world-port.test.ts), [Surface Region](../../web/test/talk-regions.test.ts) and [reaction](../../web/test/world-reactions.test.ts) tests cover existing Targ behaviour. The [shared host tests](../../web/test/shared-talk-host.test.ts) exercise another Title's display, event and fuel limits, script-owned objects and restoration during a timed wait. Phase 1 still replays a prompt saved while scrolling and requires a fresh answer even if the player had already pressed a key.
 
 ## 2. Adopt the new behaviour in Targ
 
@@ -32,7 +32,7 @@ Cover the remaining pickups, location and landing responses, computers, Wishes a
 
 ## 4. Migrate Mercenary III
 
-Use the [production Dion session](../../web/src/dion/tourcraftSession.ts) and [Dion guide](../agents/dion.md). Start with [TOLOSA's first and repeat Taxi rides](../../web/test/dion-driver-scripts.test.ts). Verify that commentary can expire on leaving a Taxi and that a one-time exchange cannot play twice.
+Use the [production Dion session](../../web/src/dion/tourcraftSession.ts) and [Dion guide](../agents/dion.md). Start with [TOLOSA's first and repeat Taxi rides](../../web/test/dion-driver-scripts.test.ts). Verify that queued Driver Script lines can expire on leaving a Taxi and that a one-time exchange cannot play twice.
 
 Cover the opening, pickup and location responses, other Driver Scripts, TOURCRAFT flights, registration, voting and campaign outcomes. Verify name entry and cursor restoration, campaign changes used by the simulation, and dialogue across flight transitions. Preserve simulation phase through Save and Session Resume. Separate the decoded programmes from the service, route and flight data still needed by the session.
 

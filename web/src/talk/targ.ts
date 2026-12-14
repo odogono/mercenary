@@ -17,7 +17,7 @@ import type { BensonChannel } from '../benson/channel.ts';
 import type { BensonEffect } from '../benson/effect.ts';
 import type { WorldEvent } from '../session/worldEvents.ts';
 import { SURFACE, room, type Location } from '../world/index.ts';
-import { TalkHost, type TalkSource } from './host.ts';
+import { TalkHost, type TalkScript } from './host.ts';
 import {
   locationName,
   objectName,
@@ -30,11 +30,11 @@ import type { TalkSaveSnapshot } from './save.ts';
 import type { WorldPort } from './worldPort.ts';
 
 /// One Targ Talk Script, and the Benson Scripts it replaces.
-export interface TalkScript extends TalkSource {
+export interface TargTalkScript extends TalkScript {
   readonly replaces: readonly number[];
 }
 
-export interface TalkHostOptions {
+export interface TargTalkHostOptions {
   /// The next random byte; the World Port's by default.
   readonly random?: () => number;
   readonly reactionLimits?: ReactionLimits;
@@ -107,10 +107,10 @@ export class TargTalkHost extends TalkHost<WorldEvent> {
 
   /// Loads the Talk Scripts, or restores them from a save.
   constructor(
-    scripts: readonly TalkScript[],
+    scripts: readonly TargTalkScript[],
     benson: BensonChannel,
     world: WorldPort,
-    options: TalkHostOptions = {},
+    options: TargTalkHostOptions = {},
     saved?: TalkSaveSnapshot
   ) {
     const effects: BensonEffect[] = [];
@@ -123,6 +123,7 @@ export class TargTalkHost extends TalkHost<WorldEvent> {
         name: 'targ',
         // Keep the library identity used by the scripts and existing Saves.
         dialogueName: 'benson',
+        // In Phase 1, Benson's own messages can still interrupt a prompt.
         display: benson,
         scripts,
         ...(options.reactionLimits === undefined
@@ -155,17 +156,19 @@ export class TargTalkHost extends TalkHost<WorldEvent> {
             effects,
             options.random ?? (() => world.random())
           ),
-        owner(group, script) {
-          if (!owners.has(script)) {
-            return undefined;
-          }
-          return (
-            group.objectById(SURFACE_REGION.name, script) ??
-            group.object(SURFACE_REGION, script, script)
-          );
-        },
-        resolve: (kind, id) =>
-          kind === SURFACE_REGION.name ? { native: id } : undefined
+        objects: {
+          owner(group, script) {
+            if (!owners.has(script)) {
+              return undefined;
+            }
+            return (
+              group.objectById(SURFACE_REGION.name, script) ??
+              group.object(SURFACE_REGION, script, script)
+            );
+          },
+          resolve: (kind, id) =>
+            kind === SURFACE_REGION.name ? { native: id } : undefined
+        }
       },
       saved
     );

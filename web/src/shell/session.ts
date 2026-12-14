@@ -14,7 +14,7 @@ import {
   type Settings
 } from '../settings/index.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
-import type { TalkScript } from '../talk/targ.ts';
+import type { TargTalkScript } from '../talk/targ.ts';
 import { TextTable } from '../text/index.ts';
 import { World } from '../world/index.ts';
 
@@ -65,7 +65,7 @@ export const createWalkabout = (
   bundle: Bundle,
   settings: Settings,
   restore?: SaveSnapshot,
-  talkScripts: readonly TalkScript[] = TALK_SCRIPTS
+  talkScripts: readonly TargTalkScript[] = TALK_SCRIPTS
 ): Walkabout => {
   if (bundle.flight === undefined) {
     throw new Error('flight.json is required by the browser walkabout');
