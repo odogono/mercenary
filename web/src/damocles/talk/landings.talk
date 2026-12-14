@@ -1,0 +1,115 @@
+-- Each gazetteer has one chance to play, even if the draw is silent.
+-- Tolosa repeats its warning and encounter on every landing.
+
+use show, report from dialogue
+
+script variable visited = []
+
+on landed body
+  put body is in visited into returning
+  if not returning then put [...visited, body] into visited
+  if body = "Tolosa" then
+    wait 2 s
+    if not returning then
+      report ["   TOLOSA HOUSES THE ERISEAN CURRENCY RESERVES",
+              "HEAVILY DEFENDED AGAINST UNAUTHORISED VISITORS!", ""] and wait
+      wait 2 s
+    end if
+    show "    REPOSITORY DEFENCE FORCES ARE ATTACKING" and wait
+    ask world for onTolosa
+    if it then ask world to startEncounter
+    show "" and wait
+    return
+  end if
+  if returning then return
+  ask world for noise
+  if it < 40960 then return
+  wait 2 s
+  repeat for each entry in gazetteer
+    if the name of entry = body then
+      report the messages of entry and wait
+      return
+    end if
+  end repeat
+end landed
+
+constant gazetteer = [
+  {name: "Icarus", messages: [
+    " ICARUS WAS FIRST EXPLORED FOR MINERALS IN 1286",
+    "           AND FOUND TO BE WORTHLESS", ""]},
+  {name: "Midas", messages: [
+    "     IN 1922 A SELF-REPRODUCING MACHINE WAS",
+    "       TASKED TO BUILD SOME PYRAMIDS HERE",
+    "      SIXTEEN MILLION OR SO ARE NOW BUILT!", ""]},
+  {name: "Acheron", messages: [
+    "  MEAR BURDOCK OWNS BOTH MIDAS AND ACHERON AND",
+    " HAS BUILT REPLICAS OF ANCIENT STRUCTURES HERE", ""]},
+  {name: "Dion", messages: [
+    " DION WAS THE FIRST PLANET COLONISED BY GAEANS",
+    "   A POPULAR REVOLUTION OF CIVIL DISOBEDIENCE",
+    "     GAINED INDEPENDANCE FROM GAEA IN 1789", ""]},
+  {name: "Atropos", messages: [
+    " THIS WAS LEASED FROM THE DIONISIANS IN 1896 BY",
+    "LLOYDS GROUP 4 INVESTMENTS - IT'S A WAY STATION", ""]},
+  {name: "Clotho", messages: [
+    "       CLOTHO NEW TOWN WAS BUILT IN 1810",
+    "   PROBABLY BEEN ABSOLUTELY BORING EVER SINCE", ""]},
+  {name: "Lachesis", messages: [
+    "THIS MOON WAS ANNEXED 1375 BY THE GAEAN OVERLORD",
+    "  HISLER - SOLD IN 1879 FOR PULVIN EXTRACTION",
+    "         THE WORKINGS ARE NOW ABANDONED", ""]},
+  {name: "Gaea", messages: [
+    "  THE GAEAN CIVILISATION HAS A WRITTEN HISTORY",
+    "COVERING EIGHTY MILLENIA- THE LAST ONE OF THESE",
+    "     HAS BEEN FREE OF TERRESTRIAL CONFLICT", ""]},
+  {name: "Cronus", messages: [
+    "    THERE'S A MUSEUM HERE AT THE LANDING SITE",
+    "   OF THE FIRST GAEAN PERSONNED SPACE FLIGHT", ""]},
+  {name: "Cyclopes", messages: [
+    " THE I D I  HOLIDAY CENTRE HERE OPENED IN 1190",
+    "         IT WAS BUILT BY RICHMAL PICKLE",
+    "  HE'S THE ONE WITH THE SPACELINE - ZODIAC SIX", ""]},
+  {name: "Solon", messages: [
+    " THE PENN SCHOOL OF LITERATURE WAS ESTABLISHED",
+    "HERE IN 1985 - BUT THEY DON'T ENCOURAGE VISITORS", ""]},
+  {name: "Theon", messages: [
+    "  THE INTERSTELLAR COMMUNICATIONS LINK HERE IS",
+    "BUZZING WITH NETWORK TRANSMISSIONS ON THE COMET", ""]},
+  {name: "Vesta", messages: [
+    "  VESTA IS HOME OF THE GAMMA SYSTEM PARLIAMENT",
+    " ESTABLISHED IN 1810 BY THE TREATY OF BETHESDA", ""]},
+  {name: "Metis", messages: [
+    "   THIS IS THE PLACE FOR LITIGATION - HOME OF",
+    "    THE NIXON INTERSTELLAR COURT OF JUSTICE", ""]},
+  {name: "Lucan", messages: [
+    " LUCAN WAS SETTLED IN THE 20TH CENTURY BY LORD",
+    "   A FLIGHT TECHNOLOGY EXPERT - LONG GONE NOW", ""]},
+  {name: "Logos", messages: [
+    "    LOGOS IS A SELF-CONTAINED YUPPIE COLONY", ""]},
+  {name: "Aurora", messages: [
+    "THE MOON WAS EXPLORED IN 1410 BUT NEVER SETTLED", ""]},
+  {name: "Triton", messages: [
+    "TRITON IS A GAS PLANET UNSUITABLE FOR HABITATION", ""]},
+  {name: "Pan", messages: [
+    "THE HADES LABOUR CAMP HERE IS A PENAL COLONY FOR",
+    "  MORAL DEVIATES SENTENCED TO THE PULVIN MINES", ""]},
+  {name: "Thalia", messages: [
+    "THALIA MILITARY BASE WAS RECENTLY ESTABLISHED TO",
+    " PROTECT PULVIN SOURCES FROM MYCRECIAN PIRATES", ""]},
+  {name: "Juno", messages: [
+    " JUNO IS A GAS GIANT UNSUITABLE FOR HABITATION", ""]},
+  {name: "Bacchus", messages: [
+    " THIS WAY STATION ENJOYS A WIDE REPUTATION FOR",
+    " HOSPITALITY - THERE ARE REGULAR FLIGHTS TO PAN", ""]},
+  {name: "Jason", messages: [
+    " AT PRESENT VOID BUT A LONG TERM LEASE IS TAKEN",
+    " BY THE WHITTAM-SMITH INTERGALACTIC CORPORATION", ""]},
+  {name: "Perseus", messages: [
+    "THERE ARE METHANE SEAS ON THIS INHOSPITABLE MOON",
+    "   ONLY ALKANE ISLAND RESEARCH CENTRE IS HERE", ""]},
+  {name: "Mentor", messages: [
+    "THE LAST FILL-UP BEFORE DEEP SPACE - TOR CITY -",
+    "         DUTY-FREE TRADING POSTS ABOUND", ""]},
+  {name: "Sapphire", messages: [
+    " HAS INSPIRED MANY POPULAR SONGS - BUT IS VOID", ""]}
+]

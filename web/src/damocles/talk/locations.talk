@@ -1,0 +1,141 @@
+-- One notice per place. The State Office has its own conversation.
+use show, report, prompt from dialogue
+
+script variable heard = []
+script variable visits = 0
+
+on entered place
+  put visits + 1 into visits
+  put visits into visit
+  if place is in heard then return
+  if place = "State Lottery" or place = "Uncles Casino" then
+    ask display to turn and wait
+    if not stillHere(place, visit) then return
+    if place = "State Lottery" then
+      lottery visit and wait
+    else
+      casino visit and wait
+    end if
+    return
+  end if
+  repeat for each notice in notices
+    if the site of notice = place then
+      ask display to turn and wait
+      if not stillHere(place, visit) then return
+      -- Once the notice starts, the transaction is agreed. Leaving
+      -- during the report cannot cancel the promised gift or debt.
+      put [...heard, place] into heard
+      report the messages of notice and wait
+      if place = "GUM" then ask world to credit 10000
+      if place is in ["tax collector", "court", "estate agent"] then ask world to zeroBalance
+      show "" and wait
+      return
+    end if
+  end repeat
+end entered
+
+function stillHere place, visit
+  ask world for here
+  return it = place and visit = visits
+end stillHere
+
+on lottery visit
+  show "     THE STATE LOTTERY HAS JUST BEEN DRAWN" and wait
+  if not stillHere("State Lottery", visit) then return
+  put [...heard, "State Lottery"] into heard
+  ask world for hasTicket
+  if not it then
+    report ["         PITY YOU DIDN'T HAVE A TICKET", ""] and wait
+    return
+  end if
+  ask world for noise
+  if it >= 49152 then
+    put 1000000 into prize
+    show "  YOU HAVE WON THE FIRST PRIZE OF ONE MILLION   " and wait
+  else
+    ask world for noise
+    if it < 49152 then
+      report ["         THE WINNING NUMBER WAS 12938          ", ""] and wait
+      return
+    end if
+    put 1000 into prize
+    show " YOU HAVE WON THE SECOND PRIZE OF ONE THOUSAND  " and wait
+  end if
+  ask world for hasTicket
+  if it then ask world to credit prize
+  show "" and wait
+end lottery
+
+on casino visit
+  show "     WELCOME TO UNCLES CASINO - HIGH ROLLER" and wait
+  ask display to turn and wait
+  if not stillHere("Uncles Casino", visit) then return
+  prompt "    HOW ABOUT A DOUBLE OR QUITS BET? - (OK?)" and wait
+  if not stillHere("Uncles Casino", visit) then return
+  wait for
+    when pressed key where key = "N" then
+      tell sound to answer
+      put [...heard, "Uncles Casino"] into heard
+      report ["  ARE YOU SURE YOU BELONG IN A GROWN-UPS PLACE", ""] and wait
+      return
+    when pressed key where key = "Y" or key = "O" then
+      tell sound to answer
+    when entered destination then
+      return
+    after 10 s then
+  end wait
+  if not stillHere("Uncles Casino", visit) then return
+  -- The accepted bet is binding before the result appears. Settlement
+  -- uses the live balance even if the player has left in the meantime.
+  put [...heard, "Uncles Casino"] into heard
+  ask world for noise
+  if it < 32768 then
+    show "      YOU WIN - WE SHALLN'T ASK YOU AGAIN" and wait
+    ask world to doubleBalance
+  else
+    show "     BAD LUCK! - YOU LOOSE - HAVE A NICE DAY" and wait
+    ask world to zeroBalance
+  end if
+  show "" and wait
+end casino
+
+constant notices = [
+  {site: "GUM", messages: [
+    " MESSAGE FROM CHAIRMAN - GUM DEPARTMENT STORES",
+    " CONGRATULATIONS! - YOU ARE OUR SECOND CUSTOMER",
+    " PLEASE ACCEPT OUR GIFT OF TEN THOUSAND IGC'S"]},
+  {site: "bank", messages: [
+    "   I REALLY DO NOT APPROVE OF ROBBING A BANK",
+    "    PARTICULARLY AS YOU'VE SET OFF THE ALARM"]},
+  {site: "home", messages: [
+    "           HELLO EVERYBODY - I'M HOME"]},
+  {site: "security system", messages: [
+    "           SECURITY SYSTEM ACTIVATED",
+    " YOU'RE TRESPASSING - PLEASE LEAVE IMMEDIATELY"]},
+  {site: "answering machine", messages: [
+    "   TYPICAL - NO ONE HERE - JUST THE ANSAFONE"]},
+  {site: "post office", messages: [
+    "      ERIS POST OFFICE PUBLIC ANNOUNCEMENT",
+    "DUE TO FORSEEN CIRCUMSTANCES - WE HAVE MOVED TO",
+    "NEW OFFICES AT 00-10 - BIRMINGHAM ISLAND - DION"]},
+  {site: "tax collector", messages: [
+    "      MESSAGE FROM THE COLLECTOR OF TAXES",
+    "         WELCOME MERCENARY - DO COME IN",
+    "  ON THE MATTER OF THE BACK TAXES THAT YOU OWE",
+    "  THANK YOU FOR BRINGING IN THIS PART PAYMENT"]},
+  {site: "court", messages: [
+    "  MESSAGE FROM YOUNG MR DOOBERRY'S CHIEF CLERK",
+    "   THE PALYAR COMMANDER'S BROTHER-IN-LAW HAS",
+    "SUCESSFULLY SUED YOU FOR REPARATIONS- WITH COSTS",
+    "       THANK YOU FOR BRINGING IN THE FUNDS"]},
+  {site: "estate agent", messages: [
+    "   MESSAGE FROM MR C ROOK - THE ESTATE AGENT",
+    "     THIS IS AN OFFER YOU JUST CAN'T REFUSE",
+    "THE MOST DESIRABLE RESIDENCE 02-05 ERIS CAPITAL",
+    "IS NOW YOURS- THANKS FOR COMPLETING THE PURCHASE"]},
+  {site: "prison", messages: [
+    "     MESSAGE FROM THE CHIEF PRISON OFFICER",
+    "  YOU HAVE BEEN SENTENCED TO TWO YEARS MINIMUM",
+    "         UNTIL MERCENARY 3 IS PUBLISHED",
+    "     DON'T HOLD YOUR BREATH! - PRESS 'HELP'"]}
+]

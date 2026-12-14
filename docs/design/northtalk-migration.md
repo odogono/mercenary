@@ -30,9 +30,22 @@ The [ship rental](../../web/test/commerce-talk.test.ts) and [delivery](../../web
 
 ## 3. Migrate Damocles
 
-Start with the V.I.P. Limo key response and the State Office offer. Together they exercise one-shot delivery, scrolling, timed answers, negotiation and a lasting world change. Use the [script tests](../../web/test/damocles-script.test.ts) and [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) as witnesses. Save after pressing Y during the question and confirm the same reward and key access as uninterrupted play.
+The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in a separate test world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each scenario.
 
-Cover the remaining pickups, location and landing responses, computers, Wishes and endings by subject. Move balance, inventory effects and other facts used by simulation out of the old interpreter before removing it. Preserve the Damocles Display's alignment and document paging. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
+| Talk Script | Original triggers (decimal) | Outcomes covered |
+| --- | --- | --- |
+| [Pickups](../../web/src/damocles/talk/pickups.talk) | 2, 5, 6, 11, 20, 62 | One response per object, including the V.I.P. Limo key delay |
+| [State Office](../../web/src/damocles/talk/stateOffice.talk) | 3, 4 | Welcome, all four offers, refusal, timeouts, Door Key A and the promised reward |
+| [Other locations](../../web/src/damocles/talk/locations.talk) | 7–10, 12, 13, 28–31, 61, 63 | Notices, gifts, losses, lottery draws and the casino bet |
+| [Landings](../../web/src/damocles/talk/landings.talk) | 32–41, 43–59 | Gazetteers, silent draws and repeat encounters on TOLOSA |
+| [Computers](../../web/src/damocles/talk/computers.talk) | 1, 42 | The unravelling and the warning on opening the Author's Computer |
+| [Wishes and endings](../../web/src/damocles/talk/endings.talk) | 14–19, 21–27, 60 | Disasters, impact, Wish responses and both rewards |
+
+Preserve leading and trailing spaces in dialogue. An empty string clears the row for one second. The shared `clear` command takes four seconds, as after the Limo directions and Lloyds' reward.
+
+Check the current visit when a queued location notice reaches the display and again before accepting an answer. Leaving before a casino answer takes effect cancels it. Once the draw happens, leaving during the result cannot avoid a loss or forfeit a win. The gift and debt notices also settle once they have started. A lottery winner must still hold the ticket at payout.
+
+The production Gameplay Session still runs the original engine. Next, move balance, inventory effects, noise and other simulation facts out of the interpreter. Connect the candidate to the session and preserve document paging and system messages. Use the [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) to verify key access after pressing Y during the scroll and restoring through both Save and Session Resume. Run the checks below before switching. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
 
 ## 4. Migrate Mercenary III
 

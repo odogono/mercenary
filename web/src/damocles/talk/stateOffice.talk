@@ -1,0 +1,93 @@
+-- Eris STATE OFFICE. Empty lines within a report are the brief clearing
+-- lines between paragraphs. The leading spaces set the scroll position.
+
+use show, report, prompt from dialogue
+
+script variable welcomed = false
+script variable decided = false
+script variable visits = 0
+
+-- Trigger 3, ground floor.
+on entered place where place = "State Office entrance"
+  if welcomed then return
+  put true into welcomed
+  report ["      COMMUNICATION FROM STATE PRESIDENT:",
+          "         THANK YOU FOR COMING - FINALLY",
+          "     YOU WERE SUPPOSED TO BE HERE MONTHS AGO",
+          "   ERIS WILL BE DESTROYED IN A FEW HOURS TIME", "",
+          "         PLEASE READ THE DAMOCLES FILE",
+          "THE FILE IS IN THE ROOM TO LEFT OF THE ENTRANCE "] and wait
+end entered
+
+-- Trigger 4, Floor 2. A queued or interrupted visit cannot spend the
+-- opportunity to negotiate on a later visit.
+on entered place where place = "State Office briefing"
+  if decided then return
+  put visits + 1 into visits
+  put visits into visit
+  ask display to turn and wait
+  if not currentVisit(visit) then return
+  report ["      COMMUNICATION FROM STATE PRESIDENT:",
+          "IT WAS MY INITIATIVE TO CALL FOR YOU 4 YEARS AGO",
+          "BUT I KNOW THERE HAS GENERALLY BEEN A DELAY SO:",
+          "I HAVE NOW FOLLOWED THE POPULATION IN EVACUATION", "",
+          "I DO HOPE THAT YOU WILL ACCEPT THE ASSIGNMENT TO",
+          "            SAVE ERIS FROM DAMOCLES", "",
+          "WE SHALL OF COURSE REWARD YOU RICHLY FOR SUCCESS",
+          "  THE SUM OF TEN MILLION ECU'S SHOULD SUFFICE"] and wait
+  repeat for each proposal in offers
+    ask display to turn and wait
+    if not currentVisit(visit) then return
+    put the millions of proposal into millions
+    if millions = 25 then
+      ask world for noise
+      if it < 16384 then exit repeat
+    end if
+    if millions = 20 then
+      show "   VERY WELL THEN - YOU DRIVE A HARD BARGAIN" and wait
+      ask display to turn and wait
+      if not currentVisit(visit) then return
+    end if
+    prompt the question of proposal and wait
+    if not currentVisit(visit) then return
+    wait for
+      when pressed key where key = "Y" or key = "O" then
+        if not currentVisit(visit) then return
+        put true into decided
+        ask world to acceptAssignment millions
+        tell sound to answer
+        accepted and wait
+        return
+      when pressed key where key = "N" then
+        tell sound to answer
+      when entered destination where destination is not "State Office briefing" then
+        return
+      after 10 s then
+    end wait
+  end repeat
+  if not currentVisit(visit) then return
+  put true into decided
+  report ["WHY ON ERIS DID YOU BOTHER COMING - PLEASE LEAVE", ""] and wait
+end entered
+
+constant offers = [
+  {millions: 10, question: "     DO YOU ACCEPT THE ASSIGNMENT? - (OK?)"},
+  {millions: 15, question: " WELL - HOW ABOUT FIFTEEN MILLION THEN? - (OK?)"},
+  {millions: 20, question: "  POSITIVELY MY LAST OFFER - 20 MILLION - OK?"},
+  {millions: 25, question: "     WOULD YOU CONSIDER IT FOR 25 MILLION ?"}
+]
+
+function currentVisit visit
+  ask world for here
+  return it = "State Office briefing" and visit = visits and not decided
+end currentVisit
+
+on accepted
+  report ["  EXCELLENT - AND REMEMBER, WE'RE ALL WITH YOU",
+          "WELL NOT HERE ACTUALLY - BUT WITH YOU IN SPIRIT", "",
+          "MAY I SUGGEST THAT YOU MAKE A START BY GOING TO",
+          "PROF HANTZEN'S LABORATORY AT 06-05 BARE ISLAND"] and wait
+  wait 2 s
+  report ["        FOR REFERENCE SEE CHART D 1745", "",
+          "     YOUR SPACECRAFT KEY IS IN THE BASEMENT"] and wait
+end accepted

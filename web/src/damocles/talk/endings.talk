@@ -1,0 +1,146 @@
+-- The world has already applied the Wish or the change to a Body.
+-- The President and Lloyds each pay at most once, including when a
+-- second outcome arrives during a report.
+
+use show, report, clear from dialogue
+
+script variable told = []
+script variable presidentPaid = false
+script variable lloydsPaid = false
+
+on outcome result
+  if result is in told then return
+  put [...told, result] into told
+  if result = "miracle refused" then
+    report [" WE SAID WE'D GRANT YOU A WISH - NOT A MIRACLE  ", ""] and wait
+    return
+  end if
+  if result is in ["wish granted", "million credits", "Eris saved by wish",
+                   "both saved by wish", "Author's Chair"] then
+    show "THE MYSTICAL ORDER OF CARPENTERS GRANT YOUR WISH" and wait
+    if result = "million credits" then ask world to credit 1000000
+    show "" and wait
+    if result = "Author's Chair" then
+      show "     TO ACTIVATE - BOARD THE AUTHOR'S CHAIR     " and wait
+      wait 5 s
+      show "" and wait
+    end if
+    if result = "Eris saved by wish" then
+      wait 5 s
+      report ["        MESSAGE FROM THE STATE PRESIDENT",
+              "         CONGRATULATIONS ON SAVING ERIS",
+              "     WE DON'T KNOW HOW YOU'VE DONE IT - BUT"] and wait
+      president true and wait
+    end if
+    if result is not "both saved by wish" then return
+  end if
+  if result = "both saved by wish" or result = "Icarus destroyed in time" then
+    wait 3 s
+    if result = "both saved by wish" then
+      report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
+              "   WE HAVE REPORTS OF DAMOCLES CHANGING COURSE",
+              "  CALCULATIONS SHOW ERIS AND DAMOCLES ARE SAVED",
+              "    IN THE BELIEF THAT YOU MAY BE RESPONSIBLE",
+              "  WE HAVE CREDITED YOU WITH OUR SPECIAL REWARD"] and wait
+    else
+      report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
+              "CONGRATULATIONS ON A REALLY INSPIRED PERFORMANCE",
+              "CALCULATIONS SHOW YOU'VE SAVED ERIS AND DAMOCLES",
+              "     OUR SPECIAL REWARD IS CREDITED TO YOU"] and wait
+    end if
+    if not lloydsPaid then
+      put true into lloydsPaid
+      ask world to credit 25000000
+    end if
+    clear and wait
+  else if result is not "Damocles destroyed" then
+    disaster result and wait
+    return
+  end if
+  wait 3 s
+  president false and wait
+end outcome
+
+-- The page 3 Wish joins the President's speech at the reward line.
+on president byWish
+  ask world for reward
+  if it > 0 then
+    if byWish then
+      show "    THE REWARD I PROMISED IS CREDITED TO YOU" and wait
+    else
+      report ["        MESSAGE FROM THE STATE PRESIDENT",
+              "         CONGRATULATIONS ON SAVING ERIS",
+              "    THE REWARD I PROMISED IS CREDITED TO YOU"] and wait
+    end if
+    ask world for reward
+    if it > 0 and not presidentPaid then
+      put true into presidentPaid
+      ask world to credit it
+    end if
+  else if byWish then
+    report ["I CANNOT UNDERSTAND YOUR NOT WANTING THE REWARD",
+            "IT'S JUST NOT THE WAY TO GET ON -  EXTRAORDINARY"] and wait
+  else
+    report ["        MESSAGE FROM THE STATE PRESIDENT",
+            "         CONGRATULATIONS ON SAVING ERIS",
+            "I CANNOT UNDERSTAND YOUR NOT WANTING THE REWARD",
+            "IT'S JUST NOT THE WAY TO GET ON -  EXTRAORDINARY"] and wait
+  end if
+  show "" and wait
+end president
+
+on disaster result
+  if result = "everything destroyed" then
+    report ["   CONGRATULATIONS - YOU ARE RESPONSIBLE FOR",
+            "     THE DEMISE OF A COMPLETE SOLAR SYSTEM",
+            "             TIME FOR A SHARP EXIT!"] and wait
+    wait 3 s
+    show "" and wait
+    wait 90 s
+    report ["              ARE YOU STILL HERE!",
+            "   WE THOUGHT YOU WOULD HAVE GONE MINUTES AGO",
+            "    IT'S ALL OVER - YOU'VE DESTROYED IT ALL",
+            "   THERE'S NOTHING LEFT - ALL GONE - BLOWN UP"] and wait
+    return
+  end if
+  if result = "impact" or result = "Icarus destroyed too late" then
+    wait 3 s
+    ask world for reward
+    if result = "Icarus destroyed too late" then
+      if it > 0 then
+        report ["          MESSAGE FROM STATE PRESIDENT",
+                " GOOD IDEA BUT IT APPEARS TO BE RATHER TOO LATE", ""] and wait
+      end if
+    else if it > 0 then
+      report ["        MESSAGE FROM EX STATE PRESIDENT",
+              "   YOU HAVE FAILED -  ERIS HAS BEEN DESTROYED",
+              " MY THANKS FOR TRYING - PITY YOU WERE TOO LATE",
+              " AS IT IS - IF EVER I NEED YOUR SERVICES AGAIN",
+              "     I STILL HAVE THE REWARD MONEY AVAILABLE", ""] and wait
+    else
+      report ["        MESSAGE FROM EX STATE PRESIDENT",
+              "            ERIS HAS BEEN DESTROYED",
+              " IN THE EVENT - IT WAS NO GOOD CALLING FOR YOU",
+              "    YOU'RE NOTHING BUT A SELFISH OPPORTUNIST",
+              "  THAT SAID - IT IS A QUALITY I USUALY ADMIRE", ""] and wait
+    end if
+    return
+  end if
+  wait 5 s
+  if result = "Gaea destroyed" then
+    report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
+            "         PLANET GAEA HAS BEEN DESTROYED",
+            " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
+            "HANTZEN HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
+  else if result = "Dion destroyed" then
+    report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
+            "         PLANET DION HAS BEEN DESTROYED",
+            " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
+            "AUTHORS HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
+  else if result = "Eris destroyed" then
+    report ["        MESSAGE FROM EX STATE PRESIDENT",
+            "    ARE YOU SURE YOU UNDERSTOOD THE MISSION",
+            "YOU WERE MEANT TO BLOW UP THE COMET TO SAVE ERIS",
+            "     NOT TO BLOW UP ERIS TO SAVE THE COMET", ""] and wait
+  end if
+end disaster
