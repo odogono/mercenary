@@ -93,9 +93,13 @@ export class BensonDisplay {
     return end;
   }
 
-  advance(seconds: number): void {
+  advance(seconds: number, keepVisible = false): void {
     let remaining = seconds;
     while (remaining > 0 && this.phase !== 'finished') {
+      // An unanswered question stays on the row after its reading hold.
+      if (keepVisible && this.released) {
+        return;
+      }
       if (this.phase === 'holding') {
         const used = Math.min(remaining, this.holdSeconds - this.holdProgress);
         this.advanceHold(used);
@@ -200,13 +204,19 @@ export class BensonDisplay {
     this.phase = 'finished';
   }
 
-  finish(): void {
-    while (this.phase === 'feeding' || this.phase === 'waiting') {
+  finish(keepVisible = false): void {
+    while (
+      (!keepVisible || !this.released) &&
+      (this.phase === 'feeding' || this.phase === 'waiting')
+    ) {
       this.step();
     }
     this.holdProgress = this.holdSeconds;
     if (this.phase === 'holding') {
       this.endHold();
+    }
+    if (keepVisible) {
+      return;
     }
     while (
       (this.phase as BensonDisplayPhase) === 'feeding' ||

@@ -57,7 +57,7 @@ import type {
   UndergroundDocument
 } from '../payload/documents.ts';
 import { indoorScene, type IndoorScene } from '../scene/index.ts';
-import { ReactionBudget, ReactionLimitError } from '../talk/reactionBudget.ts';
+import { ReactionBudget, ReactionError } from '../talk/reactionBudget.ts';
 import type { TalkSaveSnapshot } from '../talk/save.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
 import {
@@ -817,7 +817,7 @@ export class GameplaySession {
   private readonly regions: readonly SurfaceRegion[];
   /// The World Events since the last frame was told.
   private readonly world: WorldEventLog;
-  private stopped: ReactionLimitError | undefined;
+  private stopped: ReactionError | undefined;
   /// The budget of the step under way, while one is.
   private stepBudget: ReactionBudget | undefined;
   /// What operations outside a frame settled, until the shell takes it.
@@ -826,7 +826,7 @@ export class GameplaySession {
     worldEvents: WorldEvent[];
   } = { events: [], worldEvents: [] };
 
-  get failure(): ReactionLimitError | undefined {
+  get failure(): ReactionError | undefined {
     return this.stopped;
   }
 
@@ -861,7 +861,7 @@ export class GameplaySession {
         ? action(budget)
         : this.talk.withBudget(budget, () => action(budget));
     } catch (error) {
-      if (error instanceof ReactionLimitError) {
+      if (error instanceof ReactionError) {
         this.stopped = error;
       }
       throw error;
@@ -2232,14 +2232,18 @@ export class GameplaySession {
     };
   }
 
+  get awaitingAnswer(): boolean {
+    return this.talk?.inputOwner !== undefined;
+  }
+
   skipMessage(): void {
     this.requireRunning();
-    this.benson?.skipMessage();
+    this.benson?.skipMessage(this.awaitingAnswer);
   }
 
   show(index: number): void {
     this.requireRunning();
-    this.benson?.showMessage(index, this.credits);
+    this.benson?.showMessage(index, this.credits, this.awaitingAnswer);
   }
 
   /// An object's message, if it has one. One whose description is a script is
@@ -2468,7 +2472,7 @@ export class GameplaySession {
       }
     }
     if (this.benson !== undefined && seconds > 0) {
-      for (const effect of this.benson.advance(seconds)) {
+      for (const effect of this.benson.advance(seconds, this.awaitingAnswer)) {
         events.push({ script: effect });
       }
     }

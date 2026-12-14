@@ -157,30 +157,39 @@ describe('Session Resume startup', () => {
     });
   });
 
-  test('removes malformed recovery instead of failing startup repeatedly', () => {
+  test('preserves a malformed recovery record', () => {
     const storage = new MemoryStorage();
     storage.setItem(SESSION_RESUME_STORAGE_KEY, 'not json');
 
     const outcome = readSessionResume(storage, environment);
 
     expect(outcome.kind).toBe('invalid');
-    expect(outcome).toHaveProperty('reason');
-    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBeNull();
+    expect(outcome).toHaveProperty(
+      'reason',
+      expect.stringContaining('start a New Game')
+    );
+    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe('not json');
   });
 
-  test('atomically removes a schema-8 recovery record', () => {
+  test('preserves a recovery record from a previous schema', () => {
     const storage = new MemoryStorage();
     const stale = JSON.parse(encoded(snapshotAt(1234))) as {
       schemaVersion: number;
     };
-    stale.schemaVersion = 8;
+    stale.schemaVersion = 25;
     storage.setItem(SESSION_RESUME_STORAGE_KEY, JSON.stringify(stale));
 
-    expect(readSessionResume(storage, environment).kind).toBe('invalid');
-    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBeNull();
+    const outcome = readSessionResume(storage, environment);
+    expect(outcome.kind).toBe('invalid');
+    if (outcome.kind === 'invalid') {
+      expect(outcome.reason.match(/New Game/g)).toHaveLength(1);
+    }
+    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe(
+      JSON.stringify(stale)
+    );
   });
 
-  test('removes recovery from a different exact environment', () => {
+  test('preserves recovery from a different exact environment', () => {
     const storage = new MemoryStorage();
     storage.setItem(SESSION_RESUME_STORAGE_KEY, encoded(snapshotAt(1234)));
 
@@ -190,7 +199,9 @@ describe('Session Resume startup', () => {
     });
 
     expect(outcome.kind).toBe('invalid');
-    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe(
+      encoded(snapshotAt(1234))
+    );
   });
 
   test('reports unavailable storage without throwing', () => {

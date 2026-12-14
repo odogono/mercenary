@@ -26,6 +26,7 @@ export class BensonChannel {
   display: BensonDisplay;
   /// The wait a Talk Script set for the messages that follow, if any.
   messageWaitSeconds: number | undefined;
+  private readonly pendingMessages: { credits: number; index: number }[] = [];
   private readonly idleDisplayOccurrence = {};
   private messageOccurrence: object | undefined;
   private completeMessage: string | undefined;
@@ -73,16 +74,16 @@ export class BensonChannel {
     };
   }
 
-  skipMessage(): void {
-    this.display.finish();
+  skipMessage(keepVisible = false): void {
+    this.display.finish(keepVisible);
   }
 
-  advance(seconds: number): BensonEffect[] {
+  advance(seconds: number, keepVisible = false): BensonEffect[] {
     if (seconds <= 0) {
       return [];
     }
     if (this.messageOccurrence !== undefined) {
-      this.display.advance(seconds);
+      this.display.advance(seconds, keepVisible);
       if (this.display.isReleased) {
         this.messagePlaying = false;
       }
@@ -102,7 +103,12 @@ export class BensonChannel {
 
   /// Composes a message whose first number is the session's credits; no other
   /// number slot is ever set in live play.
-  showMessage(index: number, credits: number): void {
+  showMessage(index: number, credits: number, defer = false): void {
+    if (defer) {
+      // The credits substitution belongs to the event that produced the line.
+      this.pendingMessages.push({ credits, index });
+      return;
+    }
     const substitutions = {
       numbers: { 0: credits },
       words: NO_SUBSTITUTIONS.words
@@ -116,6 +122,13 @@ export class BensonChannel {
     }
   }
 
+  showPendingMessage(): void {
+    while (!this.messagePlaying && this.pendingMessages.length) {
+      const { credits, index } = this.pendingMessages.shift()!;
+      this.showMessage(index, credits);
+    }
+  }
+
   captureSaveSnapshot(): BensonSaveSnapshot {
     return {
       activeMessageText:
@@ -124,13 +137,15 @@ export class BensonChannel {
           : (this.completeMessage ?? null),
       display: this.display.captureSaveSnapshot(),
       messagePlaying: this.messagePlaying,
-      messageWaitSeconds: this.messageWaitSeconds ?? null
+      messageWaitSeconds: this.messageWaitSeconds ?? null,
+      pendingMessages: [...this.pendingMessages]
     };
   }
 
   restore(snapshot: BensonSaveSnapshot): BensonChannel {
     const channel = new BensonChannel(this.text, this.pacing);
     // Talk's own continuation is restored separately.
+    channel.pendingMessages.push(...snapshot.pendingMessages);
     channel.messagePlaying = snapshot.messagePlaying;
     channel.messageWaitSeconds = snapshot.messageWaitSeconds ?? undefined;
     channel.display = BensonDisplay.restore(

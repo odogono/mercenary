@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { defineObjectKind, nothing, shape, text } from '@northtalk/ts/lean';
+import {
+  createCore,
+  defineObjectKind,
+  nothing,
+  shape,
+  text
+} from '@northtalk/ts/lean';
 
 import {
   TalkHost,
@@ -63,6 +69,7 @@ end docked`
         }
       ]
     };
+    this.messagePlaying = (saved?.started ?? 0) > 0;
     this.talk = new TalkHost(title, saved);
   }
 
@@ -100,19 +107,17 @@ test('a Title supplies its own events, display and world across a suspended Run'
   expect(restored.talk.isQuiet).toBe(true);
 });
 
-test('Phase 1 replays a saved prompt and waits for a fresh answer', () => {
+test('resumes a scrolling prompt with its early answer exactly once', () => {
   const session = new FerrySession();
   session.talk.deliver([{ pier: 1 }]);
   session.finishLine();
   session.finishLine();
   session.talk.input('KeyY');
-  // The pending answer belongs to Phase 2's Save format (ADR 0101).
   const restored = new FerrySession(session.talk.captureSaveSnapshot());
-  expect(restored.lines).toEqual(['CROSS?']);
+  expect(restored.lines).toEqual([]);
+  expect(restored.talk.inputOwner?.script).toBe('crossing');
   restored.finishLine();
-  restored.talk.advance(1);
-  expect(restored.tickets).toEqual([]);
-  restored.talk.input('KeyY');
+  expect(restored.talk.inputOwner).toBeUndefined();
   restored.talk.advance(1);
   expect(restored.tickets).toEqual(['HARBOUR']);
 });
@@ -168,4 +173,58 @@ end docked`
   restored.deliver(['island']);
   expect(lines).toEqual(['island']);
   expect(restored.isQuiet).toBe(true);
+});
+
+test('a changed dialogue library cannot silently discard a waiting Run', () => {
+  const core = createCore();
+  const group = core.newGroup({ name: 'ports' });
+  group.addLibrary(
+    core.compileLibrary({
+      name: 'dialogue',
+      source: 'on show line\n  wait 10 s\nend show',
+      version: '1'
+    })
+  );
+  const script = {
+    name: 'harbour',
+    source: 'use show from dialogue\non begin\n  show "HI" and wait\nend begin'
+  };
+  const title: TalkTitle<string> = {
+    deliver: () => {},
+    dialogueName: 'dialogue',
+    display: { messagePlaying: false, showText: () => {} },
+    grants: () => ({}),
+    name: 'ports',
+    scripts: [script]
+  };
+  const host = new TalkHost(title);
+  group.load({ ...script, grants: host['grants'] });
+  const restore = () =>
+    new TalkHost(title, {
+      dialogue: [],
+      group: Buffer.from(group.save({ sources: 'external' })).toString(
+        'base64'
+      ),
+      now: 0,
+      question: null,
+      started: 0
+    });
+  expect(restore().isQuiet).toBeTrue();
+  group.broadcast({ name: 'begin' });
+  group.pump(0n);
+  expect(restore).toThrow('a pending Talk Script cannot continue');
+});
+
+test('a Group host error names the handlers and events in its pump', () => {
+  const { talk } = new FerrySession();
+  const group = talk['group'];
+  const kind = defineObjectKind<string>({ name: 'dock', props: {} });
+  const a = group.object(kind, 'a', 'a');
+  const b = group.object(kind, 'b', 'b');
+  // Each request is valid in isolation. Processing both creates a cycle.
+  group.setParent(a, b);
+  group.setParent(b, a);
+  expect(() => talk.deliver([{ pier: 1 }])).toThrow(
+    /invalid queued parent relationship.*crossing on docked.*"pier":1/
+  );
 });

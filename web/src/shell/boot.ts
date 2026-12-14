@@ -71,6 +71,7 @@ import {
 import {
   createSessionResumePersistence,
   readSessionResume,
+  restoreSessionResume,
   type SessionResumePersistence
 } from './resume.ts';
 import { createSessionResumeNotices } from './resumeNotices.ts';
@@ -248,15 +249,18 @@ try {
     onLost: () => handleOwnershipLost()
   });
   const ownershipOutcome = await ownership.claim();
+  const recover = () =>
+    restoreSessionResume(readSessionResume(storage, environment), saved =>
+      createWalkabout(bundle, settings, saved)
+    );
   const resumeRead =
     ownershipOutcome.kind === 'owned'
-      ? readSessionResume(storage, environment)
+      ? recover()
       : ({ kind: 'empty' } as const);
-  const initial = createWalkabout(
-    bundle,
-    settings,
-    resumeRead.kind === 'restored' ? resumeRead.snapshot : undefined
-  );
+  const initial =
+    resumeRead.kind === 'restored'
+      ? resumeRead.session
+      : createWalkabout(bundle, settings);
   let session = initial.session;
   let world = initial.world;
   let names = objectNamesOf(world.objects);
@@ -443,14 +447,17 @@ try {
     }
   };
 
-  const makeResumePersistence = (): SessionResumePersistence =>
+  const makeResumePersistence = (
+    protectedRecord = false
+  ): SessionResumePersistence =>
     createSessionResumePersistence({
       capture: captureSettled,
       environment,
       onFailure: notices.failed,
-      storage: ownership.mayPersist() ? storage : undefined
+      storage: !protectedRecord && ownership.mayPersist() ? storage : undefined
     });
-  let resumePersistence = makeResumePersistence();
+  // Only a successful Load or an explicit New Game can replace a refused record.
+  let resumePersistence = makeResumePersistence(resumeRead.kind === 'invalid');
   const checkpointChangedResume = (force = true): void => {
     if (!ownership.mayPersist() || session.failure !== undefined) {
       return;
@@ -617,9 +624,9 @@ try {
   });
 
   const replaceWalkabout = (
-    savedSnapshot?: Parameters<typeof createWalkabout>[2]
+    restored = createWalkabout(bundle, settings),
+    resumed = false
   ): void => {
-    const restored = createWalkabout(bundle, settings, savedSnapshot);
     session = restored.session;
     showFailure(undefined);
     resumePersistence = makeResumePersistence();
@@ -631,10 +638,8 @@ try {
     opening = restored.opening;
     // A New Game plays the Departure and the Arrival again; a restored Save is a game already
     // under way, so it gets whatever is left of the Arrival, which is normally none of it.
-    departure = makeDeparture(
-      savedSnapshot === undefined ? 'carousel' : 'done'
-    );
-    arrival = makeArrival(savedSnapshot === undefined);
+    departure = makeDeparture(resumed ? 'done' : 'carousel');
+    arrival = makeArrival(!resumed);
   };
 
   /// Commit the Destination the carousel is on. The journey begins; the Arrival waits at its end.
@@ -661,7 +666,7 @@ try {
     environment,
     release,
     restore: (savedSnapshot, slot) => {
-      replaceWalkabout(savedSnapshot);
+      replaceWalkabout(createWalkabout(bundle, settings, savedSnapshot), true);
       bensonTranscript.synchronize(snapshot.bensonMessage);
       shellConsole.write(BensonMessageTranscript.loaded(slot));
       checkpointChangedResume();
@@ -782,16 +787,19 @@ try {
       outcome = await ownership.takeOver();
     }
     if (outcome.kind === 'owned') {
-      resumePersistence = makeResumePersistence();
-      const recovered = readSessionResume(storage, environment);
+      const recovered = recover();
       notices.dismiss();
       if (recovered.kind === 'restored') {
-        replaceWalkabout(recovered.snapshot);
+        replaceWalkabout(recovered.session, true);
         bensonTranscript.synchronize(snapshot.bensonMessage);
         notices.synchronize(snapshot.bensonMessage);
         notices.resumed();
       } else {
-        replaceWalkabout();
+        if (recovered.kind === 'invalid') {
+          resumePersistence = makeResumePersistence(true);
+        } else {
+          replaceWalkabout();
+        }
         bensonTranscript.synchronize(snapshot.bensonMessage);
         notices.synchronize(snapshot.bensonMessage);
         if (recovered.kind === 'invalid') {
@@ -1041,11 +1049,14 @@ try {
     );
     // A Save's own notice still comes first; the Arrival's narration then takes the line ahead
     // of a resume notice, which will still be there to show when the opening is over.
+    // A short answer window can pass entirely under a resume notice.
     const publishedMessage =
-      saveMessage.source === 'shell'
-        ? saveMessage
-        : (arrivalStripText(narration) ??
-          notices.message(snapshot.bensonMessage));
+      session.awaitingAnswer && menu.layer() === 'none'
+        ? { source: 'game', text: snapshot.bensonMessage?.displayText ?? '' }
+        : saveMessage.source === 'shell'
+          ? saveMessage
+          : (arrivalStripText(narration) ??
+            notices.message(snapshot.bensonMessage));
     updateText(message, publishedMessage.text);
     message.dataset['source'] = publishedMessage.source;
     message.dataset['bensonColour'] =

@@ -12,11 +12,18 @@ export const DEFAULT_REACTION_LIMITS: ReactionLimits = {
 
 const RECENT_EVENTS = 8;
 
-export class ReactionLimitError extends Error {
+export class ReactionError extends Error {
   constructor(detail: string) {
     super(
       `Talk reactions stopped: ${detail}. Load a Save or start a New Game.`
     );
+    this.name = 'ReactionError';
+  }
+}
+
+export class ReactionLimitError extends ReactionError {
+  constructor(detail: string) {
+    super(detail);
     this.name = 'ReactionLimitError';
   }
 }
@@ -67,11 +74,13 @@ export class ReactionBudget {
     }
   }
 
-  exhausted(reason: string): never {
+  diagnostic(reason: string): string {
     const scripts = [...this.scripts].join(', ') || 'none';
     const events = this.recent.map(event => JSON.stringify(event)).join('; ');
-    throw new ReactionLimitError(
-      `${reason}; scripts that ran: ${scripts}; recent events: ${events || 'none'}`
-    );
+    return `${reason}; scripts that ran: ${scripts}; recent events: ${events || 'none'}`;
+  }
+
+  exhausted(reason: string): never {
+    throw new ReactionLimitError(this.diagnostic(reason));
   }
 }

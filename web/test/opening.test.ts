@@ -146,6 +146,17 @@ describe('the opening', () => {
     untilBenson(session, 'PALYAR SHIP ATTACKING');
   });
 
+  test('boarding the unpaid Dart cancels a Y buffered during the offer', () => {
+    const session = newGame();
+    const before = credits(session);
+    untilBenson(session, 'DO YOU WANT TO BUY?');
+    session.input('KeyY');
+    boardDart(session);
+    untilBenson(session, 'PALYAR SHIP ATTACKING');
+    expect(credits(session)).toBe(before);
+    expect(shown(session)).not.toContain('TRANSACTION COMPLETED');
+  });
+
   test('tells a player who spoke up but didn’t buy that it will be a long walk', () => {
     const session = newGame();
     atOffer(session);

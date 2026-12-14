@@ -28,6 +28,14 @@ const message = (
 });
 
 describe('Session Resume notices on the Benson message line', () => {
+  test('leaves recovery guidance to the Title that refused the record', () => {
+    const notices = createSessionResumeNotices();
+    notices.couldNotResume('saved structure does not match the current cell');
+    expect(notices.message().text).toBe(
+      'COULD NOT RESUME — SAVED STRUCTURE DOES NOT MATCH THE CURRENT CELL'
+    );
+  });
+
   test('shows a resumed notice for at most two seconds', () => {
     let clock = 0;
     const notices = createSessionResumeNotices({ time: () => clock });

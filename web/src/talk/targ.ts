@@ -123,7 +123,6 @@ export class TargTalkHost extends TalkHost<WorldEvent> {
         name: 'targ',
         // Keep the library identity used by the scripts and existing Saves.
         dialogueName: 'benson',
-        // In Phase 1, Benson's own messages can still interrupt a prompt.
         display: benson,
         scripts,
         ...(options.reactionLimits === undefined

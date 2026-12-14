@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { GameplaySession } from '../src/session/index.ts';
-import { COMMERCE, ESCAPE } from '../src/talk/scripts.ts';
+import { COMMERCE, ESCAPE, TALK_SCRIPTS } from '../src/talk/scripts.ts';
 import { room } from '../src/world/index.ts';
 import { LegalRoute } from './legalCheckpoint.ts';
 import {
@@ -124,6 +124,45 @@ describe('commerce as a Talk Script', () => {
     // The Ship Delivery has started, and counts down.
     expect(played.shipInbound).toBeGreaterThan(0);
   }, 120_000);
+
+  test('an early Y from an earlier visit cannot hire the ship on returning', async () => {
+    const lines = await atTheHire(1_500_000);
+    const { route } = lines;
+    pressY(route);
+    route.session.teleport(room(UNDERGROUND));
+    route.session.teleport(room(SHIP_RENTAL));
+    new Lines(route).until('COMMUNICATION ROOM');
+    const next = new Lines(route).until('DO YOU WANT TO HIRE?');
+    expect(outcome(next).credits).toBe(1_500_000);
+    expect(outcome(next).shipInbound).toBe(0);
+    pressY(route);
+    next.until('SHIP DESPATCHED');
+    const saved = route.session.captureSaveSnapshot();
+    expect(saved.credits).toBe(500_001);
+    expect(saved.shipInbound).toBeGreaterThan(0);
+    const restored = GameplaySession.restore(
+      route.session.content,
+      route.session.benson,
+      saved,
+      { scripts: TALK_SCRIPTS }
+    );
+    restored.teleport(room(UNDERGROUND));
+    const resumed = new Lines(LegalRoute.resume(restored)).advance(30);
+    expect(resumed.lines).not.toContain('DO YOU WANT TO HIRE?');
+    expect(outcome(resumed).credits).toBe(500_001);
+    expect(outcome(resumed).shipInbound).toBeGreaterThan(0);
+  });
+
+  test('an expired visit never starts its queued conversation', async () => {
+    const route = await openRoute(COMMERCE);
+    route.session.show(2);
+    route.session.teleport(room(SHIP_RENTAL));
+    route.session.teleport(room(UNDERGROUND));
+    const lines = new Lines(route).advance(12);
+    expect(lines.lines).not.toContain('COMMUNICATION ROOM');
+    route.session.teleport(room(SHIP_RENTAL));
+    lines.until('COMMUNICATION ROOM');
+  });
 
   test('asks the player to call again when no Y comes', async () => {
     const played = await onTalk(async () =>

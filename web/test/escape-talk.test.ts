@@ -226,8 +226,9 @@ describe('the Escape as a Talk Script', () => {
       session.captureSaveSnapshot(),
       { scripts: escapeScript }
     );
-    // The prompt plays again, then waits for Y.
+    // Resume the reading hold and wait for Y without showing the prompt again.
     const resumed = new Lines(LegalRoute.resume(restored)).advance(5);
+    expect(restored.talk!.shown).not.toContain('PRESS Y TO LAUNCH');
     pressY(resumed.route);
     resumed.until('SEE YOU IN MERCENARY II');
     expect(phase(restored)).toBeGreaterThan(0);

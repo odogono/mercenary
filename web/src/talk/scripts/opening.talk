@@ -41,11 +41,14 @@ on pitch
     put false into heard
     report statusReport() and wait
     repeat for each nag in nags
+      ask display to turn and wait
+      if not forSale() then return
       offerDart and wait
       if it then
-        buyDart and wait
+        if forSale() then buyDart and wait
         return
       end if
+      if not forSale() then return
       show nag and wait
     end repeat
     if heard then
@@ -72,10 +75,21 @@ function creditsLine
   return "YOU HAVE " & it & " CREDITS"
 end creditsLine
 
+-- Boarding an unpaid Dart starts the owner's response and ends the sale.
+function forSale
+  ask world for armed "dart"
+  if not it then return false
+  ask world for credits
+  return it >= price
+end forSale
+
 -- True when the player answers Y within five seconds of being asked.
 on offerDart
   prompt "DO YOU WANT TO BUY?" and wait
+  if not forSale() then return false
   wait for
+    when boarded craft where craft = "dart" then
+      return false
     when pressed key where key = "Y" then
       return true
     after 5 s then

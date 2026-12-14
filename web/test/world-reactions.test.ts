@@ -233,9 +233,21 @@ end lost
     expect(balance(session)).toBe(Number(before) + 100);
   });
 
-  test('preserves the durable checkpoint when capture cannot settle', () => {
-    const session = create(
-      `
+  test.each(['limit', 'fault'])(
+    'preserves the durable checkpoint after a %s',
+    failure => {
+      const session =
+        failure === 'fault'
+          ? create(`
+on begin
+  ask world to move "energy crystal", "prison"
+end begin
+on lost item
+  ask world to fix "object 250"
+end lost
+`)
+          : create(
+              `
 on begin
   ask world to move "energy crystal", "prison"
 end begin
@@ -246,30 +258,33 @@ on received item
   ask world to move item, "prison"
 end received
 `,
-      { events: 8, fuel: 100_000 }
-    );
-    const records = new Map<string, string>();
-    const persistence = createSessionResumePersistence({
-      encode: () => JSON.stringify(session.captureSaveSnapshot()),
-      storage: {
-        getItem: key => records.get(key) ?? null,
-        removeItem: key => {
-          records.delete(key);
-        },
-        setItem: (key, value) => {
-          records.set(key, value);
+              { events: 8, fuel: 100_000 }
+            );
+      const records = new Map<string, string>();
+      const persistence = createSessionResumePersistence({
+        encode: () => JSON.stringify(session.captureSaveSnapshot()),
+        storage: {
+          getItem: key => records.get(key) ?? null,
+          removeItem: key => {
+            records.delete(key);
+          },
+          setItem: (key, value) => {
+            records.set(key, value);
+          }
         }
-      }
-    });
-    persistence.dirty();
-    expect(persistence.checkpoint(true).kind).toBe('written');
-    const good = [...records];
-    expect(() => session.begin()).toThrow(ReactionLimitError);
-    persistence.dirty();
-    expect(persistence.checkpoint(true).kind).toBe('failed');
-    expect([...records]).toEqual(good);
-    expect(persistence.checkpoint(true).kind).toBe('disabled');
-  });
+      });
+      persistence.dirty();
+      expect(persistence.checkpoint(true).kind).toBe('written');
+      const good = [...records];
+      expect(() => session.begin()).toThrow(
+        failure === 'fault' ? 'shrine on lost' : ReactionLimitError
+      );
+      persistence.dirty();
+      expect(persistence.checkpoint(true).kind).toBe('failed');
+      expect([...records]).toEqual(good);
+      expect(persistence.checkpoint(true).kind).toBe('disabled');
+    }
+  );
 
   test('shares fuel across a chain of short Runs', () => {
     const session = create(
@@ -296,6 +311,7 @@ end received
       { events: 100, fuel: 100 }
     );
     expect(() => session.begin()).toThrow('execution fuel');
+    expect(session.failure?.message).toContain('shrine on begin');
     expect(session.failure).toBeInstanceOf(ReactionLimitError);
   });
 });
