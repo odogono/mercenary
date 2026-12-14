@@ -13,8 +13,8 @@ import {
   loadSettings,
   type Settings
 } from '../settings/index.ts';
-import type { TalkScript } from '../talk/host.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
+import type { TalkScript } from '../talk/targ.ts';
 import { TextTable } from '../text/index.ts';
 import { World } from '../world/index.ts';
 

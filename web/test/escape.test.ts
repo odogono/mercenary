@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { intent } from '../src/gameCore/index.ts';
 import { GameplaySession } from '../src/session/index.ts';
-import type { TalkScript } from '../src/talk/host.ts';
 import { COMMERCE, ESCAPE, TALK_SCRIPTS } from '../src/talk/scripts.ts';
+import type { TalkScript } from '../src/talk/targ.ts';
 import { room } from '../src/world/index.ts';
 import { LegalRoute } from './legalCheckpoint.ts';
 import { presetting } from './talkParity.ts';

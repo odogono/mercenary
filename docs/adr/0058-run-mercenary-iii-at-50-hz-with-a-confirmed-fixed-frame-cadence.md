@@ -1,5 +1,7 @@
 # Run Mercenary III at 50 Hz with a confirmed fixed frame cadence
 
+[ADR 0101](0101-share-northtalk-across-the-titles.md) replaces the opcode scheduling requirements for Talk Scripts. The simulation cadence and flight transitions stand.
+
 Accepted, 2026-09-30, for [D1 / #638](https://github.com/odogono/mercenary/issues/638); cadence confirmed the same day by [#642](https://github.com/odogono/mercenary/issues/642). The two opening METIS taxi journeys use 50 game ticks per second and a fixed simulation-frame cadence of **eleven ticks per frame**. This is an explicit MIII timing adaptation, not a recovered original cadence or an extension of Damocles's four-tick policy.
 
 **Accepted amendment, 2026-10-02:** the user accepted [D2’s transition clarification](../research/mercenary-iii-tourcraft-milestone-review.md#accepted-r6-follow-up). [R6’s strict atomic probes](../research/mercenary-iii-tourcraft-followup.md#new-probe-results) confirm the early TOURCRAFT flight at eleven logical ticks per frame, including playback, dialogue, accelerated clock and automatic exit. Original zero-tick reentries and post-wait ownership are admitted as specified below. The subsequent [campaign recovery](../research/mercenary-iii-tourcraft-campaign.md), [independent timing comparison](../research/mercenary-iii-tourcraft-timing-controls.md) and [boundary controls](../research/mercenary-iii-tourcraft-boundary-controls.md) complete connected R6 research. This amendment does not certify runtime or restored futures.

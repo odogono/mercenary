@@ -9,11 +9,11 @@ import {
 } from '../src/session/index.ts';
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { createSessionResumePersistence } from '../src/shell/resume.ts';
-import type { TalkScript } from '../src/talk/host.ts';
 import {
   ReactionLimitError,
   type ReactionLimits
 } from '../src/talk/reactionBudget.ts';
+import type { TalkScript } from '../src/talk/targ.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World, room } from '../src/world/index.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';

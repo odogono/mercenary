@@ -19,8 +19,12 @@ An original game-logic program from the Reference Build's in-game interpreter, r
 _Avoid_: Game script, event code, AI logic, bytecode dump
 
 **Talk Script**:
-A game-logic program written by this project in NorthTalk, driving play through the World Port. It is maintained source rather than a re-extraction: a Talk Script may replace a Benson Script's role without reproducing its behaviour, and the Benson Script remains the reference it was written against.
-_Avoid_: NorthTalk script, Benson Script (for a rewrite), mod
+A gameplay program authored in NorthTalk for a **Title**, driving play through its **World Port**. A **Talk Script** may take over the role of an original programme such as a **Benson Script** or a **Damocles Script**, which remains the reference for comparison.
+_Avoid_: NorthTalk script, Benson Script or Damocles Script (for a rewrite), mod
+
+**Script Variable**:
+A fact a **Talk Script** remembers across its Runs and **Saves**, such as whether the player has already heard a briefing.
+_Avoid_: Engine flag, trigger bit
 
 **World Event**:
 A completed change in play that the Gameplay Session announces to Talk Scripts, with named subjects, even when a later change undoes it; temporary bookkeeping within an operation is not a World Event. Surface Region events reach only the region's owning Talk Script, while other World Events are broadcast; Talk Scripts wait for these changes rather than polling the world.
@@ -31,15 +35,15 @@ One frame of play, or one operation outside a frame such as a Take, a key of Pla
 _Avoid_: tick (for an operation outside a frame), settle call
 
 **Reaction Budget**:
-The limit on Talk execution fuel and delivered World Events that one step's reactions share. A step that exhausts it stops the Gameplay Session rather than deferring the rest; it is not a Faction Reaction.
+The limit on execution fuel and delivered **World Events** shared by all **Talk Script** reactions within one **Step**. Exhausting it stops the affected **Gameplay Session**.
 _Avoid_: timeout, frame budget
 
 **Player Input**:
-A key press no Binding takes, passed to Talk Scripts by name (`"Y"`, `"Q"`) as a message. Controls never reach a Talk Script. Player Input goes to the Input Owner, or to every Talk Script when there is none. It is not a World Event: it isn't a change in play.
+A key press left over after **Bindings** and dedicated interactions such as typing on the registration card, passed by name (`"Y"`, `"Q"`) to the **Input Owner** or, when there is none, to every **Talk Script**.
 _Avoid_: key event, keystroke, World Event (for a key press)
 
 **Input Owner**:
-The Talk Script Run whose prompt is the latest one showing or shown and whose Run hasn't ended. It alone receives Player Input; when its Run ends, the input passes back to the prompt before it.
+The **Talk Script** Run with the question currently before the player. It alone receives **Player Input** from the moment its prompt starts to appear until the question is resolved, while later questions wait their turn.
 _Avoid_: focus, key owner
 
 **Benson Message**:
@@ -219,7 +223,7 @@ The explicit seam through which a Benson Script reaches the engine, comprising t
 _Avoid_: Script API, engine hooks, bridge
 
 **World Port**:
-The named operations through which a Talk Script reads and changes the world — what is carried and where objects lie, the player's Room and craft, credits, an object's armed or fixed state, the ending, and the ships sent — implemented by the Gameplay Session on its own state. It replaces the Host Callout for Talk Scripts; names are translated to slots on the Talk side, so the session never sees Talk vocabulary.
+The named operations through which a **Talk Script** reads and changes its **Title**'s world. Each **Gameplay Session** provides these operations on its own **Session State**, from checking what the player carries to sending a ship.
 _Avoid_: world API, Host Callout (for Talk Scripts), bridge
 
 **Reference Disassembly**:
@@ -663,7 +667,7 @@ The cash a Taxi takes for every tick the player is aboard, from boarding until t
 _Avoid_: Price, ticket, toll
 
 **Driver Script**:
-A Damocles Script a Taxi plays for its passenger: chosen by the ride's origin and destination when the passenger Starts, or continued on a timer while the passenger stays aboard, as CHALDEA's robot drivers do. Some play only once.
+The scripted dialogue a **Taxi** plays for its passenger, selected by the ride's origin and destination when the passenger Starts or continued on a timer while the passenger stays aboard, as CHALDEA's robot drivers do. Some Driver Scripts play only once.
 _Avoid_: Taxi narrative, chatter (for the whole), commentary
 
 **Taxi Call**:

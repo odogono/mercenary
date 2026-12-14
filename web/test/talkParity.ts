@@ -1,5 +1,5 @@
-import type { TalkScript } from '../src/talk/host.ts';
 import { TALK_SCRIPTS } from '../src/talk/scripts.ts';
+import type { TalkScript } from '../src/talk/targ.ts';
 import { LegalRoute } from './legalCheckpoint.ts';
 
 /// What the ported Talk Scripts are tested with (ADR 0080). Each scenario

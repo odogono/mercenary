@@ -57,14 +57,14 @@ import type {
   UndergroundDocument
 } from '../payload/documents.ts';
 import { indoorScene, type IndoorScene } from '../scene/index.ts';
-import {
-  TalkHost,
-  type TalkHostOptions,
-  type TalkScript
-} from '../talk/host.ts';
 import { ReactionBudget, ReactionLimitError } from '../talk/reactionBudget.ts';
 import type { TalkSaveSnapshot } from '../talk/save.ts';
 import { TALK_SCRIPTS } from '../talk/scripts.ts';
+import {
+  TargTalkHost,
+  type TalkHostOptions,
+  type TalkScript
+} from '../talk/targ.ts';
 import type { WorldPort } from '../talk/worldPort.ts';
 import {
   SURFACE,
@@ -773,7 +773,7 @@ export class GameplaySession {
   /// The Benson Display, where messages play.
   benson: BensonChannel | undefined;
   /// The Talk Scripts, once `useTalkScripts` has loaded them (ADR 0080).
-  talk: TalkHost | undefined;
+  talk: TargTalkHost | undefined;
   private rewired = new Map<number, Alternate>();
   /// The Site Ledger, owned here (ADR 0018). Absent when the content carries no Sites.
   private sites: SiteLedger | undefined;
@@ -2103,7 +2103,7 @@ export class GameplaySession {
     scripts: readonly TalkScript[],
     options: TalkHostOptions = {},
     saved?: TalkSaveSnapshot
-  ): TalkHost {
+  ): TargTalkHost {
     this.requireRunning();
     if (this.benson === undefined) {
       throw new Error('Talk Scripts need the Benson Display and host state');
@@ -2117,7 +2117,7 @@ export class GameplaySession {
         );
       }
     }
-    this.talk = new TalkHost(
+    this.talk = new TargTalkHost(
       scripts,
       benson,
       this.worldPort(),
