@@ -17,7 +17,7 @@ import type { BensonChannel } from '../benson/channel.ts';
 import type { BensonEffect } from '../benson/effect.ts';
 import type { WorldEvent } from '../session/worldEvents.ts';
 import { SURFACE, room, type Location } from '../world/index.ts';
-import { TalkHost, type TalkScript } from './host.ts';
+import { TalkHost, type MappedTalkScript } from './host.ts';
 import {
   locationName,
   objectName,
@@ -30,9 +30,7 @@ import type { TalkSaveSnapshot } from './save.ts';
 import type { WorldPort } from './worldPort.ts';
 
 /// One Targ Talk Script, and the Benson Scripts it replaces.
-export interface TargTalkScript extends TalkScript {
-  readonly replaces: readonly number[];
-}
+export type TargTalkScript = MappedTalkScript;
 
 export interface TargTalkHostOptions {
   /// The next random byte; the World Port's by default.

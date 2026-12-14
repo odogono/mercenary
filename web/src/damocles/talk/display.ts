@@ -1,3 +1,5 @@
+/// Scroll NorthTalk dialogue on the Damocles Display and retain the row
+/// and remaining reading time across Saves.
 import type { TalkDisplay } from '../../talk/host.ts';
 import {
   BLANK_DAMOCLES_ROW,
@@ -9,6 +11,9 @@ import {
   type DamoclesDisplay,
   type DisplayCells
 } from '../display.ts';
+
+const PARAGRAPH_BREAK_FRAMES = 50;
+const MESSAGE_FRAMES = 200;
 
 /// Keep the row's reveal and the reading hold together. The final row
 /// may stay on screen long after the Run that wrote it has ended.
@@ -44,11 +49,14 @@ export class DamoclesTalkDisplay implements TalkDisplay {
     if (line.length > DAMOCLES_ROW_CELLS) {
       throw new Error('Damocles dialogue exceeds one row');
     }
-    // An empty report entry is the one-second paragraph break. The
-    // explicit clear after the Limo and Lloyds gets a full four seconds.
+    // Only an empty string is a paragraph break. The shared clear in
+    // talk/dialogue.talk sends ten spaces and gets a full message hold.
+    // Choose the duration before normalising both to a blank row.
+    const remainingFrames =
+      line === '' ? PARAGRAPH_BREAK_FRAMES : MESSAGE_FRAMES;
     const text = line.trim() === '' ? BLANK_DAMOCLES_ROW : line;
     this.state = {
-      remainingFrames: line === '' ? 50 : 200,
+      remainingFrames,
       row: startDisplay('dialogue', beneathOf(this.state.row)),
       text
     };

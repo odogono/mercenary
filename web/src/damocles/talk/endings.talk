@@ -1,6 +1,6 @@
 -- The world has already applied the Wish or the change to a Body.
--- The President and Lloyds each pay at most once, including when a
--- second outcome arrives during a report.
+-- The President and Lloyds each pay at most once, even when two
+-- reports overlap.
 
 use show, report, clear from dialogue
 
@@ -8,58 +8,66 @@ script variable told = []
 script variable presidentPaid = false
 script variable lloydsPaid = false
 
-on outcome result
+on wish result
   if result is in told then return
   put [...told, result] into told
   if result = "miracle refused" then
     report [" WE SAID WE'D GRANT YOU A WISH - NOT A MIRACLE  ", ""] and wait
     return
   end if
-  if result is in ["wish granted", "million credits", "Eris saved by wish",
-                   "both saved by wish", "Author's Chair"] then
-    show "THE MYSTICAL ORDER OF CARPENTERS GRANT YOUR WISH" and wait
-    if result = "million credits" then ask world to credit 1000000
+  show "THE MYSTICAL ORDER OF CARPENTERS GRANT YOUR WISH" and wait
+  if result = "million credits" then ask world to credit 1000000
+  show "" and wait
+  if result = "Author's Chair" then
+    show "     TO ACTIVATE - BOARD THE AUTHOR'S CHAIR     " and wait
+    wait 5 s
     show "" and wait
-    if result = "Author's Chair" then
-      show "     TO ACTIVATE - BOARD THE AUTHOR'S CHAIR     " and wait
-      wait 5 s
-      show "" and wait
-    end if
-    if result = "Eris saved by wish" then
-      wait 5 s
-      report ["        MESSAGE FROM THE STATE PRESIDENT",
-              "         CONGRATULATIONS ON SAVING ERIS",
-              "     WE DON'T KNOW HOW YOU'VE DONE IT - BUT"] and wait
-      president true and wait
-    end if
-    if result is not "both saved by wish" then return
   end if
-  if result = "both saved by wish" or result = "Icarus destroyed in time" then
+  if result = "Eris saved by wish" then
+    wait 5 s
+    report ["        MESSAGE FROM THE STATE PRESIDENT",
+            "         CONGRATULATIONS ON SAVING ERIS",
+            "     WE DON'T KNOW HOW YOU'VE DONE IT - BUT"] and wait
+    president true and wait
+  end if
+  if result = "both saved by wish" then bothSaved true and wait
+end wish
+
+on ending result
+  if result is in told then return
+  put [...told, result] into told
+  if result = "Icarus destroyed in time" then
+    bothSaved false and wait
+  else if result = "Damocles destroyed" then
     wait 3 s
-    if result = "both saved by wish" then
-      report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
-              "   WE HAVE REPORTS OF DAMOCLES CHANGING COURSE",
-              "  CALCULATIONS SHOW ERIS AND DAMOCLES ARE SAVED",
-              "    IN THE BELIEF THAT YOU MAY BE RESPONSIBLE",
-              "  WE HAVE CREDITED YOU WITH OUR SPECIAL REWARD"] and wait
-    else
-      report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
-              "CONGRATULATIONS ON A REALLY INSPIRED PERFORMANCE",
-              "CALCULATIONS SHOW YOU'VE SAVED ERIS AND DAMOCLES",
-              "     OUR SPECIAL REWARD IS CREDITED TO YOU"] and wait
-    end if
-    if not lloydsPaid then
-      put true into lloydsPaid
-      ask world to credit 25000000
-    end if
-    clear and wait
-  else if result is not "Damocles destroyed" then
+    president false and wait
+  else
     disaster result and wait
-    return
   end if
+end ending
+
+on bothSaved byWish
+  wait 3 s
+  if byWish then
+    report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
+            "   WE HAVE REPORTS OF DAMOCLES CHANGING COURSE",
+            "  CALCULATIONS SHOW ERIS AND DAMOCLES ARE SAVED",
+            "    IN THE BELIEF THAT YOU MAY BE RESPONSIBLE",
+            "  WE HAVE CREDITED YOU WITH OUR SPECIAL REWARD"] and wait
+  else
+    report ["     MESSAGE FROM CHAIRMAN - LLOYDS GROUP 4",
+            "CONGRATULATIONS ON A REALLY INSPIRED PERFORMANCE",
+            "CALCULATIONS SHOW YOU'VE SAVED ERIS AND DAMOCLES",
+            "     OUR SPECIAL REWARD IS CREDITED TO YOU"] and wait
+  end if
+  if not lloydsPaid then
+    put true into lloydsPaid
+    ask world to credit 25000000
+  end if
+  clear and wait
   wait 3 s
   president false and wait
-end outcome
+end bothSaved
 
 -- The page 3 Wish joins the President's speech at the reward line.
 on president byWish

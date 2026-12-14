@@ -35,6 +35,11 @@ export interface TalkScript {
   readonly source: string;
 }
 
+/// The original entries a Title covers with one Talk Script (ADR 0101).
+export interface MappedTalkScript extends TalkScript {
+  readonly replaces: readonly number[];
+}
+
 /// The Title controls pacing. A line holds the queue while messagePlaying
 /// is true. The dialogue library sends a blank line to clear the display.
 export interface TalkDisplay {

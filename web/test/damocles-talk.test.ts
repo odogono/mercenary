@@ -122,13 +122,14 @@ class Visit extends TestWorld implements DamoclesWorldPort {
     return this.contracts[0]?.credits ?? 0;
   }
 
-  outcome(trigger: number): void {
-    this.dialogue.host.deliver([
-      {
-        kind: COMPUTER_TRIGGERS.includes(trigger) ? 'computer' : 'outcome',
-        trigger
-      }
-    ]);
+  fire(trigger: number): void {
+    // The old ENDING_TRIGGERS groups BOOK page actions with trigger 18.
+    const kind = COMPUTER_TRIGGERS.includes(trigger)
+      ? 'computer'
+      : ENDING_TRIGGERS.includes(trigger) && trigger !== 18
+        ? 'wish'
+        : 'ending';
+    this.dialogue.host.deliver([{ kind, trigger }]);
   }
 
   acceptAssignment(credits: number, slot: number): void {
@@ -168,6 +169,18 @@ class Visit extends TestWorld implements DamoclesWorldPort {
   }
 }
 
+const originalRules = (visit: Visit): ScriptRules => {
+  const noise = new Uint16Array(2048).fill(visit.word);
+  noise[NEW_GAME_NOISE + 1] = visit.secondWord ?? visit.word;
+  return {
+    carries: slot => visit.carries(slot),
+    messageFrames: 200,
+    messageText: id => presentedText(strings, id)!,
+    noise,
+    waitFrames: 200
+  };
+};
+
 /// Compare actual characters (including padding), scroll position, hold,
 /// message tones and key sounds on every VBL, including silent waits.
 const compare = (
@@ -176,15 +189,7 @@ const compare = (
   keys: ReadonlyMap<number, string> = new Map(),
   initial = initialScriptState()
 ) => {
-  const noise = new Uint16Array(2048).fill(visit.word);
-  noise[NEW_GAME_NOISE + 1] = visit.secondWord ?? visit.word;
-  const rules: ScriptRules = {
-    carries: slot => visit.carries(slot),
-    messageFrames: 200,
-    messageText: id => presentedText(strings, id)!,
-    noise,
-    waitFrames: 200
-  };
+  const rules = originalRules(visit);
   const check = (transition: ScriptTransition, frame: number) => {
     const { effects, state } = transition;
     const label = `trigger ${trigger}, frame ${frame}`;
@@ -508,6 +513,13 @@ describe('other locations', () => {
     expect(next.balance).toBe(NEW_GAME_BALANCE * 2);
     expect(next.draws).toBe(1);
     expect(
+      next.effects.filter(
+        e =>
+          e.type === 'message' &&
+          e.text === presentedText(strings, 'script20-inline-1')
+      )
+    ).toHaveLength(1);
+    expect(
       next.effects.filter(e => e.type === 'sound-request').map(e => e.cue)
     ).toEqual(['answer', 'credit']);
     expect(next.dialogue.host.isQuiet).toBeTrue();
@@ -523,11 +535,11 @@ describe('computers, Wishes and endings', () => {
   ]) {
     test(`trigger ${trigger} matches without an assignment and fires once`, () => {
       const visit = new Visit();
-      visit.outcome(trigger);
-      visit.outcome(trigger);
+      visit.fire(trigger);
+      visit.fire(trigger);
       compare(visit, trigger);
       const next = visit.resume();
-      next.outcome(trigger);
+      next.fire(trigger);
       next.advance(300);
       expect(next.dialogue.host.isQuiet).toBeTrue();
       expect(next.effects).toEqual([]);
@@ -537,7 +549,7 @@ describe('computers, Wishes and endings', () => {
     test(`trigger ${trigger} honours the negotiated reward`, () => {
       const visit = new Visit();
       visit.acceptAssignment(15_000_000, OFFER_KEY_SLOT);
-      visit.outcome(trigger);
+      visit.fire(trigger);
       compare(visit, trigger, new Map(), {
         ...initialScriptState(),
         flags: OFFER_ACCEPTED_FLAG,
@@ -554,11 +566,11 @@ describe('computers, Wishes and endings', () => {
     visit.dialogue.host.input('KeyY');
     visit.advance(1800);
     expect(visit.assignmentReward()).toBe(15_000_000);
-    visit.outcome(60);
+    visit.fire(60);
     visit.advance(1500);
     expect(visit.balance).toBe(NEW_GAME_BALANCE + 25_000_000 * 100);
     const next = visit.resume();
-    next.outcome(60);
+    next.fire(60);
     next.advance(1100);
     expect(next.balance).toBe(NEW_GAME_BALANCE + 40_000_000 * 100);
     expect(next.effects.filter(e => e.type === 'sound-request')).toHaveLength(
@@ -569,8 +581,8 @@ describe('computers, Wishes and endings', () => {
   test('overlapping reports of a rescue pay the President’s reward once', () => {
     const visit = new Visit();
     visit.acceptAssignment(20_000_000, OFFER_KEY_SLOT);
-    visit.outcome(23);
-    visit.outcome(18);
+    visit.fire(23);
+    visit.fire(18);
     visit.advance(3500);
     expect(visit.balance).toBe(NEW_GAME_BALANCE + 20_000_000 * 100);
     expect(visit.dialogue.host.isQuiet).toBeTrue();
@@ -578,6 +590,66 @@ describe('computers, Wishes and endings', () => {
 });
 
 describe('sharing the display', () => {
+  // These triggers have no queue bit. The old launcher leaves them armed,
+  // but a player might never repeat the event that would fire them again.
+  for (const [trigger, deliver] of [
+    [2, (visit: Visit) => visit.take('object-slot-183')],
+    [3, (visit: Visit) => visit.enter(entrance)],
+    [6, (visit: Visit) => visit.take('object-slot-151')],
+    [11, (visit: Visit) => visit.take('object-slot-101')],
+    [20, (visit: Visit) => visit.take('object-slot-95')],
+    [42, (visit: Visit) => visit.fire(42)],
+    [62, (visit: Visit) => visit.take('object-slot-94')]
+  ] as const) {
+    test(`trigger ${trigger} waits behind the Eagle instructions instead of being discarded`, () => {
+      const visit = new Visit();
+      const rules = originalRules(visit);
+      const busy = fireTrigger(initialScriptState(), 5, rules).state;
+      expect(busy.busy).toBeTrue();
+      expect(busy.triggers.find(t => t.index === trigger)?.armed).toBeTrue();
+      expect(fireTrigger(busy, trigger, rules)).toEqual({
+        effects: [],
+        state: busy
+      });
+
+      visit.take('object-slot-181');
+      deliver(visit);
+      visit.advance(599);
+      expect(visit.effects).toHaveLength(3);
+      const next = visit.resume();
+      next.advance(1);
+      expect(next.effects).toEqual([
+        {
+          text: rules.messageText(`script${trigger}-inline-1`),
+          type: 'message'
+        }
+      ]);
+    });
+  }
+
+  test('a second queued event no longer overwrites the first', () => {
+    const visit = new Visit();
+    const rules = originalRules(visit);
+    const busy = fireTrigger(initialScriptState(), 6, rules).state;
+    const queued = fireTrigger(busy, briefing, rules).state;
+    expect(queued.pending).toBe(briefing);
+    expect(fireTrigger(queued, 5, rules).state.pending).toBe(5);
+
+    visit.take('object-slot-151');
+    visit.enter(briefing);
+    visit.take('object-slot-181');
+    visit.advance(400);
+    expect(visit.effects.at(-1)).toEqual({
+      text: rules.messageText('script4-inline-1'),
+      type: 'message'
+    });
+    visit.advance(1700);
+    expect(visit.effects.at(-1)).toEqual({
+      text: rules.messageText('script5-inline-1'),
+      type: 'message'
+    });
+  });
+
   test('leaving during the answer wait releases input and keeps the new question separate', () => {
     const visit = new Visit();
     visit.enter(briefing);

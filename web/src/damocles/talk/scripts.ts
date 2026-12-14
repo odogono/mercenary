@@ -1,4 +1,6 @@
-import type { TalkScript } from '../../talk/host.ts';
+/// Map Damocles's original triggers to Talk Scripts and turn World Events
+/// into the names used by those scripts.
+import type { MappedTalkScript } from '../../talk/host.ts';
 import computers from './computers.talk' with { type: 'text' };
 import endings from './endings.talk' with { type: 'text' };
 import landings from './landings.talk' with { type: 'text' };
@@ -76,28 +78,32 @@ const computerNames: Readonly<Record<number, string>> = {
   1: 'destroyed',
   42: 'opened'
 };
-const outcomeNames: Readonly<Record<number, string>> = {
+const endingNames: Readonly<Record<number, string>> = {
   14: 'Gaea destroyed',
   15: 'impact',
   16: 'Icarus destroyed in time',
   17: 'Icarus destroyed too late',
   18: 'Damocles destroyed',
   19: 'Eris destroyed',
+  26: 'everything destroyed',
+  27: 'Dion destroyed'
+};
+const wishNames: Readonly<Record<number, string>> = {
   21: 'wish granted',
   22: 'million credits',
   23: 'Eris saved by wish',
   24: "Author's Chair",
   25: 'miracle refused',
-  26: 'everything destroyed',
-  27: 'Dion destroyed',
   60: 'both saved by wish'
 };
 
-interface DamoclesTalkScript extends TalkScript {
-  readonly replaces: readonly number[];
-}
+const triggerNames = {
+  computer: computerNames,
+  ending: endingNames,
+  wish: wishNames
+};
 
-export const DAMOCLES_TALK_SCRIPTS: readonly DamoclesTalkScript[] = [
+export const DAMOCLES_TALK_SCRIPTS: readonly MappedTalkScript[] = [
   {
     name: 'computers',
     replaces: Object.keys(computerNames).map(Number),
@@ -105,7 +111,9 @@ export const DAMOCLES_TALK_SCRIPTS: readonly DamoclesTalkScript[] = [
   },
   {
     name: 'endings',
-    replaces: Object.keys(outcomeNames).map(Number),
+    replaces: [...Object.keys(endingNames), ...Object.keys(wishNames)].map(
+      Number
+    ),
     source: endings
   },
   {
@@ -123,7 +131,7 @@ export const DAMOCLES_TALK_SCRIPTS: readonly DamoclesTalkScript[] = [
 ];
 
 export type DamoclesTalkEvent =
-  | { readonly kind: 'computer' | 'outcome'; readonly trigger: number }
+  | { readonly kind: keyof typeof triggerNames; readonly trigger: number }
   | { readonly body: number; readonly kind: 'landed' }
   | { readonly kind: 'took'; readonly resident: string }
   | { readonly kind: 'entered'; readonly trigger: number | null };
@@ -141,9 +149,9 @@ export const eventArgument = (event: DamoclesTalkEvent): string | undefined => {
     case 'took':
       return pickupNames.get(event.resident);
     case 'computer':
-    case 'outcome': {
-      const names = event.kind === 'computer' ? computerNames : outcomeNames;
-      const name = names[event.trigger];
+    case 'ending':
+    case 'wish': {
+      const name = triggerNames[event.kind][event.trigger];
       if (name === undefined) {
         throw new Error(`Unknown ${event.kind} trigger ${event.trigger}`);
       }

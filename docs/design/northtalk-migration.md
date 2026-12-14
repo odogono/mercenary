@@ -30,9 +30,9 @@ The [ship rental](../../web/test/commerce-talk.test.ts) and [delivery](../../web
 
 ## 3. Migrate Damocles
 
-The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in a separate test world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each scenario.
+The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in a separate test world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each trigger's uninterrupted run. Separate tests check the candidate across Saves, departures and overlapping conversations.
 
-| Talk Script | Original triggers (decimal) | Outcomes covered |
+| Talk Script | Original triggers (decimal) | Behaviour covered |
 | --- | --- | --- |
 | [Pickups](../../web/src/damocles/talk/pickups.talk) | 2, 5, 6, 11, 20, 62 | One response per object, including the V.I.P. Limo key delay |
 | [State Office](../../web/src/damocles/talk/stateOffice.talk) | 3, 4 | Welcome, all four offers, refusal, timeouts, Door Key A and the promised reward |
@@ -41,9 +41,17 @@ The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts 
 | [Computers](../../web/src/damocles/talk/computers.talk) | 1, 42 | The unravelling and the warning on opening the Author's Computer |
 | [Wishes and endings](../../web/src/damocles/talk/endings.talk) | 14–19, 21–27, 60 | Disasters, impact, Wish responses and both rewards |
 
-Preserve leading and trailing spaces in dialogue. An empty string clears the row for one second. The shared `clear` command takes four seconds, as after the Limo directions and Lloyds' reward.
+Preserve the Damocles Display's alignment by keeping the dialogue's leading and trailing spaces. An empty string clears the row for one second. The [shared `clear` command](../../web/src/talk/dialogue.talk) sends ten spaces, so the [display adapter](../../web/src/damocles/talk/display.ts) holds the blank row for a full four seconds after the Limo directions and Lloyds' reward.
+
+### When another script is busy
+
+The [original launcher](../../web/src/damocles/script.ts) discarded events for triggers without the queue bit while busy, leaving those triggers armed. It kept only the latest queueable trigger. A player could miss a pickup response entirely or lose a pending briefing to a later event.
+
+Under ADR 0101 we retire both rules. Runs can start together and their dialogue waits in order, keeping each report together. The [display tests](../../web/test/damocles-talk.test.ts) exercise pickups 2, 6, 11, 20 and 62, welcome 3 and computer warning 42 behind the Eagle instructions. They also check that briefing 4 keeps its place ahead of pickup 5. Location and landing scripts still check eligibility where needed.
 
 Check the current visit when a queued location notice reaches the display and again before accepting an answer. Leaving before a casino answer takes effect cancels it. Once the draw happens, leaving during the result cannot avoid a loss or forfeit a win. The gift and debt notices also settle once they have started. A lottery winner must still hold the ticket at payout.
+
+### Session integration
 
 The production Gameplay Session still runs the original engine. Next, move balance, inventory effects, noise and other simulation facts out of the interpreter. Connect the candidate to the session and preserve document paging and system messages. Use the [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) to verify key access after pressing Y during the scroll and restoring through both Save and Session Resume. Run the checks below before switching. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
 
