@@ -6,7 +6,7 @@ import { parseTalkSave, type TalkSaveSnapshot } from '../talk/save.ts';
 import type { Location, Residence } from '../world/index.ts';
 import type { ShipFieldPoint, ShipFieldSaveSnapshot } from './shipField.ts';
 
-export const SAVE_SCHEMA_VERSION = 25 as const;
+export const SAVE_SCHEMA_VERSION = 26 as const;
 export const SAVE_JSON_CODE_UNIT_LIMIT = 1_000_000;
 
 const SAVE_COLLECTION_LIMIT = 1024;
@@ -1101,7 +1101,9 @@ const decodeEnvelope = (text: string): SaveEnvelope => {
   ]);
   const schemaVersion = integer(out['schemaVersion'], '$.schemaVersion');
   if (schemaVersion !== SAVE_SCHEMA_VERSION) {
-    return fail(`unsupported Save schemaVersion ${schemaVersion}`);
+    return fail(
+      `unsupported Save schemaVersion ${schemaVersion}; start a New Game`
+    );
   }
   const savedAt = string(out['savedAt'], '$.savedAt');
   let canonicalSavedAt: string;

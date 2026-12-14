@@ -73,16 +73,16 @@ export class BensonChannel {
     };
   }
 
-  skipMessage(): void {
-    this.display.finish();
+  skipMessage(keepVisible = false): void {
+    this.display.finish(keepVisible);
   }
 
-  advance(seconds: number): BensonEffect[] {
+  advance(seconds: number, keepVisible = false): BensonEffect[] {
     if (seconds <= 0) {
       return [];
     }
     if (this.messageOccurrence !== undefined) {
-      this.display.advance(seconds);
+      this.display.advance(seconds, keepVisible);
       if (this.display.isReleased) {
         this.messagePlaying = false;
       }

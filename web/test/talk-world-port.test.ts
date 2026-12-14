@@ -95,8 +95,9 @@ ask world to escape`
   test('fails the Run when the world refuses an operation', () => {
     const world = new FakeWorld();
     world.carried.add(PASS);
-    const host = run(world, `ask world to move "pass", "prison"`);
-    expect(failures(host)).not.toEqual([]);
+    expect(() => run(world, `ask world to move "pass", "prison"`)).toThrow(
+      'test on begin'
+    );
     expect(world.places.has(PASS)).toBe(false);
   });
 

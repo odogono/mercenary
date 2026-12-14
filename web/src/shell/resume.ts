@@ -24,9 +24,7 @@ const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /// Read the one automatic recovery record without letting it become a fourth Save slot.
-///
-/// An invalid record cannot become valid without a migration this version deliberately lacks,
-/// so remove it after preserving the codec's exact refusal for the player-facing notice.
+/// Preserve incompatible records until the player chooses a replacement.
 export const readSessionResume = (
   storage: SessionResumeStorage | undefined,
   environment: SaveEnvironment
@@ -52,14 +50,25 @@ export const readSessionResume = (
       snapshot: decodeSave(encoded, environment).snapshot
     };
   } catch (error) {
-    const reason = reasonOf(error);
-    try {
-      storage.removeItem(SESSION_RESUME_STORAGE_KEY);
-    } catch {
-      // The refusal is still the useful diagnosis. A caller will disable recovery if storage
-      // also refuses removal, so do not replace it with a less specific cleanup error.
-    }
-    return { kind: 'invalid', reason };
+    return { kind: 'invalid', reason: reasonOf(error) };
+  }
+};
+
+/// A structurally valid snapshot can still be incompatible with the current
+/// Talk Scripts. Build the candidate session before replacing live play.
+export const restoreSessionResume = <T>(
+  read: SessionResumeRead,
+  restore: (snapshot: SaveSnapshot) => T
+):
+  | Exclude<SessionResumeRead, { kind: 'restored' }>
+  | { kind: 'restored'; session: T } => {
+  if (read.kind !== 'restored') {
+    return read;
+  }
+  try {
+    return { kind: 'restored', session: restore(read.snapshot) };
+  } catch (error) {
+    return { kind: 'invalid', reason: reasonOf(error) };
   }
 };
 

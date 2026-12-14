@@ -900,7 +900,7 @@ test('one page owns the Session Resume and a second page can take over', async (
   ).toBe(ownerRecord);
 });
 
-test('invalid Session Resume starts fresh and repeats its refusal in the menu', async ({
+test('invalid Session Resume survives automatic checkpoints and explains recovery', async ({
   page
 }) => {
   await useComposition(page, 'strip');
@@ -918,13 +918,13 @@ test('invalid Session Resume starts fresh and repeats its refusal in the menu', 
   const replacement = await page.evaluate(() =>
     window.localStorage.getItem('mercenary.browser-shell.session-resume.v1')
   );
-  expect(replacement).not.toBe('not a Session Resume');
-  expect(() => JSON.parse(replacement!)).not.toThrow();
+  expect(replacement).toBe('not a Session Resume');
 
   // A Benson Message may preempt the initial warning; opening the menu repeats the standing
   // refusal without mistaking that same message occurrence for a new one.
   await page.keyboard.press('Escape');
   await expect(page.locator('#message')).toContainText('COULD NOT RESUME');
+  await expect(page.locator('#message')).toContainText('NEW GAME');
 });
 
 test('completed Benson Messages enter the in-memory console transcript', async ({

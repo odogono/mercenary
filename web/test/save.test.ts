@@ -103,7 +103,7 @@ const envelope = (session: GameplaySession): SaveEnvelope => ({
 });
 
 describe('a Save Snapshot', () => {
-  test('uses schema v14 and stores object authority only at the session level', () => {
+  test('uses schema v26 and stores object authority only at the session level', () => {
     const gameplay = new GameplaySession(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
@@ -111,7 +111,7 @@ describe('a Save Snapshot', () => {
     );
     const snapshot = gameplay.captureSaveSnapshot();
 
-    expect(SAVE_SCHEMA_VERSION).toBe(25);
+    expect(SAVE_SCHEMA_VERSION).toBe(26);
     expect(snapshot).toHaveProperty('carriedStack');
     expect(snapshot).toHaveProperty('deliverySeconds');
     expect(snapshot).toHaveProperty('objectFlags');
@@ -154,7 +154,7 @@ describe('a Save Snapshot', () => {
     expect(decoded.snapshot.ending).toBeNull();
   });
 
-  test('refuses a Save written before schema 17', () => {
+  test('refuses a Save written before schema 26', () => {
     const gameplay = new GameplaySession(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
@@ -164,9 +164,9 @@ describe('a Save Snapshot', () => {
       schemaVersion: number;
     };
 
-    // No migration: before schema 17 a Save carried the Benson interpreter's
+    // No migration: before schema 26 a Save carried the Benson interpreter's
     // continuation, which nothing now reads.
-    for (const version of [10, 11, 15, 16]) {
+    for (const version of [10, 11, 15, 16, 25]) {
       stale.schemaVersion = version;
       expect(() => decodeSave(JSON.stringify(stale), environment)).toThrow(
         `unsupported Save schemaVersion ${version}`

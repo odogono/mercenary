@@ -10,12 +10,18 @@ use show, clear, report, prompt from benson
 -- commerce and the Faction Reactions tell the Escape.
 script variable annoyed = false
 
+script variable boardings = 0
+
 on boarded craft where craft = "ship"
+  put boardings + 1 into boardings
+  put boardings into boarding
+  ask display to turn and wait
+  if boarding is not boardings or not aboard() then return
   show "INTERSTELLAR SHIP" and wait
   -- Benson rechecks everything after Y, and anything missing sends it back
   -- here to wait again, without the first line.
   repeat forever
-    if not aboard() then
+    if boarding is not boardings or not aboard() then
       clear and wait
       return
     end if
@@ -36,10 +42,10 @@ on boarded craft where craft = "ship"
       clear and wait
       return
     end if
-    -- The prompt holds Player Input until this Run ends, so no other Talk
-    -- Script hears the Y.
+    ask display to turn and wait
+    if boarding is not boardings or not aboard() then return
     prompt "PRESS Y TO LAUNCH" and wait
-    if not aboard() then
+    if boarding is not boardings or not aboard() then
       clear and wait
       return
     end if

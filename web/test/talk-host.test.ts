@@ -16,6 +16,11 @@ import {
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { BrowserControlProfile } from '../src/shell/input.ts';
 import {
+  readSessionResume,
+  restoreSessionResume,
+  type SessionResumeStorage
+} from '../src/shell/resume.ts';
+import {
   TALK_SAVE_CODE_UNIT_LIMIT,
   TalkSaveRefused
 } from '../src/talk/save.ts';
@@ -248,29 +253,26 @@ end begin
   });
 });
 
-test('the session refuses a Room or object the world does not have', () => {
-  const session = withScripts([
-    script(
-      'astray',
-      `on begin
-  ask world to move "pass", "room 999"
-end begin
-`
-    ),
-    script(
-      'nothing',
-      `on begin
-  ask world to fix "object 250"
-end begin
-`
-    )
-  ]);
-  session.begin();
-  session.advance(FRAME);
-  const said = JSON.stringify(failures(session));
-  expect(said).toContain('the world has no Room 999');
-  expect(said).toContain('the world has no object 250');
-});
+test.each([
+  ['ask world to move "pass", "room 999"', 'the world has no Room 999'],
+  ['ask world to fix "object 250"', 'the world has no object 250']
+])(
+  'a fault in %s stops the session and prevents saving',
+  (operation, reason) => {
+    const session = withScripts([
+      script(
+        'astray',
+        `on begin
+  ${operation}
+end begin`
+      )
+    ]);
+    expect(() => session.begin()).toThrow('astray on begin');
+    expect(session.failure?.message).toContain(reason);
+    expect(() => session.advance(FRAME)).toThrow(reason);
+    expect(() => session.captureSaveSnapshot()).toThrow(reason);
+  }
+);
 
 /// A Talk Script that says each key it hears, with its own name.
 const listener = (name: string): TargTalkScript =>
@@ -314,25 +316,58 @@ end boarded
 const prompts = (): GameplaySession => withScripts(promptScripts);
 
 describe('Player Input', () => {
-  test('goes to the latest prompt, then back to the one before', () => {
+  test('two questions wait behind a report and take one answer each', () => {
+    const scripts = [
+      script(
+        'news',
+        `use report from benson
+on begin
+  report ["NEWS", "ENDS"] and wait
+end begin`
+      ),
+      ...promptScripts
+    ];
+    const session = withScripts(scripts);
+    session.begin();
+    session.board(DART);
+    expect(session.talk!.inputOwner).toBeUndefined();
+    const restored = saveAndRestore(session, scripts);
+    for (const game of [session, restored]) {
+      afterLine(game, 'FIRST?');
+      expect(game.talk!.inputOwner).toBe('first');
+      expect(shown(game)).not.toContain('SECOND?');
+      game.input('KeyY');
+      afterLine(game, 'SECOND?');
+      expect(game.talk!.inputOwner).toBe('second');
+      expect(shown(game)).not.toContain('SECOND HEARD');
+      game.input('KeyY');
+      afterLine(game, 'SECOND HEARD');
+      expect(game.talk!.inputOwner).toBeUndefined();
+      expect(failures(game)).toEqual([]);
+    }
+    expect(shown(session)).toEqual([
+      'NEWS',
+      'ENDS',
+      'FIRST?',
+      'SECOND?',
+      'FIRST HEARD',
+      'SECOND HEARD'
+    ]);
+    expect(shown(restored)).toEqual(shown(session).slice(1));
+  });
+
+  test('a system message cannot interrupt a scrolling or unanswered question', () => {
     const session = prompts();
     session.begin();
+    session.show(TOO_HEAVY);
+    expect(session.benson!.activeMessageText).toBe('FIRST?');
+    session.skipMessage();
     afterLine(session, 'FIRST?');
-    session.board(DART);
-    afterLine(session, 'SECOND?');
-    expect(session.talk!.claims.map(claim => claim.script)).toEqual([
-      'first',
-      'second'
-    ]);
-    session.input('KeyY');
-    afterLine(session, 'SECOND HEARD');
-    expect(shown(session)).not.toContain('FIRST HEARD');
-    // The second prompt's Run has ended, so the first has the input back.
-    expect(session.talk!.claims.map(claim => claim.script)).toEqual(['first']);
+    session.show(TOO_HEAVY);
+    advance(session, 12);
+    expect(session.benson!.messageText.trim()).toBe('FIRST?');
     session.input('KeyY');
     afterLine(session, 'FIRST HEARD');
-    expect(session.talk!.claims).toEqual([]);
-    expect(failures(session)).toEqual([]);
   });
 
   test('a key pressed while the prompt plays is latched for it', () => {
@@ -341,7 +376,10 @@ describe('Player Input', () => {
     untilShown(session, 'FIRST?');
     expect(session.benson!.messagePlaying).toBe(true);
     session.input('KeyY');
-    afterLine(session, 'FIRST HEARD');
+    session.input('KeyN');
+    const restored = saveAndRestore(session, promptScripts);
+    afterLine(restored, 'FIRST HEARD');
+    expect(shown(restored)).toEqual(['FIRST HEARD']);
   });
 
   test('with no prompt, every Talk Script hears it', () => {
@@ -392,7 +430,7 @@ end pressed
 });
 
 describe('a Save', () => {
-  test('restored mid-report plays the report again from its start', () => {
+  test('resumes mid-report without repeating a line', () => {
     const scripts = [
       script(
         'report',
@@ -408,8 +446,11 @@ end begin
     session.begin();
     untilShown(session, 'L2');
     const restored = saveAndRestore(session, scripts);
+    expect(restored.benson!.captureSaveSnapshot()).toEqual(
+      session.benson!.captureSaveSnapshot()
+    );
     afterLine(restored, 'AFTER');
-    expect(shown(restored)).toEqual(['L1', 'L2', 'L3', 'AFTER']);
+    expect(shown(restored)).toEqual(['L3', 'AFTER']);
     expect(failures(restored)).toEqual([]);
   });
 
@@ -418,10 +459,121 @@ end begin
     session.begin();
     afterLine(session, 'FIRST?');
     const restored = saveAndRestore(session, promptScripts);
-    expect(restored.talk!.claims.map(claim => claim.script)).toEqual(['first']);
+    expect(restored.talk!.inputOwner).toBe('first');
     restored.input('KeyY');
     afterLine(restored, 'FIRST HEARD');
-    expect(restored.talk!.claims).toEqual([]);
+    expect(restored.talk!.inputOwner).toBeUndefined();
+  });
+
+  test('Session Resume keeps scrolling, the reading hold, early input and the remaining timeout', () => {
+    const scripts = [
+      script(
+        'offer',
+        `use prompt, report from benson
+on begin
+  prompt "BUY?" and wait
+  wait for
+    when pressed key where key = "Y" then
+      report ["SOLD", "ONCE"] and wait
+    after 833 ms then
+      report ["TOO", "LATE"] and wait
+  end wait
+end begin`
+      )
+    ];
+    const resume = (game: GameplaySession) => {
+      const encoded = encodeSave(envelope(game));
+      const storage = {
+        getItem: () => encoded,
+        removeItem: none,
+        setItem: none
+      };
+      const read = readSessionResume(storage, environment);
+      const result = restoreSessionResume(read, saved =>
+        GameplaySession.restore(content, benson(), saved, { scripts })
+      );
+      if (result.kind !== 'restored') {
+        throw new Error('Session Resume failed');
+      }
+      expect(result.session.benson!.captureSaveSnapshot()).toEqual(
+        game.benson!.captureSaveSnapshot()
+      );
+      return result.session;
+    };
+    for (const early of [true, false]) {
+      const game = withScripts(scripts);
+      game.begin();
+      advance(game, 0.1);
+      if (early) {
+        game.input('KeyY');
+      }
+      const scrolling = resume(game);
+      advance(game, 1);
+      advance(scrolling, 1);
+      const holding = resume(scrolling);
+      const games = [game, scrolling, holding];
+      for (const session of games) {
+        advanceUntil(
+          session,
+          () =>
+            session.benson!.activeMessageText !== 'BUY?' ||
+            !session.benson!.messagePlaying
+        );
+        if (!early) {
+          advance(session, 0.4);
+          expect(session.talk!.inputOwner).toBe('offer');
+        }
+      }
+      if (!early) {
+        games.push(resume(holding));
+      }
+      for (const session of games) {
+        if (!early) {
+          advance(session, 0.42);
+          expect(session.talk!.inputOwner).toBe('offer');
+          session.advance(FRAME);
+        }
+        expect(session.talk!.inputOwner).toBeUndefined();
+        expect(session.benson!.activeMessageText).toBe(early ? 'SOLD' : 'TOO');
+        advance(session, 8);
+        expect(shown(session).filter(line => line !== 'BUY?')).toEqual(
+          early ? ['SOLD', 'ONCE'] : ['TOO', 'LATE']
+        );
+        expect(session.benson!.captureSaveSnapshot()).toEqual(
+          game.benson!.captureSaveSnapshot()
+        );
+      }
+    }
+  });
+
+  test('Session Resume refuses an incompatible Run without replacing the record or live session', () => {
+    const live = prompts();
+    live.begin();
+    const encoded = encodeSave(envelope(live));
+    let record: string | null = encoded;
+    const storage: SessionResumeStorage = {
+      getItem: () => record,
+      removeItem: () => {
+        record = null;
+      },
+      setItem: (_, value) => {
+        record = value;
+      }
+    };
+    const result = restoreSessionResume(
+      readSessionResume(storage, environment),
+      saved =>
+        GameplaySession.restore(content, benson(), saved, {
+          scripts: [listener('first')]
+        })
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind === 'invalid') {
+      expect(result.reason).toContain('start a New Game');
+    }
+    expect(record).toBe(encoded);
+    live.input('KeyY');
+    afterLine(live, 'FIRST HEARD');
   });
 
   test('restores a Save that carries its Talk Scripts’ sources', () => {
@@ -451,16 +603,12 @@ end begin
     expect(shown(restored)).toEqual(['WAITED']);
   });
 
-  test('reloads an edited Talk Script with its Script Variables, ending its Runs', () => {
+  test('reloads an idle edited script but refuses changes to an active Run', () => {
     const counter = (says: string): TargTalkScript =>
       script(
         'counter',
         `use show from benson
 script variable count = 0
-on begin
-  wait 10 s
-  show "${says} WAITED" and wait
-end begin
 on pressed key
   put count + 1 into count
   show "${says} " & count and wait
@@ -481,16 +629,43 @@ end begin
     session.input('KeyQ');
     afterLine(session, 'COUNT 1');
 
+    expect(() =>
+      saveAndRestore(session, [
+        counter('COUNT'),
+        { ...waiter, source: waiter.source + '-- changed' }
+      ])
+    ).toThrow('start a New Game');
     const restored = saveAndRestore(session, [counter('NOW'), waiter]);
     afterLine(restored, 'WAITED');
     restored.input('KeyQ');
     afterLine(restored, 'NOW 2');
     expect(shown(restored)).toEqual(['WAITED', 'NOW 2']);
-    expect(
-      restored
-        .talk!.reports.filter(report => report.kind === 'run discarded')
-        .map(report => report.script)
-    ).toEqual(['counter']);
+    expect(failures(restored)).toEqual([]);
+  });
+
+  test('refuses missing display calls, impossible cursors and lost input ownership', () => {
+    const session = prompts();
+    session.begin();
+    const snapshot = session.captureSaveSnapshot();
+    for (const change of [
+      { dialogue: [] },
+      { started: 2 },
+      { question: null }
+    ]) {
+      expect(() =>
+        GameplaySession.restore(
+          content,
+          benson(),
+          {
+            ...snapshot,
+            talk: { ...snapshot.talk!, ...change }
+          },
+          { scripts: promptScripts }
+        )
+      ).toThrow(TalkSaveRefused);
+    }
+    session.input('KeyY');
+    afterLine(session, 'FIRST HEARD');
   });
 
   test('drops a Talk Script no longer built, and loads a new one with no begin', () => {

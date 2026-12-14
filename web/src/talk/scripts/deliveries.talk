@@ -6,6 +6,7 @@ use show, clear, report from benson
 
 -- The items paid for, to whichever faction had them first.
 script variable paid = []
+script variable visits = 0
 
 -- Each Room, what it wants, and what it pays. The headings and titles are the
 -- lines Benson shows. The Mechanoids take nothing while their captured leader
@@ -32,6 +33,7 @@ constant deliveries = [
 on entered room
   repeat for each delivery in deliveries
     if the room of delivery = room then
+      put visits + 1 into visits
       receive delivery and wait
       return
     end if
@@ -42,7 +44,12 @@ on receive delivery
   put the room of delivery into room
   put the item of delivery into item
   put the reward of delivery into reward
+  put visits into visit
+  ask display to turn and wait
+  if not currentVisit(room, visit) then return
   show the heading of delivery and wait
+  ask display to turn and wait
+  if not currentVisit(room, visit) then return
   if the mechanoids of delivery then
     ask world for lies "captured mechanoid"
     if it is not "mechanoid briefing" then
@@ -66,6 +73,14 @@ on receive delivery
   report ["PLEASE LEAVE", the title of delivery, "HERE FOR " & reward & " REWARD"] and wait
   -- Benson waits for the object to lie here, or for the player to go.
   repeat forever
+    if item is in paid or not currentVisit(room, visit) then
+      clear and wait
+      return
+    end if
+    if the mechanoids of delivery then
+      ask world for lies "captured mechanoid"
+      if it is not "mechanoid briefing" then return
+    end if
     ask world for lies item
     if it is room then
       put [...paid, item] into paid
@@ -76,14 +91,14 @@ on receive delivery
       clear and wait
       return
     end if
-    ask world for here
-    if it is not room then
-      clear and wait
-      return
-    end if
     wait for
       when dropped thing then
       when entered place then
     end wait
   end repeat
 end receive
+
+function currentVisit room, visit
+  ask world for here
+  return it = room and visit = visits
+end currentVisit

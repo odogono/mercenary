@@ -43,7 +43,7 @@ A key press no **Binding** takes, passed by name (`"Y"`, `"Q"`) to the **Input O
 _Avoid_: key event, keystroke, World Event (for a key press)
 
 **Input Owner**:
-The **Talk Script** Run that most recently started showing a prompt and is still running. It alone receives **Player Input** until another prompt takes over or its Run ends, when ownership returns to the previous active prompt.
+The **Talk Script** Run asking the visible question. It alone receives **Player Input** from the start of scrolling until the answer, timeout or cancellation. Other questions wait their turn.
 _Avoid_: focus, key owner
 
 **Benson Message**:

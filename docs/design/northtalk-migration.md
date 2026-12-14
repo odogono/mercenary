@@ -6,11 +6,15 @@
 
 [TalkHost](../../web/src/talk/host.ts) now owns NorthTalk Group creation, loading, execution, dialogue, input, reaction limits and continuation storage. Each Gameplay Session has one Group. [Targ's adapter](../../web/src/talk/targ.ts) supplies its event vocabulary, World Port, sound, Surface Region owners and Benson Display. It imports the [common dialogue library](../../web/src/talk/dialogue.talk) under its existing name, `benson`. Keep the source unchanged through this phase because even a comment edit changes the library identity in Saves.
 
-The [host](../../web/test/talk-host.test.ts), [World Port](../../web/test/talk-world-port.test.ts), [Surface Region](../../web/test/talk-regions.test.ts) and [reaction](../../web/test/world-reactions.test.ts) tests cover existing Targ behaviour. The [shared host tests](../../web/test/shared-talk-host.test.ts) exercise another Title's display, event and fuel limits, script-owned objects and restoration during a timed wait. Phase 1 still replays a prompt saved while scrolling and requires a fresh answer even if the player had already pressed a key.
+The [host](../../web/test/talk-host.test.ts), [World Port](../../web/test/talk-world-port.test.ts), [Surface Region](../../web/test/talk-regions.test.ts) and [reaction](../../web/test/world-reactions.test.ts) tests cover existing Targ behaviour. The [shared host tests](../../web/test/shared-talk-host.test.ts) exercise another Title's display, event and fuel limits, script-owned objects and restoration during a timed wait. Phase 2 changes how the shared host restores a scrolling prompt.
 
 ## 2. Adopt the new behaviour in Targ
 
-Replace the tests for stacked prompts, repeated reports and discarded Runs with the following cases. Reuse these checks for both sequels.
+Targ uses the shared host with Save schema 26. NorthTalk stores the pending display calls. The [host](../../web/src/talk/host.ts) stores their order, the number of lines started in the first call and the visible question with any early answer. It adopts the calls on Load so the [Benson Display](../../web/src/benson/display.ts) can continue from its saved position. If restoring would discard a Run, pending call or message, the player can start a New Game or load a different Save. Automatic checkpoints leave a refused Session Resume intact until then.
+
+For a conversation that depends on the world, use `ask display to turn and wait` before checking eligibility. If the Run speaks immediately it keeps its place. A prompt should lead straight to a `wait for` that accepts Player Input. The timeout starts after the reading hold. Recheck eligibility before committing the result.
+
+Reuse these checks for both sequels.
 
 | Scenario | Required outcome |
 | --- | --- |
@@ -22,7 +26,7 @@ Replace the tests for stacked prompts, repeated reports and discarded Runs with 
 | A script or library changes between Save and Load | Restore compatible state. Refuse an unsafe continuation without changing the current session or stored record. |
 | A script faults or a chain of short Runs exhausts the Reaction Budget | Identify the script and event, stop the session and preserve the last good Save and Session Resume. |
 
-Exercise [ship rental](../../web/src/talk/scripts/commerce.talk) and [deliveries](../../web/src/talk/scripts/deliveries.talk) through the Gameplay Session. Include leaving and returning before dialogue finishes. Update the Targ Save schema with the new host state.
+The [ship rental](../../web/test/commerce-talk.test.ts) and [delivery](../../web/test/deliveries-talk.test.ts) tests exercise leaving and returning before dialogue finishes. The [host tests](../../web/test/talk-host.test.ts) compare Save and Session Resume with uninterrupted play. The [reaction tests](../../web/test/world-reactions.test.ts) check that a fault preserves the last checkpoint.
 
 ## 3. Migrate Damocles
 

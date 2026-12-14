@@ -16,28 +16,43 @@ script variable bought = false
 -- Whether the Dart has had its first boarding.
 script variable dartBoarded = false
 
+-- A later visit supersedes any unfinished offer, including a buffered Y.
+script variable visits = 0
+
 constant fee = 999999
 
 -- Benson Script 2: the ship rental's communication room. The antenna has to
 -- be here, set up or carried in.
 on entered room where room = "ship rental"
+  put visits + 1 into visits
+  put visits into visit
+  ask display to turn and wait
+  if not currentVisit(visit) then return
   show "COMMUNICATION ROOM" and wait
+  ask display to turn and wait
+  if not currentVisit(visit) then return
   if not antennaHere() then
     show "NOT WORKING" and wait
     clear and wait
     return
   end if
   report ["MESSAGE FROM", "HERTZ SPACESHIP RENTAL", "SHIP FOR HIRE 999999 CR"] and wait
+  ask display to turn and wait
+  if not currentVisit(visit) or not antennaHere() then return
   -- Five Benson ticks to answer. The original kept the answer in engine flag
   -- 1, which is also the opening's "bought the Dart"; this one keeps it here.
   prompt "DO YOU WANT TO HIRE?" and wait
+  if not currentVisit(visit) or not antennaHere() then return
   wait for
+    when entered place then
+      return
     when pressed key where key = "Y" then
     after 833 ms then
       report ["OK PLEASE CALL AGAIN", "MESSAGE ENDS"] and wait
       clear and wait
       return
   end wait
+  if not currentVisit(visit) or not antennaHere() then return
   -- The original asks for a million, though the ship costs 999999.
   ask world for credits
   if it < 1000000 then
@@ -46,10 +61,15 @@ on entered room where room = "ship rental"
     return
   end if
   ask world to spend fee
-  report ["SHIP DESPATCHED", "IT WILL LAND", "AT LOC 8-8 IN 2 MINS"] and wait
   ask world to sendShip
   put true into hired
+  report ["SHIP DESPATCHED", "IT WILL LAND", "AT LOC 8-8 IN 2 MINS"] and wait
 end entered
+
+function currentVisit visit
+  ask world for here
+  return it = "ship rental" and visit = visits
+end currentVisit
 
 function antennaHere
   ask world for lies "antenna"

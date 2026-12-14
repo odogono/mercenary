@@ -145,6 +145,21 @@ describe('the deliveries as a Talk Script', () => {
     expect(played.credits).toBe(209_000);
   }, 60_000);
 
+  test('returning during an offer and dropping the item pays just once', async () => {
+    const route = await openRoute(DELIVERIES);
+    route.session.carry(NEUTRON_FUEL);
+    route.session.teleport(room(ENGINE_ROOM));
+    const lines = new Lines(route).until('PLEASE LEAVE');
+    route.session.teleport(room(ELSEWHERE));
+    route.session.teleport(room(ENGINE_ROOM));
+    route.session.drop(NEUTRON_FUEL);
+    lines.advance(60);
+    expect(
+      lines.lines.filter(line => line === '200000 CREDITS PAID')
+    ).toHaveLength(1);
+    expect(outcome(lines, NEUTRON_FUEL).credits).toBe(209_000);
+  });
+
   test('pays once for an object both factions want', async () => {
     const played = await onTalk(NEUTRON_FUEL, route => {
       handIn(route, NEUTRON_FUEL, ENGINE_ROOM);
