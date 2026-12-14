@@ -19,6 +19,7 @@ import {
   type MessageState,
   type SystemMessageId
 } from './messages.ts';
+import type { DamoclesSaveScript } from './save.ts';
 import {
   NO_KEY,
   SCRIPTS,
@@ -466,3 +467,30 @@ export const presentSystemMessage = (
   const state = present(input, id, rules.messageFrames);
   return { effects: shown(input, state, rules), state };
 };
+
+/// `busy`, and each trigger's script, queue bit and sticky bit, are recomputed rather than
+/// stored: they are content, and the recovered program has no writer that could move them.
+export const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
+  ...saved,
+  busy: saved.execution !== null,
+  triggers: saved.triggers.map(trigger => {
+    const arming = TRIGGER_ARMING.find(item => item.index === trigger.index);
+    return {
+      ...trigger,
+      queueable: ((arming?.byte ?? 0) & 0x20) !== 0,
+      script: SCRIPT_FOR_TRIGGER[trigger.index] ?? null,
+      sticky: ((arming?.byte ?? 0) & 0x40) !== 0
+    };
+  })
+});
+
+/// Keep the flat Save layout. Only the busy bit and trigger metadata
+/// are derived from the suspended script and the original trigger table.
+export const scriptForSave = ({
+  busy: _busy,
+  triggers,
+  ...state
+}: ScriptState): DamoclesSaveScript => ({
+  ...state,
+  triggers: triggers.map(({ armed, index }) => ({ armed, index }))
+});

@@ -54,7 +54,9 @@ export class DamoclesTalkDisplay implements TalkDisplay {
       carries: slot => session.carriesSlot(slot),
       messageFrames: ORDINARY_DISPLAY_FRAMES,
       messageText: id =>
-        id === 'dialogue' ? this.state.text : session.messageText(id)
+        id === 'dialogue'
+          ? this.state.text || BLANK_DAMOCLES_ROW
+          : session.messageText(id)
     };
   }
 
@@ -90,7 +92,7 @@ export class DamoclesTalkDisplay implements TalkDisplay {
     // Only an empty string is a paragraph break. The shared clear in
     // talk/dialogue.talk sends ten spaces and gets a full message hold.
     const frames = line === '' ? CLEARING_LINE_FRAMES : ORDINARY_DISPLAY_FRAMES;
-    const text = line.trim() === '' ? BLANK_DAMOCLES_ROW : line;
+    const text = line !== '' && line.trim() === '' ? BLANK_DAMOCLES_ROW : line;
     this.commit(present({ ...this.state, text }, 'dialogue', frames));
   }
 

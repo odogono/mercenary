@@ -30,7 +30,7 @@ The [ship rental](../../web/test/commerce-talk.test.ts) and [delivery](../../web
 
 ## 3. Migrate Damocles
 
-The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in a separate test world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each trigger's uninterrupted run. Separate tests check the candidate across Saves, departures and overlapping conversations.
+The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in the Gameplay Session and in a separate comparison world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each trigger's uninterrupted run. Separate tests check the candidate across Saves, departures and overlapping conversations.
 
 | Talk Script | Original triggers (decimal) | Behaviour covered |
 | --- | --- | --- |
@@ -55,11 +55,17 @@ Check the current visit when a queued location notice reaches the display and ag
 
 The [Gameplay Session](../../web/src/damocles/session.ts) now owns the [balance, extra carried flags, encounter gate and noise cursor](../../web/src/damocles/gameplay.ts). The original interpreter takes these facts as input to each transition. The current Save format still stores them under `script`. NorthTalk's [World Port](../../web/src/damocles/talk/worldPort.ts) uses the same operations in the candidate tests. Accepting an assignment records the promised credits and grants Door Key A together. A later Take or Drop can settle the carried flag without changing the agreement.
 
-The candidate's [World Port](../../web/src/damocles/talk/worldPort.ts) adapts the live session and holds no copy of its state. Only the test session currently implements `DamoclesTalkSession`. At the production switch, the new Save and Session Resume schema must store and validate `assignmentCredits` with the session's gameplay facts. This replaces the original interpreter's proposed BCD reward and acceptance bit. Zero means no agreement. Preserve the amount even if the player has since dropped the key.
+The [Gameplay Session](../../web/src/damocles/session.ts) uses one [story engine](../../web/src/damocles/story.ts) at a time. The [original engine](../../web/src/damocles/engine.ts) still ships with schema 33. The [NorthTalk candidate](../../web/src/damocles/talk/engine.ts) reads live inventory, location and landing state. It delivers one event when a visit changes, including departures. Schema 34 saves the last visit, gameplay facts, display and NorthTalk continuation together. `assignmentCredits` stores the agreed amount even after the player drops the key. Zero means no agreement. Each engine refuses the other's records.
 
 Both engines use the same [message timing and document paging](../../web/src/damocles/messages.ts). A Read waits for the display, including the answer wait for a NorthTalk prompt. An ordinary system message that arrives while the question owns the row is dropped. A BOOK action takes the frame in which the final block finishes. Waiting dialogue resumes on the next frame. The session checks the MAGIC CRYSTAL again before granting the Wish.
 
-The production Gameplay Session still runs the original engine. Next, connect the candidate to the session's live World Events, input, location and inventory queries, Wish handling and Save storage. Use the [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) to verify key access after pressing Y during the scroll and restoring through both Save and Session Resume. Run the checks below before switching. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
+The [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) walk into the office and press Y during the scroll. Both Save and Session Resume must grant the key on the same frame as uninterrupted play and sound the answer once. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
+
+Run the candidate on almere from the repository root with `scripts/remote-run.sh --pull -- env DAMOCLES_TALK=1 PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=damocles`. Only the end-to-end server substitutes the NorthTalk engine. The harness checks the loaded schema before recording a chapter. [Built starts](../../web/playthrough/damocles/talkStart.ts) play the State Office and Eagle responses to reconstruct the Script Variables. An accepted offer promises the 20 million negotiated in Chapter 1. Chapter 4 checks that payment alongside Lloyds’ reward.
+
+On 2026-12-14 the candidate passed all 47 browser tests on almere. All 123 steps in 45 chapters matched the [committed Gap Ledger](../research/damocles-solution-playthrough-ledger.json), including the 23 steps of the Unbroken Run. Both space steering checks passed. No chapter reported a page error.
+
+At the production switch, preserve incompatible Session Resume records until the player chooses a New Game or loads a Save, and remove the original interpreter from the browser's imports.
 
 ## 4. Migrate Mercenary III
 

@@ -1,5 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
+import type {
+  DamoclesSaveScript,
+  DamoclesSaveSnapshot,
+  TalkRecord
+} from '../../src/damocles/save.ts';
 import type { AtlasDestination } from '../../src/damocles/session.ts';
 import type { Setup } from '../core/ledger.ts';
 import { local, structureOrigin } from './steering.ts';
@@ -27,24 +32,20 @@ interface StartBase {
   readonly bought?: number;
   /// Objects carried, head first.
   readonly carried: readonly string[];
-  /// Script flags set, as `$7BD8` bits (bit 0: the first offer accepted).
-  readonly flags: number;
   /// Facing, as the published heading.
   readonly heading?: number;
+  /// After the State Office visit the welcome and Eagle pickup are spent.
+  /// Acceptance means Chapter 1's haggled 20 million.
+  readonly office?: 'accepted' | 'refused';
   /// Objects left lying where a Drop at `at` would place them, in order, before the player is
   /// stood at the start's own `at`: what an earlier chapter dropped and this one comes back to.
   readonly placed?: readonly {
     readonly at: { readonly x: number; readonly z: number };
     readonly slot: number;
   }[];
-  /// The accepted offer's reward, the first BCD word of record `$00F9` at `$7C4A`: `0x20` is the 20
-  /// million Chapter 1's haggle reaches. A fresh session's, nothing, by default.
-  readonly reward?: number;
   /// The time left on the impact clock, in seconds, set just before the start is saved: a start
   /// built late in the countdown. A New Game's hand-over figure by default.
   readonly secondsLeft?: number;
-  /// Location and pickup triggers already spent.
-  readonly spentTriggers: readonly number[];
   /// The NOVA TRIGGER switch bits `$7872` already set.
   readonly switches?: number;
   /// The Save's place name. ERIS by default.
@@ -186,7 +187,8 @@ export const startFrom = async (
     if (start.secondsLeft !== undefined) {
       session.setImpactTime(-start.secondsLeft);
     }
-    const saved = session.captureResume();
+    const saved: DamoclesSaveSnapshot<DamoclesSaveScript | TalkRecord> =
+      session.captureResume();
     const carried = new Set(start.carried);
     const snapshot = {
       ...saved,
@@ -203,17 +205,23 @@ export const startFrom = async (
           residence: { kind: 'carried' as const, placementClass: 4 }
         }))
       ],
-      script: {
-        ...saved.script,
-        balance: start.balance ?? saved.script.balance,
-        flags: saved.script.flags | start.flags,
-        reward: start.reward ?? saved.script.reward,
-        triggers: saved.script.triggers.map(trigger =>
-          start.spentTriggers.includes(trigger.index)
-            ? { ...trigger, armed: false }
-            : trigger
-        )
-      },
+      script:
+        'talk' in saved.script
+          ? (await import('../../playthrough/damocles/talkStart.ts')).talkStart(
+              saved.script,
+              start
+            )
+          : {
+              ...saved.script,
+              balance: start.balance ?? saved.script.balance,
+              flags: saved.script.flags | (start.office === 'accepted' ? 1 : 0),
+              reward: start.office === 'accepted' ? 0x20 : saved.script.reward,
+              triggers: saved.script.triggers.map(trigger =>
+                start.office && [3, 4, 5].includes(trigger.index)
+                  ? { ...trigger, armed: false }
+                  : trigger
+              )
+            },
       // The given Carried Stack stands on the captured bytes, as schema 29 requires.
       stackBytes: stackBytesUnder(
         saved.stackBytes!,
@@ -286,13 +294,12 @@ export const MOORBY_START = {
   assumes: [
     'on foot beside EAGLE NINE S E at the Moorby School of Flying (end of Chapter 1)',
     'KEY - EAGLE 9SE carried, its pickup trigger spent',
-    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
-    'unlike a played Chapter 1: the impact clock and session time are a New Game’s, not about five minutes on; KEY- V.I.P. LIMO and the DAMOCLES FILE are not carried; the accepted reward is a fresh session’s, not the 20 million the haggle reaches'
+    'the first offer accepted at 20 million and the State Office triggers spent',
+    'unlike a played Chapter 1: the impact clock and session time are a New Game’s, not about five minutes on; KEY- V.I.P. LIMO and the DAMOCLES FILE are not carried'
   ],
   carried: ['object-slot-181'],
   cell: { x: 9, z: 9 },
-  flags: 1,
-  spentTriggers: [3, 4, 5]
+  office: 'accepted'
 } as const satisfies StartWithoutStand;
 
 /// NIXON INTR COURT at Metis 05-06, and the spot in its back room where Chapter 2 leaves
@@ -309,14 +316,13 @@ export const NIXON_START = {
     'on foot in NIXON INTR COURT’s back room at Metis 05-06, beside Transporter slot 67, which lies there (end of Chapter 2)',
     'EAGLE NINE S E, the ANTIGRAV and KEY - EAGLE 9SE carried',
     'NOVA TRIGGERs 2 and 4 switched on, each where it was found rather than where Chapter 2 dropped it',
-    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+    'the first offer accepted at 20 million and the State Office triggers spent',
     'unlike a played Chapter 2: the impact clock and session time are a New Game’s, not about thirty-five minutes on; no landing script has run'
   ],
   carried: ['object-slot-3', 'object-slot-157', 'object-slot-181'],
   cell: { x: 5, z: 6 },
-  flags: 1,
+  office: 'accepted',
   pose: 'metis-transporter',
-  spentTriggers: [3, 4, 5],
   switches: 0x50,
   where: 'METIS'
 } as const satisfies StartWithoutStand;
@@ -335,8 +341,8 @@ export const MEGA_TRADING_START = {
     'EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING',
     'NOVA TRIGGERs 1, 2 and 4 switched on, each where it was found rather than where Chapters 2 and 3 dropped it',
     'a balance of 14,000.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it',
-    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
-    'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on; the accepted reward is a fresh session’s, nothing, not the 20 million the haggle reaches'
+    'the first offer accepted at 20 million and the State Office triggers spent',
+    'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on'
   ],
   atlas: { bodyId: 'body-8', x: 261.5, z: 774.5 },
   balance: 1_400_000,
@@ -347,22 +353,9 @@ export const MEGA_TRADING_START = {
     'object-slot-181',
     'object-slot-86'
   ],
-  flags: 1,
-  spentTriggers: [3, 4, 5],
+  office: 'accepted',
   switches: 0x58,
   where: 'GAEA'
-} as const satisfies StartWithoutStand;
-
-/// Chapter 4's start with the haggled offer accepted, so an ending that pays the promised reward
-/// pays a figure the balance check can see.
-export const MEGA_TRADING_HAGGLED_START = {
-  ...MEGA_TRADING_START,
-  assumes: [
-    ...MEGA_TRADING_START.assumes.slice(0, -1),
-    'the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020)',
-    'unlike a played Chapter 3: the impact clock and session time are a New Game’s, not about an hour on'
-  ],
-  reward: 0x20
 } as const satisfies StartWithoutStand;
 
 /// The PRESSURE SUIT's Price at the Trading Post at Capital City 15-03 on ERIS, in hundredths
@@ -373,13 +366,13 @@ const PRESSURE_SUIT_PRICE = 420_000;
 /// too hot (docs/research/damocles-environmental-hazards.md): on foot there the player dies ten
 /// seconds out of the craft without a PRESSURE SUIT and the HEAT RESIST SUIT (#1215).
 export const SUITED_FOR_MIDAS_START = {
-  ...MEGA_TRADING_HAGGLED_START,
+  ...MEGA_TRADING_START,
   assumes: [
-    ...MEGA_TRADING_HAGGLED_START.assumes.slice(0, 1),
+    ...MEGA_TRADING_START.assumes.slice(0, 1),
     'EAGLE NINE S E, the ANTIGRAV, KEY - EAGLE 9SE and the HI-FI carried, the HI-FI bought at MEGA TRADING; and a PRESSURE SUIT (slot 134), bought for 4,200.00 at the Trading Post at Capital City 15-03 on ERIS, and the HEAT RESIST SUIT, taken in ERIS POWER GENERATION at Capital City 14-05, for MIDAS, which has no air and is too hot: no route fetching them is played',
-    ...MEGA_TRADING_HAGGLED_START.assumes.slice(2, 3),
+    ...MEGA_TRADING_START.assumes.slice(2, 3),
     'a balance of 9,800.00, as Chapter 3’s Sale of the GOLD and Purchase of the HI-FI leave it after the PRESSURE SUIT’s 4,200.00',
-    ...MEGA_TRADING_HAGGLED_START.assumes.slice(4)
+    ...MEGA_TRADING_START.assumes.slice(4)
   ],
   balance: MEGA_TRADING_START.balance - PRESSURE_SUIT_PRICE,
   carried: [...MEGA_TRADING_START.carried, 'object-slot-134', 'object-slot-136']
@@ -388,10 +381,6 @@ export const SUITED_FOR_MIDAS_START = {
 /// The last line of `MEGA_TRADING_START`'s assumptions, with the clock no longer a New Game's.
 const LATE_LINE =
   'unlike a played Chapter 3: session time is a New Game’s, not about an hour on';
-/// An accepted offer that promised something, so a payout that should not happen shows.
-const HAGGLED_LINE =
-  'the accepted reward the 20 million Chapter 1’s haggle reaches (record $00F9 = $0020)';
-
 /// Chapter 4's start with the impact clock under the 5,990 s that ICARUS destroyed in time needs,
 /// as a route that dawdled would leave it.
 export const TOO_LATE_START = {
@@ -399,10 +388,8 @@ export const TOO_LATE_START = {
   assumes: [
     ...MEGA_TRADING_START.assumes.slice(0, -1),
     'the impact clock set to 5,900 s left, under the 5,990 s that ICARUS destroyed in time needs',
-    HAGGLED_LINE,
     LATE_LINE
   ],
-  reward: 0x20,
   secondsLeft: 5900
 } as const satisfies StartWithoutStand;
 
@@ -413,25 +400,20 @@ export const CLOCK_OUT_START = {
   assumes: [
     ...MEGA_TRADING_START.assumes.slice(0, -1),
     'the impact clock set to 120 s left, so the clock runs out within the chapter rather than after hours of play',
-    HAGGLED_LINE,
     LATE_LINE
   ],
-  reward: 0x20,
   secondsLeft: 120
 } as const satisfies StartWithoutStand;
 
 /// `CLOCK_OUT_START` with the first offer refused: script flag bit 0 clear, and no reward.
 export const CLOCK_OUT_REFUSED_START = {
   ...CLOCK_OUT_START,
-  assumes: CLOCK_OUT_START.assumes
-    .filter(line => line !== HAGGLED_LINE)
-    .map(line =>
-      line.startsWith('the first offer accepted')
-        ? 'the first offer refused (script flag bit 0 clear, no reward) and the State Office triggers spent'
-        : line
-    ),
-  flags: 0,
-  reward: 0
+  assumes: CLOCK_OUT_START.assumes.map(line =>
+    line.startsWith('the first offer accepted')
+      ? 'the first offer refused and the State Office triggers spent'
+      : line
+  ),
+  office: 'refused'
 } as const satisfies StartWithoutStand;
 
 /// Open Damocles and build `start` standing in MEGA TRADING's trading room: where Chapter 4,
@@ -459,17 +441,14 @@ export const AUTHORS_HOUSE_START = {
   assumes: [
     'on foot on DION at Birmingham Island 14-13, west of Authors House: no route to DION is played, since the walk from its Transporter at 03-14 is about 725,000 units',
     'nothing carried',
-    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
-    HAGGLED_LINE,
+    'the first offer accepted at 20 million and the State Office triggers spent',
     'the impact clock set to 9,000 s left, more than the 5,990 s that ICARUS destroyed in time needs, as a route here from a New Game’s 10,050 s would leave it',
     'unlike a played route: session time is a New Game’s; no NOVA TRIGGER is switched on'
   ],
   atlas: { bodyId: 'body-4', x: 3266.5, z: 1327.5 },
   carried: [],
-  flags: 1,
-  reward: 0x20,
+  office: 'accepted',
   secondsLeft: 9000,
-  spentTriggers: [3, 4, 5],
   where: 'DION'
 } as const satisfies StartWithoutStand;
 
@@ -499,8 +478,7 @@ export const EXPLOSIVES_START = {
   assumes: [
     'on foot outside MEGA TRADING at Chaldea 05-06 on Gaea, beside EAGLE NINE S E, which lies where a Drop there leaves it',
     'KEY - EAGLE 9SE, the TIMED DETONATOR and EXPLOSIVEs 75 to 82 carried: ten objects, the carry limit, which is why the Eagle is parked rather than carried; no route gathering them is played, since the EXPLOSIVEs lie on ERIS, GAEA, DION and another Body',
-    'the first offer accepted (script flag bit 0) and the State Office triggers spent',
-    HAGGLED_LINE,
+    'the first offer accepted at 20 million and the State Office triggers spent',
     'unlike a played route: the impact clock and session time are a New Game’s, more than the 5,990 s that ICARUS destroyed in time needs; no NOVA TRIGGER is switched on'
   ],
   atlas: MEGA_TRADING_START.atlas,
@@ -516,9 +494,7 @@ export const EXPLOSIVES_START = {
     'object-slot-81',
     'object-slot-82'
   ],
-  flags: 1,
-  reward: 0x20,
-  spentTriggers: [3, 4, 5],
+  office: 'accepted',
   where: 'GAEA'
 } as const satisfies StartWithoutStand;
 
@@ -558,9 +534,7 @@ export const startOutsideSpaceport = async (page: Page): Promise<Setup> => {
       'object-slot-57'
     ],
     cell: { x: 7, z: 8 },
-    flags: 0,
-    placed: [{ at: { x: at.x - 1500, z: at.z }, slot: 163 }],
-    spentTriggers: []
+    placed: [{ at: { x: at.x - 1500, z: at.z }, slot: 163 }]
   });
 };
 
@@ -596,8 +570,6 @@ export const startOutsideTrigger = async (
     assumes: trigger.assumes,
     at: await entranceOf(page, trigger.instance),
     carried: trigger.carried ?? [],
-    flags: 0,
-    spentTriggers: [],
     where: trigger.where
   });
 };

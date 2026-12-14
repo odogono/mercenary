@@ -4,7 +4,6 @@ import {
 } from '../shell/resume.ts';
 import { titleStorageKeys } from '../shell/title.ts';
 import {
-  DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesWhere,
   decodeDamoclesSave,
   encodeDamoclesSave,
@@ -12,7 +11,11 @@ import {
   type DamoclesSaveIdentity,
   type DamoclesSaveSnapshot
 } from './save.ts';
-import { DamoclesSession, type DamoclesContent } from './session.ts';
+import {
+  DamoclesSession,
+  type DamoclesContent,
+  type GameplaySession
+} from './session.ts';
 
 /// Damocles's Session Resume: one record, its own key, never Targ's (ADR 0041).
 export const DAMOCLES_RESUME_STORAGE_KEY = titleStorageKeys('damocles').resume;
@@ -101,14 +104,14 @@ export const openDamoclesResume = async (
 
 export const encodeDamoclesResumeRecord = (
   identity: DamoclesSaveIdentity,
-  session: DamoclesSession,
+  session: GameplaySession<unknown>,
   now = () => new Date()
 ): string => {
   const snapshot = session.captureResume();
   return encodeDamoclesSave({
     identity,
     savedAt: now().toISOString(),
-    schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+    schemaVersion: session.saveSchema,
     snapshot,
     where: damoclesWhere(session.snapshot)
   });
@@ -117,7 +120,7 @@ export const encodeDamoclesResumeRecord = (
 export const writeDamoclesResume = (
   storage: SessionResumeStorage | undefined,
   identity: DamoclesSaveIdentity,
-  session: DamoclesSession,
+  session: GameplaySession<unknown>,
   now = () => new Date()
 ): void => {
   storage?.setItem(

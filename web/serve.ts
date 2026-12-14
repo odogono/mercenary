@@ -63,6 +63,17 @@ const server = Bun.serve({
 
     const browserDocument = await documentResponse(request, import.meta.dir);
     if (browserDocument !== undefined) {
+      if (
+        e2e &&
+        process.env['DAMOCLES_TALK'] === '1' &&
+        url.pathname === '/damocles'
+      ) {
+        const html = (await browserDocument.text()).replace(
+          '<head>',
+          '<head><script type="importmap">{"imports":{"@northtalk/ts/lean":"/node_modules/@northtalk/ts/lean.js","/src/damocles/engine.ts":"/src/damocles/talk/engine.ts"}}</script>'
+        );
+        return new Response(html, { headers: browserDocument.headers });
+      }
       return browserDocument;
     }
 
