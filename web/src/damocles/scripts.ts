@@ -1,4 +1,6 @@
 import type { DamoclesMessageId } from './display.ts';
+import { LOTTERY_TICKET_SLOT, OFFER_KEY_SLOT } from './gameplay.ts';
+import { CLEARING_LINE_FRAMES, ORDINARY_DISPLAY_FRAMES } from './messages.ts';
 
 /// The six Damocles Scripts a pickup can launch, as the recovered object-to-trigger table at
 /// `$0543EC` maps them, and the trigger table that arbitrates them.
@@ -137,12 +139,6 @@ export type Op =
 
 export type Step = number;
 
-/// `$0523B8`'s reload source, bank word `$070102`. Every inline message presents for this many
-/// frames, and the shared epilogue moves it rather than passing a duration.
-export const ORDINARY_DISPLAY_FRAMES = 0x00_c8;
-/// The value the shared epilogue writes before its clearing line.
-export const CLEARING_LINE_FRAMES = 0x00_32;
-
 const message = (id: DamoclesMessageId): Op => ({ id, kind: 'message' });
 
 /// `$072CD6`-`$072D2E`: reset `$7B9C`, then loop while it is below the member's threshold.
@@ -219,9 +215,6 @@ export const OFFER_REWARDS = [0x00_10, 0x00_15, 0x00_20, 0x00_25] as const;
 /// `$07090E`, `if.random $4000`: after the third offer, a word below it skips the fourth offer
 /// and goes straight to the refusal.
 export const FOURTH_OFFER_BELOW = 0x40_00;
-
-/// The slot `$0709AE` writes to `$7C3E`, DOOR KEY A's, whose carried flag the acceptance sets.
-export const OFFER_KEY_SLOT = 38;
 
 /// An `(OK?)` prompt as it follows its question: `reset.wait`, then `Y`, `O` and `N` against
 /// the latch, then the counter, looping to the `Y` test while it is below 500. The loop yields
@@ -315,10 +308,6 @@ const firstOffer = (): Script => {
   return { entry: 0x07_06_50, ops, revision: 1 };
 };
 
-/// The BOOK, WISHFUL THINKING OF A MERCENARY, whose Read `$0547F2` compares `$7856` with.
-export const BOOK_SLOT = 0x83;
-/// The MAGIC CRYSTAL, whose carried flag is bit 7 of `$7126`. Every wish takes it (`$04CAF4`).
-export const MAGIC_CRYSTAL_SLOT = 0x5f;
 /// CHEESE SANDWICH, page 1's gift (`$0541E0`).
 export const CHEESE_SANDWICH_SLOT = 0xdb;
 
@@ -326,13 +315,6 @@ export const CHEESE_SANDWICH_SLOT = 0xdb;
 export const WISH_DRIFT = -0x12_34;
 /// Page 6's palette XOR mask `$7A50`.
 export const COLOURFUL_MASK = 0x02_13;
-
-/// Record `$00F8`, the balance at `$7C42`, read as its twelve packed-decimal digits. The last two
-/// are hundredths, so the offers' `$0010` leading word is 10 million. Every one of the 62
-/// memstates and the pinned first world hold `00 00 00 90 00 00`, 9,000 credits.
-export const NEW_GAME_BALANCE = 900_000;
-/// Twelve digits: `abcd` carries out of the sixth byte into nothing.
-export const BALANCE_MODULUS = 1_000_000_000_000;
 
 /// The six-byte field a `record.bcd.add` operand or record `$00F9` holds, as digits: the first
 /// BCD word is the top four digits and the other four bytes are zero.
@@ -352,8 +334,6 @@ export const SPECIAL_REWARD = leadingWordDigits(0x00_25);
 export const GUM_GIFT_CREDITS = middleWordDigits(0x01_00);
 /// `record.bcd.add $00F8 $0000 $0010 $0000` in `$0D`: one thousand credits, second lottery prize.
 export const LOTTERY_SECOND_PRIZE = middleWordDigits(0x00_10);
-/// Resident slot `$DA`, LOTTERY TICKET, whose carried flag `$0D` tests (`$070FB6`).
-export const LOTTERY_TICKET_SLOT = 0xda;
 /// `$070FF0` and `$071038`: a drawn word below `$C000` misses the prize.
 export const LOTTERY_DRAW_BELOW = 0xc0_00;
 /// `$071F9A`: a drawn word below `$8000` wins Uncles Casino's double-or-quits bet.

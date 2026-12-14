@@ -12,6 +12,7 @@ import {
   TRANSITION_VBLS,
   initialHeadCommands
 } from '../src/damocles/headCommands.ts';
+import { SHORTENED_DISPLAY_FRAMES } from '../src/damocles/messages.ts';
 import {
   centreBoxView,
   damoclesPanelViewModel
@@ -24,7 +25,6 @@ import {
   initialDamoclesSaveScript,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
-import { SHORTENED_DISPLAY_FRAMES } from '../src/damocles/script.ts';
 import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,

@@ -4,26 +4,27 @@ import {
   BLANK_DAMOCLES_ROW,
   documentMessageId
 } from '../src/damocles/display.ts';
+import { NEW_GAME_NOISE, stepNoise } from '../src/damocles/gameplay.ts';
 import {
-  NEW_GAME_NOISE,
+  CLEARING_LINE_FRAMES,
+  ORDINARY_DISPLAY_FRAMES,
   SHORTENED_DISPLAY_FRAMES,
+  queueRead
+} from '../src/damocles/messages.ts';
+import {
   fireTrigger,
   initialScriptState,
   presentSystemMessage,
-  queueRead,
   runFrame,
-  stepNoise,
   type ScriptRules,
   type ScriptState
 } from '../src/damocles/script.ts';
 import {
-  CLEARING_LINE_FRAMES,
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
   LANDING_TRIGGERS,
   LOCATION_TRIGGERS,
-  ORDINARY_DISPLAY_FRAMES,
   TOLOSA_VISITED_FLAG,
   UNRAVELLING_TRIGGER
 } from '../src/damocles/scripts.ts';

@@ -7,6 +7,7 @@ import {
   type DamoclesMessageId
 } from '../src/damocles/display.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
+import { ORDINARY_DISPLAY_FRAMES } from '../src/damocles/messages.ts';
 import {
   catalogueResidence,
   structureStoreyHeight,
@@ -27,11 +28,7 @@ import {
   runFrame,
   type ScriptState
 } from '../src/damocles/script.ts';
-import {
-  ORDINARY_DISPLAY_FRAMES,
-  SCRIPTS,
-  TRIGGER_FOR_RESIDENT
-} from '../src/damocles/scripts.ts';
+import { SCRIPTS, TRIGGER_FOR_RESIDENT } from '../src/damocles/scripts.ts';
 import {
   newGameStackBytes,
   stackBytesAgree,

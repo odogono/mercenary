@@ -1,21 +1,26 @@
+/// The original Damocles interpreter. A transition takes the session's
+/// current gameplay facts alongside the suspended script and returns both.
+import { BLANK_DAMOCLES_DISPLAY } from './display.ts';
 import {
-  BLANK_DAMOCLES_DISPLAY,
-  DAMOCLES_ROW_CELLS,
-  advanceDisplay,
-  beneathOf,
-  isDocumentMessage,
-  startDisplay,
-  type DamoclesDisplay,
-  type DamoclesMessageId,
-  type DocumentMessageId
-} from './display.ts';
+  credit,
+  grantCarried,
+  initialGameplayState,
+  noiseWord,
+  stepNoise,
+  type GameplayState
+} from './gameplay.ts';
 import {
-  BALANCE_MODULUS,
-  BOOK_SLOT,
-  MAGIC_CRYSTAL_SLOT,
-  NEW_GAME_BALANCE,
-  NO_KEY,
   ORDINARY_DISPLAY_FRAMES,
+  advanceMessage,
+  present,
+  presentRead,
+  shown,
+  type MessageRules,
+  type MessageState,
+  type SystemMessageId
+} from './messages.ts';
+import {
+  NO_KEY,
   SCRIPTS,
   SCRIPT_FOR_TRIGGER,
   TRIGGER_ARMING,
@@ -24,19 +29,6 @@ import {
   type ScriptId,
   type Step
 } from './scripts.ts';
-
-export interface Presenting {
-  readonly id: DamoclesMessageId;
-  /// Where in the record the block presenting starts: 0 but for a document body, which is
-  /// longer than the row and so shown 48 cells at a time.
-  readonly offset: number;
-  readonly remainingFrames: number;
-}
-
-/// `$0523A2`: with the shorten flag `$0523BC` set, reading the terminator cuts the live duration
-/// to 50 frames. A Read's deferred path sets the flag (`$0547E4`), so a body's last block holds
-/// for 50 frames where every block before it holds for the full 200.
-export const SHORTENED_DISPLAY_FRAMES = 50;
 
 /// One suspended script and where it stopped. A queued response is taken up as soon as the busy
 /// flag clears, which is **before** the running script returns, so it nests one frame inside a
@@ -64,23 +56,14 @@ export interface Trigger {
   readonly sticky: boolean;
 }
 
-export interface ScriptState {
-  /// Record `$00F8` at `$7C42`, the balance, as its twelve packed-decimal digits: the last two are
-  /// hundredths. The panel shows the low eleven.
-  readonly balance: number;
+export interface ScriptState extends GameplayState, ScriptRuntime {}
+
+export interface ScriptRuntime extends MessageState {
   readonly busy: boolean;
-  /// The slots whose carried flag, bit 7 of `$6FAA + 4 * slot`, a script has set without putting
-  /// the object on the Carried Stack: the first offer's DOOR KEY A (#612). A take or a drop of the
-  /// object then decides the flag again, as the handlers write it.
-  readonly carried: readonly number[];
   readonly counter: number;
-  readonly display: DamoclesDisplay;
   /// Bank word `$070102`. State, not a per-message constant: the shared epilogue drops it to 50
   /// and restores it, so one indexed record presents for 50 frames here and 200 elsewhere.
   readonly displayDuration: number;
-  /// Bank word `$070104`, the encounter gate TOLOSA's script arms (#576). The panel's second
-  /// lamp reads it, and the attack ship runs while it is set (#581).
-  readonly encounter: number;
   readonly execution: Execution | null;
   /// `$7BD8` without the busy bit 6, which `busy` is. The first offer's acceptance writes bit 0
   /// and TOLOSA's script bit 1.
@@ -88,68 +71,14 @@ export interface ScriptState {
   /// `$7B61`, the key latch: the make code of the last key the input poll read, or `NO_KEY`. The
   /// prompts clear it before they ask, and reading it never consumes it.
   readonly key: number;
-  readonly message: Presenting | null;
-  /// The word index of `$7E18` into the noise table: `(pointer - $77000) / 2`. A New Game
-  /// starts at `NEW_GAME_NOISE`, each pass steps it (`stepNoise`), and each random skip reads
-  /// one.
-  readonly noise: number;
   /// `$7A88`. One word, so a second queueable trigger replaces the first rather than joining a
   /// queue. Consumed by the frame loop once the busy flag clears, not by the trigger itself.
   readonly pending: number | null;
-  /// `$7B96` and `$7B92`: the document body a Read has queued. The dispatch head presents it
-  /// the first frame the gate is down, ahead of any pending trigger or script (`$051944`).
-  readonly read: DocumentMessageId | null;
   /// The first BCD word of record `$00F9` at `$7C4A`, the first offer's proposed reward: 0 until
   /// an offer is made, and 0 again after the refusal. Accepting leaves the accepted figure.
   readonly reward: number;
   readonly triggers: readonly Trigger[];
-  /// `$7B96` = `$8000`: a Read of the BOOK with the MAGIC CRYSTAL carried has presented, and the
-  /// page's action waits for the gate to fall (`$0547F2`). While it waits the dispatch head runs
-  /// no script and a second Read is refused, since both share the word.
-  readonly wish: boolean;
-  /// The table words zaps have turned, one entry a zap, in the order they fell (#581). `$050ECC`
-  /// rotates the word two before the pointer left by one bit each time, so the table is state and
-  /// not only content. The original's save covers neither the table nor the pointer.
-  readonly zaps: readonly number[];
 }
-
-/// The 2,048 words `$77000`-`$77FFE` the pointer wraps inside (`and.w #$FFF`, `or.w #$7000`).
-export const NOISE_WORDS = 0x8_00;
-
-/// Where the pointer stands when a New Game hands the player the start pose (#582). `$051090`
-/// seeds word 0, the descent's streaks then draw 10,085 words and the arrival steps 1,196 passes,
-/// and the ship comes to rest at word 1,041 (`docs/research/damocles-noise-draws.md`). The port
-/// has neither the descent nor the arrival, so it starts where they leave the pointer.
-export const NEW_GAME_NOISE = 1041;
-
-/// The noise word at `index` as the zaps have left it: the Catalogue's word turned left once for
-/// every zap that fell on it.
-export const noiseWord = (
-  state: ScriptState,
-  rules: ScriptRules,
-  index: number
-): number | undefined => {
-  const word = rules.noise[index];
-  if (word === undefined) {
-    return undefined;
-  }
-  const turns = state.zaps.filter(zapped => zapped === index).length % 16;
-  return ((word << turns) | (word >>> (16 - turns))) & 0xff_ff;
-};
-
-/// `$050ECC`, the zap's palette-noise loop: 65,535 steps from the pointer, each rotating the word
-/// it visits right by one. 1,023 of the 1,024 words it visits turn 64 times and come back; the word
-/// two before the pointer turns 63 times, a rotate left by one. The pointer does not move.
-export const zapNoise = (state: ScriptState): ScriptState => ({
-  ...state,
-  zaps: [...state.zaps, (state.noise - 2 + NOISE_WORDS) % NOISE_WORDS]
-});
-
-/// `$05948C`, the main loop's join: one word a pass, with nothing read.
-export const stepNoise = (state: ScriptState): ScriptState => ({
-  ...state,
-  noise: (state.noise + 1) % NOISE_WORDS
-});
 
 export type Effect =
   | {
@@ -214,12 +143,7 @@ export interface ScriptTransition {
   readonly state: ScriptState;
 }
 
-export interface ScriptRules {
-  /// Bit 7 of `$6FAA + 4 * slot`, the slot's carried flag, which `$0547F2` reads for the MAGIC
-  /// CRYSTAL. Absent, nothing is carried.
-  readonly carries?: (slot: number) => boolean;
-  readonly messageFrames: number;
-  readonly messageText: (id: DamoclesMessageId) => string;
+export interface ScriptRules extends MessageRules {
   /// The Catalogue's `craft.noise` words, which a random skip draws from.
   readonly noise: Uint16Array;
   readonly waitFrames: number;
@@ -236,98 +160,21 @@ const triggerTable = (): readonly Trigger[] =>
   }));
 
 export const initialScriptState = (): ScriptState => ({
-  balance: NEW_GAME_BALANCE,
+  ...initialGameplayState(),
   busy: false,
-  carried: [],
   counter: 0,
   display: BLANK_DAMOCLES_DISPLAY,
   displayDuration: ORDINARY_DISPLAY_FRAMES,
-  encounter: 0,
   execution: null,
   flags: 0,
   key: NO_KEY,
   message: null,
-  noise: NEW_GAME_NOISE,
   pending: null,
   read: null,
   reward: 0,
   triggers: triggerTable(),
-  wish: false,
-  zaps: []
+  wish: false
 });
-
-const present = (
-  state: ScriptState,
-  id: DamoclesMessageId,
-  frames: number,
-  offset = 0
-): ScriptState => ({
-  ...state,
-  display: startDisplay(id, beneathOf(state.display), offset),
-  message: { id, offset, remainingFrames: frames }
-});
-
-/// How long one block of a Read's body holds: the default 200 frames (`$0523BA`), or 50 where
-/// the block reads the terminator, which it does when fewer than 48 characters are left.
-const readBlockFrames = (
-  text: string,
-  offset: number,
-  rules: ScriptRules
-): number =>
-  text.length - offset < DAMOCLES_ROW_CELLS
-    ? SHORTENED_DISPLAY_FRAMES
-    : rules.messageFrames;
-
-/// `$0523BE`, at the end of a block: another block from where the pointer stopped if the record
-/// has characters left, and otherwise the gate falls. Only a document body is longer than the
-/// row; the bank's records are not given a second block here.
-const endBlock = (
-  state: ScriptState,
-  message: Presenting,
-  rules: ScriptRules
-): ScriptState => {
-  const offset = message.offset + DAMOCLES_ROW_CELLS;
-  const text = rules.messageText(message.id);
-  return isDocumentMessage(message.id) && offset < text.length
-    ? present(state, message.id, readBlockFrames(text, offset, rules), offset)
-    : { ...state, message: null };
-};
-
-/// `$0547C6`: the dispatch head's deferred path, which a Read queued. `$0547F2` then queues the
-/// page's action behind the body when the object read, `$7856`, is the BOOK and the MAGIC
-/// CRYSTAL is carried.
-const presentRead = (
-  state: ScriptState,
-  id: DocumentMessageId,
-  rules: ScriptRules
-): ScriptState =>
-  present(
-    {
-      ...state,
-      read: null,
-      wish:
-        id.startsWith(`document-${BOOK_SLOT}-`) &&
-        (rules.carries?.(MAGIC_CRYSTAL_SLOT) ?? false)
-    },
-    id,
-    readBlockFrames(rules.messageText(id), 0, rules)
-  );
-
-/// `$04D776`: queue a document body, unless a Read or a wish is already waiting in `$7B96`.
-export const queueRead = (
-  state: ScriptState,
-  id: DocumentMessageId
-): ScriptState =>
-  state.read === null && !state.wish ? { ...state, read: id } : state;
-
-/// Whether `$7B96` is non-zero, which a Read waits on.
-export const readPending = (state: ScriptState): boolean =>
-  state.read !== null || state.wish;
-
-/// `abcd` over the balance's six bytes, with the extend flag clear as every handler leaves it.
-/// Script payouts and Trading Post Sales both credit through it.
-export const credit = (balance: number, digits: number): number =>
-  (balance + digits) % BALANCE_MODULUS;
 
 const enter = (state: ScriptState, script: ScriptId): ScriptState => ({
   ...state,
@@ -348,15 +195,8 @@ const enter = (state: ScriptState, script: ScriptId): ScriptState => ({
 
 /// `$0555B8`–`$0555D8`: the input poll writes each key it reads to the latch, whatever the key
 /// then does. A prompt reads it on its next frame.
-export const latchKey = (state: ScriptState, code: number): ScriptState =>
+export const latchKey = <T extends ScriptRuntime>(state: T, code: number): T =>
   state.key === code ? state : { ...state, key: code & 0xff };
-
-/// A take or a drop writes the object's carried flag itself, so a flag a script set is the
-/// handler's from then on.
-export const settleCarried = (state: ScriptState, slot: number): ScriptState =>
-  state.carried.includes(slot)
-    ? { ...state, carried: state.carried.filter(item => item !== slot) }
-    : state;
 
 /// Run the execution until it blocks. The sound requests its steps make are pushed to `cues`.
 const runToBlock = (
@@ -391,14 +231,10 @@ const runToBlock = (
         break;
       case 'random-skip': {
         // `$051A5E` reads the word and steps the pointer before it compares.
-        const word = noiseWord(state, rules, state.noise);
-        if (word === undefined) {
-          throw new Error(`the noise table has no word ${state.noise}`);
-        }
+        const word = noiseWord(state, rules.noise);
         state = {
-          ...state,
-          execution: word < op.below ? { ...execution, step: op.to } : advanced,
-          noise: (state.noise + 1) % NOISE_WORDS
+          ...stepNoise(state),
+          execution: word < op.below ? { ...execution, step: op.to } : advanced
         };
         break;
       }
@@ -487,9 +323,7 @@ const runToBlock = (
       case 'set-carried':
         state = {
           ...state,
-          carried: state.carried.includes(op.slot)
-            ? state.carried
-            : [...state.carried, op.slot],
+          carried: grantCarried(state.carried, op.slot),
           execution: advanced
         };
         break;
@@ -568,46 +402,17 @@ const takePending = (
   );
 };
 
-/// The message a transition began, if it began one: a reveal at its start that was not there
-/// before.
-const shown = (
-  before: ScriptState,
-  after: ScriptState,
-  rules: ScriptRules
-): readonly Effect[] =>
-  after.display !== before.display &&
-  after.display.kind === 'scrolling' &&
-  after.display.reveal.pixels === 0
-    ? [
-        {
-          text: rules
-            .messageText(after.display.id)
-            .slice(after.display.reveal.offset),
-          type: 'message'
-        }
-      ]
-    : [];
-
 export const runFrame = (
   input: ScriptState,
   rules: ScriptRules
 ): ScriptTransition => {
-  let state: ScriptState = {
-    ...input,
-    counter: (input.counter + 1) % 65_536
-  };
-  if (state.message !== null) {
-    const message = state.message;
-    const remainingFrames = message.remainingFrames - 1;
-    state = {
-      ...state,
-      display: advanceDisplay(state.display, rules.messageText(message.id))
-    };
-    state =
-      remainingFrames === 0
-        ? endBlock(state, message, rules)
-        : { ...state, message: { ...message, remainingFrames } };
-  }
+  const state = advanceMessage(
+    {
+      ...input,
+      counter: (input.counter + 1) % 65_536
+    },
+    rules
+  );
   // `$05193E`: nothing is dispatched while the gate is up, and a queued Read goes first. A
   // queued wish takes the dispatch head too, but its action is the session's (`wishDue`).
   const cues: Effect[] = [];
@@ -652,39 +457,6 @@ export const fireTrigger = (
   const state = runToBlock(entered, rules, cues);
   return { effects: [...cues, ...shown(input, state, rules)], state };
 };
-
-/// Whether the dispatch head would take the queued wish this frame: `$7B96` is `$8000` and the
-/// gate is down. The session runs the page's action (`$04D7F0`) and clears the word.
-export const wishDue = (state: ScriptState): boolean =>
-  state.wish && state.message === null;
-
-/// The system strings a native routine presents.
-export type SystemMessageId =
-  | 'system-string-0'
-  | 'system-string-1'
-  | 'system-string-11'
-  | 'system-string-12'
-  | 'system-string-13'
-  | 'system-string-17'
-  | 'system-string-18'
-  | 'system-string-2'
-  | 'system-string-20'
-  | 'system-string-21'
-  | 'system-string-22'
-  | 'system-string-3'
-  | 'system-string-30'
-  | 'system-string-31'
-  | 'system-string-32'
-  | 'system-string-33'
-  | 'system-string-34'
-  | 'system-string-35'
-  | 'system-string-4'
-  | 'system-string-48'
-  | 'system-string-49'
-  | 'system-string-5'
-  | 'system-string-6'
-  | 'system-string-8'
-  | 'system-string-9';
 
 export const presentSystemMessage = (
   input: ScriptState,

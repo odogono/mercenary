@@ -134,6 +134,13 @@ import {
   type PoolObject
 } from './encounter.ts';
 import {
+  MAGIC_CRYSTAL_SLOT,
+  settleCarried,
+  stepNoise,
+  zapNoise,
+  type GameplayState
+} from './gameplay.ts';
+import {
   CLEAR,
   countdown,
   readingAt,
@@ -170,6 +177,13 @@ import {
 } from './headCommands.ts';
 import { classifyPosition, type LandSea } from './islands.ts';
 import { locationTrigger } from './locationTriggers.ts';
+import {
+  queueRead,
+  readPending,
+  wishDue,
+  type Presenting,
+  type SystemMessageId
+} from './messages.ts';
 import { continuousBodySteps } from './panel.ts';
 import {
   poseOfArrival,
@@ -192,11 +206,12 @@ import {
 } from './residence.ts';
 import {
   NEW_GAME_FORM_CLOCK,
+  scriptForSave,
+  scriptFromSave,
   validateOccupancy,
   type BoundStructureSnapshot,
   type DamoclesSaveCraft,
   type DamoclesSaveOccupancy,
-  type DamoclesSaveScript,
   type DamoclesSaveSnapshot
 } from './save.ts';
 import {
@@ -204,26 +219,17 @@ import {
   initialScriptState,
   latchKey,
   presentSystemMessage,
-  queueRead,
-  readPending,
   runFrame,
-  settleCarried,
-  stepNoise,
-  wishDue,
-  zapNoise,
   type Effect,
-  type Presenting,
   type ScriptRules,
+  type ScriptRuntime,
   type ScriptState,
-  type SystemMessageId
+  type ScriptTransition
 } from './script.ts';
 import {
   CHEESE_SANDWICH_SLOT,
   COLOURFUL_MASK,
   COMPUTER_WARNING_TRIGGER,
-  MAGIC_CRYSTAL_SLOT,
-  SCRIPT_FOR_TRIGGER,
-  TRIGGER_ARMING,
   TRIGGER_FOR_RESIDENT,
   UNRAVELLING_TRIGGER,
   WISH_DRIFT
@@ -658,22 +664,6 @@ const shutAttachments = (
     ]) ?? []
   );
 
-/// `busy`, and each trigger's script, queue bit and sticky bit, are recomputed rather than
-/// stored: they are content, and the recovered program has no writer that could move them.
-const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
-  ...saved,
-  busy: saved.execution !== null,
-  triggers: saved.triggers.map(trigger => {
-    const arming = TRIGGER_ARMING.find(item => item.index === trigger.index);
-    return {
-      ...trigger,
-      queueable: ((arming?.byte ?? 0) & 0x20) !== 0,
-      script: SCRIPT_FOR_TRIGGER[trigger.index] ?? null,
-      sticky: ((arming?.byte ?? 0) & 0x40) !== 0
-    };
-  })
-});
-
 /// The hold `$7A78` each channel B programme writes on the VBL it enters (#1213,
 /// docs/research/damocles-sound-programmes.md): spell `$04BF5C`, splash `$04C016`, transporter
 /// `$04C0B4`, the key effect `$04C556`, blast `$04C5A8`, shot `$04C610`, thud `$04C630`, zap
@@ -794,25 +784,10 @@ const documentPanel = (
   };
 };
 
-const scriptForSave = (script: ScriptState): DamoclesSaveScript => ({
-  balance: script.balance,
-  carried: script.carried,
-  counter: script.counter,
-  display: script.display,
-  displayDuration: script.displayDuration,
-  encounter: script.encounter,
-  execution: script.execution,
-  flags: script.flags,
-  key: script.key,
-  message: script.message,
-  noise: script.noise,
-  pending: script.pending,
-  read: script.read,
-  reward: script.reward,
-  triggers: script.triggers.map(({ armed, index }) => ({ armed, index })),
-  wish: script.wish,
-  zaps: script.zaps
-});
+const separateGameplay = (state: ScriptState) => {
+  const { balance, carried, encounter, noise, zaps, ...script } = state;
+  return { gameplay: { balance, carried, encounter, noise, zaps }, script };
+};
 
 /// The workspace origin a Body's admitted arrival Pose publishes, if it has one.
 const workspaceOriginFor = (
@@ -857,6 +832,7 @@ export class DamoclesSession implements TitleSession<
   private readonly negateModelZ: boolean;
   private readonly rules: WalkRules;
   private readonly scriptRules: ScriptRules;
+  private readonly noiseWords: Uint16Array;
   private readonly soundPermitted: () => boolean;
   private attachments = new Map<number, AttachmentState>();
   /// `$7AE6`: the attachment slot of the last doorway region the region walk accepted in the
@@ -1067,9 +1043,28 @@ export class DamoclesSession implements TitleSession<
   /// Waves of Models that have landed, and how many of them `surface` has seen.
   private wavesLanded = 0;
   private wavesApplied = 0;
-  private script: ScriptState;
+  private gameplay: GameplayState;
+  private script: ScriptRuntime;
   private headCommands: HeadCommandState;
   private scrollCounter: number;
+
+  /// Only the original interpreter and its Save record combine the two.
+  /// Build each input from the latest session facts, including any trade,
+  /// inventory operation or noise step since the last script ran.
+  private get scriptInput(): ScriptState {
+    return { ...this.script, ...this.gameplay };
+  }
+
+  private applyScript({ effects, state }: ScriptTransition): void {
+    const { gameplay, script } = separateGameplay(state);
+    this.gameplay = gameplay;
+    this.script = script;
+    this.effects.push(...effects);
+  }
+
+  private fireTrigger(trigger: number): void {
+    this.applyScript(fireTrigger(this.scriptInput, trigger, this.scriptRules));
+  }
 
   constructor(
     content: DamoclesContent,
@@ -1082,6 +1077,7 @@ export class DamoclesSession implements TitleSession<
       this.validateRestore(restore);
     }
     this.rules = rulesFor(content.doc);
+    this.noiseWords = content.catalogue.craft?.noise.words ?? new Uint16Array();
     this.scriptRules = {
       carries: slot => this.liveCarriedSlot(slot),
       messageFrames: content.doc.time.messageFrames,
@@ -1094,7 +1090,7 @@ export class DamoclesSession implements TitleSession<
         }
         return text;
       },
-      noise: content.catalogue.craft?.noise.words ?? new Uint16Array(),
+      noise: this.noiseWords,
       waitFrames: content.doc.time.waitFrames
     };
     this.soundPermitted = options.soundPermitted ?? (() => true);
@@ -1180,10 +1176,13 @@ export class DamoclesSession implements TitleSession<
     this.scrollCounter = restore?.scrollCounter ?? 0;
     this.footTicks = restore?.footTicks ?? 0;
     this.runMode = restore?.running ?? false;
-    this.script =
+    const { gameplay, script } = separateGameplay(
       restore?.script === undefined
         ? initialScriptState()
-        : scriptFromSave(restore.script);
+        : scriptFromSave(restore.script)
+    );
+    this.gameplay = gameplay;
+    this.script = script;
     this.headCommands = restore?.headCommands ?? initialHeadCommands();
     this.residence = new Map(
       restore?.residence?.map(item => [item.instance, item.residence]) ?? []
@@ -1770,9 +1769,7 @@ export class DamoclesSession implements TitleSession<
       regionFlags: region.flags
     });
     if (trigger !== null) {
-      const transition = fireTrigger(this.script, trigger, this.scriptRules);
-      this.script = transition.state;
-      this.effects.push(...transition.effects);
+      this.fireTrigger(trigger);
     }
   }
 
@@ -2437,7 +2434,7 @@ export class DamoclesSession implements TitleSession<
 
   private liveCarriedInstance(instanceId: string): boolean {
     // A flag a script set holds until a take or a drop of the object writes it again.
-    if (this.script.carried.includes(this.slotOf(instanceId))) {
+    if (this.gameplay.carried.includes(this.slotOf(instanceId))) {
       return true;
     }
     const departure = this.residence.get(instanceId);
@@ -2523,20 +2520,16 @@ export class DamoclesSession implements TitleSession<
   /// the message goes ahead of its next line (#628).
   private presentSystem(id: SystemMessageId): void {
     if (this.script.message === null) {
-      const transition = presentSystemMessage(
-        this.script,
-        id,
-        this.scriptRules
+      this.applyScript(
+        presentSystemMessage(this.scriptInput, id, this.scriptRules)
       );
-      this.script = transition.state;
-      this.effects.push(...transition.effects);
     }
   }
 
   get snapshot(): DamoclesSnapshot {
     const island = this.selectedIsland();
     return {
-      balance: this.script.balance,
+      balance: this.gameplay.balance,
       blastCentre: this.blastCentre,
       bodyName: this.bodyName(),
       bodyTurn: this.bodyTurn,
@@ -2571,7 +2564,7 @@ export class DamoclesSession implements TitleSession<
       ),
       drift: this.drift,
       elapsed: this.elapsed,
-      encounter: this.script.encounter,
+      encounter: this.gameplay.encounter,
       formClock: this.formClock,
       frameAccumulator: this.frameAccumulator,
       geigerRate: this.geigerRate,
@@ -2772,9 +2765,7 @@ export class DamoclesSession implements TitleSession<
     if (this.death !== null) {
       return;
     }
-    const transition = fireTrigger(this.script, trigger, this.scriptRules);
-    this.script = transition.state;
-    this.effects.push(...transition.effects);
+    this.fireTrigger(trigger);
   }
 
   /// `$7A78` = 3 and the effect vector written directly, with no `$054848` guard.
@@ -2795,7 +2786,7 @@ export class DamoclesSession implements TitleSession<
     this.carried = this.carried.filter(item => item !== instance);
     this.residence.delete(instance);
     this.removedResidents.add(instance);
-    this.script = settleCarried(this.script, slot);
+    this.gameplay = settleCarried(this.gameplay, slot);
   }
 
   /// `$0541E0`: into the take path at `$054240`, past every test of reach, support and the
@@ -2817,7 +2808,7 @@ export class DamoclesSession implements TitleSession<
       kind: 'carried',
       placementClass: this.instanceFor(instance)?.placementClass ?? 0
     });
-    this.script = settleCarried(this.script, slot);
+    this.gameplay = settleCarried(this.gameplay, slot);
     this.scrollCounter = -16;
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -3192,7 +3183,7 @@ export class DamoclesSession implements TitleSession<
   /// `$04CCD2` consumes 192 noise words to seed 64 particles, then `$7834` holds their remaining
   /// 64 main-loop passes. The current renderer does not yet draw the particles.
   private startDebris(): void {
-    this.script = { ...this.script, noise: (this.script.noise + 192) % 2048 };
+    this.gameplay = stepNoise(this.gameplay, 192);
     this.debrisPasses = 64;
   }
 
@@ -3258,7 +3249,7 @@ export class DamoclesSession implements TitleSession<
   /// loop, `$04CF52` counts the debris down, or `$04CF4E` runs a pending blast, and `$04BEEE`
   /// runs the unravelling.
   private mainLoopPass(): void {
-    this.script = stepNoise(this.script);
+    this.gameplay = stepNoise(this.gameplay);
     this.stepFormClock();
     this.stepGeigerRate();
     this.gateMusic();
@@ -3433,8 +3424,8 @@ export class DamoclesSession implements TitleSession<
     if (this.geigerRate === 0) {
       return;
     }
-    const word = this.scriptRules.noise[this.script.noise] ?? 0;
-    this.script = stepNoise(this.script);
+    const word = this.noiseWords[this.gameplay.noise] ?? 0;
+    this.gameplay = stepNoise(this.gameplay);
     const threshold = signedWord(
       Math.floor((word * this.geigerRate) / 0x1_00_00)
     );
@@ -3799,9 +3790,7 @@ export class DamoclesSession implements TitleSession<
       this.destroyBody('body-29');
       this.destroyBody('body-11');
       if (this.death === null) {
-        const transition = fireTrigger(this.script, 15, this.scriptRules);
-        this.script = transition.state;
-        this.effects.push(...transition.effects);
+        this.fireTrigger(15);
       }
     }
     this.impactPassed = true;
@@ -3872,9 +3861,7 @@ export class DamoclesSession implements TitleSession<
         this.vbls = (this.vbls + 1) & 0xff;
         this.scrollCounter +=
           this.scrollCounter < 0 ? 1 : this.scrollCounter > 0 ? -1 : 0;
-        const transition = runFrame(this.script, this.scriptRules);
-        this.script = transition.state;
-        this.effects.push(...transition.effects);
+        this.applyScript(runFrame(this.scriptInput, this.scriptRules));
         // The death loop never returns to the dispatch head, so a queued wish waits with it.
         if (this.death === null && wishDue(this.script)) {
           this.grantWish();
@@ -3967,7 +3954,7 @@ export class DamoclesSession implements TitleSession<
       })),
       running: this.runMode,
       safeGate: this.safeGate,
-      script: scriptForSave(this.script),
+      script: scriptForSave(this.scriptInput),
       scrollCounter: this.scrollCounter,
       spaceMemory: { ...this.spaceMemory },
       structure: this.structureSnapshot(),
@@ -4459,14 +4446,14 @@ export class DamoclesSession implements TitleSession<
       bodyByte: selector,
       camera,
       firing: aboard && this.firing,
-      gate: this.script.encounter,
+      gate: this.gameplay.encounter,
       selector,
       space: space !== null,
       speed: craft.speed,
       trig: { pitch: craft.pitch & 0x3_ff, yaw: craft.yaw & 0x3_ff }
     });
     this.pool = result.pool;
-    this.script = { ...this.script, encounter: result.gate };
+    this.gameplay = { ...this.gameplay, encounter: result.gate };
     const k = program.constants;
     for (const event of result.events) {
       switch (event) {
@@ -4491,7 +4478,7 @@ export class DamoclesSession implements TitleSession<
           // `$050DFA`–`$050E0A`: the zapped programme, then the noise loop, which turns one table
           // word. The string, the flash and the death state follow once it returns.
           this.effects.push({ cue: 'zap', type: 'sound-request' });
-          this.script = zapNoise(this.script);
+          this.gameplay = zapNoise(this.gameplay);
           this.death = 0;
           this.deathCause = 'zap';
           this.deathMessage = false;
@@ -4619,9 +4606,7 @@ export class DamoclesSession implements TitleSession<
     const trigger = landingTrigger(offset);
     if (trigger !== null) {
       // The Body's landing message, which draws its random skip here (#576).
-      const transition = fireTrigger(this.script, trigger, this.scriptRules);
-      this.script = transition.state;
-      this.effects.push(...transition.effects);
+      this.fireTrigger(trigger);
     }
   }
 
@@ -5048,14 +5033,14 @@ export class DamoclesSession implements TitleSession<
       if (!this.tradingRoomHere()) {
         return { kind: 'notForSale', slot };
       }
-      const bought = purchase(this.tradingPost, slot, this.script.balance);
+      const bought = purchase(this.tradingPost, slot, this.gameplay.balance);
       if (bought.kind === 'unaffordable') {
         this.presentSystem('system-string-12');
         return { kind: 'unaffordable', slot };
       }
       if (bought.kind === 'bought') {
         this.tradingPost = bought.state;
-        this.script = { ...this.script, balance: bought.balance };
+        this.gameplay = { ...this.gameplay, balance: bought.balance };
       }
     }
     const previous = this.residenceFor(instanceId);
@@ -5081,14 +5066,12 @@ export class DamoclesSession implements TitleSession<
       this.briefcaseStore = [];
     }
     this.residence.set(instanceId, carriedResidence);
-    this.script = settleCarried(this.script, this.slotOf(instanceId));
+    this.gameplay = settleCarried(this.gameplay, this.slotOf(instanceId));
     this.scrollCounter = -16;
     // $0543D2 walks the object-to-trigger table for every committed pickup, not just the key.
     const trigger = TRIGGER_FOR_RESIDENT[instanceId];
     if (trigger !== undefined) {
-      const transition = fireTrigger(this.script, trigger, this.scriptRules);
-      this.script = transition.state;
-      this.effects.push(...transition.effects);
+      this.fireTrigger(trigger);
     }
     if (this.tradingRoomHere()) {
       this.quoteInTradingRoom();
@@ -5490,7 +5473,7 @@ export class DamoclesSession implements TitleSession<
       this.carried = this.carried.slice(1);
     }
     this.placeResident(head, residence);
-    this.script = settleCarried(this.script, this.slotOf(head));
+    this.gameplay = settleCarried(this.gameplay, this.slotOf(head));
     this.scrollCounter = 16;
     // `$054662` writes -1 over `$7882` and the latch `$7884`, so a Transporter dropped round the
     // player does not fire: it holds until a frame finds them outside every cube (#1007).
@@ -5516,13 +5499,17 @@ export class DamoclesSession implements TitleSession<
     if (!this.tradingRoomHere()) {
       return true;
     }
-    const sale = sell(this.tradingPost, this.slotOf(head), this.script.balance);
+    const sale = sell(
+      this.tradingPost,
+      this.slotOf(head),
+      this.gameplay.balance
+    );
     if (sale.kind === 'refused') {
       this.presentSystem('system-string-11');
       return false;
     }
     this.tradingPost = sale.state;
-    this.script = { ...this.script, balance: sale.balance };
+    this.gameplay = { ...this.gameplay, balance: sale.balance };
     return true;
   }
 

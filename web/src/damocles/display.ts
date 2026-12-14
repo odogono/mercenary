@@ -179,7 +179,7 @@ export const isDocumentMessage = (id: string): id is DocumentMessageId =>
 
 /// Scripted dialogue supplies its own text. Documents and indexed lines
 /// still identify their source record throughout the scroll.
-type DisplaySource = DamoclesMessageId | 'dialogue';
+export type DisplaySource = DamoclesMessageId | 'dialogue';
 
 /// `$7BA2` as the bitplane a message's glyphs go to: 0 draws them in the row's colour 1, the
 /// ordinary green, and 1 in colour 2, the panel's light blue. Only the deferred path a Read

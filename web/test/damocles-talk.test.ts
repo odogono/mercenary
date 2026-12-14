@@ -1,9 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 
-import { displayCells } from '../src/damocles/display.ts';
+import { displayCells, documentMessageId } from '../src/damocles/display.ts';
+import {
+  BALANCE_MODULUS,
+  BOOK_SLOT,
+  LOTTERY_TICKET_SLOT,
+  MAGIC_CRYSTAL_SLOT,
+  NEW_GAME_BALANCE,
+  NEW_GAME_NOISE,
+  NOISE_WORDS,
+  OFFER_KEY_SLOT,
+  initialGameplayState,
+  settleCarried,
+  stepNoise,
+  zapNoise
+} from '../src/damocles/gameplay.ts';
 import { stMakeCode } from '../src/damocles/keys.ts';
 import {
-  NEW_GAME_NOISE,
   fireTrigger,
   initialScriptState,
   latchKey,
@@ -12,7 +25,6 @@ import {
   type ScriptTransition
 } from '../src/damocles/script.ts';
 import {
-  BALANCE_MODULUS,
   CASINO_WIN_BELOW,
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
@@ -21,10 +33,7 @@ import {
   LANDING_RANDOM_BELOW,
   LANDING_TRIGGERS,
   LOTTERY_DRAW_BELOW,
-  LOTTERY_TICKET_SLOT,
-  NEW_GAME_BALANCE,
   OFFER_ACCEPTED_FLAG,
-  OFFER_KEY_SLOT,
   OTHER_LOCATION_TRIGGERS,
   SCRIPT_FOR_TRIGGER,
   TOLOSA_VISITED_FLAG,
@@ -38,10 +47,14 @@ import {
 import {
   DamoclesTalk,
   type DamoclesTalkSnapshot,
-  type DamoclesWorldPort,
   type DialogueEffect
 } from '../src/damocles/talk/host.ts';
 import { DAMOCLES_TALK_SCRIPTS } from '../src/damocles/talk/scripts.ts';
+import {
+  DamoclesWorldPort,
+  type DamoclesTalkSession,
+  type TalkGameplayState
+} from '../src/damocles/talk/worldPort.ts';
 import { parseTalkSave } from '../src/talk/save.ts';
 
 const strings = parseDamoclesStrings(
@@ -51,11 +64,14 @@ const entrance = 3;
 const briefing = 4;
 
 class TestWorld {
-  readonly contracts: { credits: number; slot: number }[] = [];
-  balance = NEW_GAME_BALANCE;
+  gameplay: TalkGameplayState = {
+    ...initialGameplayState(),
+    assignmentCredits: 0
+  };
   body: number | null = null;
-  draws = 0;
-  encounters = 0;
+  document = '';
+  crystal = false;
+  wishes = 0;
   location: number | null = null;
   secondWord: number | null = null;
   ticket = false;
@@ -64,7 +80,7 @@ class TestWorld {
 
 /// The candidate gets completed World Events and makes requests against a
 /// separate world. The old engine only supplies expected observations.
-class Visit extends TestWorld implements DamoclesWorldPort {
+class Visit extends TestWorld implements DamoclesTalkSession {
   readonly dialogue: DamoclesTalk;
   readonly effects: DialogueEffect[] = [];
 
@@ -80,28 +96,43 @@ class Visit extends TestWorld implements DamoclesWorldPort {
     );
   }
 
-  carries(slot: number): boolean {
-    return this.ticket && slot === LOTTERY_TICKET_SLOT;
+  messageText(id: string): string {
+    return id.startsWith('document-')
+      ? this.document
+      : presentedText(strings, id)!;
   }
 
-  credit(credits: number): void {
-    this.balance = (this.balance + credits * 100) % BALANCE_MODULUS;
+  grantWish(): void {
+    if (this.crystal) {
+      this.crystal = false;
+      this.wishes++;
+    }
   }
 
-  doubleBalance(): void {
-    this.balance = (this.balance * 2) % BALANCE_MODULUS;
+  get balance(): number {
+    return this.gameplay.balance;
   }
 
-  zeroBalance(): void {
-    this.balance = 0;
+  get draws(): number {
+    return this.gameplay.noise - NEW_GAME_NOISE;
+  }
+
+  get noiseWords(): Uint16Array {
+    const noise = new Uint16Array(NOISE_WORDS).fill(this.word);
+    noise[NEW_GAME_NOISE + 1] = this.secondWord ?? this.word;
+    return noise;
+  }
+
+  carriesSlot(slot: number): boolean {
+    return (
+      (this.crystal && slot === MAGIC_CRYSTAL_SLOT) ||
+      this.gameplay.carried.includes(slot) ||
+      (this.ticket && slot === LOTTERY_TICKET_SLOT)
+    );
   }
 
   landedBody(): number | null {
     return this.body;
-  }
-
-  startEncounter(): void {
-    this.encounters++;
   }
 
   land(body: number): void {
@@ -109,17 +140,8 @@ class Visit extends TestWorld implements DamoclesWorldPort {
     this.dialogue.host.deliver([{ body, kind: 'landed' }]);
   }
 
-  drawNoiseWord(): number {
-    this.draws++;
-    return this.draws === 2 ? (this.secondWord ?? this.word) : this.word;
-  }
-
   locationTrigger(): number | null {
     return this.location;
-  }
-
-  assignmentReward(): number {
-    return this.contracts[0]?.credits ?? 0;
   }
 
   fire(trigger: number): void {
@@ -130,10 +152,6 @@ class Visit extends TestWorld implements DamoclesWorldPort {
         ? 'wish'
         : 'ending';
     this.dialogue.host.deliver([{ kind, trigger }]);
-  }
-
-  acceptAssignment(credits: number, slot: number): void {
-    this.contracts.push({ credits, slot });
   }
 
   enter(trigger: number | null): void {
@@ -169,17 +187,13 @@ class Visit extends TestWorld implements DamoclesWorldPort {
   }
 }
 
-const originalRules = (visit: Visit): ScriptRules => {
-  const noise = new Uint16Array(2048).fill(visit.word);
-  noise[NEW_GAME_NOISE + 1] = visit.secondWord ?? visit.word;
-  return {
-    carries: slot => visit.carries(slot),
-    messageFrames: 200,
-    messageText: id => presentedText(strings, id)!,
-    noise,
-    waitFrames: 200
-  };
-};
+const originalRules = (visit: Visit): ScriptRules => ({
+  carries: slot => visit.carriesSlot(slot),
+  messageFrames: 200,
+  messageText: id => presentedText(strings, id)!,
+  noise: visit.noiseWords,
+  waitFrames: 200
+});
 
 /// Compare actual characters (including padding), scroll position, hold,
 /// message tones and key sounds on every VBL, including silent waits.
@@ -254,9 +268,9 @@ describe('pickup responses', () => {
     resumed.advance(66);
     expect(resumed.effects).toEqual([]);
     resumed.advance(1);
-    expect(resumed.dialogue.display.captureSaveSnapshot().remainingFrames).toBe(
-      200
-    );
+    expect(
+      resumed.dialogue.display.captureSaveSnapshot().message?.remainingFrames
+    ).toBe(200);
     resumed.advance(200);
     expect(resumed.dialogue.host.isQuiet).toBeTrue();
   });
@@ -302,9 +316,10 @@ describe('State Office', () => {
         expect(leadingWordDigits(original.reward) / 100).toBe(
           millions * 1_000_000
         );
-        expect(visit.contracts).toEqual([
-          { credits: millions * 1_000_000, slot: OFFER_KEY_SLOT }
-        ]);
+        expect(visit.gameplay).toMatchObject({
+          assignmentCredits: millions * 1_000_000,
+          carried: [OFFER_KEY_SLOT]
+        });
         expect(visit.draws).toBe(index === 3 ? 1 : 0);
         visit.enter(briefing);
         expect(visit.effects).toEqual([]);
@@ -321,7 +336,10 @@ describe('State Office', () => {
       const original = compare(visit, briefing);
       expect(original.reward).toBe(0);
       expect(visit.draws).toBe(1);
-      expect(visit.contracts).toEqual([]);
+      expect(visit.gameplay).toMatchObject({
+        assignmentCredits: 0,
+        carried: []
+      });
     }
   );
 
@@ -335,11 +353,15 @@ describe('State Office', () => {
     const restored = visit.resume();
     for (const game of [visit, restored]) {
       game.advance(191);
-      expect(game.contracts).toEqual([]);
+      expect(game.gameplay).toMatchObject({
+        assignmentCredits: 0,
+        carried: []
+      });
       game.advance(1);
-      expect(game.contracts).toEqual([
-        { credits: 10_000_000, slot: OFFER_KEY_SLOT }
-      ]);
+      expect(game.gameplay).toMatchObject({
+        assignmentCredits: 10_000_000,
+        carried: [OFFER_KEY_SLOT]
+      });
       game.advance(1400);
       expect(game.effects.filter(e => e.type === 'sound-request')).toHaveLength(
         1
@@ -354,7 +376,7 @@ describe('State Office', () => {
     again.enter(briefing);
     again.advance(2000);
     expect(again.effects).toEqual([]);
-    expect(again.contracts).toEqual(visit.contracts);
+    expect(again.gameplay).toEqual(visit.gameplay);
   });
 
   test('a timed answer retains only its remaining time', () => {
@@ -390,13 +412,14 @@ describe('State Office', () => {
     visit.enter(null);
     visit.enter(briefing);
     visit.advance(199);
-    expect(visit.contracts).toEqual([]);
+    expect(visit.gameplay).toMatchObject({ assignmentCredits: 0, carried: [] });
     visit.advance(1700);
     visit.dialogue.host.input('KeyO');
     visit.advance(200);
-    expect(visit.contracts).toEqual([
-      { credits: 10_000_000, slot: OFFER_KEY_SLOT }
-    ]);
+    expect(visit.gameplay).toMatchObject({
+      assignmentCredits: 10_000_000,
+      carried: [OFFER_KEY_SLOT]
+    });
   });
 });
 
@@ -407,7 +430,7 @@ describe('landings', () => {
       visit.word = LANDING_RANDOM_BELOW;
       visit.land(trigger - 31);
       const original = compare(visit, trigger);
-      expect(visit.encounters).toBe(original.encounter);
+      expect(visit.gameplay.encounter).toBe(original.encounter);
       expect(visit.draws).toBe(trigger === 56 ? 0 : 1);
     });
   }
@@ -431,13 +454,15 @@ describe('landings', () => {
     const visit = new Visit();
     visit.land(25);
     visit.advance(900);
+    expect(visit.gameplay.encounter).toBe(1);
+    visit.gameplay = { ...visit.gameplay, encounter: 0 };
     const next = visit.resume();
     next.land(25);
     compare(next, 56, new Map(), {
       ...initialScriptState(),
       flags: TOLOSA_VISITED_FLAG
     });
-    expect(next.encounters).toBe(2);
+    expect(next.gameplay.encounter).toBe(1);
     expect(next.draws).toBe(0);
   });
   test('departing Tolosa during the warning prevents a stale encounter', () => {
@@ -446,7 +471,7 @@ describe('landings', () => {
     visit.advance(800);
     visit.body = null;
     visit.advance(100);
-    expect(visit.encounters).toBe(0);
+    expect(visit.gameplay.encounter).toBe(0);
   });
 });
 
@@ -548,7 +573,7 @@ describe('computers, Wishes and endings', () => {
   for (const trigger of [15, 16, 17, 18, 23, 60]) {
     test(`trigger ${trigger} honours the negotiated reward`, () => {
       const visit = new Visit();
-      visit.acceptAssignment(15_000_000, OFFER_KEY_SLOT);
+      new DamoclesWorldPort(visit).acceptAssignment(15_000_000);
       visit.fire(trigger);
       compare(visit, trigger, new Map(), {
         ...initialScriptState(),
@@ -565,7 +590,7 @@ describe('computers, Wishes and endings', () => {
     visit.advance(200);
     visit.dialogue.host.input('KeyY');
     visit.advance(1800);
-    expect(visit.assignmentReward()).toBe(15_000_000);
+    expect(visit.gameplay.assignmentCredits).toBe(15_000_000);
     visit.fire(60);
     visit.advance(1500);
     expect(visit.balance).toBe(NEW_GAME_BALANCE + 25_000_000 * 100);
@@ -580,7 +605,7 @@ describe('computers, Wishes and endings', () => {
   });
   test('overlapping reports of a rescue pay the President’s reward once', () => {
     const visit = new Visit();
-    visit.acceptAssignment(20_000_000, OFFER_KEY_SLOT);
+    new DamoclesWorldPort(visit).acceptAssignment(20_000_000);
     visit.fire(23);
     visit.fire(18);
     visit.advance(3500);
@@ -662,7 +687,7 @@ describe('sharing the display', () => {
     next.dialogue.host.input('KeyY');
     next.advance(600);
     expect(next.balance).toBe(2 * NEW_GAME_BALANCE);
-    expect(next.contracts).toEqual([]);
+    expect(next.gameplay).toMatchObject({ assignmentCredits: 0, carried: [] });
     expect(next.draws).toBe(1);
     expect(next.dialogue.host.isQuiet).toBeTrue();
   });
@@ -765,4 +790,191 @@ describe('settling a transaction after departure', () => {
       expect(next.balance).toBe(balance);
     }
   );
+});
+
+describe('session facts shared with NorthTalk', () => {
+  test('a later inventory change settles the key flag without losing the agreed reward', () => {
+    const visit = new Visit();
+    visit.enter(briefing);
+    visit.advance(1720);
+    visit.dialogue.host.input('KeyN');
+    visit.advance(200);
+    visit.dialogue.host.input('KeyY');
+    const accepted = visit.resume();
+    accepted.advance(180);
+    expect(accepted.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
+    expect(accepted.balance).toBe(NEW_GAME_BALANCE);
+    accepted.gameplay = settleCarried(accepted.gameplay, OFFER_KEY_SLOT);
+    const restored = accepted.resume();
+    expect(restored.gameplay.carried).toEqual([]);
+    expect(restored.gameplay.assignmentCredits).toBe(15_000_000);
+    new DamoclesWorldPort(restored).acceptAssignment(25_000_000);
+    expect(restored.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
+    expect(restored.gameplay.assignmentCredits).toBe(15_000_000);
+    restored.advance(1800);
+    restored.fire(18);
+    restored.advance(800);
+    expect(restored.balance).toBe(NEW_GAME_BALANCE + 15_000_000 * 100);
+  });
+
+  test('the casino doubles the current balance including fractions, wrapping after twelve digits', () => {
+    const visit = new Visit();
+    visit.enter(63);
+    visit.advance(210);
+    visit.dialogue.host.input('KeyY');
+    visit.advance(200);
+    visit.gameplay = { ...visit.gameplay, balance: BALANCE_MODULUS - 13 };
+    visit.advance(190);
+    expect(visit.balance).toBe(BALANCE_MODULUS - 26);
+    new DamoclesWorldPort(visit).credit(1);
+    expect(visit.balance).toBe(74);
+  });
+
+  test('simulation steps and zap rotations affect the next script draw across a Save', () => {
+    const visit = new Visit();
+    visit.word = 0x50_00;
+    visit.gameplay = zapNoise({ ...visit.gameplay, noise: 1 });
+    visit.gameplay = stepNoise(visit.gameplay, NOISE_WORDS - 2);
+    expect(visit.gameplay.noise).toBe(NOISE_WORDS - 1);
+    const next = visit.resume();
+    next.land(1);
+    expect(next.gameplay.noise).toBe(0);
+    next.advance(100);
+    expect(next.effects).toEqual([
+      { text: presentedText(strings, 'script32-inline-1')!, type: 'message' }
+    ]);
+    expect(new DamoclesWorldPort(next).drawNoiseWord()).toBe(0x50_00);
+    expect(visit.gameplay.noise).toBe(NOISE_WORDS - 1);
+  });
+});
+
+describe('native messages on the NorthTalk display', () => {
+  const file = documentMessageId(151, 1);
+  const book = documentMessageId(BOOK_SLOT, 2);
+
+  test('a Read between report lines resumes halfway through the second scroll in the document plane', () => {
+    const visit = new Visit();
+    visit.document = 'A'.repeat(48) + 'B'.repeat(48) + 'LAST';
+    visit.take('object-slot-151');
+    visit.dialogue.display.queueRead(file);
+    visit.dialogue.display.queueRead(book);
+    visit.advance(200);
+    const display = visit.dialogue.display;
+    expect(display.captureSaveSnapshot().message).toEqual({
+      id: file,
+      offset: 0,
+      remainingFrames: 200
+    });
+    visit.advance(218);
+    expect(display.cells.cells).toBe('A'.repeat(24) + 'B'.repeat(24));
+    expect(display.cells.planes).toEqual(Array(48).fill(1));
+    const next = visit.resume();
+    visit.effects.length = 0;
+    for (const game of [visit, next]) {
+      game.advance(182);
+      expect(game.dialogue.display.captureSaveSnapshot().message).toEqual({
+        id: file,
+        offset: 96,
+        remainingFrames: 50
+      });
+      game.advance(50);
+      expect(game.effects).toEqual([
+        { text: 'LAST', type: 'message' },
+        { text: presentedText(strings, 'script6-inline-2')!, type: 'message' }
+      ]);
+      game.advance(36);
+      expect(game.dialogue.display.cells.planes).toEqual(Array(48).fill(0));
+    }
+    expect(next.dialogue.display.cells).toEqual(display.cells);
+  });
+
+  test('a report interrupted by the BOOK resumes one frame after the Wish, even across a Save', () => {
+    const visit = new Visit();
+    visit.crystal = true;
+    visit.document = 'PAGE TWO';
+    visit.take('object-slot-151');
+    visit.dialogue.display.queueRead(book);
+    visit.advance(249);
+    visit.effects.length = 0;
+    visit.advance(1);
+    expect(visit.wishes).toBe(1);
+    expect(visit.effects).toEqual([]);
+    const restored = visit.resume();
+    for (const game of [visit, restored]) {
+      game.advance(1);
+      expect(game.effects).toEqual([
+        { text: presentedText(strings, 'script6-inline-2')!, type: 'message' }
+      ]);
+      expect(game.wishes).toBe(1);
+    }
+  });
+
+  test('the BOOK queues its action once on finishing an exact row with the crystal', () => {
+    const visit = new Visit();
+    visit.crystal = true;
+    visit.document = 'W'.repeat(48);
+    visit.dialogue.display.queueRead(book);
+    visit.advance(200);
+    expect(visit.wishes).toBe(0);
+    expect(visit.dialogue.display.readPending).toBeTrue();
+    const next = visit.resume();
+    next.dialogue.display.queueRead(file);
+    next.advance(1);
+    expect(next.wishes).toBe(1);
+    expect(next.dialogue.display.readPending).toBeFalse();
+    next.advance(200);
+    expect(next.effects).toEqual([]);
+    expect(next.wishes).toBe(1);
+  });
+
+  test('the BOOK checks for the crystal when the Read starts and again at completion', () => {
+    for (const carried of [true, false]) {
+      const visit = new Visit();
+      visit.crystal = carried;
+      visit.document = 'PAGE TWO';
+      visit.dialogue.display.queueRead(book);
+      visit.advance(1);
+      visit.crystal = !carried;
+      visit.advance(50);
+      expect(visit.wishes).toBe(0);
+      expect(visit.dialogue.display.readPending).toBeFalse();
+    }
+  });
+
+  test('a system message holds the row across a Save before the queued dialogue', () => {
+    const visit = new Visit();
+    visit.dialogue.presentSystem('system-string-1');
+    visit.dialogue.presentSystem('system-string-2');
+    visit.take('object-slot-151');
+    expect(visit.effects).toEqual([
+      { text: presentedText(strings, 'system-string-1')!, type: 'message' }
+    ]);
+    visit.advance(20);
+    const next = visit.resume();
+    next.advance(179);
+    expect(next.effects).toEqual([]);
+    next.advance(1);
+    expect(next.effects).toEqual([
+      { text: presentedText(strings, 'script6-inline-1')!, type: 'message' }
+    ]);
+  });
+
+  test('a system message and a Read cannot cover a scrolling or unanswered question', () => {
+    const visit = new Visit();
+    visit.enter(briefing);
+    visit.advance(1705);
+    visit.dialogue.presentSystem('system-string-1');
+    visit.document = 'THE FILE';
+    visit.dialogue.display.queueRead(file);
+    const next = visit.resume();
+    next.advance(300);
+    next.dialogue.presentSystem('system-string-2');
+    expect(next.effects).toEqual([]);
+    expect(next.dialogue.host.inputOwner?.script).toBe('stateOffice');
+    expect(next.dialogue.display.readPending).toBeTrue();
+    next.dialogue.host.input('KeyY');
+    next.advance(200);
+    expect(next.gameplay.assignmentCredits).toBe(10_000_000);
+    expect(next.effects.at(-1)).toEqual({ text: 'THE FILE', type: 'message' });
+  });
 });

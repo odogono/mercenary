@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 
 import { readErisPresentation } from '../src/damocles/documents.ts';
+import {
+  BOOK_SLOT,
+  MAGIC_CRYSTAL_SLOT,
+  NEW_GAME_BALANCE
+} from '../src/damocles/gameplay.ts';
 import { cashReadout } from '../src/damocles/panel.ts';
 import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
@@ -10,13 +15,10 @@ import {
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import {
-  BOOK_SLOT,
   COLOURFUL_MASK,
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
   ENDING_TRIGGERS,
-  MAGIC_CRYSTAL_SLOT,
-  NEW_GAME_BALANCE,
   OTHER_LOCATION_TRIGGERS,
   WISH_DRIFT
 } from '../src/damocles/scripts.ts';

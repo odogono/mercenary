@@ -11,6 +11,8 @@ import {
 
 import { TalkHost } from '../../talk/host.ts';
 import type { TalkSaveSnapshot } from '../../talk/save.ts';
+import { LOTTERY_TICKET_SLOT } from '../gameplay.ts';
+import type { SystemMessageId } from '../messages.ts';
 import { DamoclesTalkDisplay, type DialogueSnapshot } from './display.ts';
 import {
   DAMOCLES_TALK_SCRIPTS,
@@ -18,21 +20,7 @@ import {
   placeName,
   type DamoclesTalkEvent
 } from './scripts.ts';
-
-/// Use the session's live location and shared noise stream. The contract
-/// grants access immediately, without a pickup or a payment at acceptance.
-export interface DamoclesWorldPort {
-  acceptAssignment(rewardCredits: number, keySlot: number): void;
-  assignmentReward(): number;
-  carries(slot: number): boolean;
-  credit(credits: number): void;
-  doubleBalance(): void;
-  drawNoiseWord(): number;
-  landedBody(): number | null;
-  locationTrigger(): number | null;
-  startEncounter(): void;
-  zeroBalance(): void;
-}
+import { DamoclesWorldPort, type DamoclesTalkSession } from './worldPort.ts';
 
 export type DialogueEffect =
   | { readonly text: string; readonly type: 'message' }
@@ -44,24 +32,20 @@ export interface DamoclesTalkSnapshot {
 }
 
 const TOLOSA = 25;
-const LOTTERY_TICKET = 218;
-const DOOR_KEY_A = 38;
 const VBL_SECONDS = 1 / 50;
 
 const grants = (
   core: TsCore,
-  port: DamoclesWorldPort,
+  session: DamoclesTalkSession,
   emit: (effect: DialogueEffect) => void
 ) => {
+  const port = new DamoclesWorldPort(session);
   const world = core.defineCapability('world', {
     acceptAssignment: {
       args: [shape.number],
       cost: { fuel: 1 },
       do: (_call, millions) => {
-        port.acceptAssignment(
-          Number(millions.toBigInt()) * 1_000_000,
-          DOOR_KEY_A
-        );
+        port.acceptAssignment(Number(millions.toBigInt()) * 1_000_000);
         return nothing;
       },
       mode: 'immediate'
@@ -88,14 +72,14 @@ const grants = (
     hasTicket: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => bool(port.carries(LOTTERY_TICKET)),
+      do: () => bool(session.carriesSlot(LOTTERY_TICKET_SLOT)),
       mode: 'immediate',
       result: shape.bool
     },
     here: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => text(placeName(port.locationTrigger())),
+      do: () => text(placeName(session.locationTrigger())),
       mode: 'immediate',
       result: shape.text
     },
@@ -109,14 +93,14 @@ const grants = (
     onTolosa: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => bool(port.landedBody() === TOLOSA),
+      do: () => bool(session.landedBody() === TOLOSA),
       mode: 'immediate',
       result: shape.bool
     },
     reward: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => num(port.assignmentReward()),
+      do: () => num(session.gameplay.assignmentCredits),
       mode: 'immediate',
       result: shape.number
     },
@@ -155,11 +139,12 @@ export class DamoclesTalk {
   readonly host: TalkHost<DamoclesTalkEvent>;
 
   constructor(
-    port: DamoclesWorldPort,
+    private readonly session: DamoclesTalkSession,
     emit: (effect: DialogueEffect) => void,
     saved?: DamoclesTalkSnapshot
   ) {
     this.display = new DamoclesTalkDisplay(
+      session,
       line => emit({ text: line, type: 'message' }),
       saved?.display
     );
@@ -173,7 +158,7 @@ export class DamoclesTalk {
         },
         dialogueName: 'dialogue',
         display: this.display,
-        grants: core => grants(core, port, emit),
+        grants: core => grants(core, session, emit),
         name: 'damocles',
         scripts: DAMOCLES_TALK_SCRIPTS
       },
@@ -181,8 +166,19 @@ export class DamoclesTalk {
     );
   }
 
+  /// As in the original session, a busy display drops system messages.
+  /// The visible question keeps the row throughout the answer wait too.
+  presentSystem(id: SystemMessageId): void {
+    if (!this.host.inputOwner && !this.display.messagePlaying) {
+      this.display.presentSystem(id);
+    }
+  }
+
   advanceFrame(): void {
-    this.display.advanceFrame();
+    this.display.advanceFrame(this.host.inputOwner === undefined);
+    if (this.display.takeWish()) {
+      this.session.grantWish();
+    }
     this.host.advance(VBL_SECONDS);
   }
 

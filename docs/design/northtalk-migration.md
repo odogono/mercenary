@@ -53,7 +53,13 @@ Check the current visit when a queued location notice reaches the display and ag
 
 ### Session integration
 
-The production Gameplay Session still runs the original engine. Next, move balance, inventory effects, noise and other simulation facts out of the interpreter. Connect the candidate to the session and preserve document paging and system messages. Use the [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) to verify key access after pressing Y during the scroll and restoring through both Save and Session Resume. Run the checks below before switching. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
+The [Gameplay Session](../../web/src/damocles/session.ts) now owns the [balance, extra carried flags, encounter gate and noise cursor](../../web/src/damocles/gameplay.ts). The original interpreter takes these facts as input to each transition. The current Save format still stores them under `script`. NorthTalk's [World Port](../../web/src/damocles/talk/worldPort.ts) uses the same operations in the candidate tests. Accepting an assignment records the promised credits and grants Door Key A together. A later Take or Drop can settle the carried flag without changing the agreement.
+
+The candidate's [World Port](../../web/src/damocles/talk/worldPort.ts) adapts the live session and holds no copy of its state. Only the test session currently implements `DamoclesTalkSession`. At the production switch, the new Save and Session Resume schema must store and validate `assignmentCredits` with the session's gameplay facts. This replaces the original interpreter's proposed BCD reward and acceptance bit. Zero means no agreement. Preserve the amount even if the player has since dropped the key.
+
+Both engines use the same [message timing and document paging](../../web/src/damocles/messages.ts). A Read waits for the display, including the answer wait for a NorthTalk prompt. An ordinary system message that arrives while the question owns the row is dropped. A BOOK action takes the frame in which the final block finishes. Waiting dialogue resumes on the next frame. The session checks the MAGIC CRYSTAL again before granting the Wish.
+
+The production Gameplay Session still runs the original engine. Next, connect the candidate to the session's live World Events, input, location and inventory queries, Wish handling and Save storage. Use the [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) to verify key access after pressing Y during the scroll and restoring through both Save and Session Resume. Run the checks below before switching. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
 
 ## 4. Migrate Mercenary III
 
