@@ -29,6 +29,8 @@ type Source = 'dialogue' | DocumentMessageId | SystemMessageId;
 
 export interface DialogueSnapshot extends MessageState<Source> {
   readonly text: string;
+  /// The BOOK action owns the dispatch frame after its final block.
+  readonly wishFrame: boolean;
 }
 
 export class DamoclesTalkDisplay implements TalkDisplay {
@@ -45,7 +47,8 @@ export class DamoclesTalkDisplay implements TalkDisplay {
       message: null,
       read: null,
       text: '',
-      wish: false
+      wish: false,
+      wishFrame: false
     };
     this.rules = {
       carries: slot => session.carriesSlot(slot),
@@ -56,7 +59,7 @@ export class DamoclesTalkDisplay implements TalkDisplay {
   }
 
   get messagePlaying(): boolean {
-    return this.state.message !== null;
+    return this.state.message !== null || this.state.wishFrame;
   }
 
   get cells(): DisplayCells {
@@ -107,11 +110,16 @@ export class DamoclesTalkDisplay implements TalkDisplay {
     if (!wishDue(this.state)) {
       return false;
     }
-    this.state = { ...this.state, wish: false };
+    // Keep the row occupied even if granting the Wish delivers a new
+    // event synchronously. The host clock still advances on this frame.
+    this.state = { ...this.state, wish: false, wishFrame: true };
     return true;
   }
 
   advanceFrame(allowRead: boolean): void {
+    if (this.state.wishFrame) {
+      this.state = { ...this.state, wishFrame: false };
+    }
     const next = advanceMessage(this.state, this.rules);
     this.commit(
       allowRead && next.message === null && next.read !== null

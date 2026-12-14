@@ -42,22 +42,6 @@ export class DamoclesWorldPort {
     };
   }
 
-  assignmentReward(): number {
-    return this.session.gameplay.assignmentCredits;
-  }
-
-  carries(slot: number): boolean {
-    return this.session.carriesSlot(slot);
-  }
-
-  locationTrigger(): number | null {
-    return this.session.locationTrigger();
-  }
-
-  landedBody(): number | null {
-    return this.session.landedBody();
-  }
-
   startEncounter(): void {
     this.session.gameplay = { ...this.session.gameplay, encounter: 1 };
   }

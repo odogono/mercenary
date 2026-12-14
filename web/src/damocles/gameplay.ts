@@ -24,14 +24,23 @@ export const NOISE_WORDS = 0x8_00;
 export const NEW_GAME_NOISE = 1041;
 
 export interface GameplayState {
+  /// Record `$00F8` at `$7C42`, the balance, as its twelve packed-decimal digits: the last two are
+  /// hundredths. The panel shows the low eleven.
   readonly balance: number;
-  /// Carried flags granted without putting an object on the Carried Stack.
-  /// The next Take or Drop of that object writes its flag again.
+  /// The slots whose carried flag, bit 7 of `$6FAA + 4 * slot`, a script has set without putting
+  /// the object on the Carried Stack: the first offer's DOOR KEY A (#612). A take or a drop of the
+  /// object then decides the flag again, as the handlers write it.
   readonly carried: readonly number[];
-  /// The TOLOSA encounter gate `$070104`, also read by the panel.
+  /// Bank word `$070104`, the encounter gate TOLOSA's script arms (#576). The panel's second
+  /// lamp reads it, and the attack ship runs while it is set (#581).
   readonly encounter: number;
+  /// The word index of `$7E18` into the noise table: `(pointer - $77000) / 2`. A New Game
+  /// starts at `NEW_GAME_NOISE`, each pass steps it (`stepNoise`), and each random skip reads
+  /// one.
   readonly noise: number;
-  /// Each zap rotates the word two before the cursor left one bit.
+  /// The table words zaps have turned, one entry a zap, in the order they fell (#581). `$050ECC`
+  /// rotates the word two before the pointer left by one bit each time, so the table is state and
+  /// not only content. The original's save covers neither the table nor the pointer.
   readonly zaps: readonly number[];
 }
 

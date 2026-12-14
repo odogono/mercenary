@@ -795,16 +795,26 @@ describe('settling a transaction after departure', () => {
 describe('session facts shared with NorthTalk', () => {
   test('a later inventory change settles the key flag without losing the agreed reward', () => {
     const visit = new Visit();
-    const port = new DamoclesWorldPort(visit);
-    port.acceptAssignment(15_000_000);
-    expect(visit.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
-    expect(visit.balance).toBe(NEW_GAME_BALANCE);
-    const accepted = visit.gameplay;
-    visit.gameplay = settleCarried(visit.gameplay, OFFER_KEY_SLOT);
-    port.acceptAssignment(25_000_000);
-    expect(visit.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
-    expect(port.assignmentReward()).toBe(15_000_000);
-    expect(accepted.carried).toEqual([OFFER_KEY_SLOT]);
+    visit.enter(briefing);
+    visit.advance(1720);
+    visit.dialogue.host.input('KeyN');
+    visit.advance(200);
+    visit.dialogue.host.input('KeyY');
+    const accepted = visit.resume();
+    accepted.advance(180);
+    expect(accepted.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
+    expect(accepted.balance).toBe(NEW_GAME_BALANCE);
+    accepted.gameplay = settleCarried(accepted.gameplay, OFFER_KEY_SLOT);
+    const restored = accepted.resume();
+    expect(restored.gameplay.carried).toEqual([]);
+    expect(restored.gameplay.assignmentCredits).toBe(15_000_000);
+    new DamoclesWorldPort(restored).acceptAssignment(25_000_000);
+    expect(restored.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
+    expect(restored.gameplay.assignmentCredits).toBe(15_000_000);
+    restored.advance(1800);
+    restored.fire(18);
+    restored.advance(800);
+    expect(restored.balance).toBe(NEW_GAME_BALANCE + 15_000_000 * 100);
   });
 
   test('the casino doubles the current balance including fractions, wrapping after twelve digits', () => {
@@ -876,6 +886,27 @@ describe('native messages on the NorthTalk display', () => {
       expect(game.dialogue.display.cells.planes).toEqual(Array(48).fill(0));
     }
     expect(next.dialogue.display.cells).toEqual(display.cells);
+  });
+
+  test('a report interrupted by the BOOK resumes one frame after the Wish, even across a Save', () => {
+    const visit = new Visit();
+    visit.crystal = true;
+    visit.document = 'PAGE TWO';
+    visit.take('object-slot-151');
+    visit.dialogue.display.queueRead(book);
+    visit.advance(249);
+    visit.effects.length = 0;
+    visit.advance(1);
+    expect(visit.wishes).toBe(1);
+    expect(visit.effects).toEqual([]);
+    const restored = visit.resume();
+    for (const game of [visit, restored]) {
+      game.advance(1);
+      expect(game.effects).toEqual([
+        { text: presentedText(strings, 'script6-inline-2')!, type: 'message' }
+      ]);
+      expect(game.wishes).toBe(1);
+    }
   });
 
   test('the BOOK queues its action once on finishing an exact row with the crystal', () => {

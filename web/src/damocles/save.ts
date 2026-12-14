@@ -528,24 +528,15 @@ export const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
   })
 });
 
-export const scriptForSave = (script: ScriptState): DamoclesSaveScript => ({
-  balance: script.balance,
-  carried: script.carried,
-  counter: script.counter,
-  display: script.display,
-  displayDuration: script.displayDuration,
-  encounter: script.encounter,
-  execution: script.execution,
-  flags: script.flags,
-  key: script.key,
-  message: script.message,
-  noise: script.noise,
-  pending: script.pending,
-  read: script.read,
-  reward: script.reward,
-  triggers: script.triggers.map(({ armed, index }) => ({ armed, index })),
-  wish: script.wish,
-  zaps: script.zaps
+/// Keep the flat Save layout. Only the busy bit and trigger metadata
+/// are derived from the suspended script and the original trigger table.
+export const scriptForSave = ({
+  busy: _busy,
+  triggers,
+  ...state
+}: ScriptState): DamoclesSaveScript => ({
+  ...state,
+  triggers: triggers.map(({ armed, index }) => ({ armed, index }))
 });
 
 export const initialDamoclesSaveScript = (): DamoclesSaveScript =>

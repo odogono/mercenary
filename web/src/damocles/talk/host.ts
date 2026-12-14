@@ -36,9 +36,10 @@ const VBL_SECONDS = 1 / 50;
 
 const grants = (
   core: TsCore,
-  port: DamoclesWorldPort,
+  session: DamoclesTalkSession,
   emit: (effect: DialogueEffect) => void
 ) => {
+  const port = new DamoclesWorldPort(session);
   const world = core.defineCapability('world', {
     acceptAssignment: {
       args: [shape.number],
@@ -71,14 +72,14 @@ const grants = (
     hasTicket: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => bool(port.carries(LOTTERY_TICKET_SLOT)),
+      do: () => bool(session.carriesSlot(LOTTERY_TICKET_SLOT)),
       mode: 'immediate',
       result: shape.bool
     },
     here: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => text(placeName(port.locationTrigger())),
+      do: () => text(placeName(session.locationTrigger())),
       mode: 'immediate',
       result: shape.text
     },
@@ -92,14 +93,14 @@ const grants = (
     onTolosa: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => bool(port.landedBody() === TOLOSA),
+      do: () => bool(session.landedBody() === TOLOSA),
       mode: 'immediate',
       result: shape.bool
     },
     reward: {
       ask: 'for',
       cost: { fuel: 1 },
-      do: () => num(port.assignmentReward()),
+      do: () => num(session.gameplay.assignmentCredits),
       mode: 'immediate',
       result: shape.number
     },
@@ -142,7 +143,6 @@ export class DamoclesTalk {
     emit: (effect: DialogueEffect) => void,
     saved?: DamoclesTalkSnapshot
   ) {
-    const port = new DamoclesWorldPort(session);
     this.display = new DamoclesTalkDisplay(
       session,
       line => emit({ text: line, type: 'message' }),
@@ -158,7 +158,7 @@ export class DamoclesTalk {
         },
         dialogueName: 'dialogue',
         display: this.display,
-        grants: core => grants(core, port, emit),
+        grants: core => grants(core, session, emit),
         name: 'damocles',
         scripts: DAMOCLES_TALK_SCRIPTS
       },
