@@ -11,6 +11,7 @@ Runtime paths are relative to `web/src/`; lab modules to `research/mercenary-iii
 | Take, Drop, rotation, pointer Take | `dion/carry.ts`, `interaction/carriedStack.ts`, `dion/pointer.ts` | `m3lab/tourcraft_export.py`, `presentation/gameplay.json` | `dion-carry.test.ts`, `dion-carry-session.test.ts` |
 | Open, Read, reveal, paging | `interaction/headCommands.ts`, `dion/head.ts`, `dion/tourcraftSession.ts` | `m3lab/head.py`, `presentation/head.json` | `dion-carry-session.test.ts`, `dion-tourcraft-session.test.ts` |
 | Panel pointer controls, run mode | `shell/panelControls.ts`, `dion/boot.ts`, `dion/session.ts` (`$50F22`) | `m3lab/panel.py`, `panel.json` `fields.lamps` | `panel-controls.test.ts`, `dion-run.test.ts`, `dion-panel-controls.e2e.ts` |
+| Driver Scripts and scrolling dialogue | `dion/tourcraftNarrative.ts`, `dion/message.ts`, comparison host and Talk Scripts in `dion/talk/` | `m3lab/tourcraft_export.py`, `presentation/programmes.json` | `dion-driver-scripts.test.ts` |
 | Pickup scripts and model replacement | `dion/tourcraftNarrative.ts`, `dion/script.ts`, `dion/tourcraftSession.ts` | `m3lab/tourcraft_export.py`, `m3lab/scripts.py`, `presentation/programmes.json` | `dion-carry-session.test.ts`, `dion-tourcraft-narrative.test.ts` |
 | Cards, detector, fruit machine | `dion/devices.ts`, `dion/tourcraftSession.ts` | `m3lab/head.py`, `presentation/head.json` | `dion-devices.test.ts` |
 | Pawn transactions | `dion/pawn.ts`, `dion/carry.ts` | `m3lab/head.py`, `presentation/head.json` | `dion-pawn.test.ts` |
@@ -30,6 +31,7 @@ Most Dion bugs are "Damocles does this and Dion does not". Read the Damocles own
 
 | Concern | Damocles | Dion | Tests |
 | --- | --- | --- | --- |
+| NorthTalk dialogue | `damocles/talk/host.ts`, `damocles/talk/display.ts` | `dion/talk/host.ts` (comparison only), `dion/message.ts` | `dion-driver-scripts.test.ts`, `damocles-talk.test.ts` |
 | Pass cadence | `damocles/session.ts` `tickCraft`/`tickFoot`, four ticks a craft pass (ADR 0051, `damocles/documents.ts` `time.ticksPerPass`) | `dion/session.ts` `advance`/`passPhase`, `ticksPerFrame` from `presentation/taxi.json` (ADR 0058) | `dion-tourcraft-flight.test.ts` |
 | Stick and gamepad | `damocles/session.ts` `stick`, `damocles/boot.ts` `pollPads` | `dion/tourcraftSession.ts`, `dion/boot.ts` `pollPads`, `dion/controls.ts`; shared `shell/input.ts` (ADRs 0059, 0064) | `dion-controls.test.ts`, `shell-gamepad.test.ts`, `dion-gamepad.e2e.ts` |
 | Free Look | `damocles/session.ts` `tickFoot` | `dion/tourcraftSession.ts` `freeLook`, `recentreLook` | `dion-free-look.test.ts` |

@@ -1,16 +1,13 @@
 import type { DionContent } from './content.ts';
+import {
+  emptyMessage,
+  startMessage,
+  tickMessage,
+  type DionMessageState
+} from './message.ts';
 import type { DionInstruction } from './narrative.ts';
 
 // Title-local interpreter over decoded facts, independently implemented from R2/#642.
-export interface DionMessageState {
-  readonly age: number;
-  readonly bar: readonly number[];
-  readonly busy: boolean;
-  readonly hold: number;
-  readonly scrollsOut: boolean;
-  readonly serial: number;
-  readonly text: string;
-}
 export interface DionScriptState {
   readonly available: readonly number[];
   readonly cabin: number;
@@ -34,15 +31,7 @@ export const emptyNarrative = (): DionScriptState => ({
   flags: Array<boolean>(64).fill(false),
   hold: 200,
   keyA: false,
-  message: {
-    age: 0,
-    bar: Array<number>(288 * 6).fill(0),
-    busy: false,
-    hold: 200,
-    scrollsOut: false,
-    serial: 0,
-    text: ''
-  },
+  message: emptyMessage(),
   pc: null,
   queued: null,
   stack: [],
@@ -100,64 +89,21 @@ export class DionNarrative {
     }
     this.state = {
       ...this.state,
-      message: {
-        age: -1,
-        bar: this.state.message.bar,
-        busy: true,
-        hold,
-        scrollsOut,
-        serial: this.state.message.serial + 1,
-        text
-      }
+      message: startMessage(this.state.message, text, hold, scrollsOut)
     };
     return true;
   }
   tick(): void {
     const { message, timed } = this.state;
-    const age = message.busy ? message.age + 1 : message.age;
-    // Script requests hold+1 ticks. The padded ID path runs 200 then 50.
-    const duration = message.scrollsOut ? 250 : message.hold;
     this.state = {
       ...this.state,
-      message: {
-        ...message,
-        age,
-        bar: this.scrollBar(message, age),
-        busy: message.busy && age < duration
-      },
+      message: tickMessage(this.content.panel, message),
       timed:
         timed === null
           ? null
           : { ...timed, remaining: Math.max(0, timed.remaining - 1) },
       wait: (this.state.wait + 1) & 0xff_ff
     };
-  }
-  private scrollBar(message: DionMessageState, age: number): readonly number[] {
-    if (!message.busy) {
-      return message.bar;
-    }
-    const local = message.scrollsOut && age >= 200 ? age - 200 : age;
-    if (local < 1 || local > 36) {
-      return message.bar;
-    }
-    const pad = Math.ceil(Math.max(0, 48 - message.text.length) / 2);
-    const source = ' '.repeat(pad) + message.text;
-    const offset = message.scrollsOut && age >= 200 ? 288 : 0;
-    const font = this.content.panel.fonts.get('message')!;
-    const bar = [...message.bar];
-    for (let row = 0; row < 6; row += 1) {
-      for (let x = 0; x < 288; x += 1) {
-        if (x < 280) {
-          bar[row * 288 + x] = message.bar[row * 288 + x + 8]!;
-        } else {
-          const column = offset + (local - 1) * 8 + x - 280;
-          const character = source[Math.floor(column / 6)] ?? ' ';
-          bar[row * 288 + x] =
-            font.glyphs.get(character)?.[row]?.[column % 6] === '1' ? 1 : 0;
-        }
-      }
-    }
-    return bar;
   }
   frame(): void {
     if (

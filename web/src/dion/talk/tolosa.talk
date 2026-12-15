@@ -1,0 +1,89 @@
+-- TOLOSA Driver Scripts $35 and $43. A later ride cannot revive a
+-- conversation that was waiting for the message bar when we got out.
+use show, clear from dialogue
+
+script variable trips = 0
+script variable welcomed = false
+
+on left craft where craft = "Taxi"
+  put trips + 1 into trips
+end left
+
+on taxiStarted route
+  put trips + 1 into trips
+  put trips into trip
+  if route = "Elsewhere" then return
+  wait 3 s
+  if trip is not trips then return
+  glance "greeting" and wait
+  ask display to turn and wait
+  if trip is not trips then return
+  if route = "To P C Bil HQ" and not welcomed then
+    put true into welcomed
+    welcome trip and wait
+  else
+    returningPassenger trip and wait
+  end if
+end taxiStarted
+
+on welcome trip
+  show "HELLO - YOU'RE MR BIL'S GUEST" and wait
+  sayOnRide trip, "WELCOME TO MR BIL'S TOLOSA HEADQUARTERS" and wait
+  pauseOnRide trip and wait
+  wait 600 ms
+  if trip is not trips then return
+  glance "short glance" and wait
+  sayOnRide trip, "JUST A SHORT DRIVE" and wait
+  pauseOnRide trip and wait
+  wait 7200 ms
+  if trip is not trips then return
+  glance "long glance" and wait
+  sayOnRide trip, "I DO HOPE JANET OHARA KEPT YOU ENTERTAINED" and wait
+  if trip is not trips then return
+  glance "short glance" and wait
+  sayOnRide trip, "HER SISTER PETRA IS MR BIL'S RECEPTIONIST" and wait
+  pauseOnRide trip and wait
+  wait 5200 ms
+  sayOnRide trip, "WELL HERE WE ARE - ON LEAVING:" and wait
+  sayOnRide trip, "DO PLEASE GO STRAIGHT INTO RECEPTION" and wait
+  wait 2800 ms
+  pauseOnRide trip and wait
+end welcome
+
+on returningPassenger trip
+  show "HELLO AGAIN MERCENARY" and wait
+  pauseOnRide trip and wait
+  wait 4400 ms
+  if trip is not trips then return
+  glance "greeting" and wait
+  sayOnRide trip, "I DIDN'T EXPECT TO SEE YOU AGAIN" and wait
+  pauseOnRide trip and wait
+  wait 4400 ms
+  if trip is not trips then return
+  glance "double glance" and wait
+  sayOnRide trip, "I SUPPOSE YOU ARE STILL MR P C BIL'S GUEST ?" and wait
+  pauseOnRide trip and wait
+  wait 8 s
+  sayOnRide trip, "HERE WE ARE THEN - JUST COMING UP - BYE" and wait
+  pauseOnRide trip and wait
+end returningPassenger
+
+-- Turn one frame before speaking. The caller checks the ride first so
+-- an expired conversation stops there instead of waiting through later beats.
+on glance gesture
+  ask world to turnDriver gesture
+  wait 200 ms
+end glance
+
+on sayOnRide trip, line
+  if trip is not trips then return
+  ask display to turn and wait
+  if trip = trips then show line and wait
+end sayOnRide
+
+on pauseOnRide trip
+  if trip is not trips then return
+  wait 600 ms
+  ask display to turn and wait
+  if trip = trips then clear and wait
+end pauseOnRide
