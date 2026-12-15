@@ -1047,7 +1047,7 @@ export const decodeDamoclesSave = (
   const debrisPasses = integer(
     snapshot['debrisPasses'],
     'snapshot.debrisPasses',
-    // Schema 25 is the first whose counter can hold a pending blast, −1.
+    // −1 marks a pending blast before the first debris pass.
     -1,
     64
   );

@@ -562,7 +562,7 @@ test('a resume naming a retired structure opens recovery', async ({ page }) => {
   expect(await frame.getAttribute('data-x')).toBe(startX);
   expect(await frame.getAttribute('data-z')).toBe(startZ);
   await expect(page.locator('#status')).toContainText(
-    'COULD NOT RESUME — SAVED STRUCTURE DOES NOT MATCH THE CURRENT CELL'
+    'COULD NOT RESUME — SAVED STRUCTURE DOES NOT MATCH THE CURRENT CELL. LOAD A SAVE OR START A NEW GAME.'
   );
 });
 

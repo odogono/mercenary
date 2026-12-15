@@ -2,6 +2,7 @@
 type: feat
 scope: damocles
 section: changed
+breaking: true
 ---
 
 **Damocles now runs its conversations and story events on NorthTalk.** Reports

@@ -13,7 +13,7 @@ The related transcript extension records complete Benson Messages in the Shell C
 - The Browser Shell keeps one Session Resume, separate from all Save slots and presentation preferences. It survives reload, tab closure, and browser restart in the same browser storage until New Game replaces it.
 - Startup restores it automatically without a choice screen. An Ending remains resumable. Restored play begins with idle input and the System Menu and Shell Console closed; no Browser Shell focus or overlay state is restored. The Shell Console keeps its own command history and transcript across reloads, independently of Session Resume (#721).
 - Session Resume reuses the bounded JSON Save Snapshot representation and exact Data Payload and gameplay-setting identity used by Saves. Version 1 has no migration, partial restore, or best-effort compatibility.
-- An invalid or incompatible Session Resume is removed, a fresh opening session starts, and `COULD NOT RESUME — <reason>` is reported. Player Saves and preferences are untouched.
+- The Browser Shell reports an invalid or incompatible Session Resume and protects the record from automatic writes. Player Saves and preferences are untouched. In Damocles, the System Menu opens with `COULD NOT RESUME — <reason>` and recovery guidance. Play stays locked until the player loads a compatible Save or confirms New Game.
 - If storage is unavailable or a write fails, play and manual Saves remain independent. Session Resume is disabled for that page after the failure and `SESSION RESUME UNAVAILABLE — <reason>` is reported rather than repeatedly retrying every second.
 
 ## Checkpoint contract

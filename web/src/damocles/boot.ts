@@ -284,6 +284,13 @@ try {
   let atlasNotice = '';
   const keyNames = browserKeyNames();
   const notices = createSessionResumeNotices({ keyNames });
+  const showResumeFailure = (reason: string): void => {
+    notices.couldNotResume(
+      /start a new game\.?$/i.test(reason)
+        ? reason
+        : `${reason}. Load a Save or start a New Game.`
+    );
+  };
   let handleOwnershipLost = (): void => {};
   const browserLocks =
     navigator.locks === undefined
@@ -955,7 +962,7 @@ try {
       if (resumeRead.kind === 'restored') {
         notices.resumed();
       } else if (resumeRead.kind === 'invalid') {
-        notices.couldNotResume(resumeRead.reason);
+        showResumeFailure(resumeRead.reason);
         menu.show('menu');
       } else if (resumeRead.kind === 'unavailable') {
         notices.failed(resumeRead.reason);
@@ -1042,7 +1049,7 @@ try {
           replaceSession(new DamoclesSession(content), 'fresh');
         }
         if (recovered.kind === 'invalid') {
-          notices.couldNotResume(recovered.reason);
+          showResumeFailure(recovered.reason);
         } else if (recovered.kind === 'unavailable') {
           notices.failed(recovered.reason);
         }
