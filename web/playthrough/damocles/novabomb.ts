@@ -44,8 +44,6 @@ const ALL_SWITCHES = '78';
 /// How far from the landed Eagle to walk before dropping the NOVABOMB, in world units.
 const CLEAR_OF_THE_EAGLE = 500;
 
-/// The built start's reward: a fresh session's accepted offer, which credits nothing.
-export const BUILT_START_REWARD = 0;
 /// The 20 million Chapter 1's haggle reaches, in hundredths.
 export const HAGGLED_REWARD = 2_000_000_000;
 

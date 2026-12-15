@@ -25,8 +25,7 @@ const launchFromGaea = async (page: Page): Promise<void> => {
     carried: ['object-slot-3', 'object-slot-181'],
     // MEGA TRADING's cell, Chaldea 05-06: Atlas Travel binds Chaldea's window.
     atlas: { bodyId: GAEA, x: 261.5, z: 774.5 },
-    flags: 1,
-    spentTriggers: [3, 4, 5],
+    office: 'accepted',
     where: 'GAEA'
   });
   expect(await attribute(page, 'body')).toBe(GAEA);

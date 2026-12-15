@@ -91,9 +91,7 @@ const startAtPose = async (
     at: { x: found.position.x, z: found.position.z },
     carried: carried.map(([instance]) => instance),
     cell: { x: found.cell & 0x0f, z: found.cell >> 4 },
-    flags: 0,
     pose,
-    spentTriggers: [],
     where
   });
 };
@@ -140,9 +138,7 @@ export const startInNixon = async (page: Page): Promise<Setup> => {
     at: local(await structureOrigin(page, NIXON), NIXON_BACK_ROOM),
     carried: [],
     cell: { x: 5, z: 6 },
-    flags: 0,
     pose: 'metis-transporter',
-    spentTriggers: [],
     where: 'METIS'
   });
 };
@@ -157,14 +153,13 @@ export const startInMegaTradingWithTheEagle = async (
     assumes: [
       'on foot in MEGA TRADING’s trading room at Chaldea 05-06 on GAEA: no route there is played',
       'EAGLE NINE S E and KEY - EAGLE 9SE carried, as Chapter 2 takes them',
-      'the first offer accepted (script flag bit 0) and the State Office triggers spent',
+      'the first offer accepted at 20 million and the State Office triggers spent',
       'unlike a played route: the impact clock, session time and balance are a New Game’s'
     ],
     at: local(await structureOrigin(page, MEGA_TRADING), MEGA_TRADING_ROOM),
     atlas: { bodyId: GAEA, x: 261.5, z: 774.5 },
     carried: ['object-slot-3', 'object-slot-181'],
-    flags: 1,
-    spentTriggers: [3, 4, 5],
+    office: 'accepted',
     where: 'GAEA'
   });
 };

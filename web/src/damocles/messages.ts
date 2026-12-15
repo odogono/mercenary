@@ -142,32 +142,36 @@ export const wishDue = (state: MessageState<DisplaySource>): boolean =>
   state.wish && state.message === null;
 
 /// The system strings a native routine presents.
-export type SystemMessageId =
-  | 'system-string-0'
-  | 'system-string-1'
-  | 'system-string-11'
-  | 'system-string-12'
-  | 'system-string-13'
-  | 'system-string-17'
-  | 'system-string-18'
-  | 'system-string-2'
-  | 'system-string-20'
-  | 'system-string-21'
-  | 'system-string-22'
-  | 'system-string-3'
-  | 'system-string-30'
-  | 'system-string-31'
-  | 'system-string-32'
-  | 'system-string-33'
-  | 'system-string-34'
-  | 'system-string-35'
-  | 'system-string-4'
-  | 'system-string-48'
-  | 'system-string-49'
-  | 'system-string-5'
-  | 'system-string-6'
-  | 'system-string-8'
-  | 'system-string-9';
+const SYSTEM_MESSAGES = [
+  'system-string-0',
+  'system-string-1',
+  'system-string-11',
+  'system-string-12',
+  'system-string-13',
+  'system-string-17',
+  'system-string-18',
+  'system-string-2',
+  'system-string-20',
+  'system-string-21',
+  'system-string-22',
+  'system-string-3',
+  'system-string-30',
+  'system-string-31',
+  'system-string-32',
+  'system-string-33',
+  'system-string-34',
+  'system-string-35',
+  'system-string-4',
+  'system-string-48',
+  'system-string-49',
+  'system-string-5',
+  'system-string-6',
+  'system-string-8',
+  'system-string-9'
+] as const;
+export type SystemMessageId = (typeof SYSTEM_MESSAGES)[number];
+export const isSystemMessage = (value: unknown): value is SystemMessageId =>
+  SYSTEM_MESSAGES.some(id => id === value);
 
 /// The message a transition began, if it began one: a reveal at its start that was not there
 /// before.

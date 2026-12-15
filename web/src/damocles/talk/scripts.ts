@@ -159,3 +159,15 @@ export const eventArgument = (event: DamoclesTalkEvent): string | undefined => {
     }
   }
 };
+
+/// Only the BOOK, computer and destruction paths still name the original
+/// trigger. Pickups, landings and visits already have their own events.
+export const eventForTrigger = (trigger: number): DamoclesTalkEvent => {
+  if (computerNames[trigger] !== undefined) {
+    return { kind: 'computer', trigger };
+  }
+  if (wishNames[trigger] !== undefined) {
+    return { kind: 'wish', trigger };
+  }
+  return { kind: 'ending', trigger };
+};

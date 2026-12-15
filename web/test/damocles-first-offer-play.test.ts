@@ -5,11 +5,18 @@ import { readErisPresentation } from '../src/damocles/documents.ts';
 import { OFFER_KEY_SLOT } from '../src/damocles/gameplay.ts';
 import { stMakeCode } from '../src/damocles/keys.ts';
 import {
+  resumeReaderFor,
+  writeDamoclesResume,
+  type ResumeStorage
+} from '../src/damocles/resume.ts';
+import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesSaveIdentity,
   decodeDamoclesSave,
+  decodeTalkSave,
   encodeDamoclesSave,
-  type DamoclesSaveSnapshot
+  type DamoclesSaveSnapshot,
+  type TalkRecord
 } from '../src/damocles/save.ts';
 import {
   fireTrigger,
@@ -33,10 +40,12 @@ import {
   SCRIPTS
 } from '../src/damocles/scripts.ts';
 import {
+  DamoclesGameplaySession,
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import { engine } from '../src/damocles/talk/engine.ts';
 import { cellOf, erisSurfaceFrom } from '../src/damocles/world.ts';
 import { intent } from '../src/gameCore/index.ts';
 import { structureRegionAt } from '../src/structure/selection.ts';
@@ -374,7 +383,7 @@ const beforeTheOffer = (): DamoclesSession => {
 
 /// Advance until `until` holds, one VBL at a time.
 const advanceUntil = (
-  session: DamoclesSession,
+  session: Pick<DamoclesSession, 'advance'>,
   until: () => boolean,
   limit = 4000
 ): number => {
@@ -591,5 +600,131 @@ describe('the ST make codes', () => {
     expect(stMakeCode('Space')).toBe(0x39);
     expect(stMakeCode('KeyM')).toBe(0x32);
     expect(stMakeCode('Escape')).toBeUndefined();
+  });
+});
+
+const open = (saved?: DamoclesSaveSnapshot<TalkRecord>) =>
+  new DamoclesGameplaySession(content, engine, saved);
+
+const encode = (snapshot: DamoclesSaveSnapshot<TalkRecord>) =>
+  encodeDamoclesSave({
+    identity: identity(),
+    savedAt: '2026-12-14T00:00:00.000Z',
+    schemaVersion: engine.schema,
+    snapshot,
+    where: 'ERIS 09-08'
+  });
+const restore = (text: string) =>
+  open(decodeTalkSave(text, identity(), content).snapshot);
+
+const { openDamoclesResume, readDamoclesResume } = resumeReaderFor(
+  decodeTalkSave,
+  (world, saved) => new DamoclesGameplaySession(world, engine, saved)
+);
+
+const checkpoint = async (session: DamoclesGameplaySession<TalkRecord>) => {
+  const records = new Map<string, string>();
+  const storage: ResumeStorage = {
+    getItem: key => records.get(key) ?? null,
+    removeItem: key => {
+      records.delete(key);
+    },
+    setItem: (key, value) => {
+      records.set(key, value);
+    }
+  };
+  writeDamoclesResume(storage, identity(), session);
+  const read = readDamoclesResume(storage, identity(), content);
+  const opened = await openDamoclesResume(read, storage, content);
+  expect(opened.read.kind).toBe('restored');
+  return opened.session;
+};
+
+const acceptOnce = (game: DamoclesGameplaySession<TalkRecord>) => {
+  expect(game.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
+  game.advance(194 * VBL);
+  expect(game.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
+  game.advance(VBL);
+  expect(game.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
+  expect(
+    game
+      .drainEffects()
+      .filter(
+        effect => effect.type === 'sound-request' && effect.cue === 'answer'
+      )
+  ).toHaveLength(1);
+  expect(game.captureResume().script.gameplay.assignmentCredits).toBe(
+    10_000_000
+  );
+};
+
+const fromSave = (game: DamoclesGameplaySession<TalkRecord>) =>
+  restore(encode(game.captureResume()));
+
+describe('NorthTalk in the State Office', () => {
+  test('Y during the scroll resumes once at the same frame and grants Door Key A', async () => {
+    const session = open({
+      ...beforeTheOffer().captureResume(),
+      script: open().captureResume().script
+    });
+    session.intent = intent({ walk: 1 });
+    advanceUntil(session, () => session.snapshot.message !== null, 400);
+    session.intent = intent({});
+    // Eight four-second lines and two one-second breaks precede the prompt.
+    session.advance(33);
+    advanceUntil(session, () =>
+      session
+        .drainEffects()
+        .some(
+          effect =>
+            effect.type === 'message' && effect.text.includes('DO YOU ACCEPT')
+        )
+    );
+    session.advance(5 * VBL);
+    expect(session.snapshot.display.kind).toBe('scrolling');
+    session.keyMake(stMakeCode('KeyY')!);
+    const saved = session.captureResume();
+    expect(saved.script.talk.question?.keys).toEqual(['Y']);
+    for (const roundTrip of [fromSave, checkpoint]) {
+      const departed = await roundTrip(session);
+      departed.teleportToCell(0, 0);
+      departed.advance(4);
+      expect(departed.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
+      expect(departed.captureResume().script.gameplay.assignmentCredits).toBe(
+        0
+      );
+
+      const game = await roundTrip(session);
+      expect(game.snapshot.displayCells).toEqual(session.snapshot.displayCells);
+      acceptOnce(game);
+      const after = await roundTrip(game);
+      expect(after.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
+      after.advance(1);
+      expect(after.drainEffects()).not.toContainEqual({
+        cue: 'answer',
+        type: 'sound-request'
+      });
+      expect(after.captureResume().script.talk.question).toBeNull();
+    }
+    acceptOnce(session);
+  });
+
+  test('refuses incompatible records and invalid promises', () => {
+    const fresh = open().captureResume();
+    expect(() =>
+      restore(encoded(new DamoclesSession(content).captureResume()))
+    ).toThrow('New Game');
+    expect(() => decode(encode(fresh))).toThrow('New Game');
+    expect(() =>
+      restore(
+        encode({
+          ...fresh,
+          script: {
+            ...fresh.script,
+            gameplay: { ...fresh.script.gameplay, assignmentCredits: 1 }
+          }
+        })
+      )
+    ).toThrow('assignmentCredits');
   });
 });

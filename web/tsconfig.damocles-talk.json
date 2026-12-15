@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "moduleSuffixes": [".candidate", ""] },
+  "include": [
+    "src/damocles/boot.ts",
+    "src/talk/talk.d.ts",
+    "playthrough/damocles"
+  ]
+}

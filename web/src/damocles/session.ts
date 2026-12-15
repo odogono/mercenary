@@ -112,12 +112,12 @@ import {
 } from './comet.ts';
 import { craftProgram } from './craftProgram.ts';
 import {
-  displayCells,
   documentMessageId,
   isDocumentMessage,
   type DamoclesDisplay,
   type DamoclesMessageId,
-  type DisplayCells
+  type DisplayCells,
+  type DisplaySource
 } from './display.ts';
 import {
   documentBody,
@@ -133,12 +133,13 @@ import {
   type Pool,
   type PoolObject
 } from './encounter.ts';
+import { engine } from './engine.ts';
 import {
   MAGIC_CRYSTAL_SLOT,
+  initialGameplayState,
   settleCarried,
   stepNoise,
-  zapNoise,
-  type GameplayState
+  zapNoise
 } from './gameplay.ts';
 import {
   CLEAR,
@@ -178,9 +179,7 @@ import {
 import { classifyPosition, type LandSea } from './islands.ts';
 import { locationTrigger } from './locationTriggers.ts';
 import {
-  queueRead,
   readPending,
-  wishDue,
   type Presenting,
   type SystemMessageId
 } from './messages.ts';
@@ -206,35 +205,22 @@ import {
 } from './residence.ts';
 import {
   NEW_GAME_FORM_CLOCK,
-  scriptForSave,
-  scriptFromSave,
   validateOccupancy,
   type BoundStructureSnapshot,
   type DamoclesSaveCraft,
   type DamoclesSaveOccupancy,
-  type DamoclesSaveSnapshot
+  type DamoclesSaveSnapshot,
+  type SessionScript
 } from './save.ts';
-import {
-  fireTrigger,
-  initialScriptState,
-  latchKey,
-  presentSystemMessage,
-  runFrame,
-  type Effect,
-  type ScriptRules,
-  type ScriptRuntime,
-  type ScriptState,
-  type ScriptTransition
-} from './script.ts';
+import type { Effect, ScriptRules } from './script.ts';
 import {
   CHEESE_SANDWICH_SLOT,
   COLOURFUL_MASK,
   COMPUTER_WARNING_TRIGGER,
-  TRIGGER_FOR_RESIDENT,
   UNRAVELLING_TRIGGER,
   WISH_DRIFT
 } from './scripts.ts';
-import { landingTrigger, landsOn } from './spacePolicy.ts';
+import { landsOn } from './spacePolicy.ts';
 import {
   dropFromStack,
   newGameStackBytes,
@@ -246,7 +232,9 @@ import {
   withLiveSlots,
   type StackBytes
 } from './stackBytes.ts';
+import type { DamoclesSaveSchema, Engine, Story } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
+import type { TalkGameplayState } from './talk/worldPort.ts';
 import {
   advanceTurn,
   continuousSkyAngles,
@@ -349,7 +337,7 @@ export interface DamoclesSnapshot {
   readonly daylight: boolean;
   readonly debrisPasses: number;
   readonly destroyedBodies: readonly string[];
-  readonly display: DamoclesDisplay;
+  readonly display: DamoclesDisplay<DisplaySource>;
   readonly displayCells: DisplayCells;
   readonly drift: number | null;
   readonly elapsed: number;
@@ -387,7 +375,7 @@ export interface DamoclesSnapshot {
   /// What the panel's location field shows: the Body's name, or VOID while the player stands in
   /// a Transporter (#998).
   readonly locationName: string;
-  readonly message: Presenting | null;
+  readonly message: Presenting<DisplaySource> | null;
   readonly occupancy: DamoclesOccupancy;
   /// `$7A52`, the XOR mask on the Benson Panel's palette, which the computer's option 1 writes.
   readonly panelMask: number;
@@ -784,11 +772,6 @@ const documentPanel = (
   };
 };
 
-const separateGameplay = (state: ScriptState) => {
-  const { balance, carried, encounter, noise, zaps, ...script } = state;
-  return { gameplay: { balance, carried, encounter, noise, zaps }, script };
-};
-
 /// The workspace origin a Body's admitted arrival Pose publishes, if it has one.
 const workspaceOriginFor = (
   content: DamoclesContent,
@@ -819,9 +802,9 @@ const surfaceLong = (value: number): number => (value >>> 0) & 0x0f_ff_ff_ff;
 ///
 /// Time reaches it as seconds and is stepped at no more than the shared `MAXIMUM_STEP`, so a
 /// long frame is several short steps rather than one long one, as Targ's session does.
-export class DamoclesSession implements TitleSession<
+export class DamoclesGameplaySession<S> implements TitleSession<
   DamoclesSnapshot,
-  DamoclesSaveSnapshot
+  DamoclesSaveSnapshot<S>
 > {
   intent: Intent = IDLE;
   /// The fire button, bit 7 of the joystick softcopy `$79C2`: held, not pressed. The launcher
@@ -831,7 +814,6 @@ export class DamoclesSession implements TitleSession<
   private readonly content: DamoclesContent;
   private readonly negateModelZ: boolean;
   private readonly rules: WalkRules;
-  private readonly scriptRules: ScriptRules;
   private readonly noiseWords: Uint16Array;
   private readonly soundPermitted: () => boolean;
   private attachments = new Map<number, AttachmentState>();
@@ -1043,32 +1025,19 @@ export class DamoclesSession implements TitleSession<
   /// Waves of Models that have landed, and how many of them `surface` has seen.
   private wavesLanded = 0;
   private wavesApplied = 0;
-  private gameplay: GameplayState;
-  private script: ScriptRuntime;
+  private gameplay: TalkGameplayState = {
+    ...initialGameplayState(),
+    assignmentCredits: 0
+  };
+  readonly saveSchema: DamoclesSaveSchema;
+  private readonly story: Story<S>;
   private headCommands: HeadCommandState;
   private scrollCounter: number;
 
-  /// Only the original interpreter and its Save record combine the two.
-  /// Build each input from the latest session facts, including any trade,
-  /// inventory operation or noise step since the last script ran.
-  private get scriptInput(): ScriptState {
-    return { ...this.script, ...this.gameplay };
-  }
-
-  private applyScript({ effects, state }: ScriptTransition): void {
-    const { gameplay, script } = separateGameplay(state);
-    this.gameplay = gameplay;
-    this.script = script;
-    this.effects.push(...effects);
-  }
-
-  private fireTrigger(trigger: number): void {
-    this.applyScript(fireTrigger(this.scriptInput, trigger, this.scriptRules));
-  }
-
   constructor(
     content: DamoclesContent,
-    restore?: DamoclesSaveSnapshot,
+    scripting: Engine<S>,
+    restore?: DamoclesSaveSnapshot<S>,
     options: { readonly soundPermitted?: () => boolean } = {}
   ) {
     this.content = content;
@@ -1078,7 +1047,7 @@ export class DamoclesSession implements TitleSession<
     }
     this.rules = rulesFor(content.doc);
     this.noiseWords = content.catalogue.craft?.noise.words ?? new Uint16Array();
-    this.scriptRules = {
+    const rules: ScriptRules = {
       carries: slot => this.liveCarriedSlot(slot),
       messageFrames: content.doc.time.messageFrames,
       messageText: id => {
@@ -1176,13 +1145,30 @@ export class DamoclesSession implements TitleSession<
     this.scrollCounter = restore?.scrollCounter ?? 0;
     this.footTicks = restore?.footTicks ?? 0;
     this.runMode = restore?.running ?? false;
-    const { gameplay, script } = separateGameplay(
-      restore?.script === undefined
-        ? initialScriptState()
-        : scriptFromSave(restore.script)
+    const session = this;
+    this.saveSchema = scripting.schema;
+    this.story = scripting.create(
+      {
+        carriesSlot: slot => this.liveCarriedSlot(slot),
+        emit: effect => this.effects.push(effect),
+        get gameplay() {
+          return session.gameplay;
+        },
+        set gameplay(value) {
+          session.gameplay = value;
+        },
+        grantWish: () => this.grantWish(),
+        landedBody: () =>
+          this.space !== null || this.pose.body === VOID_BODY
+            ? null
+            : Number(this.pose.body.slice(5)),
+        locationTrigger: () => this.currentLocation(),
+        messageText: rules.messageText,
+        noiseWords: this.noiseWords,
+        rules
+      },
+      restore?.script
     );
-    this.gameplay = gameplay;
-    this.script = script;
     this.headCommands = restore?.headCommands ?? initialHeadCommands();
     this.residence = new Map(
       restore?.residence?.map(item => [item.instance, item.residence]) ?? []
@@ -1296,7 +1282,7 @@ export class DamoclesSession implements TitleSession<
   /// once: one naming a Body with no admitted Pose, or a bound structure on another Body.
   static missingModels(
     content: DamoclesContent,
-    restore: DamoclesSaveSnapshot
+    restore: DamoclesSaveSnapshot<unknown>
   ): readonly string[] {
     const origin = surfaceOriginFor(content, restore.pose.body);
     const bound = instanceById(
@@ -1344,13 +1330,14 @@ export class DamoclesSession implements TitleSession<
   /// Reads what `missingModels` names, until it names nothing it has not already tried.
   static async prepare(
     content: DamoclesContent,
-    restore: DamoclesSaveSnapshot
+    restore: DamoclesSaveSnapshot<unknown>
   ): Promise<void> {
     const tried = new Set<string>();
     for (;;) {
-      const missing = DamoclesSession.missingModels(content, restore).filter(
-        id => !tried.has(id)
-      );
+      const missing = DamoclesGameplaySession.missingModels(
+        content,
+        restore
+      ).filter(id => !tried.has(id));
       if (missing.length === 0) {
         return;
       }
@@ -1483,7 +1470,7 @@ export class DamoclesSession implements TitleSession<
     );
   }
 
-  private validateRestore(restore: DamoclesSaveSnapshot): void {
+  private validateRestore(restore: DamoclesSaveSnapshot<unknown>): void {
     if (
       !this.content.catalogue.bodies.some(body => body.id === restore.pose.body)
     ) {
@@ -1751,7 +1738,10 @@ export class DamoclesSession implements TitleSession<
 
   /// `$05A6EC`: fire the first location-trigger entry that names the cell, the region and the
   /// Floor the eye now stands in, through the launcher the pickups and landings use.
-  private walkLocationTable(): void {
+  private currentLocation(): number | null {
+    if (this.occupied !== null || this.death !== null) {
+      return null;
+    }
     const index = this.regionIndex;
     const region =
       index === null
@@ -1759,18 +1749,15 @@ export class DamoclesSession implements TitleSession<
         : this.boundPlacement?.selection?.structure.regions[index];
     const island = this.selectedIsland();
     if (index === null || region === undefined || island === undefined) {
-      return;
+      return null;
     }
     const cell = islandLocalCell(this.pose.position, this.surface.grid, island);
-    const trigger = locationTrigger(island.locationTable, {
+    return locationTrigger(island.locationTable, {
       cell: cell.x + 16 * cell.z,
       floor: this.floor,
       region: index + 1,
       regionFlags: region.flags
     });
-    if (trigger !== null) {
-      this.fireTrigger(trigger);
-    }
   }
 
   /// Reads ahead the structures `ground`'s Floors bind, so a Floor change finds them in hand. No
@@ -2242,7 +2229,9 @@ export class DamoclesSession implements TitleSession<
 
   /// A resident drawn at `position` in its Model's own form, once the Model is in hand.
   private residentPlacement(
-    instance: NonNullable<ReturnType<DamoclesSession['instanceFor']>>,
+    instance: NonNullable<
+      ReturnType<DamoclesGameplaySession<S>['instanceFor']>
+    >,
     position: Vector3
   ): ErisPlacement | undefined {
     const modelId = this.modelIdOf(instance.id, instance.model);
@@ -2519,11 +2508,7 @@ export class DamoclesSession implements TitleSession<
   /// while a message presents. A script waiting between its lines does not hold the gate, so
   /// the message goes ahead of its next line (#628).
   private presentSystem(id: SystemMessageId): void {
-    if (this.script.message === null) {
-      this.applyScript(
-        presentSystemMessage(this.scriptInput, id, this.scriptRules)
-      );
-    }
+    this.story.presentSystem(id);
   }
 
   get snapshot(): DamoclesSnapshot {
@@ -2555,13 +2540,8 @@ export class DamoclesSession implements TitleSession<
       daylight: this.daylight(),
       debrisPasses: this.debrisPasses,
       destroyedBodies: [...this.destroyedBodies],
-      display: this.script.display,
-      displayCells: displayCells(
-        this.script.display,
-        this.script.display.kind === 'scrolling'
-          ? this.scriptRules.messageText(this.script.display.id)
-          : this.script.display.cells
-      ),
+      display: this.story.messages.display,
+      displayCells: this.story.cells,
       drift: this.drift,
       elapsed: this.elapsed,
       encounter: this.gameplay.encounter,
@@ -2585,7 +2565,7 @@ export class DamoclesSession implements TitleSession<
           : islandLocalCell(this.pose.position, this.surface.grid, island),
       landSea: this.publishedLandSea(),
       locationName: this.locationName(),
-      message: this.script.message,
+      message: this.story.messages.message,
       occupancy: this.occupancy,
       panelMask: this.panelMask,
       pose: this.pose,
@@ -2692,7 +2672,6 @@ export class DamoclesSession implements TitleSession<
   /// the MAGIC CRYSTAL is no longer carried. The page is `$7857`, sign-extended, so only 1 to 8
   /// act; the TITLE, index 0, has none.
   private grantWish(): void {
-    this.script = { ...this.script, wish: false };
     if (!this.liveCarriedSlot(MAGIC_CRYSTAL_SLOT)) {
       return;
     }
@@ -2765,7 +2744,7 @@ export class DamoclesSession implements TitleSession<
     if (this.death !== null) {
       return;
     }
-    this.fireTrigger(trigger);
+    this.story.ending(trigger);
   }
 
   /// `$7A78` = 3 and the effect vector written directly, with no `$054848` guard.
@@ -3790,13 +3769,17 @@ export class DamoclesSession implements TitleSession<
       this.destroyBody('body-29');
       this.destroyBody('body-11');
       if (this.death === null) {
-        this.fireTrigger(15);
+        this.story.ending(15);
       }
     }
     this.impactPassed = true;
   }
 
   advance(seconds: number): DamoclesSnapshot {
+    return this.story.step(() => this.advanceWorld(seconds));
+  }
+
+  private advanceWorld(seconds: number): DamoclesSnapshot {
     this.refreshSurface();
     let remaining = Math.max(0, seconds);
     while (remaining > 0) {
@@ -3816,6 +3799,7 @@ export class DamoclesSession implements TitleSession<
       const placement = this.boundPlacement;
       // `$059520` clears `$5A646` every frame, and only the clamp raises it.
       let refused = false;
+      let reselected = false;
       // Aboard there is no step to clamp: `$0590AE` refuses a craft instead.
       if (!aboard && !frozen) {
         if (
@@ -3839,15 +3823,14 @@ export class DamoclesSession implements TitleSession<
           }
           // `$05A6EC` walks the table after the region walk even where it selected nothing, as
           // against a lift car's wall during a ride.
-          if (clamped.reselected) {
-            this.walkLocationTable();
-          }
+          reselected = clamped.reselected;
         } else {
           this.pose = moved;
           this.regionIndex = null;
         }
         this.look(step);
       }
+      this.story.moved(reselected);
       if (this.death === null) {
         this.elapsed += step;
         this.tickCountdown();
@@ -3861,11 +3844,8 @@ export class DamoclesSession implements TitleSession<
         this.vbls = (this.vbls + 1) & 0xff;
         this.scrollCounter +=
           this.scrollCounter < 0 ? 1 : this.scrollCounter > 0 ? -1 : 0;
-        this.applyScript(runFrame(this.scriptInput, this.scriptRules));
-        // The death loop never returns to the dispatch head, so a queued wish waits with it.
-        if (this.death === null && wishDue(this.script)) {
-          this.grantWish();
-        }
+        // The death loop never returns to the dispatch head, so a queued Wish waits.
+        this.story.advanceFrame(this.death === null);
         // `$05293E` runs in the VBL handler, so the centre box goes on scrolling whatever the
         // main loop is doing.
         this.headCommands = tickCentreBox(this.headCommands);
@@ -3901,7 +3881,7 @@ export class DamoclesSession implements TitleSession<
   }
 
   /// Aboard, the occupied instance's departure is `occupied` and the Pose is the seated view.
-  captureResume(): DamoclesSaveSnapshot {
+  captureResume(): DamoclesSaveSnapshot<S> {
     const pose = this.pose;
     return {
       angleBytes: [...this.angleBytes].map(([instance, byte]) => ({
@@ -3954,7 +3934,7 @@ export class DamoclesSession implements TitleSession<
       })),
       running: this.runMode,
       safeGate: this.safeGate,
-      script: scriptForSave(this.scriptInput),
+      script: this.story.capture(),
       scrollCounter: this.scrollCounter,
       spaceMemory: { ...this.spaceMemory },
       structure: this.structureSnapshot(),
@@ -4516,9 +4496,9 @@ export class DamoclesSession implements TitleSession<
       this.flashWord = k.zapFlash & 0xff_ff;
     }
     if (death >= this.deathEnd()) {
-      if (!this.deathMessage && this.script.message === null) {
+      if (!this.deathMessage && this.story.messages.message === null) {
         this.presentSystem(`system-string-${k.deathString}` as SystemMessageId);
-        this.deathMessage = this.script.message !== null;
+        this.deathMessage = this.story.messages.message !== null;
       }
       return;
     }
@@ -4603,11 +4583,7 @@ export class DamoclesSession implements TitleSession<
     this.pose = this.poseFromCraft(this.craft);
     this.regionIndex = this.regionAt(this.pose);
     this.readBody();
-    const trigger = landingTrigger(offset);
-    if (trigger !== null) {
-      // The Body's landing message, which draws its random skip here (#576).
-      this.fireTrigger(trigger);
-    }
+    this.story.landed(offset / 4);
   }
 
   /// Body number `body`'s rotation accumulator now: the current Body's carried along the clock
@@ -4689,7 +4665,7 @@ export class DamoclesSession implements TitleSession<
   /// `$0555B8`: a key the input poll read, as its ST make code. Every key is written to the latch
   /// `$7B61`, whatever it then does, and a prompt reads it on its next frame (#612).
   keyMake(code: number): void {
-    this.script = latchKey(this.script, code);
+    this.story.keyMake(code);
   }
 
   /// A throttle key aboard (`$0556AA`): the table entry at `$0557D6` for the ST scancode. Space's
@@ -5069,10 +5045,7 @@ export class DamoclesSession implements TitleSession<
     this.gameplay = settleCarried(this.gameplay, this.slotOf(instanceId));
     this.scrollCounter = -16;
     // $0543D2 walks the object-to-trigger table for every committed pickup, not just the key.
-    const trigger = TRIGGER_FOR_RESIDENT[instanceId];
-    if (trigger !== undefined) {
-      this.fireTrigger(trigger);
-    }
+    this.story.took(instanceId);
     if (this.tradingRoomHere()) {
       this.quoteInTradingRoom();
     }
@@ -5155,7 +5128,7 @@ export class DamoclesSession implements TitleSession<
       command,
       headSlot,
       this.content.documents,
-      readPending(this.script),
+      readPending(this.story.messages),
       this.seatedAtComputer(),
       this.safeGate
     );
@@ -5173,10 +5146,7 @@ export class DamoclesSession implements TitleSession<
     }
     this.headCommands = outcome.state;
     if (outcome.kind === 'read') {
-      this.script = queueRead(
-        this.script,
-        documentMessageId(outcome.slot, outcome.item)
-      );
+      this.story.queueRead(documentMessageId(outcome.slot, outcome.item));
     }
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'throttle', type: 'sound-request' });
@@ -5524,11 +5494,7 @@ export class DamoclesSession implements TitleSession<
       return { kind: 'refused' };
     }
     if (this.pendingBriefcaseDrop !== null) {
-      if (
-        this.script.message !== null ||
-        this.script.execution !== null ||
-        this.pendingBriefcaseDrop.head !== head
-      ) {
+      if (this.story.busy || this.pendingBriefcaseDrop.head !== head) {
         return { kind: 'refused' };
       }
       // The warning may outlive movement or a workspace change. Its saved placement
@@ -6461,5 +6427,15 @@ export class DamoclesSession implements TitleSession<
     };
     this.enterRegion(this.regionAt(this.pose));
     return { kind: 'moved' };
+  }
+}
+
+export class DamoclesSession extends DamoclesGameplaySession<SessionScript> {
+  constructor(
+    content: DamoclesContent,
+    restore?: DamoclesSaveSnapshot,
+    options: { readonly soundPermitted?: () => boolean } = {}
+  ) {
+    super(content, engine, restore, options);
   }
 }

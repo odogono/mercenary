@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 
 import { playChapter4, startChapter4 } from './chapter-4.ts';
-import { BUILT_START_REWARD } from './novabomb.ts';
+import { HAGGLED_REWARD } from './novabomb.ts';
 import { recordRun } from './run.ts';
 
 test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
@@ -17,6 +17,6 @@ test('Chapter 4: Chaldea to the destruction of ICARUS', async ({
       setup: await startChapter4(page),
       title: 'Chaldea to the destruction of ICARUS'
     },
-    playing => playChapter4(playing, { sessionReward: BUILT_START_REWARD })
+    playing => playChapter4(playing, { sessionReward: HAGGLED_REWARD })
   );
 });

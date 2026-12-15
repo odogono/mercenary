@@ -7,6 +7,7 @@ import {
 } from '../structure/lift.ts';
 import type { AttachmentLatch } from '../structure/selection.ts';
 import { VOID_BODY, reachesVoid } from '../structure/transporter.ts';
+import { parseTalkSave } from '../talk/save.ts';
 import {
   OPTION_MAXIMA,
   initialAuthorsComputer,
@@ -21,6 +22,7 @@ import {
   messagePlane,
   type DamoclesDisplay,
   type DamoclesMessageId,
+  type DisplaySource,
   type DocumentMessageId,
   type RowPlane
 } from './display.ts';
@@ -29,6 +31,7 @@ import {
   documentFor,
   type DamoclesDocuments
 } from './documentBank.ts';
+import { engine } from './engine.ts';
 import {
   BALANCE_MODULUS,
   NEW_GAME_BALANCE,
@@ -48,10 +51,13 @@ import {
   type HeadCommandState
 } from './headCommands.ts';
 import {
+  CLEARING_LINE_FRAMES,
   ORDINARY_DISPLAY_FRAMES,
+  isSystemMessage,
   readBlockFrames,
   type MessageState,
-  type Presenting
+  type Presenting,
+  type SystemMessageId
 } from './messages.ts';
 import { cellReadoutDigits } from './panel.ts';
 import { admittedPoses, type ArrivalPoses } from './poses.ts';
@@ -64,9 +70,9 @@ import {
 } from './residence.ts';
 import {
   initialScriptState,
+  scriptForSave,
   type Execution,
-  type Frame,
-  type ScriptState
+  type Frame
 } from './script.ts';
 import {
   ANSWER_FRAMES,
@@ -91,7 +97,14 @@ import {
 } from './scripts.ts';
 import { landsOn } from './spacePolicy.ts';
 import { stackBytesAgree, type StackBytes } from './stackBytes.ts';
+import {
+  ORIGINAL_SCHEMA,
+  TALK_SCHEMA,
+  type DamoclesSaveSchema
+} from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
+import type { DamoclesTalkSnapshot } from './talk/host.ts';
+import type { TalkGameplayState } from './talk/worldPort.ts';
 import {
   EXPLOSIVE_FIRST_SLOT,
   EXPLOSIVE_LAST_SLOT,
@@ -252,7 +265,16 @@ import { residentSlot, type Pose } from './world.ts';
 /// Version 33 carries the Selected Island (#1293), as the original's Load restores `$78A2`
 /// without searching. A schema-32 record or older migrates with none held, so its first
 /// question searches, as every earlier port's restore did.
-export const DAMOCLES_SAVE_SCHEMA_VERSION = 33 as const;
+export const DAMOCLES_SAVE_SCHEMA_VERSION = engine.schema;
+
+export type SessionScript = typeof engine.schema extends typeof TALK_SCHEMA
+  ? TalkRecord
+  : DamoclesSaveScript;
+
+export interface TalkRecord extends DamoclesTalkSnapshot {
+  readonly gameplay: TalkGameplayState;
+  readonly location: number | null;
+}
 /// The counters the Enhanced planner chooses each model's form by, and the VBL count's low byte
 /// the angle is latched from.
 export interface SavedFormClock {
@@ -370,7 +392,7 @@ export interface DamoclesSaveSpaceMemory {
   readonly range: number;
 }
 
-export interface DamoclesSaveSnapshot {
+export interface DamoclesSaveSnapshot<S = SessionScript> {
   /// The instance angle byte (`$0544FA`) of each craft a leave has set down, 256 a turn.
   readonly angleBytes: readonly {
     readonly byte: number;
@@ -440,7 +462,7 @@ export interface DamoclesSaveSnapshot {
   readonly running: boolean;
   /// `$7A60`, the NOVAGEN SAFE's blast gate, as a migrated record resumes with it shut.
   readonly safeGate?: boolean;
-  readonly script: DamoclesSaveScript;
+  readonly script: S;
   readonly scrollCounter: number;
   /// `$78A2`, the Selected Island's id (#1293), null with none held or in space; absent from a
   /// record before schema 33, which resumes with none held.
@@ -511,33 +533,6 @@ export interface DamoclesSaveEncounter {
     readonly shot: DamoclesSavePoolObject;
   };
 }
-
-/// `busy`, and each trigger's script, queue bit and sticky bit, are recomputed rather than
-/// stored: they are content, and the recovered program has no writer that could move them.
-export const scriptFromSave = (saved: DamoclesSaveScript): ScriptState => ({
-  ...saved,
-  busy: saved.execution !== null,
-  triggers: saved.triggers.map(trigger => {
-    const arming = TRIGGER_ARMING.find(item => item.index === trigger.index);
-    return {
-      ...trigger,
-      queueable: ((arming?.byte ?? 0) & 0x20) !== 0,
-      script: SCRIPT_FOR_TRIGGER[trigger.index] ?? null,
-      sticky: ((arming?.byte ?? 0) & 0x40) !== 0
-    };
-  })
-});
-
-/// Keep the flat Save layout. Only the busy bit and trigger metadata
-/// are derived from the suspended script and the original trigger table.
-export const scriptForSave = ({
-  busy: _busy,
-  triggers,
-  ...state
-}: ScriptState): DamoclesSaveScript => ({
-  ...state,
-  triggers: triggers.map(({ armed, index }) => ({ armed, index }))
-});
 
 export const initialDamoclesSaveScript = (): DamoclesSaveScript =>
   scriptForSave(initialScriptState());
@@ -719,11 +714,11 @@ const tradingPostOf = (value: unknown): TradingPostState => {
   };
 };
 
-export interface DamoclesSaveRecord {
+export interface DamoclesSaveRecord<S = SessionScript> {
   readonly identity: DamoclesSaveIdentity;
   readonly savedAt: string;
-  readonly schemaVersion: typeof DAMOCLES_SAVE_SCHEMA_VERSION;
-  readonly snapshot: DamoclesSaveSnapshot;
+  readonly schemaVersion: DamoclesSaveSchema;
+  readonly snapshot: DamoclesSaveSnapshot<S>;
   readonly where: string;
 }
 
@@ -1042,11 +1037,12 @@ const blockOffset = (
 
 /// Before schema 17 every row was drawn in plane 0 and every message started at its first
 /// character, so a migrated record carries neither.
-const displayOf = (
+const displayOf = <Id extends DamoclesMessageId | 'dialogue'>(
   value: unknown,
   current: boolean,
-  content: MessageContent
-): DamoclesDisplay => {
+  content: MessageContent,
+  source: (value: unknown) => Id
+): DamoclesDisplay<Id> => {
   const display = object(value, 'snapshot.script.display');
   if (display['kind'] === 'held') {
     return {
@@ -1065,7 +1061,7 @@ const displayOf = (
   if (pixels % 8 !== 0 || (!current && reveal['offset'] !== 0)) {
     return fail('display Reveal is not at a commit boundary');
   }
-  const id = messageId(display['id'], 'snapshot.script.display.id', content);
+  const id = source(display['id']);
   return {
     id,
     kind: 'scrolling',
@@ -1075,7 +1071,9 @@ const displayOf = (
         ? planeOf(reveal['beneathPlane'], 'display.reveal.beneathPlane')
         : 0,
       offset: current
-        ? blockOffset(reveal['offset'], 'display.reveal.offset', id, content)
+        ? id === 'dialogue'
+          ? integer(reveal['offset'], 'offset', 0, 0)
+          : blockOffset(reveal['offset'], 'display.reveal.offset', id, content)
         : 0,
       pixels
     }
@@ -1337,7 +1335,9 @@ const scriptOf = (
     0,
     65_535
   );
-  const display = displayOf(script['display'], current, content);
+  const display = displayOf(script['display'], current, content, id =>
+    messageId(id, 'snapshot.script.display.id', content)
+  );
   const displayDuration = integer(
     script['displayDuration'] ?? ORDINARY_DISPLAY_FRAMES,
     'snapshot.script.displayDuration',
@@ -1505,30 +1505,12 @@ const scriptOf = (
   }
   const reading = message !== null && isDocumentMessage(message.id);
   if (message !== null) {
-    const elapsedFrames =
-      blockDuration(message, displayDuration, content) -
-      message.remainingFrames;
-    if (
-      (elapsedFrames < 36 &&
-        (display.kind !== 'scrolling' ||
-          display.id !== message.id ||
-          display.reveal.offset !== message.offset ||
-          display.reveal.pixels !== 8 * elapsedFrames)) ||
-      (elapsedFrames >= 36 && display.kind !== 'held')
-    ) {
-      return fail('message gate and display reveal disagree');
-    }
-    // A reveal that has run its 36 frames has replaced the row with the presenting message's
-    // own, so which message is presenting decides the held cells rather than merely allowing
-    // them to be held.
-    const row = messageRow(content, message.id, message.offset);
-    if (
-      display.kind === 'held' &&
-      ((row !== null && display.cells !== row) ||
-        display.plane !== messagePlane(message.id))
-    ) {
-      return fail('held display is not the presenting message row');
-    }
+    checkDisplay(
+      display,
+      message,
+      blockDuration(message, displayDuration, content),
+      messageRow(content, message.id, message.offset)
+    );
   }
   // A message that opens a response used to be required to reveal over the blank row. That is
   // no longer an invariant: trigger 6 parks without a clearing line, so the next response's
@@ -1861,8 +1843,9 @@ export const validateOccupancy = (
   }
 };
 
-export const encodeDamoclesSave = (record: DamoclesSaveRecord): string =>
-  JSON.stringify(record);
+export const encodeDamoclesSave = (
+  record: DamoclesSaveRecord<unknown>
+): string => JSON.stringify(record);
 
 /// The Data Payload the deeper rules read. Each part is optional and carries its own rules with
 /// it: a caller holding only the record still gets every rule the record alone decides, which is
@@ -1883,7 +1866,34 @@ export const decodeDamoclesSave = (
   encoded: string,
   expected: DamoclesSaveIdentity,
   content: DamoclesSaveContent = {}
-): DamoclesSaveRecord => {
+): DamoclesSaveRecord =>
+  decodeRecord(encoded, expected, content, DAMOCLES_SAVE_SCHEMA_VERSION);
+
+export const decodeTalkSave = (
+  encoded: string,
+  expected: DamoclesSaveIdentity,
+  content: DamoclesSaveContent = {}
+): DamoclesSaveRecord<TalkRecord> =>
+  decodeRecord(encoded, expected, content, TALK_SCHEMA);
+
+function decodeRecord(
+  encoded: string,
+  expected: DamoclesSaveIdentity,
+  content: DamoclesSaveContent,
+  version: typeof ORIGINAL_SCHEMA
+): DamoclesSaveRecord<DamoclesSaveScript>;
+function decodeRecord(
+  encoded: string,
+  expected: DamoclesSaveIdentity,
+  content: DamoclesSaveContent,
+  version: typeof TALK_SCHEMA
+): DamoclesSaveRecord<TalkRecord>;
+function decodeRecord(
+  encoded: string,
+  expected: DamoclesSaveIdentity,
+  content: DamoclesSaveContent,
+  version: DamoclesSaveSchema
+): DamoclesSaveRecord<DamoclesSaveScript | TalkRecord> {
   const { catalogue, documents, poses, strings } = content;
   let parsed: unknown;
   try {
@@ -1893,11 +1903,12 @@ export const decodeDamoclesSave = (
   }
   const record = object(parsed, 'save');
   if (
-    record['schemaVersion'] !== DAMOCLES_SAVE_SCHEMA_VERSION &&
-    !MIGRATED_SCHEMA_VERSIONS.includes(record['schemaVersion'])
+    record['schemaVersion'] !== version &&
+    (version === TALK_SCHEMA ||
+      !MIGRATED_SCHEMA_VERSIONS.includes(record['schemaVersion']))
   ) {
     return fail(
-      `schema ${String(record['schemaVersion'])} is not Damocles Save ${DAMOCLES_SAVE_SCHEMA_VERSION}`
+      `schema ${String(record['schemaVersion'])} is not Damocles Save ${version}. Start a New Game`
     );
   }
   // Validated as one of the supported schemas, each field below is gated by the first schema
@@ -2347,21 +2358,24 @@ export const decodeDamoclesSave = (
   const documentsSaved = schema >= 17;
   // Schema 16 is the first to carry the encounter.
   const encounterSaved = schema >= 16;
-  const script = scriptOf(
-    snapshot['script'],
-    { documents, strings },
-    // Schema 14 is the first to carry the landing trigger (#576).
-    schema < 14,
-    encounterSaved,
-    documentsSaved,
-    locationSaved,
-    offerSaved,
-    impactSaved,
-    wishSaved,
-    destructionSaved,
-    computerRecord,
-    schema >= 30
-  );
+  const script =
+    version === TALK_SCHEMA
+      ? talkRecord(snapshot['script'], { documents, strings })
+      : scriptOf(
+          snapshot['script'],
+          { documents, strings },
+          // Schema 14 is the first to carry the landing trigger (#576).
+          schema < 14,
+          encounterSaved,
+          documentsSaved,
+          locationSaved,
+          offerSaved,
+          impactSaved,
+          wishSaved,
+          destructionSaved,
+          computerRecord,
+          schema >= 30
+        );
   const running = runSaved ? snapshot['running'] : false;
   if (typeof running !== 'boolean') {
     return fail('running is not a boolean');
@@ -2437,7 +2451,10 @@ export const decodeDamoclesSave = (
   // resumes with.
   const encounter =
     encounterSaved && snapshot['encounter'] !== null
-      ? encounterOf(snapshot['encounter'], script.encounter)
+      ? encounterOf(
+          snapshot['encounter'],
+          'talk' in script ? script.gameplay.encounter : script.encounter
+        )
       : null;
   const footTicks =
     schema >= 15
@@ -2447,7 +2464,10 @@ export const decodeDamoclesSave = (
   // Carried Stack: the launch path clears bit 7, and nothing re-arms a trigger, so an armed
   // trigger whose object has been taken or moved is a state no sequence of actions reaches.
   for (const [instance, index] of Object.entries(TRIGGER_FOR_RESIDENT)) {
-    const trigger = script.triggers.find(item => item.index === index);
+    const trigger =
+      'talk' in script
+        ? undefined
+        : script.triggers.find(item => item.index === index);
     if (trigger === undefined || !trigger.armed) {
       continue;
     }
@@ -2542,7 +2562,7 @@ export const decodeDamoclesSave = (
   return {
     identity,
     savedAt: record['savedAt'],
-    schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+    schemaVersion: version,
     snapshot: {
       angleBytes,
       blastCentre,
@@ -2589,7 +2609,7 @@ export const decodeDamoclesSave = (
     },
     where: record['where']
   };
-};
+}
 
 /// The one place a Damocles location is put into words, for the console, the Session Resume and
 /// the Save record's slot line. It takes the Body name rather than assuming Eris: a switch makes
@@ -2607,3 +2627,142 @@ export const damoclesWhere = (where: {
 
 const whereAxis = (value: number): string =>
   `${value < 0 ? '-' : ''}${cellReadoutDigits(value)}`;
+
+const checkDisplay = (
+  display: DamoclesDisplay<DisplaySource>,
+  message: Presenting<DisplaySource>,
+  duration: number,
+  row: string | null
+): void => {
+  const elapsedFrames = duration - message.remainingFrames;
+  if (
+    (elapsedFrames < 36 &&
+      (display.kind !== 'scrolling' ||
+        display.id !== message.id ||
+        display.reveal.offset !== message.offset ||
+        display.reveal.pixels !== 8 * elapsedFrames)) ||
+    (elapsedFrames >= 36 && display.kind !== 'held')
+  ) {
+    return fail('message gate and display reveal disagree');
+  }
+  // A reveal that has run its 36 frames has replaced the row with the presenting message's
+  // own, so which message is presenting decides the held cells rather than merely allowing
+  // them to be held.
+
+  if (
+    display.kind === 'held' &&
+    ((row !== null && display.cells !== row) ||
+      display.plane !== messagePlane(message.id))
+  ) {
+    return fail('held display is not the presenting message row');
+  }
+};
+
+const talkRecord = (value: unknown, content: MessageContent): TalkRecord => {
+  const saved = object(value, 'snapshot.script');
+  const game = object(saved['gameplay'], 'gameplay');
+  const assignmentCredits = integer(
+    game['assignmentCredits'],
+    'assignmentCredits',
+    0,
+    25_000_000
+  );
+  if (
+    ![0, 10_000_000, 15_000_000, 20_000_000, 25_000_000].includes(
+      assignmentCredits
+    )
+  ) {
+    return fail('invalid assignmentCredits');
+  }
+  const carried = array(game['carried'], 'carried').map(slot =>
+    integer(slot, 'carried slot', OFFER_KEY_SLOT, OFFER_KEY_SLOT)
+  );
+  if (carried.length > 1 || (carried.length && !assignmentCredits)) {
+    return fail('invalid assignment key');
+  }
+  const noise = (word: unknown) =>
+    integer(word, 'noise index', 0, NOISE_WORDS - 1);
+  const row = object(saved['display'], 'display');
+  const text = row['text'];
+  if (typeof text !== 'string' || !/^[ -~]{0,48}$/.test(text)) {
+    return fail('invalid dialogue row');
+  }
+  const source = (
+    raw: unknown
+  ): SystemMessageId | DocumentMessageId | 'dialogue' => {
+    if (raw === 'dialogue') {
+      return raw;
+    }
+    if (isSystemMessage(raw)) {
+      return raw;
+    }
+    const id = messageId(raw, 'message', content);
+    return isDocumentMessage(id) ? id : fail('invalid system message');
+  };
+  const display = displayOf(row['display'], true, content, source);
+  const read =
+    row['read'] === null ? null : messageId(row['read'], 'read', content);
+  const wish = row['wish'];
+  const wishFrame = row['wishFrame'];
+  if (
+    (read !== null && !isDocumentMessage(read)) ||
+    typeof wish !== 'boolean' ||
+    typeof wishFrame !== 'boolean' ||
+    (wish && (read !== null || wishFrame))
+  ) {
+    return fail('invalid pending Read or Wish');
+  }
+  let message = null;
+  if (row['message'] !== null) {
+    const raw = object(row['message'], 'message');
+    const id = source(raw['id']);
+    const offset =
+      id === 'dialogue'
+        ? integer(raw['offset'], 'offset', 0, 0)
+        : blockOffset(raw['offset'], 'offset', id, content);
+    const remainingFrames = integer(
+      raw['remainingFrames'],
+      'remainingFrames',
+      1,
+      ORDINARY_DISPLAY_FRAMES
+    );
+    message = { id, offset, remainingFrames };
+    if (id === 'dialogue') {
+      checkDisplay(
+        display,
+        message,
+        text === '' ? CLEARING_LINE_FRAMES : ORDINARY_DISPLAY_FRAMES,
+        effectiveMessageRow(text)
+      );
+    } else {
+      checkDisplay(
+        display,
+        message,
+        blockDuration({ id, offset }, ORDINARY_DISPLAY_FRAMES, content),
+        messageRow(content, id, offset)
+      );
+    }
+  } else if (display.kind === 'scrolling') {
+    return fail('scrolling with no message');
+  }
+  const talk = parseTalkSave(saved['talk'], 'snapshot.script.talk');
+  if (message?.id === 'dialogue' && talk.started === 0) {
+    return fail('dialogue has no active line');
+  }
+  return {
+    display: { display, message, read, text, wish, wishFrame },
+    gameplay: {
+      assignmentCredits,
+      balance: integer(game['balance'], 'balance', 0, BALANCE_MODULUS - 1),
+      carried,
+      encounter: integer(game['encounter'], 'encounter', 0, 1),
+      noise: noise(game['noise']),
+      zaps: array(game['zaps'], 'zaps').map(noise)
+    },
+    location:
+      saved['location'] === null
+        ? null
+        : integer(saved['location'], 'location', 1, 63),
+    talk
+  };
+};

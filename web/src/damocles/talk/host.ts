@@ -174,9 +174,9 @@ export class DamoclesTalk {
     }
   }
 
-  advanceFrame(): void {
+  advanceFrame(allowWish = true): void {
     this.display.advanceFrame(this.host.inputOwner === undefined);
-    if (this.display.takeWish()) {
+    if (allowWish && this.display.takeWish()) {
       this.session.grantWish();
     }
     this.host.advance(VBL_SECONDS);
