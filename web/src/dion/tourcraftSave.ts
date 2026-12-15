@@ -4,6 +4,7 @@ import {
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
 import { ridingTaxi } from './buses.ts';
+import { engine } from './engine.ts';
 import { list, record } from './read.ts';
 import {
   DION_STORAGE,
@@ -14,15 +15,12 @@ import {
 import type { DionResumeRecord } from './session.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import { bodyName } from './tourcraftIslands.ts';
-import {
-  readTourcraftResume,
-  scriptAddress,
-  scriptReference
-} from './tourcraftRestore.ts';
+import { scriptAddress, scriptReference } from './tourcraftRestore.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
 
-export const TOURCRAFT_SAVE_SCHEMA_VERSION = 23;
-const MAX_BYTES = 262_144;
+const { readTourcraftResume, recordLimit: MAX_BYTES, schemaVersion } = engine;
+
+export const TOURCRAFT_SAVE_SCHEMA_VERSION = schemaVersion;
 const limit = (encoded: string) => {
   if (new TextEncoder().encode(encoded).length > MAX_BYTES) {
     throw new DionRecordRefused('Save exceeds 256 KiB');

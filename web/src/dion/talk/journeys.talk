@@ -1,0 +1,206 @@
+-- The opening and the two pilot conversations. The simulation owns
+-- the passenger, flight transitions and cabin animation.
+use show, clear from dialogue
+
+on pauseBetweenLines
+  wait 600 ms
+  clear and wait
+  wait 600 ms
+end pauseBetweenLines
+
+-- $19
+on story topic where topic = "Prison release message"
+  wait 3900 ms
+  ask world to unlockCell
+  wait 3900 ms
+  show "MESSAGE FROM THE CHIEF PRISON OFFICER:" and wait
+  pauseBetweenLines and wait
+  show "YOUR SENTENCE WAS TO WAIT HERE FOR MERCENARY III" and wait
+  pauseBetweenLines and wait
+  show "CONGRATULATIONS ON YOUR PATIENCE - IT'S ARRIVED!" and wait
+  pauseBetweenLines and wait
+  wait 1700 ms
+  show "YOU WILL NOW FIND THINGS SOMEWHAT DIFFERENT SO" and wait
+  show "I HAVE ADDED TWO ITEMS TO YOUR POSSESSIONS" and wait
+  pauseBetweenLines and wait
+  show "QUITE ESSENTIAL - A BUS PASS AND A TAXICARD" and wait
+  wait 2800 ms
+  pauseBetweenLines and wait
+  show "THERE HAS BEEN A CALL FOR YOU TODAY" and wait
+  show "A MR P C BIL INVITES YOU TO CALL ON HIM . ." and wait
+  show "HIS PERSONAL CRAFT AWAITS YOU AT THE SPACEPORT" and wait
+  wait 1700 ms
+  pauseBetweenLines and wait
+  show "OH YES - THE LETTER OUTSIDE ARRIVED THIS MORNING" and wait
+  pauseBetweenLines and wait
+  show "GOOD LUCK - CALL A TAXI WHEN YOU'RE READY TO GO" and wait
+  wait 3700 ms
+  show "PRESS 'ENTER' KEY TO ACTIVATE YOUR TAXICARD" and wait
+  wait 3700 ms
+  show "PRESS * TO CALL TAXI - ON ARRIVAL 'B' TO BOARD" and wait
+  wait 7400 ms
+  wait 600 ms
+  clear and wait
+  -- The opening releases the foreground two frames after the final clear.
+  wait 440 ms
+  -- A final blank ID message follows the return three frames later.
+  deferFor 660 ms and wait
+  show " " and wait
+end story
+
+-- $29
+on story topic where topic = "Outward TOURCRAFT"
+  wait 2800 ms
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "GOOD MORNING - I AM YOUR PILOT - CAPTAIN OHARA" and wait
+  pauseBetweenLines and wait
+  show "ON BEHALF OF MR BIL - WELCOME ABOARD" and wait
+  pauseBetweenLines and wait
+  show "OUR DESTINATION IS THE PC BIL H Q ON TOLOSA" and wait
+  wait 2800 ms
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "OUR FLIGHT TIME WILL BE 3 HOURS 10 MINUTES" and wait
+  wait 600 ms
+  clear and wait
+  -- Keep the next line on the space transition's original schedule.
+  wait 3200 ms
+  ask world to turnDriver "long glance"
+  wait 200 ms
+  show "MR BIL HAS ASKED ME TO PROVIDE YOU WITH" and wait
+  show "AN INSIGHT INTO HIS FASCINATING HISTORY" and wait
+  pauseBetweenLines and wait
+  show "A HEROIC SURVIVOR OF THE MID-MILKAY WARS -" and wait
+  show "HE INVESTED IN A MENTOR TRADING POST IN 2095" and wait
+  pauseBetweenLines and wait
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "HE WAS ELECTED GOVERNOR OF MENTOR IN 2097" and wait
+  pauseBetweenLines and wait
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "P C BIL ENTERPRISES - HIS HOLDING COMPANY" and wait
+  show "NOW HAS INVESTMENTS IN WIDE RANGING ACTIVITIES" and wait
+  pauseBetweenLines and wait
+  ask world to turnDriver "long glance"
+  wait 200 ms
+  show "I'M SURE YOU WOULD LIKE ME TO LIST THEM FOR YOU" and wait
+  pauseBetweenLines and wait
+  show "DUTY FREE TRADING POSTS AND ENTERTAINMENT" and wait
+  show "SINCE 2099 - GROUP 4 INVESTMENTS" and wait
+  ask world to turnDriver "double glance"
+  wait 200 ms
+  show "AND ACQUIRED IN 2100 BOTH ALKANE PHARMACEUTICLES" and wait
+  pauseBetweenLines and wait
+  show "AND THE PAN HADES PULVIN MINES" and wait
+  pauseBetweenLines and wait
+  wait 1700 ms
+  ask world to turnDriver "short glance"
+  wait 200 ms
+  show "THERE ARE PLANS NOW" and wait
+  show "TO MINE PULVIN ON DION NORTH AND DION EAST" and wait
+  pauseBetweenLines and wait
+  wait 1700 ms
+  show "P C BIL NOW WISHES TO DEVOTE HIS ENERGIES" and wait
+  show "TO LOYAL PUBLIC SERVICE" and wait
+  pauseBetweenLines and wait
+  wait 1700 ms
+  ask world to turnDriver "double glance"
+  wait 200 ms
+  show "HE IS A CANDIDATE IN THE PRESIDENTIAL ELECTION" and wait
+  wait 7400 ms
+  pauseBetweenLines and wait
+  show "WE ARE ABOUT TO LAND" and wait
+  show "I DO HOPE THAT YOU HAVE ENJOYED THE FLIGHT" and wait
+  pauseBetweenLines and wait
+  wait 3700 ms
+  show "ON LEAVING - PLEASE CALL MR BIL'S TAXI SERVICE" and wait
+  wait 600 ms
+  clear and wait
+end story
+
+-- $2A
+on story topic where topic = "Return TOURCRAFT"
+  wait 2800 ms
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "WELCOME ABOARD MR P C BIL'S PRIVATE SPACECRAFT" and wait
+  pauseBetweenLines and wait
+  wait 7400 ms
+  ask world to turnDriver "short glance"
+  wait 200 ms
+  show "I UNDERSTAND THAT THIS CRAFT IS AVAILABLE TO YOU" and wait
+  show "AS A MATTER OF COURTESY - FOR THE RETURN FLIGHT" and wait
+  pauseBetweenLines and wait
+  wait 10700 ms
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "OUR FLIGHT TIME WILL BE 3 HOURS 10 MINUTES" and wait
+  pauseBetweenLines and wait
+  wait 53800 ms
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  show "WE ARE NOW ON SPACEPORT APPROACH" and wait
+  show "AND SHALL BE LANDING SHORTLY" and wait
+  pauseBetweenLines and wait
+  wait 10700 ms
+  show "MR BIL HAS ASKED ME TO EXPRESS TO YOU HIS" and wait
+  show "SINCERE COMPLIMENTS AND HOPES THAT YOU" and wait
+  show "HAVE ENJOYED YOUR FLIGHT ABOARD HIS CRAFT" and wait
+  wait 600 ms
+  clear and wait
+end story
+
+-- $05
+on story topic where topic = "Bil reception"
+  if has("election declared") or has("Bil defeated") then return
+  wait 3700 ms
+  show "HELLO THERE- MR BIL IS EXPECTING YOU" and wait
+  pauseBetweenLines and wait
+  show "IF YOU WOULD LIKE TO READ MR BIL'S MANIFESTO" and wait
+  show "DO PLEASE TAKE THIS COPY" and wait
+  pauseBetweenLines and wait
+  wait 1700 ms
+  show "MR BIL IS VERY BUSY - BUT HE WILL SEE YOU NOW" and wait
+  wait 1700 ms
+  show "PLEASE GO ON DOWN TO HIS BASEMENT CONTROL ROOM" and wait
+  wait 2800 ms
+  wait 600 ms
+  clear and wait
+end story
+
+-- $06
+on story topic where topic = "Bil office"
+  if has("election declared") or has("Bil defeated") then return
+  wait 3700 ms
+  show "GOOD MORNING MERCENARY - DO COME IN" and wait
+  wait 2800 ms
+  pauseBetweenLines and wait
+  wait 2800 ms
+  show "I AM TOLD THAT YOU ENJOY A CERTAIN POPULARITY" and wait
+  show "SO I THOUGHT WE SHOULD HAVE A BRIEF MEETING" and wait
+  wait 1700 ms
+  pauseBetweenLines and wait
+  show "WHILE YOU HAVE BEEN AWAY I HAVE BEEN VERY BUSY" and wait
+  wait 1700 ms
+  pauseBetweenLines and wait
+  show "I WOULD BE VERY UNHAPPY GIVEN ANY INTERFERENCE" and wait
+  pauseBetweenLines and wait
+  show "SO WHY NOT FEEL FREE TO GO AND ENJOY YOURSELF" and wait
+  pauseBetweenLines and wait
+  wait 2800 ms
+  show "TAKE MY TRANSPORTER LINK THROUGH TO BACCHUS" and wait
+  pauseBetweenLines and wait
+  show "I THINK YOU WILL FIND EVERYTHING YOU WANT THERE" and wait
+  wait 1700 ms
+  show "HAVE A NICE DAY - GOODBYE!" and wait
+  wait 3700 ms
+  wait 600 ms
+  clear and wait
+end story
+
+function has fact
+  ask world for has fact
+  return it
+end has

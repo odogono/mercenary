@@ -1,0 +1,283 @@
+-- The election, presidential decisions and ways to defeat Bil.
+use show, report, clear from dialogue
+
+function playerName
+  ask world for playerName
+  return it
+end playerName
+
+function has fact
+  ask world for has fact
+  return it
+end has
+
+function held item
+  ask world for held item
+  return it
+end held
+
+function rating
+  ask world for rating
+  return it
+end rating
+
+function bilRating
+  ask world for bilRating
+  return it
+end bilRating
+
+on pollUpdate
+  show "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" and wait
+  clear and wait
+end pollUpdate
+
+-- $77
+on story topic where topic = "Election result"
+  ask world to closeBilOffice
+  ask world to mark "election declared"
+  show "NEWSFLASH - ELECTION RESULT DECLARED" and wait
+  if has("candidate") then
+    ask world to dropCandidacy
+    if has("Bil defeated") or rating() > 50 then
+      if has("Bil defeated") then ask world to gain 49
+      ask world to gain 1
+      ask world to mark "president"
+      ask world to issueKey
+      report [ "P C BIL DEFEATED",
+          playerName() & " POLLS " & rating() & "% - APPOINTED PRESIDENT" ] and wait
+      clear and wait
+      wait 10 s
+      congratulations and wait
+    else
+      ask world to lose 1
+      ask world to mark "Bil president"
+      report [ "CHALLENGE TO BIL DEFEATED",
+          "VICTORY FOR BIL WITH " & bilRating() & "% POLL",
+          "P C BIL APPOINTED PRESIDENT" ] and wait
+      clear and wait
+      deferFor 20 s and wait
+      operation and wait
+    end if
+  else if has("Bil defeated") then
+    show "DAVID SUTCH - M R L P - ELECTED PRESIDENT" and wait
+    clear and wait
+  else
+    ask world to mark "Bil president"
+    show "P C BIL ELECTED PRESIDENT UNOPPOSED!" and wait
+    clear and wait
+    deferFor 30 s and wait
+    operation and wait
+  end if
+end story
+
+on congratulations
+  report [ "MESSAGE RECEIVED FROM EX PRESIDENT MARGARET:",
+          "",
+          "MY DEAR MERCENARY - CONGRATULATIONS",
+          "WE KNEW YOU COULD DO IT!" ] and wait
+  if not has("Bil defeated") then
+    clear and wait
+    report [ "NOW YOU HAVE TO FOIL THE PLANS OF P C BIL:",
+          "THAT AWFUL OUTSIDER - SUCH A BOUNDER!" ] and wait
+  end if
+  report [ "DO REMEMBER - WE SHALL BE KEENLY INTERESTED",
+          "IN EVERYTHING YOU DO FROM NOW ON" ] and wait
+  clear and wait
+end congratulations
+
+on operation
+  report [ "NEWSFLASH - DION MINING TO PROCEED",
+          "PRESIDENT BIL ENDORSES CONSENT",
+          "",
+          "OPERATIONS TO MINE DION NORTH BEGIN IN 8 HOURS" ] and wait
+  clear and wait
+  deferFor 15 s and wait
+  pursuit and wait
+end operation
+
+on pursuit
+  report [ "NEWSFLASH - DAMOCLES HERO DISCREDITED",
+          "PRESIDENT BIL ISSUES MERCENARY EDICT",
+          "",
+          "MERCENARY DECLARED 'ENEMY OF STATE'" ] and wait
+  ask world to encounter "observer"
+  clear and wait
+end pursuit
+
+-- $13
+on story topic where topic = "Mining takeover"
+  if has("Bil defeated") then return
+  report [ "NEWSFLASH - DION MINING COMMENCED",
+          "P C BIL BRINGS ECONOMIC MIRACLE",
+          "SAYS CLAIMS OF DION DESECRATION ARE ALARMIST",
+          "",
+          "- - - CONTINUES - - -",
+          "WE ARE PROUD TO ANNOUNCE THAT THIS NEWS AGENCY:",
+          "IS NOW UNDER THE OWNERSHIP OF PRESIDENT BIL" ] and wait
+  clear and wait
+  deferFor 15 s and wait
+  show "NEWSFLASH - PRESIDENTIAL DECREE" and wait
+  ask world to emptyAccount
+  show "ASSETS OF 'ENEMY OF STATE' MERCENARY SEIZED" and wait
+  clear and wait
+end story
+
+-- $6F
+on story topic where topic = "Pass bill"
+  decideBill false and wait
+end story
+
+-- $70
+on story topic where topic = "Veto bill"
+  decideBill true and wait
+end story
+
+on decideBill rejectBill
+  ask display to turn and wait
+  if has("Bil defeated") or has("bill decided") or not held("bill") then return
+  if not has("president") then
+    show "YOU HAVE NO AUTHORITY TO DEAL WITH BILLS" and wait
+    clear and wait
+    return
+  end if
+  ask world to mark "bill decided"
+  if rejectBill then
+    ask world to mark "Bil defeated"
+    report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
+          "AND THAT YOU REJECT THE BILL YOU HOLD" ] and wait
+    clear and wait
+    deferFor 15 s and wait
+    report [ "NEWSFLASH - DION NORTH SAVED!",
+          "PRESIDENT " & playerName() & " VETO'S BIL'S MINING BILL" ] and wait
+    clear and wait
+    deferFor 15 s and wait
+    withdrawal and wait
+  else
+    report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
+          "AND THAT THE BILL YOU HOLD IS ADOPTED AS LAW" ] and wait
+    clear and wait
+    deferFor 15 s and wait
+    report [ "NEWSFLASH - SHOCK FROM PRESIDENT " & playerName(),
+          "PASSES BIL'S MINING BILL",
+          "",
+          "P C BIL PRAISES PRESIDENT",
+          "SAY'S MINING WILL BEGIN IN 8 HOURS TIME" ] and wait
+    clear and wait
+  end if
+end decideBill
+
+-- $76
+on story topic where topic = "Bil bankruptcy"
+  if has("Bil president") then
+    show "WE REGRET TO ANNOUNCE YOU'VE BROKEN THE BANK" and wait
+    clear and wait
+    return
+  end if
+  ask world to mark "bankrupt Bil"
+  report [ "NEWSFLASH - BIL BANKRUPT",
+          "BACCHUS CASINO'S CLEANED OUT",
+          "MERCENARY SCOOPS MAGIC JACKPOT PAYOUT" ] and wait
+  clear and wait
+  show "PRESIDENT BIL FLEES AS CREDITORS MOVE IN" and wait
+  ask world to replaceBil
+  result and wait
+end story
+
+-- $78
+on story topic where topic = "Logos prison"
+  if not has("Bil imprisoned") then return
+  ask world to mark "Bil defeated"
+  if has("deputised") then
+    ask world to mark "tax swindle"
+    ask world to detainBil
+    report [ "NEWSFLASH - P C BIL DISCREDITED",
+          "IMPRISONED FOR MASSIVE TAX SWINDLE" ] and wait
+    result and wait
+  else
+    deferFor 60 s and wait
+    ask world to closeBilOffice
+    report [ "NEWSFLASH - LAWYERS FREE BIL",
+          "MERCENARY CONDEMNED FOR HAVING NO AUTHORITY" ] and wait
+    ask world to lose 12
+    ask world to replaceBil
+    if has("candidate") then pollUpdate and wait
+    clear and wait
+  end if
+end story
+
+-- $79
+on story topic where topic = "Explosion"
+  if has("first explosion") then
+    report [ "NEWSFLASH - FURTHER EXPLOSION REPORTED",
+          "BIL'S EQUIPMENT UNDER SIEGE!" ] and wait
+    ask world to encounter "retaliation"
+  else
+    ask world to mark "first explosion"
+    report [ "NEWSFLASH - EXPLOSION REPORTED DION NORTH",
+          "AWAIT FURTHER DEVELOPMENTS" ] and wait
+  end if
+  clear and wait
+end story
+
+-- $7A
+on story topic where topic = "Last mine"
+  if has("Bil defeated") then
+    show "NOT MUCH POINT REALLY - YOU'VE WON ALREADY" and wait
+    clear and wait
+    return
+  end if
+  report [ "NEWSFLASH - BOMBS BLAST BIL'S PLANS",
+          "DION NORTH MINING EQUIPMENT TOTALLY DESTROYED" ] and wait
+  ask world to mark "mines destroyed"
+  withdrawal and wait
+end story
+
+-- $81
+on story topic where topic = "Fleet destroyed"
+  report [ "NEWSFLASH - BIL'S BATTLERS BLASTED",
+          "BATTLE CRAFT FLEET TOTALLY WIPED OUT",
+          "",
+          "MERCENARY DESTROYS P C BIL'S POWER BASE" ] and wait
+  ask world to mark "fleet destroyed"
+  withdrawal and wait
+end story
+
+-- $18
+on story topic where topic = "Pulvin discovery"
+  report [ "NEWSFLASH - MASSIVE PULVIN FIND",
+          "MERCENARY PROSPECTING PAYS OFF",
+          "",
+          "PULVIN-RICH ORE DISCOVERY PULVERISES MARKET",
+          "",
+          "BIL'S DION NORTH PLANS NOW TOTALLY UNECONOMICAL" ] and wait
+  clear and wait
+  ask world to mark "ore found"
+  withdrawal and wait
+end story
+
+on withdrawal
+  ask world to closeBilOffice
+  ask world to mark "Bil defeated"
+  if has("Bil president") then
+    show "PRESIDENT BIL FLEES AS CREDITORS MOVE IN" and wait
+  else
+    show "P C BIL FLEES AS CREDITORS MOVE IN" and wait
+  end if
+  ask world to replaceBil
+  result and wait
+end withdrawal
+
+on result
+  ask world to closeBilOffice
+  show "NEWSFLASH CONTINUES:" and wait
+  if has("candidate") then
+    ask world to dropCandidacy
+    ask world to mark "election declared"
+    show playerName() & " WINS ELECTION ON BIL'S DEFAULT" and wait
+    congratulations and wait
+  else
+    report [ "MERCENARY DECLARED STATE HERO",
+          "MERCENARY WINS FREEDOM OF GAMMA SYSTEM" ] and wait
+    clear and wait
+  end if
+end result

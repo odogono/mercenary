@@ -9,16 +9,16 @@ on left craft where craft = "Taxi"
   put trips + 1 into trips
 end left
 
-on taxiStarted route
+on taxiStarted routes
   put trips + 1 into trips
   put trips into trip
-  if route = "Elsewhere" then return
+  if "Other TOLOSA ride" is not in routes and "To P C Bil HQ" is not in routes then return
   wait 3 s
   if trip is not trips then return
   glance "greeting" and wait
   ask display to turn and wait
   if trip is not trips then return
-  if route = "To P C Bil HQ" and not welcomed then
+  if "To P C Bil HQ" is in routes and not welcomed then
     put true into welcomed
     welcome trip and wait
   else

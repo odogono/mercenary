@@ -1,6 +1,6 @@
 # NorthTalk migration plan
 
-[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ and Damocles now run Talk Scripts. Mercenary III is next.
+[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ and Damocles now run Talk Scripts. Mercenary III has a complete candidate session for comparison.
 
 ## 1. Extract the shared host from Targ
 
@@ -71,7 +71,17 @@ The [browser tests](../../web/e2e/damocles.e2e.ts) check the production imports 
 
 The [production Dion session](../../web/src/dion/tourcraftSession.ts) still uses the original interpreter. Follow the [Dion guide](../agents/dion.md) for its service and flight data.
 
-The [comparison host](../../web/src/dion/talk/host.ts) uses the exported Driver Script records to name the route. [TOLOSA’s Talk Script](../../web/src/dion/talk/tolosa.talk) covers the first trip to P C BIL HQ ($35) and the repeat or other ride ($43).
+The [candidate session](../../web/src/dion/talk/engine.ts) runs the [seven Talk Scripts](../../web/src/dion/talk/scripts.ts) in one [comparison host](../../web/src/dion/talk/host.ts). The [entry comparisons](../../web/test/dion-talk.test.ts) check the exact set of 122 original entries and compare messages, head turns, gameplay flags and effects on representative paths. They also resume a registration card and an unanswered, accepted or declined bank offer. The simulation still owns the card, fleet and flight transitions. The [World Port](../../web/src/dion/talk/worldPort.ts) exposes campaign facts, payments, encounters and other effects to the scripts.
+
+The [timing helper](../../web/src/dion/talk/timing.talk) represents a delayed follow-up ($26) with a deadline. During that wait the simulation can dispatch a ballot. Ordinary pauses between lines and head turns keep the foreground. The comparison checks which lines precede each release of flag 6, then continues through the delayed messages. It also checks flag 13 when each Taxi line starts. Outside the Taxi, the candidate currently treats every nonblank line as speech. The original can leave the face idle during announcements such as the election result. Check this before the production switch.
+
+The E2E server selects the candidate for `/dion` with `DION_TALK=1`. It uses the service data and Driver Script records without decoding the original programmes. Its schema 24 adds the NorthTalk continuation, pending events, buffered answer and ride state. Production stays on schema 23. To reproduce the comparison from the repository root, run
+
+```sh
+scripts/remote-run.sh --pull -- env DION_TALK=1 PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=dion
+```
+
+On 15 December 2026 the candidate matched all 48 steps across the 18 chapters of the [Dion Gap Ledger](../research/dion-solution-playthrough-ledger.json) with no page errors. All 18 chapters passed in one run after restoring the opening's final 200-tick blank message. Comparing only until flag 6 cleared had missed it. The host also releases the bar between Bil's calls for help in Tax Swindle. His reminders continue until the player puts him down.
 
 Three changes to interrupted rides are deliberate under ADR 0101.
 
@@ -80,8 +90,6 @@ Three changes to interrupted rides are deliberate under ADR 0101.
 - The original refuses $43 while a script is busy. NorthTalk lets the new ride wait for the bar so the previous ride cannot suppress its greeting.
 
 The [Driver Script tests](../../web/test/dion-driver-scripts.test.ts) compare the bar, driver speaking signal and head turns every eleven ticks against the original interpreter. Both use the [same scrolling bar](../../web/src/dion/message.ts). A comparison snapshot captures the NorthTalk Group, bar, display ownership and ticks since the last frame, including the interval after a line finishes scrolling but before the next frame releases the queue. The production Save format is unchanged.
-
-Cover the opening, pickup and location responses, other Driver Scripts, TOURCRAFT flights, registration, voting and campaign outcomes. Verify name entry and cursor restoration, campaign changes used by the simulation, and dialogue across flight transitions. Preserve simulation phase through Save and Session Resume. Separate the decoded programmes from the service, route and flight data still needed by the session.
 
 ## Before each Title switches
 

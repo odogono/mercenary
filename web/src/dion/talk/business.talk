@@ -1,0 +1,267 @@
+-- Offices, finance and property. Cash amounts are credits.
+use show, report, prompt, clear from dialogue
+
+function playerName
+  ask world for playerName
+  return it
+end playerName
+
+function has fact
+  ask world for has fact
+  return it
+end has
+
+function held item
+  ask world for held item
+  return it
+end held
+
+function rating
+  ask world for rating
+  return it
+end rating
+
+function bilRating
+  ask world for bilRating
+  return it
+end bilRating
+
+on pollUpdate
+  show "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" and wait
+  clear and wait
+end pollUpdate
+
+-- Take answers from the start of the question. The ten seconds start
+-- when the reading hold ends, at the original 500 ticks.
+on askPlayer question
+  prompt question and wait
+  wait for
+    when pressed key where key = "Y" or key = "O" then
+      ask world to click
+      return true
+    when pressed key where key = "N" then
+      ask world to click
+      return false
+    after 10 s then
+      return false
+  end wait
+end askPlayer
+
+function pay amount
+  ask world for pay amount
+  return it
+end pay
+
+-- $96
+on story topic where topic = "Loan office"
+  ask display to turn and wait
+  if has("loan repaid") then return
+  if has("loan") then
+    collectLoan and wait
+    return
+  end if
+  report [ "DO COME IN MERCENARY",
+          "WE HAVE HEARD OF YOUR EXPLOITS",
+          "AND ARE MOST KEEN TO SUPPORT YOU",
+          "",
+          "I'M SURE AN ADVANCE OF 10 MILLION WILL HELP" ] and wait
+  if not has("loan") then
+    ask world to mark "loan"
+    ask world to credit 10000000
+  end if
+  report [ "LET'S JUST SAY YOU OWE ME ONE",
+          "GOODBYE!" ] and wait
+  clear and wait
+end story
+
+-- $97
+on story topic where topic = "Bank of Gaea"
+  ask display to turn and wait
+  if has("overdraft repaid") then return
+  if has("overdraft") then
+    report [ "OH WELCOME MERCENARY - WE'RE PLEASED TO SEE YOU",
+          "I AM AFRAID OUR LENDING POLICY HAS CHANGED",
+          "",
+          "WE MUST NOW CALL IN HALF OF YOUR OVERDRAFT",
+          "WITH INTEREST - THAT'S JUST 5 MILLION" ] and wait
+    if has("overdraft repaid") then return
+    if not pay(5000000) then
+      insolvent and wait
+      return
+    end if
+    ask world to mark "overdraft repaid"
+    show "THANK YOU" and wait
+    clear and wait
+    if has("loan") then collectLoan and wait
+    return
+  end if
+  report [ "WELCOME TO THE BANK OF GAEA",
+          "",
+          "WE ARE MOST KEEN TO SUPPORT YOUR ENTERPRISE" ] and wait
+  askPlayer "WOULD AN ADVANCE OF 8 MILLION HELP? (OK?)" and wait
+  if it and not has("overdraft") then
+    ask world to mark "overdraft"
+    ask world to credit 8000000
+    clear and wait
+    show "A PLEASURE DOING BUSINESS WITH YOU" and wait
+  else
+    show "OK - BUT REMEMBER - WE'RE ALWAYS HERE TO HELP" and wait
+  end if
+  clear and wait
+end story
+
+on collectLoan
+  if has("loan repaid") then return
+  report [ "UNFORTUNATELY B.I.C.C HAS GONE BUST",
+          "I AM AUTHORISED TO COLLECT THEIR DEBTORS",
+          "",
+          "YOU ARE ON THE LIST FOR 15 MILLION" ] and wait
+  if has("loan repaid") then return
+  if pay(15000000) then
+    ask world to mark "loan repaid"
+    show "THANK YOU" and wait
+    clear and wait
+  else
+    insolvent and wait
+  end if
+end collectLoan
+
+on insolvent
+  ask world to emptyAccount
+  show "THANK YOU - THIS WILL DO TO BE GOING ON WITH" and wait
+  clear and wait
+  deferFor 60 s and wait
+  if not has("candidate") then return
+  ask world to dropCandidacy
+  report [ "NEWSFLASH - " & playerName() & " GOES BROKE!",
+          "BARRED FROM ELECTION UNDER RULE 7" ] and wait
+  clear and wait
+end insolvent
+
+-- $98
+on story topic where topic = "Lawson Bank"
+  show "WELCOME TO LAWSON BANK" and wait
+  if has("loan") then
+    collectLoan and wait
+  else
+    report [ "I'M AFRAID WE ARE NOT TAKING ON NEW ACCOUNTS",
+          "",
+          "PERHAPS AT SOME TIME IN THE FUTURE!" ] and wait
+    clear and wait
+  end if
+end story
+
+-- $72
+on story topic where topic = "Land registrar"
+  show "THIS IS THE LAND REGISTRAR'S OFFICE" and wait
+  if held("land papers") then
+    report [ "YOU HAVE TITLE DEEDS TO LAND AT LOGOS 02:03",
+          "WE HAVE NOW REGISTERED YOUR TITLE TO THIS PLOT" ] and wait
+    if held("land papers") then ask world to mark "land title"
+  else
+    show "WE REQUIRE SIGHT OF DEEDS TO REGISTER TITLE" and wait
+  end if
+  clear and wait
+end story
+
+-- $71
+on story topic where topic = "Instant Architects"
+  ask display to turn and wait
+  if held("Instant Prison") then
+    if held("Red Tape") then return
+    show "NO GOOD TO YOU WITHOUT PLANNING PERMISSION" and wait
+  else
+    report [ "WELCOME TO INSTANT ARCHITECTS - SPECIALISTS IN:",
+          "INSTANT PRISONS - WITH JUST ONE REMAINING",
+          "",
+          "TOGETHER WITH PLANNING PERMISSION AND RED TAPE" ] and wait
+  end if
+  show "THE COST TO YOU - JUST 10 MILLION IGC" and wait
+  wait 2 s
+  askPlayer "IS THIS WHAT YOU WANT? - (OK?)" and wait
+  if it then
+    if has("planning permission") then return
+    if pay(10000000) then
+      ask world to mark "planning permission"
+      show "PLEASE TAKE THE PRISON AND PUT IT TO GOOD USE" and wait
+    else
+      show "SORRY BUT YOU HAVE INSUFFICIENT FUNDS" and wait
+    end if
+  else
+    show "OK - ANY TIME YOU NEED OUR SERVICE - CALL IN" and wait
+    if held("Instant Prison") then show "PLEASE RETURN THE INSTANT PRISON TO THE TABLE" and wait
+  end if
+  clear and wait
+end story
+
+-- $9D
+on story topic where topic = "Mineral Trading"
+  show "HELLO - MINERAL TRADING AT YOUR SERVICE" and wait
+  if held("Pulvin ore") then
+    report [ "REPORTS SAY YOU'VE FOUND PULVIN ON DAMOCLES",
+          "CONGRATULATIONS",
+          "",
+          "I'LL GIVE YOU 250 MILLION FOR ALL RIGHTS" ] and wait
+    wait 2 s
+    askPlayer "IF IT'S A DEAL - JUST SAY YES? - (OK?)" and wait
+    if it and held("Pulvin ore") then
+      ask world to credit 250000000
+      clear and wait
+      show "A PLEASURE DOING BUSINESS WITH YOU AND" and wait
+    end if
+    report [ "OK - IF YOU WANT I'LL BUY WHAT YOU HAVE NOW!",
+          "PLEASE GO THROUGH TO THE TRADING ROOM" ] and wait
+  end if
+  clear and wait
+end story
+
+-- $1E
+on story topic where topic = "Dooberry"
+  report [ "HELLO: I'M YOUNG MR DOOBERRY'S CHIEF CLERK",
+          "WE ONLY HEARD THIS MORNING OF YOUR PRESENCE",
+          "",
+          "THANK YOU FOR DROPPING BY TO PAY YOUR ACCOUNT",
+          "JUST THE 2 MILLION ISN'T IT" ] and wait
+  if pay(2000000) then
+    show "DO FEEL FREE TO USE OUR TRANSPORTER UPSTAIRS" and wait
+    clear and wait
+  else
+    insolvent and wait
+  end if
+end story
+
+-- $9F
+on story topic where topic = "Tax office"
+  show "WELCOME MERCENARY - DO COME IN" and wait
+  if held("Hoover portfolio") then
+    report [ "WE KNOW THAT YOU HAVE MR HOOVERS PORTFOLIO",
+          "AND WE KNOW OF THE CONTENTS ON P C BIL",
+          "",
+          "WHILST WE HAVE ALL POWER UNDER THE LAW",
+          "WE HAVE NO ONE COMPETENT TO ENFORCE IT",
+          "",
+          "GIVEN YOUR REPUTATION - I HEREBY DEPUTISE YOU:",
+          "TO ACT FOR US IN ANY WAY YOU CHOOSE!" ] and wait
+    if held("Hoover portfolio") then ask world to mark "deputised"
+    clear and wait
+  end if
+  if has("tax paid") then return
+  report [ "ON THE MATTER OF THE BACK TAXES THAT YOU OWE",
+          "JUST THE 6 MILLION ISN'T IT" ] and wait
+  if has("tax paid") then return
+  if not pay(6000000) then
+    insolvent and wait
+    return
+  end if
+  ask world to mark "tax paid"
+  show "THANK YOU FOR YOUR VALUED CONTRIBUTION" and wait
+  clear and wait
+  deferFor 50 s and wait
+  if not has("candidate") then return
+  ask world to gain 6
+  report [ "NEWSFLASH - " & playerName() & " BOOSTS EXCHEQUER",
+          "SAYS RICH SHOULD PAY TAXES - POPULAR WITH POOR" ] and wait
+  clear and wait
+  deferFor 60 s and wait
+  pollUpdate and wait
+end story

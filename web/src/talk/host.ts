@@ -188,7 +188,33 @@ export class TalkHost<Event> {
     }
   }
 
+  private failure?: ReactionError;
+  private requireRunning(): void {
+    if (this.failure) {
+      throw this.failure;
+    }
+  }
+
+  /// A failed reaction leaves a partial Step. Never resume it or save over
+  /// the last good checkpoint.
+  react<T>(action: () => T): T {
+    this.requireRunning();
+    try {
+      return action();
+    } catch (error) {
+      if (error instanceof ReactionError) {
+        this.failure = error;
+      }
+      throw error;
+    }
+  }
+
+  step<T>(action: () => T): T {
+    return this.react(() => this.withBudget(this.newBudget(), action));
+  }
+
   captureSaveSnapshot(): TalkSaveSnapshot {
+    this.requireRunning();
     return {
       dialogue: this.queue.map(block => block.call.id),
       question: this.question === null ? null : { ...this.question },
@@ -315,6 +341,13 @@ export class TalkHost<Event> {
 
   get speaker(): string | undefined {
     return this.question?.script ?? this.queue[0]?.call.scriptName;
+  }
+
+  /// A timed wait-for can yield the foreground while the Run stays alive.
+  hasRuns(include: (wait: string | undefined) => boolean): boolean {
+    return this.group
+      .inspect()
+      .scripts.some(script => script.runs.some(run => include(run.wait)));
   }
 
   get isQuiet(): boolean {

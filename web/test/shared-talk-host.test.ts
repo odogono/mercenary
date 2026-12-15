@@ -127,7 +127,11 @@ test('the host charges the Title’s event limit before delivering a batch', () 
     events: 1,
     fuel: 10_000
   });
-  expect(() => talk.deliver([{ pier: 1 }, { pier: 2 }])).toThrow(
+  expect(() =>
+    talk.step(() => talk.deliver([{ pier: 1 }, { pier: 2 }]))
+  ).toThrow('delivered events');
+  expect(() => talk.captureSaveSnapshot()).toThrow('delivered events');
+  expect(() => talk.step(() => talk.deliver([{ pier: 1 }]))).toThrow(
     'delivered events'
   );
   expect(lines).toEqual([]);

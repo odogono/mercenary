@@ -63,6 +63,13 @@ const server = Bun.serve({
 
     const browserDocument = await documentResponse(request, import.meta.dir);
     if (browserDocument !== undefined) {
+      if (e2e && process.env['DION_TALK'] === '1' && url.pathname === '/dion') {
+        const html = (await browserDocument.text()).replace(
+          '<head>',
+          '<head><script type="importmap">{"imports":{"@northtalk/ts/lean":"/node_modules/@northtalk/ts/lean.js","/src/dion/engine.ts":"/src/dion/talk/engine.ts"}}</script>'
+        );
+        return new Response(html, { headers: browserDocument.headers });
+      }
       return browserDocument;
     }
 

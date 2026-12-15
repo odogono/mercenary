@@ -26,7 +26,11 @@ import {
   type Vec3
 } from './frame.ts';
 import type { DionPanelView } from './panel.ts';
-import { DionNarrative, type DionScriptState } from './script.ts';
+import {
+  emptyNarrative,
+  type DionNarrative,
+  type DionScriptState
+} from './script.ts';
 import { dionDay } from './sky.ts';
 import {
   freshSound,
@@ -123,16 +127,15 @@ const SIGN_BUFFER = 0xb3_f2;
 
 /// What every Mercenary III session shares: the clock, walking, doors, the animated sign,
 /// the driver's head and the TAXICARD's reveal. A subclass binds its services.
-export class DionSessionBase<S extends DionSnapshot> implements TitleSession<
-  S,
-  DionResumeRecord<S>
-> {
+export abstract class DionSessionBase<
+  S extends DionSnapshot
+> implements TitleSession<S, DionResumeRecord<S>> {
   intent: Intent = IDLE;
   /// `$71D2`: the run toggle, which the R key latches and the run lamp shows. It is Session State
   /// rather than the Control Profile's, so a Save and a reload keep it, as Damocles's do.
   protected runMode = false;
   protected remainder = 0;
-  protected narrative: DionNarrative;
+  protected abstract narrative: DionNarrative;
   protected events: {
     readonly at: number;
     readonly registers: readonly (readonly [number, number])[];
@@ -156,8 +159,6 @@ export class DionSessionBase<S extends DionSnapshot> implements TitleSession<
       turnRadiansPerSecond: (2 * Math.PI * opening.walk.turn) / 1024,
       unitsPerSecond: opening.walk.step
     };
-    this.narrative = new DionNarrative(content);
-    this.narrative.start(0x19);
     this.state = {
       admission: 0,
       candidate: null,
@@ -172,7 +173,7 @@ export class DionSessionBase<S extends DionSnapshot> implements TitleSession<
       },
       day: dionDay(content.world.sky),
       driver: { index: 0, profile: false, remaining: 0, selector: 0 },
-      narrative: this.narrative.state,
+      narrative: emptyNarrative(),
       pending: null,
       phase: content.world.sky.phase,
       reveal: 0,

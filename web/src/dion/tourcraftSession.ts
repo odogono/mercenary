@@ -89,6 +89,7 @@ import {
   stepFruitMachine,
   stepWheelOfFortune
 } from './devices.ts';
+import { engine } from './engine.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
   cellBase,
@@ -149,12 +150,10 @@ import {
   surfaceBody
 } from './tourcraftIslands.ts';
 import {
-  TourcraftNarrative,
-  tourcraftNarrativeContent,
+  type TourcraftNarrative,
   type TourcraftScriptState
 } from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
-import { readTourcraftResume } from './tourcraftRestore.ts';
 import {
   DION_EXPLOSIVE_ARMED_MODEL,
   DION_EXPLOSIVE_FIRST_SLOT,
@@ -176,6 +175,8 @@ import {
 } from './tourcraftState.ts';
 import { dionFlightEye, dionFlightView } from './tourcraftView.ts';
 import { dionCellStructure, readDionOpening } from './world.ts';
+
+const { readTourcraftResume, sessionContent, SessionNarrative } = engine;
 
 /// Ticks a frame takes while the EAGLE is flown (ADR 0058, #837): the #609 airborne slot-1
 /// probe's four VBLs a frame, the same as Damocles's pass (ADR 0051).
@@ -381,7 +382,7 @@ const gameplayContent = (
     structureDamage,
     bodyOffset
   );
-  const narrative = tourcraftNarrativeContent(promoted);
+  const narrative = sessionContent(promoted);
   return {
     ...narrative,
     contentSha256: promoted.contentSha256,
@@ -400,7 +401,7 @@ const gameplayContent = (
 /// The expanded Gameplay Session: the shared walking session with every island's taxis and
 /// buses (`buses.ts`), flight, Body binding, campaign and atomic reentry.
 export class TourcraftSession extends DionSessionBase<DionSnapshot> {
-  declare protected narrative: TourcraftNarrative;
+  protected override narrative: TourcraftNarrative;
   private readonly carryWorld: CarryWorld;
   /// Effects the port has not reached yet, for the console (ADR 0064).
   private notes: string[] = [];
@@ -449,7 +450,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     });
     this.metisContent = content;
     this.contents.set(worldKey(60, 3), content);
-    this.narrative = new TourcraftNarrative(
+    this.narrative = new SessionNarrative(
       content,
       undefined,
       slot =>
@@ -586,6 +587,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       this.publishBuses();
       this.settleTransporter();
     }
+    this.narrative.connect?.(promoted, restore);
+    this.state = { ...this.state, narrative: this.narrative.state };
     // Validate/rebuild without refreshing the preceding-frame candidate or
     // consuming the mailbox. All first readers use the saved face selection.
     faceOutputs(promoted, this.expanded);
@@ -2302,6 +2305,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     }
     this.firing = firing;
   }
+  get hasTimedContinuation(): boolean {
+    return this.narrative.hasTimedContinuation;
+  }
   /// Whether the REGISTRATION CARD, a category-7 panel, is open: the keys type a name then.
   get registrationOpen(): boolean {
     const open = this.expanded.head.open;
@@ -3465,6 +3471,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     super.handleInput();
   }
   protected override frame(): void {
+    this.narrative.step(() => this.simulateFrame());
+  }
+  private simulateFrame(): void {
     const previous = this.state;
     const wasAboard = this.aboard;
     // The recovered simulation and physical craft keep their own pitch. Apply the
@@ -4658,6 +4667,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           }).candidate;
     return {
       ...record,
+      ...this.narrative.continuation?.(),
       snapshot: {
         ...record.snapshot,
         candidate,

@@ -1,5 +1,4 @@
 /// Connect NorthTalk to live Damocles events, input, display and checkpoints.
-import { ReactionError } from '../../talk/reactionBudget.ts';
 import { stMakeCode } from '../keys.ts';
 import type { TalkRecord } from '../save.ts';
 import { type Engine, type Story, type StoryWorld } from '../story.ts';
@@ -14,32 +13,14 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
   const talk = new DamoclesTalk(world, world.emit, saved);
   const { display, host } = talk;
   let location = saved?.location ?? null;
-  let failure: ReactionError | undefined;
-  const requireRunning = () => {
-    if (failure) {
-      throw failure;
-    }
-  };
-  const react = <T>(action: () => T): T => {
-    requireRunning();
-    try {
-      return action();
-    } catch (error) {
-      if (error instanceof ReactionError) {
-        failure = error;
-      }
-      throw error;
-    }
-  };
   const deliver = (event: DamoclesTalkEvent) =>
-    react(() => host.deliver([event]));
+    host.react(() => host.deliver([event]));
   return {
     advanceFrame: alive => talk.advanceFrame(alive),
     get busy() {
       return !host.isQuiet;
     },
     capture() {
-      requireRunning();
       return {
         ...talk.captureSaveSnapshot(),
         gameplay: world.gameplay,
@@ -53,7 +34,7 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
     keyMake(code) {
       const answer = answers.find(key => stMakeCode(key) === code);
       if (answer && host.inputOwner) {
-        react(() => host.input(answer));
+        host.react(() => host.input(answer));
         return true;
       }
       return false;
@@ -71,7 +52,7 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
     },
     presentSystem: id => talk.presentSystem(id),
     queueRead: id => display.queueRead(id),
-    step: action => react(() => host.withBudget(host.newBudget(), action)),
+    step: action => host.step(action),
     took: resident => deliver({ kind: 'took', resident })
   };
 };
