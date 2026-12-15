@@ -1,6 +1,27 @@
-import type { DamoclesMessageId } from './display.ts';
-import { LOTTERY_TICKET_SLOT, OFFER_KEY_SLOT } from './gameplay.ts';
-import { CLEARING_LINE_FRAMES, ORDINARY_DISPLAY_FRAMES } from './messages.ts';
+import type { DamoclesMessageId } from '../../src/damocles/display.ts';
+import {
+  CHEESE_SANDWICH_SLOT,
+  COLOURFUL_MASK,
+  COMPUTER_WARNING_TRIGGER,
+  LOTTERY_TICKET_SLOT,
+  OFFER_KEY_SLOT,
+  TRIGGER_FOR_RESIDENT,
+  UNRAVELLING_TRIGGER,
+  WISH_DRIFT
+} from '../../src/damocles/gameplay.ts';
+import {
+  CLEARING_LINE_FRAMES,
+  ORDINARY_DISPLAY_FRAMES
+} from '../../src/damocles/messages.ts';
+
+export {
+  CHEESE_SANDWICH_SLOT,
+  COLOURFUL_MASK,
+  COMPUTER_WARNING_TRIGGER,
+  TRIGGER_FOR_RESIDENT,
+  UNRAVELLING_TRIGGER,
+  WISH_DRIFT
+};
 
 /// The six Damocles Scripts a pickup can launch, as the recovered object-to-trigger table at
 /// `$0543EC` maps them, and the trigger table that arbitrates them.
@@ -307,14 +328,6 @@ const firstOffer = (): Script => {
   }
   return { entry: 0x07_06_50, ops, revision: 1 };
 };
-
-/// CHEESE SANDWICH, page 1's gift (`$0541E0`).
-export const CHEESE_SANDWICH_SLOT = 0xdb;
-
-/// Page 5's drift anchor `$7A7E`, `$FFFFEDCC`.
-export const WISH_DRIFT = -0x12_34;
-/// Page 6's palette XOR mask `$7A50`.
-export const COLOURFUL_MASK = 0x02_13;
 
 /// The six-byte field a `record.bcd.add` operand or record `$00F9` holds, as digits: the first
 /// BCD word is the top four digits and the other four bytes are zero.
@@ -975,16 +988,6 @@ export const SCRIPTS: Readonly<Record<ScriptId, Script>> = {
   }
 };
 
-/// The recovered object-to-trigger table at `$0543EC`, as the walk at `$0543D2` reads it.
-export const TRIGGER_FOR_RESIDENT: Readonly<Record<string, number>> = {
-  'object-slot-101': 11,
-  'object-slot-151': 6,
-  'object-slot-181': 5,
-  'object-slot-183': 2,
-  'object-slot-94': 62,
-  'object-slot-95': 20
-};
-
 /// The twelve further location triggers beyond the State Office's welcome and first offer,
 /// ported together in #1207 (docs/research/damocles-location-triggers.md).
 export const OTHER_LOCATION_TRIGGERS: readonly number[] = [
@@ -1020,8 +1023,6 @@ export const DESTRUCTION_TRIGGERS: readonly number[] = [14, 16, 17, 19, 26, 27];
 /// The AUTHORS COMPUTER's triggers (#628): `$01`, which the unravelling fires (`$A0`), and the
 /// warning `$2A`, which Open fires from the AUTHOR'S CHAIR (`$80`, so it is lost while another
 /// script runs).
-export const UNRAVELLING_TRIGGER = 0x01;
-export const COMPUTER_WARNING_TRIGGER = 0x2a;
 export const COMPUTER_TRIGGERS: readonly number[] = [
   UNRAVELLING_TRIGGER,
   COMPUTER_WARNING_TRIGGER

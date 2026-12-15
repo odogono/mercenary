@@ -2,12 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 
 import { type Catalogue } from '../src/catalogue/data.ts';
 import { initialAuthorsComputer } from '../src/damocles/authorsComputer.ts';
-import {
-  effectiveMessageRow,
-  type DamoclesMessageId
-} from '../src/damocles/display.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
-import { ORDINARY_DISPLAY_FRAMES } from '../src/damocles/messages.ts';
 import {
   catalogueResidence,
   structureStoreyHeight,
@@ -18,17 +13,8 @@ import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesSaveIdentity,
   decodeDamoclesSave,
-  initialDamoclesSaveScript,
   type DamoclesSaveOccupancy
 } from '../src/damocles/save.ts';
-import {
-  fireTrigger,
-  initialScriptState,
-  presentSystemMessage,
-  runFrame,
-  type ScriptState
-} from '../src/damocles/script.ts';
-import { SCRIPTS, TRIGGER_FOR_RESIDENT } from '../src/damocles/scripts.ts';
 import {
   newGameStackBytes,
   stackBytesAgree,
@@ -36,11 +22,11 @@ import {
 } from '../src/damocles/stackBytes.ts';
 import {
   parseDamoclesStrings,
-  presentedText,
   type DamoclesStrings
 } from '../src/damocles/strings.ts';
 import { initialTimedDetonator } from '../src/damocles/timedDetonator.ts';
 import { NEW_GAME_TRADING_POST } from '../src/damocles/tradingPost.ts';
+import { initialDamoclesSaveScript, storyAt } from './damocles-story.ts';
 import { loadCatalogue } from './fixtures/catalogue.ts';
 
 let catalogue: Catalogue;
@@ -100,7 +86,7 @@ const record = () => ({
     residence: [] as { instance: string; residence: Residence }[],
     running: false,
     safeGate: false,
-    script: initialDamoclesSaveScript(),
+    script: { ...initialDamoclesSaveScript() },
     scrollCounter: 0,
     spaceMemory: null,
     stackBytes: newGameStackBytes(catalogue),
@@ -116,7 +102,7 @@ const record = () => ({
 });
 const slotOf = (instance: string) => Number(instance.split('-').at(-1));
 /// A current record names its Carried Stack's bytes. These fixtures change the Carried Stack
-/// after building one, so bytes that no longer stand under it become the migrated ones for
+/// after building one, so bytes that no longer stand under it are rebuilt for
 /// whatever it carries, and a test comparing the decoded snapshot with the record sees them too.
 const decode = (value: ReturnType<typeof record>) => {
   const snapshot = value.snapshot;
@@ -145,81 +131,6 @@ const carry = (value: ReturnType<typeof record>, ids: string[]) => {
         .placementClass!
     }
   }));
-  // Taking an object fires its pickup trigger and the launch path clears bit 7, so a carried
-  // trigger object cannot leave its trigger armed. Nothing re-arms one.
-  value.snapshot.script = {
-    ...value.snapshot.script,
-    triggers: value.snapshot.script.triggers.map(trigger =>
-      ids.some(id => TRIGGER_FOR_RESIDENT[id] === trigger.index)
-        ? { ...trigger, armed: false }
-        : trigger
-    )
-  };
-};
-
-const rules = () => ({
-  messageFrames: ORDINARY_DISPLAY_FRAMES,
-  messageText: (id: DamoclesMessageId) => presentedText(strings, id)!,
-  // The Save codec reads trigger 2's `WAIT_FROM_DOCUMENT` threshold as 200 frames, which is
-  // what the Eris presentation document authors; the model takes it from the rules.
-  noise: new Uint16Array(0x8_00),
-  waitFrames: 200
-});
-
-/// Run the recovered script model exactly as play runs it, from the pickup to the frame the
-/// execution parks on its `poll-wait`. Whatever row this leaves held is by construction a row
-/// live play produces, so the rule is measured against the model rather than restated.
-const midWait = (trigger: number): ScriptState => {
-  let state = fireTrigger(initialScriptState(), trigger, rules()).state;
-  for (let frame = 0; frame < 4096; frame += 1) {
-    const execution = state.execution;
-    if (
-      execution !== null &&
-      state.message === null &&
-      SCRIPTS[execution.script].ops[execution.step]?.kind === 'poll-wait'
-    ) {
-      return state;
-    }
-    state = runFrame(state, rules()).state;
-  }
-  throw new Error('the script never reached its wait');
-};
-
-const waiting = (
-  trigger: number,
-  resident: string,
-  state: ScriptState = midWait(trigger)
-) => {
-  const value = record();
-  carry(value, [resident]);
-  value.snapshot.script = {
-    balance: state.balance,
-    carried: state.carried,
-    counter: state.counter,
-    display: state.display,
-    displayDuration: state.displayDuration,
-    encounter: state.encounter,
-    execution: state.execution,
-    flags: state.flags,
-    key: state.key,
-    message: state.message,
-    noise: state.noise,
-    pending: state.pending,
-    read: state.read,
-    reward: state.reward,
-    triggers: state.triggers.map(({ armed, index }) => ({ armed, index })),
-    wish: state.wish,
-    zaps: state.zaps
-  };
-  return value;
-};
-
-const held = (value: ReturnType<typeof record>, cells: string) => {
-  value.snapshot.script = {
-    ...value.snapshot.script,
-    display: { cells, kind: 'held', plane: 0 }
-  };
-  return value;
 };
 
 describe('body-aware Save Snapshot admission', () => {
@@ -250,12 +161,6 @@ describe('body-aware Save Snapshot admission', () => {
       instance: 'object-slot-183',
       residence: { ...surface(4), body: 'body-11' }
     });
-    value.snapshot.script = {
-      ...value.snapshot.script,
-      triggers: value.snapshot.script.triggers.map(t =>
-        t.index === 2 ? { ...t, armed: false } : t
-      )
-    };
     expect(decode(value)).toEqual(value);
   });
 
@@ -291,19 +196,11 @@ describe('body-aware Save Snapshot admission', () => {
     expect(decode(value)).toEqual(value);
   });
 
-  test('normalizes omitted legacy schema-4 continuation fields', () => {
-    const value = record();
-    const expected = record();
-    Reflect.deleteProperty(value.snapshot, 'briefcaseStore');
-    Reflect.deleteProperty(value.snapshot, 'pendingBriefcaseDrop');
-    expect(decode(value)).toEqual(expected);
-  });
-
-  test('rejects partially omitted continuation fields', () => {
+  test('requires both briefcase continuation fields', () => {
     for (const field of ['briefcaseStore', 'pendingBriefcaseDrop']) {
       const value = record();
       Reflect.deleteProperty(value.snapshot, field);
-      expect(() => decode(value)).toThrow(/continuation/);
+      expect(() => decode(value)).toThrow(field);
     }
   });
 
@@ -353,10 +250,28 @@ describe('body-aware Save Snapshot admission', () => {
     expect(() => decode(value)).toThrow();
   });
 
+  test('resumes the Limo instructions during a hold and the following timed wait', () => {
+    for (const frames of [100, 650]) {
+      const value = record();
+      value.snapshot.script = storyAt(2, frames);
+      const row = value.snapshot.script.display;
+      expect(row.display.kind).toBe('held');
+      expect(row.message === null).toBe(frames === 650);
+      expect(decode(value)).toEqual(value);
+      if (row.message) {
+        value.snapshot.script.display = {
+          ...row,
+          display: { cells: ' '.repeat(48), kind: 'held', plane: 0 }
+        };
+        expect(() => decode(value)).toThrow('presenting message row');
+      }
+    }
+  });
+
   test('rejects an unowned scrolling display', () => {
     const value = record();
-    value.snapshot.script = {
-      ...value.snapshot.script,
+    value.snapshot.script.display = {
+      ...value.snapshot.script.display,
       display: {
         id: 'system-string-2',
         kind: 'scrolling',
@@ -368,7 +283,7 @@ describe('body-aware Save Snapshot admission', () => {
         }
       }
     };
-    expect(() => decode(value)).toThrow(/display/);
+    expect(() => decode(value)).toThrow(/scrolling/);
   });
 
   test('retains system messages before the key trigger, during and after presentation', () => {
@@ -378,8 +293,8 @@ describe('body-aware Save Snapshot admission', () => {
       'system-string-9'
     ] as const) {
       const value = record();
-      value.snapshot.script = {
-        ...value.snapshot.script,
+      value.snapshot.script.display = {
+        ...value.snapshot.script.display,
         display: {
           id,
           kind: 'scrolling',
@@ -393,8 +308,8 @@ describe('body-aware Save Snapshot admission', () => {
         message: { id, offset: 0, remainingFrames: 200 }
       };
       expect(decode(value)).toEqual(value);
-      value.snapshot.script = {
-        ...value.snapshot.script,
+      value.snapshot.script.display = {
+        ...value.snapshot.script.display,
         display: { cells: 'MESSAGE'.padEnd(48), kind: 'held', plane: 0 },
         message: null
       };
@@ -548,81 +463,5 @@ describe('body-aware Save Snapshot admission', () => {
     expect(validStructureResidence(catalogue, { ...key, level: 1 })).toBe(
       false
     );
-  });
-});
-
-describe('a suspended Damocles Script holds the row it last wrote', () => {
-  test('restores the limo key mid-wait exactly as play left it', () => {
-    const value = waiting(2, 'object-slot-183');
-    expect(value.snapshot.script.display).toEqual({
-      cells: effectiveMessageRow(presentedText(strings, 'script2-inline-3')!),
-      kind: 'held',
-      plane: 0
-    });
-    expect(decode(value)).toEqual(value);
-  });
-
-  test('refuses a blank or unrelated row inside the limo key wait', () => {
-    expect(() =>
-      decode(held(waiting(2, 'object-slot-183'), ' '.repeat(48)))
-    ).toThrow(/the row it last wrote/);
-    expect(() =>
-      decode(
-        held(
-          waiting(2, 'object-slot-183'),
-          effectiveMessageRow(presentedText(strings, 'script2-inline-1')!)
-        )
-      )
-    ).toThrow(/the row it last wrote/);
-  });
-
-  test('leaves a wait its own script has written nothing before unconstrained', () => {
-    // Trigger 62's wait is its first operation, so the row it sits on came from whatever
-    // presented before the pickup -- a finished response's blank clearing line, or none at all.
-    const value = waiting(62, 'object-slot-94');
-    expect(value.snapshot.script.display).toEqual({
-      cells: ' '.repeat(48),
-      kind: 'held',
-      plane: 0
-    });
-    expect(decode(value)).toEqual(value);
-    const inherited = held(
-      waiting(62, 'object-slot-94'),
-      effectiveMessageRow(presentedText(strings, 'script6-inline-2')!)
-    );
-    expect(decode(inherited)).toEqual(inherited);
-  });
-
-  test('resumes a refusal presented during the limo key wait, and the row it leaves', () => {
-    // `$05481A` presents a refusal whenever the gate is down, so a Trading Post refusal can
-    // present between the script's lines; the wait counter runs on beneath it.
-    let state = presentSystemMessage(
-      midWait(2),
-      'system-string-11',
-      rules()
-    ).state;
-    for (let frame = 0; frame < 400 && state.execution !== null; frame += 1) {
-      const value = waiting(2, 'object-slot-183', state);
-      expect(decode(value)).toEqual(value);
-      state = runFrame(state, rules()).state;
-    }
-  });
-
-  test('refuses a held row that is not the message presenting over it', () => {
-    const value = record();
-    value.snapshot.script = {
-      ...value.snapshot.script,
-      display: { cells: 'NOT THE MESSAGE'.padEnd(48), kind: 'held', plane: 0 },
-      message: { id: 'system-string-2', offset: 0, remainingFrames: 100 }
-    };
-    expect(() => decode(value)).toThrow(/presenting message row/);
-    expect(
-      decode(
-        held(
-          value,
-          effectiveMessageRow(presentedText(strings, 'system-string-2')!)
-        )
-      )
-    ).toEqual(value);
   });
 });

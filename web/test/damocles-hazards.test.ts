@@ -18,12 +18,12 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
-import type { Effect } from '../src/damocles/script.ts';
 import {
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import { stackBytesUnder } from '../src/damocles/stackBytes.ts';
+import type { Effect } from '../src/damocles/story.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
@@ -363,29 +363,6 @@ describe('Environmental Hazards in a session (#1214)', () => {
       pressure: 0,
       temperature: 0
     });
-  });
-
-  test('a schema-31 record migrates unchanged', () => {
-    const identity = damoclesSaveIdentity(
-      content.catalogue,
-      content.presentationSha256
-    );
-    const record = JSON.parse(
-      encodeDamoclesSave({
-        identity,
-        savedAt: '2026-12-08T12:00:00Z',
-        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-        snapshot: new DamoclesSession(content).captureResume(),
-        where: 'ERIS'
-      })
-    ) as Record<string, unknown>;
-    expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBe(33);
-    const decoded = decodeDamoclesSave(
-      JSON.stringify({ ...record, schemaVersion: 31 }),
-      identity,
-      content
-    );
-    expect(decoded.schemaVersion).toBe(33);
   });
 
   test('boarding during a countdown ends it and silences the alarm', () => {

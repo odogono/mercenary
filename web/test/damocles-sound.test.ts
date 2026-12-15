@@ -5,11 +5,11 @@ import {
   type DamoclesCue,
   type PsgSink
 } from '../src/damocles/psg.ts';
-import type { Effect } from '../src/damocles/script.ts';
 import {
   DamoclesSoundPresenter,
   type DamoclesSoundCommand
 } from '../src/damocles/sound.ts';
+import type { Effect } from '../src/damocles/story.ts';
 import type { SoundBatch, SoundTransport } from '../src/sound/presenter.ts';
 import { Ym2149 } from '../src/sound/ym2149.ts';
 import {

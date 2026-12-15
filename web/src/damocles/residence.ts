@@ -6,7 +6,7 @@ import {
   type Instance
 } from '../catalogue/data.ts';
 import type { Vector3 } from '../orientation/index.ts';
-import { SCRIPT_FOR_TRIGGER, TRIGGER_FOR_RESIDENT } from './scripts.ts';
+import { TRIGGER_FOR_RESIDENT } from './gameplay.ts';
 import type { ErisPlacement } from './world.ts';
 
 /// The raw-coordinate unit used by the Damocles surface grid.  A catalogue location is in
@@ -463,7 +463,7 @@ export const generateAcceptanceMatrix = (
   const responses: Readonly<Record<string, string>> = Object.fromEntries(
     Object.entries(TRIGGER_FOR_RESIDENT).map(([instance, trigger]) => [
       instance,
-      SCRIPT_FOR_TRIGGER[trigger]!
+      `damocles.script.slot-${trigger}`
     ])
   );
   const rows = admitted.flatMap(({ body, poses }) =>

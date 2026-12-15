@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { ready, skipArrival } from './damocles-play.ts';
+import { damoclesSaveSlot, ready, skipArrival } from './damocles-play.ts';
 
 declare global {
   interface Window {
@@ -431,6 +431,10 @@ test('/damocles boots the Damocles Gameplay Session on foot at Eris Capital Spac
   expect(requests).not.toContain('/payload/world.json');
   expect(requests).not.toContain('/settings.json');
   expect(requests).not.toContain('/src/shell/boot.ts');
+  expect(requests).toContain('/src/damocles/talk/engine.ts');
+  for (const name of ['engine', 'script', 'scripts']) {
+    expect(requests).not.toContain(`/src/damocles/${name}.ts`);
+  }
 
   const panel = page.locator('#panel-damocles');
   await expect(panel.locator('[data-field=locationName]')).toHaveText('ERIS');
@@ -467,7 +471,8 @@ test('/damocles boots the Damocles Gameplay Session on foot at Eris Capital Spac
   const triangles = Number(await frame.getAttribute('data-triangles'));
   expect(triangles).toBeGreaterThan(100);
   expect(triangles).toBeLessThan(1000);
-  await expect(frame).toHaveAttribute('data-unresolved', '22');
+  // Empty placements with a structure selector are resolved (#1022).
+  await expect(frame).toHaveAttribute('data-unresolved', '0');
 
   await testInfo.attach('damocles-start', {
     body: await page.screenshot(),
@@ -528,11 +533,9 @@ test('the arrow keys walk the player and the Session Resume is Damocles-only', a
   expect(Number(await frame.getAttribute('data-z'))).toBeCloseTo(walkedZ, 3);
 });
 
-test('a resume naming a structure the Catalogue no longer has starts a new game', async ({
-  page
-}) => {
+test('a resume naming a retired structure opens recovery', async ({ page }) => {
   // Written while the port bound a retired Instance (#673): it decodes, the session refuses
-  // to bind it, and the reload must still reach a playable new game rather than a black screen.
+  // to bind it, and the reload must still reach the recovery menu.
   await page.goto('/damocles');
   const frame = page.locator('#frame');
   await ready(page);
@@ -777,4 +780,75 @@ test('the Cell Readout prints a negative axis in red off the workspace', async (
     ['08', 'false', 'rgb(0, 0, 0)']
   ]);
   await page.screenshot({ path: testInfo.outputPath('cell-readout.png') });
+});
+
+test('Damocles keeps a pre-switch Resume until New Game', async ({ page }) => {
+  const old = JSON.stringify({
+    schemaVersion: 33,
+    snapshot: { script: { execution: null } }
+  });
+  await page.addInitScript(({ key, old }) => localStorage.setItem(key, old), {
+    key: DAMOCLES_RESUME_KEY,
+    old
+  });
+  await page.goto('/damocles');
+  await ready(page);
+  await expect(page.locator('#status')).toContainText('START A NEW GAME');
+  const read = () =>
+    page.evaluate(key => localStorage.getItem(key), DAMOCLES_RESUME_KEY);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  expect(await read()).toBe(old);
+  const start = page.locator('#new-game');
+  await start.click();
+  expect(await read()).toBe(old);
+  await start.click();
+  await skipArrival(page);
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  );
+  expect(JSON.parse((await read())!).schemaVersion).toBe(34);
+});
+
+test('an unreadable Group survives recovery until a compatible slot loads', async ({
+  page
+}) => {
+  await page.goto('/damocles');
+  await ready(page);
+  const valid = await page.evaluate(
+    key => localStorage.getItem(key),
+    DAMOCLES_RESUME_KEY
+  );
+  const damaged = JSON.parse(valid!);
+  damaged.snapshot.script.talk.group = 'AAAA';
+  const invalid = JSON.stringify(damaged);
+  await page.addInitScript(
+    ({ invalid, resume, slot, valid }) => {
+      localStorage.setItem(resume, invalid);
+      localStorage.setItem(slot, valid);
+    },
+    {
+      invalid,
+      resume: DAMOCLES_RESUME_KEY,
+      slot: damoclesSaveSlot(1),
+      valid: valid!
+    }
+  );
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('#status')).toContainText('START A NEW GAME');
+  await page.locator('[data-goto="saves"]').click();
+  const read = (key: string) =>
+    page.evaluate(key => localStorage.getItem(key), key);
+  await page.locator('[data-slot="2"] [data-action="save"]').click();
+  expect(await read(damoclesSaveSlot(2))).toBeNull();
+  expect(await read(DAMOCLES_RESUME_KEY)).toBe(invalid);
+  await page.locator('[data-slot="1"] [data-action="load"]').click();
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-layer',
+    'none'
+  );
+  expect(
+    JSON.parse((await read(DAMOCLES_RESUME_KEY))!).snapshot.script.talk.group
+  ).not.toBe('AAAA');
+  expect(await read(damoclesSaveSlot(1))).toBe(valid);
 });

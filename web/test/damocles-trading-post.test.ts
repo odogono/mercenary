@@ -8,7 +8,6 @@ import {
   damoclesWhere,
   decodeDamoclesSave
 } from '../src/damocles/save.ts';
-import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -190,7 +189,7 @@ const headTo = (session: DamoclesSession, slot: number): void => {
 
 /// Let a presented message scroll away, so the next can present.
 const clearMessage = (session: DamoclesSession): void => {
-  const message = () => session.captureResume().script.message;
+  const message = () => session.captureResume().script.display.message;
   for (let tick = 0; tick < 600 && message() !== null; tick += 1) {
     session.advance(0.1);
   }
@@ -246,7 +245,10 @@ describe('a Damocles Trading Post', () => {
       const resume = inTradingRoom().captureResume();
       const session = new DamoclesSession(content, {
         ...resume,
-        script: { ...resume.script, balance: FRIDGE_BUY - 1 }
+        script: {
+          ...resume.script,
+          gameplay: { ...resume.script.gameplay, balance: FRIDGE_BUY - 1 }
+        }
       });
       expect(session.takeObject(FRIDGE).kind).toBe('unaffordable');
       expect(presenting(session)).toBe('system-string-12');
@@ -374,7 +376,7 @@ describe('a Damocles Trading Post', () => {
   );
 
   test(
-    'keeps its words across a Save and resumes a Save from before the economy bound',
+    'keeps its words across a Save and refuses a record without them',
     () => {
       const session = inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
@@ -408,27 +410,6 @@ describe('a Damocles Trading Post', () => {
       expect(() => decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION, older))).toThrow(
         /tradingPost must be a record/
       );
-      // A schema 27 Save rebinds: the FRIDGE is carried, so the bind offers nothing, and
-      // entering quotes it at the Sell Rate.
-      const migrated = decode(
-        saved(27, {
-          ...older,
-          script: {
-            ...older.script,
-            triggers: older.script.triggers.filter(
-              item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
-            )
-          }
-        })
-      );
-      expect(migrated.tradingPost).toBeUndefined();
-      expect(words(new DamoclesSession(content, migrated))).toEqual({
-        buyRate: 18,
-        lastOffered: 0,
-        offered: 0,
-        quote: FRIDGE_SELL,
-        sellRate: 12
-      });
     },
     WALKS
   );
@@ -648,7 +629,10 @@ describe('the Quote Readout at Snow Island', () => {
       const resume = arrived.captureResume();
       const session = new DamoclesSession(content, {
         ...resume,
-        script: { ...resume.script, balance: 5_400_000 }
+        script: {
+          ...resume.script,
+          gameplay: { ...resume.script.gameplay, balance: 5_400_000 }
+        }
       });
       walkToNode(session, TRADING_ROOM, megaTrading);
       expect(readout(session)).toBe('     40 000-00');

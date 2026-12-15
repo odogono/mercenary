@@ -30,7 +30,6 @@ const EAGLE = 'object-slot-3';
 const EAGLE_KEY = 'object-slot-181';
 /// The Damocles Script trigger that taking the Eagle's key fires (`scripts.ts`), which a Save
 /// that carries the key must show as fired.
-const EAGLE_KEY_TRIGGER = 5;
 
 const frame = (page: Page) => page.locator('#frame');
 const attribute = async (page: Page, name: string): Promise<number> =>
@@ -115,7 +114,6 @@ interface SavedRecord {
       instance: string;
       residence: { kind: string; placementClass: number };
     }[];
-    script: { triggers: { armed: boolean; index: number }[] };
   };
 }
 
@@ -150,12 +148,6 @@ const boardEagle = async (page: Page): Promise<void> => {
       residence: { kind: 'carried', placementClass: key.placementClass }
     }
   ];
-  record.snapshot.script.triggers = record.snapshot.script.triggers.map(
-    trigger =>
-      trigger.index === EAGLE_KEY_TRIGGER
-        ? { ...trigger, armed: false }
-        : trigger
-  );
   record.snapshot.pose.position = {
     x: eagle.location!.position[0]! * 65_536 + 150,
     y: 63,

@@ -1,31 +1,24 @@
-/// The shipped engine until the NorthTalk playthroughs pass (ADR 0101).
-import { displayCells } from './display.ts';
-import { queueRead, wishDue } from './messages.ts';
-import type { DamoclesSaveScript } from './save.ts';
+/// Original interpreter for isolated handler comparisons only (ADR 0101).
+import { displayCells } from '../../src/damocles/display.ts';
+import { queueRead, wishDue } from '../../src/damocles/messages.ts';
+import { landingTrigger } from '../../src/damocles/spacePolicy.ts';
+import {
+  type Engine,
+  type Story,
+  type StoryWorld
+} from '../../src/damocles/story.ts';
 import {
   fireTrigger,
   initialScriptState,
   latchKey,
   presentSystemMessage,
   runFrame,
-  scriptForSave,
-  scriptFromSave,
   type ScriptState,
   type ScriptTransition
 } from './script.ts';
 import { TRIGGER_FOR_RESIDENT } from './scripts.ts';
-import { landingTrigger } from './spacePolicy.ts';
-import {
-  ORIGINAL_SCHEMA,
-  type Engine,
-  type Story,
-  type StoryWorld
-} from './story.ts';
 
-const create = (
-  world: StoryWorld,
-  saved?: DamoclesSaveScript
-): Story<DamoclesSaveScript> => {
+const create = (world: StoryWorld, saved?: ScriptState): Story<ScriptState> => {
   const separate = ({
     balance,
     carried,
@@ -44,7 +37,7 @@ const create = (
     };
     return script;
   };
-  let script = separate(saved ? scriptFromSave(saved) : initialScriptState());
+  let script = separate(saved ?? initialScriptState());
   // Rebuild each input from live facts, including any trade, inventory
   // operation or noise step since the last transition.
   const input = (): ScriptState => {
@@ -73,7 +66,7 @@ const create = (
     get busy() {
       return script.message !== null || script.execution !== null;
     },
-    capture: () => scriptForSave(input()),
+    capture: input,
     get cells() {
       const { display } = script;
       return displayCells(
@@ -86,6 +79,7 @@ const create = (
     ending: fire,
     keyMake(code) {
       script = latchKey(script, code);
+      return true;
     },
     landed: body => fire(landingTrigger(body * 4)),
     get messages() {
@@ -110,6 +104,5 @@ const create = (
 };
 
 export const engine = {
-  create,
-  schema: ORIGINAL_SCHEMA
-} as const satisfies Engine<DamoclesSaveScript>;
+  create
+} as const satisfies Engine<ScriptState>;

@@ -18,21 +18,12 @@ import {
 } from '../src/damocles/resume.ts';
 import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
-  NEW_GAME_FORM_CLOCK,
   damoclesSaveIdentity,
   decodeDamoclesSave,
   encodeDamoclesSave,
-  initialDamoclesSaveScript,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import { createDamoclesSavePersistence } from '../src/damocles/saves.ts';
-import {
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS,
-  TRIGGER_FOR_RESIDENT
-} from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -54,33 +45,8 @@ import { titleStorageKeys } from '../src/shell/title.ts';
 import { structureRegionAt } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { comparable, initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The fields an older record does not carry: the form counters (#805), the Trading Post
-/// words (#1024), the Carried Stack's bytes (#1035) and the Selected Island (#1293).
-const withoutLaterSchemaFields = ({
-  formClock,
-  selectedIsland,
-  stackBytes,
-  tradingPost,
-  ...rest
-}: DamoclesSaveSnapshot): Omit<
-  DamoclesSaveSnapshot,
-  'formClock' | 'selectedIsland' | 'stackBytes' | 'tradingPost'
-> => {
-  void formClock;
-  void selectedIsland;
-  void stackBytes;
-  void tradingPost;
-  return rest;
-};
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 /// Boarding and leaving against the #407 contract, docs/design/damocles-boarding-admission.md.
 ///
@@ -160,16 +126,8 @@ const standingAt = (
         )!.placementClass!
       }
     })),
-    // Carrying a pickup trigger's object means its trigger has fired, as a Save must say.
     running: false,
-    script: {
-      ...initialDamoclesSaveScript(),
-      triggers: initialDamoclesSaveScript().triggers.map(trigger =>
-        carried.some(id => TRIGGER_FOR_RESIDENT[id] === trigger.index)
-          ? { ...trigger, armed: false }
-          : trigger
-      )
-    },
+    script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
     structure:
@@ -801,12 +759,16 @@ describe('Occupancy across a Save and a Session Resume', () => {
     expect(restored.snapshot.residents.map(item => item.id)).not.toContain(
       LIMO
     );
-    expect(restored.captureResume()).toEqual(session.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(session.captureResume())
+    );
 
     // Leaving the restored session reaches the state leaving the original does.
     expect(session.leave()).toEqual({ kind: 'left' });
     expect(restored.leave()).toEqual({ kind: 'left' });
-    expect(restored.captureResume()).toEqual(session.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(session.captureResume())
+    );
   });
 
   test('a Save taken on foot after leaving restores on foot with the craft resident at the leave position', () => {
@@ -821,7 +783,9 @@ describe('Occupancy across a Save and a Session Resume', () => {
         ?.residence
     ).toMatchObject({ body: 'body-11', position: placedAt(LIMO) });
     expect(restored.snapshot.selection).toMatchObject({ instance: LIMO });
-    expect(restored.captureResume()).toEqual(session.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(session.captureResume())
+    );
   });
 
   test('the Session Resume carries the same state and restores identically', () => {
@@ -832,11 +796,15 @@ describe('Occupancy across a Save and a Session Resume', () => {
     if (read.kind !== 'restored') {
       throw new Error(`Session Resume was ${read.kind}`);
     }
-    expect(read.snapshot).toEqual(decoded(encoded(session.captureResume())));
+    expect(comparable(read.snapshot)).toEqual(
+      comparable(decoded(encoded(session.captureResume())))
+    );
     const restored = new DamoclesSession(content, read.snapshot);
     expect(restored.snapshot.occupancy).toEqual(session.snapshot.occupancy);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
-    expect(restored.captureResume()).toEqual(session.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(session.captureResume())
+    );
   });
 
   test('a schema 5 record is refused whole, leaving the live session and the stored Save untouched', () => {
@@ -856,7 +824,7 @@ describe('Occupancy across a Save and a Session Resume', () => {
       }
     });
     map.set(keys.save(1), schema5);
-    const before = JSON.stringify(live.captureResume());
+    const before = JSON.stringify(comparable(live.captureResume()));
     const persistence = createDamoclesSavePersistence({
       capture: () => ({ snapshot: session.captureResume(), where: 'ERIS' }),
       catalogue: content.catalogue,
@@ -873,7 +841,7 @@ describe('Occupancy across a Save and a Session Resume', () => {
 
     expect(persistence.load(1).kind).toBe('failed');
     expect(session).toBe(live);
-    expect(JSON.stringify(session.captureResume())).toBe(before);
+    expect(JSON.stringify(comparable(session.captureResume()))).toBe(before);
     expect(map.get(keys.save(1))).toBe(schema5);
     expect(() => decoded(schema5)).toThrow(/schema 5/);
   });
@@ -963,7 +931,9 @@ const inStep = (
 ): void => {
   play(session);
   play(twin);
-  expect(session.captureResume()).toEqual(twin.captureResume());
+  expect(comparable(session.captureResume())).toEqual(
+    comparable(twin.captureResume())
+  );
   expect(session.snapshot.pose).toEqual(twin.snapshot.pose);
   expect(session.snapshot.craft).toEqual(twin.snapshot.craft);
   expect(cues(session)).toEqual(cues(twin));
@@ -974,27 +944,6 @@ const partPass = (session: DamoclesSession): void => {
   session.advance(
     (content.doc.time.ticksPerPass - 1) / content.doc.time.vblHertz
   );
-};
-
-/// A schema-13 or older record's script: the six pickup triggers, and no landing state (#576).
-const olderScript = (script: DamoclesSaveSnapshot['script']) => {
-  const { encounter: _e, flags: _f, noise: _n, ...older } = script;
-  return {
-    ...older,
-    triggers: older.triggers.filter(({ index }) =>
-      [2, 5, 6, 11, 20, 62].includes(index)
-    )
-  };
-};
-
-/// A current record as schema 11 wrote it: no craft words, no angle bytes and no space words.
-const schema11 = (snapshot: DamoclesSaveSnapshot): string => {
-  const { angleBytes: _a, craft: _c, spaceMemory: _m, ...older } = snapshot;
-  return JSON.stringify({
-    ...JSON.parse(encoded(snapshot)),
-    schemaVersion: 11,
-    snapshot: { ...older, script: olderScript(snapshot.script) }
-  });
 };
 
 /// #1293: the original's Load restores the Selected Island `$78A2` and does not search
@@ -1051,22 +1000,9 @@ describe('the Selected Island across a Save (#1293)', () => {
     cues(session);
     const resumed = new DamoclesSession(content, decoded(encoded(saved)));
     expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
-    expect(resumed.captureResume()).toEqual(saved);
+    expect(comparable(resumed.captureResume())).toEqual(comparable(saved));
     inStep(resumed, session, each => passes(each, 3));
     expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
-  });
-
-  test('a schema-32 Save in the strip holds no island, so its first question searches DION EAST', () => {
-    const saved = intoTheStrip().captureResume();
-    const older = decodeDamoclesSave(
-      JSON.stringify({ ...JSON.parse(encoded(saved)), schemaVersion: 32 }),
-      identity(),
-      saveContent()
-    );
-    expect(older.snapshot.selectedIsland).toBeUndefined();
-    const searched = new DamoclesSession(content, older.snapshot);
-    expect(searched.snapshot.landSea).toBe('sea');
-    expect(searched.captureResume().selectedIsland).toBe(DION_EAST);
   });
 
   test('refuses a Selected Island that is not on the saved Body', () => {
@@ -1157,7 +1093,7 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     const restored = roundTrip(session);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
     expect(restored.snapshot.craft).toEqual(session.snapshot.craft);
-    expect(restored.captureResume()).toEqual(saved);
+    expect(comparable(restored.captureResume())).toEqual(comparable(saved));
     const at = session.snapshot.pose.position;
     inStep(restored, session, each => passes(each, 30, { turn: -1 }));
     const moved = session.snapshot.pose.position;
@@ -1199,7 +1135,9 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     };
     play(resumed);
     inStep(restored, session, play);
-    expect(resumed.captureResume()).toEqual(session.captureResume());
+    expect(comparable(resumed.captureResume())).toEqual(
+      comparable(session.captureResume())
+    );
     expect(session.snapshot.pose.position.y).not.toBe(pose.position.y);
     expect(session.snapshot.occupancy).toEqual({
       instance: EAGLE,
@@ -1232,69 +1170,7 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     const restored = roundTrip(session);
     expect(heading(restored)).toBe(heading(session)!);
     expect(heading(restored)).not.toBe(heading(aboardLimo()));
-    expect(restored.captureResume()).toEqual(saved);
-  });
-
-  test('a schema-11 record aboard is migrated to the boarding preset, facing the saved heading', () => {
-    const session = aboardLimo();
-    session.throttleKey(0x05);
-    passes(session, 12, { turn: 1 });
-    const record = decodeDamoclesSave(
-      schema11(session.captureResume()),
-      identity(),
-      saveContent()
-    );
-    expect(record.schemaVersion).toBe(DAMOCLES_SAVE_SCHEMA_VERSION);
-    expect(record.snapshot.craft).toBeNull();
-    expect(record.snapshot.angleBytes).toEqual([]);
-
-    const restored = new DamoclesSession(content, record.snapshot);
-    const zero = content.catalogue.craft!.constants.zero.operand >>> 0;
-    expect(restored.snapshot.occupancy).toEqual({
-      instance: LIMO,
-      kind: 'aboard'
-    });
-    expect(restored.snapshot.craft).toMatchObject({
-      held: null,
-      panelSpeed: 0,
-      speed: zero,
-      throttle: zero
-    });
-    const pose = restored.snapshot.pose;
-    expect(pose.position).toEqual(session.snapshot.pose.position);
-    expect(pose.heading).toBeCloseTo(session.snapshot.pose.heading, 12);
-    expect(pose.pitch).toBe(0);
-    expect(restored.captureResume().craft).toMatchObject({
-      contact: 0x3f,
-      passTicks: 0,
-      turnRate: zero
-    });
-    // It drives again from rest.
-    restored.throttleKey(0x05);
-    passes(restored, 10);
-    expect(restored.snapshot.craft?.panelSpeed).toBeGreaterThan(0);
-  });
-
-  test('a schema-11 record on foot loads as it did, and schema 10 is still refused', () => {
-    const session = aboardLimo();
-    session.leave();
-    const current = session.captureResume();
-    const migrated = decoded(schema11(current));
-    // The drive stepped the noise pointer, which a migrated record restarts from New Game's.
-    // An older record carries no form counters (#805).
-    expect(migrated.formClock).toBeUndefined();
-    expect(withoutLaterSchemaFields(migrated)).toEqual({
-      ...withoutLaterSchemaFields(current),
-      angleBytes: [],
-      encounter: null,
-      script: { ...current.script, noise: NEW_GAME_NOISE },
-      spaceMemory: null
-    });
-    const schema10 = JSON.stringify({
-      ...JSON.parse(schema11(current)),
-      schemaVersion: 10
-    });
-    expect(() => decoded(schema10)).toThrow(/schema 10/);
+    expect(comparable(restored.captureResume())).toEqual(comparable(saved));
   });
 
   test('craft words that contradict Occupancy, their bounds or the Pose are refused', () => {
@@ -1551,7 +1427,7 @@ describe('launch and space (#566)', () => {
         )
       ).toEqual(['time needs a Body underfoot']);
     }
-    expect(session.captureResume()).toEqual(before);
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
   });
 
   test('launches aloft, swings the nose down, climbs backwards into space and turns there', () => {
@@ -1686,10 +1562,6 @@ describe('launch and space (#566)', () => {
       x: Math.floor(landed.pose.position.x / 0x1_00_00) - origin.x,
       z: Math.floor(landed.pose.position.z / 0x1_00_00) - origin.z
     });
-    // The landing launched LACHESIS's `$26`, which is spent whichever way its draw went.
-    expect(
-      session.captureResume().script.triggers.find(item => item.index === 0x26)
-    ).toEqual({ armed: false, index: 0x26 });
     expect(landed.message).toBeNull();
     // Nose down under power to the surface: at sea there, the landing handler keeps the
     // player aboard.
@@ -1714,7 +1586,9 @@ describe('launch and space (#566)', () => {
 const resumed = (session: DamoclesSession): DamoclesSession => {
   cues(session);
   const restored = roundTrip(session);
-  expect(restored.captureResume()).toEqual(session.captureResume());
+  expect(comparable(restored.captureResume())).toEqual(
+    comparable(session.captureResume())
+  );
   expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
   expect(restored.snapshot.craft).toEqual(session.snapshot.craft);
   return restored;
@@ -1827,61 +1701,6 @@ describe('a Save in space and during the launch swing (#568)', () => {
     inStep(restored, session, each => passes(each, 30, { turn: -1 }));
   });
 
-  test('a schema-12 record in space enters space afresh from its Body, as it did', () => {
-    const session = aloft();
-    const aboard = session.captureResume();
-    const { space: _s, swing: _w, ...words } = aboard.craft!;
-    const { spaceMemory: _m, ...older } = aboard;
-    const record = JSON.stringify({
-      ...JSON.parse(encoded(aboard)),
-      schemaVersion: 12,
-      snapshot: {
-        ...older,
-        craft: { ...words, enteringSpace: true },
-        script: olderScript(older.script)
-      }
-    });
-    const snapshot = decoded(record);
-    expect(snapshot.craft).toMatchObject({ space: 'entry', swing: false });
-    expect(snapshot.spaceMemory).toBeNull();
-    const restored = new DamoclesSession(content, snapshot);
-    expect(restored.snapshot.craft?.space).toMatchObject({
-      nearest: 'body-11',
-      position: { x: -630_000, y: 64, z: 390_000 }
-    });
-    expect(restored.snapshot.pose.position).toEqual(aboard.pose.position);
-    // Its next Save is a current one in space, which resumes as it stands.
-    passes(restored, 5, { turn: 1 });
-    const again = roundTrip(restored);
-    expect(again.captureResume()).toEqual(restored.captureResume());
-
-    // Aboard on a Body, a schema-12 record has no swing and the first world's space words.
-    const ground = decoded(
-      JSON.stringify({
-        ...JSON.parse(record),
-        snapshot: {
-          ...older,
-          craft: { ...words, enteringSpace: false },
-          script: olderScript(older.script)
-        }
-      })
-    );
-    expect(ground.craft).toMatchObject({ space: null, swing: false });
-    const onGround = new DamoclesSession(content, ground);
-    // The flight stepped the noise pointer, which a migrated record restarts from New Game's,
-    // and the form counters start again (#805).
-    expect(onGround.captureResume()).toEqual({
-      ...aboard,
-      formClock: NEW_GAME_FORM_CLOCK,
-      script: { ...aboard.script, noise: NEW_GAME_NOISE },
-      spaceMemory: {
-        nearest: content.catalogue.craft!.boot.nearest.value,
-        pitchRate: content.catalogue.craft!.boot.pitchRate.value,
-        range: content.catalogue.craft!.boot.range.value
-      }
-    });
-  });
-
   test('space words no flight leaves are refused', () => {
     const session = aloft();
     session.launchCraft();
@@ -1934,7 +1753,10 @@ const seeded = (noise: number): DamoclesSession => {
   const snapshot = onDion().captureResume();
   return new DamoclesSession(content, {
     ...snapshot,
-    script: { ...snapshot.script, noise }
+    script: {
+      ...snapshot.script,
+      gameplay: { ...snapshot.script.gameplay, noise }
+    }
   });
 };
 const messages = (session: DamoclesSession, frames: number): string[] => {
@@ -1959,7 +1781,7 @@ describe('the landing messages (#576)', () => {
   beforeAll(() => {
     const session = seeded(0);
     flyToLachesis(session);
-    flight = session.captureResume().script.noise - 1;
+    flight = session.captureResume().script.gameplay.noise - 1;
   });
   const drawnAt = (shown: boolean): number => {
     const start = Array.from({ length: 0x8_00 }, (_, k) => k).find(
@@ -1971,27 +1793,7 @@ describe('the landing messages (#576)', () => {
     const session = seeded(drawnAt(true));
     flyToLachesis(session);
     session.drainEffects();
-    const landed = session.captureResume().script;
-    expect(landed.execution).toMatchObject({
-      script: 'damocles.script.slot-38',
-      step: 2
-    });
     expect(session.snapshot.message).toBeNull();
-    // A one-shot trigger is disarmed as its script launches, so a Save cannot hold both.
-    const saved = session.captureResume();
-    expect(() =>
-      decoded(
-        encoded({
-          ...saved,
-          script: {
-            ...saved.script,
-            triggers: saved.script.triggers.map(item =>
-              item.index === 0x26 ? { ...item, armed: true } : item
-            )
-          }
-        })
-      )
-    ).toThrow('trigger 38 is armed while its own script is running');
     // The craft flies on while the script waits: stepping the pointer does not disturb it.
     const first = messages(session, 101);
     expect(first).toEqual([inlineText('script38-inline-1')]);
@@ -2003,19 +1805,14 @@ describe('the landing messages (#576)', () => {
       ''
     ]);
     expect(restored.captureResume().script).toMatchObject({
-      execution: null,
-      message: null
+      display: { message: null },
+      talk: { dialogue: [] }
     });
   });
 
   test('a draw below $A000 presents nothing and spends the trigger all the same', () => {
     const session = seeded(drawnAt(false));
     flyToLachesis(session);
-    const script = session.captureResume().script;
-    expect(script.execution).toBeNull();
-    expect(script.triggers.find(item => item.index === 0x26)?.armed).toBe(
-      false
-    );
     expect(messages(session, 800)).toEqual([]);
   });
 
@@ -2030,7 +1827,10 @@ describe('the landing messages (#576)', () => {
       decoded(
         encoded({
           ...snapshot,
-          script: { ...snapshot.script, encounter: 1, flags: 0x00_02 }
+          script: {
+            ...snapshot.script,
+            gameplay: { ...snapshot.script.gameplay, encounter: 1 }
+          }
         })
       )
     );
@@ -2047,35 +1847,15 @@ describe('the landing messages (#576)', () => {
         decoded(
           encoded({
             ...snapshot,
-            script: { ...snapshot.script, ...script }
+            script: {
+              ...snapshot.script,
+              gameplay: { ...snapshot.script.gameplay, ...script }
+            }
           } as DamoclesSaveSnapshot)
         )
       ).toThrow(message);
-    refused(
-      { encounter: 1 },
-      'the encounter gate is armed but TOLOSA was never visited'
-    );
-    // A kill or a zap clears the gate and leaves the flag (#581), so this one is reachable.
-    expect(
-      decoded(
-        encoded({
-          ...snapshot,
-          script: { ...snapshot.script, flags: 0x00_02 }
-        } as DamoclesSaveSnapshot)
-      ).script.flags
-    ).toBe(0x00_02);
-    refused(
-      { flags: 0x00_04 },
-      'script flags name a bit no ported script writes'
-    );
-    refused(
-      { noise: 0x8_00 },
-      'snapshot.script.noise is outside its recovered bounds'
-    );
-    refused(
-      { triggers: snapshot.script.triggers.slice(0, 6) },
-      'script trigger table is incomplete or duplicated'
-    );
+    refused({ encounter: 2 }, 'encounter');
+    refused({ noise: 0x8_00 }, 'noise index');
   });
 });
 
@@ -2086,7 +1866,7 @@ const tick = (session: DamoclesSession, ticks: number): void => {
   }
 };
 const noiseOf = (session: DamoclesSession): number =>
-  session.captureResume().script.noise;
+  session.captureResume().script.gameplay.noise;
 
 describe('the noise pointer on foot and at New Game (#582)', () => {
   test('a New Game starts where the arrival leaves the pointer, word 1,041', () => {
@@ -2095,7 +1875,7 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
     expect(session.captureResume()).toMatchObject({
       footTicks: 0,
       headCommands: initialHeadCommands(),
-      script: { noise: NEW_GAME_NOISE }
+      script: { gameplay: { noise: NEW_GAME_NOISE } }
     });
   });
 
@@ -2122,7 +1902,7 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
     expect(session.captureResume()).toMatchObject({
       footTicks: 3,
       headCommands: initialHeadCommands(),
-      script: { noise: (start + 5) % 0x8_00 }
+      script: { gameplay: { noise: (start + 5) % 0x8_00 } }
     });
   });
 
@@ -2142,38 +1922,6 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
           decoded(encoded({ ...saved, footTicks: 8 }))
         )
     ).toThrow('saved on-foot pass phase is outside a pass');
-  });
-
-  test('a schema-14 record migrates at phase 0 with its own pointer', () => {
-    const session = beside(LIMO);
-    tick(session, 13);
-    const current = session.captureResume();
-    const { footTicks: _f, ...older } = current;
-    const migrated = decoded(
-      JSON.stringify({
-        ...JSON.parse(encoded(current)),
-        schemaVersion: 14,
-        snapshot: {
-          ...older,
-          script: {
-            ...older.script,
-            triggers: older.script.triggers.filter(
-              item =>
-                item.index !== 3 &&
-                item.index !== 4 &&
-                item.index !== 15 &&
-                !OLDER_ENDINGS.includes(item.index)
-            )
-          }
-        }
-      })
-    );
-    expect(migrated.formClock).toBeUndefined();
-    expect(withoutLaterSchemaFields(migrated)).toEqual({
-      ...withoutLaterSchemaFields(current),
-      encounter: null,
-      footTicks: 0
-    });
   });
 });
 
@@ -2220,7 +1968,10 @@ describe('the TOLOSA encounter (#581)', () => {
         encoded({
           ...snapshot,
           encounter: { dead: false, pool: { ship, shipShot, shot: idle } },
-          script: { ...snapshot.script, encounter: 1, flags: 0x00_02 }
+          script: {
+            ...snapshot.script,
+            gameplay: { ...snapshot.script.gameplay, encounter: 1 }
+          }
         })
       )
     );
@@ -2311,13 +2062,13 @@ describe('the TOLOSA encounter (#581)', () => {
       record(0x7f_ff, [x + 0x1_00, y, z]),
       record(0x10, [x, y, z])
     );
-    const noise = session.captureResume().script.noise;
+    const noise = session.captureResume().script.gameplay.noise;
     cues(session);
     passes(session, 1);
     expect(cues(session)).toContain('zap');
     expect(session.snapshot.screen).toMatchObject({ dead: false, noise: true });
     expect(session.snapshot.encounter).toBe(0);
-    expect(session.captureResume().script.zaps).toEqual([
+    expect(session.captureResume().script.gameplay.zaps).toEqual([
       (noise + 1 - 2 + 0x8_00) % 0x8_00
     ]);
     const pose = session.snapshot.pose;

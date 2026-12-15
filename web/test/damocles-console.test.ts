@@ -14,7 +14,6 @@ import {
   decodeDamoclesSave,
   encodeDamoclesSave
 } from '../src/damocles/save.ts';
-import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -28,6 +27,7 @@ import type { PreferencesStore } from '../src/shell/preferences.ts';
 import type { SavePersistence } from '../src/shell/saves.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { comparable } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 let content: DamoclesContent | undefined;
@@ -355,7 +355,7 @@ test('atlas is a zero-argument shell navigation command', async () => {
     }
   );
   expect(opened).toBeTrue();
-  expect(session.captureResume()).toEqual(before);
+  expect(comparable(session.captureResume())).toEqual(comparable(before));
 });
 
 describe('the Damocles message transcript', () => {
@@ -540,7 +540,9 @@ describe('Damocles console clocks', () => {
     expect(run(restored, 'rate')).toBe('rate 0.25x');
     changed.advance(4);
     restored.advance(4);
-    expect(restored.captureResume()).toEqual(changed.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(changed.captureResume())
+    );
     expect(run(changed, 'rate 2')).toBe('rate 2x');
     const fastTurn = changed.snapshot.bodyTurn;
     const fastImpact = changed.snapshot.impact.seconds;
@@ -575,7 +577,7 @@ describe('Damocles console clocks', () => {
     }
     const before = session.captureResume();
     expect(() => session.setTimeRate(3)).toThrow();
-    expect(session.captureResume()).toEqual(before);
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
   });
 
   test("rate preserves other Bodies' sky phases across travel and restore", async () => {
@@ -611,11 +613,13 @@ describe('Damocles console clocks', () => {
       }
       changed.advance(1);
       restored.advance(1);
-      expect(restored.captureResume()).toEqual(changed.captureResume());
+      expect(comparable(restored.captureResume())).toEqual(
+        comparable(changed.captureResume())
+      );
     }
   });
 
-  test('migrates existing Saves and refuses corrupt rotation origins', async () => {
+  test('refuses corrupt rotation origins', async () => {
     const content = await contentOf();
     const session = new DamoclesSession(content);
     const identity = damoclesSaveIdentity(
@@ -634,24 +638,6 @@ describe('Damocles console clocks', () => {
         catalogue: content.catalogue,
         strings: content.strings
       }).snapshot;
-    const migrated = decode({
-      ...record,
-      schemaVersion: 26,
-      snapshot: {
-        ...record.snapshot,
-        bodyTurnOrigins: undefined,
-        script: {
-          ...record.snapshot.script,
-          triggers: record.snapshot.script.triggers.filter(
-            item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
-          )
-        }
-      }
-    });
-    expect(migrated.bodyTurnOrigins).toBeNull();
-    expect(new DamoclesSession(content, migrated).captureResume()).toEqual(
-      session.captureResume()
-    );
     for (const origins of [
       [],
       Array(30).fill(-1),
@@ -683,7 +669,7 @@ describe('Damocles console clocks', () => {
     ]) {
       expect(() => parseDamoclesConsoleCommand(line, 16)).toThrow();
     }
-    expect(session.captureResume()).toEqual(before);
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
     expect(parseDamoclesConsoleCommand('RATE 0.0625', 16)).toEqual({
       kind: 'setRate',
       multiplier: 0.0625

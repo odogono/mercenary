@@ -37,6 +37,7 @@ import {
 } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { comparable } from './damocles-story.ts';
 import {
   loadCatalogue,
   modelsOf,
@@ -610,7 +611,7 @@ describe('the player stands on one Floor', () => {
         reason: `STATE OFFICE binds no Floor ${floor}`
       });
     }
-    expect(session.captureResume()).toEqual(before);
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
     expect(boundSlot(session)).toBe(78);
   });
 

@@ -9,7 +9,6 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
-import { OTHER_LOCATION_TRIGGERS } from '../src/damocles/scripts.ts';
 import {
   BLAST_PENDING,
   DamoclesSession,
@@ -423,23 +422,7 @@ describe('the Save', () => {
     expect(resumed.snapshot.removedResidents).toContain(object(76));
   });
 
-  test('a schema-24 Save migrates with nothing armed and the safe shut', () => {
-    const old = record(session());
-    old.schemaVersion = 24;
-    delete old.snapshot['timedDetonator'];
-    delete old.snapshot['safeGate'];
-    const script = old.snapshot['script'] as {
-      triggers: { readonly index: number }[];
-    };
-    script.triggers = script.triggers.filter(
-      item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
-    );
-    const migrated = decoded(old);
-    expect(migrated.timedDetonator).toEqual(initialTimedDetonator());
-    expect(migrated.safeGate).toBe(false);
-  });
-
-  test('a schema-25 Save without the detonator or the safe gate is refused', () => {
+  test('a Save without the detonator or the safe gate is refused', () => {
     for (const field of ['timedDetonator', 'safeGate']) {
       const incomplete = record(session());
       delete incomplete.snapshot[field];
@@ -889,24 +872,7 @@ describe('EXPLOSIVE-ARMED!', () => {
   });
 });
 
-describe('the Save, schema 26', () => {
-  test('a schema-25 Save migrates with no damage and no door', () => {
-    const old = record(session());
-    old.schemaVersion = 25;
-    delete old.snapshot['structureDamage'];
-    const detonator = old.snapshot['timedDetonator'] as Record<string, unknown>;
-    delete detonator['door'];
-    const script = old.snapshot['script'] as {
-      triggers: { readonly index: number }[];
-    };
-    script.triggers = script.triggers.filter(
-      item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
-    );
-    const migrated = decoded(old);
-    expect(migrated.structureDamage).toEqual([]);
-    expect(migrated.timedDetonator?.door).toBe(null);
-  });
-
+describe('the Save', () => {
   test('resumes the door $05A928 found', () => {
     const door = { key: 30, level: 0, slot: 0x3_fc };
     const s = session({ detonator: { door } });

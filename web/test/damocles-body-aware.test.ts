@@ -12,8 +12,8 @@ import {
   structureStoreyHeight,
   validStructureResidence
 } from '../src/damocles/residence.ts';
-import { initialDamoclesSaveScript } from '../src/damocles/save.ts';
 import {
+  DamoclesGameplaySession,
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
@@ -21,6 +21,8 @@ import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { erisSurfaceFrom, residentSlot } from '../src/damocles/world.ts';
 import { isTransporterSlot } from '../src/structure/transporter.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
+import { engine as original } from './damocles-original/engine.ts';
+import { initialScriptState } from './damocles-original/script.ts';
 import {
   admittedStructures,
   reachedNodes,
@@ -241,7 +243,9 @@ describe('body-aware Object Residence', () => {
           position: { x: 0, y: 63, z: 0 }
         },
         running: false,
-        script: initialDamoclesSaveScript(),
+        // This matrix isolates Take and Drop geometry across thousands of
+        // placements. The NorthTalk pickup tests cover the resulting dialogue.
+        script: initialScriptState(),
         scrollCounter: 0,
         spaceMemory: null,
         // A uniform field holds a structure in every cell, so a Save standing on one names the
@@ -255,7 +259,7 @@ describe('body-aware Object Residence', () => {
               }
             : null
       };
-      const session = new DamoclesSession(isolated, {
+      const session = new DamoclesGameplaySession(isolated, original, {
         ...base,
         carried: [],
         residence: [
@@ -283,7 +287,7 @@ describe('body-aware Object Residence', () => {
         expect(session.snapshot.carried[0]).toBe(row.instance);
       }
       for (const drop of row.drops) {
-        const dropping = new DamoclesSession(isolated, {
+        const dropping = new DamoclesGameplaySession(isolated, original, {
           ...base,
           carried: [row.instance],
           residence: [
@@ -307,15 +311,7 @@ describe('body-aware Object Residence', () => {
                     }
                   }
                 ])
-          ],
-          script: {
-            ...base.script,
-            triggers: base.script.triggers.map(trigger =>
-              trigger.index === 2 && row.instance === 'object-slot-183'
-                ? { ...trigger, armed: false }
-                : trigger
-            )
-          }
+          ]
         });
         expect({
           body: row.body,

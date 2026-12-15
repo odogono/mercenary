@@ -23,6 +23,7 @@ import { attachmentOpenLimit } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { damoclesProcessor, vblLevels } from './damocles-sound-processor.ts';
+import { comparable } from './damocles-story.ts';
 import {
   loadCatalogue,
   modelsOf,
@@ -118,7 +119,7 @@ describe('the lift admits its keys only where the player is in one', () => {
     expect(session.inLift).toBeFalse();
     const before = session.captureResume();
     expect(session.rideLift(2)).toEqual({ kind: 'noLift' });
-    expect(session.captureResume()).toEqual(before);
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
   });
 
   test('outside any structure there is no lift', () => {
@@ -237,7 +238,7 @@ describe('a ride in the State Office lift', () => {
       for (let unbound = 3; unbound <= 9; unbound += 1) {
         expect(session.rideLift(unbound)).toEqual({ kind: 'refused' });
       }
-      expect(session.captureResume()).toEqual(before);
+      expect(comparable(session.captureResume())).toEqual(comparable(before));
     }
   });
 
@@ -245,11 +246,11 @@ describe('a ride in the State Office lift', () => {
     const session = inLift();
     const ground = session.captureResume();
     expect(session.rideLift(0)).toEqual({ kind: 'refused' });
-    expect(session.captureResume()).toEqual(ground);
+    expect(comparable(session.captureResume())).toEqual(comparable(ground));
     ride(session, 2);
     const upstairs = session.captureResume();
     expect(session.rideLift(2)).toEqual({ kind: 'refused' });
-    expect(session.captureResume()).toEqual(upstairs);
+    expect(comparable(session.captureResume())).toEqual(comparable(upstairs));
   });
 });
 

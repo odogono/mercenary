@@ -97,7 +97,7 @@ interface SavedRecord {
   snapshot: {
     encounter: unknown;
     pose: { position: { x: number; y: number; z: number } };
-    script: { encounter: number; flags: number };
+    script: { gameplay: { encounter: number } };
   };
 }
 
@@ -123,11 +123,7 @@ test('a zap runs the noise, the fade and VOID to the death message', async ({
     velocity: [0, 0, 0]
   };
   // The gate TOLOSA's landing arms, the ship parked inside its window and its shot on the camera.
-  record.snapshot.script = {
-    ...record.snapshot.script,
-    encounter: 1,
-    flags: 2
-  };
+  record.snapshot.script.gameplay.encounter = 1;
   record.snapshot.encounter = {
     dead: false,
     pool: {

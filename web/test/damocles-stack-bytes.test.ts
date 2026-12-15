@@ -67,7 +67,7 @@ describe('the Carried Stack bytes', () => {
     expect(taken.slice(0, 5)).toEqual([BRIEFCASE, 1, 2, 30, 31]);
   });
 
-  test('a Save from before schema 29 resumes with its slots over the fresh start', () => {
+  test('a built start layers its slots over the fresh start', () => {
     const bytes = stackBytesUnder(NEW_GAME_STACK_BYTES, [GOLD], [30]);
     expect(bytes.slice(0, 2)).toEqual([GOLD, 0x4c]);
     expect(bytes[10]).toBe(30);

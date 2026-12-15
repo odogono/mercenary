@@ -1,10 +1,8 @@
 import { expect } from 'bun:test';
 
 import type { DamoclesSaveSnapshot } from '../src/damocles/save.ts';
-import {
-  DamoclesSession,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
+import { type DamoclesContent } from '../src/damocles/session.ts';
+import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 
 /// EAGLE NINE S E boarded on ERIS, flown up and launched until the craft reaches space, then
 /// restored from its own Save with `change` applied. Shared by the endgame tests that need a

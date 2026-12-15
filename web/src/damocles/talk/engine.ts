@@ -2,12 +2,7 @@
 import { ReactionError } from '../../talk/reactionBudget.ts';
 import { stMakeCode } from '../keys.ts';
 import type { TalkRecord } from '../save.ts';
-import {
-  TALK_SCHEMA,
-  type Engine,
-  type Story,
-  type StoryWorld
-} from '../story.ts';
+import { type Engine, type Story, type StoryWorld } from '../story.ts';
 import { DamoclesTalk } from './host.ts';
 import { eventForTrigger, type DamoclesTalkEvent } from './scripts.ts';
 
@@ -59,7 +54,9 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
       const answer = answers.find(key => stMakeCode(key) === code);
       if (answer && host.inputOwner) {
         react(() => host.input(answer));
+        return true;
       }
+      return false;
     },
     landed: body => deliver({ body, kind: 'landed' }),
     get messages() {
@@ -80,6 +77,5 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
 };
 
 export const engine = {
-  create,
-  schema: TALK_SCHEMA
+  create
 } as const satisfies Engine<TalkRecord>;

@@ -9,7 +9,7 @@ import {
   type PsgSink
 } from '../sound/stProgrammes.ts';
 import type { MusicOp, MusicTable } from './music.ts';
-import type { Effect } from './script.ts';
+import type { Effect } from './story.ts';
 
 export type { PsgSink } from '../sound/stProgrammes.ts';
 

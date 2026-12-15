@@ -12,21 +12,19 @@ import {
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import {
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesSession,
   ICARUS_SECONDS_LEFT,
   NOVABOMB,
   type DamoclesContent
 } from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import {
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { launchedIntoSpace } from './damocles-space-harness.ts';
+import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 /// The NOVABOMB and the body-destruction dispatcher `$04C8D2` (#627), against the #626 live
@@ -55,7 +53,6 @@ beforeAll(async () => {
 const SIDEBOARD = 84;
 const DETONATORS = [84, 85, 86, 87].map(slot => `object-slot-${slot}`);
 const AUTHORS_COMPUTER = 'object-slot-101';
-const FIRST_OFFER = 4;
 const ICARUS = 'body-1';
 const DION = 'body-4';
 const GAEA = 'body-8';
@@ -125,14 +122,11 @@ const session = (setup: Setup = {}): DamoclesSession => {
     ],
     script: {
       ...saved.script,
-      carried: accepted ? [38] : [],
-      flags: accepted ? 1 : 0,
-      reward: accepted ? 0x10 : 0,
-      triggers: saved.script.triggers.map(trigger =>
-        accepted && trigger.index === FIRST_OFFER
-          ? { ...trigger, armed: false }
-          : trigger
-      )
+      gameplay: {
+        ...saved.script.gameplay,
+        assignmentCredits: accepted ? 10_000_000 : 0,
+        carried: accepted ? [38] : []
+      }
     },
     switches: setup.switches ?? 0
   };
@@ -148,10 +142,6 @@ const primed = (setup: Setup = {}): DamoclesSession =>
     carried: [`object-slot-${SIDEBOARD}`, ...(setup.carried ?? [])]
   });
 
-const armed = (s: DamoclesSession, index: number): boolean =>
-  s.captureResume().script.triggers.find(item => item.index === index)?.armed ??
-  false;
-
 const vbls = (s: DamoclesSession, count: number) => {
   for (let vbl = 0; vbl < count; vbl += 1) {
     s.advance(1 / 50);
@@ -161,10 +151,10 @@ const vbls = (s: DamoclesSession, count: number) => {
 /// Advance in single frames, collecting each message as it begins.
 const play = (s: DamoclesSession, seconds: number): string[] => {
   const shown: string[] = [];
-  let last: string | null = s.snapshot.message?.id ?? null;
+  let last: string | null = s.line;
   for (let frame = 0; frame < seconds * 50; frame += 1) {
     s.advance(1 / 50);
-    const id = s.snapshot.message?.id ?? null;
+    const id = s.line;
     if (id !== null && id !== last) {
       shown.push(id);
     }
@@ -252,14 +242,14 @@ describe('the NOVA TRIGGER switches', () => {
     expect(saved.destroyedBodies).toEqual([GAEA]);
     expect(saved.removedResidents).toContain(NOVABOMB);
     expect(saved.debrisPasses).toBe(64);
-    expect(armed(s, 0x0e)).toBe(false);
+    expect(s.dispatched.has(0x0e)).toBe(true);
     // `$0E`'s 250-frame wait, then the report and the shared epilogue.
     expect(play(s, 25)).toEqual([
-      'script14-inline-1',
-      'script14-inline-2',
-      'script14-inline-3',
-      'script14-inline-4',
-      'system-string-50'
+      presentedText(content.strings, 'script14-inline-1')!,
+      presentedText(content.strings, 'script14-inline-2')!,
+      presentedText(content.strings, 'script14-inline-3')!,
+      presentedText(content.strings, 'script14-inline-4')!,
+      ''
     ]);
     expect(s.snapshot.screen.dead).toBe(false);
   });
@@ -271,12 +261,12 @@ describe('detonating the NOVABOMB', () => {
     s.headCommand('next');
     expect(s.snapshot.destroyedBodies).toEqual([DAMOCLES]);
     expect(s.snapshot.removedResidents).toContain(NOVABOMB);
-    expect(armed(s, 0x12)).toBe(false);
+    expect(s.dispatched.has(0x12)).toBe(true);
     expect(play(s, 30)).toEqual([
-      'script16-inline-5',
-      'script16-inline-6',
-      'script16-inline-7',
-      'system-string-50'
+      presentedText(content.strings, 'script16-inline-5')!,
+      presentedText(content.strings, 'script16-inline-6')!,
+      presentedText(content.strings, 'script16-inline-7')!,
+      ''
     ]);
     // 9,000 and the promised 10 million.
     expect(s.snapshot.balance).toBe(1_000_900_000);
@@ -308,10 +298,10 @@ describe('detonating the NOVABOMB', () => {
     expect(saved.removedResidents).toContain(NOVABOMB);
     expect(saved.encounter?.dead).toBe(true);
     // The marker asks for `$23` first, so `$22` finds the request taken.
-    expect(s.snapshot.message?.id).toBe('system-string-35');
+    expect(s.line).toBe('system-string-35');
     expect(cues(s)).toContain('blown-up');
     // The death loop holds `$13` before it presents anything.
-    expect(armed(s, 0x13)).toBe(true);
+    expect(s.dispatched.has(0x13)).toBe(false);
     expect(saved.debrisPasses).toBe(0);
   });
 
@@ -338,18 +328,18 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     s.dispatchDestruction(ICARUS);
     expect(s.snapshot.destroyedBodies).toEqual([ICARUS]);
     expect(s.snapshot.drift).toBe(-ICARUS_SECONDS_LEFT);
-    expect(armed(s, 0x10)).toBe(false);
-    expect(armed(s, 0x11)).toBe(true);
+    expect(s.dispatched.has(0x10)).toBe(true);
+    expect(s.dispatched.has(0x11)).toBe(false);
     expect(play(s, 40)).toEqual([
-      'script16-inline-1',
-      'script16-inline-2',
-      'script16-inline-3',
-      'script16-inline-4',
-      'system-string-50',
-      'script16-inline-5',
-      'script16-inline-6',
-      'script16-inline-7',
-      'system-string-50'
+      presentedText(content.strings, 'script16-inline-1')!,
+      presentedText(content.strings, 'script16-inline-2')!,
+      presentedText(content.strings, 'script16-inline-3')!,
+      presentedText(content.strings, 'script16-inline-4')!,
+      '',
+      presentedText(content.strings, 'script16-inline-5')!,
+      presentedText(content.strings, 'script16-inline-6')!,
+      presentedText(content.strings, 'script16-inline-7')!,
+      ''
     ]);
     // Lloyds' 25 million and the promised 10.
     expect(s.snapshot.balance).toBe(3_500_900_000);
@@ -359,19 +349,19 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     const s = session({ accepted: true, before: ICARUS_SECONDS_LEFT - 1 });
     s.dispatchDestruction(ICARUS);
     expect(s.snapshot.drift).toBeNull();
-    expect(armed(s, 0x10)).toBe(true);
-    expect(armed(s, 0x11)).toBe(false);
+    expect(s.dispatched.has(0x10)).toBe(false);
+    expect(s.dispatched.has(0x11)).toBe(true);
     expect(play(s, 15)).toEqual([
-      'script17-inline-1',
-      'script17-inline-2',
-      'system-string-50'
+      presentedText(content.strings, 'script17-inline-1')!,
+      presentedText(content.strings, 'script17-inline-2')!,
+      ''
     ]);
   });
 
   test('$11 says nothing to a player who never accepted the offer', () => {
     const s = session({ before: 100 });
     s.dispatchDestruction(ICARUS);
-    expect(armed(s, 0x11)).toBe(false);
+    expect(s.dispatched.has(0x11)).toBe(true);
     expect(play(s, 10)).toEqual([]);
   });
 
@@ -383,7 +373,7 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     });
     s.dispatchDestruction(ICARUS);
     expect(s.snapshot.drift).toBe(-7000);
-    expect(armed(s, 0x10)).toBe(true);
+    expect(s.dispatched.has(0x10)).toBe(false);
   });
 
   test('ICARUS with DAMOCLES gone or the drift armed is only marked', () => {
@@ -395,7 +385,8 @@ describe('the body-destruction dispatcher $04C8D2', () => {
       s.dispatchDestruction(ICARUS);
       expect(s.snapshot.destroyedBodies).toContain(ICARUS);
       expect(s.snapshot.drift).toBe(setup.drift ?? null);
-      expect(armed(s, 0x10) && armed(s, 0x11)).toBe(true);
+      expect(s.dispatched.has(0x10)).toBeFalse();
+      expect(s.dispatched.has(0x11)).toBeFalse();
     }
   });
 
@@ -404,7 +395,7 @@ describe('the body-destruction dispatcher $04C8D2', () => {
       const s = session({ pose: 'gaea-ur-city-4-2', ...setup });
       s.dispatchDestruction(DAMOCLES);
       expect(s.snapshot.destroyedBodies).toContain(DAMOCLES);
-      return !armed(s, 0x12);
+      return s.dispatched.has(0x12);
     };
     expect(fired({ before: 1 })).toBe(true);
     expect(fired({ before: 1, destroyed: [ERIS] })).toBe(false);
@@ -416,7 +407,7 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     const fired = (setup: Setup) => {
       const s = session({ pose: 'gaea-ur-city-4-2', ...setup });
       s.dispatchDestruction(ERIS);
-      return !armed(s, 0x13);
+      return s.dispatched.has(0x13);
     };
     expect(fired({})).toBe(true);
     expect(fired({ destroyed: [DAMOCLES] })).toBe(false);
@@ -424,33 +415,33 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     const s = session({ pose: 'gaea-ur-city-4-2' });
     s.dispatchDestruction(ERIS);
     expect(play(s, 25)).toEqual([
-      'script19-inline-1',
-      'script19-inline-2',
-      'script19-inline-3',
-      'script19-inline-4',
-      'system-string-50'
+      presentedText(content.strings, 'script19-inline-1')!,
+      presentedText(content.strings, 'script19-inline-2')!,
+      presentedText(content.strings, 'script19-inline-3')!,
+      presentedText(content.strings, 'script19-inline-4')!,
+      ''
     ]);
   });
 
   test('GAEA always fires $0E, and DION $1B unless the AUTHORS COMPUTER rests there', () => {
     const gaea = session();
     gaea.dispatchDestruction(GAEA);
-    expect(armed(gaea, 0x0e)).toBe(false);
+    expect(gaea.dispatched.has(0x0e)).toBe(true);
     // The computer starts on DION (`$753C` = `$102000DE`).
     const dion = session();
     dion.dispatchDestruction(DION);
     expect(dion.snapshot.destroyedBodies).toEqual([DION]);
-    expect(armed(dion, 0x1b)).toBe(true);
+    expect(dion.dispatched.has(0x1b)).toBe(false);
     expect(dion.snapshot.removedResidents).toContain(AUTHORS_COMPUTER);
     const taken = session({ carried: [AUTHORS_COMPUTER] });
     taken.dispatchDestruction(DION);
-    expect(armed(taken, 0x1b)).toBe(false);
+    expect(taken.dispatched.has(0x1b)).toBe(true);
     expect(play(taken, 25)).toEqual([
-      'script27-inline-1',
-      'script27-inline-2',
-      'script27-inline-3',
-      'script27-inline-4',
-      'system-string-50'
+      presentedText(content.strings, 'script27-inline-1')!,
+      presentedText(content.strings, 'script27-inline-2')!,
+      presentedText(content.strings, 'script27-inline-3')!,
+      presentedText(content.strings, 'script27-inline-4')!,
+      ''
     ]);
   });
 
@@ -458,7 +449,7 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     const s = session({ destroyed: [GAEA] });
     s.dispatchDestruction(GAEA);
     expect(s.snapshot.destroyedBodies).toEqual([GAEA]);
-    expect(armed(s, 0x0e)).toBe(true);
+    expect(s.dispatched.has(0x0e)).toBe(false);
   });
 
   test('the 30th destruction kills a player on its Body before $1A can present', () => {
@@ -470,11 +461,11 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     const s = session({ destroyed: others.filter(id => id !== 'body-2') });
     s.dispatchDestruction('body-2');
     expect(s.snapshot.destroyedBodies).toHaveLength(29);
-    expect(armed(s, 0x1a)).toBe(true);
+    expect(s.dispatched.has(0x1a)).toBe(false);
     s.dispatchDestruction(ERIS);
     expect(s.snapshot.destroyedBodies).toHaveLength(30);
-    expect(s.snapshot.message?.id).toBe('system-string-35');
-    expect(armed(s, 0x1a)).toBe(true);
+    expect(s.line).toBe('system-string-35');
+    expect(s.dispatched.has(0x1a)).toBe(false);
   });
 
   test('stacked EXPLOSIVEs destroy the blast Body only when seven others go with the armed one', () => {
@@ -483,7 +474,7 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     expect(s.snapshot.destroyedBodies).toEqual([]);
     s.explosiveBlast(ERIS, 7);
     expect(s.snapshot.destroyedBodies).toEqual([ERIS]);
-    expect(armed(s, 0x13)).toBe(false);
+    expect(s.dispatched.has(0x13)).toBe(true);
   });
 });
 
@@ -514,7 +505,7 @@ describe('in space', () => {
     expect(s.headCommand('next').kind).toBe('switched');
     expect(s.snapshot.destroyedBodies).toEqual([]);
     expect(s.snapshot.removedResidents).toContain(NOVABOMB);
-    expect(s.snapshot.message?.id).toBe('system-string-34');
+    expect(s.line).toBe('system-string-34');
     expect(s.captureResume().encounter?.dead).toBe(true);
   });
 
@@ -527,25 +518,24 @@ describe('in space', () => {
     s.headCommand('next');
     expect(s.snapshot.destroyedBodies).toHaveLength(30);
     expect(s.snapshot.screen.dead).toBe(false);
-    expect(armed(s, 0x0e)).toBe(false);
-    // `$0E` launched first, so `$1A` waits in `$7A88`, still armed, until it has run.
-    expect(armed(s, 0x1a)).toBe(true);
+    expect(s.dispatched.has(0x0e)).toBe(true);
+    // Both Runs start, and the first report to reach the display owns it.
+    expect(s.dispatched.has(0x1a)).toBeTrue();
+    expect(s.line).toBe(presentedText(content.strings, 'script26-inline-1')!);
     expect(play(s, 200)).toEqual([
-      'script14-inline-1',
-      'script14-inline-2',
-      'script14-inline-3',
-      'script14-inline-4',
-      'system-string-50',
-      'script26-inline-1',
-      'script26-inline-2',
-      'script26-inline-3',
-      'system-string-50',
-      'script26-inline-4',
-      'script26-inline-5',
-      'script26-inline-6',
-      'script26-inline-7'
+      presentedText(content.strings, 'script26-inline-2')!,
+      presentedText(content.strings, 'script26-inline-3')!,
+      presentedText(content.strings, 'script14-inline-1')!,
+      presentedText(content.strings, 'script14-inline-2')!,
+      presentedText(content.strings, 'script14-inline-3')!,
+      presentedText(content.strings, 'script14-inline-4')!,
+      '',
+      presentedText(content.strings, 'script26-inline-4')!,
+      presentedText(content.strings, 'script26-inline-5')!,
+      presentedText(content.strings, 'script26-inline-6')!,
+      presentedText(content.strings, 'script26-inline-7')!
     ]);
-    expect(armed(s, 0x1a)).toBe(false);
+    expect(s.dispatched.has(0x1a)).toBe(true);
   }, 30_000);
 });
 
@@ -559,7 +549,7 @@ describe('zero on the clock after the dispatcher', () => {
     s.advance(3);
     expect(s.snapshot.destroyedBodies).toEqual([ERIS]);
     expect(s.snapshot.impactPassed).toBe(true);
-    expect(armed(s, 0x0f)).toBe(true);
+    expect(s.dispatched.has(0x0f)).toBe(false);
   });
 });
 
@@ -604,9 +594,6 @@ describe('the NOVABOMB Save', () => {
     expect(after.switches).toBe(0x78);
     expect(after.destroyedBodies).toEqual([GAEA]);
     expect(after.removedResidents).toContain(NOVABOMB);
-    expect(after.script.triggers.find(item => item.index === 0x0e)?.armed).toBe(
-      false
-    );
   });
 
   test('refuses switch bits no ported switch sets', () => {
@@ -614,32 +601,5 @@ describe('the NOVABOMB Save', () => {
     expect(() => decoded(encoded({ ...saved, switches: 0x04 }))).toThrow(
       'switch bits name a switch the port does not open'
     );
-  });
-
-  test('a schema-22 record migrates with every switch off and the dispatcher endings armed', () => {
-    const saved = session().captureResume();
-    const older = {
-      ...saved,
-      script: {
-        ...saved.script,
-        triggers: saved.script.triggers.filter(
-          item =>
-            !DESTRUCTION_TRIGGERS.includes(item.index) &&
-            !COMPUTER_TRIGGERS.includes(item.index) &&
-            !OTHER_LOCATION_TRIGGERS.includes(item.index)
-        )
-      }
-    };
-    delete (older as { switches?: number }).switches;
-    const migrated = decoded(encoded(older, 22));
-    expect(migrated.switches).toBe(0);
-    expect(
-      DESTRUCTION_TRIGGERS.every(
-        index =>
-          migrated.script.triggers.find(item => item.index === index)?.armed
-      )
-    ).toBe(true);
-    // A current record must carry them.
-    expect(() => decoded(encoded(older))).toThrow();
   });
 });

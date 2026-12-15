@@ -173,7 +173,7 @@ Each script is decoded from its entry word at `$070080 + 2 × index`. "Ends" nam
 epilogue `$072CAE` (a 50-frame clearing line, then busy cleared), or the script's own
 `flags.clear $0040; return`. `$072D1C` is the call-shaped clearing line with busy kept, and
 `$072CE0` the 100-frame delay ([landing note](damocles-landing-messages.md#the-gazetteer-shape)).
-"Unported" lists the ops that `web/src/damocles/scripts.ts` has no step for.
+"Unported" lists the ops that `web/test/damocles-original/scripts.ts` has no step for.
 
 | Trigger | Entry | Messages | Other ops | Ends | Unported |
 | ---: | --- | --- | --- | --- | --- |
@@ -323,7 +323,7 @@ These are recommendations for #611 and #612, not decisions this note makes.
 
 [#612](https://github.com/odogono/mercenary/issues/612) ports slot 4 whole, from `$070650`
 through the ladder, the refusal and the acceptance, as `damocles.script.slot-4` in
-`web/src/damocles/scripts.ts`. It adds `set-reward` (`record.write $00F9`), `clear-key` (`$1C`),
+`web/test/damocles-original/scripts.ts`. It adds `set-reward` (`record.write $00F9`), `clear-key` (`$1C`),
 `if-key` (`$0B`, with the `$054848` request), `if-wait` (`$07` with a target) and `set-carried`
 (`word.write $00FE` and `record.bits $0080` together). Every key the Control Profile is given is
 written to the Key Latch as its ST make code (`web/src/damocles/keys.ts`) before any Binding takes
