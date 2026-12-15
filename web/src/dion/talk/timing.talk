@@ -1,0 +1,7 @@
+-- A timed continuation ($26) yields the foreground until its deadline.
+-- Ordinary waits keep it, including pauses between lines and head turns.
+on deferFor duration
+  wait for
+    after duration then
+  end wait
+end deferFor

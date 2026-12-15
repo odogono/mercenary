@@ -52,18 +52,35 @@ const create = (
     : new TourcraftNarrative(...args);
 };
 
+// The opening releases flag 6 before its full-length trailing blank.
+const openingBlank = (vm: TourcraftNarrative) =>
+  vm.state.message.text === ' ' && vm.state.message.hold === 200;
+const finished = (vm: TourcraftNarrative, opening = false) =>
+  !vm.state.flags[6] &&
+  !vm.hasTimedContinuation &&
+  !vm.state.message.busy &&
+  (!opening || openingBlank(vm));
+
 const idle = (candidate: boolean) => {
   const vm = create(candidate);
   vm.connect?.(promoted);
-  for (let f = 0; f < 800 && vm.state.flags[6]; f++) {
+  for (let f = 0; f < 800 && !finished(vm, true); f++) {
     advance(vm);
   }
-  expect(vm.state.flags[6]).toBe(false);
+  expect(finished(vm, true)).toBe(true);
   return {
     state: vm.state,
     story: 'initialize' in vm ? vm.continuation().story : undefined
   };
 };
+
+test('rejects an unknown Driver Script before the first ride', () => {
+  const unknown = { ...promoted.driverScripts[0]!, script: 999 };
+  expect(() =>
+    create(true).connect?.({ ...promoted, driverScripts: [unknown] })
+  ).toThrow('Unknown Dion Driver Script 999');
+});
+
 const original = idle(false);
 const port = idle(true);
 
@@ -99,6 +116,9 @@ const exercise = (id: number, candidate: boolean) => {
   const turns: number[] = [];
   const effects: TourcraftScriptEffect[] = [];
   const messageFrames: number[] = [];
+  const speaking: boolean[] = [];
+  const releases: { afterLines: number; openingFrame?: number }[] = [];
+  let released = false;
   const robot = id >= 0x55 && id <= 0x5e;
   for (let f = 0; f < 1600; f++) {
     const serial = vm.state.message.serial;
@@ -115,33 +135,46 @@ const exercise = (id: number, candidate: boolean) => {
     }
     effects.push(...vm.drainEffects());
     if (vm.state.message.serial !== serial && vm.state.message.text.trim()) {
+      if (record) {
+        speaking.push(Boolean(vm.state.flags[13]));
+      }
       lines.push(vm.state.message.text);
       vm.latchKey(0x15);
     }
+    const deferred =
+      !vm.state.flags[6] &&
+      (vm.hasTimedContinuation || (id === 0x19 && !openingBlank(vm)));
+    if (deferred && !released) {
+      releases.push({
+        afterLines: lines.length,
+        ...(id === 0x19 ? { openingFrame: f + 2 } : {})
+      });
+    }
+    released = deferred;
     if (robot && lines.length === 7) {
       break;
     }
-    if (
-      !robot &&
-      !vm.state.flags[6] &&
-      vm.state.timedTarget === null &&
-      !vm.state.message.busy
-    ) {
+    if (!robot && finished(vm, id === 0x19)) {
       break;
     }
   }
   const { flags, keyA, poll } = vm.state;
   expect(
-    robot ? lines.length === 7 : !flags[6] && vm.state.timedTarget === null,
+    robot ? lines.length === 7 : finished(vm, id === 0x19),
     'completed ' + id
   ).toBe(true);
   return {
     effects,
-    flags: flags.filter((_, i) => ![6, 13].includes(i)),
+    // The driver reads the speaking bit only while the bar is busy.
+    flags: flags.map((flag, i) =>
+      i === 13 ? flag && vm.state.message.busy : flag
+    ),
     keyA,
     lines,
     messageFrames,
     poll,
+    releases,
+    speaking,
     turns
   };
 };

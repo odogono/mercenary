@@ -20,19 +20,19 @@ end story
 on story topic where topic = "Bil taken"
   show "PUT ME DOWN - THIS INSTANT" and wait
   clear and wait
-  wait 30 s
+  deferFor 30 s and wait
   if not held("Bil") then return
   show "I'M P C BIL - YOU'VE NO RIGHT TO DO THIS" and wait
   clear and wait
-  wait 20 s
+  deferFor 20 s and wait
   if not held("Bil") then return
   show "I DEMAND TO SEE MY LAWYER IMMEDIATELY" and wait
   clear and wait
-  wait 30 s
+  deferFor 30 s and wait
   repeat while held("Bil")
     show "- - - - - - HELP! - - - - - -" and wait
     clear and wait
-    wait 60 s
+    deferFor 60 s and wait
   end repeat
 end story
 

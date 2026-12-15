@@ -55,7 +55,7 @@ on story topic where topic = "Election result"
           "VICTORY FOR BIL WITH " & bilRating() & "% POLL",
           "P C BIL APPOINTED PRESIDENT" ] and wait
       clear and wait
-      wait 20 s
+      deferFor 20 s and wait
       operation and wait
     end if
   else if has("Bil defeated") then
@@ -65,7 +65,7 @@ on story topic where topic = "Election result"
     ask world to mark "Bil president"
     show "P C BIL ELECTED PRESIDENT UNOPPOSED!" and wait
     clear and wait
-    wait 30 s
+    deferFor 30 s and wait
     operation and wait
   end if
 end story
@@ -91,7 +91,7 @@ on operation
           "",
           "OPERATIONS TO MINE DION NORTH BEGIN IN 8 HOURS" ] and wait
   clear and wait
-  wait 15 s
+  deferFor 15 s and wait
   pursuit and wait
 end operation
 
@@ -115,7 +115,7 @@ on story topic where topic = "Mining takeover"
           "WE ARE PROUD TO ANNOUNCE THAT THIS NEWS AGENCY:",
           "IS NOW UNDER THE OWNERSHIP OF PRESIDENT BIL" ] and wait
   clear and wait
-  wait 15 s
+  deferFor 15 s and wait
   show "NEWSFLASH - PRESIDENTIAL DECREE" and wait
   ask world to emptyAccount
   show "ASSETS OF 'ENEMY OF STATE' MERCENARY SEIZED" and wait
@@ -146,17 +146,17 @@ on decideBill rejectBill
     report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
           "AND THAT YOU REJECT THE BILL YOU HOLD" ] and wait
     clear and wait
-    wait 15 s
+    deferFor 15 s and wait
     report [ "NEWSFLASH - DION NORTH SAVED!",
           "PRESIDENT " & playerName() & " VETO'S BIL'S MINING BILL" ] and wait
     clear and wait
-    wait 15 s
+    deferFor 15 s and wait
     withdrawal and wait
   else
     report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
           "AND THAT THE BILL YOU HOLD IS ADOPTED AS LAW" ] and wait
     clear and wait
-    wait 15 s
+    deferFor 15 s and wait
     report [ "NEWSFLASH - SHOCK FROM PRESIDENT " & playerName(),
           "PASSES BIL'S MINING BILL",
           "",
@@ -194,7 +194,7 @@ on story topic where topic = "Logos prison"
           "IMPRISONED FOR MASSIVE TAX SWINDLE" ] and wait
     result and wait
   else
-    wait 60 s
+    deferFor 60 s and wait
     ask world to closeBilOffice
     report [ "NEWSFLASH - LAWYERS FREE BIL",
           "MERCENARY CONDEMNED FOR HAVING NO AUTHORITY" ] and wait

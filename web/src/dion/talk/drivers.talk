@@ -733,7 +733,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "BANK OF GAEA - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 1 and wait
     return
   end if
@@ -744,7 +744,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "TRADE COMMISSION - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 3 and wait
     return
   end if
@@ -755,7 +755,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "C ROOKE AGENCIES - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 2 and wait
     return
   end if
@@ -766,7 +766,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "PEGASUS INSURANCE - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 5 and wait
     return
   end if
@@ -777,7 +777,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "VEST LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 3 and wait
     return
   end if
@@ -788,7 +788,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "DION LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 1 and wait
     return
   end if
@@ -799,7 +799,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "LOGOS LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 6 and wait
     return
   end if
@@ -810,7 +810,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "UR INTERCITY LINK - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 2 and wait
     return
   end if
@@ -821,7 +821,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "PYROTECH SUPPLIES 1 - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 5 and wait
     return
   end if
@@ -832,7 +832,7 @@ on drive trip, route
     glance trip, "eight pulses" and wait
     speak trip, "PYROTECH SUPPLIES - CONFIRMED - THERE SHORTLY" and wait
     pauseOnRide trip and wait
-    wait 18 s
+    deferFor 18 s and wait
     chatter trip, 3 and wait
     return
   end if
@@ -1094,7 +1094,7 @@ on chatter trip, firstLine
       speak trip, "NOT TOO FAR TO GO" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 14 s
+      deferFor 14 s and wait
       put 2 into stage
     end if
     if stage = 2 then
@@ -1102,7 +1102,7 @@ on chatter trip, firstLine
       speak trip, "COMPUTING ROUTE" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 9 s
+      deferFor 9 s and wait
       put 3 into stage
     end if
     if stage = 3 then
@@ -1110,7 +1110,7 @@ on chatter trip, firstLine
       speak trip, "I'M ASSURED IT'S THIS WAY" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 19 s
+      deferFor 19 s and wait
       put 4 into stage
     end if
     if stage = 4 then
@@ -1118,7 +1118,7 @@ on chatter trip, firstLine
       speak trip, "NOT TOO LONG NOW" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 14 s
+      deferFor 14 s and wait
       put 5 into stage
     end if
     if stage = 5 then
@@ -1126,7 +1126,7 @@ on chatter trip, firstLine
       speak trip, "CONTROL IS VERY BUSY TODAY" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 19 s
+      deferFor 19 s and wait
       put 6 into stage
     end if
     if stage = 6 then
@@ -1134,7 +1134,7 @@ on chatter trip, firstLine
       speak trip, "WE'RE ALMOST THERE" and wait
       pauseOnRide trip and wait
       if trips is not trip then return
-      wait 14 s
+      deferFor 14 s and wait
       put 1 into stage
     end if
   end repeat

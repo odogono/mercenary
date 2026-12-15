@@ -160,6 +160,9 @@ export const tourcraftService = (
 
 export class TourcraftNarrative extends DionNarrative {
   declare state: TourcraftScriptState;
+  get hasTimedContinuation(): boolean {
+    return this.state.timedTarget !== null;
+  }
   step(action: () => void): void {
     action();
   }
@@ -587,10 +590,13 @@ export class TourcraftNarrative extends DionNarrative {
     this.state = { ...this.state, triggerCandidate: row.script };
     return this.requestScript(row.script);
   }
+  protected admits(script: number): boolean {
+    return this.content.scripts.entries.has(script);
+  }
   /// `$55A1A` for a trigger's script: an admitted one is started, and any other is returned,
   /// so the session can name it as unported (ADR 0064).
   private requestScript(script: number): number | null {
-    if (!this.state.availabilityBytes.some(([id]) => id === script)) {
+    if (!this.admits(script)) {
       return script;
     }
     this.start(script);

@@ -72,9 +72,9 @@ on advertise agency, price, points, pitch, question, yesLine, noLine, visitor, r
         show yesLine and wait
         clear and wait
         if agency is in ["Eris Television", "News Intergalactic"] then
-          wait 180 s
+          deferFor 180 s and wait
         else
-          wait 120 s
+          deferFor 120 s and wait
         end if
         pollUpdate and wait
         return
@@ -234,7 +234,7 @@ on story topic where topic = "Registration"
     report [ "NEWSFLASH - P C BIL CHALLENGED",
           "NEW ELECTION CANDIDATE - " & playerName() ] and wait
     clear and wait
-    wait 60 s
+    deferFor 60 s and wait
     report [ "NEWSFLASH - BIL CLAIMS CANDIDATE EX-JAILBIRD",
           "OPINION POLL COMMISSIONED - FIRST RESULTS:",
           "P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
@@ -264,7 +264,7 @@ on explainVote
   report [ "TO VOTE - PLEASE PICK UP THE BALLOT PAPER",
           "PRESS 'ENTER' AND MAKE YOUR SELECTION" ] and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   if not held("ballot") then return
   ask world to mark "ballot closed"
   ask world to dropCandidacy
@@ -323,7 +323,7 @@ on story topic where topic = "Meet the voters"
           "ALISON - DON'T - NOT IN FRONT OF " & playerName(),
           "OH I'M SORRY - YOU KNOW WHAT CHILDREN ARE" ] and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   report [ "NEWSFLASH - " & playerName() & " GAINS GROUND",
           "MEET THE PEOPLE CAMPAIGN PAYS OFF" ] and wait
   ask world to gain 5
@@ -337,13 +337,13 @@ on story topic where topic = "Child"
           "WINS OVER YOUNG VOTERS" ] and wait
   ask world to gain 4
   pollUpdate and wait
-  wait 30 s
+  deferFor 30 s and wait
   if not held("child") then return
   report [ "NEWSFLASH - CHILD KIDNAPPED",
           "BIL ACCUSES " & playerName() ] and wait
   ask world to lose 15
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   pollUpdate and wait
 end story
 
@@ -354,7 +354,7 @@ on story topic where topic = "Vandalism"
   report [ "NEWSFLASH - VANDAL CANDIDATE SHOCK HORROR",
           "BIL REPORTS " & playerName() & " IS BOMB BLAST FREAK" ] and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   pollUpdate and wait
 end story
 
@@ -364,7 +364,7 @@ on story topic where topic = "Gunfire"
   report [ "NEWSFLASH - GUN CRAZY CANDIDATE",
           "RELIABLE SOURCES REPORT " & playerName() & " IN SHOOT-OUT" ] and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   pollUpdate and wait
 end story
 

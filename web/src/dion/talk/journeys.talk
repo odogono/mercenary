@@ -41,6 +41,11 @@ on story topic where topic = "Prison release message"
   wait 7400 ms
   wait 600 ms
   clear and wait
+  -- The opening releases the foreground two frames after the final clear.
+  wait 440 ms
+  -- A final blank ID message follows the return three frames later.
+  deferFor 660 ms and wait
+  show " " and wait
 end story
 
 -- $29

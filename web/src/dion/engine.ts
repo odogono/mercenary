@@ -1,9 +1,28 @@
-/// Production narrative selection. The playthrough server substitutes the
-/// NorthTalk candidate here, including its separate Save contract.
-import { TourcraftNarrative } from './tourcraftNarrative.ts';
+/// Production narrative selection. The E2E server substitutes the NorthTalk
+/// candidate here, including its separate Save contract.
+import type { DionResumeRecord } from './session.ts';
+import type { TourcraftContent } from './tourcraftContent.ts';
+import {
+  TourcraftNarrative,
+  tourcraftNarrativeContent
+} from './tourcraftNarrative.ts';
+import { readTourcraftResume } from './tourcraftRestore.ts';
 
-export { readTourcraftResume } from './tourcraftRestore.ts';
-export const schemaVersion = 23;
-export const recordLimit = 262_144;
-export const SessionNarrative = TourcraftNarrative;
-export { tourcraftNarrativeContent as sessionContent } from './tourcraftNarrative.ts';
+export interface DionEngine {
+  readonly readTourcraftResume: (
+    value: unknown,
+    content: TourcraftContent
+  ) => DionResumeRecord;
+  readonly recordLimit: number;
+  readonly schemaVersion: number;
+  readonly sessionContent: typeof tourcraftNarrativeContent;
+  readonly SessionNarrative: typeof TourcraftNarrative;
+}
+
+export const engine = {
+  readTourcraftResume,
+  recordLimit: 262_144,
+  schemaVersion: 23,
+  sessionContent: tourcraftNarrativeContent,
+  SessionNarrative: TourcraftNarrative
+} satisfies DionEngine;

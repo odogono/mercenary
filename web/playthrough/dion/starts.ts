@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-import type { TourcraftScriptState } from '../../src/dion/tourcraftNarrative.ts';
 import type { Setup } from '../core/ledger.ts';
 import type { Point } from '../core/planner.ts';
 import { screen } from './session.ts';
@@ -297,9 +296,7 @@ export const startFrom = async (
           session.snapshot.narrative.queued === null &&
           !session.snapshot.narrative.flags[6] &&
           !session.snapshot.narrative.message.busy &&
-          (!step.timed ||
-            (session.snapshot.narrative as TourcraftScriptState).timedTarget ===
-              null) &&
+          (!step.timed || !session.hasTimedContinuation) &&
           session.snapshot.tourcraft!.carry.scroll === 0;
         const limit = step.timed ? 8000 : 4000;
         for (let i = 0; i < limit; i += 1) {

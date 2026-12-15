@@ -130,7 +130,7 @@ on insolvent
   ask world to emptyAccount
   show "THANK YOU - THIS WILL DO TO BE GOING ON WITH" and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   if not has("candidate") then return
   ask world to dropCandidacy
   report [ "NEWSFLASH - " & playerName() & " GOES BROKE!",
@@ -256,12 +256,12 @@ on story topic where topic = "Tax office"
   ask world to mark "tax paid"
   show "THANK YOU FOR YOUR VALUED CONTRIBUTION" and wait
   clear and wait
-  wait 50 s
+  deferFor 50 s and wait
   if not has("candidate") then return
   ask world to gain 6
   report [ "NEWSFLASH - " & playerName() & " BOOSTS EXCHEQUER",
           "SAYS RICH SHOULD PAY TAXES - POPULAR WITH POOR" ] and wait
   clear and wait
-  wait 60 s
+  deferFor 60 s and wait
   pollUpdate and wait
 end story

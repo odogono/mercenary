@@ -1,6 +1,7 @@
 /// Development-only session adapter. Keeps the simulation's existing flag
 /// and effect interfaces while NorthTalk owns waits, questions and dialogue.
 import { TALK_SAVE_CODE_UNIT_LIMIT, parseTalkSave } from '../../talk/save.ts';
+import type { DionEngine } from '../engine.ts';
 import { bool, int, list, record, text } from '../read.ts';
 import type { DionResumeRecord } from '../session.ts';
 import type {
@@ -152,6 +153,9 @@ export class SessionNarrative extends TourcraftNarrative {
   private pending: string[] = [];
   private answer: string | null = null;
 
+  override get hasTimedContinuation(): boolean {
+    return this.talk.deferred;
+  }
   override step(action: () => void): void {
     this.talk.step(action);
   }
@@ -278,6 +282,9 @@ export class SessionNarrative extends TourcraftNarrative {
     flags[13] = this.talk.speaking;
     this.state = { ...this.state, flags, message: this.talk.message };
   }
+  protected override admits(script: number): boolean {
+    return entries.has(script);
+  }
   override start(id: number): boolean {
     const topic = entries.get(id);
     const bits = new Map(this.state.availabilityBytes).get(id) ?? 0;
@@ -365,3 +372,11 @@ export class SessionNarrative extends TourcraftNarrative {
     }
   }
 }
+
+export const engine = {
+  readTourcraftResume,
+  recordLimit,
+  schemaVersion,
+  sessionContent,
+  SessionNarrative
+} satisfies DionEngine;

@@ -4,11 +4,7 @@ import {
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
 import { ridingTaxi } from './buses.ts';
-import {
-  recordLimit as MAX_BYTES,
-  readTourcraftResume,
-  schemaVersion
-} from './engine.ts';
+import { engine } from './engine.ts';
 import { list, record } from './read.ts';
 import {
   DION_STORAGE,
@@ -21,6 +17,8 @@ import type { TourcraftContent } from './tourcraftContent.ts';
 import { bodyName } from './tourcraftIslands.ts';
 import { scriptAddress, scriptReference } from './tourcraftRestore.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
+
+const { readTourcraftResume, recordLimit: MAX_BYTES, schemaVersion } = engine;
 
 export const TOURCRAFT_SAVE_SCHEMA_VERSION = schemaVersion;
 const limit = (encoded: string) => {

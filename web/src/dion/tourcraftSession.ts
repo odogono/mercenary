@@ -89,11 +89,7 @@ import {
   stepFruitMachine,
   stepWheelOfFortune
 } from './devices.ts';
-import {
-  SessionNarrative,
-  readTourcraftResume,
-  sessionContent
-} from './engine.ts';
+import { engine } from './engine.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
   cellBase,
@@ -179,6 +175,8 @@ import {
 } from './tourcraftState.ts';
 import { dionFlightEye, dionFlightView } from './tourcraftView.ts';
 import { dionCellStructure, readDionOpening } from './world.ts';
+
+const { readTourcraftResume, sessionContent, SessionNarrative } = engine;
 
 /// Ticks a frame takes while the EAGLE is flown (ADR 0058, #837): the #609 airborne slot-1
 /// probe's four VBLs a frame, the same as Damocles's pass (ADR 0051).
@@ -2306,6 +2304,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       );
     }
     this.firing = firing;
+  }
+  get hasTimedContinuation(): boolean {
+    return this.narrative.hasTimedContinuation;
   }
   /// Whether the REGISTRATION CARD, a category-7 panel, is open: the keys type a name then.
   get registrationOpen(): boolean {

@@ -2,7 +2,6 @@
 import { list, text } from '@northtalk/ts/lean';
 
 import { TalkHost, type TalkDisplay } from '../../talk/host.ts';
-import { ReactionError } from '../../talk/reactionBudget.ts';
 import {
   TalkSaveRefusedError,
   type TalkSaveSnapshot
@@ -79,6 +78,13 @@ export class DionTalk implements TalkDisplay {
     ) {
       throw new TalkSaveRefusedError('inconsistent message bar state');
     }
+    const drivers = content.driverScripts.map(record => {
+      const route = entries.get(record.script);
+      if (route === undefined) {
+        throw new Error('Unknown Dion Driver Script ' + record.script);
+      }
+      return { ...record, route };
+    });
     this.host = new TalkHost<StoryEvent>(
       {
         deliver(group, event) {
@@ -90,13 +96,13 @@ export class DionTalk implements TalkDisplay {
             group.broadcast({ args: [text('Taxi')], name: event.kind });
             return;
           }
-          const matching = content.driverScripts.filter(
+          const matching = drivers.filter(
             r =>
               r.key === event.key &&
               (!r.origin || r.origin === event.origin) &&
               (!r.destination || r.destination === event.destination)
           );
-          const routes = matching.map(r => text(entries.get(r.script)!));
+          const routes = matching.map(r => text(r.route));
           group.broadcast({
             args: [list(...routes)],
             name: event.kind
@@ -112,23 +118,8 @@ export class DionTalk implements TalkDisplay {
     );
   }
 
-  private failure?: ReactionError;
-  private requireRunning(): void {
-    if (this.failure) {
-      throw this.failure;
-    }
-  }
-
   step(action: () => void): void {
-    this.requireRunning();
-    try {
-      this.host.withBudget(this.host.newBudget(), action);
-    } catch (error) {
-      if (error instanceof ReactionError) {
-        this.failure = error;
-      }
-      throw error;
-    }
+    this.host.step(action);
   }
 
   deliver(event: StoryEvent): void {
@@ -139,9 +130,15 @@ export class DionTalk implements TalkDisplay {
     return this.host.inputOwner !== undefined;
   }
   get active(): boolean {
-    // News owns no foreground waits. Bil can keep calling for help for the
-    // entire journey to LOGOS without blocking actions between his lines.
-    return !this.host.isQuiet || this.host.hasRuns(name => name !== 'news');
+    // deferFor uses a wait-for with a deadline. Questions also wait for
+    // events, but own the display until answered, so isQuiet covers them.
+    return (
+      !this.host.isQuiet || this.host.hasRuns(wait => wait !== 'wait-for-any')
+    );
+  }
+
+  get deferred(): boolean {
+    return this.host.hasRuns(wait => wait === 'wait-for-any');
   }
 
   input(key: string): void {
@@ -160,7 +157,9 @@ export class DionTalk implements TalkDisplay {
   }
 
   showText(line: string): void {
-    const blank = !line.trim();
+    // A single space is a full-length blank message at the end of the
+    // opening. Dialogue clears and empty report lines have the short hold.
+    const blank = line !== ' ' && !line.trim();
     this.bar = startMessage(this.message, blank ? ' ' : line, blank ? 50 : 200);
     this.playing = true;
   }
@@ -177,7 +176,6 @@ export class DionTalk implements TalkDisplay {
   }
 
   captureSaveSnapshot(): DionTalkSnapshot {
-    this.requireRunning();
     return {
       message: this.message,
       messagePlaying: this.playing,
