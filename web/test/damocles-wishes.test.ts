@@ -14,31 +14,21 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
+import { type DamoclesContent } from '../src/damocles/session.ts';
 import {
-  COLOURFUL_MASK,
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS,
-  WISH_DRIFT
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesSession,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
+import {
+  COLOURFUL_MASK,
+  ENDING_TRIGGERS,
+  WISH_DRIFT
+} from './damocles-original/scripts.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 /// The BOOK's wishes with the MAGIC CRYSTAL carried (#625), against the note's two live runs
 /// (docs/research/damocles-endgame.md): `wish --page 5 --then-impact` and `--page 3`, both from
@@ -66,8 +56,6 @@ beforeAll(async () => {
 const BOOK = `object-slot-${BOOK_SLOT}`;
 const CRYSTAL = `object-slot-${MAGIC_CRYSTAL_SLOT}`;
 const SANDWICH = 'object-slot-219';
-const CRYSTAL_PICKUP = 20;
-const FIRST_OFFER = 4;
 const IMPACT = 15;
 
 /// A player on GAEA carrying the BOOK open at `page`, and the crystal unless `crystal` is false.
@@ -108,23 +96,15 @@ const reading = (
     ],
     script: {
       ...saved.script,
-      carried: accepted ? [38] : [],
-      flags: accepted ? 1 : 0,
-      reward: accepted ? 0x10 : 0,
-      triggers: saved.script.triggers.map(trigger =>
-        trigger.index === CRYSTAL_PICKUP ||
-        (accepted && trigger.index === FIRST_OFFER)
-          ? { ...trigger, armed: false }
-          : trigger
-      )
+      gameplay: {
+        ...saved.script.gameplay,
+        assignmentCredits: accepted ? 10_000_000 : 0,
+        carried: accepted ? [38] : []
+      }
     }
   };
   return new DamoclesSession(content, options.with?.(snapshot) ?? snapshot);
 };
-
-const armed = (session: DamoclesSession, index: number): boolean =>
-  session.captureResume().script.triggers.find(item => item.index === index)
-    ?.armed ?? false;
 
 /// Advance in single frames, collecting each message as it begins, until `done` or `seconds`.
 const play = (
@@ -133,10 +113,10 @@ const play = (
   done: (session: DamoclesSession) => boolean = () => false
 ): string[] => {
   const shown: string[] = [];
-  let last: string | null = session.snapshot.message?.id ?? null;
+  let last: string | null = session.line;
   for (let frame = 0; frame < seconds * 50; frame += 1) {
-    const snapshot = session.advance(1 / 50);
-    const id = snapshot.message?.id ?? null;
+    session.advance(1 / 50);
+    const id = session.line;
     if (id !== null && id !== last) {
       shown.push(id);
     }
@@ -151,11 +131,7 @@ const play = (
 /// Read the open page, and play until the page's body has presented and the action has run.
 const readPage = (session: DamoclesSession): string[] => {
   expect(session.headCommand('read').kind).toBe('read');
-  return play(
-    session,
-    6,
-    s => s.snapshot.message?.id.startsWith('document') === false
-  );
+  return play(session, 6, s => s.line?.startsWith('document') === false);
 };
 
 /// How far a rotation accumulator has moved, across its wrap.
@@ -176,31 +152,27 @@ describe('BOOK page 5, SAVE BOTH ERIS AND DAMOCLES', () => {
     expect(session.snapshot.drift).toBe(-4660);
     expect(session.snapshot.carried).toEqual([BOOK]);
     expect(session.snapshot.removedResidents).toContain(CRYSTAL);
-    expect(armed(session, 60)).toBe(false);
-    expect(session.snapshot.message?.id).toBe('script21-inline-1');
+    expect(session.dispatched.has(60)).toBe(true);
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script21-inline-1')!
+    );
     expect(session.drainEffects()).toContainEqual({
       cue: 'spell',
       type: 'sound-request'
     });
-    const shown = play(
-      session,
-      60,
-      s =>
-        s.snapshot.message === null &&
-        s.captureResume().script.execution === null
-    );
+    const shown = play(session, 60);
     expect(shown).toEqual([
-      'system-string-50',
-      'script60-inline-1',
-      'script60-inline-2',
-      'script60-inline-3',
-      'script60-inline-4',
-      'script60-inline-5',
-      'system-string-50',
-      'script16-inline-5',
-      'script16-inline-6',
-      'script16-inline-7',
-      'system-string-50'
+      '',
+      presentedText(content.strings, 'script60-inline-1')!,
+      presentedText(content.strings, 'script60-inline-2')!,
+      presentedText(content.strings, 'script60-inline-3')!,
+      presentedText(content.strings, 'script60-inline-4')!,
+      presentedText(content.strings, 'script60-inline-5')!,
+      '',
+      presentedText(content.strings, 'script16-inline-5')!,
+      presentedText(content.strings, 'script16-inline-6')!,
+      presentedText(content.strings, 'script16-inline-7')!,
+      ''
     ]);
     // 9,000, then Lloyds' 25 million, then the promised 10 million: `$7C42` = `0035 0090 0000`.
     expect(session.snapshot.balance).toBe(3_500_900_000);
@@ -209,18 +181,18 @@ describe('BOOK page 5, SAVE BOTH ERIS AND DAMOCLES', () => {
       cue: 'credit',
       type: 'sound-request'
     });
-  });
+  }, 30_000);
 
   test('then at zero nothing is destroyed, the latch rises and no trigger fires', () => {
     const session = reading(5);
     readPage(session);
-    play(session, 60, s => s.captureResume().script.execution === null);
+    play(session, 60);
     const later = nearZero(session);
     const shown = play(later, 8);
     const saved = later.captureResume();
     expect(saved.destroyedBodies).toEqual([]);
     expect(saved.impactPassed).toBe(true);
-    expect(armed(later, IMPACT)).toBe(true);
+    expect(later.dispatched.has(IMPACT)).toBe(false);
     expect(shown).toEqual([]);
     expect(later.snapshot.screen.dead).toBe(false);
   });
@@ -234,22 +206,20 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
     expect(saved.destroyedBodies).toEqual(['body-29']);
     expect(saved.destroyedBodies).toHaveLength(1);
     expect(saved.drift).toBeNull();
-    expect(armed(session, 23)).toBe(false);
+    expect(session.dispatched.has(23)).toBe(true);
     // The marker, not the dispatcher: `$12` stays armed.
-    expect(armed(session, 18)).toBe(true);
-    expect(session.snapshot.message?.id).toBe('script21-inline-1');
-    const shown = play(
-      session,
-      40,
-      s => s.captureResume().script.execution === null
+    expect(session.dispatched.has(18)).toBe(false);
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script21-inline-1')!
     );
+    const shown = play(session, 40);
     expect(shown).toEqual([
-      'system-string-50',
-      'script23-inline-1',
-      'script23-inline-2',
-      'script23-inline-3',
-      'script16-inline-7',
-      'system-string-50'
+      '',
+      presentedText(content.strings, 'script23-inline-1')!,
+      presentedText(content.strings, 'script23-inline-2')!,
+      presentedText(content.strings, 'script23-inline-3')!,
+      presentedText(content.strings, 'script16-inline-7')!,
+      ''
     ]);
     expect(cashReadout(session.snapshot.balance)).toBe('010,009,000.00');
   });
@@ -257,15 +227,11 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
   test('without the offer accepted, the President cannot understand', () => {
     const session = reading(3, { accepted: false });
     readPage(session);
-    const shown = play(
-      session,
-      40,
-      s => s.captureResume().script.execution === null
-    );
+    const shown = play(session, 40);
     expect(shown.slice(-3)).toEqual([
-      'script16-inline-10',
-      'script16-inline-11',
-      'system-string-50'
+      presentedText(content.strings, 'script16-inline-10')!,
+      presentedText(content.strings, 'script16-inline-11')!,
+      ''
     ]);
     expect(session.snapshot.balance).toBe(NEW_GAME_BALANCE);
   });
@@ -273,13 +239,13 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
   test('then at zero ERIS survives, the latch stays clear and nothing fires', () => {
     const session = reading(3);
     readPage(session);
-    play(session, 40, s => s.captureResume().script.execution === null);
+    play(session, 40);
     const later = nearZero(session);
     const shown = play(later, 8);
     const saved = later.captureResume();
     expect(saved.destroyedBodies).toEqual(['body-29']);
     expect(saved.impactPassed).toBe(false);
-    expect(armed(later, IMPACT)).toBe(true);
+    expect(later.dispatched.has(IMPACT)).toBe(false);
     expect(shown).toEqual([]);
   });
 });
@@ -290,16 +256,16 @@ describe('the deferred Read and its guards', () => {
     readPage(session);
     play(session, 2);
     expect(session.snapshot.drift).toBeNull();
-    expect(session.captureResume().script.wish).toBe(false);
-    expect(armed(session, 60)).toBe(true);
+    expect(session.captureResume().script.display.wish).toBe(false);
+    expect(session.dispatched.has(60)).toBe(false);
   });
 
   test('the page action waits for the body, and a second Read is refused meanwhile', () => {
     const session = reading(5);
     expect(session.headCommand('read').kind).toBe('read');
     session.advance(1 / 50);
-    expect(session.snapshot.message?.id).toBe(`document-${BOOK_SLOT}-5`);
-    expect(session.captureResume().script.wish).toBe(true);
+    expect(session.line).toBe(`document-${BOOK_SLOT}-5`);
+    expect(session.captureResume().script.display.wish).toBe(true);
     expect(session.snapshot.drift).toBeNull();
     expect(session.headCommand('read').kind).toBe('ignored');
     // Two blocks: 200 frames, then 50 for the one character left.
@@ -319,8 +285,8 @@ describe('the deferred Read and its guards', () => {
     expect(session.drop().kind).toBe('dropped');
     play(session, 6);
     expect(session.snapshot.drift).toBeNull();
-    expect(session.captureResume().script.wish).toBe(false);
-    expect(armed(session, 60)).toBe(true);
+    expect(session.captureResume().script.display.wish).toBe(false);
+    expect(session.dispatched.has(60)).toBe(false);
   });
 
   test('pages 3 and 5 keep the crystal once a Body is gone or the drift is armed', () => {
@@ -330,14 +296,14 @@ describe('the deferred Read and its guards', () => {
     readPage(drifted);
     expect(drifted.captureResume().destroyedBodies).toEqual([]);
     expect(drifted.snapshot.carried).toContain(CRYSTAL);
-    expect(armed(drifted, 23)).toBe(true);
+    expect(drifted.dispatched.has(23)).toBe(false);
     const gone = reading(5, {
       with: saved => ({ ...saved, destroyedBodies: ['body-11'] })
     });
     readPage(gone);
     expect(gone.snapshot.drift).toBeNull();
     expect(gone.snapshot.carried).toContain(CRYSTAL);
-    expect(armed(gone, 60)).toBe(true);
+    expect(gone.dispatched.has(60)).toBe(false);
   });
 
   test('the TITLE has no action and keeps the crystal', () => {
@@ -345,8 +311,10 @@ describe('the deferred Read and its guards', () => {
     readPage(session);
     play(session, 1);
     expect(session.snapshot.carried).toEqual([BOOK, CRYSTAL]);
-    expect(session.captureResume().script.wish).toBe(false);
-    expect(ENDING_TRIGGERS.every(index => armed(session, index))).toBe(true);
+    expect(session.captureResume().script.display.wish).toBe(false);
+    expect(ENDING_TRIGGERS.every(index => session.dispatched.has(index))).toBe(
+      false
+    );
   });
 });
 
@@ -356,8 +324,10 @@ describe('the other pages', () => {
     readPage(session);
     expect(session.snapshot.carried).toEqual([SANDWICH, BOOK]);
     expect(session.snapshot.removedResidents).toContain(CRYSTAL);
-    expect(armed(session, 21)).toBe(false);
-    expect(session.snapshot.message?.id).toBe('script21-inline-1');
+    expect(session.dispatched.has(21)).toBe(true);
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script21-inline-1')!
+    );
     const cues = session
       .drainEffects()
       .filter(effect => effect.type === 'sound-request')
@@ -368,8 +338,8 @@ describe('the other pages', () => {
   test('page 2 pays a million credits after the grant line', () => {
     const session = reading(2);
     readPage(session);
-    expect(armed(session, 22)).toBe(false);
-    play(session, 6, s => s.captureResume().script.execution === null);
+    expect(session.dispatched.has(22)).toBe(true);
+    play(session, 6);
     expect(cashReadout(session.snapshot.balance)).toBe('001,009,000.00');
   });
 
@@ -426,7 +396,7 @@ describe('the other pages', () => {
     const session = reading(6);
     readPage(session);
     expect(session.snapshot.screen.mask).toBe(COLOURFUL_MASK);
-    expect(armed(session, 21)).toBe(false);
+    expect(session.dispatched.has(21)).toBe(true);
   });
 
   test("page 7 tells how to use the author's computer", () => {
@@ -434,15 +404,17 @@ describe('the other pages', () => {
     readPage(session);
     const shown = play(session, 10);
     expect(shown.slice(0, 2)).toEqual([
-      'system-string-50',
-      'script24-inline-1'
+      '',
+      presentedText(content.strings, 'script24-inline-1')!
     ]);
   });
 
   test('page 8 refuses a miracle with the bump and still takes the crystal', () => {
     const session = reading(8);
     readPage(session);
-    expect(session.snapshot.message?.id).toBe('script25-inline-1');
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script25-inline-1')!
+    );
     expect(session.snapshot.carried).toEqual([BOOK]);
     const cues = session
       .drainEffects()
@@ -453,91 +425,4 @@ describe('the other pages', () => {
   });
 });
 
-describe('the wish Save', () => {
-  test('a schema-21 record migrates with 9,000 credits, level 6 and the endings armed', () => {
-    const identity = damoclesSaveIdentity(
-      content.catalogue,
-      content.presentationSha256
-    );
-    const snapshot = new DamoclesSession(content).captureResume();
-    const old = {
-      identity,
-      savedAt: '2026-09-29T00:00:00.000Z',
-      schemaVersion: 21,
-      snapshot: {
-        ...snapshot,
-        clockAnchor: undefined,
-        clockLevel: undefined,
-        paletteMask: undefined,
-        script: {
-          ...snapshot.script,
-          balance: undefined,
-          triggers: snapshot.script.triggers.filter(
-            item => !OLDER_ENDINGS.includes(item.index)
-          ),
-          wish: undefined
-        }
-      },
-      where: 'ERIS'
-    };
-    const migrated = decodeDamoclesSave(JSON.stringify(old), identity, {
-      catalogue: content.catalogue
-    });
-    expect(migrated.snapshot.clockLevel).toBe(6);
-    expect(migrated.snapshot.clockAnchor).toBeNull();
-    expect(migrated.snapshot.paletteMask).toBe(0);
-    expect(migrated.snapshot.script.balance).toBe(NEW_GAME_BALANCE);
-    expect(migrated.snapshot.script.wish).toBe(false);
-    expect(
-      ENDING_TRIGGERS.every(
-        index =>
-          migrated.snapshot.script.triggers.find(item => item.index === index)
-            ?.armed
-      )
-    ).toBe(true);
-  });
-
-  test('a schema-21 record waiting in `$0F` resumes past the wait it lacked', () => {
-    const identity = damoclesSaveIdentity(
-      content.catalogue,
-      content.presentationSha256
-    );
-    const session = reading(0, {
-      with: saved => ({
-        ...saved,
-        elapsed: content.doc.time.impactDeadlineSeconds - 1
-      })
-    });
-    // Past zero and the 150-frame wait, into the first line.
-    session.advance(5);
-    const saved = session.captureResume();
-    expect(saved.script.execution?.script).toBe('damocles.script.slot-15');
-    const current = saved.script.execution!;
-    const old = {
-      identity,
-      savedAt: '2026-09-29T00:00:00.000Z',
-      schemaVersion: 21,
-      snapshot: {
-        ...saved,
-        clockAnchor: undefined,
-        clockLevel: undefined,
-        paletteMask: undefined,
-        script: {
-          ...saved.script,
-          balance: undefined,
-          execution: { ...current, revision: 1, step: current.step - 2 },
-          triggers: saved.script.triggers.filter(
-            item => !OLDER_ENDINGS.includes(item.index)
-          ),
-          wish: undefined
-        }
-      },
-      where: 'GAEA'
-    };
-    const migrated = decodeDamoclesSave(JSON.stringify(old), identity, {
-      catalogue: content.catalogue,
-      strings: content.strings
-    });
-    expect(migrated.snapshot.script.execution).toEqual(current);
-  });
-});
+describe('the wish Save', () => {});

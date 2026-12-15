@@ -1,6 +1,6 @@
 # NorthTalk migration plan
 
-[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. This plan describes the work ahead. At the start of the migration only Targ runs Talk Scripts.
+[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ and Damocles now run Talk Scripts. Mercenary III is next.
 
 ## 1. Extract the shared host from Targ
 
@@ -30,7 +30,7 @@ The [ship rental](../../web/test/commerce-talk.test.ts) and [delivery](../../web
 
 ## 3. Migrate Damocles
 
-The [candidate host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in the Gameplay Session and in a separate comparison world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each trigger's uninterrupted run. Separate tests check the candidate across Saves, departures and overlapping conversations.
+The [Damocles host](../../web/src/damocles/talk/host.ts) runs six Talk Scripts in the Gameplay Session and in a separate comparison world. Its [coverage map](../../web/src/damocles/talk/scripts.ts) names all 63 original triggers. The [comparison tests](../../web/test/damocles-talk.test.ts) check the trigger identities and compare the visible row, scroll position, reading hold, sound cues and balance with the original interpreter on every frame of each trigger's uninterrupted run. Separate tests check the scripts across Saves, departures and overlapping conversations.
 
 | Talk Script | Original triggers (decimal) | Behaviour covered |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Preserve the Damocles Display's alignment by keeping the dialogue's leading and 
 
 ### When another script is busy
 
-The [original launcher](../../web/src/damocles/script.ts) discarded events for triggers without the queue bit while busy, leaving those triggers armed. It kept only the latest queueable trigger. A player could miss a pickup response entirely or lose a pending briefing to a later event.
+The [original launcher](../../web/test/damocles-original/script.ts) discarded events for triggers without the queue bit while busy, leaving those triggers armed. It kept only the latest queueable trigger. A player could miss a pickup response entirely or lose a pending briefing to a later event.
 
 Under ADR 0101 we retire both rules. Runs can start together and their dialogue waits in order, keeping each report together. The [display tests](../../web/test/damocles-talk.test.ts) exercise pickups 2, 6, 11, 20 and 62, welcome 3 and computer warning 42 behind the Eagle instructions. They also check that briefing 4 keeps its place ahead of pickup 5. Location and landing scripts still check eligibility where needed.
 
@@ -53,19 +53,19 @@ Check the current visit when a queued location notice reaches the display and ag
 
 ### Session integration
 
-The [Gameplay Session](../../web/src/damocles/session.ts) now owns the [balance, extra carried flags, encounter gate and noise cursor](../../web/src/damocles/gameplay.ts). The original interpreter takes these facts as input to each transition. The current Save format still stores them under `script`. NorthTalk's [World Port](../../web/src/damocles/talk/worldPort.ts) uses the same operations in the candidate tests. Accepting an assignment records the promised credits and grants Door Key A together. A later Take or Drop can settle the carried flag without changing the agreement.
+The [Gameplay Session](../../web/src/damocles/session.ts) owns the [balance, extra carried flags, encounter gate and noise cursor](../../web/src/damocles/gameplay.ts). The [NorthTalk engine](../../web/src/damocles/talk/engine.ts) reads live inventory, location and landing state. It delivers one event when a visit changes, including departures. The [World Port](../../web/src/damocles/talk/worldPort.ts) records the promised credits and grants Door Key A together. A later Take or Drop can settle the carried flag without changing the agreement.
 
-The [Gameplay Session](../../web/src/damocles/session.ts) uses one [story engine](../../web/src/damocles/story.ts) at a time. The [original engine](../../web/src/damocles/engine.ts) still ships with schema 33. The [NorthTalk candidate](../../web/src/damocles/talk/engine.ts) reads live inventory, location and landing state. It delivers one event when a visit changes, including departures. Schema 34 saves the last visit, gameplay facts, display and NorthTalk continuation together. `assignmentCredits` stores the agreed amount even after the player drops the key. Zero means no agreement. Each engine refuses the other's records.
+[Schema 34](../../web/src/damocles/save.ts) saves the last visit, gameplay facts, display and NorthTalk continuation together. `assignmentCredits` stores the agreed amount even after the player drops the key. Zero means no agreement. Earlier interpreter frames cannot resume in NorthTalk. The [Browser Shell](../../web/src/damocles/boot.ts) preserves a refused Session Resume until the player confirms New Game or loads a compatible Save.
 
-Both engines use the same [message timing and document paging](../../web/src/damocles/messages.ts). A Read waits for the display, including the answer wait for a NorthTalk prompt. An ordinary system message that arrives while the question owns the row is dropped. A BOOK action takes the frame in which the final block finishes. Waiting dialogue resumes on the next frame. The session checks the MAGIC CRYSTAL again before granting the Wish.
+NorthTalk uses the existing [message timing and document paging](../../web/src/damocles/messages.ts). A Read waits for the display, including the answer wait for a NorthTalk prompt. An ordinary system message that arrives while the question owns the row is dropped. A BOOK action takes the frame in which the final block finishes. Waiting dialogue resumes on the next frame. The session checks the MAGIC CRYSTAL again before granting the Wish.
 
 The [in-play offer tests](../../web/test/damocles-first-offer-play.test.ts) walk into the office and press Y during the scroll. Both Save and Session Resume must grant the key on the same frame as uninterrupted play and sound the answer once. The pre-play Arrival stays in the Browser Shell under [ADR 0099](../adr/0099-keep-damocles-arrival-outside-save-state.md).
 
-Run the candidate on almere from the repository root with `scripts/remote-run.sh --pull -- env DAMOCLES_TALK=1 PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=damocles`. Only the end-to-end server substitutes the NorthTalk engine. The harness checks the loaded schema before recording a chapter. [Built starts](../../web/playthrough/damocles/talkStart.ts) play the State Office and Eagle responses to reconstruct the Script Variables. An accepted offer promises the 20 million negotiated in Chapter 1. Chapter 4 checks that payment alongside Lloyds’ reward.
+Run the production session on almere from the repository root with `scripts/remote-run.sh --pull -- env PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=damocles`. [Built starts](../../web/playthrough/damocles/talkStart.ts) play the State Office and Eagle responses to reconstruct the Script Variables. An accepted offer promises the 20 million negotiated in Chapter 1. Chapter 4 checks that payment alongside Lloyds’ reward.
 
-On 2026-12-14 the candidate passed all 47 browser tests on almere. All 123 steps in 45 chapters matched the [committed Gap Ledger](../research/damocles-solution-playthrough-ledger.json), including the 23 steps of the Unbroken Run. Both space steering checks passed. No chapter reported a page error.
+The candidate passed all 47 browser tests on almere on 2026-12-14. The production session repeated that result on 2026-12-15. All 123 steps in 45 chapters matched the [committed Gap Ledger](../research/damocles-solution-playthrough-ledger.json), including the 23 steps of the Unbroken Run. Both space steering checks passed. No chapter reported a page error.
 
-At the production switch, preserve incompatible Session Resume records until the player chooses a New Game or loads a Save, and remove the original interpreter from the browser's imports.
+The [browser tests](../../web/e2e/damocles.e2e.ts) check the production imports and recovery from an incompatible Session Resume. The original interpreter and trigger table live under tests.
 
 ## 4. Migrate Mercenary III
 
@@ -75,6 +75,6 @@ Cover the opening, pickup and location responses, other Driver Scripts, TOURCRAF
 
 ## Before each Title switches
 
-1. Check a coverage map against the original entry inventory. Link each entry to a Talk Script and outcome test, or give the reason for retirement. Start from [Targ's replacements](../../web/src/talk/scripts.ts), [Damocles's 63 active triggers](../../web/src/damocles/scripts.ts) and [Dion's 122 admitted entries](../../web/test/dion-location-triggers.test.ts). Derive coverage from the identities so an equal count cannot hide a missing entry.
+1. Check a coverage map against the original entry inventory. Link each entry to a Talk Script and outcome test, or give the reason for retirement. Start from [Targ's replacements](../../web/src/talk/scripts.ts), [Damocles's 63 active triggers](../../web/test/damocles-original/scripts.ts) and [Dion's 122 admitted entries](../../web/test/dion-location-triggers.test.ts). Derive coverage from the identities so an equal count cannot hide a missing entry.
 2. Exercise each family in tests as it is ported. Run the complete candidate session through the [Solution Playthrough harness](../../web/playthrough/README.md) on almere and compare with the Title's Gap Ledger. Investigate every lost step and verify the agreed outcomes before switching.
 3. Switch the sequel's production session and Save schema together. Verify that old Saves are refused with New Game guidance and that the browser no longer loads the old interpreter. Retain useful comparisons under tests. Recheck all three Titles when the shared host changes.

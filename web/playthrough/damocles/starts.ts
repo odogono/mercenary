@@ -1,10 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import type {
-  DamoclesSaveScript,
-  DamoclesSaveSnapshot,
-  TalkRecord
-} from '../../src/damocles/save.ts';
+import type { DamoclesSaveSnapshot } from '../../src/damocles/save.ts';
 import type { AtlasDestination } from '../../src/damocles/session.ts';
 import type { Setup } from '../core/ledger.ts';
 import { local, structureOrigin } from './steering.ts';
@@ -187,8 +183,7 @@ export const startFrom = async (
     if (start.secondsLeft !== undefined) {
       session.setImpactTime(-start.secondsLeft);
     }
-    const saved: DamoclesSaveSnapshot<DamoclesSaveScript | TalkRecord> =
-      session.captureResume();
+    const saved: DamoclesSaveSnapshot = session.captureResume();
     const carried = new Set(start.carried);
     const snapshot = {
       ...saved,
@@ -205,23 +200,9 @@ export const startFrom = async (
           residence: { kind: 'carried' as const, placementClass: 4 }
         }))
       ],
-      script:
-        'talk' in saved.script
-          ? (await import('../../playthrough/damocles/talkStart.ts')).talkStart(
-              saved.script,
-              start
-            )
-          : {
-              ...saved.script,
-              balance: start.balance ?? saved.script.balance,
-              flags: saved.script.flags | (start.office === 'accepted' ? 1 : 0),
-              reward: start.office === 'accepted' ? 0x20 : saved.script.reward,
-              triggers: saved.script.triggers.map(trigger =>
-                start.office && [3, 4, 5].includes(trigger.index)
-                  ? { ...trigger, armed: false }
-                  : trigger
-              )
-            },
+      script: (
+        await import('../../playthrough/damocles/talkStart.ts')
+      ).talkStart(saved.script, start),
       // The given Carried Stack stands on the captured bytes, as schema 29 requires.
       stackBytes: stackBytesUnder(
         saved.stackBytes!,

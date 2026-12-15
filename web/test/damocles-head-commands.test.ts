@@ -22,16 +22,8 @@ import {
   damoclesSaveIdentity,
   decodeDamoclesSave,
   encodeDamoclesSave,
-  initialDamoclesSaveScript,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
-import {
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS,
-  TRIGGER_FOR_RESIDENT
-} from '../src/damocles/scripts.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -40,15 +32,8 @@ import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 const DAMOCLES_FILE = 'object-slot-151';
 const LIMO_KEY = 'object-slot-183';
@@ -110,18 +95,8 @@ const carrying = (
         )!.placementClass!
       }
     })),
-    // Taking an object launched its trigger, which disarmed it.
     running: false,
-    script: (() => {
-      const script = initialDamoclesSaveScript();
-      const taken = carried.map(instance => TRIGGER_FOR_RESIDENT[instance]);
-      return {
-        ...script,
-        triggers: script.triggers.map(trigger =>
-          taken.includes(trigger.index) ? { ...trigger, armed: false } : trigger
-        )
-      };
-    })(),
+    script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
     structure: null,
@@ -470,25 +445,9 @@ interface EditableRecord {
       open: { item: number; slot: number };
     };
     running?: boolean;
-    script: {
-      display: { plane?: number };
-      read?: string | null;
-      triggers: { armed: boolean; index: number }[];
-    };
+    script: { display: { read?: string | null } };
   };
 }
-
-/// Before schema 19 no record carried the State President's location trigger 3, and before
-/// schema 20 none carried the first offer's trigger 4.
-const beforeLocations = (record: EditableRecord): void => {
-  record.snapshot.script.triggers = record.snapshot.script.triggers.filter(
-    trigger =>
-      trigger.index !== 3 &&
-      trigger.index !== 4 &&
-      trigger.index !== 15 &&
-      !OLDER_ENDINGS.includes(trigger.index)
-  );
-};
 
 const identity = () => damoclesSaveIdentity(loaded.catalogue, 'test');
 
@@ -528,7 +487,7 @@ describe('the Save', () => {
       item: fileItems().length - 1,
       slot: FILE_SLOT
     });
-    expect(saved.snapshot.script.message).toMatchObject({ offset: 48 });
+    expect(saved.snapshot.script.display.message).toMatchObject({ offset: 48 });
     // A restored session goes on exactly as the uninterrupted one does.
     const restored = new DamoclesSession(loaded, saved.snapshot);
     vbls(session, 300);
@@ -551,39 +510,12 @@ describe('the Save', () => {
     });
   });
 
-  test('migrates a schema-16 record with no document open and every row in plane 0', () => {
-    const session = carrying([DAMOCLES_FILE]);
-    vbls(session, 1);
-    const older = edited(session, record => {
-      record.schemaVersion = 16;
-      beforeLocations(record);
-      delete record.snapshot.headCommands;
-      delete record.snapshot.script.read;
-      delete record.snapshot.script.display.plane;
-    });
-    const migrated = decoded(older).snapshot;
-    expect(migrated.headCommands).toEqual(initialHeadCommands());
-    expect(migrated.script.read).toBeNull();
-    expect(migrated.script.display).toMatchObject({ kind: 'held', plane: 0 });
-  });
-
-  test('carries the run toggle, and migrates a schema-17 record walking', () => {
+  test('carries the run toggle', () => {
     const session = opened(carrying([DAMOCLES_FILE]));
     session.toggleRunning();
     const saved = decoded(encoded(session)).snapshot;
     expect(saved.running).toBeTrue();
     expect(new DamoclesSession(loaded, saved).running).toBeTrue();
-
-    const older = decoded(
-      edited(session, record => {
-        record.schemaVersion = 17;
-        beforeLocations(record);
-        delete record.snapshot.running;
-      })
-    ).snapshot;
-    expect(older.running).toBeFalse();
-    // Schema 17 carried the document mode, which still restores.
-    expect(older.headCommands).toEqual(saved.headCommands);
 
     expect(() =>
       decoded(
@@ -631,7 +563,7 @@ describe('the Save', () => {
     expect(() =>
       decoded(
         edited(session, record => {
-          record.snapshot.script.read = 'document-151-99';
+          record.snapshot.script.display.read = 'document-151-99';
         })
       )
     ).toThrow(/unknown document item/);

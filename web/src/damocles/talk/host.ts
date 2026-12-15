@@ -1,5 +1,4 @@
-/// Damocles's candidate Talk Scripts (ADR 0101). The browser switches all
-/// triggers together. No interpreter or script-bank text is needed here.
+/// Damocles's six Talk Scripts share one NorthTalk Group (ADR 0101).
 import {
   bool,
   nothing,

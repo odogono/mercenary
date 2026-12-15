@@ -1,7 +1,7 @@
 import { SoundLifecycle } from '../sound/lifecycle.ts';
 import type { SoundTransport } from '../sound/presenter.ts';
 import type { DamoclesMusicData, DamoclesRequest } from './psg.ts';
-import type { Effect } from './script.ts';
+import type { Effect } from './story.ts';
 
 /// What the Damocles processor needs to know: how often its VBL runs, and the
 /// GHETTOBLASTER's tune, which the sound board and a carried, switched-on GHETTOBLASTER play.

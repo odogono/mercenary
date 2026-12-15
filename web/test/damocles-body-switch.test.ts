@@ -23,6 +23,7 @@ import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { comparable } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 let catalogue: Catalogue;
@@ -179,10 +180,10 @@ describe('the authored body switch', () => {
   test('a declined switch leaves the session untouched', () => {
     for (const name of ['tharsis', 'vesta', 'damocles', 'object-slot-183']) {
       const session = new DamoclesSession(content);
-      const before = JSON.stringify(session.captureResume());
+      const before = JSON.stringify(comparable(session.captureResume()));
       const outcome = session.switchToPose(name);
       expect(outcome.kind).toBe('declined');
-      expect(JSON.stringify(session.captureResume())).toBe(before);
+      expect(JSON.stringify(comparable(session.captureResume()))).toBe(before);
     }
   });
 
@@ -210,7 +211,7 @@ describe('the authored body switch', () => {
     expect(session.take().kind).toBe('took');
     const carried = [...session.snapshot.carried];
     expect(carried).toEqual(['object-slot-183']);
-    const script = JSON.stringify(session.captureResume().script);
+    const script = JSON.stringify(comparable(session.captureResume()).script);
 
     expect(session.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
     expect(session.snapshot.carried).toEqual(carried);
@@ -222,7 +223,9 @@ describe('the authored body switch', () => {
         .residence.find(item => item.instance === 'object-slot-183')?.residence
         .kind
     ).toBe('carried');
-    expect(JSON.stringify(session.captureResume().script)).toBe(script);
+    expect(JSON.stringify(comparable(session.captureResume()).script)).toBe(
+      script
+    );
   });
 
   test('names the Body it reached, everywhere a location is put into words', () => {
@@ -309,13 +312,13 @@ describe('an arrival Pose lands on its captured Floor', () => {
         )
       }
     });
-    const before = JSON.stringify(session.captureResume());
+    const before = JSON.stringify(comparable(session.captureResume()));
     const outcome = session.switchToPose('vesta-transporter');
     expect(outcome.kind).toBe('declined');
     expect(outcome.kind === 'declined' && outcome.reason).toEndWith(
       ' binds no Floor 5'
     );
-    expect(JSON.stringify(session.captureResume())).toBe(before);
+    expect(JSON.stringify(comparable(session.captureResume()))).toBe(before);
   });
 });
 
@@ -382,14 +385,16 @@ describe('the cross-body trace', () => {
     ).toEqual(vestaResidence);
 
     // Switch back: the Vesta object has not moved and nothing was restarted.
-    const script = JSON.stringify(restored.captureResume().script);
+    const script = JSON.stringify(comparable(restored.captureResume()).script);
     expect(restored.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
     expect(
       restored
         .captureResume()
         .residence.find(item => item.instance === vestaKey)!.residence
     ).toEqual(vestaResidence);
-    expect(JSON.stringify(restored.captureResume().script)).toBe(script);
+    expect(JSON.stringify(comparable(restored.captureResume()).script)).toBe(
+      script
+    );
   });
 });
 
@@ -616,7 +621,7 @@ describe('Atlas Travel', () => {
     });
     expect(after.pose.heading).toBe(before.pose.heading);
     expect(after.pose.pitch).toBe(0);
-    expect(after.script).toEqual(before.script);
+    expect(comparable(after).script).toEqual(comparable(before).script);
     expect(after.carried).toEqual(before.carried);
     expect(after.residence).toEqual(before.residence);
     expect(after.elapsed).toBe(before.elapsed);
@@ -632,7 +637,7 @@ describe('Atlas Travel', () => {
       { bodyId: 'body-11', x: 0, z: 0 }
     ]) {
       expect(session.travelToAtlas(target).kind).toBe('declined');
-      expect(session.captureResume()).toEqual(before);
+      expect(comparable(session.captureResume())).toEqual(comparable(before));
     }
   });
 

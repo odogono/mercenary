@@ -25,12 +25,12 @@ import {
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
 import { SIGHTS_BARS, sightsColour } from '../src/damocles/screen.ts';
-import type { Effect } from '../src/damocles/script.ts';
 import {
   DamoclesSession,
   NOVABOMB,
   type DamoclesContent
 } from '../src/damocles/session.ts';
+import type { Effect } from '../src/damocles/story.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
@@ -294,10 +294,14 @@ describe('the Geiger rate `$04C814` and tick `$051D26` (#1213)', () => {
     const ticking = geiger(64);
     vbls(quiet, WARM);
     vbls(ticking, WARM);
-    const before = [quiet, ticking].map(s => s.captureResume().script.noise);
+    const before = [quiet, ticking].map(
+      s => s.captureResume().script.gameplay.noise
+    );
     const clicks = cues(vbls(ticking, 100), 'geiger-click');
     vbls(quiet, 100);
-    const after = [quiet, ticking].map(s => s.captureResume().script.noise);
+    const after = [quiet, ticking].map(
+      s => s.captureResume().script.gameplay.noise
+    );
     const extra =
       (after[1]! - before[1]! - (after[0]! - before[0]!) + 4096) % 2048;
     expect(extra).toBe(200);
@@ -307,17 +311,18 @@ describe('the Geiger rate `$04C814` and tick `$051D26` (#1213)', () => {
   test('a sound request holds the tick off while its programme starts', () => {
     const s = geiger(64);
     vbls(s, WARM);
-    const start = s.captureResume().script.noise;
+    const start = s.captureResume().script.gameplay.noise;
     // A switch thrown is the key click `$054848`: 3, then the effect programme's `$0F`.
     s.headCommand('open');
     vbls(s, 1);
-    const held = (s.captureResume().script.noise - start + 2048) % 2048;
+    const held =
+      (s.captureResume().script.gameplay.noise - start + 2048) % 2048;
     const quiet = geiger(64, ERIS, 0);
     vbls(quiet, WARM);
-    const quietStart = quiet.captureResume().script.noise;
+    const quietStart = quiet.captureResume().script.gameplay.noise;
     vbls(quiet, 1);
     const passes =
-      (quiet.captureResume().script.noise - quietStart + 2048) % 2048;
+      (quiet.captureResume().script.gameplay.noise - quietStart + 2048) % 2048;
     expect(held).toBe(passes);
   });
 });
@@ -456,21 +461,9 @@ const decoded = (text: string): DamoclesSaveSnapshot =>
   }).snapshot;
 
 describe('the Damocles Save carries the new switches (#1213)', () => {
-  test('at schema 31, both switches round-trip', () => {
+  test('both switches round-trip', () => {
     expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(31);
     const saved = session({ switches: 0x82 }).captureResume();
     expect(decoded(encoded(saved)).switches).toBe(0x82);
-  });
-
-  test('a schema-30 record migrates with both off, and is refused with either on', () => {
-    const saved = session().captureResume();
-    expect(decoded(encoded({ ...saved, switches: 0x78 }, 30)).switches).toBe(
-      0x78
-    );
-    for (const switches of [0x02, 0x80]) {
-      expect(() => decoded(encoded({ ...saved, switches }, 30))).toThrow(
-        'switch bits name a switch the port does not open'
-      );
-    }
   });
 });

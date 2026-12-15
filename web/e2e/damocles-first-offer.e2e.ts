@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  DAMOCLES_RESUME_KEY,
   FACING_EAST,
   bootAt,
   closeConsole,
@@ -29,7 +30,10 @@ test('entering the Floor 2 room presents the first offer, and Y accepts it', asy
 }) => {
   test.setTimeout(180_000);
   const errors = watchErrors(page);
-  await bootAt(page, BEFORE_DOOR_6, FACING_EAST, { structure: STATE_OFFICE });
+  await bootAt(page, BEFORE_DOOR_6, FACING_EAST, {
+    keepResume: true,
+    structure: STATE_OFFICE
+  });
   expect(await run(page, 'floor 2')).toContain('moved to Floor 2');
   await closeConsole(page);
   await expect(frame(page)).toHaveAttribute('data-floor', '2');
@@ -54,6 +58,14 @@ test('entering the Floor 2 room presents the first offer, and Y accepts it', asy
     .toBe(question);
   expect(await soundCues(page)).not.toContain('answer');
   await page.keyboard.press('y');
+  // The row is readable while the question still holds the display. An
+  // immediate reload must retain the answer before the next periodic write.
+  const answer = await page.evaluate(key => {
+    const saved = JSON.parse(localStorage.getItem(key)!).snapshot.script;
+    return saved.talk.question?.keys;
+  }, DAMOCLES_RESUME_KEY);
+  expect(answer).toEqual(['Y']);
+  await page.reload();
   await expect
     .poll(async () => displayRow(page), { timeout: 15_000 })
     .toBe(accepted);

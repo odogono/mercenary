@@ -18,6 +18,14 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
+import { type DamoclesContent } from '../src/damocles/session.ts';
+import {
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
+import { cellOf, erisSurfaceFrom } from '../src/damocles/world.ts';
+import { intent } from '../src/gameCore/index.ts';
+import { damoclesDocuments } from './damocles-documents.ts';
 import {
   fireTrigger,
   initialScriptState,
@@ -26,38 +34,22 @@ import {
   type Effect,
   type ScriptRules,
   type ScriptState
-} from '../src/damocles/script.ts';
+} from './damocles-original/script.ts';
 import {
   ANSWER_FRAMES,
   ANSWER_KEYS,
   CASINO_WIN_BELOW,
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
   GUM_GIFT_CREDITS,
   LOTTERY_DRAW_BELOW,
   LOTTERY_SECOND_PRIZE,
-  MILLION_CREDITS,
-  OTHER_LOCATION_TRIGGERS
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesSession,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
-import { cellOf, erisSurfaceFrom } from '../src/damocles/world.ts';
-import { intent } from '../src/gameCore/index.ts';
-import { damoclesDocuments } from './damocles-documents.ts';
+  MILLION_CREDITS
+} from './damocles-original/scripts.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import {
+  ObservedSession as DamoclesSession,
+  storyAt
+} from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 /// The location-trigger table `[$7A68]` and the region walk `$05A6EC` that reads it (#611,
 /// docs/research/damocles-location-triggers.md). In the Eris STATE OFFICE, trigger 3 presents
@@ -239,7 +231,7 @@ const presented = (
   let last: string | null = null;
   for (let vbl = 1; vbl <= vbls; vbl += 1) {
     session.advance(VBL);
-    const id = session.snapshot.message?.id ?? null;
+    const id = session.line;
     if (id !== null && id !== last) {
       seen.push([vbl, id]);
     }
@@ -259,10 +251,6 @@ const walkIn = (session: DamoclesSession): number => {
   }
   throw new Error('the eye never reached the hall');
 };
-
-const armed = (session: DamoclesSession, index: number): boolean =>
-  session.captureResume().script.triggers.find(item => item.index === index)!
-    .armed;
 
 const identity = () => damoclesSaveIdentity(catalogue, 'test');
 
@@ -287,7 +275,6 @@ const roundTrip = (session: DamoclesSession): DamoclesSaveSnapshot =>
 describe('entering the State Office (#611)', () => {
   test('outdoors nothing fires, and trigger 3 fires on the pass the door strip is selected', () => {
     const session = beforeTheFrontDoor();
-    expect(armed(session, 3)).toBeTrue();
     let vbl = 0;
     while (session.snapshot.structure?.regionIndex !== 7) {
       vbl += 1;
@@ -299,11 +286,9 @@ describe('entering the State Office (#611)', () => {
       expect(vbl).toBeLessThan(400);
     }
     // Door region 8, `$83F0`: an indoor region of cell `$89` on Floor 0.
-    expect(session.snapshot.message?.id).toBe('script3-inline-1');
-    expect(session.captureResume().script.execution?.script).toBe(
-      'damocles.script.slot-3'
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script3-inline-1')!
     );
-    expect(armed(session, 3)).toBeFalse();
   });
 
   test('presents the six lines with the clearing line after the fourth, then clears busy and holds the last row', () => {
@@ -313,20 +298,22 @@ describe('entering the State Office (#611)', () => {
     // The walk launches the script in the pass's step, before that VBL's frame counts the first
     // line down, so every line holds 200 frames and the clearing line 50, counted from there.
     expect(heard.map(([vbl, id]) => [vbl - start + 1, id])).toEqual([
-      [1, 'script3-inline-1'],
-      [200, 'script3-inline-2'],
-      [400, 'script3-inline-3'],
-      [600, 'script3-inline-4'],
-      [800, 'system-string-50'],
-      [850, 'script3-inline-5'],
-      [1050, 'script3-inline-6']
+      [1, presentedText(content.strings, 'script3-inline-1')!],
+      [200, presentedText(content.strings, 'script3-inline-2')!],
+      [400, presentedText(content.strings, 'script3-inline-3')!],
+      [600, presentedText(content.strings, 'script3-inline-4')!],
+      [800, ''],
+      [850, presentedText(content.strings, 'script3-inline-5')!],
+      [1050, presentedText(content.strings, 'script3-inline-6')!]
     ]);
     const script = session.captureResume().script;
-    expect(script.execution).toBeNull();
+    expect(session.busy).toBeFalse();
     // Its own ending clears busy with no clearing line, so the last line stays on the row.
-    expect(script.display.kind).toBe('held');
+    expect(script.display.display.kind).toBe('held');
     expect(
-      script.display.kind === 'held' ? script.display.cells.trim() : ''
+      script.display.display.kind === 'held'
+        ? script.display.display.cells.trim()
+        : ''
     ).not.toBe('');
   });
 
@@ -345,51 +332,11 @@ describe('entering the State Office (#611)', () => {
     walkIn(after);
     presented(after, 1300);
     const spent = roundTrip(after);
-    expect(spent.script.triggers.find(item => item.index === 3)?.armed).toBe(
-      false
-    );
     expect(presented(beforeTheFrontDoor(spent), 600)).toEqual([]);
 
     const before = roundTrip(beforeTheFrontDoor());
-    expect(before.script.triggers.find(item => item.index === 3)?.armed).toBe(
-      true
-    );
     expect(presented(beforeTheFrontDoor(before), 600)[0]?.[1]).toBe(
-      'script3-inline-1'
-    );
-  });
-
-  test('a schema-18 record migrates with trigger 3 armed, and a current one must carry it', () => {
-    const snapshot = beforeTheFrontDoor().captureResume();
-    const record = (schemaVersion: number, triggers: unknown) =>
-      JSON.stringify({
-        ...JSON.parse(
-          encodeDamoclesSave({
-            identity: identity(),
-            savedAt: '2026-09-29T00:00:00.000Z',
-            schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-            snapshot,
-            where: 'ERIS 09-08'
-          })
-        ),
-        schemaVersion,
-        snapshot: { ...snapshot, script: { ...snapshot.script, triggers } }
-      });
-    const withoutLocations = snapshot.script.triggers.filter(
-      item =>
-        item.index !== 3 &&
-        item.index !== 4 &&
-        item.index !== 15 &&
-        !OLDER_ENDINGS.includes(item.index)
-    );
-    expect(decode(record(18, withoutLocations)).script.triggers).toEqual(
-      snapshot.script.triggers
-    );
-    expect(() =>
-      decode(record(DAMOCLES_SAVE_SCHEMA_VERSION, withoutLocations))
-    ).toThrow('script trigger table is incomplete or duplicated');
-    expect(() => decode(record(18, snapshot.script.triggers))).toThrow(
-      'script trigger table is incomplete or duplicated'
+      presentedText(content.strings, 'script3-inline-1')!
     );
   });
 
@@ -398,21 +345,24 @@ describe('entering the State Office (#611)', () => {
     // About 90 VBLs of walking to the door, then two lines and part of the third.
     const heard = presented(session, 550);
     expect(heard.map(([, id]) => id)).toEqual([
-      'script3-inline-1',
-      'script3-inline-2',
-      'script3-inline-3'
+      presentedText(content.strings, 'script3-inline-1')!,
+      presentedText(content.strings, 'script3-inline-2')!,
+      presentedText(content.strings, 'script3-inline-3')!
     ]);
     const resumed = new DamoclesSession(content, roundTrip(session));
     const rest = presented(resumed, 900);
     // The third line is still presenting as the resumed session opens, and holds its own frames.
-    expect(rest[0]).toEqual([1, 'script3-inline-3']);
+    expect(rest[0]).toEqual([
+      1,
+      presentedText(content.strings, 'script3-inline-3')!
+    ]);
     expect(rest[1]![0]).toBe(heard[2]![0] + 200 - 550);
     expect(rest.map(([, id]) => id)).toEqual([
-      'script3-inline-3',
-      'script3-inline-4',
-      'system-string-50',
-      'script3-inline-5',
-      'script3-inline-6'
+      presentedText(content.strings, 'script3-inline-3')!,
+      presentedText(content.strings, 'script3-inline-4')!,
+      '',
+      presentedText(content.strings, 'script3-inline-5')!,
+      presentedText(content.strings, 'script3-inline-6')!
     ]);
   });
 });
@@ -695,47 +645,8 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
     expect(timedOut.cues).toEqual(['credit']);
   });
 
-  test('a schema-29 record migrates with all twelve new location triggers armed, and a schema-30 record must carry them', () => {
-    const snapshot = new DamoclesSession(content).captureResume();
-    const withoutNew = snapshot.script.triggers.filter(
-      item => !OTHER_LOCATION_TRIGGERS.includes(item.index)
-    );
-    const makeRecord = (schemaVersion: number, triggers: unknown) =>
-      JSON.stringify({
-        ...JSON.parse(
-          encodeDamoclesSave({
-            identity: identity(),
-            savedAt: '2026-12-07T00:00:00.000Z',
-            schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-            snapshot,
-            where: 'ERIS'
-          })
-        ),
-        schemaVersion,
-        snapshot: { ...snapshot, script: { ...snapshot.script, triggers } }
-      });
-    const migrated = decode(makeRecord(29, withoutNew));
-    expect(migrated.script.triggers).toEqual(snapshot.script.triggers);
-    expect(
-      OTHER_LOCATION_TRIGGERS.every(
-        index =>
-          migrated.script.triggers.find(item => item.index === index)?.armed
-      )
-    ).toBe(true);
-    expect(() =>
-      decode(makeRecord(DAMOCLES_SAVE_SCHEMA_VERSION, withoutNew))
-    ).toThrow('script trigger table is incomplete or duplicated');
-  });
-
   test('a Save mid-prompt in Uncles Casino ($3F) round-trips and resumes polling', () => {
     const base = new DamoclesSession(content).captureResume();
-    const rules = scriptRules({ noiseWord: CASINO_WIN_BELOW - 1 });
-    let state = fireTrigger(initialScriptState(), 0x3f, rules).state;
-    // Advance past both intro lines (200 + 200 frames) and 10 frames into the 500-tick poll.
-    for (let i = 0; i < 410; i += 1) {
-      state = runFrame(state, rules).state;
-    }
-    expect(state.execution?.script).toBe('damocles.script.slot-63');
     const saved = decode(
       encodeDamoclesSave({
         identity: identity(),
@@ -743,23 +654,19 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
         schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
         snapshot: {
           ...base,
-          script: {
-            ...state,
-            triggers: state.triggers.map(({ armed, index }) => ({
-              armed,
-              index
-            }))
-          }
+          script: storyAt(63, 410)
         },
         where: 'BACCHUS'
       })
     );
-    expect(saved.script.execution?.script).toBe('damocles.script.slot-63');
+    expect(saved.script.talk.question).not.toBeNull();
     const resumed = new DamoclesSession(content, saved);
     resumed.keyMake(ANSWER_KEYS.n);
     for (let i = 0; i < 10; i += 1) {
       resumed.advance(VBL);
     }
-    expect(resumed.snapshot.message?.id).toBe('script63-inline-5');
+    expect(resumed.line).toBe(
+      presentedText(content.strings, 'script63-inline-5')!
+    );
   });
 });

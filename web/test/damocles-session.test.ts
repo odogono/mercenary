@@ -10,10 +10,7 @@ import {
   writeDamoclesResume,
   type ResumeStorage
 } from '../src/damocles/resume.ts';
-import {
-  damoclesSaveIdentity,
-  initialDamoclesSaveScript
-} from '../src/damocles/save.ts';
+import { damoclesSaveIdentity } from '../src/damocles/save.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -28,6 +25,7 @@ import {
 } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { ERIS_BODY, arrivalPoses } from './damocles-pose.ts';
+import { initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 const content = async (): Promise<DamoclesContent> => {
@@ -351,7 +349,7 @@ describe('the Damocles Gameplay Session', () => {
     expect(restored.snapshot).toEqual(session.snapshot);
   });
 
-  test('discards a record it cannot read and starts afresh', async () => {
+  test('preserves an incompatible record for explicit recovery', async () => {
     const storage = memoryStorage();
     const loaded = await content();
     const identity = damoclesSaveIdentity(
@@ -360,7 +358,7 @@ describe('the Damocles Gameplay Session', () => {
     );
     storage.setItem(DAMOCLES_RESUME_STORAGE_KEY, '{"schemaVersion":1}');
     expect(readDamoclesResume(storage, identity).kind).toBe('invalid');
-    expect(storage.map.size).toBe(0);
+    expect(storage.map.size).toBe(1);
     storage.setItem(DAMOCLES_RESUME_STORAGE_KEY, 'not json');
     expect(readDamoclesResume(storage, identity).kind).toBe('invalid');
     storage.setItem(
@@ -394,21 +392,14 @@ describe('the Damocles Gameplay Session', () => {
 
     const read = readDamoclesResume(storage, identity);
     expect(read.kind).toBe('restored');
-    const kept = await openDamoclesResume(read, storage, loaded, {
-      preserveInvalid: true
-    });
+    const kept = await openDamoclesResume(read, loaded);
     expect(kept.read).toEqual({
       kind: 'invalid',
       reason: 'saved structure does not match the current cell'
     });
     expect(storage.map.size).toBe(1);
 
-    const opened = await openDamoclesResume(read, storage, loaded);
-    expect(opened.read.kind).toBe('invalid');
-    expect(storage.map.size).toBe(0);
-    expect(opened.session.snapshot).toEqual(
-      new DamoclesSession(loaded).snapshot
-    );
+    expect(kept.session.snapshot).toEqual(new DamoclesSession(loaded).snapshot);
   });
 
   test('teleports to an Eris cell centre without changing heading', async () => {

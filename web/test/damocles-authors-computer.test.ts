@@ -21,22 +21,18 @@ import {
   encodeDamoclesSave,
   type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
+import { type DamoclesContent } from '../src/damocles/session.ts';
 import {
-  COMPUTER_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesSession,
-  NOVABOMB,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { zoomedFieldOfView } from '../src/enhanced/frame.ts';
 import { maskedColour } from '../src/shell/panelView.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { launchedIntoSpace } from './damocles-space-harness.ts';
+import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 /// The AUTHORS COMPUTER and the unravelling (#628), against the #626 live runs
@@ -68,16 +64,11 @@ const ICARUS = 'body-1';
 const DION = 'body-4';
 const ERIS = 'body-11';
 const DAMOCLES = 'body-29';
-const FIRST_OFFER = 4;
 
 const carried = (instance: string) => ({
   instance,
   residence: { kind: 'carried' as const, placementClass: 4 }
 });
-
-const armed = (s: DamoclesSession, index: number): boolean =>
-  s.captureResume().script.triggers.find(item => item.index === index)?.armed ??
-  false;
 
 const vbls = (s: DamoclesSession, count: number) => {
   for (let vbl = 0; vbl < count; vbl += 1) {
@@ -88,10 +79,10 @@ const vbls = (s: DamoclesSession, count: number) => {
 /// Advance in single frames, collecting each message as it begins.
 const play = (s: DamoclesSession, seconds: number): string[] => {
   const shown: string[] = [];
-  let last: string | null = s.snapshot.message?.id ?? null;
+  let last: string | null = s.line;
   for (let frame = 0; frame < seconds * 50; frame += 1) {
     s.advance(1 / 50);
-    const id = s.snapshot.message?.id ?? null;
+    const id = s.line;
     if (id !== null && id !== last) {
       shown.push(id);
     }
@@ -134,15 +125,11 @@ const atTheComputer = (
     ],
     script: {
       ...saved.script,
-      carried: [38],
-      flags: 1,
-      reward: 0x10,
-      triggers: saved.script.triggers.map(trigger =>
-        // Carrying the computer means its pickup trigger 11 has fired.
-        trigger.index === FIRST_OFFER || trigger.index === 11
-          ? { ...trigger, armed: false }
-          : trigger
-      )
+      gameplay: {
+        ...saved.script.gameplay,
+        assignmentCredits: 10_000_000,
+        carried: [38]
+      }
     }
   };
   return new DamoclesSession(content, options.with?.(snapshot) ?? snapshot);
@@ -206,12 +193,12 @@ describe('the computer in play', () => {
   test('opens only from the chair, firing the warning $2A', () => {
     const off = atTheComputer({ seated: false });
     expect(off.headCommand('open').kind).toBe('ignored');
-    expect(armed(off, 0x2a)).toBe(true);
+    expect(off.dispatched.has(0x2a)).toBe(false);
     expect(off.headOpens).toBe(false);
     const on = atTheComputer();
     expect(on.headOpens).toBe(true);
     opened(on);
-    expect(armed(on, 0x2a)).toBe(false);
+    expect(on.dispatched.has(0x2a)).toBe(true);
     expect(centreBoxView(on.snapshot.centreBox).panel).toMatchObject({
       field: '#888888',
       ground: '#cccccc',
@@ -221,9 +208,9 @@ describe('the computer in play', () => {
       title: 'AUTHORS COMPUTER'
     });
     expect(play(on, 10)).toEqual([
-      'script42-inline-1',
-      'script42-inline-2',
-      'system-string-50'
+      presentedText(content.strings, 'script42-inline-1')!,
+      presentedText(content.strings, 'script42-inline-2')!,
+      ''
     ]);
   });
 
@@ -276,7 +263,7 @@ describe('the computer in play', () => {
     expect(s.headCommand('read').kind).toBe('computed');
     expect(s.snapshot.destroyedBodies).toContain(ICARUS);
     expect(s.snapshot.drift).toBe(s.snapshot.impact.seconds);
-    expect(armed(s, 0x10)).toBe(false);
+    expect(s.dispatched.has(0x10)).toBe(true);
   });
 
   test('option 4 value 29 destroys DAMOCLES and fires $12', () => {
@@ -299,12 +286,12 @@ describe('the computer in play', () => {
           effect => effect.type === 'sound-request' && effect.cue === 'throttle'
         )
     ).toBe(true);
-    // Behind the warning, `$12` waits in `$7A88`, armed, until it launches.
+    // The new report queues behind the warning.
     press(s, '*');
     expect(s.snapshot.destroyedBodies).toEqual([DAMOCLES]);
-    expect(s.captureResume().script.pending).toBe(0x12);
+    expect(s.dispatched.has(0x12)).toBeTrue();
     play(s, 10);
-    expect(armed(s, 0x12)).toBe(false);
+    expect(s.dispatched.has(0x12)).toBe(true);
   });
 
   test('`*` does nothing outside option 4, and an open computer works off the chair', () => {
@@ -361,7 +348,7 @@ describe('the unravelling', () => {
     expect(s.snapshot.unravelling).toBe(true);
     // The first main-loop pass, eight ticks on foot.
     s.advance(8 / 50);
-    expect(armed(s, 0x01)).toBe(false);
+    expect(s.dispatched.has(0x01)).toBe(true);
     expect(s.snapshot.destroyedBodies).toEqual([DAMOCLES]);
     const seen = destructions(s, it => !it.snapshot.screen.dead, 20_000);
     expect(seen.map(item => item.body)).toEqual(
@@ -373,7 +360,7 @@ describe('the unravelling', () => {
       .slice(1)
       .map((item, index) => item.tick - seen[index]!.tick);
     expect(new Set(gaps)).toEqual(new Set([64 * 8]));
-    expect(s.snapshot.message?.id).toBe('system-string-35');
+    expect(s.line).toBe('system-string-35');
     expect(s.snapshot.unravelCursor).toBe(10);
   }, 30_000);
 
@@ -387,7 +374,7 @@ describe('the unravelling', () => {
     const seen = destructions(
       s,
       it => {
-        const id = it.snapshot.message?.id ?? null;
+        const id = it.line;
         if (id !== null && id !== last) {
           shown.push(id);
         }
@@ -399,9 +386,9 @@ describe('the unravelling', () => {
     expect(seen.map(item => item.body)).toEqual([DAMOCLES, 'body-27']);
     expect(seen[1]!.tick - seen[0]!.tick).toBe(65 * 8);
     expect(shown.slice(0, 3)).toEqual([
-      'script1-inline-1',
-      'script1-inline-2',
-      'script1-inline-3'
+      presentedText(content.strings, 'script1-inline-1')!,
+      presentedText(content.strings, 'script1-inline-2')!,
+      presentedText(content.strings, 'script1-inline-3')!
     ]);
   }, 30_000);
 
@@ -438,7 +425,7 @@ describe('the unravelling', () => {
     s.dispatchDestruction(DION);
     expect(s.snapshot.removedResidents).toContain(COMPUTER);
     expect(s.snapshot.unravelling).toBe(true);
-    expect(armed(s, 0x1b)).toBe(true);
+    expect(s.dispatched.has(0x1b)).toBe(false);
     // Taking it is not enough.
     const taken = atTheComputer({ seated: false });
     expect(taken.snapshot.unravelling).toBe(false);
@@ -460,15 +447,15 @@ describe('the unravelling', () => {
     expect(seen[1]!.tick - seen[0]!.tick).toBe(64 * 4);
     expect(s.snapshot.screen.dead).toBe(false);
     // The 30th destruction launched `$1A` at once.
-    expect(s.snapshot.message?.id).toBe('script26-inline-1');
+    expect(s.line).toBe(presentedText(content.strings, 'script26-inline-1')!);
     expect(play(s, 200)).toEqual([
-      'script26-inline-2',
-      'script26-inline-3',
-      'system-string-50',
-      'script26-inline-4',
-      'script26-inline-5',
-      'script26-inline-6',
-      'script26-inline-7'
+      presentedText(content.strings, 'script26-inline-2')!,
+      presentedText(content.strings, 'script26-inline-3')!,
+      '',
+      presentedText(content.strings, 'script26-inline-4')!,
+      presentedText(content.strings, 'script26-inline-5')!,
+      presentedText(content.strings, 'script26-inline-6')!,
+      presentedText(content.strings, 'script26-inline-7')!
     ]);
   }, 60_000);
 });
@@ -479,9 +466,9 @@ describe('system messages while a script waits (#628)', () => {
     const s = new DamoclesSession(content);
     s.dispatchDestruction('body-8');
     expect(s.snapshot.message).toBeNull();
-    expect(s.captureResume().script.execution).not.toBeNull();
+    expect(s.dispatched.has(0x0e)).toBeTrue();
     s.dispatchDestruction(ERIS);
-    expect(s.snapshot.message?.id).toBe('system-string-35');
+    expect(s.line).toBe('system-string-35');
   });
 });
 
@@ -541,31 +528,5 @@ describe('the computer Save', () => {
         })
       )
     ).toThrow('snapshot.computer.values[2]');
-  });
-
-  test('a schema-23 record migrates with the reset records and both triggers armed', () => {
-    const saved = new DamoclesSession(content).captureResume();
-    const older = {
-      ...saved,
-      script: {
-        ...saved.script,
-        triggers: saved.script.triggers.filter(
-          item =>
-            !COMPUTER_TRIGGERS.includes(item.index) &&
-            !OTHER_LOCATION_TRIGGERS.includes(item.index)
-        )
-      }
-    };
-    const migrated = decoded(encoded(older, 23));
-    expect(migrated.computer).toEqual(initialAuthorsComputer());
-    expect(migrated.unravelCursor).toBe(29);
-    expect(migrated.viewExponent).toBe(8);
-    expect(
-      COMPUTER_TRIGGERS.every(
-        index =>
-          migrated.script.triggers.find(item => item.index === index)?.armed
-      )
-    ).toBe(true);
-    expect(migrated.removedResidents).not.toContain(NOVABOMB);
   });
 });

@@ -117,9 +117,13 @@ describe('a keyed Entrance Attachment', () => {
     expect(doorUnits(session)).toBe(0);
   });
 
-  test('says LOCKED rather than refusing in silence', () => {
+  test('says LOCKED after the Authors House security warning', () => {
     const session = atAuthorsHouseDoor([]);
     session.advance(2);
+    expect(session.captureResume().script.display.text.trim()).toBe(
+      'SECURITY SYSTEM ACTIVATED'
+    );
+    session.advance(7);
     expect(session.snapshot.message?.id).toBe('system-string-0');
     expect(
       content.strings.systemStrings.entries.find(

@@ -133,9 +133,13 @@ import {
   type Pool,
   type PoolObject
 } from './encounter.ts';
-import { engine } from './engine.ts';
 import {
+  CHEESE_SANDWICH_SLOT,
+  COLOURFUL_MASK,
+  COMPUTER_WARNING_TRIGGER,
   MAGIC_CRYSTAL_SLOT,
+  UNRAVELLING_TRIGGER,
+  WISH_DRIFT,
   initialGameplayState,
   settleCarried,
   stepNoise,
@@ -210,16 +214,8 @@ import {
   type DamoclesSaveCraft,
   type DamoclesSaveOccupancy,
   type DamoclesSaveSnapshot,
-  type SessionScript
+  type TalkRecord
 } from './save.ts';
-import type { Effect, ScriptRules } from './script.ts';
-import {
-  CHEESE_SANDWICH_SLOT,
-  COLOURFUL_MASK,
-  COMPUTER_WARNING_TRIGGER,
-  UNRAVELLING_TRIGGER,
-  WISH_DRIFT
-} from './scripts.ts';
 import { landsOn } from './spacePolicy.ts';
 import {
   dropFromStack,
@@ -232,8 +228,9 @@ import {
   withLiveSlots,
   type StackBytes
 } from './stackBytes.ts';
-import type { DamoclesSaveSchema, Engine, Story } from './story.ts';
+import type { Effect, Engine, ScriptRules, Story } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
+import { engine } from './talk/engine.ts';
 import type { TalkGameplayState } from './talk/worldPort.ts';
 import {
   advanceTurn,
@@ -1029,7 +1026,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     ...initialGameplayState(),
     assignmentCredits: 0
   };
-  readonly saveSchema: DamoclesSaveSchema;
+
   private readonly story: Story<S>;
   private headCommands: HeadCommandState;
   private scrollCounter: number;
@@ -1123,9 +1120,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.briefcaseStore = [...(restore?.briefcaseStore ?? [])];
     this.pendingBriefcaseDrop = restore?.pendingBriefcaseDrop ?? null;
     this.carried = [...(restore?.carried ?? [])];
-    // A Save from before schema 29 kept only the live slots, and a restore whose bytes do not
-    // stand under its Carried Stack is rebuilt from it as one would be. The decoder refuses such
-    // a schema-29 record, so only a restore built outside a Save reaches the rebuild.
+    // Directly built starts may omit stack bytes. The Save decoder checks
+    // the bytes against the carried slots before restoring a player record.
     const carriedSlots = this.carried.map(item => this.slotOf(item));
     const storedSlots = this.briefcaseStore.map(item => this.slotOf(item));
     const newGame = newGameStackBytes(content.catalogue);
@@ -1146,7 +1142,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.footTicks = restore?.footTicks ?? 0;
     this.runMode = restore?.running ?? false;
     const session = this;
-    this.saveSchema = scripting.schema;
+
     this.story = scripting.create(
       {
         carriesSlot: slot => this.liveCarriedSlot(slot),
@@ -1181,7 +1177,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (this.occupied !== null) {
       const saved = restore?.craft ?? null;
       if (saved === null) {
-        // A migrated schema-11 record: seated at the boarding preset, facing the saved heading.
+        // A built start can seat the player without supplying craft words.
         this.seat(this.occupied, this.pose, this.yawFrom(this.pose));
       } else {
         this.resumeCraft(this.occupied, saved);
@@ -1194,8 +1190,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // A restore may name a Body other than the document's, so the surface is anchored from the
     // Pose before anything binds against it.
     this.enterSurface(this.surfaceFor(this.pose.body));
-    // The original's Load restores `$78A2` as it was saved (#1293); a record from before schema
-    // 33 holds none, and its first question searches.
+    // The original Load restores the Selected Island without searching (#1293).
     if (restore?.selectedIsland != null) {
       // In space the Pose still names the launch Body, so its islands are no test.
       if (
@@ -1232,7 +1227,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         ? undefined
         : restore?.structure
     );
-    // A Save from before the economy (schema 27) holds no Trading Post words: bind the post the
+    // For a built start without Trading Post words, bind the post the
     // player stands at, as the original would have on arriving, and quote as entering the room.
     if (restore !== undefined && restore.tradingPost === undefined) {
       this.bindTradingPostHere();
@@ -4127,7 +4122,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     ) {
       throw new Error('saved craft launched on a slot the Mover never runs');
     }
-    const inSpace = space !== null && space !== 'entry';
+    const inSpace = space !== null;
     if (
       inSpace &&
       (space.hold > (this.craftProgram?.constants.spaceHold ?? 0) ||
@@ -4147,10 +4142,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       },
       passTicks
     );
-    if (space === 'entry') {
-      // A migrated schema-12 record: its words are the ones the space entry found.
-      this.enterSpace(this.craft!);
-    } else if (inSpace) {
+    if (inSpace) {
       this.spaceEntry = { ...this.pose.position };
       this.space = { ...this.spaceMemory, ...space };
     }
@@ -4662,10 +4654,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.leave();
   }
 
-  /// `$0555B8`: a key the input poll read, as its ST make code. Every key is written to the latch
-  /// `$7B61`, whatever it then does, and a prompt reads it on its next frame (#612).
-  keyMake(code: number): void {
-    this.story.keyMake(code);
+  /// A visible question can accept a make code during the scroll. Tell
+  /// the shell about the change even if the next frame has yet to run.
+  keyMake(code: number): boolean {
+    return this.story.keyMake(code);
   }
 
   /// A throttle key aboard (`$0556AA`): the table entry at `$0557D6` for the ST scancode. Space's
@@ -6430,7 +6422,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 }
 
-export class DamoclesSession extends DamoclesGameplaySession<SessionScript> {
+export class DamoclesSession extends DamoclesGameplaySession<TalkRecord> {
   constructor(
     content: DamoclesContent,
     restore?: DamoclesSaveSnapshot,

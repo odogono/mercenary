@@ -10,16 +10,19 @@ import {
   encodeDamoclesSave
 } from '../src/damocles/save.ts';
 import { createDamoclesSavePersistence } from '../src/damocles/saves.ts';
-import { TRIGGER_FOR_RESIDENT } from '../src/damocles/scripts.ts';
 import { DamoclesSession } from '../src/damocles/session.ts';
 import { takeIntoStack } from '../src/damocles/stackBytes.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import {
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
 import { presentationIdentity } from '../src/damocles/title.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { createNewGameAction } from '../src/shell/menu.ts';
 import { titleStorageKeys } from '../src/shell/title.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { comparable, storyAt } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 const load = async () => {
@@ -98,15 +101,6 @@ describe('Damocles Saves', () => {
           )!.placementClass!
         }
       })),
-      // Slot 151 is a pickup trigger object, so carrying it means its trigger has fired.
-      script: {
-        ...initial.script,
-        triggers: initial.script.triggers.map(trigger =>
-          carried.some(id => TRIGGER_FOR_RESIDENT[id] === trigger.index)
-            ? { ...trigger, armed: false }
-            : trigger
-        )
-      },
       structure: null
     });
     const roundTrip = (session: DamoclesSession) =>
@@ -125,20 +119,28 @@ describe('Damocles Saves', () => {
         ).snapshot
       );
     const restored = roundTrip(original);
-    expect(restored.captureResume()).toEqual(original.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(original.captureResume())
+    );
     expect(original.drop()).toEqual({ kind: 'dropped' });
     expect(restored.drop()).toEqual({ kind: 'dropped' });
-    expect(restored.captureResume()).toEqual(original.captureResume());
+    expect(comparable(restored.captureResume())).toEqual(
+      comparable(original.captureResume())
+    );
     expect(restored.captureResume().briefcaseStore).toEqual([
       'object-slot-215'
     ]);
     const stored = roundTrip(restored);
-    expect(stored.captureResume()).toEqual(restored.captureResume());
+    expect(comparable(stored.captureResume())).toEqual(
+      comparable(restored.captureResume())
+    );
     original.advance(16 / 50);
     stored.advance(16 / 50);
     expect(original.take()).toEqual({ kind: 'took' });
     expect(stored.take()).toEqual({ kind: 'took' });
-    expect(stored.captureResume()).toEqual(original.captureResume());
+    expect(comparable(stored.captureResume())).toEqual(
+      comparable(original.captureResume())
+    );
     expect(stored.snapshot.carried).toEqual(carried);
   });
 
@@ -206,10 +208,10 @@ describe('Damocles Saves', () => {
     expect(() =>
       decodeDamoclesSave(JSON.stringify(bodilessPose), loaded.identity)
     ).toThrow(/names no Body/);
-    const incompleteSchema4 = JSON.parse(encoded);
-    delete incompleteSchema4.snapshot.script;
+    const incomplete = JSON.parse(encoded);
+    delete incomplete.snapshot.script;
     expect(() =>
-      decodeDamoclesSave(JSON.stringify(incompleteSchema4), loaded.identity)
+      decodeDamoclesSave(JSON.stringify(incomplete), loaded.identity)
     ).toThrow(/snapshot.script/);
   });
 
@@ -226,34 +228,7 @@ describe('Damocles Saves', () => {
           residence: { kind: 'carried' as const, placementClass: 4 }
         }
       ],
-      script: {
-        ...initial.script,
-        display: {
-          id: 'script2-inline-1' as const,
-          kind: 'scrolling' as const,
-          reveal: {
-            beneath: ' '.repeat(48),
-            beneathPlane: 0 as const,
-            offset: 0,
-            pixels: 80
-          }
-        },
-        execution: {
-          returnStack: [],
-          revision: 2,
-          script: 'damocles.script.slot-2' as const,
-          // Step 1: suspended immediately after the first message, which is presenting.
-          step: 1
-        },
-        message: {
-          id: 'script2-inline-1' as const,
-          offset: 0,
-          remainingFrames: 190
-        },
-        triggers: initial.script.triggers.map(trigger =>
-          trigger.index === 2 ? { ...trigger, armed: false } : trigger
-        )
-      },
+      script: storyAt(2, 10),
       stackBytes: takeIntoStack(initial.stackBytes!, 0, 183)
     };
     const record = {
@@ -266,11 +241,15 @@ describe('Damocles Saves', () => {
     expect(
       decodeDamoclesSave(encodeDamoclesSave(record), loaded.identity)
     ).toEqual(record);
-    const stale = structuredClone(record);
-    stale.snapshot.script.execution!.revision = 3;
-    expect(() =>
-      decodeDamoclesSave(encodeDamoclesSave(stale), loaded.identity)
-    ).toThrow(/revision/);
+    const stale = JSON.parse(encodeDamoclesSave(record));
+    stale.snapshot.script.talk.group = 'AAAA';
+    expect(
+      () =>
+        new DamoclesSession(
+          loaded,
+          decodeDamoclesSave(JSON.stringify(stale), loaded.identity).snapshot
+        )
+    ).toThrow('New Game');
     const foreignResidence = {
       ...record,
       snapshot: {
@@ -303,7 +282,9 @@ describe('Damocles Saves', () => {
     const restored = new DamoclesSession(loaded, suspended);
     expect(restored.drainEffects()).toEqual([]);
     restored.advance(190 / 50);
-    expect(restored.snapshot.message?.id).toBe('script2-inline-2');
+    expect(restored.captureResume().script.display.text).toBe(
+      presentedText(loaded.strings, 'script2-inline-2')!
+    );
   });
 
   test('identity pins the presentation by content, not by a declared version', async () => {

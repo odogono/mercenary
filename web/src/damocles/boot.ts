@@ -284,6 +284,13 @@ try {
   let atlasNotice = '';
   const keyNames = browserKeyNames();
   const notices = createSessionResumeNotices({ keyNames });
+  const showResumeFailure = (reason: string): void => {
+    notices.couldNotResume(
+      /start a new game\.?$/i.test(reason)
+        ? reason
+        : `${reason}. Load a Save or start a New Game.`
+    );
+  };
   let handleOwnershipLost = (): void => {};
   const browserLocks =
     navigator.locks === undefined
@@ -297,28 +304,21 @@ try {
   const ownershipOutcome = await ownership.claim();
   const decodedResume =
     ownershipOutcome.kind === 'owned'
-      ? readDamoclesResume(
-          storage,
-          identity,
-          {
-            catalogue: content.catalogue,
-            documents: content.documents,
-            poses: content.poses,
-            strings: content.strings
-          },
-          { preserveInvalid: travelToken !== null }
-        )
+      ? readDamoclesResume(storage, identity, {
+          catalogue: content.catalogue,
+          documents: content.documents,
+          poses: content.poses,
+          strings: content.strings
+        })
       : ({ kind: 'empty' } as const);
-  const opened = await openDamoclesResume(decodedResume, storage, content, {
-    preserveInvalid: travelToken !== null
-  });
+  const opened = await openDamoclesResume(decodedResume, content);
   const resumeRead = opened.read;
 
   let protectResume =
-    travelToken !== null &&
-    (resumeRead.kind === 'invalid' ||
-      resumeRead.kind === 'unavailable' ||
-      ownershipOutcome.kind === 'unsupported');
+    resumeRead.kind === 'invalid' ||
+    (travelToken !== null &&
+      (resumeRead.kind === 'unavailable' ||
+        ownershipOutcome.kind === 'unsupported'));
   let applyAudioPreferences = (_preferences: {
     readonly audioMuted: boolean;
     readonly audioVolume: number;
@@ -452,18 +452,16 @@ try {
     });
 
   // Fire is the held level `firing`, and a Damocles Lift is ridden by the Floor keys through
-  // `liftKey`. A script's prompt reads the key latch `keyMake` writes, not an answer, and no
-  // in-game Damocles script can be hurried — so `skipMessage` stays omitted (keeping `SKIP MESSAGE`
-  // off Damocles's Controls Page, per `e2e/controls.e2e.ts`), while pre-handover Arrival handles
-  // Space and gamepad BACK directly.
+  // `liftKey`. NorthTalk owns prompt answers. Only the pre-play Arrival
+  // can be skipped, using Space or gamepad BACK.
   const controlActions: ControlProfileActions = {
     drop: () => commitAction(() => session.drop()),
     extendedControls: () => preferences.current().extendedControls,
     headCommand: command => commitAction(() => session.headCommand(command)),
     keyMake: code => {
       const make = stMakeCode(code);
-      if (make !== undefined) {
-        session.keyMake(make);
+      if (make !== undefined && canAdvancePlay() && session.keyMake(make)) {
+        checkpointChangedResume();
       }
     },
     keypadDigit: digit => commitAction(() => session.keypadDigit(digit)),
@@ -650,6 +648,9 @@ try {
     arrivalEntry: DamoclesArrivalEntry = 'done'
   ): void => {
     if (protectResume) {
+      notices.dismiss();
+    }
+    if (protectResume && travelToken !== null) {
       travelToken = null;
       const url = new URL(location.href);
       url.searchParams.delete('atlasTravel');
@@ -668,10 +669,15 @@ try {
   };
 
   const persistence = createDamoclesSavePersistence({
-    capture: () => ({
-      snapshot: session.captureResume(),
-      where: damoclesWhere(session.snapshot)
-    }),
+    capture: () => {
+      if (protectResume) {
+        throw new Error('Load a Save or choose New Game before saving.');
+      }
+      return {
+        snapshot: session.captureResume(),
+        where: damoclesWhere(session.snapshot)
+      };
+    },
     catalogue: content.catalogue,
     documents: content.documents,
     identity,
@@ -956,7 +962,8 @@ try {
       if (resumeRead.kind === 'restored') {
         notices.resumed();
       } else if (resumeRead.kind === 'invalid') {
-        notices.couldNotResume(resumeRead.reason);
+        showResumeFailure(resumeRead.reason);
+        menu.show('menu');
       } else if (resumeRead.kind === 'unavailable') {
         notices.failed(resumeRead.reason);
       }
@@ -1022,24 +1029,17 @@ try {
     }
     if (outcome.kind === 'owned') {
       resumePersistence = makeResumePersistence();
-      const decoded = readDamoclesResume(
-        storage,
-        identity,
-        {
-          catalogue: content.catalogue,
-          documents: content.documents,
-          poses: content.poses,
-          strings: content.strings
-        },
-        { preserveInvalid: travelToken !== null }
-      );
-      const reopened = await openDamoclesResume(decoded, storage, content, {
-        preserveInvalid: travelToken !== null
+      const decoded = readDamoclesResume(storage, identity, {
+        catalogue: content.catalogue,
+        documents: content.documents,
+        poses: content.poses,
+        strings: content.strings
       });
+      const reopened = await openDamoclesResume(decoded, content);
       const recovered = reopened.read;
       protectResume =
-        travelToken !== null &&
-        (recovered.kind === 'invalid' || recovered.kind === 'unavailable');
+        recovered.kind === 'invalid' ||
+        (travelToken !== null && recovered.kind === 'unavailable');
       notices.dismiss();
       if (recovered.kind === 'restored') {
         replaceSession(reopened.session, 'done');
@@ -1049,7 +1049,7 @@ try {
           replaceSession(new DamoclesSession(content), 'fresh');
         }
         if (recovered.kind === 'invalid') {
-          notices.couldNotResume(recovered.reason);
+          showResumeFailure(recovered.reason);
         } else if (recovered.kind === 'unavailable') {
           notices.failed(recovered.reason);
         }
@@ -1057,7 +1057,7 @@ try {
       chrome.pages.ownership.querySelector<HTMLElement>(
         '.chrome-title'
       )!.textContent = 'SESSION ACTIVE IN ANOTHER TAB';
-      menu.show('none');
+      menu.show(protectResume ? 'menu' : 'none');
       await applyAtlasTravel();
     }
     chrome.takeOver.disabled = false;

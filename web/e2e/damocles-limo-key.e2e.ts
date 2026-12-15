@@ -67,9 +67,12 @@ const triangles = async (page: Page): Promise<number> =>
 interface SavedRecord {
   snapshot: {
     script: {
-      display: { cells?: string; kind: string };
-      execution: { step: number } | null;
-      message: { id: string } | null;
+      display: {
+        display: { cells?: string; kind: string };
+
+        message: { id: string } | null;
+      };
+      talk: { group: string };
     };
     scrollCounter: number;
   };
@@ -229,8 +232,8 @@ test('a Save round-trips the response at each of its phases', async ({
   // A Save taken while a record is part way into the row.
   expect(await run(page, 'save 1')).toContain('saved slot 1');
   const scrolling = await savedRecord(page, 1);
-  expect(scrolling.snapshot.script.display.kind).toBe('scrolling');
-  expect(scrolling.snapshot.script.message).not.toBeNull();
+  expect(scrolling.snapshot.script.display.display.kind).toBe('scrolling');
+  expect(scrolling.snapshot.script.display.message).not.toBeNull();
   expect(await run(page, 'load 1')).toContain('restored slot 1');
   await closeConsole(page);
   // Restoring emits nothing of its own.
@@ -243,14 +246,16 @@ test('a Save round-trips the response at each of its phases', async ({
   await page.clock.runFor(4000);
   expect(await run(page, 'save 2')).toContain('saved slot 2');
   const waiting = await savedRecord(page, 2);
-  expect(waiting.snapshot.script.message).toBeNull();
-  expect(waiting.snapshot.script.execution).not.toBeNull();
+  expect(waiting.snapshot.script.display.message).toBeNull();
+  expect(waiting.snapshot.script.talk.group).not.toBe('');
   // The row the record carries is the third record, held, even though the message gate is null:
   // the display outlives the message that put it there. Asserting it on the stored record rather
   // than on the live row is what makes this a claim about the Save rather than about how long
   // the restore took.
-  expect(waiting.snapshot.script.display.kind).toBe('held');
-  expect(waiting.snapshot.script.display.cells?.trim()).toBe(held(third));
+  expect(waiting.snapshot.script.display.display.kind).toBe('held');
+  expect(waiting.snapshot.script.display.display.cells?.trim()).toBe(
+    held(third)
+  );
   expect(await run(page, 'load 2')).toContain('restored slot 2');
   await closeConsole(page);
   await page.clock.runFor(8000);
@@ -449,14 +454,13 @@ test('an unreachable stored response is refused and live play carries on', async
   await expect(inventory(page)).toHaveText(KEY_LABEL);
   expect(await run(page, 'save 1')).toContain('saved slot 1');
   const waiting = await savedRecord(page, 1);
-  expect(waiting.snapshot.script.message).toBeNull();
-  expect(waiting.snapshot.script.execution).not.toBeNull();
+  expect(waiting.snapshot.script.display.message).toBeNull();
+  expect(waiting.snapshot.script.talk.group).not.toBe('');
   await closeConsole(page);
 
-  // Two records the codec must refuse whole: an execution stopped where the interpreter never
-  // stops, and a scroll counter outside the range the label window counts in.
+  // Refuse an unreadable NorthTalk Group and an out-of-range scroll counter.
   await rewriteRecord(page, 1, record => {
-    record.snapshot.script.execution!.step = 0;
+    record.snapshot.script.talk.group = 'AAAA';
   });
   expect(await run(page, 'load 1')).toContain('load refused');
   await closeConsole(page);

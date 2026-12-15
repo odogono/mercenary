@@ -85,3 +85,24 @@ export const settleCarried = <T extends GameplayState>(
   state.carried.includes(slot)
     ? { ...state, carried: state.carried.filter(item => item !== slot) }
     : state;
+
+/// CHEESE SANDWICH, page 1's gift (`$0541E0`).
+export const CHEESE_SANDWICH_SLOT = 0xdb;
+
+/// Page 5's drift anchor `$7A7E`, `$FFFFEDCC`.
+export const WISH_DRIFT = -0x12_34;
+/// Page 6's palette XOR mask `$7A50`.
+export const COLOURFUL_MASK = 0x02_13;
+
+/// The recovered object-to-trigger table at `$0543EC`, as the walk at `$0543D2` reads it.
+export const TRIGGER_FOR_RESIDENT: Readonly<Record<string, number>> = {
+  'object-slot-101': 11,
+  'object-slot-151': 6,
+  'object-slot-181': 5,
+  'object-slot-183': 2,
+  'object-slot-94': 62,
+  'object-slot-95': 20
+};
+
+export const UNRAVELLING_TRIGGER = 0x01;
+export const COMPUTER_WARNING_TRIGGER = 0x2a;

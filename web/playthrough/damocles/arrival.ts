@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { ARRIVAL_SCRIPT_MESSAGES } from '../../src/damocles/arrival.ts';
-import { DAMOCLES_RESUME_STORAGE_KEY } from '../../src/damocles/resume.ts';
+import { titleStorageKeys } from '../../src/shell/title.ts';
 import { ARRIVAL as STEP } from './route.ts';
 import type { Playing } from './run.ts';
 import { expectAt, field, frame, message } from './session.ts';
@@ -21,7 +21,7 @@ const readResumeSnapshot = async (page: Page): Promise<unknown> =>
     return raw === null
       ? null
       : (JSON.parse(raw) as { snapshot: unknown }).snapshot;
-  }, DAMOCLES_RESUME_STORAGE_KEY);
+  }, titleStorageKeys('damocles').resume);
 
 const expectHandover = async (page: Page): Promise<void> => {
   await expect(surface(page)).toHaveAttribute('data-arrival', 'done');
@@ -110,7 +110,7 @@ export const playArrival = async ({
         }),
       {
         expected: expectedMessages,
-        resumeKey: DAMOCLES_RESUME_STORAGE_KEY,
+        resumeKey: titleStorageKeys('damocles').resume,
         timeout: 240_000
       }
     );

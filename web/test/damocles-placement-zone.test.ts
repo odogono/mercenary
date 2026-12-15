@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
 import { placementZone } from '../src/damocles/residence.ts';
-import { initialDamoclesSaveScript } from '../src/damocles/save.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -13,6 +12,7 @@ import { erisSurfaceFrom, type ErisPlacement } from '../src/damocles/world.ts';
 import { structureRegionAt } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 let loaded: DamoclesContent;
@@ -73,12 +73,7 @@ const carryingKeyAt = (x: number, z: number): DamoclesSession => {
       }
     ],
     running: false,
-    script: {
-      ...initialDamoclesSaveScript(),
-      triggers: initialDamoclesSaveScript().triggers.map(trigger =>
-        trigger.index === 2 ? { ...trigger, armed: false } : trigger
-      )
-    },
+    script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
     structure: {

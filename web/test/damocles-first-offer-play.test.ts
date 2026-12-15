@@ -5,7 +5,8 @@ import { readErisPresentation } from '../src/damocles/documents.ts';
 import { OFFER_KEY_SLOT } from '../src/damocles/gameplay.ts';
 import { stMakeCode } from '../src/damocles/keys.ts';
 import {
-  resumeReaderFor,
+  openDamoclesResume,
+  readDamoclesResume,
   writeDamoclesResume,
   type ResumeStorage
 } from '../src/damocles/resume.ts';
@@ -13,11 +14,18 @@ import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesSaveIdentity,
   decodeDamoclesSave,
-  decodeTalkSave,
   encodeDamoclesSave,
-  type DamoclesSaveSnapshot,
-  type TalkRecord
+  type DamoclesSaveSnapshot
 } from '../src/damocles/save.ts';
+import {
+  DamoclesSession,
+  type DamoclesContent
+} from '../src/damocles/session.ts';
+import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import { cellOf, erisSurfaceFrom } from '../src/damocles/world.ts';
+import { intent } from '../src/gameCore/index.ts';
+import { structureRegionAt } from '../src/structure/selection.ts';
+import { damoclesDocuments } from './damocles-documents.ts';
 import {
   fireTrigger,
   initialScriptState,
@@ -26,40 +34,17 @@ import {
   type Effect,
   type ScriptRules,
   type ScriptState
-} from '../src/damocles/script.ts';
+} from './damocles-original/script.ts';
 import {
   ANSWER_FRAMES,
   ANSWER_KEYS,
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
   FOURTH_OFFER_BELOW,
   NO_KEY,
   OFFER_ACCEPTED_FLAG,
-  OTHER_LOCATION_TRIGGERS,
   SCRIPTS
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesGameplaySession,
-  DamoclesSession,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
-import { engine } from '../src/damocles/talk/engine.ts';
-import { cellOf, erisSurfaceFrom } from '../src/damocles/world.ts';
-import { intent } from '../src/gameCore/index.ts';
-import { structureRegionAt } from '../src/structure/selection.ts';
-import { damoclesDocuments } from './damocles-documents.ts';
+} from './damocles-original/scripts.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 /// Location trigger 4, script slot `$04` at `$070650` (#612): the first work offer on Floor 2 of
 /// the Eris STATE OFFICE, and its bargaining ladder (docs/research/damocles-first-offer.md,
@@ -365,12 +350,6 @@ const beforeTheOffer = (): DamoclesSession => {
   const session = new DamoclesSession(content, {
     ...resume,
     pose,
-    script: {
-      ...resume.script,
-      triggers: resume.script.triggers.map(item =>
-        item.index === 3 ? { ...item, armed: false } : item
-      )
-    },
     structure: {
       ...resume.structure!,
       regionIndex: structureRegionAt(bound, pose, false)
@@ -396,24 +375,6 @@ const advanceUntil = (
   throw new Error('the session never got there');
 };
 
-const scriptOf = (session: DamoclesSession) => session.captureResume().script;
-
-/// Walk into region 7 and stand, then wait for the first offer's poll.
-const offeredInPlay = (): DamoclesSession => {
-  const session = beforeTheOffer();
-  advanceUntil(session, () => session.snapshot.message !== null, 400);
-  session.intent = intent({});
-  advanceUntil(session, () => {
-    const script = scriptOf(session);
-    return (
-      script.message === null &&
-      script.execution?.script === FIRST_OFFER &&
-      SCRIPTS[FIRST_OFFER].ops[script.execution.step]?.kind === 'if-key'
-    );
-  });
-  return session;
-};
-
 const identity = () => damoclesSaveIdentity(catalogue, 'test');
 
 const encoded = (snapshot: DamoclesSaveSnapshot, schemaVersion?: number) => {
@@ -429,168 +390,6 @@ const encoded = (snapshot: DamoclesSaveSnapshot, schemaVersion?: number) => {
     : JSON.stringify({ ...JSON.parse(text), schemaVersion });
 };
 
-const decode = (text: string): DamoclesSaveSnapshot =>
-  decodeDamoclesSave(text, identity(), {
-    catalogue,
-    poses: content.poses,
-    strings: content.strings
-  }).snapshot;
-
-const roundTrip = (session: DamoclesSession): DamoclesSaveSnapshot =>
-  decode(encoded(session.captureResume()));
-
-describe('reaching region 7 on Floor 2 (#612)', () => {
-  test('presents the offer on the pass the eye enters the room, once', () => {
-    const session = beforeTheOffer();
-    advanceUntil(
-      session,
-      () => session.snapshot.structure?.regionIndex === 6,
-      400
-    );
-    expect(session.snapshot.message?.id).toBe('script4-inline-1');
-    expect(scriptOf(session).triggers.find(item => item.index === 4)).toEqual({
-      armed: false,
-      index: 4
-    });
-  });
-
-  test('Y from play accepts, flags DOOR KEY A carried, and the Save keeps it', () => {
-    const session = offeredInPlay();
-    expect(session.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
-    session.keyMake(stMakeCode('KeyY')!);
-    session.advance(VBL);
-    expect(session.snapshot.message?.id).toBe('script4-inline-15');
-    expect(session.drainEffects()).toContainEqual({
-      cue: 'answer',
-      type: 'sound-request'
-    });
-    expect(session.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
-    // Nothing is put on the Carried Stack.
-    expect(session.snapshot.carried).not.toContain(
-      `object-slot-${OFFER_KEY_SLOT}`
-    );
-    const restored = new DamoclesSession(content, roundTrip(session));
-    expect(restored.captureResume().script).toMatchObject({
-      carried: [OFFER_KEY_SLOT],
-      flags: OFFER_ACCEPTED_FLAG,
-      reward: 0x10
-    });
-    expect(restored.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
-  });
-
-  test('N from play climbs to fifteen million', () => {
-    const session = offeredInPlay();
-    session.keyMake(stMakeCode('KeyN')!);
-    session.advance(VBL);
-    expect(session.snapshot.message?.id).toBe('script4-inline-10');
-    expect(scriptOf(session).reward).toBe(0x15);
-  });
-
-  test('a Save at the prompt resumes polling it without asking again', () => {
-    const session = offeredInPlay();
-    for (let vbl = 0; vbl < 123; vbl += 1) {
-      session.advance(VBL);
-    }
-    const saved = roundTrip(session);
-    expect(saved.script.execution?.script).toBe(FIRST_OFFER);
-    expect(saved.script.counter).toBe(scriptOf(session).counter);
-    const resumed = new DamoclesSession(content, saved);
-    // The same future from here: no message, then the timeout's next offer on the same VBL.
-    const next = (item: DamoclesSession) =>
-      advanceUntil(item, () => item.snapshot.message !== null, 600);
-    const uninterrupted = next(session);
-    expect(next(resumed)).toBe(uninterrupted);
-    expect(resumed.snapshot.message?.id).toBe('script4-inline-10');
-    expect(resumed.captureResume()).toEqual(session.captureResume());
-  });
-
-  test('a Save while the question presents resumes it, and a key latched then still answers', () => {
-    const session = beforeTheOffer();
-    advanceUntil(
-      session,
-      () => session.snapshot.message?.id === 'script4-inline-9',
-      4000
-    );
-    session.keyMake(ANSWER_KEYS.y);
-    const resumed = new DamoclesSession(content, roundTrip(session));
-    expect(resumed.captureResume().script.key).toBe(ANSWER_KEYS.y);
-    const vbl = advanceUntil(
-      resumed,
-      () => resumed.snapshot.message?.id === 'script4-inline-15',
-      400
-    );
-    // The question holds its 200 frames and is not asked again.
-    expect(vbl).toBe(200);
-  });
-});
-
-describe('the Save', () => {
-  test('a schema-19 record migrates with trigger 4 armed, and a current one must carry it', () => {
-    const snapshot = beforeTheOffer().captureResume();
-    const {
-      carried: _carried,
-      key: _key,
-      reward: _reward,
-      ...older
-    } = snapshot.script;
-    const withoutOffer = snapshot.script.triggers.filter(
-      item =>
-        item.index !== 4 &&
-        item.index !== 15 &&
-        !OLDER_ENDINGS.includes(item.index)
-    );
-    const record = (schemaVersion: number, triggers: unknown) =>
-      encoded(
-        {
-          ...snapshot,
-          script: { ...older, triggers } as never
-        },
-        schemaVersion
-      );
-    expect(decode(record(19, withoutOffer)).script).toEqual(snapshot.script);
-    expect(() =>
-      decode(record(DAMOCLES_SAVE_SCHEMA_VERSION, withoutOffer))
-    ).toThrow('script trigger table is incomplete or duplicated');
-  });
-
-  test('refuses offer state no play reaches', () => {
-    const snapshot = beforeTheOffer().captureResume();
-    const refused = (script: object, message: string) =>
-      expect(() =>
-        decode(
-          encoded({
-            ...snapshot,
-            script: { ...snapshot.script, ...script }
-          } as DamoclesSaveSnapshot)
-        )
-      ).toThrow(message);
-    refused(
-      { flags: OFFER_ACCEPTED_FLAG },
-      'the first offer is armed but has already been made'
-    );
-    refused(
-      { reward: 0x10 },
-      'the first offer is armed but has already been made'
-    );
-    refused(
-      { reward: 0x30 },
-      'snapshot.script.reward is no offer the first offer makes'
-    );
-    refused(
-      { carried: [39] },
-      'snapshot.script.carried names a flag no ported script sets'
-    );
-    const spent = snapshot.script.triggers.map(item =>
-      item.index === 4 ? { ...item, armed: false } : item
-    );
-    refused(
-      { carried: [OFFER_KEY_SLOT], triggers: spent },
-      'DOOR KEY A is flagged carried but the offer was never accepted'
-    );
-    refused({ key: 0x1_00 }, 'snapshot.script.key');
-  });
-});
-
 describe('the ST make codes', () => {
   test('Y, O and N are the codes the prompts compare', () => {
     expect(stMakeCode('KeyY')).toBe(ANSWER_KEYS.y);
@@ -603,26 +402,13 @@ describe('the ST make codes', () => {
   });
 });
 
-const open = (saved?: DamoclesSaveSnapshot<TalkRecord>) =>
-  new DamoclesGameplaySession(content, engine, saved);
+const open = (saved?: DamoclesSaveSnapshot) =>
+  new DamoclesSession(content, saved);
 
-const encode = (snapshot: DamoclesSaveSnapshot<TalkRecord>) =>
-  encodeDamoclesSave({
-    identity: identity(),
-    savedAt: '2026-12-14T00:00:00.000Z',
-    schemaVersion: engine.schema,
-    snapshot,
-    where: 'ERIS 09-08'
-  });
 const restore = (text: string) =>
-  open(decodeTalkSave(text, identity(), content).snapshot);
+  open(decodeDamoclesSave(text, identity(), content).snapshot);
 
-const { openDamoclesResume, readDamoclesResume } = resumeReaderFor(
-  decodeTalkSave,
-  (world, saved) => new DamoclesGameplaySession(world, engine, saved)
-);
-
-const checkpoint = async (session: DamoclesGameplaySession<TalkRecord>) => {
+const checkpoint = async (session: DamoclesSession) => {
   const records = new Map<string, string>();
   const storage: ResumeStorage = {
     getItem: key => records.get(key) ?? null,
@@ -635,12 +421,12 @@ const checkpoint = async (session: DamoclesGameplaySession<TalkRecord>) => {
   };
   writeDamoclesResume(storage, identity(), session);
   const read = readDamoclesResume(storage, identity(), content);
-  const opened = await openDamoclesResume(read, storage, content);
+  const opened = await openDamoclesResume(read, content);
   expect(opened.read.kind).toBe('restored');
   return opened.session;
 };
 
-const acceptOnce = (game: DamoclesGameplaySession<TalkRecord>) => {
+const acceptOnce = (game: DamoclesSession) => {
   expect(game.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
   game.advance(194 * VBL);
   expect(game.carriesSlot(OFFER_KEY_SLOT)).toBeFalse();
@@ -658,30 +444,47 @@ const acceptOnce = (game: DamoclesGameplaySession<TalkRecord>) => {
   );
 };
 
-const fromSave = (game: DamoclesGameplaySession<TalkRecord>) =>
-  restore(encode(game.captureResume()));
+const fromSave = (game: DamoclesSession) =>
+  restore(encoded(game.captureResume()));
+
+const atOfficePrompt = () => {
+  const session = beforeTheOffer();
+  advanceUntil(session, () => session.snapshot.message !== null, 400);
+  session.intent = intent({});
+  // Eight four-second lines and two one-second breaks precede the prompt.
+  session.advance(33);
+  advanceUntil(session, () =>
+    session
+      .drainEffects()
+      .some(
+        effect =>
+          effect.type === 'message' && effect.text.includes('DO YOU ACCEPT')
+      )
+  );
+  session.advance(5 * VBL);
+  expect(session.snapshot.display.kind).toBe('scrolling');
+  return session;
+};
 
 describe('NorthTalk in the State Office', () => {
-  test('Y during the scroll resumes once at the same frame and grants Door Key A', async () => {
-    const session = open({
-      ...beforeTheOffer().captureResume(),
-      script: open().captureResume().script
-    });
-    session.intent = intent({ walk: 1 });
-    advanceUntil(session, () => session.snapshot.message !== null, 400);
-    session.intent = intent({});
-    // Eight four-second lines and two one-second breaks precede the prompt.
-    session.advance(33);
-    advanceUntil(session, () =>
-      session
-        .drainEffects()
-        .some(
-          effect =>
-            effect.type === 'message' && effect.text.includes('DO YOU ACCEPT')
-        )
+  test('a restored prompt accepts N, then O for the second offer', () => {
+    const game = atOfficePrompt();
+    game.advance(5);
+    const resumed = fromSave(game);
+    resumed.keyMake(stMakeCode('KeyN')!);
+    resumed.advance(4.1);
+    expect(resumed.captureResume().script.display.text).toContain(
+      'FIFTEEN MILLION'
     );
-    session.advance(5 * VBL);
-    expect(session.snapshot.display.kind).toBe('scrolling');
+    resumed.keyMake(stMakeCode('KeyO')!);
+    resumed.advance(VBL);
+    expect(resumed.captureResume().script.gameplay.assignmentCredits).toBe(
+      15_000_000
+    );
+    expect(resumed.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
+  });
+  test('Y during the scroll resumes once at the same frame and grants Door Key A', async () => {
+    const session = atOfficePrompt();
     session.keyMake(stMakeCode('KeyY')!);
     const saved = session.captureResume();
     expect(saved.script.talk.question?.keys).toEqual(['Y']);
@@ -711,13 +514,12 @@ describe('NorthTalk in the State Office', () => {
 
   test('refuses incompatible records and invalid promises', () => {
     const fresh = open().captureResume();
-    expect(() =>
-      restore(encoded(new DamoclesSession(content).captureResume()))
-    ).toThrow('New Game');
-    expect(() => decode(encode(fresh))).toThrow('New Game');
+    for (let schema = 1; schema <= 33; schema += 1) {
+      expect(() => restore(encoded(fresh, schema))).toThrow('New Game');
+    }
     expect(() =>
       restore(
-        encode({
+        encoded({
           ...fresh,
           script: {
             ...fresh.script,

@@ -7,29 +7,16 @@ import {
   decodeDamoclesSave,
   encodeDamoclesSave
 } from '../src/damocles/save.ts';
+import { type DamoclesContent } from '../src/damocles/session.ts';
 import {
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
-  OTHER_LOCATION_TRIGGERS
-} from '../src/damocles/scripts.ts';
-import {
-  DamoclesSession,
-  type DamoclesContent
-} from '../src/damocles/session.ts';
-import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+  parseDamoclesStrings,
+  presentedText
+} from '../src/damocles/strings.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-
-/// The endings a record older than schema 22 does not carry.
-const OLDER_ENDINGS = [
-  ...ENDING_TRIGGERS,
-  ...DESTRUCTION_TRIGGERS,
-  ...COMPUTER_TRIGGERS,
-  ...OTHER_LOCATION_TRIGGERS
-];
 
 let content: DamoclesContent;
 
@@ -64,12 +51,11 @@ const beforeImpact = (
     elapsed: content.doc.time.impactDeadlineSeconds - 2,
     script: {
       ...saved.script,
-      carried: accepted ? [38] : [],
-      flags: accepted ? 1 : 0,
-      reward: accepted ? 0x10 : 0,
-      triggers: saved.script.triggers.map(trigger =>
-        accepted && trigger.index === 4 ? { ...trigger, armed: false } : trigger
-      )
+      gameplay: {
+        ...saved.script.gameplay,
+        assignmentCredits: accepted ? 10_000_000 : 0,
+        carried: accepted ? [38] : []
+      }
     }
   });
 };
@@ -88,13 +74,12 @@ describe('zero on the Damocles impact clock', () => {
       'declined'
     );
     expect(saved.impactPassed).toBe(true);
-    expect(saved.script.triggers.find(item => item.index === 15)?.armed).toBe(
-      false
-    );
     // `$072CEA`: the State President waits 150 frames before speaking.
     expect(session.snapshot.message).toBeNull();
     session.advance(3);
-    expect(session.snapshot.message?.id).toBe('script15-inline-1');
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script15-inline-1')!
+    );
     expect(session.snapshot.screen.dead).toBe(false);
     const restored = new DamoclesSession(content, saved);
     restored.advance(1);
@@ -102,10 +87,6 @@ describe('zero on the Damocles impact clock', () => {
       'body-29',
       'body-11'
     ]);
-    expect(
-      restored.captureResume().script.triggers.find(item => item.index === 15)
-        ?.armed
-    ).toBe(false);
     const identity = damoclesSaveIdentity(
       content.catalogue,
       content.presentationSha256
@@ -123,9 +104,6 @@ describe('zero on the Damocles impact clock', () => {
     });
     expect(decoded.snapshot.destroyedBodies).toEqual(['body-29', 'body-11']);
     expect(decoded.snapshot.impactPassed).toBe(true);
-    expect(
-      decoded.snapshot.script.triggers.find(item => item.index === 15)?.armed
-    ).toBe(false);
     const afterLoad = new DamoclesSession(content, decoded.snapshot);
     afterLoad.advance(1);
     expect(afterLoad.captureResume().destroyedBodies).toHaveLength(2);
@@ -140,7 +118,7 @@ describe('zero on the Damocles impact clock', () => {
     ]);
     expect(session.snapshot.screen.dead).toBe(true);
     expect(session.snapshot.bodyName).toBe('VOID');
-    expect(session.snapshot.message?.id).toBe('system-string-35');
+    expect(session.line).toBe('system-string-35');
     expect(session.drainEffects()).toContainEqual({
       cue: 'blown-up',
       type: 'sound-request'
@@ -153,42 +131,9 @@ describe('zero on the Damocles impact clock', () => {
   test('runs the unaccepted too-late branch without a reward', () => {
     const session = beforeImpact('gaea-ur-city-4-2');
     session.advance(6);
-    expect(session.snapshot.message?.id).toBe('script15-inline-6');
-    expect(session.captureResume().script.reward).toBe(0);
-  });
-
-  test('migrates schema 20 with live Bodies and an armed impact trigger', () => {
-    const identity = damoclesSaveIdentity(
-      content.catalogue,
-      content.presentationSha256
+    expect(session.line).toBe(
+      presentedText(content.strings, 'script15-inline-6')!
     );
-    const snapshot = new DamoclesSession(content).captureResume();
-    const old = {
-      identity,
-      savedAt: '2026-09-29T00:00:00.000Z',
-      schemaVersion: 20,
-      snapshot: {
-        ...snapshot,
-        destroyedBodies: undefined,
-        drift: undefined,
-        impactPassed: undefined,
-        removedResidents: undefined,
-        script: {
-          ...snapshot.script,
-          triggers: snapshot.script.triggers.filter(
-            item => item.index !== 15 && !OLDER_ENDINGS.includes(item.index)
-          )
-        }
-      },
-      where: 'ERIS'
-    };
-    const migrated = decodeDamoclesSave(JSON.stringify(old), identity, {
-      catalogue: content.catalogue
-    });
-    expect(migrated.snapshot.destroyedBodies).toEqual([]);
-    expect(migrated.snapshot.impactPassed).toBe(false);
-    expect(
-      migrated.snapshot.script.triggers.find(item => item.index === 15)?.armed
-    ).toBe(true);
+    expect(session.captureResume().script.gameplay.assignmentCredits).toBe(0);
   });
 });

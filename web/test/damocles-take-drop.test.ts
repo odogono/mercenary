@@ -2,15 +2,12 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
-import {
-  initialDamoclesSaveScript,
-  type DamoclesSaveSnapshot
-} from '../src/damocles/save.ts';
-import type { Effect } from '../src/damocles/script.ts';
+import { type DamoclesSaveSnapshot } from '../src/damocles/save.ts';
 import {
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
+import type { Effect } from '../src/damocles/story.ts';
 import {
   parseDamoclesStrings,
   presentedText
@@ -18,6 +15,7 @@ import {
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
+import { initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 let loaded: DamoclesContent;
@@ -164,14 +162,7 @@ const dynamicAtOrigin = (
       }
     ],
     running: false,
-    script: {
-      ...initialDamoclesSaveScript(),
-      triggers: initialDamoclesSaveScript().triggers.map(trigger =>
-        trigger.index === 2 && carried.includes('object-slot-183')
-          ? { ...trigger, armed: false }
-          : trigger
-      )
-    },
+    script: initialDamoclesSaveScript(),
     scrollCounter: 0,
     spaceMemory: null,
     structure: null
@@ -321,10 +312,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       ...besideKey().captureResume(),
       carried,
       residence: carried.map(carriedResidence),
-      script: {
-        ...initialDamoclesSaveScript(),
-        triggers: [{ armed: false, index: 2 }]
-      }
+      script: initialDamoclesSaveScript()
     });
     session.drop();
     session.advance(200 / 50);
@@ -414,7 +402,7 @@ describe('ordinary Eris limo-key take and drop', () => {
     expect(session.snapshot).toMatchObject({
       carried: ['object-slot-183'],
       inventoryLabel: '',
-      message: { id: 'script2-inline-1', offset: 0, remainingFrames: 200 },
+      message: { id: 'dialogue', offset: 0, remainingFrames: 200 },
       scrollCounter: -16
     });
     expect(session.snapshot.residence).toEqual([
@@ -459,7 +447,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       structure: { ...pendingSnapshot.structure!, regionIndex: 1 }
     });
     expect(inRegion2.drop()).toEqual({ kind: 'refused' });
-    expect(inRegion2.snapshot.message?.id).toBe('script2-inline-1');
+    expect(inRegion2.snapshot.message?.id).toBe('dialogue');
 
     pending.advance((1000 - 16) / 50);
     const parkedSnapshot = pending.captureResume();
@@ -567,12 +555,7 @@ describe('ordinary Eris limo-key take and drop', () => {
         }
       ],
       running: false,
-      script: {
-        ...initialDamoclesSaveScript(),
-        triggers: initialDamoclesSaveScript().triggers.map(trigger =>
-          trigger.index === 2 ? { ...trigger, armed: false } : trigger
-        )
-      },
+      script: initialDamoclesSaveScript(),
       scrollCounter: 0,
       spaceMemory: null,
       structure: null
@@ -652,12 +635,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       },
       residence: carried.map(carriedResidence),
       running: false,
-      script: {
-        ...initialDamoclesSaveScript(),
-        triggers: initialDamoclesSaveScript().triggers.map(trigger =>
-          trigger.index === 2 ? { ...trigger, armed: false } : trigger
-        )
-      },
+      script: initialDamoclesSaveScript(),
       scrollCounter: 0,
       spaceMemory: null,
       structure: null

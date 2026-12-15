@@ -18,7 +18,7 @@ import {
   runFrame,
   type ScriptRules,
   type ScriptState
-} from '../src/damocles/script.ts';
+} from './damocles-original/script.ts';
 import {
   COMPUTER_TRIGGERS,
   DESTRUCTION_TRIGGERS,
@@ -27,7 +27,7 @@ import {
   LOCATION_TRIGGERS,
   TOLOSA_VISITED_FLAG,
   UNRAVELLING_TRIGGER
-} from '../src/damocles/scripts.ts';
+} from './damocles-original/scripts.ts';
 import { loadCatalogue } from './fixtures/catalogue.ts';
 
 const PICKUP_TRIGGERS = [2, 5, 6, 11, 20, 62];

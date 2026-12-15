@@ -17,30 +17,6 @@ import {
 } from '../src/damocles/gameplay.ts';
 import { stMakeCode } from '../src/damocles/keys.ts';
 import {
-  fireTrigger,
-  initialScriptState,
-  latchKey,
-  runFrame,
-  type ScriptRules,
-  type ScriptTransition
-} from '../src/damocles/script.ts';
-import {
-  CASINO_WIN_BELOW,
-  COMPUTER_TRIGGERS,
-  DESTRUCTION_TRIGGERS,
-  ENDING_TRIGGERS,
-  FOURTH_OFFER_BELOW,
-  LANDING_RANDOM_BELOW,
-  LANDING_TRIGGERS,
-  LOTTERY_DRAW_BELOW,
-  OFFER_ACCEPTED_FLAG,
-  OTHER_LOCATION_TRIGGERS,
-  SCRIPT_FOR_TRIGGER,
-  TOLOSA_VISITED_FLAG,
-  TRIGGER_FOR_RESIDENT,
-  leadingWordDigits
-} from '../src/damocles/scripts.ts';
-import {
   parseDamoclesStrings,
   presentedText
 } from '../src/damocles/strings.ts';
@@ -56,6 +32,30 @@ import {
   type TalkGameplayState
 } from '../src/damocles/talk/worldPort.ts';
 import { parseTalkSave } from '../src/talk/save.ts';
+import {
+  fireTrigger,
+  initialScriptState,
+  latchKey,
+  runFrame,
+  type ScriptRules,
+  type ScriptTransition
+} from './damocles-original/script.ts';
+import {
+  CASINO_WIN_BELOW,
+  COMPUTER_TRIGGERS,
+  DESTRUCTION_TRIGGERS,
+  ENDING_TRIGGERS,
+  FOURTH_OFFER_BELOW,
+  LANDING_RANDOM_BELOW,
+  LANDING_TRIGGERS,
+  LOTTERY_DRAW_BELOW,
+  OFFER_ACCEPTED_FLAG,
+  OTHER_LOCATION_TRIGGERS,
+  SCRIPT_FOR_TRIGGER,
+  TOLOSA_VISITED_FLAG,
+  TRIGGER_FOR_RESIDENT,
+  leadingWordDigits
+} from './damocles-original/scripts.ts';
 
 const strings = parseDamoclesStrings(
   await Bun.file('../payload/damocles/strings.json').json()

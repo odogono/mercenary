@@ -63,14 +63,11 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
       ],
       script: {
         ...saved.script,
-        carried: [38],
-        flags: 1,
-        reward: 0x10,
-        triggers: saved.script.triggers.map(trigger =>
-          trigger.index === 4 || trigger.index === 20
-            ? { ...trigger, armed: false }
-            : trigger
-        )
+        gameplay: {
+          ...saved.script.gameplay,
+          assignmentCredits: 10_000_000,
+          carried: [38]
+        }
       },
       // The Carried Stack's bytes stand under the carried slots, or the Resume is refused.
       stackBytes: stackBytesUnder(saved.stackBytes, [131, 95])

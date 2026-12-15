@@ -32,16 +32,11 @@ export const movePausedPlayer = async (target: AtlasDestination) => {
       content.catalogue,
       content.presentationSha256
     );
-    const resume = readDamoclesResume(
-      storage,
-      identity,
-      {
-        catalogue: content.catalogue,
-        poses: content.poses,
-        strings: content.strings
-      },
-      { preserveInvalid: true }
-    );
+    const resume = readDamoclesResume(storage, identity, {
+      catalogue: content.catalogue,
+      poses: content.poses,
+      strings: content.strings
+    });
     if (resume.kind !== 'restored') {
       throw new Error(
         'Open a valid game before moving its player in the Atlas.'
