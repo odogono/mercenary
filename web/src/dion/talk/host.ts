@@ -1,3 +1,4 @@
+/// Dion’s NorthTalk comparison host translates Taxi events, head turns and message timing.
 import { nothing, shape, text } from '@northtalk/ts/lean';
 
 import {
@@ -5,7 +6,10 @@ import {
   type MappedTalkScript,
   type TalkDisplay
 } from '../../talk/host.ts';
-import type { TalkSaveSnapshot } from '../../talk/save.ts';
+import {
+  TalkSaveRefusedError,
+  type TalkSaveSnapshot
+} from '../../talk/save.ts';
 import type { DionContent } from '../content.ts';
 import {
   emptyMessage,
@@ -29,10 +33,11 @@ export const DION_TALK_SCRIPTS: readonly MappedTalkScript[] = [
 
 type TaxiEvent =
   | { destination: number; key: number; kind: 'taxiStarted'; origin: number }
-  | { kind: 'leftTaxi' };
+  | { kind: 'left' };
 
 export interface DionTalkSnapshot {
   readonly message: DionMessageState;
+  readonly messagePlaying: boolean;
   readonly talk: TalkSaveSnapshot;
   readonly ticks: number;
 }
@@ -50,8 +55,21 @@ export class DionTalk implements TalkDisplay {
   private readonly panel: DionContent['panel'];
   private readonly ticksPerSecond: number;
   private ticks: number;
-  message: DionMessageState;
-  messagePlaying: boolean;
+  private bar: DionMessageState;
+  private playing: boolean;
+
+  get message(): DionMessageState {
+    return this.bar;
+  }
+
+  get messagePlaying(): boolean {
+    return this.playing;
+  }
+
+  /// A clearing line occupies the bar without animating the driver's face.
+  get speaking(): boolean {
+    return this.bar.busy && this.bar.text.trim().length > 0;
+  }
 
   constructor(
     content: {
@@ -63,15 +81,21 @@ export class DionTalk implements TalkDisplay {
   ) {
     this.panel = content.legacy.panel;
     this.ticksPerSecond = content.legacy.presentation.ticksPerSecond.value;
-    this.message = saved?.message ?? emptyMessage();
+    this.bar = saved?.message ?? emptyMessage();
     this.ticks = saved?.ticks ?? 0;
     // A line that ended between frames still owns the bar until the next frame.
-    this.messagePlaying = this.message.busy || (saved?.talk.started ?? 0) > 0;
+    this.playing = saved?.messagePlaying ?? false;
+    if (
+      this.playing !== this.bar.busy &&
+      !(this.playing && this.ticks > 0 && this.bar.age === this.bar.hold)
+    ) {
+      throw new TalkSaveRefusedError('inconsistent message bar state');
+    }
     this.host = new TalkHost<TaxiEvent>(
       {
         deliver(group, event) {
-          if (event.kind === 'leftTaxi') {
-            group.broadcast({ name: event.kind });
+          if (event.kind === 'left') {
+            group.broadcast({ args: [text('Taxi')], name: event.kind });
             return;
           }
           const record = content.driverScripts.find(
@@ -119,21 +143,17 @@ export class DionTalk implements TalkDisplay {
 
   showText(line: string): void {
     const blank = !line.trim();
-    this.message = startMessage(
-      this.message,
-      blank ? ' ' : line,
-      blank ? 50 : 200
-    );
-    this.messagePlaying = true;
+    this.bar = startMessage(this.message, blank ? ' ' : line, blank ? 50 : 200);
+    this.playing = true;
   }
 
   tick(): void {
-    this.message = tickMessage(this.panel, this.message);
+    this.bar = tickMessage(this.panel, this.message);
     this.ticks++;
   }
 
   frame(): void {
-    this.messagePlaying = this.message.busy;
+    this.playing = this.message.busy;
     this.host.advance(this.ticks / this.ticksPerSecond);
     this.ticks = 0;
   }
@@ -141,6 +161,7 @@ export class DionTalk implements TalkDisplay {
   captureSaveSnapshot(): DionTalkSnapshot {
     return {
       message: this.message,
+      messagePlaying: this.playing,
       talk: this.host.captureSaveSnapshot(),
       ticks: this.ticks
     };

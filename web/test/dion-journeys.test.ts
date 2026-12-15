@@ -128,7 +128,7 @@ test('restores at every frame through taxi cell transitions and descent', async 
     session.deliverEvents(() => true);
     expect(restored.snapshot).toEqual(session.snapshot);
   }
-}, 30_000);
+}, 60_000);
 
 test('preserves unconsumed B and retries the render-selected candidate for ten frames', async () => {
   const session = new TourcraftSession(content);

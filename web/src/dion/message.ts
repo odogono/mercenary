@@ -1,3 +1,4 @@
+/// The scrolling message bar shared by the original interpreter and NorthTalk.
 import type { DionPanelDocument } from './panelDocument.ts';
 
 export interface DionMessageState {

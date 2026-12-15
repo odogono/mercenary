@@ -141,9 +141,12 @@ describe('TOLOSA', () => {
   });
 });
 
-const restoreTalk = (talk: DionTalk) => {
+const restoreTalk = (
+  talk: DionTalk,
+  turnDriver: (selector: number) => void = () => {}
+) => {
   const encoded = JSON.stringify(talk.captureSaveSnapshot());
-  return new DionTalk(promoted, () => {}, JSON.parse(encoded));
+  return new DionTalk(promoted, turnDriver, JSON.parse(encoded));
 };
 
 describe('TOLOSA Talk Script', () => {
@@ -199,6 +202,9 @@ describe('TOLOSA Talk Script', () => {
         run(vm, 1);
         drive(talk, 1);
         expect(talk.message).toEqual(vm.state.message);
+        expect(talk.speaking).toBe(
+          vm.state.message.busy && Boolean(vm.state.flags[13])
+        );
         expect(selector).toBe(vm.state.cabin);
         if (selector !== 0) {
           expect(content.service.headTurns.has(selector)).toBe(true);
@@ -206,14 +212,19 @@ describe('TOLOSA Talk Script', () => {
           selector = 0;
         }
       }
-      talk.deliver({ kind: 'leftTaxi' });
+      talk.deliver({ kind: 'left' });
     }
   });
 
   test('restores the delay, scroll, end of hold between frames and one-time welcome', () => {
-    const uninterrupted = new DionTalk(promoted, () => {});
+    const expectedTurns: number[] = [];
+    const resumedTurns: number[] = [];
+    const recordTurn = (selector: number) => resumedTurns.push(selector);
+    const uninterrupted = new DionTalk(promoted, selector =>
+      expectedTurns.push(selector)
+    );
     uninterrupted.deliver(outbound);
-    let resumed = restoreTalk(uninterrupted);
+    let resumed = restoreTalk(uninterrupted, recordTurn);
     let uninterruptedTicks = 0;
     // At 201 ticks the hold ends, before the next eleven-tick frame releases the bar.
     for (const ticks of [
@@ -229,16 +240,49 @@ describe('TOLOSA Talk Script', () => {
         if (uninterruptedTicks % cadence === 0) {
           uninterrupted.frame();
           resumed.frame();
+          expect(resumedTurns).toEqual(expectedTurns);
           expect(resumed.message).toEqual(uninterrupted.message);
         }
       }
-      resumed = restoreTalk(resumed);
+      resumed = restoreTalk(resumed, recordTurn);
       expect(resumed.message).toEqual(uninterrupted.message);
     }
-    expect(drive(resumed, 170)).toEqual(drive(uninterrupted, 170));
+    for (let frame = 0; frame < 170; frame++) {
+      expect(drive(resumed, 1)).toEqual(drive(uninterrupted, 1));
+      expect(resumedTurns).toEqual(expectedTurns);
+    }
     const next = restoreTalk(resumed);
     next.deliver(outbound);
     expect(drive(next, 30)).toEqual(['HELLO AGAIN MERCENARY']);
+  });
+
+  test('refuses a started line paired with an idle bar', () => {
+    const talk = new DionTalk(promoted, () => {});
+    const idle = talk.captureSaveSnapshot();
+    talk.deliver(outbound);
+    drive(talk, 15);
+    const talkState = talk.captureSaveSnapshot().talk;
+    expect(
+      () => new DionTalk(promoted, () => {}, { ...idle, talk: talkState })
+    ).toThrow('invalid display position');
+  });
+
+  test('leaving before speech preserves the new welcome while the original spends it at Start', () => {
+    let aboard = true;
+    const vm = narrative({ aboard: () => aboard });
+    const talk = new DionTalk(promoted, () => {});
+    expect(startsOf(vm, TOLOSA_KEY, 1, 0x12)).toEqual([0x35]);
+    talk.deliver(outbound);
+    expect(availability(vm, 0x35)).toBe(0);
+    aboard = false;
+    talk.deliver({ kind: 'left' });
+    expect(run(vm, 15)).toEqual(["HELLO - YOU'RE MR BIL'S GUEST"]);
+    expect(drive(talk, 15)).toEqual([]);
+    aboard = true;
+    expect(startsOf(vm, TOLOSA_KEY, 1, 0x12)).toEqual([0x43]);
+    talk.deliver(outbound);
+    expect(run(vm, 270)).not.toContain('HELLO AGAIN MERCENARY');
+    expect(drive(talk, 15)).toEqual(["HELLO - YOU'RE MR BIL'S GUEST"]);
   });
 
   test('another taxi cannot trigger either TOLOSA conversation', () => {
@@ -251,7 +295,7 @@ describe('TOLOSA Talk Script', () => {
     const talk = new DionTalk(promoted, () => {});
     talk.deliver(inbound);
     expect(drive(talk, 15)).toEqual(['HELLO AGAIN MERCENARY']);
-    talk.deliver({ kind: 'leftTaxi' });
+    talk.deliver({ kind: 'left' });
     talk.deliver(outbound);
     expect(drive(talk, 16)).toEqual([]);
     expect(talk.captureSaveSnapshot().talk.dialogue).toHaveLength(2);
@@ -260,12 +304,12 @@ describe('TOLOSA Talk Script', () => {
       "HELLO - YOU'RE MR BIL'S GUEST"
     ]);
     const resumed = restoreTalk(talk);
-    resumed.deliver({ kind: 'leftTaxi' });
+    resumed.deliver({ kind: 'left' });
     resumed.deliver(outbound);
     // The expired greeting cannot take the one-time exchange from this passenger.
     expect(drive(resumed, 14)).toEqual([]);
     expect(drive(resumed, 1)).toEqual(["HELLO - YOU'RE MR BIL'S GUEST"]);
-    resumed.deliver({ kind: 'leftTaxi' });
+    resumed.deliver({ kind: 'left' });
     expect(drive(resumed, 270)).toEqual([]);
     resumed.deliver(outbound);
     expect(drive(resumed, 20)).toEqual(['HELLO AGAIN MERCENARY']);

@@ -71,9 +71,15 @@ The [browser tests](../../web/e2e/damocles.e2e.ts) check the production imports 
 
 The [production Dion session](../../web/src/dion/tourcraftSession.ts) still uses the original interpreter. Follow the [Dion guide](../agents/dion.md) for its service and flight data.
 
-The [comparison host](../../web/src/dion/talk/host.ts) uses the exported Driver Script records to name the route. [TOLOSA’s Talk Script](../../web/src/dion/talk/tolosa.talk) covers the first trip to P C BIL HQ ($35) and the repeat or other ride ($43). The first welcome counts when it starts speaking. Leaving before then expires the queued greeting. Leaving afterwards cancels later lines and keeps the welcome consumed.
+The [comparison host](../../web/src/dion/talk/host.ts) uses the exported Driver Script records to name the route. [TOLOSA’s Talk Script](../../web/src/dion/talk/tolosa.talk) covers the first trip to P C BIL HQ ($35) and the repeat or other ride ($43).
 
-The [Driver Script tests](../../web/test/dion-driver-scripts.test.ts) compare the bar and driver head turns every eleven ticks against the original interpreter. Both use the [same scrolling bar](../../web/src/dion/message.ts). A comparison snapshot captures the NorthTalk Group, bar and ticks since the last frame, including the interval after a line finishes scrolling but before the next frame releases the queue. The production Save format is unchanged.
+Three changes to interrupted rides are deliberate under ADR 0101.
+
+- The original consumes $35 at Start. NorthTalk consumes it when the first line begins so a passenger who leaves before hearing the welcome can still hear it later.
+- The original keeps speaking after the passenger leaves. NorthTalk drops later lines from that ride so they cannot follow the passenger on foot or into another Taxi.
+- The original refuses $43 while a script is busy. NorthTalk lets the new ride wait for the bar so the previous ride cannot suppress its greeting.
+
+The [Driver Script tests](../../web/test/dion-driver-scripts.test.ts) compare the bar, driver speaking signal and head turns every eleven ticks against the original interpreter. Both use the [same scrolling bar](../../web/src/dion/message.ts). A comparison snapshot captures the NorthTalk Group, bar, display ownership and ticks since the last frame, including the interval after a line finishes scrolling but before the next frame releases the queue. The production Save format is unchanged.
 
 Cover the opening, pickup and location responses, other Driver Scripts, TOURCRAFT flights, registration, voting and campaign outcomes. Verify name entry and cursor restoration, campaign changes used by the simulation, and dialogue across flight transitions. Preserve simulation phase through Save and Session Resume. Separate the decoded programmes from the service, route and flight data still needed by the session.
 
