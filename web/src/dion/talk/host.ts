@@ -1,11 +1,8 @@
-/// Dion’s NorthTalk comparison host translates Taxi events, head turns and message timing.
-import { nothing, shape, text } from '@northtalk/ts/lean';
+/// Dion’s NorthTalk comparison host translates story and Taxi events, head turns and message timing.
+import { list, text } from '@northtalk/ts/lean';
 
-import {
-  TalkHost,
-  type MappedTalkScript,
-  type TalkDisplay
-} from '../../talk/host.ts';
+import { TalkHost, type TalkDisplay } from '../../talk/host.ts';
+import { ReactionError } from '../../talk/reactionBudget.ts';
 import {
   TalkSaveRefusedError,
   type TalkSaveSnapshot
@@ -18,20 +15,13 @@ import {
   type DionMessageState
 } from '../message.ts';
 import type { DriverScriptRecord } from '../tourcraftContent.ts';
-import tolosa from './tolosa.talk' with { type: 'text' };
+import { DION_TALK_SCRIPTS, entries } from './scripts.ts';
+import { grants, type DionWorld } from './worldPort.ts';
 
-// The first matching route names the event. The Talk Script owns whether
-// the passenger has heard the special greeting and selects the fallback.
-const routes = new Map([
-  [0x35, 'To P C Bil HQ'],
-  [0x43, 'Other TOLOSA ride']
-]);
+export { DION_TALK_SCRIPTS } from './scripts.ts';
 
-export const DION_TALK_SCRIPTS: readonly MappedTalkScript[] = [
-  { name: 'tolosa', replaces: [...routes.keys()], source: tolosa }
-];
-
-type TaxiEvent =
+type StoryEvent =
+  | { kind: 'story'; topic: string }
   | { destination: number; key: number; kind: 'taxiStarted'; origin: number }
   | { kind: 'left' };
 
@@ -42,16 +32,9 @@ export interface DionTalkSnapshot {
   readonly ticks: number;
 }
 
-const turns = new Map([
-  ['greeting', 0x4_07],
-  ['short glance', 0x4_0a],
-  ['double glance', 0x4_10],
-  ['long glance', 0x4_15]
-]);
-
 /// Comparison host only. The production session still runs TourcraftNarrative.
 export class DionTalk implements TalkDisplay {
-  private readonly host: TalkHost<TaxiEvent>;
+  private readonly host: TalkHost<StoryEvent>;
   private readonly panel: DionContent['panel'];
   private readonly ticksPerSecond: number;
   private ticks: number;
@@ -77,7 +60,8 @@ export class DionTalk implements TalkDisplay {
       readonly legacy: Pick<DionContent, 'panel' | 'presentation'>;
     },
     turnDriver: (selector: number) => void,
-    saved?: DionTalkSnapshot
+    saved: DionTalkSnapshot | undefined,
+    session: DionWorld
   ) {
     this.panel = content.legacy.panel;
     this.ticksPerSecond = content.legacy.presentation.ticksPerSecond.value;
@@ -87,49 +71,40 @@ export class DionTalk implements TalkDisplay {
     this.playing = saved?.messagePlaying ?? false;
     if (
       this.playing !== this.bar.busy &&
-      !(this.playing && this.ticks > 0 && this.bar.age === this.bar.hold)
+      !(
+        this.playing &&
+        this.ticks > 0 &&
+        this.bar.age === (this.bar.scrollsOut ? 250 : this.bar.hold)
+      )
     ) {
       throw new TalkSaveRefusedError('inconsistent message bar state');
     }
-    this.host = new TalkHost<TaxiEvent>(
+    this.host = new TalkHost<StoryEvent>(
       {
         deliver(group, event) {
+          if (event.kind === 'story') {
+            group.broadcast({ args: [text(event.topic)], name: 'story' });
+            return;
+          }
           if (event.kind === 'left') {
             group.broadcast({ args: [text('Taxi')], name: event.kind });
             return;
           }
-          const record = content.driverScripts.find(
+          const matching = content.driverScripts.filter(
             r =>
               r.key === event.key &&
               (!r.origin || r.origin === event.origin) &&
               (!r.destination || r.destination === event.destination)
           );
-          const route = record && routes.get(record.script);
+          const routes = matching.map(r => text(entries.get(r.script)!));
           group.broadcast({
-            args: [text(route ?? 'Elsewhere')],
+            args: [list(...routes)],
             name: event.kind
           });
         },
         dialogueName: 'dialogue',
         display: this,
-        grants(core) {
-          const world = core.defineCapability('world', {
-            turnDriver: {
-              args: [shape.text],
-              cost: { fuel: 1 },
-              do: (_call, name) => {
-                const selector = turns.get(name);
-                if (selector === undefined) {
-                  throw new Error(`Unknown driver head turn ${name}`);
-                }
-                turnDriver(selector);
-                return nothing;
-              },
-              mode: 'immediate'
-            }
-          });
-          return { world: world.grant('all', undefined) };
-        },
+        grants: core => grants(core, turnDriver, session),
         name: 'dion',
         scripts: DION_TALK_SCRIPTS
       },
@@ -137,8 +112,51 @@ export class DionTalk implements TalkDisplay {
     );
   }
 
-  deliver(event: TaxiEvent): void {
+  private failure?: ReactionError;
+  private requireRunning(): void {
+    if (this.failure) {
+      throw this.failure;
+    }
+  }
+
+  step(action: () => void): void {
+    this.requireRunning();
+    try {
+      this.host.withBudget(this.host.newBudget(), action);
+    } catch (error) {
+      if (error instanceof ReactionError) {
+        this.failure = error;
+      }
+      throw error;
+    }
+  }
+
+  deliver(event: StoryEvent): void {
     this.host.deliver([event]);
+  }
+
+  get asking(): boolean {
+    return this.host.inputOwner !== undefined;
+  }
+  get active(): boolean {
+    // News owns no foreground waits. Bil can keep calling for help for the
+    // entire journey to LOGOS without blocking actions between his lines.
+    return !this.host.isQuiet || this.host.hasRuns(name => name !== 'news');
+  }
+
+  input(key: string): void {
+    if (this.host.inputOwner) {
+      this.host.input(key);
+    }
+  }
+
+  present(line: string, hold: number, scrollsOut: boolean): boolean {
+    if (this.playing || this.host.inputOwner) {
+      return false;
+    }
+    this.bar = startMessage(this.bar, line, hold, scrollsOut);
+    this.playing = true;
+    return true;
   }
 
   showText(line: string): void {
@@ -159,6 +177,7 @@ export class DionTalk implements TalkDisplay {
   }
 
   captureSaveSnapshot(): DionTalkSnapshot {
+    this.requireRunning();
     return {
       message: this.message,
       messagePlaying: this.playing,

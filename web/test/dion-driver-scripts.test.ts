@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
 import { taxiKey } from '../src/dion/buses.ts';
-import { DION_TALK_SCRIPTS, DionTalk } from '../src/dion/talk/host.ts';
+import { SessionNarrative, sessionContent } from '../src/dion/talk/engine.ts';
+import {
+  DION_TALK_SCRIPTS,
+  DionTalk,
+  type DionTalkSnapshot
+} from '../src/dion/talk/host.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   TourcraftNarrative,
@@ -141,12 +146,22 @@ describe('TOLOSA', () => {
   });
 });
 
+const comparison = (
+  turn: (selector: number) => void,
+  snapshot?: DionTalkSnapshot
+) =>
+  new DionTalk(
+    promoted,
+    turn,
+    snapshot,
+    new SessionNarrative(sessionContent(promoted)).worldPort()
+  );
 const restoreTalk = (
   talk: DionTalk,
   turnDriver: (selector: number) => void = () => {}
 ) => {
   const encoded = JSON.stringify(talk.captureSaveSnapshot());
-  return new DionTalk(promoted, turnDriver, JSON.parse(encoded));
+  return comparison(turnDriver, JSON.parse(encoded));
 };
 
 describe('TOLOSA Talk Script', () => {
@@ -185,7 +200,7 @@ describe('TOLOSA Talk Script', () => {
   test('matches every message frame, clear and head turn on the first, repeat and reverse rides', () => {
     const vm = narrative();
     let selector = 0;
-    const talk = new DionTalk(promoted, turn => {
+    const talk = comparison(turn => {
       selector = turn;
     });
     // Start with the same idle bar, without replaying the opening in NorthTalk.
@@ -220,9 +235,7 @@ describe('TOLOSA Talk Script', () => {
     const expectedTurns: number[] = [];
     const resumedTurns: number[] = [];
     const recordTurn = (selector: number) => resumedTurns.push(selector);
-    const uninterrupted = new DionTalk(promoted, selector =>
-      expectedTurns.push(selector)
-    );
+    const uninterrupted = comparison(selector => expectedTurns.push(selector));
     uninterrupted.deliver(outbound);
     let resumed = restoreTalk(uninterrupted, recordTurn);
     let uninterruptedTicks = 0;
@@ -257,20 +270,20 @@ describe('TOLOSA Talk Script', () => {
   });
 
   test('refuses a started line paired with an idle bar', () => {
-    const talk = new DionTalk(promoted, () => {});
+    const talk = comparison(() => {});
     const idle = talk.captureSaveSnapshot();
     talk.deliver(outbound);
     drive(talk, 15);
     const talkState = talk.captureSaveSnapshot().talk;
-    expect(
-      () => new DionTalk(promoted, () => {}, { ...idle, talk: talkState })
-    ).toThrow('invalid display position');
+    expect(() => comparison(() => {}, { ...idle, talk: talkState })).toThrow(
+      'invalid display position'
+    );
   });
 
   test('leaving before speech preserves the new welcome while the original spends it at Start', () => {
     let aboard = true;
     const vm = narrative({ aboard: () => aboard });
-    const talk = new DionTalk(promoted, () => {});
+    const talk = comparison(() => {});
     expect(startsOf(vm, TOLOSA_KEY, 1, 0x12)).toEqual([0x35]);
     talk.deliver(outbound);
     expect(availability(vm, 0x35)).toBe(0);
@@ -286,13 +299,13 @@ describe('TOLOSA Talk Script', () => {
   });
 
   test('another taxi cannot trigger either TOLOSA conversation', () => {
-    const talk = new DionTalk(promoted, () => {});
+    const talk = comparison(() => {});
     talk.deliver({ ...outbound, key: METIS_TAXI_KEY });
-    expect(drive(talk, 270)).toEqual([]);
+    expect(drive(talk, 270)[0]).toBe('OK - COURTESY OF MR P C BIL');
   });
 
   test('leaving while queued expires the greeting even across a Save and reboarding', () => {
-    const talk = new DionTalk(promoted, () => {});
+    const talk = comparison(() => {});
     talk.deliver(inbound);
     expect(drive(talk, 15)).toEqual(['HELLO AGAIN MERCENARY']);
     talk.deliver({ kind: 'left' });

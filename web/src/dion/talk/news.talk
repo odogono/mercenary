@@ -1,0 +1,140 @@
+-- Location notices, encounters and the prisoner.
+use show, report, clear from dialogue
+
+function has fact
+  ask world for has fact
+  return it
+end has
+
+function held item
+  ask world for held item
+  return it
+end held
+
+-- $75
+on story topic where topic = "Bil chair"
+  if held("office key") then ask world to revealBil
+end story
+
+-- $73
+on story topic where topic = "Bil taken"
+  show "PUT ME DOWN - THIS INSTANT" and wait
+  clear and wait
+  wait 30 s
+  if not held("Bil") then return
+  show "I'M P C BIL - YOU'VE NO RIGHT TO DO THIS" and wait
+  clear and wait
+  wait 20 s
+  if not held("Bil") then return
+  show "I DEMAND TO SEE MY LAWYER IMMEDIATELY" and wait
+  clear and wait
+  wait 30 s
+  repeat while held("Bil")
+    show "- - - - - - HELP! - - - - - -" and wait
+    clear and wait
+    wait 60 s
+  end repeat
+end story
+
+-- $7E
+on story topic where topic = "Other entrance"
+  show "PLEASE USE THE OTHER ENTRANCE" and wait
+  clear and wait
+end story
+
+-- $82
+on story topic where topic = "First floor reception"
+  show "RECEPTION FIRST FLOOR" and wait
+  clear and wait
+end story
+
+-- $83
+on story topic where topic = "Fourth floor reception"
+  show "RECEPTION IS ON THE FOURTH FLOOR" and wait
+  clear and wait
+end story
+
+-- $84
+on story topic where topic = "Reception directions"
+  show "PLEASE GO TO RECEPTION ON THE NINTH FLOOR" and wait
+  clear and wait
+end story
+
+-- $99
+on story topic where topic = "Intruder"
+  report [ "HOW DID YOU GET IN HERE - GO AWAY",
+          "DON'T YOU COME NEAR ME - I'M WARNING YOU" ] and wait
+  clear and wait
+end story
+
+-- $9E
+on story topic where topic = "Tax enquiries"
+  report [ "YOUR TAX AFFAIRS ARE AT DISTRICT A OFFICE",
+          "NEXT BUS-STOP ALONG AT 01:01" ] and wait
+  clear and wait
+end story
+
+-- $87
+on story topic where topic = "observer"
+  if has("Bil defeated") then return
+  ask world to encounter "observer"
+  if has("observer") then return
+  ask world to mark "observer"
+  show "NEWSFLASH - OBSERVER CRAFT SIGHTED ON VESTA" and wait
+  clear and wait
+end story
+
+-- $88
+on story topic where topic = "air traffic"
+  if has("Bil defeated") then return
+  ask world to encounter "air traffic"
+  if has("air traffic") then return
+  ask world to mark "air traffic"
+  report [ "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!",
+          "P C BIL FORCES ON EXERCISE MANOUVRES" ] and wait
+  clear and wait
+end story
+
+-- $89
+on story topic where topic = "exceptional activity"
+  if has("Bil defeated") then return
+  ask world to encounter "exceptional activity"
+  if has("exceptional activity") then return
+  ask world to mark "exceptional activity"
+  show "NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA" and wait
+  clear and wait
+end story
+
+-- $8A
+on story topic where topic = "search"
+  if has("Bil defeated") then return
+  ask world to encounter "search"
+  if has("search") then return
+  ask world to mark "search"
+  show "NEWSFLASH - BIL'S FORCES SEEN OVER LOGOS" and wait
+  clear and wait
+end story
+
+-- $8C
+on story topic where topic = "patrol east"
+  if has("Bil defeated") then return
+  ask world to encounter "patrol east"
+end story
+
+-- $8D
+on story topic where topic = "patrol west"
+  if has("Bil defeated") then return
+  ask world to encounter "patrol west"
+end story
+
+-- $8E
+on story topic where topic = "patrol north"
+  if has("Bil defeated") then return
+  ask world to encounter "patrol north"
+end story
+
+-- $8F
+on story topic where topic = "patrol south"
+  if has("Bil defeated") then return
+  ask world to encounter "patrol south"
+end story

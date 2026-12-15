@@ -40,6 +40,7 @@ import {
 } from './tourcraftIslands.ts';
 import {
   tourcraftNarrativeContent,
+  tourcraftService,
   type TourcraftScriptState
 } from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
@@ -424,7 +425,8 @@ const readRide = (
 
 export const readTourcraftResume = (
   value: unknown,
-  content: TourcraftContent
+  content: TourcraftContent,
+  engine: 'original' | 'talk' = 'original'
 ): DionResumeRecord => {
   const bodies = content.promotion.bodyPlacements.map(b => b.offset);
   const envelope = keys(value, ['remainder', 'snapshot'], 'snapshot');
@@ -470,13 +472,13 @@ export const readTourcraftResume = (
     ],
     'sound'
   );
-  const admitted = tourcraftNarrativeContent(content);
+  const service = tourcraftService(content);
   // The selector-specific check below bounds the index; the base decoder takes the longest
   // admitted pilot sequence (CHALDEA's `$0440` has eight).
   const base = readDionSnapshot(value, undefined, {
     cardDestinations: cardDestinations(raw, content),
     driverIndexMax: Math.max(
-      ...[...admitted.service.headTurns.values()].map(d => d.length)
+      ...[...service.headTurns.values()].map(d => d.length)
     )
   });
   // The inherited decoder supplies exact base shapes/ranges. Reject fields it
@@ -495,7 +497,9 @@ export const readTourcraftResume = (
   if (base.snapshot.narrative.stack.length > 8) {
     throw new Error('Return stack exceeds eight');
   }
-  const boundaries = new Set(instructions(content));
+  const boundaries = new Set(
+    engine === 'original' ? instructions(content) : []
+  );
   for (const pc of [
     base.snapshot.narrative.pc,
     ...base.snapshot.narrative.stack
@@ -540,7 +544,7 @@ export const readTourcraftResume = (
   }
   // Flag 10, a registered candidate, is reachable since registration is admitted (#1086).
   for (const id of [base.snapshot.narrative.queued]) {
-    if (id !== null && !admitted.scripts.entries.has(id)) {
+    if (id !== null && !ids.includes(id)) {
       throw new Error('Unknown queued script');
     }
   }
@@ -548,12 +552,12 @@ export const readTourcraftResume = (
     base.snapshot.narrative.cabin,
     base.snapshot.driver.selector
   ]) {
-    if (selector !== 0 && !admitted.service.headTurns.has(selector)) {
+    if (selector !== 0 && !service.headTurns.has(selector)) {
       throw new Error('Unknown pilot sequence');
     }
   }
   const driver = base.snapshot.driver;
-  const durations = admitted.service.headTurns.get(driver.selector);
+  const durations = service.headTurns.get(driver.selector);
   if (
     driver.selector === 0
       ? driver.index !== 0 || driver.remaining !== 0 || driver.profile
@@ -570,11 +574,13 @@ export const readTourcraftResume = (
       : unsigned(n['timedTarget'], 'timedTarget');
   // Every continuation an admitted script's timed op `$26` names, from bank `$6FD44`.
   const continuations = new Set(
-    tourcraftNarrativeContent(content).scripts.routines.flatMap(r =>
-      r.instructions
-        .filter(i => i.op === 0x26)
-        .map(i => 0x6_fd_44 + i.operands[1]!)
-    )
+    engine === 'talk' || timedTarget === null
+      ? []
+      : tourcraftNarrativeContent(content).scripts.routines.flatMap(r =>
+          r.instructions
+            .filter(i => i.op === 0x26)
+            .map(i => 0x6_fd_44 + i.operands[1]!)
+        )
   );
   if (timedTarget !== null && !continuations.has(timedTarget)) {
     throw new Error('Unknown timed continuation');
@@ -944,8 +950,9 @@ export const readTourcraftResume = (
       }
     }
     if (
-      narrative.pc !== 0x6_ff_57 ||
-      JSON.stringify(narrative.stack) !== '[485077]' ||
+      (engine === 'original' &&
+        (narrative.pc !== 0x6_ff_57 ||
+          JSON.stringify(narrative.stack) !== '[485077]')) ||
       narrative.wait !== 29 + base.snapshot.tick ||
       narrative.timerBits !== ((65_507 - base.snapshot.tick) & 65_535)
     ) {
@@ -980,7 +987,7 @@ export const readTourcraftResume = (
           selector: 0
         }) ||
       JSON.stringify(e['buses']) !==
-        JSON.stringify(newGameFleet(content, admitted)) ||
+        JSON.stringify(newGameFleet(content, { ...content.legacy, service })) ||
       state.sign.code !== 32 ||
       state.sign.index !== 0 ||
       state.reveal !== 49 - state.tick ||

@@ -135,32 +135,45 @@ export const tourcraftNarrativeContent = (
       ]),
       routines: [...content.legacy.scripts.routines, ...routines]
     },
-    service: {
-      ...content.legacy.service,
-      headTurns: new Map([
-        ...content.legacy.service.headTurns,
-        ...Object.entries(
-          record(content.programmes['headSequences'], 'headSequences')
-        ).map(
-          ([key, values]) =>
-            [
-              address(key, 'sequence') - 0x6_fd_44,
-              (list(values, 'durations') as number[]).slice(0, -1)
-            ] as const
-        )
-      ])
-    }
+    service: tourcraftService(content)
   };
 };
 
+/// Taxi and pilot animation sequences are simulation data in both engines.
+export const tourcraftService = (
+  content: TourcraftContent
+): DionContent['service'] => ({
+  ...content.legacy.service,
+  headTurns: new Map([
+    ...content.legacy.service.headTurns,
+    ...Object.entries(
+      record(content.programmes['headSequences'], 'headSequences')
+    ).map(
+      ([key, values]) =>
+        [
+          address(key, 'sequence') - 0x6_fd_44,
+          (list(values, 'durations') as number[]).slice(0, -1)
+        ] as const
+    )
+  ])
+});
+
 export class TourcraftNarrative extends DionNarrative {
   declare state: TourcraftScriptState;
-  private effects: TourcraftScriptEffect[] = [];
+  step(action: () => void): void {
+    action();
+  }
+  connect?(
+    content: TourcraftContent,
+    restore?: import('./session.ts').DionResumeRecord
+  ): void;
+  continuation?(): { readonly story: unknown };
+  protected effects: TourcraftScriptEffect[] = [];
   private readonly expandedInstructions: ReadonlyMap<number, DionInstruction>;
   constructor(
     content: DionContent,
     restore?: TourcraftScriptState,
-    private readonly held: (slot: number) => boolean = () => false,
+    protected readonly held: (slot: number) => boolean = () => false,
     poll: readonly [number, number] = [0x27, 0x73],
     registration: {
       readonly cursor: number;
@@ -175,9 +188,9 @@ export class TourcraftNarrative extends DionNarrative {
       readonly mineSites: number;
       readonly shields: number;
     } = () => ({ fleetRemaining: FLEET_TOTAL, mineSites: 6, shields: 5 }),
-    private readonly bilInLogosPrison: () => boolean = () => false,
+    protected readonly bilInLogosPrison: () => boolean = () => false,
     /// `$2B` (`$52F3E`): the player is a Taxi's passenger (`$6EB3` bit 6 with rate `$6CBC` < 0).
-    private readonly taxiPassenger: () => boolean = () => false
+    protected readonly taxiPassenger: () => boolean = () => false
   ) {
     super(content);
     this.expandedInstructions = new Map(
@@ -239,18 +252,17 @@ export class TourcraftNarrative extends DionNarrative {
     hold: number,
     scrollsOut = false
   ): boolean {
+    return super.request(this.messageText(text), hold, scrollsOut);
+  }
+  protected messageText(text: string): string {
     const counters = this.statusCounters();
-    return super.request(
-      text
-        .replaceAll('[', String(pollDecimal(this.state.poll[0])))
-        .replaceAll('^0', String(pollDecimal(this.state.poll[1])))
-        .replaceAll('^1', String(counters.mineSites))
-        .replaceAll('^2', String(counters.fleetRemaining ?? FLEET_TOTAL))
-        .replaceAll('^3', String(counters.shields))
-        .replaceAll(']', this.state.name.trimEnd()),
-      hold,
-      scrollsOut
-    );
+    return text
+      .replaceAll('[', String(pollDecimal(this.state.poll[0])))
+      .replaceAll('^0', String(pollDecimal(this.state.poll[1])))
+      .replaceAll('^1', String(counters.mineSites))
+      .replaceAll('^2', String(counters.fleetRemaining ?? FLEET_TOTAL))
+      .replaceAll('^3', String(counters.shields))
+      .replaceAll(']', this.state.name.trimEnd());
   }
   override start(id: number): boolean {
     const bytes = new Map(this.state.availabilityBytes);
@@ -487,7 +499,7 @@ export class TourcraftNarrative extends DionNarrative {
     this.state = { ...this.state, pc: next };
   }
   /// The cash as this frame's undrained account effects leave it.
-  private pendingCash(): string {
+  protected pendingCash(): string {
     let cash = BigInt(this.cash());
     for (const e of this.effects) {
       if (e.kind === 'cash') {
@@ -578,7 +590,7 @@ export class TourcraftNarrative extends DionNarrative {
   /// `$55A1A` for a trigger's script: an admitted one is started, and any other is returned,
   /// so the session can name it as unported (ADR 0064).
   private requestScript(script: number): number | null {
-    if (!this.content.scripts.entries.has(script)) {
+    if (!this.state.availabilityBytes.some(([id]) => id === script)) {
       return script;
     }
     this.start(script);

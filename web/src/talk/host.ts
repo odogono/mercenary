@@ -317,6 +317,13 @@ export class TalkHost<Event> {
     return this.question?.script ?? this.queue[0]?.call.scriptName;
   }
 
+  /// Includes Runs waiting on time or an event even while the display is quiet.
+  hasRuns(include: (script: string) => boolean): boolean {
+    return this.group
+      .inspect()
+      .scripts.some(script => script.runs.length > 0 && include(script.name));
+  }
+
   get isQuiet(): boolean {
     return (
       !this.queue.length && !this.question && !this.title.display.messagePlaying
