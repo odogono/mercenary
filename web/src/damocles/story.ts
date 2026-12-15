@@ -8,6 +8,10 @@ import type { MessageState, SystemMessageId } from './messages.ts';
 import type { Effect, ScriptRules } from './script.ts';
 import type { DamoclesTalkSession } from './talk/worldPort.ts';
 
+export const ORIGINAL_SCHEMA = 33;
+export const TALK_SCHEMA = 34;
+export type DamoclesSaveSchema = typeof ORIGINAL_SCHEMA | typeof TALK_SCHEMA;
+
 export interface StoryWorld extends DamoclesTalkSession {
   emit(effect: Effect): void;
   readonly rules: ScriptRules;
@@ -31,5 +35,5 @@ export interface Story<S> {
 
 export interface Engine<S> {
   create(world: StoryWorld, saved?: S): Story<S>;
-  readonly schema: 33 | 34;
+  readonly schema: DamoclesSaveSchema;
 }

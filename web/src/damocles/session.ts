@@ -209,8 +209,8 @@ import {
   type BoundStructureSnapshot,
   type DamoclesSaveCraft,
   type DamoclesSaveOccupancy,
-  type DamoclesSaveScript,
-  type DamoclesSaveSnapshot
+  type DamoclesSaveSnapshot,
+  type SessionScript
 } from './save.ts';
 import type { Effect, ScriptRules } from './script.ts';
 import {
@@ -232,7 +232,7 @@ import {
   withLiveSlots,
   type StackBytes
 } from './stackBytes.ts';
-import type { Engine, Story } from './story.ts';
+import type { DamoclesSaveSchema, Engine, Story } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import type { TalkGameplayState } from './talk/worldPort.ts';
 import {
@@ -802,7 +802,7 @@ const surfaceLong = (value: number): number => (value >>> 0) & 0x0f_ff_ff_ff;
 ///
 /// Time reaches it as seconds and is stepped at no more than the shared `MAXIMUM_STEP`, so a
 /// long frame is several short steps rather than one long one, as Targ's session does.
-export class GameplaySession<S> implements TitleSession<
+export class DamoclesGameplaySession<S> implements TitleSession<
   DamoclesSnapshot,
   DamoclesSaveSnapshot<S>
 > {
@@ -1029,7 +1029,7 @@ export class GameplaySession<S> implements TitleSession<
     ...initialGameplayState(),
     assignmentCredits: 0
   };
-  readonly saveSchema: 33 | 34;
+  readonly saveSchema: DamoclesSaveSchema;
   private readonly story: Story<S>;
   private headCommands: HeadCommandState;
   private scrollCounter: number;
@@ -1334,9 +1334,10 @@ export class GameplaySession<S> implements TitleSession<
   ): Promise<void> {
     const tried = new Set<string>();
     for (;;) {
-      const missing = GameplaySession.missingModels(content, restore).filter(
-        id => !tried.has(id)
-      );
+      const missing = DamoclesGameplaySession.missingModels(
+        content,
+        restore
+      ).filter(id => !tried.has(id));
       if (missing.length === 0) {
         return;
       }
@@ -2228,7 +2229,9 @@ export class GameplaySession<S> implements TitleSession<
 
   /// A resident drawn at `position` in its Model's own form, once the Model is in hand.
   private residentPlacement(
-    instance: NonNullable<ReturnType<GameplaySession<S>['instanceFor']>>,
+    instance: NonNullable<
+      ReturnType<DamoclesGameplaySession<S>['instanceFor']>
+    >,
     position: Vector3
   ): ErisPlacement | undefined {
     const modelId = this.modelIdOf(instance.id, instance.model);
@@ -6427,7 +6430,7 @@ export class GameplaySession<S> implements TitleSession<
   }
 }
 
-export class DamoclesSession extends GameplaySession<DamoclesSaveScript> {
+export class DamoclesSession extends DamoclesGameplaySession<SessionScript> {
   constructor(
     content: DamoclesContent,
     restore?: DamoclesSaveSnapshot,

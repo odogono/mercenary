@@ -32,7 +32,7 @@
     "test:quiet": "bun test --parallel --timings=test-timings.json --only-failures",
     "test:timings": "bun test --parallel --timings=test-timings.json --update-timings",
     "test:tools": "bun test ../tools",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.damocles-talk.json",
     "typecheck:research": "tsc --noEmit -p tsconfig.research.json",
     "unused": "knip"
   },

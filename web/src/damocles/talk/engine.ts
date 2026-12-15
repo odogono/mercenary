@@ -1,7 +1,13 @@
+/// Connect NorthTalk to live Damocles events, input, display and checkpoints.
 import { ReactionError } from '../../talk/reactionBudget.ts';
 import { stMakeCode } from '../keys.ts';
 import type { TalkRecord } from '../save.ts';
-import type { Engine, Story, StoryWorld } from '../story.ts';
+import {
+  TALK_SCHEMA,
+  type Engine,
+  type Story,
+  type StoryWorld
+} from '../story.ts';
 import { DamoclesTalk } from './host.ts';
 import { eventForTrigger, type DamoclesTalkEvent } from './scripts.ts';
 
@@ -75,5 +81,5 @@ const create = (world: StoryWorld, saved?: TalkRecord): Story<TalkRecord> => {
 
 export const engine = {
   create,
-  schema: 34
+  schema: TALK_SCHEMA
 } as const satisfies Engine<TalkRecord>;

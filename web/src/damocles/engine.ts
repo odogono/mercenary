@@ -15,7 +15,12 @@ import {
 } from './script.ts';
 import { TRIGGER_FOR_RESIDENT } from './scripts.ts';
 import { landingTrigger } from './spacePolicy.ts';
-import type { Engine, Story, StoryWorld } from './story.ts';
+import {
+  ORIGINAL_SCHEMA,
+  type Engine,
+  type Story,
+  type StoryWorld
+} from './story.ts';
 
 const create = (
   world: StoryWorld,
@@ -106,5 +111,5 @@ const create = (
 
 export const engine = {
   create,
-  schema: 33
+  schema: ORIGINAL_SCHEMA
 } as const satisfies Engine<DamoclesSaveScript>;

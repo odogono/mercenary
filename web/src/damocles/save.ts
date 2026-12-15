@@ -97,6 +97,11 @@ import {
 } from './scripts.ts';
 import { landsOn } from './spacePolicy.ts';
 import { stackBytesAgree, type StackBytes } from './stackBytes.ts';
+import {
+  ORIGINAL_SCHEMA,
+  TALK_SCHEMA,
+  type DamoclesSaveSchema
+} from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import type { DamoclesTalkSnapshot } from './talk/host.ts';
 import type { TalkGameplayState } from './talk/worldPort.ts';
@@ -262,6 +267,10 @@ import { residentSlot, type Pose } from './world.ts';
 /// question searches, as every earlier port's restore did.
 export const DAMOCLES_SAVE_SCHEMA_VERSION = engine.schema;
 
+export type SessionScript = typeof engine.schema extends typeof TALK_SCHEMA
+  ? TalkRecord
+  : DamoclesSaveScript;
+
 export interface TalkRecord extends DamoclesTalkSnapshot {
   readonly gameplay: TalkGameplayState;
   readonly location: number | null;
@@ -383,7 +392,7 @@ export interface DamoclesSaveSpaceMemory {
   readonly range: number;
 }
 
-export interface DamoclesSaveSnapshot<S = DamoclesSaveScript> {
+export interface DamoclesSaveSnapshot<S = SessionScript> {
   /// The instance angle byte (`$0544FA`) of each craft a leave has set down, 256 a turn.
   readonly angleBytes: readonly {
     readonly byte: number;
@@ -705,10 +714,10 @@ const tradingPostOf = (value: unknown): TradingPostState => {
   };
 };
 
-export interface DamoclesSaveRecord<S = DamoclesSaveScript> {
+export interface DamoclesSaveRecord<S = SessionScript> {
   readonly identity: DamoclesSaveIdentity;
   readonly savedAt: string;
-  readonly schemaVersion: 33 | 34;
+  readonly schemaVersion: DamoclesSaveSchema;
   readonly snapshot: DamoclesSaveSnapshot<S>;
   readonly where: string;
 }
@@ -1865,25 +1874,25 @@ export const decodeTalkSave = (
   expected: DamoclesSaveIdentity,
   content: DamoclesSaveContent = {}
 ): DamoclesSaveRecord<TalkRecord> =>
-  decodeRecord(encoded, expected, content, 34);
+  decodeRecord(encoded, expected, content, TALK_SCHEMA);
 
 function decodeRecord(
   encoded: string,
   expected: DamoclesSaveIdentity,
   content: DamoclesSaveContent,
-  version: 33
-): DamoclesSaveRecord;
+  version: typeof ORIGINAL_SCHEMA
+): DamoclesSaveRecord<DamoclesSaveScript>;
 function decodeRecord(
   encoded: string,
   expected: DamoclesSaveIdentity,
   content: DamoclesSaveContent,
-  version: 34
+  version: typeof TALK_SCHEMA
 ): DamoclesSaveRecord<TalkRecord>;
 function decodeRecord(
   encoded: string,
   expected: DamoclesSaveIdentity,
   content: DamoclesSaveContent,
-  version: 33 | 34
+  version: DamoclesSaveSchema
 ): DamoclesSaveRecord<DamoclesSaveScript | TalkRecord> {
   const { catalogue, documents, poses, strings } = content;
   let parsed: unknown;
@@ -1895,7 +1904,7 @@ function decodeRecord(
   const record = object(parsed, 'save');
   if (
     record['schemaVersion'] !== version &&
-    (version === 34 ||
+    (version === TALK_SCHEMA ||
       !MIGRATED_SCHEMA_VERSIONS.includes(record['schemaVersion']))
   ) {
     return fail(
@@ -2350,7 +2359,7 @@ function decodeRecord(
   // Schema 16 is the first to carry the encounter.
   const encounterSaved = schema >= 16;
   const script =
-    version === 34
+    version === TALK_SCHEMA
       ? talkRecord(snapshot['script'], { documents, strings })
       : scriptOf(
           snapshot['script'],

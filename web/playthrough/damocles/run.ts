@@ -1,5 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test';
 
+import { TALK_SCHEMA } from '../../src/damocles/story.ts';
 import { Chapter, type Setup } from '../core/ledger.ts';
 import { islandAreas } from './session.ts';
 import { DAMOCLES } from './title.ts';
@@ -28,7 +29,7 @@ export const recordRun = async (
         (await import('../../src/damocles/save.ts'))
           .DAMOCLES_SAVE_SCHEMA_VERSION
     );
-    if (version !== 34) {
+    if (version !== TALK_SCHEMA) {
       throw new Error('Damocles did not load the NorthTalk candidate');
     }
   }
