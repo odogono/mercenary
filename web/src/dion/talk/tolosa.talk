@@ -1,0 +1,88 @@
+-- TOLOSA Driver Scripts $35 and $43. A later ride cannot revive a
+-- conversation that was waiting for the message bar when we got out.
+use show, clear from dialogue
+
+script variable trips = 0
+script variable welcomed = false
+
+on leftTaxi
+  put trips + 1 into trips
+end leftTaxi
+
+on taxiStarted route
+  put trips + 1 into trips
+  put trips into trip
+  if route = "Elsewhere" then return
+  wait 3 s
+  if trip is not trips then return
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  ask display to turn and wait
+  if trip is not trips then return
+  if route = "To P C Bil HQ" and not welcomed then
+    put true into welcomed
+    welcome trip and wait
+  else
+    returningPassenger trip and wait
+  end if
+end taxiStarted
+
+on welcome trip
+  show "HELLO - YOU'RE MR BIL'S GUEST" and wait
+  sayOnRide trip, "WELCOME TO MR BIL'S TOLOSA HEADQUARTERS" and wait
+  pauseOnRide trip and wait
+  wait 600 ms
+  if trip is not trips then return
+  ask world to turnDriver "short glance"
+  wait 200 ms
+  sayOnRide trip, "JUST A SHORT DRIVE" and wait
+  pauseOnRide trip and wait
+  wait 7200 ms
+  if trip is not trips then return
+  ask world to turnDriver "long glance"
+  wait 200 ms
+  sayOnRide trip, "I DO HOPE JANET OHARA KEPT YOU ENTERTAINED" and wait
+  if trip is not trips then return
+  ask world to turnDriver "short glance"
+  wait 200 ms
+  sayOnRide trip, "HER SISTER PETRA IS MR BIL'S RECEPTIONIST" and wait
+  pauseOnRide trip and wait
+  wait 5200 ms
+  sayOnRide trip, "WELL HERE WE ARE - ON LEAVING:" and wait
+  sayOnRide trip, "DO PLEASE GO STRAIGHT INTO RECEPTION" and wait
+  wait 2800 ms
+  pauseOnRide trip and wait
+end welcome
+
+on returningPassenger trip
+  show "HELLO AGAIN MERCENARY" and wait
+  pauseOnRide trip and wait
+  wait 4400 ms
+  if trip is not trips then return
+  ask world to turnDriver "greeting"
+  wait 200 ms
+  sayOnRide trip, "I DIDN'T EXPECT TO SEE YOU AGAIN" and wait
+  pauseOnRide trip and wait
+  wait 4400 ms
+  if trip is not trips then return
+  ask world to turnDriver "double glance"
+  wait 200 ms
+  sayOnRide trip, "I SUPPOSE YOU ARE STILL MR P C BIL'S GUEST ?" and wait
+  pauseOnRide trip and wait
+  wait 8 s
+  sayOnRide trip, "HERE WE ARE THEN - JUST COMING UP - BYE" and wait
+  pauseOnRide trip and wait
+end returningPassenger
+
+on sayOnRide trip, line
+  if trip is not trips then return
+  ask display to turn and wait
+  if trip = trips then show line and wait
+end sayOnRide
+
+on pauseOnRide trip
+  if trip is not trips then return
+  wait 600 ms
+  ask display to turn and wait
+  if trip = trips then clear and wait
+end pauseOnRide

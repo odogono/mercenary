@@ -8,8 +8,8 @@ import {
   tickDoor,
   writePeriod
 } from '../sound/stProgrammes.ts';
+import type { DionMessageState } from './message.ts';
 import type { DionSoundProgramme } from './narrative.ts';
-import type { DionMessageState } from './script.ts';
 
 export interface DionSoundCursor {
   readonly count: number;
