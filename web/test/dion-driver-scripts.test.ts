@@ -172,6 +172,23 @@ const drive = (talk: DionTalk, count: number): string[] => {
   return lines;
 };
 
+test('a document row cannot split a report between the last scroll tick and the next frame', () => {
+  const talk = comparison(() => {});
+  talk.deliver({ kind: 'story', topic: 'Dooberry' });
+  expect(talk.message.text).toContain('CHIEF CLERK');
+  for (let i = 0; i < 300 && talk.message.busy; i++) {
+    talk.tick();
+  }
+  expect(talk.message.busy).toBe(false);
+  for (const current of [talk, restoreTalk(talk)]) {
+    expect(current.present('DOCUMENT ROW', 200, false)).toBe(false);
+    current.frame();
+    expect(current.message.text).toBe(
+      'WE ONLY HEARD THIS MORNING OF YOUR PRESENCE'
+    );
+  }
+});
+
 describe('TOLOSA Talk Script', () => {
   const outbound = {
     destination: 0x12,

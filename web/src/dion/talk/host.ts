@@ -152,7 +152,7 @@ export class DionTalk implements TalkDisplay {
   }
 
   present(line: string, hold: number, scrollsOut: boolean): boolean {
-    if (this.bar.busy || this.host.inputOwner) {
+    if (this.bar.busy || this.host.inputOwner || this.host.betweenLines) {
       return false;
     }
     this.bar = startMessage(this.bar, line, hold, scrollsOut);

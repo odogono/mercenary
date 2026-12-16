@@ -26,15 +26,15 @@ function bilRating
   return it
 end bilRating
 
-on pollBulletin
+on announcePoll
   announce [ "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
   clear and wait
-end pollBulletin
+end announcePoll
 
-on pollUpdate
+on speakPoll
   show "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" and wait
   clear and wait
-end pollUpdate
+end speakPoll
 
 -- Take answers from the start of the question. The ten seconds start
 -- when the reading hold ends, at the original 500 ticks.
@@ -81,7 +81,7 @@ on advertise agency, price, points, pitch, question, yesLine, noLine, visitor, r
         else
           deferFor 120 s and wait
         end if
-        pollUpdate and wait
+        speakPoll and wait
         return
       end if
     end if
@@ -189,7 +189,7 @@ on story topic where topic = "All advertising booked"
   ask world to lose 20
   announce [ "NEWSFLASH - BIL STANDING ADVAVCES 20%",
           "PUBLIC BORED WITH EXCESSIVE " & playerName() & " ADVERTS" ] and wait
-  pollBulletin and wait
+  announcePoll and wait
 end story
 
 -- $16
@@ -332,7 +332,7 @@ on story topic where topic = "Meet the voters"
   announce [ "NEWSFLASH - " & playerName() & " GAINS GROUND",
           "MEET THE PEOPLE CAMPAIGN PAYS OFF" ] and wait
   ask world to gain 5
-  pollBulletin and wait
+  announcePoll and wait
 end story
 
 -- $1C
@@ -341,7 +341,7 @@ on story topic where topic = "Child"
   announce [ "NEWSFLASH - ACCOLADES FOR " & playerName(),
           "WINS OVER YOUNG VOTERS" ] and wait
   ask world to gain 4
-  pollBulletin and wait
+  announcePoll and wait
   deferFor 30 s and wait
   if not held("child") then return
   announce [ "NEWSFLASH - CHILD KIDNAPPED",
@@ -349,7 +349,7 @@ on story topic where topic = "Child"
   ask world to lose 15
   clear and wait
   deferFor 60 s and wait
-  pollUpdate and wait
+  speakPoll and wait
 end story
 
 -- $11
@@ -360,7 +360,7 @@ on story topic where topic = "Vandalism"
           "BIL REPORTS " & playerName() & " IS BOMB BLAST FREAK" ] and wait
   clear and wait
   deferFor 60 s and wait
-  pollUpdate and wait
+  speakPoll and wait
 end story
 
 -- $12
@@ -370,7 +370,7 @@ on story topic where topic = "Gunfire"
           "RELIABLE SOURCES REPORT " & playerName() & " IN SHOOT-OUT" ] and wait
   clear and wait
   deferFor 60 s and wait
-  pollUpdate and wait
+  speakPoll and wait
 end story
 
 -- $3E

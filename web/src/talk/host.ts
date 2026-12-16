@@ -109,7 +109,7 @@ const blockFor = (
     case 'announce':
     case 'report': {
       if (arg?.kind !== 'list') {
-        throw new Error('missing report lines');
+        throw new Error(`missing ${operation} lines`);
       }
       const lines = Array.from({ length: arg.length }, (_, at) =>
         arg.index(at + 1).asText()!
@@ -353,6 +353,14 @@ export class TalkHost<Event> {
     return head?.operation === 'announce' && this.started
       ? head.lines.slice(0, this.started)
       : undefined;
+  }
+
+  /// A multi-line call owns the display between its lines, even when
+  /// the previous line has finished scrolling before the next frame.
+  get betweenLines(): boolean {
+    return (
+      this.started > 0 && this.started < (this.queue[0]?.lines.length ?? 0)
+    );
   }
 
   get speaker(): string | undefined {

@@ -26,10 +26,10 @@ function bilRating
   return it
 end bilRating
 
-on pollUpdate
+on announcePoll
   announce [ "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
   clear and wait
-end pollUpdate
+end announcePoll
 
 -- $77
 on story topic where topic = "Election result"
@@ -200,7 +200,7 @@ on story topic where topic = "Logos prison"
           "MERCENARY CONDEMNED FOR HAVING NO AUTHORITY" ] and wait
     ask world to lose 12
     ask world to replaceBil
-    if has("candidate") then pollUpdate and wait
+    if has("candidate") then announcePoll and wait
     clear and wait
   end if
 end story
