@@ -23,7 +23,7 @@ Find the entry point in the page’s HTML under [web/](../). Look for a `///` ow
 
 ## Saves and Session Resume
 
-For manual Saves, start with [slot persistence](shell/saves.ts). For automatic recovery, read the [Session Resume contract](../../docs/session-resume.md#session-resume-contract), then trace [checkpoints](shell/resume.ts) and [tab ownership and takeover](shell/ownership.ts). [`titleStorageKeys`](shell/title.ts) supplies the storage keys for both paths.
+For manual Saves, start with [slot persistence](shell/saves.ts). For Session Resume, read the [contract](../../docs/session-resume.md#session-resume-contract), then trace [writes and restores](shell/resume.ts) and [tab ownership and takeover](shell/ownership.ts). [`titleStorageKeys`](shell/title.ts) supplies the storage keys for both paths.
 
 | Title         | Save codec and schema                          | Manual Saves                                  | Session Resume                                                             |
 | ------------- | ---------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
