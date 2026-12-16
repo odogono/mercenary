@@ -75,7 +75,7 @@ describe('the Mercenary III session', () => {
       ...held,
       snapshot: {
         ...held.snapshot,
-        narrative: { ...held.snapshot.narrative, keyA: false, pc: null }
+        narrative: { ...held.snapshot.narrative, keyA: false }
       }
     });
     keyless.intent = { ...keyless.intent, walk: 1 };
@@ -134,7 +134,7 @@ test('loads the first head-turn count before toggling and restarts repeated sele
       ...fresh,
       snapshot: {
         ...fresh.snapshot,
-        narrative: { ...fresh.snapshot.narrative, cabin: selector, pc: null }
+        narrative: { ...fresh.snapshot.narrative, cabin: selector }
       }
     });
   const session = create(0x4_07);

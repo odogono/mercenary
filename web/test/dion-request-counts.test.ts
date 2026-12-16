@@ -10,8 +10,8 @@ import {
   taxiZeroExternalFaceCertificate
 } from '../../research/mercenary-iii-st/scripts/taxi-request-count-audit.ts';
 import { withTaxiSource } from '../../research/mercenary-iii-st/scripts/taxi-source.ts';
-import type { DionScriptState } from '../src/dion/script.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import type { DionScriptState } from './dion-original/script.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 test('complete narrative CFG abstraction certifies bounded request counts without claiming full source classes', async () => {

@@ -183,7 +183,7 @@ test('opens the prison door one unit per substep and latches after the extra ste
     ...record,
     snapshot: {
       ...record.snapshot,
-      narrative: { ...record.snapshot.narrative, keyA: true, pc: null }
+      narrative: { ...record.snapshot.narrative, keyA: true }
     }
   });
   frames(session, 17);

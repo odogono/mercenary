@@ -21,11 +21,8 @@ test('starts from the coherent expanded opening with NorthTalk ready for the fir
     seconds: 0
   });
   expect(session.snapshot.reveal).toBe(49);
-  expect(session.snapshot.narrative).toMatchObject({
-    pc: null,
-    stack: [],
-    wait: 29
-  });
+  expect(session.captureResume().story.opening).toBe(true);
+  expect(session.snapshot.narrative.flags[6]).toBe(true);
   expect(session.snapshot.sound.registers).toEqual([
     1, 0, 1, 0, 1, 0, 31, 254, 0, 0, 0, 0, 0, 0
   ]);

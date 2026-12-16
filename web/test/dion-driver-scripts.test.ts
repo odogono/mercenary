@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 
 import { taxiKey } from '../src/dion/buses.ts';
-import { SessionNarrative, sessionContent } from '../src/dion/talk/engine.ts';
+import { SessionNarrative } from '../src/dion/talk/engine.ts';
 import {
   DION_TALK_SCRIPTS,
   DionTalk,
@@ -146,7 +146,7 @@ const comparison = (
     promoted,
     turn,
     snapshot,
-    new SessionNarrative(sessionContent(promoted)).worldPort()
+    new SessionNarrative(promoted.legacy).worldPort()
   );
 const restoreTalk = (
   talk: DionTalk,

@@ -156,47 +156,44 @@ test('refuses prototype, foreign references, extension keys and phase inconsiste
   }
 });
 
-// Synthetic scheduler/clock boundary controls, not a naturally timed boarding
-// witness. The raw signed timer bits and fractional tick remain independent.
-test('restores signed timer boundaries and a partial tick before midnight rollover', () => {
+test('schema 24 checks the clock after the opening and restores a partial tick at midnight', () => {
   const seed = new TourcraftSession(content);
   seed.advance(11 / 50);
   seed.drainSound();
+  const record = seed.captureResume();
+  const midnight = {
+    ...record,
+    remainder: 0.01,
+    snapshot: {
+      ...record.snapshot,
+      clock: { accumulator: 32, day: 7, seconds: 86_399 }
+    }
+  };
+  const encoded = encodeTourcraftRecord(content, midnight, 'midnight');
   for (const timerBits of [1, 0, 65_535, 32_768, 32_767]) {
-    const record = structuredClone(seed.captureResume());
-    const control = new TourcraftSession(content, {
-      ...record,
-      remainder: 0.01,
-      snapshot: {
-        ...record.snapshot,
-        clock: { accumulator: 32, day: 7, seconds: 86_399 },
-        narrative: {
-          ...record.snapshot.narrative,
-
-          timerBits
-        } as typeof record.snapshot.narrative
-      }
-    });
-    const restored = new TourcraftSession(
-      content,
-      decodeTourcraftRecord(
-        encodeTourcraftRecord(content, control.captureResume(), 'midnight'),
-        content
-      ).snapshot
+    const saved = JSON.parse(encoded);
+    saved.snapshot.snapshot.narrative.timerBits = timerBits;
+    expect(() => decodeTourcraftRecord(JSON.stringify(saved), content)).toThrow(
+      'Invalid schema 24 narrative clock'
     );
+  }
+  const control = new TourcraftSession(content, midnight);
+  const restored = new TourcraftSession(
+    content,
+    decodeTourcraftRecord(encoded, content).snapshot
+  );
+  expect(restored.captureResume()).toEqual(control.captureResume());
+  for (let tick = 0; tick < 50; tick++) {
+    control.advance(tick === 0 ? 0.01 : 0.02);
+    restored.advance(tick === 0 ? 0.01 : 0.02);
+    expect(restored.drainSound()).toEqual(control.drainSound());
     expect(restored.captureResume()).toEqual(control.captureResume());
-    for (let tick = 0; tick < 50; tick++) {
-      control.advance(tick === 0 ? 0.01 : 0.02);
-      restored.advance(tick === 0 ? 0.01 : 0.02);
-      expect(restored.drainSound()).toEqual(control.drainSound());
-      expect(restored.captureResume()).toEqual(control.captureResume());
-      if (tick === 0) {
-        expect(control.snapshot.clock).toEqual({
-          accumulator: 1600,
-          day: 8,
-          seconds: 0
-        });
-      }
+    if (tick === 0) {
+      expect(control.snapshot.clock).toEqual({
+        accumulator: 1600,
+        day: 8,
+        seconds: 0
+      });
     }
   }
 });

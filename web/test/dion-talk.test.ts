@@ -2,7 +2,7 @@
 /// Gameplay Session runs two engines or uses one to choose the other's route.
 import { expect, test } from 'bun:test';
 
-import { SessionNarrative, sessionContent } from '../src/dion/talk/engine.ts';
+import { SessionNarrative } from '../src/dion/talk/engine.ts';
 import { DION_TALK_SCRIPTS } from '../src/dion/talk/scripts.ts';
 import { loadTestTourcraftContent } from './dion-journey.ts';
 import {
@@ -36,7 +36,7 @@ const create = (
   aboard = false
 ): TourcraftNarrative | SessionNarrative => {
   const args: ConstructorParameters<typeof TourcraftNarrative> = [
-    candidate ? sessionContent(promoted) : content,
+    candidate ? promoted.legacy : content,
     undefined,
     slot => held.includes(slot),
     undefined,
@@ -80,7 +80,7 @@ const idle = (candidate: boolean) => {
 test('rejects an unknown Driver Script before the first ride', () => {
   const unknown = { ...promoted.driverScripts[0]!, script: 999 };
   expect(() =>
-    new SessionNarrative(sessionContent(promoted)).initialize({
+    new SessionNarrative(promoted.legacy).initialize({
       ...promoted,
       driverScripts: [unknown]
     })

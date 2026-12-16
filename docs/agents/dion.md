@@ -2,6 +2,8 @@
 
 Start production Mercenary III work in [`web/src/dion/boot.ts`](../../web/src/dion/boot.ts). It loads expanded content and runs `TourcraftSession`. `TourcraftSession` extends `DionSessionBase` in `session.ts`; the base keeps the foot step and doors, while input, Free Look, every taxi and bus, and anything TOURCRAFT changes land in `tourcraftSession.ts`. The older `payload/dion/*.json` remain research/test fixtures and immutable export dependencies; the R8 taxi audits load the retired D1 session from the revision `taxi-source.ts` pins (#1280); the playable export is `payload/dion/tourcraft/`. The [source map](../../web/src/README.md) covers the shared engine.
 
+NorthTalk owns the live script continuation in [the Dion adapter](../../web/src/dion/talk/engine.ts). [The Save codec](../../web/src/dion/tourcraftSave.ts) reads and writes the retired interpreter fields solely for schema 24 compatibility. The original programmes remain part of payload validation and the [comparison tests](../../web/test/dion-talk.test.ts).
+
 ## Find the owner
 
 Runtime paths are relative to `web/src/`; lab modules to `research/mercenary-iii-st/`; `presentation/*.json` to `payload/dion/tourcraft/`; tests to `web/test/`. Run focused Bun tests from `web/`.

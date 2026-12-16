@@ -20,10 +20,27 @@ test('schema 24 saves NorthTalk without interpreter addresses and rejects schema
   expect(saved.schemaVersion).toBe(24);
   expect(saved.snapshot.story.talk.group.length).toBeGreaterThan(0);
   expect(saved.snapshot.snapshot.narrative).toMatchObject({
+    hold: 150,
     pc: null,
     stack: [],
-    timedTarget: null
+    timed: null,
+    timedTarget: null,
+    timerBits: 65_496,
+    wait: 40
   });
+  const decoded = decodeTourcraftRecord(JSON.stringify(saved), content);
+  for (const key of [
+    'hold',
+    'pc',
+    'stack',
+    'timed',
+    'timedTarget',
+    'timerBits',
+    'wait'
+  ]) {
+    expect(session.snapshot.narrative).not.toHaveProperty(key);
+    expect(decoded.snapshot.snapshot.narrative).not.toHaveProperty(key);
+  }
   const old = JSON.stringify({ ...saved, schemaVersion: 23 });
   expect(() => decodeTourcraftRecord(old, content)).toThrow('Start a New Game');
   const storage = new Map([[DION_STORAGE.resume, old]]);
@@ -61,4 +78,29 @@ test('a damaged NorthTalk Group cannot replace the current session', () => {
   );
   expect(result.reason).toBeTruthy();
   expect(result.session.snapshot.tick).toBe(0);
+});
+
+test('schema 24 refuses nonempty interpreter state and inconsistent clocks', () => {
+  const session = new TourcraftSession(content);
+  const encoded = encodeTourcraftRecord(
+    content,
+    session.captureResume(),
+    'METIS'
+  );
+  for (const [invalid, reason] of [
+    [{ pc: 1 }, 'Incompatible script state'],
+    [{ stack: [1] }, 'Incompatible script state'],
+    [{ timed: { remaining: 1, script: 1 } }, 'Incompatible script state'],
+    [{ timedTarget: 1 }, 'Incompatible script state'],
+    [{ timerBits: 0 }, 'Invalid schema 24 narrative clock'],
+    [{ wait: 0 }, 'Invalid schema 24 narrative clock'],
+    [{ hold: 0 }, 'narrative.hold is not an integer'],
+    [{ unexpected: 1 }, 'narrative: missing or unknown field']
+  ] as const) {
+    const saved = JSON.parse(encoded);
+    Object.assign(saved.snapshot.snapshot.narrative, invalid);
+    expect(() => decodeTourcraftRecord(JSON.stringify(saved), content)).toThrow(
+      reason
+    );
+  }
 });

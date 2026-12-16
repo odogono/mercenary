@@ -1,34 +1,18 @@
 /// Mercenary III gameplay adapter. Keeps the simulation's existing flag
 /// and effect interfaces while NorthTalk owns waits, questions and dialogue.
-import { TALK_SAVE_CODE_UNIT_LIMIT, parseTalkSave } from '../../talk/save.ts';
+import { parseTalkSave } from '../../talk/save.ts';
 import { bool, int, list, record, text } from '../read.ts';
 import type { DionResumeRecord } from '../session.ts';
 import type {
   DriverScriptRecord,
   TourcraftContent
 } from '../tourcraftContent.ts';
-import {
-  TourcraftNarrative,
-  pollDecimal,
-  tourcraftService
-} from '../tourcraftNarrative.ts';
+import { TourcraftNarrative, pollDecimal } from '../tourcraftNarrative.ts';
 import { readSimulation } from '../tourcraftRestore.ts';
 import { DionTalk, type DionTalkSnapshot } from './host.ts';
 import { entries } from './scripts.ts';
 import type { DionWorld } from './worldPort.ts';
 
-// Keep the simulation and service data without decoding
-// programmes or using an original entry address to launch a Run.
-export const sessionContent = (
-  content: TourcraftContent
-): import('../content.ts').DionContent => ({
-  ...content.legacy,
-  scripts: { entries: new Map(), routines: [], texts: new Map() },
-  service: tourcraftService(content)
-});
-
-export const schemaVersion = 24;
-export const recordLimit = 262_144 + TALK_SAVE_CODE_UNIT_LIMIT;
 type Continuation = Omit<DionTalkSnapshot, 'message'> & {
   readonly aboard: boolean;
   readonly answer: string | null;
@@ -326,9 +310,7 @@ export class SessionNarrative extends TourcraftNarrative {
     this.talk.tick();
     this.state = {
       ...this.state,
-      message: this.talk.message,
-      timerBits: (this.state.timerBits - 1) & 65_535,
-      wait: (this.state.wait + 1) & 65_535
+      message: this.talk.message
     };
   }
   frame(): void {

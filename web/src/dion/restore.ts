@@ -1,4 +1,3 @@
-import type { DionContent } from './content.ts';
 import { bool, int, ints, list, record, text } from './read.ts';
 import type { DionAction, DionResumeRecord } from './session.ts';
 
@@ -41,7 +40,6 @@ const nullableInt = (value: unknown, path: string) =>
 /// The state every Mercenary III session shares; each Title reads its services itself.
 export const readDionSnapshot = (
   value: unknown,
-  content: DionContent | undefined,
   {
     cardDestinations,
     driverIndexMax
@@ -71,8 +69,6 @@ export const readDionSnapshot = (
   if (flags.length !== 64) {
     throw new Error('flags should hold 64 bits');
   }
-  const timed =
-    narrative['timed'] === null ? null : record(narrative['timed'], 'timed');
   const candidate =
     s['candidate'] === null ? null : record(s['candidate'], 'candidate');
   const position = ints(s['position'], 'position', 2, 0, 65_535);
@@ -161,7 +157,6 @@ export const readDionSnapshot = (
       ),
       cabin: int(narrative['cabin'], 'narrative.cabin', 0, 65_535),
       flags,
-      hold: int(narrative['hold'], 'narrative.hold', 37, 65_535),
       keyA: bool(narrative['keyA'], 'narrative.keyA'),
       message: {
         age: int(message['age'], 'message.age', -1, 65_535),
@@ -177,23 +172,7 @@ export const readDionSnapshot = (
         ),
         text: text(message['text'], 'message.text')
       },
-      pc: nullableInt(narrative['pc'], 'narrative.pc'),
-      queued: nullableInt(narrative['queued'], 'narrative.queued'),
-      stack: ints(
-        narrative['stack'],
-        'narrative.stack',
-        undefined,
-        0,
-        0xff_ff_ff
-      ),
-      timed:
-        timed === null
-          ? null
-          : {
-              remaining: int(timed['remaining'], 'timed.remaining', 0, 65_535),
-              script: int(timed['script'], 'timed.script', 0, 255)
-            },
-      wait: int(narrative['wait'], 'narrative.wait', 0, 65_535)
+      queued: nullableInt(narrative['queued'], 'narrative.queued')
     },
     pending,
     phase: int(s['phase'], 'phase', 0, 0xff_ff_ff_ff),
@@ -239,59 +218,6 @@ export const readDionSnapshot = (
     new Set(snapshot.doors.map(([slot]) => slot)).size !== snapshot.doors.length
   ) {
     throw new Error('duplicate door');
-  }
-  if (content !== undefined) {
-    const instructions = new Set(
-      content.scripts.routines.flatMap(r => r.instructions.map(i => i.address))
-    );
-    for (const pc of [snapshot.narrative.pc, ...snapshot.narrative.stack]) {
-      if (pc !== null && !instructions.has(pc)) {
-        throw new Error('unknown script continuation');
-      }
-    }
-    if (
-      snapshot.narrative.available.some(id => !content.scripts.entries.has(id))
-    ) {
-      throw new Error('unknown available script');
-    }
-    if (snapshot.sign.index >= content.world.lettering.signScript.length) {
-      throw new Error('unknown sign cursor');
-    }
-    const cell = content.world.cells.find(item => item.cell === snapshot.cell);
-    const structure =
-      cell &&
-      content.world.structures.get(cell.structure)?.get(cell.scale.join(','));
-    if (
-      snapshot.region > 0 &&
-      (structure === undefined || snapshot.region > structure.regions.length)
-    ) {
-      throw new Error('unknown region');
-    }
-    for (const [slot] of snapshot.doors) {
-      if (!structure?.attachments.some(door => door.slot === slot)) {
-        throw new Error('unknown bound door');
-      }
-    }
-    for (const id of [
-      snapshot.narrative.queued,
-      snapshot.narrative.timed?.script
-    ]) {
-      if (id != null && !content.scripts.entries.has(id)) {
-        throw new Error('unknown pending script');
-      }
-    }
-    if (
-      snapshot.narrative.cabin !== 0 &&
-      !content.service.headTurns.has(snapshot.narrative.cabin)
-    ) {
-      throw new Error('unknown pending cabin programme');
-    }
-    if (
-      snapshot.driver.selector !== 0 &&
-      !content.service.headTurns.has(snapshot.driver.selector)
-    ) {
-      throw new Error('unknown cabin programme');
-    }
   }
   return {
     remainder: finite(raw['remainder'], 'remainder', 0, 1 / 50),

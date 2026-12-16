@@ -3,8 +3,9 @@ import {
   type SessionResumeStorage
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
+import { TALK_SAVE_CODE_UNIT_LIMIT } from '../talk/save.ts';
 import { ridingTaxi } from './buses.ts';
-import { record } from './read.ts';
+import { int, record } from './read.ts';
 import {
   DION_STORAGE,
   DionRecordRefused,
@@ -12,16 +13,16 @@ import {
   type DionSaveRecord
 } from './save.ts';
 import type { DionResumeRecord } from './session.ts';
-import {
-  recordLimit as MAX_BYTES,
-  readTourcraftResume,
-  schemaVersion
-} from './talk/engine.ts';
+import { readTourcraftResume, type TourcraftResume } from './talk/engine.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import { bodyName } from './tourcraftIslands.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
 
-export const TOURCRAFT_SAVE_SCHEMA_VERSION = schemaVersion;
+/// Schema 24 already stores the NorthTalk continuation. Moving the retired
+/// interpreter fields out of live state leaves the Save format unchanged,
+/// so players can continue games started after the NorthTalk switch.
+export const TOURCRAFT_SAVE_SCHEMA_VERSION = 24;
+const MAX_BYTES = 262_144 + TALK_SAVE_CODE_UNIT_LIMIT;
 const limit = (encoded: string) => {
   if (new TextEncoder().encode(encoded).length > MAX_BYTES) {
     throw new DionRecordRefused('Save exceeds the Mercenary III size limit');
@@ -34,13 +35,55 @@ export const tourcraftWhere = (session: TourcraftSession) => {
   const taxi = ridingTaxi(session.promoted, s.tourcraft?.buses);
   return `${name} ${s.cell & 15}-${s.cell >> 4}${s.tourcraft?.flight?.mode !== 'foot' && s.tourcraft?.flight ? (s.tourcraft.flight.pilot === 'eagle' ? ' · EAGLE' : ' · TOURCRAFT') : taxi ? ' · TAXI' : ''}`;
 };
+
+/// The two 16-bit counters advanced once per simulation tick in schema 24.
+const retiredInterpreterFields = (tick: number) => ({
+  hold: 150,
+  pc: null,
+  stack: [],
+  timed: null,
+  timedTarget: null,
+  timerBits: (65_507 - tick) & 65_535,
+  wait: (29 + tick) & 65_535
+});
+
+const decodeResume = (
+  value: unknown,
+  content: TourcraftContent
+): TourcraftResume => {
+  const resume = record(value, 'resume');
+  const state = record(resume['snapshot'], 'snapshot');
+  const { hold, pc, stack, timed, timedTarget, timerBits, wait, ...narrative } =
+    record(state['narrative'], 'narrative');
+  if (
+    pc !== null ||
+    !Array.isArray(stack) ||
+    stack.length ||
+    timed !== null ||
+    timedTarget !== null
+  ) {
+    throw new Error('Incompatible script state. Start a New Game.');
+  }
+  int(hold, 'narrative.hold', 37, 65_535);
+  const result = readTourcraftResume(
+    { ...resume, snapshot: { ...state, narrative } },
+    content
+  );
+  const expected = retiredInterpreterFields(result.snapshot.tick);
+  if (wait !== expected.wait || timerBits !== expected.timerBits) {
+    throw new Error('Invalid schema 24 narrative clock');
+  }
+  return result;
+};
+
 export const encodeTourcraftRecord = (
   content: TourcraftContent,
-  snapshot: DionResumeRecord,
+  resume: DionResumeRecord,
   where: string,
   savedAt = new Date().toISOString()
 ): string => {
-  readTourcraftResume(snapshot, content);
+  readTourcraftResume(resume, content);
+  const { snapshot } = resume;
   const encoded = JSON.stringify({
     identity: dionRecordIdentity({
       ...content.legacy,
@@ -48,7 +91,16 @@ export const encodeTourcraftRecord = (
     }),
     savedAt,
     schemaVersion: TOURCRAFT_SAVE_SCHEMA_VERSION,
-    snapshot,
+    snapshot: {
+      ...resume,
+      snapshot: {
+        ...snapshot,
+        narrative: {
+          ...snapshot.narrative,
+          ...retiredInterpreterFields(snapshot.tick)
+        }
+      }
+    },
     where
   });
   limit(encoded);
@@ -104,7 +156,7 @@ export const decodeTourcraftRecord = (
     ) {
       throw new Error('Invalid Save description');
     }
-    const snapshot = readTourcraftResume(r['snapshot'], content);
+    const snapshot = decodeResume(r['snapshot'], content);
     return {
       identity: expected,
       savedAt: r['savedAt'],

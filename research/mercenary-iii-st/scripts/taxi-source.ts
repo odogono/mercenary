@@ -11,6 +11,7 @@ import type {
   DionSessionBase,
   DionSnapshot
 } from '../../../web/src/dion/session.ts';
+import type { DionScriptState } from '../../../web/test/dion-original/script.ts';
 import type { SessionResumeStorage } from '../../../web/src/shell/resume.ts';
 import type { DionControlOperation } from '../../../web/test/dion-controls.ts';
 
@@ -63,6 +64,7 @@ export interface SourceTaxiStep {
   readonly taxi: SourceTaxi;
 }
 export interface SourceSnapshot extends DionSnapshot {
+  readonly narrative: DionScriptState;
   readonly taxi: SourceTaxi;
 }
 export type SourceResumeRecord = DionResumeRecord<SourceSnapshot>;

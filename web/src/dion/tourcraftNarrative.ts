@@ -18,8 +18,6 @@ export interface TourcraftScriptState extends DionScriptState {
   readonly name: string;
   readonly nameCursor: number;
   readonly poll: readonly [number, number];
-  readonly timedTarget: number | null;
-  readonly timerBits: number;
   /// `$7282`: the script the indoor location-trigger reader `$5B6BE` last requested, 0 when
   /// no row matched (#1086).
   readonly triggerCandidate: number;
@@ -73,7 +71,7 @@ export abstract class TourcraftNarrative {
   ): boolean;
   protected effects: TourcraftScriptEffect[] = [];
   constructor(
-    protected readonly content: DionContent,
+    private readonly content: Pick<DionContent, 'messages'>,
     restore?: TourcraftScriptState,
     protected readonly held: (slot: number) => boolean = () => false,
     poll: readonly [number, number] = [0x27, 0x73],
@@ -103,15 +101,11 @@ export abstract class TourcraftNarrative {
       availabilityBytes,
       available: availabilityBytes.filter(([, v]) => v & 128).map(([id]) => id),
       flags,
-      hold: 150,
       lastKey: keyLatch,
       name: registration.name,
       nameCursor: registration.cursor,
       poll,
-      timedTarget: null,
-      timerBits: 65_507,
-      triggerCandidate: registration.triggerCandidate,
-      wait: 29
+      triggerCandidate: registration.triggerCandidate
     };
   }
   idMessage(id: number): boolean {
