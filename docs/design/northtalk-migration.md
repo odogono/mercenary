@@ -2,6 +2,8 @@
 
 [ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ, Damocles and Mercenary III now run Talk Scripts on the shared NorthTalk host.
 
+For new work, see [Writing Talk Scripts](northtalk-authoring.md).
+
 ## 1. Extract the shared host from Targ
 
 [TalkHost](../../web/src/talk/host.ts) now owns NorthTalk Group creation, loading, execution, dialogue, input, reaction limits and continuation storage. Each Gameplay Session has one Group. [Targ's adapter](../../web/src/talk/targ.ts) supplies its event vocabulary, World Port, sound, Surface Region owners and Benson Display. It imports the [common dialogue library](../../web/src/talk/dialogue.talk) under its existing name, `benson`. Keep the source unchanged through this phase because even a comment edit changes the library identity in Saves.
