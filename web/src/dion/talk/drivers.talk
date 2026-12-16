@@ -1,6 +1,7 @@
 -- Taxi services offer routes in table order. Remember the first-trip
 -- stories independently of the passenger's current ride.
 use show, clear from dialogue
+use has, playerName, deferFor from dion
 
 script variable trips = 0
 script variable heard = []
@@ -21,1123 +22,940 @@ constant onceOnly = ["Registrar express",
                      "Planning advice",
                      "Robot introduction"]
 
-on left craft where craft = "Taxi"
-  put trips + 1 into trips
+on left "Taxi"
+  add 1 to trips
 end left
 
 on taxiStarted routes
-  put trips + 1 into trips
-  put trips into trip
-  repeat for each route in routes
-    if route is not in heard then
-      if route is in onceOnly then put [...heard, route] into heard
-      drive trip, route and wait
-      return
-    end if
-  end repeat
+  add 1 to trips
+  put the first item of routes whose it is not in heard into route
+  if route is nothing then return
+  if route is in onceOnly then put [...heard, route] into heard
+  drive route on trips and wait
 end taxiStarted
 
-function playerName
-  ask world for playerName
-  return it
-end playerName
-
-function has fact
-  ask world for has fact
-  return it
-end has
-
 on speak trip, line
-  if trips is not trip then return
+  if trip is not trips then return
   ask display to turn and wait
-  if trips = trip then show line and wait
+  if trip = trips then show line and wait
 end speak
 
 on pauseOnRide trip
-  if trips is not trip then return
+  if trip is not trips then return
   wait 600 ms
   ask display to turn and wait
-  if trips = trip then
+  if trip = trips then
     clear and wait
     wait 600 ms
   end if
 end pauseOnRide
 
 on glance trip, gesture
-  if trips is not trip then return
+  if trip is not trips then return
   ask world to turnDriver gesture
   wait 200 ms
 end glance
 
-on drive trip, route
-  -- $07
-  if route = "Registrar express" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "REGISTRAR'S OFFICE IT IS THEN" and wait
-    pauseOnRide trip and wait
-    if has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    wait 21400 ms
-    if trips is not trip then return
-    glance trip, "long glance" and wait
-    speak trip, "YOU SOMETHING TO DO WITH THE ELECTION GUV?" and wait
-    glance trip, "look back" and wait
-    speak trip, "NOT MUCH TIME FOR POLITICS MYSELF" and wait
-    pauseOnRide trip and wait
-    speak trip, "BEST LEFT TO OTHERS I SAY" and wait
-    pauseOnRide trip and wait
-    wait 21400 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "MIND YOU - SOMEONE SHOULD SORT OUT THIS P C BIL" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "long glance" and wait
-    speak trip, "GETTIN' AWAY WITH MURDER HE IS" and wait
-    pauseOnRide trip and wait
-    glance trip, "three glances" and wait
-    speak trip, "MATE OF MINE - J ARTHUR HOOVER - ON DION EAST" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "HE'S GOT THE LOWDOWN ON BIL" and wait
-    glance trip, "greeting" and wait
-    speak trip, "YOU SHOULD SEE IT" and wait
-    pauseOnRide trip and wait
-    wait 18100 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "HERE WE ARE THEN GUV - GOOD LUCK" and wait
+-- $07
+on drive "Registrar express" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "REGISTRAR'S OFFICE IT IS THEN" and wait
+  pauseOnRide trip and wait
+  if has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $08
-  if route = "Registrar tour" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "REGISTRAR'S OFFICE - CERTAINLY" and wait
-    if has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "greeting" and wait
-    speak trip, "ARE YOU A POLITICIAN THEN?" and wait
-    glance trip, "double glance" and wait
-    speak trip, "I ADMIRE THE WORK POLITICIANS DO - NO EASY JOB" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "WHEN PARLIAMENT IS OPEN - KEEPS ME BUSY" and wait
-    pauseOnRide trip and wait
-    wait 10700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "I THINK THIS P C BIL HAS PEOPLE FOOLED" and wait
-    glance trip, "long glance" and wait
-    speak trip, "THE THINGS HE'S GETTING AWAY WITH" and wait
-    pauseOnRide trip and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "three glances" and wait
-    speak trip, "I HAVE A FRIEND - J ARTHUR HOOVER - ON DION EAST" and wait
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "HE'S GOT A HUGE PORTFOLIO ON P C BIL" and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "YOU SHOULD SEE IT" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "WELL HERE WE ARE - BEST OF LUCK" and wait
+  wait 21400 ms
+  if trip is not trips then return
+  glance trip, "long glance" and wait
+  speak trip, "YOU SOMETHING TO DO WITH THE ELECTION GUV?" and wait
+  glance trip, "look back" and wait
+  speak trip, "NOT MUCH TIME FOR POLITICS MYSELF" and wait
+  pauseOnRide trip and wait
+  speak trip, "BEST LEFT TO OTHERS I SAY" and wait
+  pauseOnRide trip and wait
+  wait 21400 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "MIND YOU - SOMEONE SHOULD SORT OUT THIS P C BIL" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "long glance" and wait
+  speak trip, "GETTIN' AWAY WITH MURDER HE IS" and wait
+  pauseOnRide trip and wait
+  glance trip, "three glances" and wait
+  speak trip, "MATE OF MINE - J ARTHUR HOOVER - ON DION EAST" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "HE'S GOT THE LOWDOWN ON BIL" and wait
+  glance trip, "greeting" and wait
+  speak trip, "YOU SHOULD SEE IT" and wait
+  pauseOnRide trip and wait
+  wait 18100 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "HERE WE ARE THEN GUV - GOOD LUCK" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $08
+on drive "Registrar tour" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "REGISTRAR'S OFFICE - CERTAINLY" and wait
+  if has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $09
-  if route = "Registrar return" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "ERIS LINK SPACEPORT - CERTAINLY" and wait
-    pauseOnRide trip and wait
-    if not has("candidate") then
-      speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
-      pauseOnRide trip and wait
-      return
-    end if
-    wait 1700 ms
-    if trips is not trip then return
-    if not has("candidate") then
-      speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "greeting" and wait
-    speak trip, "I REALLY AM PRIVELEDGED " & playerName() and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "OH YES - THE WORDS OUT ALREADY" and wait
-    glance trip, "double glance" and wait
-    speak trip, "YOU'RE TO BE OUR NEW PRESIDENTIAL CANDIDATE" and wait
-    glance trip, "quick look back" and wait
-    speak trip, "ISN'T IT EXCITING - I SHALL VOTE FOR YOU" and wait
-    pauseOnRide trip and wait
-    glance trip, "greeting" and wait
-    speak trip, "I SHALL HAVE TO GET OVER TO ERIS" and wait
-    glance trip, "double glance" and wait
-    speak trip, "TO THE POLLING STATION AT CAPITAL POST OFFICE" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    pauseOnRide trip and wait
-    glance trip, "look back" and wait
-    speak trip, "OF COURSE THE OTHER ONE'S ON DION" and wait
-    glance trip, "greeting" and wait
-    speak trip, "AT THE LAND REGISTRY" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "THAT'LL SUIT MY FRIEND J ARTHUR HOOVER" and wait
-    glance trip, "double glance" and wait
-    speak trip, "HE'LL VOTE AGAINST BIL - THAT'S FOR SURE" and wait
-    pauseOnRide trip and wait
-    glance trip, "greeting" and wait
-    speak trip, "OH DEAR - HERE'S ME CHATTERING ON" and wait
-    glance trip, "slow turn" and wait
-    speak trip, "AND YOU WITH SO MUCH ON YOU'RE MIND" and wait
-    pauseOnRide trip and wait
+  glance trip, "greeting" and wait
+  speak trip, "ARE YOU A POLITICIAN THEN?" and wait
+  glance trip, "double glance" and wait
+  speak trip, "I ADMIRE THE WORK POLITICIANS DO - NO EASY JOB" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "WHEN PARLIAMENT IS OPEN - KEEPS ME BUSY" and wait
+  pauseOnRide trip and wait
+  wait 10700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "I THINK THIS P C BIL HAS PEOPLE FOOLED" and wait
+  glance trip, "long glance" and wait
+  speak trip, "THE THINGS HE'S GETTING AWAY WITH" and wait
+  pauseOnRide trip and wait
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "three glances" and wait
+  speak trip, "I HAVE A FRIEND - J ARTHUR HOOVER - ON DION EAST" and wait
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "HE'S GOT A HUGE PORTFOLIO ON P C BIL" and wait
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "YOU SHOULD SEE IT" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "WELL HERE WE ARE - BEST OF LUCK" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $09
+on drive "Registrar return" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "ERIS LINK SPACEPORT - CERTAINLY" and wait
+  pauseOnRide trip and wait
+  if not has("candidate") then
     speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
     pauseOnRide trip and wait
     return
   end if
-  -- $0A
-  if route = "Election escort" then
-    wait 1700 ms
-    if trips is not trip then return
-    if not has("candidate") then
-      speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "greeting" and wait
-    speak trip, "I REALLY AM PRIVELEDGED " & playerName() and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "OH YES - THE WORDS OUT ALREADY" and wait
-    glance trip, "double glance" and wait
-    speak trip, "YOU'RE TO BE OUR NEW PRESIDENTIAL CANDIDATE" and wait
-    glance trip, "quick look back" and wait
-    speak trip, "ISN'T IT EXCITING - I SHALL VOTE FOR YOU" and wait
-    pauseOnRide trip and wait
-    glance trip, "greeting" and wait
-    speak trip, "I SHALL HAVE TO GET OVER TO ERIS" and wait
-    glance trip, "double glance" and wait
-    speak trip, "TO THE POLLING STATION AT CAPITAL POST OFFICE" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    pauseOnRide trip and wait
-    glance trip, "look back" and wait
-    speak trip, "OF COURSE THE OTHER ONE'S ON DION" and wait
-    glance trip, "greeting" and wait
-    speak trip, "AT THE LAND REGISTRY" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "THAT'LL SUIT MY FRIEND J ARTHUR HOOVER" and wait
-    glance trip, "double glance" and wait
-    speak trip, "HE'LL VOTE AGAINST BIL - THAT'S FOR SURE" and wait
-    pauseOnRide trip and wait
-    glance trip, "greeting" and wait
-    speak trip, "OH DEAR - HERE'S ME CHATTERING ON" and wait
-    glance trip, "slow turn" and wait
-    speak trip, "AND YOU WITH SO MUCH ON YOU'RE MIND" and wait
-    pauseOnRide trip and wait
+  drive "Election escort" on trip and wait
+end drive
+
+-- $0A
+on drive "Election escort" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  if not has("candidate") then
     speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
     pauseOnRide trip and wait
     return
   end if
-  -- $0B
-  if route = "Galaxy advice" then
-    if not has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "slow turn" and wait
-    speak trip, "IF YOU'D CHOSEN ANY LOGICAL DESTINATION" and wait
-    glance trip, "look back" and wait
-    speak trip, "YOU'D HAVE RECEIVED SPECIAL CLUES" and wait
-    pauseOnRide trip and wait
-    glance trip, "double glance" and wait
-    speak trip, "SO THE PROGRAMMER HAS ASKED ME TO BE EXPLICIT" and wait
-    pauseOnRide trip and wait
-    glance trip, "long glance" and wait
-    speak trip, "THE POLLING STATIONS ARE ON ERIS AND DION" and wait
-    speak trip, "AT CAPITAL POST OFFICE AND DION LAND REGISTRY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $0C
-  if route = "Election warning" then
-    if not has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "look back" and wait
-    speak trip, "OH NO! I NEED TO TALK TO YOU SOME MORE" and wait
-    glance trip, "double glance" and wait
-    speak trip, "DON'T LEAVE THE TAXI - RESELECT ERIS LINK" and wait
-    wait 3700 ms
-    if trips is not trip then return
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $0D
-  if route = "Campaign detour" then
-    if not has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "WE'LL GO THERE - BUT" and wait
-    speak trip, "REALLY THIS IS A MOST ILLOGICAL DESTINATION" and wait
-    if not has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "look back" and wait
-    speak trip, "OH NO! I NEED TO TALK TO YOU SOME MORE" and wait
-    glance trip, "double glance" and wait
-    speak trip, "DON'T LEAVE THE TAXI - RESELECT ERIS LINK" and wait
-    wait 3700 ms
-    if trips is not trip then return
+  glance trip, "greeting" and wait
+  speak trip, `I REALLY AM PRIVELEDGED ${playerName()}` and wait
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "OH YES - THE WORDS OUT ALREADY" and wait
+  glance trip, "double glance" and wait
+  speak trip, "YOU'RE TO BE OUR NEW PRESIDENTIAL CANDIDATE" and wait
+  glance trip, "quick look back" and wait
+  speak trip, "ISN'T IT EXCITING - I SHALL VOTE FOR YOU" and wait
+  pauseOnRide trip and wait
+  glance trip, "greeting" and wait
+  speak trip, "I SHALL HAVE TO GET OVER TO ERIS" and wait
+  glance trip, "double glance" and wait
+  speak trip, "TO THE POLLING STATION AT CAPITAL POST OFFICE" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  pauseOnRide trip and wait
+  glance trip, "look back" and wait
+  speak trip, "OF COURSE THE OTHER ONE'S ON DION" and wait
+  glance trip, "greeting" and wait
+  speak trip, "AT THE LAND REGISTRY" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "THAT'LL SUIT MY FRIEND J ARTHUR HOOVER" and wait
+  glance trip, "double glance" and wait
+  speak trip, "HE'LL VOTE AGAINST BIL - THAT'S FOR SURE" and wait
+  pauseOnRide trip and wait
+  glance trip, "greeting" and wait
+  speak trip, "OH DEAR - HERE'S ME CHATTERING ON" and wait
+  glance trip, "slow turn" and wait
+  speak trip, "AND YOU WITH SO MUCH ON YOU'RE MIND" and wait
+  pauseOnRide trip and wait
+  speak trip, "WE'LL BE THERE VERY SHORTLY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $0B
+on drive "Galaxy advice" on trip
+  if not has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $33
-  if route = "Prison release" then
-    wait 1900 ms
-    if trips is not trip then return
-    speak trip, "THANKYOU - MR P C BIL HAS PRE-PAID FOR THIS TRIP" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "ANY TIME YOU NEED US - JUST USE THE TAXICARD" and wait
-    glance trip, "greeting" and wait
-    speak trip, "OUR RATES ARE VERY REASONABLE - USUALLY" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    speak trip, "ANYWAY - YOU ARE THE MERCENARY THAT SAVED ERIS" and wait
-    speak trip, "SO I SUPPOSE YOU CAN AFFORD MOST THINGS" and wait
-    glance trip, "short glance" and wait
-    speak trip, "EVEN TAXI FARES!" and wait
-    pauseOnRide trip and wait
-    wait 7400 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "EXCELLENT JOB YOU DID ON DAMOCLES" and wait
-    pauseOnRide trip and wait
-    speak trip, "THERE'S TO BE AN ELECTION SOON" and wait
-    glance trip, "double glance" and wait
-    speak trip, "YOU SHOULD BECOME PRESIDENT" and wait
-    speak trip, "I THINK WE NEED SOMEONE LIKE YOU" and wait
-    pauseOnRide trip and wait
-    glance trip, "double glance" and wait
-    speak trip, "I DON'T TRUST THIS BIL CHARACTER" and wait
-    pauseOnRide trip and wait
-    wait 6500 ms
-    if trips is not trip then return
-    speak trip, "WELL HERE WE ARE" and wait
-    pauseOnRide trip and wait
-    speak trip, "JUST BOARD THE CRAFT OVER THERE" and wait
-    glance trip, "greeting" and wait
-    speak trip, "BEST OF LUCK TO YOU" and wait
-    pauseOnRide trip and wait
-    speak trip, "JUST PRESS 'L' TO LEAVE" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    speak trip, "PRESS 'B' TO BOARD THE SPACECRAFT" and wait
-    wait 440 ms
-    if trips = trip then show " " and wait
-    return
-  end if
-  -- $34
-  if route = "Dooberry trip" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "DOOBERRY'S IT IS - AND THE GUVENOR IS PAYING" and wait
-    pauseOnRide trip and wait
-    wait 7400 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "HERE'S WISHING YOU THE VERY BEST OF LUCK" and wait
+  glance trip, "slow turn" and wait
+  speak trip, "IF YOU'D CHOSEN ANY LOGICAL DESTINATION" and wait
+  glance trip, "look back" and wait
+  speak trip, "YOU'D HAVE RECEIVED SPECIAL CLUES" and wait
+  pauseOnRide trip and wait
+  glance trip, "double glance" and wait
+  speak trip, "SO THE PROGRAMMER HAS ASKED ME TO BE EXPLICIT" and wait
+  pauseOnRide trip and wait
+  glance trip, "long glance" and wait
+  speak trip, "THE POLLING STATIONS ARE ON ERIS AND DION" and wait
+  speak trip, "AT CAPITAL POST OFFICE AND DION LAND REGISTRY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $0C
+on drive "Election warning" on trip
+  if not has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $36
-  if route = "Bacchus welcome" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "WELCOME TO BACCHUS FOR THAT TOTAL EXPERIENCE" and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "HERE'S WISHING YOU THE VERY BEST OF LUCK" and wait
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "LET'S HOPE YOU LEAVE WITH EVERYTHING YOU WANT" and wait
-    pauseOnRide trip and wait
-    glance trip, "short glance" and wait
-    speak trip, "AND NOTHIN' Y'DON'T WANT!" and wait
+  glance trip, "look back" and wait
+  speak trip, "OH NO! I NEED TO TALK TO YOU SOME MORE" and wait
+  glance trip, "double glance" and wait
+  speak trip, "DON'T LEAVE THE TAXI - RESELECT ERIS LINK" and wait
+  wait 3700 ms
+  if trip is not trips then return
+  pauseOnRide trip and wait
+end drive
+
+-- $0D
+on drive "Campaign detour" on trip
+  if not has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $37
-  if route = "Casino shuttle" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "OK - YOU SURE HAVE THE GAMBLING BUG - YEA" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "WE'LL GO THERE - BUT" and wait
+  speak trip, "REALLY THIS IS A MOST ILLOGICAL DESTINATION" and wait
+  drive "Election warning" on trip and wait
+end drive
+
+-- $33
+on drive "Prison release" on trip
+  wait 1900 ms
+  if trip is not trips then return
+  speak trip, "THANKYOU - MR P C BIL HAS PRE-PAID FOR THIS TRIP" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "ANY TIME YOU NEED US - JUST USE THE TAXICARD" and wait
+  glance trip, "greeting" and wait
+  speak trip, "OUR RATES ARE VERY REASONABLE - USUALLY" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  speak trip, "ANYWAY - YOU ARE THE MERCENARY THAT SAVED ERIS" and wait
+  speak trip, "SO I SUPPOSE YOU CAN AFFORD MOST THINGS" and wait
+  glance trip, "short glance" and wait
+  speak trip, "EVEN TAXI FARES!" and wait
+  pauseOnRide trip and wait
+  wait 7400 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "EXCELLENT JOB YOU DID ON DAMOCLES" and wait
+  pauseOnRide trip and wait
+  speak trip, "THERE'S TO BE AN ELECTION SOON" and wait
+  glance trip, "double glance" and wait
+  speak trip, "YOU SHOULD BECOME PRESIDENT" and wait
+  speak trip, "I THINK WE NEED SOMEONE LIKE YOU" and wait
+  pauseOnRide trip and wait
+  glance trip, "double glance" and wait
+  speak trip, "I DON'T TRUST THIS BIL CHARACTER" and wait
+  pauseOnRide trip and wait
+  wait 6500 ms
+  if trip is not trips then return
+  speak trip, "WELL HERE WE ARE" and wait
+  pauseOnRide trip and wait
+  speak trip, "JUST BOARD THE CRAFT OVER THERE" and wait
+  glance trip, "greeting" and wait
+  speak trip, "BEST OF LUCK TO YOU" and wait
+  pauseOnRide trip and wait
+  speak trip, "JUST PRESS 'L' TO LEAVE" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  speak trip, "PRESS 'B' TO BOARD THE SPACECRAFT" and wait
+  wait 440 ms
+  if trip = trips then show " " and wait
+end drive
+
+-- $34
+on drive "Dooberry trip" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "DOOBERRY'S IT IS - AND THE GUVENOR IS PAYING" and wait
+  pauseOnRide trip and wait
+  wait 7400 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "HERE'S WISHING YOU THE VERY BEST OF LUCK" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $36
+on drive "Bacchus welcome" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "WELCOME TO BACCHUS FOR THAT TOTAL EXPERIENCE" and wait
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "HERE'S WISHING YOU THE VERY BEST OF LUCK" and wait
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "LET'S HOPE YOU LEAVE WITH EVERYTHING YOU WANT" and wait
+  pauseOnRide trip and wait
+  glance trip, "short glance" and wait
+  speak trip, "AND NOTHIN' Y'DON'T WANT!" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $37
+on drive "Casino shuttle" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "OK - YOU SURE HAVE THE GAMBLING BUG - YEA" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $38
+on drive "Dion welcome" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "THANKYOU - I HOPE YOU HAD A GOOD FLIGHT IN" and wait
+  glance trip, "slow turn" and wait
+  speak trip, "I LOOK FORWARD TO BEING OF SERVICE TO YOU" and wait
+  pauseOnRide trip and wait
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "AND MAY I WISH YOU EVERY SUCCESS" and wait
+  glance trip, "double glance" and wait
+  speak trip, "WITH WHATEVER BUSINESS YOU TRANSACT ON LOGOS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $39
+on drive "Riss-Key" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "three glances" and wait
+  speak trip, "CERTAINLY: RISS-KEY : VERY SPECIALIST BUILDERS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $3A
+on drive "Building supplies" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "WELL IF YOUR GOING TO BUILD THERE -" and wait
+  glance trip, "double glance" and wait
+  speak trip, "OH YES - A VERY GOOD PLOT IF I MAY SAY SO" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $3B
+on drive "Planning advice" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "IT'S A PROBLEM ISN'T IT - GETTING ANYTHING DONE" and wait
+  glance trip, "look back" and wait
+  speak trip, "PLANNING PERMISSION IS BOUND IN RED TAPE" and wait
+  pauseOnRide trip and wait
+  glance trip, "double glance" and wait
+  speak trip, "MOST INCONVENIENT - THE REGISTRY'S ON DION" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $3C
+on drive "Robot introduction" on trip
+  wait 7400 ms
+  if trip is not trips then return
+  glance trip, "four pulses" and wait
+  speak trip, "THANKYOU - PROCESSING" and wait
+  glance trip, "six pulses" and wait
+  speak trip, "THIS IS YOUR K A O S ROBOT TAXI SERVICE" and wait
+  glance trip, "seven pulses" and wait
+  speak trip, "I HAVE COMMENCED YOUR JOURNEY AS INSTRUCTED" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "five pulses" and wait
+  speak trip, "THE ROBOT DRIVER TAXI SERVICE IS NEW" and wait
+  glance trip, "seven pulses" and wait
+  speak trip, "DESIGNED TO IMPROVE K A O S TAXI SERVICE" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "eight pulses" and wait
+  speak trip, "I CONFIRM THE OPTIMUM ROUTE AS COMPUTED" and wait
+  glance trip, "seven pulses" and wait
+  speak trip, "WE ARE PROCEEDING TO YOUR DESTINATION" and wait
+  glance trip, "short pulse" and wait
+  speak trip, "THANKYOU" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $40
+on drive "Return to Metis spaceport" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "OK - BACK TO THE SPACEPORT AGAIN" and wait
+  pauseOnRide trip and wait
+  wait 10700 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "I HAVE YOU STILL CHARGED TO THE P C BIL ACCOUNT" and wait
+  pauseOnRide trip and wait
+  wait 39500 ms
+  if trip is not trips then return
+  speak trip, "WELL HERE YOU GO AGAIN - GOOD LUCK" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $41
+on drive "To prison" on trip
+  wait 4800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "HELLO - YOU'RE ON THE P C BIL ACCOUNT" and wait
+  pauseOnRide trip and wait
+  wait 7400 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "THINK YOU MIGHT HAVE FORGOTTEN SOMETHING ?" and wait
+  wait 2800 ms
+  if trip is not trips then return
+  speak trip, "IT'S SLIGHTLY SHORTER THIS WAY BACK" and wait
+  pauseOnRide trip and wait
+  wait 46500 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "GUESS I COULD SEE YOU AGAIN - PERHAPS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $42
+on drive "Bil courtesy" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "OK - COURTESY OF MR P C BIL" and wait
+  pauseOnRide trip and wait
+  glance trip, "greeting" and wait
+  speak trip, "MUST SAY - I WELCOME THE EXTRA BUSINESS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $44
+on drive "Bacchus return" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "WELCOME BACK AGAIN - HERE FOR ANOTHER GAMBLE ?" and wait
+  pauseOnRide trip and wait
+  glance trip, "short glance" and wait
+  speak trip, "VERY BEST OF LUCK" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $45
+on drive "Casino return" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "short glance" and wait
+  speak trip, "DONTCHA JUST LOVE THIS PALCE!" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $46
+on drive "Uncles" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "OK - UNCLES - FOR THAT WHEEL OF FORTUNE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $47
+on drive "Boshers" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "BOSHERS IT IS - YEA - THE 50 MILLION PRIZE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $48
+on drive "Closed venues" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "YOUR OUTA LUCK AGAIN - THAT'S CLOSED TOO" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $49
+on drive "Gabriels" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "OK - BUT GABRIELS IS CLOSED FOR A RE-FIT" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4A
+on drive "Closed club" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "AS YOU WISH - BUT IT'S NOT OPEN 'TIL FRIDAY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4B
+on drive "Last chance" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "I DON'T THINK THERE'E A CHARTER FLIGHT IN TODAY" and wait
+  glance trip, "short glance" and wait
+  speak trip, "BUT - LET'S GO SEE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4C
+on drive "Bacchus departure" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "THE WAY OUT - SORRY TO SEE YOU'RE GOING" and wait
+  glance trip, "greeting" and wait
+  speak trip, "WE'LL SEE YOU AGAIN MAYBE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4D
+on drive "Charlenes" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "CHARLENE'S - CERTAINLY - BUT I'M AFRAID" and wait
+  speak trip, "THEY'VE LOST THEIR MUSIC LICENCE!" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4E
+on drive "DHSS" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "THE DHSS - RECEPTION BUILDING - BY ALL MEANS" and wait
+  glance trip, "long glance" and wait
+  speak trip, "BUT I IMAGINE THERE'S NO CHANCE WITH YOUR MEANS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $4F
+on drive "Lenders" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "YES - THEY USED TO LEND QUITE FREELY I'M TOLD" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $50
+on drive "Dion builder" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "OH WELCOME BACK - YOU MUST BE MAKING PROGRESS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $51
+on drive "Dion return" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "SO NICE TO SEE YOU AGAIN" and wait
+  pauseOnRide trip and wait
+  glance trip, "double glance" and wait
+  speak trip, "YOU'VE BEEN INSPIRED TO MAKE A FURTHER VISIT" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $52
+on drive "Dion local" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "HELLO AGAIN - I HOPE YOU'RE ENJOYING YOUR STAY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $53
+on drive "Dion departure" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "three glances" and wait
+  speak trip, "THE SPACEPORT - CERTAINLY - I MUST SAY THAT" and wait
+  glance trip, "greeting" and wait
+  speak trip, "I'M SAD TO SEE YOU LEAVING US - BUT" and wait
+  glance trip, "double glance" and wait
+  speak trip, "THANK YOU SO MUCH FOR YOUR PATRONAGE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $54
+on drive "Pyrotech shuttle" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "eight pulses" and wait
+  speak trip, "PYROTECH SUPPLIES - SEARCHING" and wait
+  wait 10700 ms
+  if trip is not trips then return
+  glance trip, "eight pulses" and wait
+  speak trip, "DEPARTURE AND DESTINATION POINTS EQUAL" and wait
+  wait 3700 ms
+  if trip is not trips then return
+  speak trip, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" and wait
+  glance trip, "six pulses" and wait
+  speak trip, "CONFIRMED - THERE SHORTLY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $55–$5E. The destination sets where the robot starts in its cycle.
+constant confirmations = {
+  "Bank of Gaea": {line: "BANK OF GAEA - CONFIRMED - THERE SHORTLY", firstLine: 1},
+  "Trade Commission": {line: "TRADE COMMISSION - CONFIRMED - THERE SHORTLY", firstLine: 3},
+  "C Rooke": {line: "C ROOKE AGENCIES - CONFIRMED - THERE SHORTLY", firstLine: 2},
+  "Pegasus": {line: "PEGASUS INSURANCE - CONFIRMED - THERE SHORTLY", firstLine: 5},
+  "Vesta link": {line: "VEST LINK SPACEPORT - CONFIRMED - THERE SHORTLY", firstLine: 3},
+  "Dion link": {line: "DION LINK SPACEPORT - CONFIRMED - THERE SHORTLY", firstLine: 1},
+  "Logos link": {line: "LOGOS LINK SPACEPORT - CONFIRMED - THERE SHORTLY", firstLine: 6},
+  "Ur intercity": {line: "UR INTERCITY LINK - CONFIRMED - THERE SHORTLY", firstLine: 2},
+  "Pyrotech one": {line: "PYROTECH SUPPLIES 1 - CONFIRMED - THERE SHORTLY", firstLine: 5},
+  "Pyrotech two": {line: "PYROTECH SUPPLIES - CONFIRMED - THERE SHORTLY", firstLine: 3}
+}
+
+on drive route on trip where route is in confirmations
+  let {line, firstLine} be the (route) of confirmations
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "eight pulses" and wait
+  speak trip, line and wait
+  pauseOnRide trip and wait
+  deferFor 18 s and wait
+  chatter trip, firstLine and wait
+end drive
+
+-- $5F
+on drive "Robot search" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "four pulses" and wait
+  speak trip, "THANKYOU - SEARCHING" and wait
+  wait 21400 ms
+  if trip is not trips then return
+  glance trip, "four pulses" and wait
+  speak trip, "COMPUTER BUSY" and wait
+  wait 32100 ms
+  if trip is not trips then return
+  glance trip, "four pulses" and wait
+  speak trip, "I HAVE ACCESS NOW" and wait
+  pauseOnRide trip and wait
+  wait 21400 ms
+  if trip is not trips then return
+  glance trip, "four pulses" and wait
+  speak trip, "STANDING BY FOR OPTIMUM ROUTING" and wait
+  wait 21400 ms
+  if trip is not trips then return
+  speak trip, "CONFIRMED" and wait
+  speak trip, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" and wait
+  pauseOnRide trip and wait
+  wait 10700 ms
+  if trip is not trips then return
+  glance trip, "six pulses" and wait
+  speak trip, "PROCEEDING - THERE SHORTLY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $60
+on drive "Vesta shortcut" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  wait 3700 ms
+  if trip is not trips then return
+  speak trip, "CERTAINLY - WE'LL JUST TAKE A SHORT CUT" and wait
+  pauseOnRide trip and wait
+  wait 3700 ms
+  if trip is not trips then return
+  speak trip, "HERE WE ARE THEN - THANKYOU" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $61
+on drive "Cheap ride" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "THIS WILL SAVE YOU SOME MONEY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $62
+on drive "Brief ride" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "OK - THERE IN A MOMENT THIS WAY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $63
+on drive "Restricted route" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "long glance" and wait
+  speak trip, "THEY DO ASK US TO KEEP OFF THE GRASS" and wait
+  glance trip, "greeting" and wait
+  speak trip, "BUT THIS WILL BE MUCH QUICKER" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $64
+on drive "Galaxy connection" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "SPACEPORT - CERTAINLY" and wait
+  pauseOnRide trip and wait
+  glance trip, "double glance" and wait
+  speak trip, "LUCKY YOU GOT ME FOR THIS ROUTE" and wait
+  glance trip, "double glance" and wait
+  speak trip, "SOME DRIVERS OPERATE A RIGHT RIP OFF ON THIS" and wait
+  pauseOnRide trip and wait
+  wait 21400 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "HERE WE ARE - COMING UP NOW" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $65
+on drive "Eris connection" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "quick look back" and wait
+  speak trip, "ERIS LINK SPACEPORT - OK - OFF WE GO" and wait
+  pauseOnRide trip and wait
+  wait 28800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "I GUESS YOU'RE JUST PASSING THROUGH" and wait
+  glance trip, "long glance" and wait
+  speak trip, "YOU'RE A GOOD CUSTOMER OF THE K A O S SYSTEM" and wait
+  glance trip, "greeting" and wait
+  speak trip, "MUST FIND IT GOOD VALUE" and wait
+  pauseOnRide trip and wait
+  wait 32100 ms
+  if trip is not trips then return
+  speak trip, "UP AHEAD NOW - PLEASURE TO HAVE BEEN OF SERVICE" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $66
+on drive "Gaea connection" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "GAEA LINK SPACEPORT - OK" and wait
+  glance trip, "double glance" and wait
+  speak trip, "JUST STAGING THROUGH VESTA THEN ?" and wait
+  pauseOnRide trip and wait
+  wait 25100 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "I DON'T KNOW IF YOU'VE BEEN TO GAEA BEFORE" and wait
+  glance trip, "long glance" and wait
+  speak trip, "THE TAXIS THERE ARE SOMETHING ELSE" and wait
+  glance trip, "greeting" and wait
+  speak trip, "ENOUGH TO MAKE YOU GIVE UP PUBLIC TRANSPORT" and wait
+  pauseOnRide trip and wait
+  wait 32100 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "COMING UP NOW - SEE YOU AGAIN!" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $67
+on drive "Express to Eris" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "CERTAINLY" and wait
+  pauseOnRide trip and wait
+  wait 18100 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "YOU'RE CERTAINLY A SEASONED TRAVELLER" and wait
+  glance trip, "long glance" and wait
+  speak trip, "I'M SURPRISED THAT SOMEONE OF YOUR EXPERIENCE" and wait
+  glance trip, "greeting" and wait
+  speak trip, "DOESN'T HAVE THEIR OWN TRANSPORT BY NOW" and wait
+  pauseOnRide trip and wait
+  wait 32100 ms
+  if trip is not trips then return
+  speak trip, "WELL JUST AHEAD NOW - SEE YOU AGAIN!" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $68
+on drive "Vesta tour" on trip
+  wait 1700 ms
+  if trip is not trips then return
+  glance trip, "short glance" and wait
+  speak trip, "OK BOSS!" and wait
+  glance trip, "double glance" and wait
+  speak trip, "HOPE YOU'RE DAY IS BETTER THAN MINE" and wait
+  pauseOnRide trip and wait
+  wait 42800 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "DID YOU SEE THAT THEN - CRAZY DRIVING" and wait
+  glance trip, "greeting" and wait
+  speak trip, "DON'T KNOW HOW THEY GET A LICENCE" and wait
+  glance trip, "greeting" and wait
+  speak trip, "ENOUGH TO MAKE YOU GIVE UP PUBLIC TRANSPORT" and wait
+  pauseOnRide trip and wait
+  wait 32100 ms
+  if trip is not trips then return
+  glance trip, "double glance" and wait
+  speak trip, "HERE WE ARE - EXPRESS SERVICE THIS" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $69
+on drive "Galaxy spaceport" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "look back" and wait
+  speak trip, "RIGHT - GALAXY SPACEPORT" and wait
+  glance trip, "double glance" and wait
+  speak trip, "BUT I DON'T THINK THERE'S A CHARTER IN TODAY" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $6A
+on drive "Eris link" on trip
+  wait 2800 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "ERIS LINK - OH YES" and wait
+  pauseOnRide trip and wait
+  glance trip, "long glance" and wait
+  speak trip, "I DO WISH I WAS GOING THERE WITH YOU" and wait
+  speak trip, "MY BOY-FRIEND LIVES ON KEY WEST" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $6B
+on drive "Eris direct" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "greeting" and wait
+  speak trip, "OK - ERIS LINK" and wait
+  glance trip, "double glance" and wait
+  speak trip, "HOPE YOU'VE GOT YOUR BUS PASS WITH YOU" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $6C
+on drive "Gum store" on trip
+  wait 3700 ms
+  if trip is not trips then return
+  glance trip, "slow turn" and wait
+  speak trip, "GUM STORE - NOT MUCH POINT" and wait
+  glance trip, "double glance" and wait
+  speak trip, "A MONUMENT TO CENTRALISED PLANNING" and wait
+  pauseOnRide trip and wait
+end drive
+
+-- $6D
+on drive "Vesta local" on trip
+  glance trip, "greeting" and wait
+  speak trip, "OK - WE'RE ON OUR WAY" and wait
+  if not has("candidate") then
     pauseOnRide trip and wait
     return
   end if
-  -- $38
-  if route = "Dion welcome" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "THANKYOU - I HOPE YOU HAD A GOOD FLIGHT IN" and wait
-    glance trip, "slow turn" and wait
-    speak trip, "I LOOK FORWARD TO BEING OF SERVICE TO YOU" and wait
-    pauseOnRide trip and wait
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "AND MAY I WISH YOU EVERY SUCCESS" and wait
-    glance trip, "double glance" and wait
-    speak trip, "WITH WHATEVER BUSINESS YOU TRANSACT ON LOGOS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $39
-  if route = "Riss-Key" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "three glances" and wait
-    speak trip, "CERTAINLY: RISS-KEY : VERY SPECIALIST BUILDERS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $3A
-  if route = "Building supplies" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "WELL IF YOUR GOING TO BUILD THERE -" and wait
-    glance trip, "double glance" and wait
-    speak trip, "OH YES - A VERY GOOD PLOT IF I MAY SAY SO" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $3B
-  if route = "Planning advice" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "IT'S A PROBLEM ISN'T IT - GETTING ANYTHING DONE" and wait
-    glance trip, "look back" and wait
-    speak trip, "PLANNING PERMISSION IS BOUND IN RED TAPE" and wait
-    pauseOnRide trip and wait
-    glance trip, "double glance" and wait
-    speak trip, "MOST INCONVENIENT - THE REGISTRY'S ON DION" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $3C
-  if route = "Robot introduction" then
-    wait 7400 ms
-    if trips is not trip then return
-    glance trip, "four pulses" and wait
-    speak trip, "THANKYOU - PROCESSING" and wait
-    glance trip, "six pulses" and wait
-    speak trip, "THIS IS YOUR K A O S ROBOT TAXI SERVICE" and wait
-    glance trip, "seven pulses" and wait
-    speak trip, "I HAVE COMMENCED YOUR JOURNEY AS INSTRUCTED" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "five pulses" and wait
-    speak trip, "THE ROBOT DRIVER TAXI SERVICE IS NEW" and wait
-    glance trip, "seven pulses" and wait
-    speak trip, "DESIGNED TO IMPROVE K A O S TAXI SERVICE" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "I CONFIRM THE OPTIMUM ROUTE AS COMPUTED" and wait
-    glance trip, "seven pulses" and wait
-    speak trip, "WE ARE PROCEEDING TO YOUR DESTINATION" and wait
-    glance trip, "short pulse" and wait
-    speak trip, "THANKYOU" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $40
-  if route = "Return to Metis spaceport" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "OK - BACK TO THE SPACEPORT AGAIN" and wait
-    pauseOnRide trip and wait
-    wait 10700 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "I HAVE YOU STILL CHARGED TO THE P C BIL ACCOUNT" and wait
-    pauseOnRide trip and wait
-    wait 39500 ms
-    if trips is not trip then return
-    speak trip, "WELL HERE YOU GO AGAIN - GOOD LUCK" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $41
-  if route = "To prison" then
-    wait 4800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "HELLO - YOU'RE ON THE P C BIL ACCOUNT" and wait
-    pauseOnRide trip and wait
-    wait 7400 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "THINK YOU MIGHT HAVE FORGOTTEN SOMETHING ?" and wait
-    wait 2800 ms
-    if trips is not trip then return
-    speak trip, "IT'S SLIGHTLY SHORTER THIS WAY BACK" and wait
-    pauseOnRide trip and wait
-    wait 46500 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "GUESS I COULD SEE YOU AGAIN - PERHAPS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $42
-  if route = "Bil courtesy" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "OK - COURTESY OF MR P C BIL" and wait
-    pauseOnRide trip and wait
-    glance trip, "greeting" and wait
-    speak trip, "MUST SAY - I WELCOME THE EXTRA BUSINESS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $44
-  if route = "Bacchus return" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "WELCOME BACK AGAIN - HERE FOR ANOTHER GAMBLE ?" and wait
-    pauseOnRide trip and wait
-    glance trip, "short glance" and wait
-    speak trip, "VERY BEST OF LUCK" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $45
-  if route = "Casino return" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "short glance" and wait
-    speak trip, "DONTCHA JUST LOVE THIS PALCE!" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $46
-  if route = "Uncles" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "OK - UNCLES - FOR THAT WHEEL OF FORTUNE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $47
-  if route = "Boshers" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "BOSHERS IT IS - YEA - THE 50 MILLION PRIZE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $48
-  if route = "Closed venues" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "YOUR OUTA LUCK AGAIN - THAT'S CLOSED TOO" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $49
-  if route = "Gabriels" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "OK - BUT GABRIELS IS CLOSED FOR A RE-FIT" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4A
-  if route = "Closed club" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "AS YOU WISH - BUT IT'S NOT OPEN 'TIL FRIDAY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4B
-  if route = "Last chance" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "I DON'T THINK THERE'E A CHARTER FLIGHT IN TODAY" and wait
-    glance trip, "short glance" and wait
-    speak trip, "BUT - LET'S GO SEE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4C
-  if route = "Bacchus departure" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "THE WAY OUT - SORRY TO SEE YOU'RE GOING" and wait
-    glance trip, "greeting" and wait
-    speak trip, "WE'LL SEE YOU AGAIN MAYBE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4D
-  if route = "Charlenes" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "CHARLENE'S - CERTAINLY - BUT I'M AFRAID" and wait
-    speak trip, "THEY'VE LOST THEIR MUSIC LICENCE!" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4E
-  if route = "DHSS" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "THE DHSS - RECEPTION BUILDING - BY ALL MEANS" and wait
-    glance trip, "long glance" and wait
-    speak trip, "BUT I IMAGINE THERE'S NO CHANCE WITH YOUR MEANS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $4F
-  if route = "Lenders" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "YES - THEY USED TO LEND QUITE FREELY I'M TOLD" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $50
-  if route = "Dion builder" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "OH WELCOME BACK - YOU MUST BE MAKING PROGRESS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $51
-  if route = "Dion return" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "SO NICE TO SEE YOU AGAIN" and wait
-    pauseOnRide trip and wait
-    glance trip, "double glance" and wait
-    speak trip, "YOU'VE BEEN INSPIRED TO MAKE A FURTHER VISIT" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $52
-  if route = "Dion local" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "HELLO AGAIN - I HOPE YOU'RE ENJOYING YOUR STAY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $53
-  if route = "Dion departure" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "three glances" and wait
-    speak trip, "THE SPACEPORT - CERTAINLY - I MUST SAY THAT" and wait
-    glance trip, "greeting" and wait
-    speak trip, "I'M SAD TO SEE YOU LEAVING US - BUT" and wait
-    glance trip, "double glance" and wait
-    speak trip, "THANK YOU SO MUCH FOR YOUR PATRONAGE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $54
-  if route = "Pyrotech shuttle" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "PYROTECH SUPPLIES - SEARCHING" and wait
-    wait 10700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "DEPARTURE AND DESTINATION POINTS EQUAL" and wait
-    wait 3700 ms
-    if trips is not trip then return
-    speak trip, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" and wait
-    glance trip, "six pulses" and wait
-    speak trip, "CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $55
-  if route = "Bank of Gaea" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "BANK OF GAEA - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 1 and wait
-    return
-  end if
-  -- $56
-  if route = "Trade Commission" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "TRADE COMMISSION - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 3 and wait
-    return
-  end if
-  -- $57
-  if route = "C Rooke" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "C ROOKE AGENCIES - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 2 and wait
-    return
-  end if
-  -- $58
-  if route = "Pegasus" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "PEGASUS INSURANCE - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 5 and wait
-    return
-  end if
-  -- $59
-  if route = "Vesta link" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "VEST LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 3 and wait
-    return
-  end if
-  -- $5A
-  if route = "Dion link" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "DION LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 1 and wait
-    return
-  end if
-  -- $5B
-  if route = "Logos link" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "LOGOS LINK SPACEPORT - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 6 and wait
-    return
-  end if
-  -- $5C
-  if route = "Ur intercity" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "UR INTERCITY LINK - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 2 and wait
-    return
-  end if
-  -- $5D
-  if route = "Pyrotech one" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "PYROTECH SUPPLIES 1 - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 5 and wait
-    return
-  end if
-  -- $5E
-  if route = "Pyrotech two" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "eight pulses" and wait
-    speak trip, "PYROTECH SUPPLIES - CONFIRMED - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    deferFor 18 s and wait
-    chatter trip, 3 and wait
-    return
-  end if
-  -- $5F
-  if route = "Robot search" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "four pulses" and wait
-    speak trip, "THANKYOU - SEARCHING" and wait
-    wait 21400 ms
-    if trips is not trip then return
-    glance trip, "four pulses" and wait
-    speak trip, "COMPUTER BUSY" and wait
-    wait 32100 ms
-    if trips is not trip then return
-    glance trip, "four pulses" and wait
-    speak trip, "I HAVE ACCESS NOW" and wait
-    pauseOnRide trip and wait
-    wait 21400 ms
-    if trips is not trip then return
-    glance trip, "four pulses" and wait
-    speak trip, "STANDING BY FOR OPTIMUM ROUTING" and wait
-    wait 21400 ms
-    if trips is not trip then return
-    speak trip, "CONFIRMED" and wait
-    speak trip, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" and wait
-    pauseOnRide trip and wait
-    wait 10700 ms
-    if trips is not trip then return
-    glance trip, "six pulses" and wait
-    speak trip, "PROCEEDING - THERE SHORTLY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $60
-  if route = "Vesta shortcut" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    wait 3700 ms
-    if trips is not trip then return
-    speak trip, "CERTAINLY - WE'LL JUST TAKE A SHORT CUT" and wait
-    pauseOnRide trip and wait
-    wait 3700 ms
-    if trips is not trip then return
-    speak trip, "HERE WE ARE THEN - THANKYOU" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $61
-  if route = "Cheap ride" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "THIS WILL SAVE YOU SOME MONEY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $62
-  if route = "Brief ride" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "OK - THERE IN A MOMENT THIS WAY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $63
-  if route = "Restricted route" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "long glance" and wait
-    speak trip, "THEY DO ASK US TO KEEP OFF THE GRASS" and wait
-    glance trip, "greeting" and wait
-    speak trip, "BUT THIS WILL BE MUCH QUICKER" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $64
-  if route = "Galaxy connection" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "SPACEPORT - CERTAINLY" and wait
-    pauseOnRide trip and wait
-    glance trip, "double glance" and wait
-    speak trip, "LUCKY YOU GOT ME FOR THIS ROUTE" and wait
-    glance trip, "double glance" and wait
-    speak trip, "SOME DRIVERS OPERATE A RIGHT RIP OFF ON THIS" and wait
-    pauseOnRide trip and wait
-    wait 21400 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "HERE WE ARE - COMING UP NOW" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $65
-  if route = "Eris connection" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "quick look back" and wait
-    speak trip, "ERIS LINK SPACEPORT - OK - OFF WE GO" and wait
-    pauseOnRide trip and wait
-    wait 28800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "I GUESS YOU'RE JUST PASSING THROUGH" and wait
-    glance trip, "long glance" and wait
-    speak trip, "YOU'RE A GOOD CUSTOMER OF THE K A O S SYSTEM" and wait
-    glance trip, "greeting" and wait
-    speak trip, "MUST FIND IT GOOD VALUE" and wait
-    pauseOnRide trip and wait
-    wait 32100 ms
-    if trips is not trip then return
-    speak trip, "UP AHEAD NOW - PLEASURE TO HAVE BEEN OF SERVICE" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $66
-  if route = "Gaea connection" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "GAEA LINK SPACEPORT - OK" and wait
-    glance trip, "double glance" and wait
-    speak trip, "JUST STAGING THROUGH VESTA THEN ?" and wait
-    pauseOnRide trip and wait
-    wait 25100 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "I DON'T KNOW IF YOU'VE BEEN TO GAEA BEFORE" and wait
-    glance trip, "long glance" and wait
-    speak trip, "THE TAXIS THERE ARE SOMETHING ELSE" and wait
-    glance trip, "greeting" and wait
-    speak trip, "ENOUGH TO MAKE YOU GIVE UP PUBLIC TRANSPORT" and wait
-    pauseOnRide trip and wait
-    wait 32100 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "COMING UP NOW - SEE YOU AGAIN!" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $67
-  if route = "Express to Eris" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "CERTAINLY" and wait
-    pauseOnRide trip and wait
-    wait 18100 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "YOU'RE CERTAINLY A SEASONED TRAVELLER" and wait
-    glance trip, "long glance" and wait
-    speak trip, "I'M SURPRISED THAT SOMEONE OF YOUR EXPERIENCE" and wait
-    glance trip, "greeting" and wait
-    speak trip, "DOESN'T HAVE THEIR OWN TRANSPORT BY NOW" and wait
-    pauseOnRide trip and wait
-    wait 32100 ms
-    if trips is not trip then return
-    speak trip, "WELL JUST AHEAD NOW - SEE YOU AGAIN!" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $68
-  if route = "Vesta tour" then
-    wait 1700 ms
-    if trips is not trip then return
-    glance trip, "short glance" and wait
-    speak trip, "OK BOSS!" and wait
-    glance trip, "double glance" and wait
-    speak trip, "HOPE YOU'RE DAY IS BETTER THAN MINE" and wait
-    pauseOnRide trip and wait
-    wait 42800 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "DID YOU SEE THAT THEN - CRAZY DRIVING" and wait
-    glance trip, "greeting" and wait
-    speak trip, "DON'T KNOW HOW THEY GET A LICENCE" and wait
-    glance trip, "greeting" and wait
-    speak trip, "ENOUGH TO MAKE YOU GIVE UP PUBLIC TRANSPORT" and wait
-    pauseOnRide trip and wait
-    wait 32100 ms
-    if trips is not trip then return
-    glance trip, "double glance" and wait
-    speak trip, "HERE WE ARE - EXPRESS SERVICE THIS" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $69
-  if route = "Galaxy spaceport" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "look back" and wait
-    speak trip, "RIGHT - GALAXY SPACEPORT" and wait
-    glance trip, "double glance" and wait
-    speak trip, "BUT I DON'T THINK THERE'S A CHARTER IN TODAY" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $6A
-  if route = "Eris link" then
-    wait 2800 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "ERIS LINK - OH YES" and wait
-    pauseOnRide trip and wait
-    glance trip, "long glance" and wait
-    speak trip, "I DO WISH I WAS GOING THERE WITH YOU" and wait
-    speak trip, "MY BOY-FRIEND LIVES ON KEY WEST" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $6B
-  if route = "Eris direct" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "greeting" and wait
-    speak trip, "OK - ERIS LINK" and wait
-    glance trip, "double glance" and wait
-    speak trip, "HOPE YOU'VE GOT YOUR BUS PASS WITH YOU" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $6C
-  if route = "Gum store" then
-    wait 3700 ms
-    if trips is not trip then return
-    glance trip, "slow turn" and wait
-    speak trip, "GUM STORE - NOT MUCH POINT" and wait
-    glance trip, "double glance" and wait
-    speak trip, "A MONUMENT TO CENTRALISED PLANNING" and wait
-    pauseOnRide trip and wait
-    return
-  end if
-  -- $6D
-  if route = "Vesta local" then
-    glance trip, "greeting" and wait
-    speak trip, "OK - WE'RE ON OUR WAY" and wait
-    if not has("candidate") then
-      pauseOnRide trip and wait
-      return
-    end if
-    glance trip, "double glance" and wait
-    speak trip, "PLEASED TO BE OF SERVICE " & playerName() and wait
-    pauseOnRide trip and wait
-    return
-  end if
+  glance trip, "double glance" and wait
+  speak trip, `PLEASED TO BE OF SERVICE ${playerName()}` and wait
+  pauseOnRide trip and wait
+end drive
+
+-- The broadcast also carries routes handled by the TOLOSA script.
+on drive route on trip where route is in ["To P C Bil HQ", "Other TOLOSA ride"]
 end drive
 
 -- CHALDEA robot drivers cycle while the passenger stays aboard.
+constant remarks = [
+  {line: "NOT TOO FAR TO GO", delay: 14 s},
+  {line: "COMPUTING ROUTE", delay: 9 s},
+  {line: "I'M ASSURED IT'S THIS WAY", delay: 19 s},
+  {line: "NOT TOO LONG NOW", delay: 14 s},
+  {line: "CONTROL IS VERY BUSY TODAY", delay: 19 s},
+  {line: "WE'RE ALMOST THERE", delay: 14 s}
+]
+
 on chatter trip, firstLine
-  put firstLine into stage
-  repeat while trip = trips
-    if stage = 1 then
-      glance trip, "four pulses" and wait
-      speak trip, "NOT TOO FAR TO GO" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 14 s and wait
-      put 2 into stage
-    end if
-    if stage = 2 then
-      glance trip, "four pulses" and wait
-      speak trip, "COMPUTING ROUTE" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 9 s and wait
-      put 3 into stage
-    end if
-    if stage = 3 then
-      glance trip, "four pulses" and wait
-      speak trip, "I'M ASSURED IT'S THIS WAY" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 19 s and wait
-      put 4 into stage
-    end if
-    if stage = 4 then
-      glance trip, "four pulses" and wait
-      speak trip, "NOT TOO LONG NOW" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 14 s and wait
-      put 5 into stage
-    end if
-    if stage = 5 then
-      glance trip, "four pulses" and wait
-      speak trip, "CONTROL IS VERY BUSY TODAY" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 19 s and wait
-      put 6 into stage
-    end if
-    if stage = 6 then
-      glance trip, "four pulses" and wait
-      speak trip, "WE'RE ALMOST THERE" and wait
-      pauseOnRide trip and wait
-      if trips is not trip then return
-      deferFor 14 s and wait
-      put 1 into stage
-    end if
+  repeat while trip = trips counting turn
+    put 1 + (firstLine + turn - 2) mod the length of remarks into position
+    let {line, delay} be item position of remarks
+    glance trip, "four pulses" and wait
+    speak trip, line and wait
+    pauseOnRide trip and wait
+    if trip is not trips then return
+    deferFor delay and wait
   end repeat
 end chatter

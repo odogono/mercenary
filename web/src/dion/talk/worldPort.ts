@@ -115,7 +115,6 @@ export const grants = (
     mark: named(fact => session.mark(fact)),
     pay: {
       args: [shape.number],
-      ask: 'for',
       cost: { fuel: 1 },
       do: (_, amount) => bool(session.pay(Number(amount.toBigInt()))),
       mode: 'immediate',

@@ -6,7 +6,6 @@ import drivers from './drivers.talk' with { type: 'text' };
 import election from './election.talk' with { type: 'text' };
 import journeys from './journeys.talk' with { type: 'text' };
 import news from './news.talk' with { type: 'text' };
-import timing from './timing.talk' with { type: 'text' };
 import tolosa from './tolosa.talk' with { type: 'text' };
 
 export const entries = new Map<number, string>();
@@ -21,7 +20,7 @@ const subject = (
   return {
     name,
     replaces: events.map(([id]) => id),
-    source: source + '\n' + timing
+    source
   };
 };
 

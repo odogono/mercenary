@@ -398,6 +398,40 @@ describe('CHALDEA', () => {
     expect(vm.state.flags[6]).toBe(false);
   });
 
+  test('a Save during robot chatter keeps the next remark and its deadline across the wrap', () => {
+    const talk = comparison(() => {});
+    talk.deliver({
+      destination: 0x70,
+      key: CHALDEA_KEY,
+      kind: 'taxiStarted',
+      origin: 0x43
+    });
+    let lastLine = '';
+    for (let frame = 0; frame < 500; frame++) {
+      const [line] = drive(talk, 1);
+      if (line?.trim()) {
+        lastLine = line;
+      }
+      if (lastLine === 'NOT TOO LONG NOW' && talk.deferred) {
+        break;
+      }
+    }
+    expect(lastLine).toBe('NOT TOO LONG NOW');
+    expect(talk.deferred).toBe(true);
+    const restored = restoreTalk(talk);
+    const lines = [];
+    for (let frame = 0; frame < 350; frame++) {
+      const current = drive(talk, 1);
+      expect(drive(restored, 1)).toEqual(current);
+      lines.push(...current);
+    }
+    expect(lines.filter(line => line.trim()).slice(0, 3)).toEqual([
+      'CONTROL IS VERY BUSY TODAY',
+      "WE'RE ALMOST THERE",
+      'NOT TOO FAR TO GO'
+    ]);
+  });
+
   test('leaving during a robot delay survives a Save and stops the chatter', () => {
     const { destination, key, origin } = promoted.driverScripts.find(
       r => r.script === 0x55

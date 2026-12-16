@@ -6,15 +6,15 @@
 
 use show, clear, report from benson
 
-on entered room where room = "bank"
+on entered "bank"
   wait 167 ms
-  ask world for credits
-  report ["BANK", "YOU HAVE " & it & " CREDITS"] and wait
+  ask world for credits into balance
+  report ["BANK", `YOU HAVE ${balance} CREDITS`] and wait
   clear and wait
 end entered
 
 -- No blank line follows, as in the original.
-on entered room where room = "prison"
+on entered "prison"
   wait 167 ms
   show "PRISON" and wait
 end entered

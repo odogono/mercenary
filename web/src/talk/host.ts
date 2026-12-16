@@ -11,6 +11,7 @@ import {
   type Grant,
   type HostObject,
   type Library,
+  type LibrarySource,
   type Report,
   type RestoreOptions,
   type TsCore,
@@ -67,6 +68,8 @@ export interface TalkTitle<Event> {
   readonly dialogueName: string;
   readonly display: TalkDisplay;
   grants(core: TsCore): Readonly<Record<string, Grant<unknown>>>;
+  /// In dependency order. Each library can import the common dialogue library.
+  readonly libraries?: readonly LibrarySource[];
   readonly name: string;
   readonly objects?: TalkObjects;
   readonly reactionLimits?: ReactionLimits;
@@ -155,7 +158,7 @@ export class TalkHost<Event> {
 
   private readonly grants: Readonly<Record<string, Grant<unknown>>>;
   private readonly group: TsGroup;
-  private readonly library: Library;
+  private readonly libraries: Library[] = [];
   private started = 0;
   private turn: string | undefined;
   private now = 0;
@@ -174,11 +177,17 @@ export class TalkHost<Event> {
     const display = this.defineDisplay(core);
     // Grant order affects the serialized Group. Keep display first.
     this.grants = { display: display.grant('all', undefined), ...grants };
-    this.library = core.compileLibrary(
-      { name: title.dialogueName, source: librarySource, version: '1' },
-      [],
-      operationDeclarations([display])
+    const declarations = operationDeclarations(
+      Object.values(this.grants).map(grant => grant.capability)
     );
+    for (const source of [
+      { name: title.dialogueName, source: librarySource, version: '1' },
+      ...(title.libraries ?? [])
+    ]) {
+      this.libraries.push(
+        core.compileLibrary(source, this.libraries, declarations)
+      );
+    }
 
     if (saved === undefined) {
       this.group = this.newGroup(core);
@@ -235,7 +244,9 @@ export class TalkHost<Event> {
 
   private newGroup(core: TsCore): TsGroup {
     const group = core.newGroup({ name: this.title.name });
-    group.addLibrary(this.library);
+    for (const library of this.libraries) {
+      group.addLibrary(library);
+    }
     for (const script of this.title.scripts) {
       this.load(group, script);
     }
@@ -261,7 +272,7 @@ export class TalkHost<Event> {
       grants: (_script, name) => this.grants[name],
       // A changed Talk Script still hears what happened before the Save.
       keepMailbox: true,
-      libraries: [this.library],
+      libraries: this.libraries,
       name: this.title.name,
       onMismatch: 'reload changed',
       resolve: (kind, id) => this.title.objects?.resolve(kind, id),

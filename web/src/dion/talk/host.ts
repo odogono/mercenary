@@ -14,6 +14,7 @@ import {
   type DionMessageState
 } from '../message.ts';
 import type { DriverScriptRecord } from '../tourcraftContent.ts';
+import dion from './dion.talk' with { type: 'text' };
 import { DION_TALK_SCRIPTS, entries } from './scripts.ts';
 import { grants, type DionWorld } from './worldPort.ts';
 
@@ -115,6 +116,7 @@ export class DionTalk implements TalkDisplay {
         dialogueName: 'dialogue',
         display: this,
         grants: core => grants(core, turnDriver, session),
+        libraries: [{ name: 'dion', source: dion, version: '1' }],
         name: 'dion',
         scripts: DION_TALK_SCRIPTS
       },

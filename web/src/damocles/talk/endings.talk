@@ -71,8 +71,8 @@ end bothSaved
 
 -- The page 3 Wish joins the President's speech at the reward line.
 on president byWish
-  ask world for reward
-  if it > 0 then
+  ask world for reward into reward
+  if reward > 0 then
     if byWish then
       show "    THE REWARD I PROMISED IS CREDITED TO YOU" and wait
     else
@@ -80,10 +80,10 @@ on president byWish
               "         CONGRATULATIONS ON SAVING ERIS",
               "    THE REWARD I PROMISED IS CREDITED TO YOU"] and wait
     end if
-    ask world for reward
-    if it > 0 and not presidentPaid then
+    ask world for reward into reward
+    if reward > 0 and not presidentPaid then
       put true into presidentPaid
-      ask world to credit it
+      ask world to credit reward
     end if
   else if byWish then
     report ["I CANNOT UNDERSTAND YOUR NOT WANTING THE REWARD",
@@ -111,15 +111,15 @@ on disaster result
             "   THERE'S NOTHING LEFT - ALL GONE - BLOWN UP"] and wait
     return
   end if
-  if result = "impact" or result = "Icarus destroyed too late" then
+  if result is in ["impact", "Icarus destroyed too late"] then
     wait 3 s
-    ask world for reward
+    ask world for reward into reward
     if result = "Icarus destroyed too late" then
-      if it > 0 then
+      if reward > 0 then
         report ["          MESSAGE FROM STATE PRESIDENT",
                 " GOOD IDEA BUT IT APPEARS TO BE RATHER TOO LATE", ""] and wait
       end if
-    else if it > 0 then
+    else if reward > 0 then
       report ["        MESSAGE FROM EX STATE PRESIDENT",
               "   YOU HAVE FAILED -  ERIS HAS BEEN DESTROYED",
               " MY THANKS FOR TRYING - PITY YOU WERE TOO LATE",
@@ -135,20 +135,21 @@ on disaster result
     return
   end if
   wait 5 s
-  if result = "Gaea destroyed" then
-    report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
-            "         PLANET GAEA HAS BEEN DESTROYED",
-            " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
-            "HANTZEN HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
-  else if result = "Dion destroyed" then
-    report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
-            "         PLANET DION HAS BEEN DESTROYED",
-            " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
-            "AUTHORS HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
-  else if result = "Eris destroyed" then
-    report ["        MESSAGE FROM EX STATE PRESIDENT",
-            "    ARE YOU SURE YOU UNDERSTOOD THE MISSION",
-            "YOU WERE MEANT TO BLOW UP THE COMET TO SAVE ERIS",
-            "     NOT TO BLOW UP ERIS TO SAVE THE COMET", ""] and wait
-  end if
+  match result
+    when "Gaea destroyed" then
+      report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
+              "         PLANET GAEA HAS BEEN DESTROYED",
+              " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
+              "HANTZEN HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
+    when "Dion destroyed" then
+      report ["   REPORTS ARE COMING IN OF A MAJOR DISASTER",
+              "         PLANET DION HAS BEEN DESTROYED",
+              " POLICE ARE LOOKING FOR A MERCENARY SEEN AT THE",
+              "AUTHORS HOUSE TO HELP THEM WITH THEIR ENQUIRIES", ""] and wait
+    when "Eris destroyed" then
+      report ["        MESSAGE FROM EX STATE PRESIDENT",
+              "    ARE YOU SURE YOU UNDERSTOOD THE MISSION",
+              "YOU WERE MEANT TO BLOW UP THE COMET TO SAVE ERIS",
+              "     NOT TO BLOW UP ERIS TO SAVE THE COMET", ""] and wait
+  end match
 end disaster

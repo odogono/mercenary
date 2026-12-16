@@ -1,6 +1,7 @@
 -- The opening and the two pilot conversations. The simulation owns
 -- the passenger, flight transitions and cabin animation.
 use show, clear from dialogue
+use has, announce, deferFor from dion
 
 on pauseBetweenLines
   wait 600 ms
@@ -8,9 +9,8 @@ on pauseBetweenLines
   wait 600 ms
 end pauseBetweenLines
 
-
 -- $19
-on story topic where topic = "Prison release message"
+on story "Prison release message"
   wait 3900 ms
   ask world to unlockCell
   wait 3900 ms
@@ -50,7 +50,7 @@ on story topic where topic = "Prison release message"
 end story
 
 -- $29
-on story topic where topic = "Outward TOURCRAFT"
+on story "Outward TOURCRAFT"
   wait 2800 ms
   ask world to turnDriver "greeting"
   wait 200 ms
@@ -122,7 +122,7 @@ on story topic where topic = "Outward TOURCRAFT"
 end story
 
 -- $2A
-on story topic where topic = "Return TOURCRAFT"
+on story "Return TOURCRAFT"
   wait 2800 ms
   ask world to turnDriver "greeting"
   wait 200 ms
@@ -154,7 +154,7 @@ on story topic where topic = "Return TOURCRAFT"
 end story
 
 -- $05
-on story topic where topic = "Bil reception"
+on story "Bil reception"
   if has("election declared") or has("Bil defeated") then return
   wait 3700 ms
   show "HELLO THERE- MR BIL IS EXPECTING YOU" and wait
@@ -172,7 +172,7 @@ on story topic where topic = "Bil reception"
 end story
 
 -- $06
-on story topic where topic = "Bil office"
+on story "Bil office"
   if has("election declared") or has("Bil defeated") then return
   wait 3700 ms
   show "GOOD MORNING MERCENARY - DO COME IN" and wait
@@ -200,8 +200,3 @@ on story topic where topic = "Bil office"
   wait 600 ms
   clear and wait
 end story
-
-function has fact
-  ask world for has fact
-  return it
-end has
