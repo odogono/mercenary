@@ -37,4 +37,4 @@ The default canonical triage labels are used unchanged. See `docs/agents/triage-
 
 ### Domain docs
 
-This repo uses the single-context domain-doc layout. See `docs/agents/domain.md`.
+This repo uses the single-context domain-doc layout. See [the domain guide](docs/agents/domain.md). For code review, start with [the standards index](CODING_STANDARDS.md).

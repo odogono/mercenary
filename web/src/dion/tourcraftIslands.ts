@@ -94,8 +94,8 @@ export const surfaceBody = (location: number): number =>
 /// Mercenary III's island list and nearest-island walk `$57544` are Damocles's, relocated
 /// (docs/research/dion-surface-recovery.md), so this is the same rule, squared through
 /// Mercenary III's own antilog table. It answers which island owns a fixed placement, and is
-/// the search Body entry (`$5A1F0`) runs; the player's own island is the Selected Island
-/// (`selectPromotedIsland`). A Body of one island always answers that island.
+/// the search Body entry (`$5A1F0`) runs. For the player's Selected Island, see
+/// `heldPromotedIsland`. A Body of one island always answers that island.
 export const nearestPromotedIsland = (
   content: TourcraftContent,
   offset: number,
