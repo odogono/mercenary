@@ -395,18 +395,11 @@ export const readSimulation = (
       'available',
       'cabin',
       'flags',
-      'hold',
       'keyA',
       'message',
-      'pc',
       'queued',
-      'stack',
-      'timed',
-      'wait',
       'availabilityBytes',
       'poll',
-      'timerBits',
-      'timedTarget',
       'name',
       'nameCursor',
       'triggerCandidate',
@@ -433,7 +426,7 @@ export const readSimulation = (
   const service = tourcraftService(content);
   // The selector-specific check below bounds the index; the base decoder takes the longest
   // admitted pilot sequence (CHALDEA's `$0440` has eight).
-  const base = readDionSnapshot(value, undefined, {
+  const base = readDionSnapshot(value, {
     cardDestinations: cardDestinations(raw, content),
     driverIndexMax: Math.max(
       ...[...service.headTurns.values()].map(d => d.length)
@@ -451,14 +444,6 @@ export const readSimulation = (
   }
   for (const [i, v] of base.snapshot.eye.entries()) {
     unsigned(v, `eye[${i}]`);
-  }
-  if (
-    base.snapshot.narrative.pc !== null ||
-    base.snapshot.narrative.stack.length ||
-    base.snapshot.narrative.timed !== null ||
-    n['timedTarget'] !== null
-  ) {
-    throw new Error('Incompatible script state. Start a New Game.');
   }
   const availability = list(n['availabilityBytes'], 'availability');
   // Exported availability table by rule (#1131): opening, trips, timed/pickup, registration,
@@ -543,9 +528,6 @@ export const readSimulation = (
     'triggerCandidate',
     255
   );
-  if (n['timed'] !== null) {
-    throw new Error('Prototype timer is excluded');
-  }
   const poll = list(n['poll'], 'poll').map(v => unsigned(v, 'poll byte', 255));
   if (
     poll.length !== 2 ||
@@ -561,8 +543,6 @@ export const readSimulation = (
     name,
     nameCursor,
     poll: poll as [number, number],
-    timedTarget: null,
-    timerBits: unsigned(n['timerBits'], 'timerBits', 65_535),
     triggerCandidate
   };
   // A copy: the restored phase is written into it below.
@@ -884,12 +864,6 @@ export const readSimulation = (
         throw new Error('Invalid opening cursors');
       }
     }
-    if (
-      narrative.wait !== 29 + base.snapshot.tick ||
-      narrative.timerBits !== ((65_507 - base.snapshot.tick) & 65_535)
-    ) {
-      throw new Error('Invalid opening clock');
-    }
     const opening = readDionOpening(content.gameplay.initial['opening']);
     const state = base.snapshot;
     const initialFlags = list(
@@ -926,7 +900,6 @@ export const readSimulation = (
       state.frameCounter !== opening.frameCounter ||
       state.clock.day !== opening.clock.day ||
       state.clock.accumulator !== opening.clock.accumulator - 32 * state.tick ||
-      narrative.timedTarget !== null ||
       narrative.queued !== null ||
       narrative.cabin !== 0 ||
       narrative.message.busy ||

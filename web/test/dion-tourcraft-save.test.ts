@@ -156,33 +156,27 @@ test('refuses prototype, foreign references, extension keys and phase inconsiste
   }
 });
 
-// Synthetic scheduler/clock boundary controls, not a naturally timed boarding
-// witness. The raw signed timer bits and fractional tick remain independent.
-test('restores signed timer boundaries and a partial tick before midnight rollover', () => {
+test('schema 24 timer bits do not affect NorthTalk or a partial tick at midnight', () => {
   const seed = new TourcraftSession(content);
   seed.advance(11 / 50);
   seed.drainSound();
+  const record = seed.captureResume();
+  const midnight = {
+    ...record,
+    remainder: 0.01,
+    snapshot: {
+      ...record.snapshot,
+      clock: { accumulator: 32, day: 7, seconds: 86_399 }
+    }
+  };
+  const encoded = encodeTourcraftRecord(content, midnight, 'midnight');
   for (const timerBits of [1, 0, 65_535, 32_768, 32_767]) {
-    const record = structuredClone(seed.captureResume());
-    const control = new TourcraftSession(content, {
-      ...record,
-      remainder: 0.01,
-      snapshot: {
-        ...record.snapshot,
-        clock: { accumulator: 32, day: 7, seconds: 86_399 },
-        narrative: {
-          ...record.snapshot.narrative,
-
-          timerBits
-        } as typeof record.snapshot.narrative
-      }
-    });
+    const saved = JSON.parse(encoded);
+    saved.snapshot.snapshot.narrative.timerBits = timerBits;
+    const control = new TourcraftSession(content, midnight);
     const restored = new TourcraftSession(
       content,
-      decodeTourcraftRecord(
-        encodeTourcraftRecord(content, control.captureResume(), 'midnight'),
-        content
-      ).snapshot
+      decodeTourcraftRecord(JSON.stringify(saved), content).snapshot
     );
     expect(restored.captureResume()).toEqual(control.captureResume());
     for (let tick = 0; tick < 50; tick++) {

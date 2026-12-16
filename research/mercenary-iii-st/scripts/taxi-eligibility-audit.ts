@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { IDLE } from "../../../web/src/gameCore/index.ts";
-import type { DionScriptState } from "../../../web/src/dion/script.ts";
+import type { DionScriptState } from "../../../web/test/dion-original/script.ts";
 import { loadTourcraftContent } from "../../../web/src/dion/tourcraftContent.ts";
 import type { DionControlOperation } from "../../../web/test/dion-controls.ts";
 import { TaxiFaceModel } from "./taxi-face-model.ts";

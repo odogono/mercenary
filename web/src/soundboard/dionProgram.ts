@@ -1,5 +1,5 @@
+import { emptyMessage } from '../dion/message.ts';
 import type { DionSoundProgramme } from '../dion/narrative.ts';
-import { emptyNarrative } from '../dion/script.ts';
 import {
   freshSound,
   requestSound,
@@ -25,11 +25,11 @@ export const createDionBoardProgram = (
 ): ChipProgram<DionBoardCommand> => {
   const program = createDionChip(sampleRate);
   let sound = freshSound();
-  let message = emptyNarrative().message;
+  let message = emptyMessage();
   let control = 0;
   const reset = (): void => {
     sound = freshSound();
-    message = emptyNarrative().message;
+    message = emptyMessage();
     program.reset({ kind: 'reset', state: sound });
   };
   const writeChanges = (next: typeof sound): void => {
@@ -51,7 +51,7 @@ export const createDionBoardProgram = (
           return;
         case 'message':
           message = {
-            ...emptyNarrative().message,
+            ...emptyMessage(),
             busy: true,
             text: command.text
           };

@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import type { DionContent } from '../../../web/src/dion/content.ts';
 import { list, record } from '../../../web/src/dion/read.ts';
-import type { DionScriptState } from '../../../web/src/dion/script.ts';
-import type { DionSnapshot } from '../../../web/src/dion/session.ts';
+import type { DionScriptState } from '../../../web/test/dion-original/script.ts';
+import type { SourceSnapshot } from './taxi-source.ts';
 import { loadTourcraftContent } from '../../../web/src/dion/tourcraftContent.ts';
 import { TaxiFaceModel } from './taxi-face-model.ts';
 import { TAXI_SOURCE_REVISION, withTaxiSource } from './taxi-source.ts';
@@ -190,7 +190,7 @@ export const taxiRequestCountCandidates = (
 
 export const taxiZeroExternalFaceCertificate = (
   result: ReturnType<typeof taxiRequestCountCandidates>,
-  target: Pick<DionSnapshot, 'tick' | 'frame' | 'narrative'>,
+  target: Pick<SourceSnapshot, 'tick' | 'frame' | 'narrative'>,
   periods: Readonly<
     Record<string, { readonly base: number; readonly alternate: number }>
   >

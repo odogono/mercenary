@@ -8,7 +8,7 @@ import {
   startDebris,
   stepDebris
 } from '../src/dion/debris.ts';
-import { emptyNarrative } from '../src/dion/script.ts';
+import { emptyMessage } from '../src/dion/message.ts';
 import {
   freshSound,
   requestSound,
@@ -927,7 +927,7 @@ describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)',
 
 describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#1224)', () => {
   test('$4CA40 shot sound writes authentic channel-B noise decay registers and re-triggers R13', () => {
-    const message = emptyNarrative().message;
+    const message = emptyMessage();
     const writes: (readonly [number, number])[] = [];
     const requested = requestSound(freshSound(), 'shot');
     expect(requested.shot).toBe(true);

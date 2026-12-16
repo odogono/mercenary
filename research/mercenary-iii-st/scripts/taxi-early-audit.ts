@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import { int, list, record } from "../../../web/src/dion/read.ts";
-import type { DionScriptState } from "../../../web/src/dion/script.ts";
+import type { DionScriptState } from "../../../web/test/dion-original/script.ts";
 import {
   loadTourcraftContent,
   type TourcraftContent,

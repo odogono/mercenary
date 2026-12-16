@@ -595,7 +595,7 @@ export const openingFleet = (
 /// holds it (`opening` is that group's content).
 export const newGameFleet = (
   content: TourcraftContent,
-  opening: DionContent
+  opening: Pick<DionContent, 'service' | 'world'>
 ): DionBusService => {
   const resident = opening.world.residents.find(
     r => r.slot === FIRST_BUS_SLOT

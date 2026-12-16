@@ -7,7 +7,7 @@ import type {
   DionNarrative,
   DionScriptState
 } from '../../../web/test/dion-original/script.ts';
-import type { DionSnapshot } from '../../../web/src/dion/session.ts';
+import type { SourceSnapshot } from './taxi-source.ts';
 import { loadTourcraftContent } from '../../../web/src/dion/tourcraftContent.ts';
 import { TaxiFaceModel } from './taxi-face-model.ts';
 import {
@@ -76,7 +76,7 @@ const elapsed = (n: DionScriptState, ticks: number): DionScriptState => ({
 export const taxiTimedFaceCandidates = (
   source: Source,
   interpreter: DionNarrative,
-  target: Pick<DionSnapshot, 'tick' | 'frame' | 'narrative'>,
+  target: Pick<SourceSnapshot, 'tick' | 'frame' | 'narrative'>,
   externalCount: number,
   maxStates = 100_000
 ) => {

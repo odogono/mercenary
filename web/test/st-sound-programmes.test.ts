@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { DamoclesPsgDriver } from '../src/damocles/psg.ts';
-import { emptyNarrative } from '../src/dion/script.ts';
+import { emptyMessage } from '../src/dion/message.ts';
 import { freshSound, requestSound, tickSound } from '../src/dion/sound.ts';
 import { dionContent } from './dion-documents.ts';
 
@@ -17,7 +17,7 @@ test('Damocles and Dion share the reset registers, key click and running door pr
   driver.powerOn(sink);
   let sound = freshSound();
   expect(sound.registers).toEqual(registers);
-  const message = emptyNarrative().message;
+  const message = emptyMessage();
   for (const [damocles, dion, ticks] of [
     ['take', 'key_click', 2],
     ['door-start', 'door_moving', 101],
@@ -54,7 +54,7 @@ test('the engines and message pitch retain their recovered title differences', a
     content.sound,
     requestSound(freshSound(), 'engine'),
     0,
-    { ...emptyNarrative().message, age: 1, busy: true, text: 'A'.repeat(48) }
+    { ...emptyMessage(), age: 1, busy: true, text: 'A'.repeat(48) }
   );
   expect(registers[10]).toBe(4);
   expect(sound.registers[10]).toBe(10);

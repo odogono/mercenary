@@ -76,7 +76,7 @@ import {
   type CarryPlace,
   type CarryWorld
 } from './carry.ts';
-import type { DionContent } from './content.ts';
+import type { DionGameplayContent } from './content.ts';
 import { startDebris, stepDebris } from './debris.ts';
 import {
   detectorRate,
@@ -114,7 +114,6 @@ import { requestSound, tickSound, type DionSoundState } from './sound.ts';
 import {
   SessionNarrative,
   readTourcraftResume,
-  sessionContent,
   type TourcraftResume
 } from './talk/engine.ts';
 import {
@@ -154,7 +153,10 @@ import {
   promotedIsland,
   surfaceBody
 } from './tourcraftIslands.ts';
-import { type TourcraftScriptState } from './tourcraftNarrative.ts';
+import {
+  tourcraftService,
+  type TourcraftScriptState
+} from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
 import {
   DION_EXPLOSIVE_ARMED_MODEL,
@@ -375,18 +377,20 @@ const gameplayContent = (
   bodyOffset: number,
   structureDamage: readonly StructureDamage[] = promoted.gameplay
     .initialStructureDamage
-): DionContent => {
+): DionGameplayContent => {
   const world = tourcraftFrameWorld(
     promoted,
     group,
     structureDamage,
     bodyOffset
   );
-  const narrative = sessionContent(promoted);
+  const { messages, panel, presentation, sound } = promoted.legacy;
   return {
-    ...narrative,
-    contentSha256: promoted.contentSha256,
-    service: narrative.service,
+    messages,
+    panel,
+    presentation,
+    service: tourcraftService(promoted),
+    sound,
     world: {
       ...promoted.legacy.world,
       ...world,
@@ -405,10 +409,10 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   private readonly carryWorld: CarryWorld;
   /// Effects the port has not reached yet, for the console (ADR 0064).
   private notes: string[] = [];
-  private readonly metisContent: DionContent;
+  private readonly metisContent: DionGameplayContent;
   /// Each (Body, workspace group) pair's content and frame world, built when first bound.
   /// Keyed by Body as well as group because bare `group 0` is shared across multiple Bodies (#1225).
-  private readonly contents = new Map<string, DionContent>();
+  private readonly contents = new Map<string, DionGameplayContent>();
   private readonly worlds = new Map<string, DionFrameWorld>();
   /// Free Look is an unsaved on-foot Extension (ADR 0059), measured in radians.
   private lookPitch = 0;
@@ -595,7 +599,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   private get expanded(): TourcraftState {
     return this.state.tourcraft!;
   }
-  private contentFor(group: number, bodyOffset: number): DionContent {
+  private contentFor(group: number, bodyOffset: number): DionGameplayContent {
     const key = worldKey(bodyOffset, group);
     let content = this.contents.get(key);
     if (content === undefined) {

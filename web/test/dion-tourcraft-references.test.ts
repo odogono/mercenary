@@ -20,10 +20,27 @@ test('schema 24 saves NorthTalk without interpreter addresses and rejects schema
   expect(saved.schemaVersion).toBe(24);
   expect(saved.snapshot.story.talk.group.length).toBeGreaterThan(0);
   expect(saved.snapshot.snapshot.narrative).toMatchObject({
+    hold: 150,
     pc: null,
     stack: [],
-    timedTarget: null
+    timed: null,
+    timedTarget: null,
+    timerBits: 65_496,
+    wait: 40
   });
+  const decoded = decodeTourcraftRecord(JSON.stringify(saved), content);
+  for (const key of [
+    'hold',
+    'pc',
+    'stack',
+    'timed',
+    'timedTarget',
+    'timerBits',
+    'wait'
+  ]) {
+    expect(session.snapshot.narrative).not.toHaveProperty(key);
+    expect(decoded.snapshot.snapshot.narrative).not.toHaveProperty(key);
+  }
   const old = JSON.stringify({ ...saved, schemaVersion: 23 });
   expect(() => decodeTourcraftRecord(old, content)).toThrow('Start a New Game');
   const storage = new Map([[DION_STORAGE.resume, old]]);
@@ -61,4 +78,29 @@ test('a damaged NorthTalk Group cannot replace the current session', () => {
   );
   expect(result.reason).toBeTruthy();
   expect(result.session.snapshot.tick).toBe(0);
+});
+
+test('schema 24 refuses nonempty interpreter state and inconsistent opening clocks', () => {
+  const session = new TourcraftSession(content);
+  const encoded = encodeTourcraftRecord(
+    content,
+    session.captureResume(),
+    'METIS'
+  );
+  for (const invalid of [
+    { pc: 1 },
+    { stack: [1] },
+    { timed: { remaining: 1, script: 1 } },
+    { timedTarget: 1 },
+    { timerBits: 0 },
+    { wait: 0 },
+    { hold: 0 },
+    { unexpected: 1 }
+  ]) {
+    const saved = JSON.parse(encoded);
+    Object.assign(saved.snapshot.snapshot.narrative, invalid);
+    expect(() =>
+      decodeTourcraftRecord(JSON.stringify(saved), content)
+    ).toThrow();
+  }
 });

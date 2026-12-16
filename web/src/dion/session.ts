@@ -14,7 +14,7 @@ import {
   longitudeAtBodyTime,
   wrapBodyLongitude
 } from '../sky/bodyTime.ts';
-import type { DionContent } from './content.ts';
+import type { DionGameplayContent } from './content.ts';
 import {
   cellBase,
   dionDoorKey,
@@ -146,7 +146,7 @@ export abstract class DionSessionBase<
   protected readonly ticksPerFrame: number;
   protected readonly walkRules: WalkRules;
 
-  constructor(protected content: DionContent) {
+  constructor(protected content: DionGameplayContent) {
     const { opening } = content.world;
     this.tickSeconds = 1 / content.presentation.ticksPerSecond.value;
     this.ticksPerFrame = content.presentation.ticksPerFrame.value;
@@ -766,7 +766,7 @@ export const dionWalkerFrameState = (
 /// The panel with the TAXICARD as a passenger sees it when `passenger` is set.
 export const dionCardPanelView = (
   snapshot: DionSnapshot,
-  content: DionContent,
+  content: DionGameplayContent,
   passenger: boolean
 ): DionPanelView => {
   const [gx, gz] = content.world.opening.groupOrigin;

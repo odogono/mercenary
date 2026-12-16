@@ -48,6 +48,13 @@ export interface DionContent {
   readonly world: DionWorld;
 }
 
+/// The session only consumes gameplay data. Original scripts remain part of
+/// the validated export and its content identity.
+export type DionGameplayContent = Pick<
+  DionContent,
+  'messages' | 'panel' | 'presentation' | 'service' | 'sound' | 'world'
+>;
+
 const labelled = <T>(pathname: string, read: () => T): T => {
   try {
     return read();

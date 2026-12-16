@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { emptyNarrative } from '../src/dion/script.ts';
+import { emptyMessage } from '../src/dion/message.ts';
 import { freshSound, requestSound, tickSound } from '../src/dion/sound.ts';
 import { dionContent } from './dion-documents.ts';
 
@@ -9,7 +9,7 @@ const peak = (samples: Float32Array): number =>
 
 test('runs the recovered level streams and continuation on channel C, key click on B', async () => {
   const content = await dionContent();
-  const message = emptyNarrative().message;
+  const message = emptyMessage();
   let sound = requestSound(freshSound(), 'key_click');
   sound = tickSound(content.sound, sound, 0, message);
   expect(sound.registers[2]).toBe(96);
@@ -37,7 +37,7 @@ test('message tone reads 0,2,3,4,6,7… as eight columns consume six-pixel glyph
   const periods: number[] = [];
   for (let age = 1; age <= 6; age += 1) {
     sound = tickSound(content.sound, sound, 0, {
-      ...emptyNarrative().message,
+      ...emptyMessage(),
       age,
       busy: true,
       text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUV'
@@ -51,7 +51,7 @@ test('message tone reads 0,2,3,4,6,7… as eight columns consume six-pixel glyph
 
 test('runs the door loop at long elapsed times and continues to silent METIS ambient', async () => {
   const content = await dionContent();
-  const message = emptyNarrative().message;
+  const message = emptyMessage();
   let sound = requestSound(freshSound(), 'door_moving');
   sound = tickSound(content.sound, sound, 0, message);
   sound = tickSound(
@@ -73,7 +73,7 @@ test('runs the door loop at long elapsed times and continues to silent METIS amb
 test('restores audible continuous registers without replaying an expired B click', async () => {
   const { createDionChip } = await import('../src/dion/soundChip.ts');
   const content = await dionContent();
-  const message = emptyNarrative().message;
+  const message = emptyMessage();
   const click = tickSound(
     content.sound,
     requestSound(freshSound(), 'key_click'),
