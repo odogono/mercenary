@@ -80,27 +80,27 @@ test('a damaged NorthTalk Group cannot replace the current session', () => {
   expect(result.session.snapshot.tick).toBe(0);
 });
 
-test('schema 24 refuses nonempty interpreter state and inconsistent opening clocks', () => {
+test('schema 24 refuses nonempty interpreter state and inconsistent clocks', () => {
   const session = new TourcraftSession(content);
   const encoded = encodeTourcraftRecord(
     content,
     session.captureResume(),
     'METIS'
   );
-  for (const invalid of [
-    { pc: 1 },
-    { stack: [1] },
-    { timed: { remaining: 1, script: 1 } },
-    { timedTarget: 1 },
-    { timerBits: 0 },
-    { wait: 0 },
-    { hold: 0 },
-    { unexpected: 1 }
-  ]) {
+  for (const [invalid, reason] of [
+    [{ pc: 1 }, 'Incompatible script state'],
+    [{ stack: [1] }, 'Incompatible script state'],
+    [{ timed: { remaining: 1, script: 1 } }, 'Incompatible script state'],
+    [{ timedTarget: 1 }, 'Incompatible script state'],
+    [{ timerBits: 0 }, 'Invalid schema 24 narrative clock'],
+    [{ wait: 0 }, 'Invalid schema 24 narrative clock'],
+    [{ hold: 0 }, 'narrative.hold is not an integer'],
+    [{ unexpected: 1 }, 'narrative: missing or unknown field']
+  ] as const) {
     const saved = JSON.parse(encoded);
     Object.assign(saved.snapshot.snapshot.narrative, invalid);
-    expect(() =>
-      decodeTourcraftRecord(JSON.stringify(saved), content)
-    ).toThrow();
+    expect(() => decodeTourcraftRecord(JSON.stringify(saved), content)).toThrow(
+      reason
+    );
   }
 });

@@ -156,7 +156,7 @@ test('refuses prototype, foreign references, extension keys and phase inconsiste
   }
 });
 
-test('schema 24 timer bits do not affect NorthTalk or a partial tick at midnight', () => {
+test('schema 24 checks the clock after the opening and restores a partial tick at midnight', () => {
   const seed = new TourcraftSession(content);
   seed.advance(11 / 50);
   seed.drainSound();
@@ -173,24 +173,27 @@ test('schema 24 timer bits do not affect NorthTalk or a partial tick at midnight
   for (const timerBits of [1, 0, 65_535, 32_768, 32_767]) {
     const saved = JSON.parse(encoded);
     saved.snapshot.snapshot.narrative.timerBits = timerBits;
-    const control = new TourcraftSession(content, midnight);
-    const restored = new TourcraftSession(
-      content,
-      decodeTourcraftRecord(JSON.stringify(saved), content).snapshot
+    expect(() => decodeTourcraftRecord(JSON.stringify(saved), content)).toThrow(
+      'Invalid schema 24 narrative clock'
     );
+  }
+  const control = new TourcraftSession(content, midnight);
+  const restored = new TourcraftSession(
+    content,
+    decodeTourcraftRecord(encoded, content).snapshot
+  );
+  expect(restored.captureResume()).toEqual(control.captureResume());
+  for (let tick = 0; tick < 50; tick++) {
+    control.advance(tick === 0 ? 0.01 : 0.02);
+    restored.advance(tick === 0 ? 0.01 : 0.02);
+    expect(restored.drainSound()).toEqual(control.drainSound());
     expect(restored.captureResume()).toEqual(control.captureResume());
-    for (let tick = 0; tick < 50; tick++) {
-      control.advance(tick === 0 ? 0.01 : 0.02);
-      restored.advance(tick === 0 ? 0.01 : 0.02);
-      expect(restored.drainSound()).toEqual(control.drainSound());
-      expect(restored.captureResume()).toEqual(control.captureResume());
-      if (tick === 0) {
-        expect(control.snapshot.clock).toEqual({
-          accumulator: 1600,
-          day: 8,
-          seconds: 0
-        });
-      }
+    if (tick === 0) {
+      expect(control.snapshot.clock).toEqual({
+        accumulator: 1600,
+        day: 8,
+        seconds: 0
+      });
     }
   }
 });
