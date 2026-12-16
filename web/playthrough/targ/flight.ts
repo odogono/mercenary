@@ -570,16 +570,6 @@ export const flyToSurfacePoint = async (
       try {
         for (;;) {
           await nextFrame();
-          const wasPitchPulsed = pulsePitchCode !== null;
-          if (pulsePitchCode !== null) {
-            key(pulsePitchCode, false);
-            pulsePitchCode = null;
-          }
-          const wasTurnPulsed = pulseTurnCode !== null;
-          if (pulseTurnCode !== null) {
-            key(pulseTurnCode, false);
-            pulseTurnCode = null;
-          }
           const now = read();
           if (now.attacker && !allowHostile) {
             releaseAll();
@@ -604,6 +594,21 @@ export const flyToSurfacePoint = async (
           }
 
           const dt = Math.max(0, now.elapsed - prev.elapsed);
+          // A render between simulation steps neither samples a pulse nor counts
+          // as a settling frame. Keep the wall timeout live if play stops.
+          if (dt === 0 && performance.now() <= wallDeadline) {
+            continue;
+          }
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
           const dPitch = Math.abs(now.pitch - prev.pitch);
           const dYaw = Math.abs(wrap(now.heading - prev.heading));
           if (
@@ -1039,16 +1044,6 @@ export const flyToColonyCraft = async (
       try {
         for (;;) {
           await nextFrame();
-          const wasPitchPulsed = pulsePitchCode !== null;
-          if (pulsePitchCode !== null) {
-            key(pulsePitchCode, false);
-            pulsePitchCode = null;
-          }
-          const wasTurnPulsed = pulseTurnCode !== null;
-          if (pulseTurnCode !== null) {
-            key(pulseTurnCode, false);
-            pulseTurnCode = null;
-          }
           const now = read();
           if (now.attacker && !allowHostile) {
             releaseAll();
@@ -1073,6 +1068,21 @@ export const flyToColonyCraft = async (
           }
 
           const dt = Math.max(0, now.elapsed - prev.elapsed);
+          // A render between simulation steps neither samples a pulse nor counts
+          // as a settling frame. Keep the wall timeout live if play stops.
+          if (dt === 0 && performance.now() <= wallDeadline) {
+            continue;
+          }
+          const wasPitchPulsed = pulsePitchCode !== null;
+          if (pulsePitchCode !== null) {
+            key(pulsePitchCode, false);
+            pulsePitchCode = null;
+          }
+          const wasTurnPulsed = pulseTurnCode !== null;
+          if (pulseTurnCode !== null) {
+            key(pulseTurnCode, false);
+            pulseTurnCode = null;
+          }
           const dPitch = Math.abs(now.pitch - prev.pitch);
           const dYaw = Math.abs(wrap(now.heading - prev.heading));
           if (
