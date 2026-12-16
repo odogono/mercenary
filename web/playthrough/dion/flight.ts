@@ -175,6 +175,7 @@ export const crossTo = async (
       }
       const trace: string[] = [];
       let sampledAt = 0;
+      let sampledPosition: { x: number; z: number } | undefined;
       let leg: 'approach' | 'centre' | 'leave' = 'leave';
       let last: { x: number; y: number; z: number } | null = null;
       for (;;) {
@@ -242,6 +243,17 @@ export const crossTo = async (
                 : 'Digit5'
         );
         if (performance.now() - sampledAt > 3000) {
+          // A throttle change can coincide with braking on the turn out of
+          // the departure leg. If the craft is still stationary at the next
+          // sample, repeat the selected speed using the player's key.
+          if (
+            setting.startsWith('Digit') &&
+            sampledPosition?.x === at.x &&
+            sampledPosition.z === at.z
+          ) {
+            tap(setting);
+          }
+          sampledPosition = at;
           sampledAt = performance.now();
           trace.push(
             `${leg} ${Math.round(distance)} y${at.y} off ${Math.round(error)}`

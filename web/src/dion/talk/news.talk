@@ -18,7 +18,7 @@ end story
 
 -- $73
 on story topic where topic = "Bil taken"
-  show "PUT ME DOWN - THIS INSTANT" and wait
+  announce [ "PUT ME DOWN - THIS INSTANT" ] and wait
   clear and wait
   deferFor 30 s and wait
   if not held("Bil") then return
@@ -80,7 +80,7 @@ on story topic where topic = "observer"
   ask world to encounter "observer"
   if has("observer") then return
   ask world to mark "observer"
-  show "NEWSFLASH - OBSERVER CRAFT SIGHTED ON VESTA" and wait
+  announce [ "NEWSFLASH - OBSERVER CRAFT SIGHTED ON VESTA" ] and wait
   clear and wait
 end story
 
@@ -90,7 +90,7 @@ on story topic where topic = "air traffic"
   ask world to encounter "air traffic"
   if has("air traffic") then return
   ask world to mark "air traffic"
-  report [ "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!",
+  announce [ "NEWSFLASH - AIR TRAFFIC CONTROL ALERT!",
           "P C BIL FORCES ON EXERCISE MANOUVRES" ] and wait
   clear and wait
 end story
@@ -101,7 +101,7 @@ on story topic where topic = "exceptional activity"
   ask world to encounter "exceptional activity"
   if has("exceptional activity") then return
   ask world to mark "exceptional activity"
-  show "NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA" and wait
+  announce [ "NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA" ] and wait
   clear and wait
 end story
 
@@ -111,7 +111,7 @@ on story topic where topic = "search"
   ask world to encounter "search"
   if has("search") then return
   ask world to mark "search"
-  show "NEWSFLASH - BIL'S FORCES SEEN OVER LOGOS" and wait
+  announce [ "NEWSFLASH - BIL'S FORCES SEEN OVER LOGOS" ] and wait
   clear and wait
 end story
 

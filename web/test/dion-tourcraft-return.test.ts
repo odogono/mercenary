@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
+import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
-import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -250,7 +250,7 @@ test('waiting on METIS after the return runs the election and mining: flags, ava
   expect(BigInt(s.snapshot.cash)).toBeGreaterThan(0n);
   waitTo(61_300);
   expect(s.snapshot.location).toBe(METIS);
-  const set = [9, 13, 15, 23];
+  const set = [9, 15, 23]; // The face is idle after the last message.
   expect(s.snapshot.narrative.flags.map((f, n) => [n, f])).toEqual(
     s.snapshot.narrative.flags.map((_, n) => [n, set.includes(n)])
   );

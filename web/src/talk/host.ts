@@ -73,7 +73,13 @@ export interface TalkTitle<Event> {
   readonly scripts: readonly TalkScript[];
 }
 
-const DISPLAY_OPERATIONS = ['turn', 'show', 'report', 'prompt'] as const;
+const DISPLAY_OPERATIONS = [
+  'turn',
+  'show',
+  'report',
+  'prompt',
+  'announce'
+] as const;
 
 /// A single display call. A turn lets a Run recheck the world at the front
 /// of the queue, just before it submits its next line.
@@ -100,9 +106,10 @@ const blockFor = (
       }
       return { call, lines: [line], operation };
     }
+    case 'announce':
     case 'report': {
       if (arg?.kind !== 'list') {
-        throw new Error('missing report lines');
+        throw new Error(`missing ${operation} lines`);
       }
       const lines = Array.from({ length: arg.length }, (_, at) =>
         arg.index(at + 1).asText()!
@@ -337,6 +344,23 @@ export class TalkHost<Event> {
     ) {
       throw new Error('invalid prompt owner');
     }
+  }
+
+  /// The visible prefix of an announcement, including the current line.
+  /// Derived from the adopted call and cursor so a restore preserves it.
+  get announcement(): readonly string[] | undefined {
+    const head = this.queue[0];
+    return head?.operation === 'announce' && this.started
+      ? head.lines.slice(0, this.started)
+      : undefined;
+  }
+
+  /// A multi-line call owns the display between its lines, even when
+  /// the previous line has finished scrolling before the next frame.
+  get betweenLines(): boolean {
+    return (
+      this.started > 0 && this.started < (this.queue[0]?.lines.length ?? 0)
+    );
   }
 
   get speaker(): string | undefined {
@@ -589,6 +613,15 @@ export class TalkHost<Event> {
 
   private defineDisplay(core: TsCore) {
     return core.defineCapability('display', {
+      announce: {
+        args: [shape.listOf(shape.text)],
+        cost: { fuel: 1 },
+        description: 'Queues a report whose opening lines are announcements.',
+        mode: 'suspending',
+        start: (call, lines) => {
+          this.enqueue(blockFor(call, 'announce', lines));
+        }
+      },
       prompt: {
         args: [shape.text],
         cost: { fuel: 1 },

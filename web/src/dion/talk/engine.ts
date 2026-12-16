@@ -1,7 +1,6 @@
-/// Development-only session adapter. Keeps the simulation's existing flag
+/// Mercenary III gameplay adapter. Keeps the simulation's existing flag
 /// and effect interfaces while NorthTalk owns waits, questions and dialogue.
 import { TALK_SAVE_CODE_UNIT_LIMIT, parseTalkSave } from '../../talk/save.ts';
-import type { DionEngine } from '../engine.ts';
 import { bool, int, list, record, text } from '../read.ts';
 import type { DionResumeRecord } from '../session.ts';
 import type {
@@ -13,12 +12,12 @@ import {
   pollDecimal,
   tourcraftService
 } from '../tourcraftNarrative.ts';
-import { readTourcraftResume as readSimulation } from '../tourcraftRestore.ts';
+import { readSimulation } from '../tourcraftRestore.ts';
 import { DionTalk, type DionTalkSnapshot } from './host.ts';
 import { entries } from './scripts.ts';
 import type { DionWorld } from './worldPort.ts';
 
-// The comparison keeps the simulation and service data without decoding
+// Keep the simulation and service data without decoding
 // programmes or using an original entry address to launch a Run.
 export const sessionContent = (
   content: TourcraftContent
@@ -37,13 +36,17 @@ type Continuation = Omit<DionTalkSnapshot, 'message'> & {
   readonly pending: readonly string[];
 };
 
+export type TourcraftResume = DionResumeRecord & {
+  readonly story: Continuation;
+};
+
 export const readTourcraftResume = (
   value: unknown,
   content: TourcraftContent
-): DionResumeRecord & { story: Continuation } => {
+): TourcraftResume => {
   const { story: raw, ...simulation } = record(value, 'resume');
   const story = record(raw, 'story');
-  const base = readSimulation(simulation, content, 'talk');
+  const base = readSimulation(simulation, content);
   const talk = parseTalkSave(story['talk'], 'story.talk');
   const answer =
     story['answer'] === null ? null : text(story['answer'], 'answer');
@@ -153,24 +156,14 @@ export class SessionNarrative extends TourcraftNarrative {
   private pending: string[] = [];
   private answer: string | null = null;
 
-  override get hasTimedContinuation(): boolean {
+  get hasTimedContinuation(): boolean {
     return this.talk.deferred;
   }
-  override step(action: () => void): void {
+  step(action: () => void): void {
     this.talk.step(action);
   }
 
-  override connect(
-    content: TourcraftContent,
-    restore?: DionResumeRecord
-  ): void {
-    const saved = (
-      restore as (DionResumeRecord & { story: Continuation }) | undefined
-    )?.story;
-    this.initialize(content, saved);
-  }
   initialize(content: TourcraftContent, saved?: Continuation): void {
-    this.state = { ...this.state, pc: null, stack: [] };
     this.pending = [...(saved?.pending ?? [])];
     this.answer = saved?.answer ?? null;
     this.opening = saved?.opening ?? true;
@@ -184,7 +177,7 @@ export class SessionNarrative extends TourcraftNarrative {
       this.worldPort()
     );
   }
-  override continuation() {
+  continuation() {
     const { messagePlaying, talk, ticks } = this.talk.captureSaveSnapshot();
     return {
       story: {
@@ -247,9 +240,13 @@ export class SessionNarrative extends TourcraftNarrative {
           request: 0xff_00 | lookup(patrols, name)
         }),
       has: name =>
-        name === 'Bil imprisoned'
-          ? this.bilInLogosPrison()
-          : Boolean(this.state.flags[lookup(facts, name)]),
+        name === 'departure'
+          ? this.taxiPassenger() ||
+            this.pending.includes('Outward TOURCRAFT') ||
+            this.pending.includes('Return TOURCRAFT')
+          : name === 'Bil imprisoned'
+            ? this.bilInLogosPrison()
+            : Boolean(this.state.flags[lookup(facts, name)]),
       held: name => this.held(lookup(items, name)),
       issueKey: () =>
         this.effects.push({ bit: 7, kind: 'objectBit', set: true, slot: 34 }),
@@ -285,10 +282,16 @@ export class SessionNarrative extends TourcraftNarrative {
   protected override admits(script: number): boolean {
     return entries.has(script);
   }
-  override start(id: number): boolean {
+  start(id: number): boolean {
     const topic = entries.get(id);
     const bits = new Map(this.state.availabilityBytes).get(id) ?? 0;
     if (!topic || !(bits & 128)) {
+      return false;
+    }
+    // Pickup and location triggers share one waiting slot. A later
+    // eligible request replaces it without spending either once-only bit.
+    if (bits & 32 && this.talk.active) {
+      this.state = { ...this.state, queued: id };
       return false;
     }
     if (!(bits & 64)) {
@@ -298,7 +301,7 @@ export class SessionNarrative extends TourcraftNarrative {
     this.publish();
     return true;
   }
-  override startDriverScript(
+  startDriverScript(
     _records: readonly DriverScriptRecord[],
     key: number,
     origin: number,
@@ -308,7 +311,7 @@ export class SessionNarrative extends TourcraftNarrative {
     this.talk.deliver({ destination, key, kind: 'taxiStarted', origin });
     this.publish();
   }
-  override top(seconds: number): void {
+  top(seconds: number): void {
     if (this.aboard && !this.taxiPassenger()) {
       this.aboard = false;
       this.talk.deliver({ kind: 'left' });
@@ -319,7 +322,7 @@ export class SessionNarrative extends TourcraftNarrative {
       this.start(0x13);
     }
   }
-  override tick(): void {
+  tick(): void {
     this.talk.tick();
     this.state = {
       ...this.state,
@@ -328,13 +331,13 @@ export class SessionNarrative extends TourcraftNarrative {
       wait: (this.state.wait + 1) & 65_535
     };
   }
-  override frame(): void {
+  frame(): void {
     if (this.opening) {
       this.opening = false;
       this.start(0x19);
     }
     const asking = this.talk.asking;
-    if (this.state.queued !== null) {
+    if (this.state.queued !== null && !this.talk.active) {
       const id = this.state.queued;
       this.state = { ...this.state, queued: null };
       this.start(id);
@@ -372,11 +375,3 @@ export class SessionNarrative extends TourcraftNarrative {
     }
   }
 }
-
-export const engine = {
-  readTourcraftResume,
-  recordLimit,
-  schemaVersion,
-  sessionContent,
-  SessionNarrative
-} satisfies DionEngine;

@@ -11,16 +11,8 @@ import {
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   TourcraftNarrative,
-  tourcraftNarrativeContent,
-  type TourcraftScriptState
-} from '../src/dion/tourcraftNarrative.ts';
-import {
-  decodeTourcraftRecord,
-  encodeTourcraftRecord,
-  tourcraftWhere
-} from '../src/dion/tourcraftSave.ts';
-import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { frames, until } from './dion-journey.ts';
+  tourcraftNarrativeContent
+} from './dion-original/tourcraftNarrative.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 /// #1262: at a Taxi's Start, `$4DBF4` looks the taxi's key, origin and destination up in the
@@ -164,6 +156,39 @@ const restoreTalk = (
   return comparison(turnDriver, JSON.parse(encoded));
 };
 
+const cadence = content.presentation.ticksPerFrame.value;
+const drive = (talk: DionTalk, count: number): string[] => {
+  const lines: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const serial = talk.message.serial;
+    for (let tick = 0; tick < cadence; tick++) {
+      talk.tick();
+    }
+    talk.frame();
+    if (talk.message.serial !== serial) {
+      lines.push(talk.message.text);
+    }
+  }
+  return lines;
+};
+
+test('a document row cannot split a report between the last scroll tick and the next frame', () => {
+  const talk = comparison(() => {});
+  talk.deliver({ kind: 'story', topic: 'Dooberry' });
+  expect(talk.message.text).toContain('CHIEF CLERK');
+  for (let i = 0; i < 300 && talk.message.busy; i++) {
+    talk.tick();
+  }
+  expect(talk.message.busy).toBe(false);
+  for (const current of [talk, restoreTalk(talk)]) {
+    expect(current.present('DOCUMENT ROW', 200, false)).toBe(false);
+    current.frame();
+    expect(current.message.text).toBe(
+      'WE ONLY HEARD THIS MORNING OF YOUR PRESENCE'
+    );
+  }
+});
+
 describe('TOLOSA Talk Script', () => {
   const outbound = {
     destination: 0x12,
@@ -172,22 +197,6 @@ describe('TOLOSA Talk Script', () => {
     origin: 1
   } as const;
   const inbound = { ...outbound, destination: 1, origin: 0x12 };
-  const cadence = content.presentation.ticksPerFrame.value;
-  const drive = (talk: DionTalk, count: number): string[] => {
-    const lines: string[] = [];
-    for (let i = 0; i < count; i++) {
-      const serial = talk.message.serial;
-      for (let tick = 0; tick < cadence; tick++) {
-        talk.tick();
-      }
-      talk.frame();
-      if (talk.message.serial !== serial) {
-        lines.push(talk.message.text);
-      }
-    }
-    return lines;
-  };
-
   test('covers exactly the TOLOSA entries from the promoted Driver Script records', () => {
     const entries = promoted.driverScripts
       .filter(r => r.key === TOLOSA_KEY)
@@ -389,49 +398,21 @@ describe('CHALDEA', () => {
     expect(vm.state.flags[6]).toBe(false);
   });
 
-  test('a Save made on foot with a continuation pending loads, and the continuation then ends', () => {
-    const s = new TourcraftSession(promoted);
-    frames(s);
-    const target = content.scripts.entries.get(0x55)!;
-    const internal = s as unknown as {
-      narrative: TourcraftNarrative;
-      state: TourcraftSession['snapshot'];
-    };
-    // The ring's first continuation, as `$55`'s `$26` arms it.
-    const arm = content.scripts.routines
-      .flatMap(r => r.instructions)
-      .filter(i => i.address >= target && i.op === 0x26)
-      .sort((a, b) => a.address - b.address)[0]!;
-    const ring = 0x6_fd_44 + arm.operands[1]!;
-    expect(ring).toBe(0x7_17_fa);
-    internal.narrative.state = {
-      ...internal.narrative.state,
-      timedTarget: ring,
-      timerBits: 500
-    };
-    internal.state = {
-      ...internal.state,
-      narrative: internal.narrative.state
-    };
-    s.deliverEvents(() => true);
-    const restored = new TourcraftSession(
-      promoted,
-      decodeTourcraftRecord(
-        encodeTourcraftRecord(promoted, s.captureResume(), tourcraftWhere(s)),
-        promoted
-      ).snapshot
-    );
-    expect(restored.snapshot).toEqual(s.snapshot);
-    const timed = () =>
-      (restored.snapshot.narrative as TourcraftScriptState).timedTarget;
-    expect(timed()).toBe(ring);
-    // On foot the continuation's `$2B` fails once the opening's script has finished: it says
-    // nothing and arms no further line.
-    until(restored, () => timed() !== ring, 3000);
-    // It went straight to the shared return.
-    frames(restored, 30);
-    expect(restored.snapshot.narrative.flags[6]).toBe(false);
-    expect(timed()).toBeNull();
+  test('leaving during a robot delay survives a Save and stops the chatter', () => {
+    const { destination, key, origin } = promoted.driverScripts.find(
+      r => r.script === 0x55
+    )!;
+    const talk = comparison(() => {});
+    talk.deliver({ destination, key, kind: 'taxiStarted', origin });
+    for (let i = 0; i < 500 && !talk.deferred; i++) {
+      drive(talk, 1);
+    }
+    expect(talk.deferred).toBe(true);
+    talk.deliver({ kind: 'left' });
+    const restored = restoreTalk(talk);
+    expect(drive(restored, 300)).toEqual([]);
+    expect(restored.deferred).toBe(false);
+    expect(restored.active).toBe(false);
   });
 });
 

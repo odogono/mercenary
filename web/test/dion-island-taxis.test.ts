@@ -11,8 +11,7 @@ import {
   parseDionConsoleCommand
 } from '../src/dion/console.ts';
 import type { DionResumeRecord } from '../src/dion/session.ts';
-import type { TourcraftScriptState } from '../src/dion/tourcraftNarrative.ts';
-import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
+import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -295,16 +294,13 @@ describe('TOLOSA ENTERPRISE BASE', () => {
     }
     // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
     until(s, () => !s.snapshot.narrative.flags[6], 5000);
-    s.spyStarts();
     press(s, 'star');
-    // The first trip's Driver Script, once only (#1262).
-    expect(s.starts).toEqual([
-      { aboard: true, cell: 0x01, script: 0x35, started: true }
-    ]);
+    const lines = new Set<string>();
     const points: number[] = [];
     until(
       s,
       () => {
+        lines.add(s.snapshot.narrative.message.text);
         const index = taxi(s, 16).routeIndex;
         if (points.at(-1) !== index) {
           points.push(index);
@@ -315,6 +311,7 @@ describe('TOLOSA ENTERPRISE BASE', () => {
       },
       2000
     );
+    expect(lines.has("HELLO - YOU'RE MR BIL'S GUEST")).toBe(true);
     expect(points).toEqual([0, 1, 2, 3, 4, 5, 6]);
     press(s, 'leave');
     expect(s.aboard).toBe(false);
@@ -386,13 +383,8 @@ describe('VESTA Politburo City', () => {
     });
     // A Start while another script runs is dropped (`$55A1A`): let the arrival's finish.
     until(s, () => !s.snapshot.narrative.flags[6], 5000);
-    s.spyStarts();
     press(s, 'star');
     expect(fleet(s).ride.start).toBe(true);
-    // Slot 17's Driver Script for any trip from here (#1262).
-    expect(s.starts).toEqual([
-      { aboard: true, cell: 0x47, script: 0x6d, started: true }
-    ]);
     until(
       s,
       () => s.snapshot.narrative.message.text === "OK - WE'RE ON OUR WAY",
@@ -633,6 +625,13 @@ describe('a Location Trigger aboard a taxi', () => {
     press(s, 'star');
     until(
       s,
+      () =>
+        s.snapshot.narrative.message.text ===
+        'THANKYOU - I HOPE YOU HAD A GOOD FLIGHT IN',
+      200
+    );
+    until(
+      s,
       () => fleet(s).ride.destination === 0 && fleet(s).counter === TAXI_WAIT,
       2000
     );
@@ -640,15 +639,12 @@ describe('a Location Trigger aboard a taxi', () => {
     expect(s.snapshot.cell).toBe(0x52);
     // Start from (6,0) first plays the LOGOS driver's once-only `$38` (#1262).
     expect(s.starts).toEqual([
-      { aboard: true, cell: 0x06, script: 0x38, started: true },
       { aboard: true, cell: 0x32, script: 0x8a, started: true }
     ]);
   });
 });
 
 const ride = (v: DionResumeRecord) => saved(v, 'tourcraft', 'buses', 'ride');
-const timed = (s: TourcraftSession) =>
-  (s.snapshot.narrative as TourcraftScriptState).timedTarget;
 
 /// #1257: a Save at each point of a taxi ride resumes to the uninterrupted run's on-foot
 /// endpoint, Session State for Session State.
@@ -739,11 +735,11 @@ describe('Save and Resume aboard a taxi', () => {
         () => s.snapshot.narrative.message.text === "I'M ASSURED IT'S THIS WAY",
         400
       );
-      until(s, () => timed(s) !== null, 200);
+      until(s, () => s.hasTimedContinuation, 200);
     });
     expect(r.run.aboard).toBe(true);
     expect(fleet(r.run).ride.fare).toBe(0x2_11_51);
-    expect(timed(r.run)).not.toBeNull();
+    expect(r.run.hasTimedContinuation).toBe(true);
     r.save();
     // CHALDEA's list holds taxis past slot 19, and B admits only those below 20.
     r.run.deliverEvents(() => true);

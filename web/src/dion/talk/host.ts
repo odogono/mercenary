@@ -1,4 +1,4 @@
-/// Dion’s NorthTalk comparison host translates story and Taxi events, head turns and message timing.
+/// Dion’s NorthTalk host translates story and Taxi events, head turns and message timing.
 import { list, text } from '@northtalk/ts/lean';
 
 import { TalkHost, type TalkDisplay } from '../../talk/host.ts';
@@ -31,7 +31,6 @@ export interface DionTalkSnapshot {
   readonly ticks: number;
 }
 
-/// Comparison host only. The production session still runs TourcraftNarrative.
 export class DionTalk implements TalkDisplay {
   private readonly host: TalkHost<StoryEvent>;
   private readonly panel: DionContent['panel'];
@@ -48,9 +47,14 @@ export class DionTalk implements TalkDisplay {
     return this.playing;
   }
 
-  /// A clearing line occupies the bar without animating the driver's face.
+  /// The first clear in a bulletin restores ordinary face animation.
+  /// Both the clearing line and the announcement itself keep the face idle.
   get speaking(): boolean {
-    return this.bar.busy && this.bar.text.trim().length > 0;
+    return (
+      this.bar.busy &&
+      this.bar.text.trim().length > 0 &&
+      !this.host.announcement?.every(line => line.trim().length > 0)
+    );
   }
 
   constructor(
@@ -148,7 +152,7 @@ export class DionTalk implements TalkDisplay {
   }
 
   present(line: string, hold: number, scrollsOut: boolean): boolean {
-    if (this.playing || this.host.inputOwner) {
+    if (this.bar.busy || this.host.inputOwner || this.host.betweenLines) {
       return false;
     }
     this.bar = startMessage(this.bar, line, hold, scrollsOut);

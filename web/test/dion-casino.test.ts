@@ -187,20 +187,6 @@ class CasinoSession extends TourcraftSession {
       }
     };
   }
-  idleNarrative(): void {
-    const flags = [...this.narrative.state.flags];
-    flags[6] = false;
-    this.narrative.state = {
-      ...this.narrative.state,
-      flags,
-      message: { ...this.narrative.state.message, busy: false, text: '' },
-      pc: 0x6_ff_54,
-      queued: null,
-      stack: [],
-      wait: 0
-    };
-    this.state = { ...this.state, narrative: this.narrative.state };
-  }
   runTrigger(cell: number, region: number): void {
     const rows = this.promoted.locationTriggers.get(BACCHUS_GROUP) ?? [];
     if (region === 0xff) {
@@ -235,7 +221,7 @@ const collectMessages = (
     }
     if (
       i > 10 &&
-      session.snapshot.narrative.pc === 0x6_ff_54 &&
+      !session.snapshot.narrative.flags[6] &&
       !session.snapshot.narrative.message.busy &&
       session.snapshot.narrative.queued === null
     ) {
@@ -277,9 +263,9 @@ describe('BACCHUS admission, structures, services and Location Triggers (#1195)'
       [0x31, 'WHEEL OF FORTUNE']
     ] as const) {
       const session = new CasinoSession(content);
-      frames(session, 6);
+      frames(session, 500);
+      session.deliverEvents(() => true);
       session.switchToBody('BACCHUS');
-      session.idleNarrative();
       session.setFlags({ [FLAG_REGISTERED_CANDIDATE]: true });
       session.setPoll(50);
       session.runTrigger(cell, 1);
@@ -293,9 +279,9 @@ describe('BACCHUS admission, structures, services and Location Triggers (#1195)'
 
   test('UNCLES CASINO surface trigger ($8D) activates encounter programme 32 ($DF) and survives Save/Resume', () => {
     const session = new CasinoSession(content);
-    frames(session, 6);
+    frames(session, 500);
+    session.deliverEvents(() => true);
     session.switchToBody('BACCHUS');
-    session.idleNarrative();
     session.runTrigger(0x31, 0xff);
     until(
       session,
@@ -453,9 +439,9 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
 
   test('Script $76 flag $17=1 guard prints BROKEN THE BANK without setting flag $10 or swapping Bil', () => {
     const session = new CasinoSession(content);
-    frames(session, 6);
+    frames(session, 500);
+    session.deliverEvents(() => true);
     session.switchToBody('BACCHUS');
-    session.idleNarrative();
     session.setCash('001000000000');
     session.setFlags({ [FLAG_BIL_PRESIDENT]: true });
     const bilBefore = session.snapshot.tourcraft!.residents.find(

@@ -326,7 +326,7 @@ on drive trip, route
   end if
   -- $33
   if route = "Prison release" then
-    wait 1700 ms
+    wait 1900 ms
     if trips is not trip then return
     speak trip, "THANKYOU - MR P C BIL HAS PRE-PAID FOR THIS TRIP" and wait
     wait 2800 ms
@@ -369,6 +369,8 @@ on drive trip, route
     wait 3700 ms
     if trips is not trip then return
     speak trip, "PRESS 'B' TO BOARD THE SPACECRAFT" and wait
+    wait 440 ms
+    if trips = trip then show " " and wait
     return
   end if
   -- $34

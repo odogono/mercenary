@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type {
   DionNarrative,
   DionScriptState
-} from '../../../web/src/dion/script.ts';
+} from '../../../web/test/dion-original/script.ts';
 import type { DionSnapshot } from '../../../web/src/dion/session.ts';
 import { loadTourcraftContent } from '../../../web/src/dion/tourcraftContent.ts';
 import { TaxiFaceModel } from './taxi-face-model.ts';
@@ -220,7 +220,7 @@ export const auditTaxiTimedFaceClasses = async ({
   return withTaxiSource(async source => {
     const { DionNarrative: Interpreter } = (await import(
       join(source.root, 'web/src/dion/script.ts')
-    )) as typeof import('../../../web/src/dion/script.ts');
+    )) as typeof import('../../../web/test/dion-original/script.ts');
     const interpreter = new Interpreter(source.content);
     const controls = source.dionControlCaptures(source.content);
     const additional = [0, 10, 1107, 6003].map(tick => {

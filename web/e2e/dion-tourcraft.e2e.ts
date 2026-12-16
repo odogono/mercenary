@@ -11,11 +11,6 @@ import { payloadBytes } from '../test/payload-bytes.ts';
 import { continueTourcraft } from '../test/tourcraft-journey.ts';
 import { installDionClock } from './dion-clock.ts';
 
-// Node builds the control sequence with the original engine. The E2E
-// server can independently select NorthTalk for the browser.
-const browserSchema =
-  process.env['DION_TALK'] === '1' ? 24 : TOURCRAFT_SAVE_SCHEMA_VERSION;
-
 // The witness contains controls and durations only. The production browser
 // receives real keys; no session, pose, time-of-day or admission is injected.
 const content = await loadTourcraftContent(async path => {
@@ -218,7 +213,7 @@ test('production keyboard journey, flight Save/Load and reload Resume through au
             localStorage.getItem('mercenary.browser-shell.dion.save.v1.slot-1')!
           )
         );
-        expect(saved.schemaVersion).toBe(browserSchema);
+        expect(saved.schemaVersion).toBe(TOURCRAFT_SAVE_SCHEMA_VERSION);
         expect(saved.snapshot.snapshot.tourcraft.flight.frameWord).toBe(256);
         await page.locator('[data-slot="1"] [data-action="load"]').click();
         await expect(screen).toHaveAttribute('data-tick', String(target));
@@ -266,12 +261,12 @@ test('production keyboard journey, flight Save/Load and reload Resume through au
   await expect(page.locator('#failure')).toBeHidden();
 });
 
-test('prototype Resume refusal preserves its record until explicit New Game', async ({
+test('schema 23 Resume refusal preserves its record until explicit New Game', async ({
   page
 }) => {
   const prototype = JSON.stringify({
     identity: { title: 'dion' },
-    schemaVersion: 1
+    schemaVersion: 23
   });
   await page.addInitScript(
     value =>
@@ -304,5 +299,5 @@ test('prototype Resume refusal preserves its record until explicit New Game', as
         localStorage.getItem('mercenary.browser-shell.dion.session-resume.v1')
       ))!
     ).schemaVersion
-  ).toBe(browserSchema);
+  ).toBe(TOURCRAFT_SAVE_SCHEMA_VERSION);
 });

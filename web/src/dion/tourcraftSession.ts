@@ -89,7 +89,6 @@ import {
   stepFruitMachine,
   stepWheelOfFortune
 } from './devices.ts';
-import { engine } from './engine.ts';
 import { dionEnhancedScene, type DionEnhancedScene } from './enhancedScene.ts';
 import {
   cellBase,
@@ -112,6 +111,12 @@ import {
   type DionSnapshot
 } from './session.ts';
 import { requestSound, tickSound, type DionSoundState } from './sound.ts';
+import {
+  SessionNarrative,
+  readTourcraftResume,
+  sessionContent,
+  type TourcraftResume
+} from './talk/engine.ts';
 import {
   flightForGroup,
   residenceYaw,
@@ -149,10 +154,7 @@ import {
   promotedIsland,
   surfaceBody
 } from './tourcraftIslands.ts';
-import {
-  type TourcraftNarrative,
-  type TourcraftScriptState
-} from './tourcraftNarrative.ts';
+import { type TourcraftScriptState } from './tourcraftNarrative.ts';
 import { updateTourcraftOwners } from './tourcraftOwners.ts';
 import {
   DION_EXPLOSIVE_ARMED_MODEL,
@@ -175,8 +177,6 @@ import {
 } from './tourcraftState.ts';
 import { dionFlightEye, dionFlightView } from './tourcraftView.ts';
 import { dionCellStructure, readDionOpening } from './world.ts';
-
-const { readTourcraftResume, sessionContent, SessionNarrative } = engine;
 
 /// Ticks a frame takes while the EAGLE is flown (ADR 0058, #837): the #609 airborne slot-1
 /// probe's four VBLs a frame, the same as Damocles's pass (ADR 0051).
@@ -401,7 +401,7 @@ const gameplayContent = (
 /// The expanded Gameplay Session: the shared walking session with every island's taxis and
 /// buses (`buses.ts`), flight, Body binding, campaign and atomic reentry.
 export class TourcraftSession extends DionSessionBase<DionSnapshot> {
-  protected override narrative: TourcraftNarrative;
+  protected override narrative: SessionNarrative;
   private readonly carryWorld: CarryWorld;
   /// Effects the port has not reached yet, for the console (ADR 0064).
   private notes: string[] = [];
@@ -427,12 +427,10 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   }
   constructor(
     readonly promoted: TourcraftContent,
-    restore?: DionResumeRecord
+    saved?: DionResumeRecord
   ) {
     const content = gameplayContent(promoted, 3, 60);
-    if (restore) {
-      restore = readTourcraftResume(restore, promoted);
-    }
+    const restore = saved && readTourcraftResume(saved, promoted);
     super(content);
     this.carryWorld = tourcraftCarryWorld(promoted, slot => {
       const resident = this.state.tourcraft?.residents.find(
@@ -587,7 +585,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       this.publishBuses();
       this.settleTransporter();
     }
-    this.narrative.connect?.(promoted, restore);
+    this.narrative.initialize(promoted, restore?.story);
     this.state = { ...this.state, narrative: this.narrative.state };
     // Validate/rebuild without refreshing the preceding-frame candidate or
     // consuming the mailbox. All first readers use the saved face selection.
@@ -1422,8 +1420,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       !this.deathMessage &&
       !this.narrative.state.message.busy
     ) {
-      this.narrative.idMessage(0x21);
-      this.deathMessage = true;
+      this.deathMessage = this.narrative.idMessage(0x21);
       this.state = { ...this.state, narrative: this.narrative.state };
     }
     this.state = {
@@ -2184,7 +2181,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         documentItems(this.promoted.head, reading.slot)[reading.item]?.rows ??
         [];
       const last = reading.row >= rows.length - 1;
-      this.narrative.present(rows[reading.row] ?? '', last);
+      if (!this.narrative.present(rows[reading.row] ?? '', last)) {
+        return;
+      }
       const pendingBallotScript =
         last && (reading.slot === 162 || reading.slot === 190)
           ? reading.item === 0
@@ -4652,7 +4651,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       }
     };
   }
-  override captureResume(): DionResumeRecord {
+  override captureResume(): TourcraftResume {
     const record = super.captureResume();
     const level = this.levelView();
     const [world, view] = this.frameInputs();
@@ -4667,7 +4666,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           }).candidate;
     return {
       ...record,
-      ...this.narrative.continuation?.(),
+      ...this.narrative.continuation(),
       snapshot: {
         ...record.snapshot,
         candidate,

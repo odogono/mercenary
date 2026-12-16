@@ -4,6 +4,7 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import {
   boardOpeningTaxi,
+  comparableResume,
   frames,
   loadTestTourcraftContent,
   press,
@@ -166,8 +167,12 @@ test('preserves unconsumed B and retries the render-selected candidate for ten f
   for (const s of [session, saved, pending]) {
     s.deliverEvents(() => true);
   }
-  expect(saved.captureResume()).toEqual(session.captureResume());
-  expect(pending.captureResume()).toEqual(session.captureResume());
+  expect(comparableResume(saved.captureResume())).toEqual(
+    comparableResume(session.captureResume())
+  );
+  expect(comparableResume(pending.captureResume())).toEqual(
+    comparableResume(session.captureResume())
+  );
 });
 
 test('opens the prison door one unit per substep and latches after the extra step', async () => {
@@ -193,7 +198,9 @@ test('opens the prison door one unit per substep and latches after the extra ste
     latch: 'open',
     openUnits: 142
   });
-  expect(saved.captureResume()).toEqual(session.captureResume());
+  expect(comparableResume(saved.captureResume())).toEqual(
+    comparableResume(session.captureResume())
+  );
 });
 
 test('refuses exponent ten, then admits at exponent nine within the retry window', async () => {
@@ -259,5 +266,7 @@ test('refuses exponent ten, then admits at exponent nine within the retry window
   expect(taxi(session).passenger).toBe(true);
   session.deliverEvents(() => true);
   saved.deliverEvents(() => true);
-  expect(saved.captureResume()).toEqual(session.captureResume());
+  expect(comparableResume(saved.captureResume())).toEqual(
+    comparableResume(session.captureResume())
+  );
 });

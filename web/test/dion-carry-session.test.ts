@@ -244,16 +244,8 @@ class PickupSession extends TourcraftSession {
     this.state = { ...this.state, candidate: { distance: 0, exponent, slot } };
   }
   idle() {
-    const flags = [...this.narrative.state.flags];
-    flags[6] = false;
-    this.narrative.state = {
-      ...this.narrative.state,
-      flags,
-      message: { ...this.narrative.state.message, busy: false },
-      pc: 0x6_ff_54,
-      stack: []
-    };
-    this.state = { ...this.state, narrative: this.narrative.state };
+    frames(this, 500);
+    this.drainSound();
   }
 }
 
@@ -281,7 +273,7 @@ for (const [slot, script] of [
         content
       ).snapshot
     );
-    for (let i = 0; i < 450; i++) {
+    for (let i = 0; i < 500; i++) {
       frames(session);
       frames(restored);
       session.drainSound();
@@ -296,12 +288,7 @@ for (const [slot, script] of [
       new TourcraftSession(content, continued.snapshot).captureResume()
     ).toEqual(session.captureResume());
     if (slot === 218) {
-      expect(
-        (
-          session.snapshot
-            .narrative as import('../src/dion/tourcraftNarrative.ts').TourcraftScriptState
-        ).timedTarget
-      ).not.toBeNull();
+      expect(session.hasTimedContinuation).toBe(true);
     }
     if (slot === 127) {
       expect(resident(session, 97).model).toBe(316);

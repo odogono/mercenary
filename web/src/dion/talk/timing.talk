@@ -5,3 +5,8 @@ on deferFor duration
     after duration then
   end wait
 end deferFor
+
+-- The opening lines of a bulletin leave the face idle until a clear.
+on announce lines
+  ask display to announce lines and wait
+end announce

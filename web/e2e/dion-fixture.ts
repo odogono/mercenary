@@ -13,6 +13,7 @@ import {
   applyDionControl,
   dionControlCaptures
 } from '../test/dion-controls.ts';
+import { comparableResume } from '../test/dion-resume.ts';
 import { boardOpeningTaxi, frames, press, until } from '../test/dion-steps.ts';
 import { taxiRide } from '../test/tourcraft-journey.ts';
 
@@ -130,7 +131,10 @@ const api = {
         throw new Error(`${name}: ${read.reason}`);
       }
       const resumed = read.session;
-      if (stateText(uninterrupted.captureResume()) !== stateText(record)) {
+      if (
+        stateText(comparableResume(uninterrupted.captureResume())) !==
+        stateText(comparableResume(record))
+      ) {
         throw new Error(`${name}: control differs`);
       }
       const expectedPanel = panelPixels(uninterrupted);

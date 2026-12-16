@@ -275,7 +275,7 @@ const drainIdle = (s: TourcraftSession, maxFrames = 400): string[] => {
       seen.push(s.snapshot.narrative.message.text);
     }
     const n = narrativeOf(s);
-    if (!n.flags[6] && !n.message.busy && n.pc === null) {
+    if (!n.flags[6] && !n.message.busy && n.queued === null) {
       break;
     }
   }
@@ -623,11 +623,11 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(immediateMsgs).toEqual([]);
     expect(narrativeOf(s).flags[FLAG_WON]).toBe(true);
     expect(narrativeOf(s).flags[FLAG_TAX_SWINDLE]).toBe(false);
-    expect(narrativeOf(s).timedTarget).toBe(0x7_5f_e6);
+    expect(s.hasTimedContinuation).toBe(true);
 
     // Save/Resume mid-wait during the 3,000-tick continuation.
     const resumed = roundTrip(s);
-    expect(narrativeOf(resumed).timedTarget).toBe(0x7_5f_e6);
+    expect(resumed.hasTimedContinuation).toBe(true);
 
     // Advance 3,000 ticks (~275 foot frames) + continuation playback.
     const laterMsgs = collectMessages(resumed, 480);
