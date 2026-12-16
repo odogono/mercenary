@@ -1,0 +1,70 @@
+-- Shared Dion dialogue runs in the calling script, including its key waits.
+use show, clear, prompt from dialogue
+
+function has fact
+  ask world for has fact
+  return it
+end has
+
+function held item
+  ask world for held item
+  return it
+end held
+
+-- A timed continuation ($26) yields the foreground until its deadline.
+-- Ordinary waits keep it, including pauses between lines and head turns.
+on deferFor duration
+  wait for
+    after duration then
+  end wait
+end deferFor
+
+-- The opening lines of a bulletin leave the face idle until a clear.
+on announce lines
+  ask display to announce lines and wait
+end announce
+
+-- Take answers from the start of the question. The ten seconds start
+-- when the reading hold ends, at the original 500 ticks.
+on askPlayer question
+  prompt question and wait
+  wait for
+    when pressed key where key is in ["Y", "O"] then
+      ask world to click
+      return true
+    when pressed "N" then
+      ask world to click
+      return false
+    after 10 s then
+      return false
+  end wait
+end askPlayer
+
+function playerName
+  ask world for playerName
+  return it
+end playerName
+
+function rating
+  ask world for rating
+  return it
+end rating
+
+function bilRating
+  ask world for bilRating
+  return it
+end bilRating
+
+function poll
+  return `P C BIL ${bilRating()}% - ${playerName()} ${rating()}%`
+end poll
+
+on announcePoll
+  announce [`POLL UPDATE: ${poll()}`] and wait
+  clear and wait
+end announcePoll
+
+on speakPoll
+  show `POLL UPDATE: ${poll()}` and wait
+  clear and wait
+end speakPoll

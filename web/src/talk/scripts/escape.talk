@@ -12,8 +12,8 @@ script variable annoyed = false
 
 script variable boardings = 0
 
-on boarded craft where craft = "ship"
-  put boardings + 1 into boardings
+on boarded "ship"
+  add 1 to boardings
   put boardings into boarding
   ask display to turn and wait
   if boarding is not boardings or not aboard() then return
@@ -29,15 +29,15 @@ on boarded craft where craft = "ship"
     ask world for here
     if it is not "surface" then
       wait for
-        when entered room where room = "surface" then
-        when left craft where craft = "ship" then
+        when entered "surface" then
+        when left "ship" then
           clear and wait
           return
       end wait
     end if
     wait 167 ms
-    canLaunch and wait
-    if not it then
+    canLaunch into ready and wait
+    if not ready then
       show "NOVADRIVE REQUIRED" and wait
       clear and wait
       return
@@ -50,15 +50,15 @@ on boarded craft where craft = "ship"
       return
     end if
     wait for
-      when pressed key where key = "Y" then
-      when left craft where craft = "ship" then
+      when pressed "Y" then
+      when left "ship" then
         clear and wait
         return
     end wait
     ask world for here
     if it is "surface" then
-      canLaunch and wait
-      if it then exit repeat
+      canLaunch into ready and wait
+      if ready then exit repeat
     end if
   end repeat
   ask world for advertIntact
@@ -104,8 +104,8 @@ end aboard
 -- The ship needs a Novadrive, unless it was hired with one. A handler, not a
 -- function, since asking commerce suspends.
 on canLaunch
-  send isHired to commerce and wait
-  if it then return true
+  send isHired to commerce into hired and wait
+  if hired then return true
   ask world for carries "novadrive"
   return it
 end canLaunch

@@ -1,38 +1,10 @@
 -- The election, presidential decisions and ways to defeat Bil.
 use show, report, clear from dialogue
-
-function playerName
-  ask world for playerName
-  return it
-end playerName
-
-function has fact
-  ask world for has fact
-  return it
-end has
-
-function held item
-  ask world for held item
-  return it
-end held
-
-function rating
-  ask world for rating
-  return it
-end rating
-
-function bilRating
-  ask world for bilRating
-  return it
-end bilRating
-
-on announcePoll
-  announce [ "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
-  clear and wait
-end announcePoll
+use has, held, announce, deferFor, announcePoll from dion
+use playerName, rating, bilRating from dion
 
 -- $77
-on story topic where topic = "Election result"
+on story "Election result"
   ask world to closeBilOffice
   ask world to mark "election declared"
   announce [ "NEWSFLASH - ELECTION RESULT DECLARED" ] and wait
@@ -44,7 +16,7 @@ on story topic where topic = "Election result"
       ask world to mark "president"
       ask world to issueKey
       announce [ "P C BIL DEFEATED",
-          playerName() & " POLLS " & rating() & "% - APPOINTED PRESIDENT" ] and wait
+          `${playerName()} POLLS ${rating()}% - APPOINTED PRESIDENT` ] and wait
       clear and wait
       wait 10 s
       congratulations and wait
@@ -52,7 +24,7 @@ on story topic where topic = "Election result"
       ask world to lose 1
       ask world to mark "Bil president"
       announce [ "CHALLENGE TO BIL DEFEATED",
-          "VICTORY FOR BIL WITH " & bilRating() & "% POLL",
+          `VICTORY FOR BIL WITH ${bilRating()}% POLL`,
           "P C BIL APPOINTED PRESIDENT" ] and wait
       clear and wait
       deferFor 20 s and wait
@@ -105,7 +77,7 @@ on pursuit
 end pursuit
 
 -- $13
-on story topic where topic = "Mining takeover"
+on story "Mining takeover"
   if has("Bil defeated") then return
   report [ "NEWSFLASH - DION MINING COMMENCED",
           "P C BIL BRINGS ECONOMIC MIRACLE",
@@ -123,12 +95,12 @@ on story topic where topic = "Mining takeover"
 end story
 
 -- $6F
-on story topic where topic = "Pass bill"
+on story "Pass bill"
   decideBill false and wait
 end story
 
 -- $70
-on story topic where topic = "Veto bill"
+on story "Veto bill"
   decideBill true and wait
 end story
 
@@ -143,21 +115,21 @@ on decideBill rejectBill
   ask world to mark "bill decided"
   if rejectBill then
     ask world to mark "Bil defeated"
-    report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
+    report [ `WE RECOGNISE YOUR AUTHORITY PRESIDENT ${playerName()}`,
           "AND THAT YOU REJECT THE BILL YOU HOLD" ] and wait
     clear and wait
     deferFor 15 s and wait
     announce [ "NEWSFLASH - DION NORTH SAVED!",
-          "PRESIDENT " & playerName() & " VETO'S BIL'S MINING BILL" ] and wait
+          `PRESIDENT ${playerName()} VETO'S BIL'S MINING BILL` ] and wait
     clear and wait
     deferFor 15 s and wait
     withdrawal false and wait
   else
-    report [ "WE RECOGNISE YOUR AUTHORITY PRESIDENT " & playerName(),
+    report [ `WE RECOGNISE YOUR AUTHORITY PRESIDENT ${playerName()}`,
           "AND THAT THE BILL YOU HOLD IS ADOPTED AS LAW" ] and wait
     clear and wait
     deferFor 15 s and wait
-    announce [ "NEWSFLASH - SHOCK FROM PRESIDENT " & playerName(),
+    announce [ `NEWSFLASH - SHOCK FROM PRESIDENT ${playerName()}`,
           "PASSES BIL'S MINING BILL",
           "",
           "P C BIL PRAISES PRESIDENT",
@@ -167,7 +139,7 @@ on decideBill rejectBill
 end decideBill
 
 -- $76
-on story topic where topic = "Bil bankruptcy"
+on story "Bil bankruptcy"
   if has("Bil president") then
     show "WE REGRET TO ANNOUNCE YOU'VE BROKEN THE BANK" and wait
     clear and wait
@@ -184,7 +156,7 @@ on story topic where topic = "Bil bankruptcy"
 end story
 
 -- $78
-on story topic where topic = "Logos prison"
+on story "Logos prison"
   if not has("Bil imprisoned") then return
   ask world to mark "Bil defeated"
   if has("deputised") then
@@ -206,7 +178,7 @@ on story topic where topic = "Logos prison"
 end story
 
 -- $79
-on story topic where topic = "Explosion"
+on story "Explosion"
   if has("first explosion") then
     announce [ "NEWSFLASH - FURTHER EXPLOSION REPORTED",
           "BIL'S EQUIPMENT UNDER SIEGE!" ] and wait
@@ -220,7 +192,7 @@ on story topic where topic = "Explosion"
 end story
 
 -- $7A
-on story topic where topic = "Last mine"
+on story "Last mine"
   if has("Bil defeated") then
     show "NOT MUCH POINT REALLY - YOU'VE WON ALREADY" and wait
     clear and wait
@@ -233,7 +205,7 @@ on story topic where topic = "Last mine"
 end story
 
 -- $81
-on story topic where topic = "Fleet destroyed"
+on story "Fleet destroyed"
   announce [ "NEWSFLASH - BIL'S BATTLERS BLASTED",
           "BATTLE CRAFT FLEET TOTALLY WIPED OUT",
           "",
@@ -243,7 +215,7 @@ on story topic where topic = "Fleet destroyed"
 end story
 
 -- $18
-on story topic where topic = "Pulvin discovery"
+on story "Pulvin discovery"
   announce [ "NEWSFLASH - MASSIVE PULVIN FIND",
           "MERCENARY PROSPECTING PAYS OFF",
           "",
@@ -275,7 +247,7 @@ on result
   if has("candidate") then
     ask world to dropCandidacy
     ask world to mark "election declared"
-    announce [ playerName() & " WINS ELECTION ON BIL'S DEFAULT" ] and wait
+    announce [ `${playerName()} WINS ELECTION ON BIL'S DEFAULT` ] and wait
     congratulations and wait
   else
     announce [ "MERCENARY DECLARED STATE HERO",

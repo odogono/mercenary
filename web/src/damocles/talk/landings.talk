@@ -25,91 +25,86 @@ on landed body
   ask world for noise
   if it < 40960 then return
   wait 2 s
-  repeat for each entry in gazetteer
-    if the name of entry = body then
-      report the messages of entry and wait
-      return
-    end if
-  end repeat
+  if body is in gazetteer then report the (body) of gazetteer and wait
 end landed
 
-constant gazetteer = [
-  {name: "Icarus", messages: [
+constant gazetteer = {
+  "Icarus": [
     " ICARUS WAS FIRST EXPLORED FOR MINERALS IN 1286",
-    "           AND FOUND TO BE WORTHLESS", ""]},
-  {name: "Midas", messages: [
+    "           AND FOUND TO BE WORTHLESS", ""],
+  "Midas": [
     "     IN 1922 A SELF-REPRODUCING MACHINE WAS",
     "       TASKED TO BUILD SOME PYRAMIDS HERE",
-    "      SIXTEEN MILLION OR SO ARE NOW BUILT!", ""]},
-  {name: "Acheron", messages: [
+    "      SIXTEEN MILLION OR SO ARE NOW BUILT!", ""],
+  "Acheron": [
     "  MEAR BURDOCK OWNS BOTH MIDAS AND ACHERON AND",
-    " HAS BUILT REPLICAS OF ANCIENT STRUCTURES HERE", ""]},
-  {name: "Dion", messages: [
+    " HAS BUILT REPLICAS OF ANCIENT STRUCTURES HERE", ""],
+  "Dion": [
     " DION WAS THE FIRST PLANET COLONISED BY GAEANS",
     "   A POPULAR REVOLUTION OF CIVIL DISOBEDIENCE",
-    "     GAINED INDEPENDANCE FROM GAEA IN 1789", ""]},
-  {name: "Atropos", messages: [
+    "     GAINED INDEPENDANCE FROM GAEA IN 1789", ""],
+  "Atropos": [
     " THIS WAS LEASED FROM THE DIONISIANS IN 1896 BY",
-    "LLOYDS GROUP 4 INVESTMENTS - IT'S A WAY STATION", ""]},
-  {name: "Clotho", messages: [
+    "LLOYDS GROUP 4 INVESTMENTS - IT'S A WAY STATION", ""],
+  "Clotho": [
     "       CLOTHO NEW TOWN WAS BUILT IN 1810",
-    "   PROBABLY BEEN ABSOLUTELY BORING EVER SINCE", ""]},
-  {name: "Lachesis", messages: [
+    "   PROBABLY BEEN ABSOLUTELY BORING EVER SINCE", ""],
+  "Lachesis": [
     "THIS MOON WAS ANNEXED 1375 BY THE GAEAN OVERLORD",
     "  HISLER - SOLD IN 1879 FOR PULVIN EXTRACTION",
-    "         THE WORKINGS ARE NOW ABANDONED", ""]},
-  {name: "Gaea", messages: [
+    "         THE WORKINGS ARE NOW ABANDONED", ""],
+  "Gaea": [
     "  THE GAEAN CIVILISATION HAS A WRITTEN HISTORY",
     "COVERING EIGHTY MILLENIA- THE LAST ONE OF THESE",
-    "     HAS BEEN FREE OF TERRESTRIAL CONFLICT", ""]},
-  {name: "Cronus", messages: [
+    "     HAS BEEN FREE OF TERRESTRIAL CONFLICT", ""],
+  "Cronus": [
     "    THERE'S A MUSEUM HERE AT THE LANDING SITE",
-    "   OF THE FIRST GAEAN PERSONNED SPACE FLIGHT", ""]},
-  {name: "Cyclopes", messages: [
+    "   OF THE FIRST GAEAN PERSONNED SPACE FLIGHT", ""],
+  "Cyclopes": [
     " THE I D I  HOLIDAY CENTRE HERE OPENED IN 1190",
     "         IT WAS BUILT BY RICHMAL PICKLE",
-    "  HE'S THE ONE WITH THE SPACELINE - ZODIAC SIX", ""]},
-  {name: "Solon", messages: [
+    "  HE'S THE ONE WITH THE SPACELINE - ZODIAC SIX", ""],
+  "Solon": [
     " THE PENN SCHOOL OF LITERATURE WAS ESTABLISHED",
-    "HERE IN 1985 - BUT THEY DON'T ENCOURAGE VISITORS", ""]},
-  {name: "Theon", messages: [
+    "HERE IN 1985 - BUT THEY DON'T ENCOURAGE VISITORS", ""],
+  "Theon": [
     "  THE INTERSTELLAR COMMUNICATIONS LINK HERE IS",
-    "BUZZING WITH NETWORK TRANSMISSIONS ON THE COMET", ""]},
-  {name: "Vesta", messages: [
+    "BUZZING WITH NETWORK TRANSMISSIONS ON THE COMET", ""],
+  "Vesta": [
     "  VESTA IS HOME OF THE GAMMA SYSTEM PARLIAMENT",
-    " ESTABLISHED IN 1810 BY THE TREATY OF BETHESDA", ""]},
-  {name: "Metis", messages: [
+    " ESTABLISHED IN 1810 BY THE TREATY OF BETHESDA", ""],
+  "Metis": [
     "   THIS IS THE PLACE FOR LITIGATION - HOME OF",
-    "    THE NIXON INTERSTELLAR COURT OF JUSTICE", ""]},
-  {name: "Lucan", messages: [
+    "    THE NIXON INTERSTELLAR COURT OF JUSTICE", ""],
+  "Lucan": [
     " LUCAN WAS SETTLED IN THE 20TH CENTURY BY LORD",
-    "   A FLIGHT TECHNOLOGY EXPERT - LONG GONE NOW", ""]},
-  {name: "Logos", messages: [
-    "    LOGOS IS A SELF-CONTAINED YUPPIE COLONY", ""]},
-  {name: "Aurora", messages: [
-    "THE MOON WAS EXPLORED IN 1410 BUT NEVER SETTLED", ""]},
-  {name: "Triton", messages: [
-    "TRITON IS A GAS PLANET UNSUITABLE FOR HABITATION", ""]},
-  {name: "Pan", messages: [
+    "   A FLIGHT TECHNOLOGY EXPERT - LONG GONE NOW", ""],
+  "Logos": [
+    "    LOGOS IS A SELF-CONTAINED YUPPIE COLONY", ""],
+  "Aurora": [
+    "THE MOON WAS EXPLORED IN 1410 BUT NEVER SETTLED", ""],
+  "Triton": [
+    "TRITON IS A GAS PLANET UNSUITABLE FOR HABITATION", ""],
+  "Pan": [
     "THE HADES LABOUR CAMP HERE IS A PENAL COLONY FOR",
-    "  MORAL DEVIATES SENTENCED TO THE PULVIN MINES", ""]},
-  {name: "Thalia", messages: [
+    "  MORAL DEVIATES SENTENCED TO THE PULVIN MINES", ""],
+  "Thalia": [
     "THALIA MILITARY BASE WAS RECENTLY ESTABLISHED TO",
-    " PROTECT PULVIN SOURCES FROM MYCRECIAN PIRATES", ""]},
-  {name: "Juno", messages: [
-    " JUNO IS A GAS GIANT UNSUITABLE FOR HABITATION", ""]},
-  {name: "Bacchus", messages: [
+    " PROTECT PULVIN SOURCES FROM MYCRECIAN PIRATES", ""],
+  "Juno": [
+    " JUNO IS A GAS GIANT UNSUITABLE FOR HABITATION", ""],
+  "Bacchus": [
     " THIS WAY STATION ENJOYS A WIDE REPUTATION FOR",
-    " HOSPITALITY - THERE ARE REGULAR FLIGHTS TO PAN", ""]},
-  {name: "Jason", messages: [
+    " HOSPITALITY - THERE ARE REGULAR FLIGHTS TO PAN", ""],
+  "Jason": [
     " AT PRESENT VOID BUT A LONG TERM LEASE IS TAKEN",
-    " BY THE WHITTAM-SMITH INTERGALACTIC CORPORATION", ""]},
-  {name: "Perseus", messages: [
+    " BY THE WHITTAM-SMITH INTERGALACTIC CORPORATION", ""],
+  "Perseus": [
     "THERE ARE METHANE SEAS ON THIS INHOSPITABLE MOON",
-    "   ONLY ALKANE ISLAND RESEARCH CENTRE IS HERE", ""]},
-  {name: "Mentor", messages: [
+    "   ONLY ALKANE ISLAND RESEARCH CENTRE IS HERE", ""],
+  "Mentor": [
     "THE LAST FILL-UP BEFORE DEEP SPACE - TOR CITY -",
-    "         DUTY-FREE TRADING POSTS ABOUND", ""]},
-  {name: "Sapphire", messages: [
-    " HAS INSPIRED MANY POPULAR SONGS - BUT IS VOID", ""]}
-]
+    "         DUTY-FREE TRADING POSTS ABOUND", ""],
+  "Sapphire": [
+    " HAS INSPIRED MANY POPULAR SONGS - BUT IS VOID", ""]
+}

@@ -1,63 +1,9 @@
 -- Advertising, polling stations and campaign news.
-use show, report, prompt, clear from dialogue
+use show, report, clear from dialogue
+use has, held, announce, deferFor, askPlayer, poll, announcePoll, speakPoll from dion
+use playerName, rating from dion
 
-function playerName
-  ask world for playerName
-  return it
-end playerName
-
-function has fact
-  ask world for has fact
-  return it
-end has
-
-function held item
-  ask world for held item
-  return it
-end held
-
-function rating
-  ask world for rating
-  return it
-end rating
-
-function bilRating
-  ask world for bilRating
-  return it
-end bilRating
-
-on announcePoll
-  announce [ "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
-  clear and wait
-end announcePoll
-
-on speakPoll
-  show "POLL UPDATE: P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" and wait
-  clear and wait
-end speakPoll
-
--- Take answers from the start of the question. The ten seconds start
--- when the reading hold ends, at the original 500 ticks.
-on askPlayer question
-  prompt question and wait
-  wait for
-    when pressed key where key = "Y" or key = "O" then
-      ask world to click
-      return true
-    when pressed key where key = "N" then
-      ask world to click
-      return false
-    after 10 s then
-      return false
-  end wait
-end askPlayer
-
-function pay amount
-  ask world for pay amount
-  return it
-end pay
-
-on advertise agency, price, points, pitch, question, yesLine, noLine, visitor, repeatVisit
+on advertise {agency, price, points, delay, pitch, question, yesLine, noLine, visitor, repeatVisit}
   ask display to turn and wait
   if not has("candidate") then
     report visitor and wait
@@ -65,142 +11,186 @@ on advertise agency, price, points, pitch, question, yesLine, noLine, visitor, r
     report repeatVisit and wait
   else
     report pitch and wait
-    askPlayer question and wait
-    if not it then
+    askPlayer question into accepted and wait
+    if not accepted then
       show noLine and wait
     else if has("candidate") and not has(agency) then
-      if not pay(price) then
-        show "SORRY BUT YOU HAVE INSUFFICIENT FUNDS" and wait
-      else
+      ask world to pay price into paid
+      if paid then
         ask world to mark agency
         ask world to gain points
         show yesLine and wait
         clear and wait
-        if agency is in ["Eris Television", "News Intergalactic"] then
-          deferFor 180 s and wait
-        else
-          deferFor 120 s and wait
-        end if
+        deferFor delay and wait
         speakPoll and wait
         return
       end if
+      show "SORRY BUT YOU HAVE INSUFFICIENT FUNDS" and wait
     end if
   end if
   clear and wait
 end advertise
 
 -- $14
-on story topic where topic = "Wilmot"
-  advertise "Wilmot", 6000000, 6,
-    [ "WELCOME TO THE WILMOT AD AGENCY " & playerName(),
-          "WE HAVE JUST THE RIGHT CAMPAIGN FOR A CANDIDATE",
-          "POSTER SITES - BEST POSITIONS AVAILABLE" ],
-    "DO YOU WANT TO SPEND 6 MILLION? - (OK?)",
-    "GOOD - THIS IS JUST WHAT YOU'LL NEED " & playerName(),
-    "AS YOU WISH " & playerName() & " - MAYBE NEXT TIME",
-    [ "HELLO - WELCOME TO WILMOT AD AGENCY",
-          "ANYTIME WE CAN BE OF SERVICE - PLEASE CALL BACK" ],
-    [ "HELLO " & playerName() & " - THE CAMPAIGN'S GOING WELL!",
-          "HAVE A NICE DAY" ] and wait
+on story "Wilmot"
+  advertise {
+    agency: "Wilmot", price: 6000000, points: 6, delay: 120 s,
+    pitch: [
+      `WELCOME TO THE WILMOT AD AGENCY ${playerName()}`,
+      "WE HAVE JUST THE RIGHT CAMPAIGN FOR A CANDIDATE",
+      "POSTER SITES - BEST POSITIONS AVAILABLE"
+    ],
+    question: "DO YOU WANT TO SPEND 6 MILLION? - (OK?)",
+    yesLine: `GOOD - THIS IS JUST WHAT YOU'LL NEED ${playerName()}`,
+    noLine: `AS YOU WISH ${playerName()} - MAYBE NEXT TIME`,
+    visitor: [
+      "HELLO - WELCOME TO WILMOT AD AGENCY",
+      "ANYTIME WE CAN BE OF SERVICE - PLEASE CALL BACK"
+    ],
+    repeatVisit: [
+      `HELLO ${playerName()} - THE CAMPAIGN'S GOING WELL!`,
+      "HAVE A NICE DAY"
+    ]
+  } and wait
 end story
 
 -- $15
-on story topic where topic = "Premiere"
-  advertise "Premiere", 5000000, 7,
-    [ "HELLO " & playerName() & " - WE HAVE JUST WHAT YOU NEED",
-          "THE PREMIUM POSTER SITES AVAILABLE",
-          "IN ONE BLOCK BOOKING - WIN OVER THOSE FLOATERS" ],
-    "JUST 5 MILLION - WANT TO GO WITH US? - (OK?)",
-    "WE KNEW YOU WOULD " & playerName() & " - LET'S GO TO IT",
-    "AS YOU WISH " & playerName() & " - MAYBE NEXT TIME",
-    [ "WELCOME TO E K M P V AGENCY",
-          "FOR TOP ADVERTS FOR TOP PEOPLE",
-          "DO CALL IN ANY TIME WE CAN HELP YOU" ],
-    [ "HELLO " & playerName() & " - THE CAMPAIGN'S GOING WELL!",
-          "HAVE A NICE DAY" ] and wait
+on story "Premiere"
+  advertise {
+    agency: "Premiere", price: 5000000, points: 7, delay: 120 s,
+    pitch: [
+      `HELLO ${playerName()} - WE HAVE JUST WHAT YOU NEED`,
+      "THE PREMIUM POSTER SITES AVAILABLE",
+      "IN ONE BLOCK BOOKING - WIN OVER THOSE FLOATERS"
+    ],
+    question: "JUST 5 MILLION - WANT TO GO WITH US? - (OK?)",
+    yesLine: `WE KNEW YOU WOULD ${playerName()} - LET'S GO TO IT`,
+    noLine: `AS YOU WISH ${playerName()} - MAYBE NEXT TIME`,
+    visitor: [
+      "WELCOME TO E K M P V AGENCY",
+      "FOR TOP ADVERTS FOR TOP PEOPLE",
+      "DO CALL IN ANY TIME WE CAN HELP YOU"
+    ],
+    repeatVisit: [
+      `HELLO ${playerName()} - THE CAMPAIGN'S GOING WELL!`,
+      "HAVE A NICE DAY"
+    ]
+  } and wait
 end story
 
 -- $04
-on story topic where topic = "Eris Television"
-  advertise "Eris Television", 18000000, 6,
-    [ "WELCOME TO ERIS TELEVISION " & playerName(),
-          "YOU'LL NEED A COMMERCIAL - SATURATION COVERAGE",
-          "WE'VE EVALUATED THE OPTIMUM CAMPAIGN FOR YOU",
-          "18 MILLION IS THE BILLING - RESULTS GUARANTEED" ],
-    "THAT'S THE SPEND - 18 MILLION? - (OK?)",
-    "EXCELLENT - " & playerName() & " - WELL DONE!",
-    "OK " & playerName() & " - BUT NO TIME LIKE THE PRESENT",
-    [ "HELLO - WELCOME TO ERIS TELEVISION ADVERTISING",
-          "ANYTIME WE CAN BE OF SERVICE - PLEASE CALL IN" ],
-    [ playerName() & " - YOUR COMMERCIAL'S GOING GREAT!",
-          "NICE TO SEE YOU AGAIN" ] and wait
+on story "Eris Television"
+  advertise {
+    agency: "Eris Television", price: 18000000, points: 6, delay: 180 s,
+    pitch: [
+      `WELCOME TO ERIS TELEVISION ${playerName()}`,
+      "YOU'LL NEED A COMMERCIAL - SATURATION COVERAGE",
+      "WE'VE EVALUATED THE OPTIMUM CAMPAIGN FOR YOU",
+      "18 MILLION IS THE BILLING - RESULTS GUARANTEED"
+    ],
+    question: "THAT'S THE SPEND - 18 MILLION? - (OK?)",
+    yesLine: `EXCELLENT - ${playerName()} - WELL DONE!`,
+    noLine: `OK ${playerName()} - BUT NO TIME LIKE THE PRESENT`,
+    visitor: [
+      "HELLO - WELCOME TO ERIS TELEVISION ADVERTISING",
+      "ANYTIME WE CAN BE OF SERVICE - PLEASE CALL IN"
+    ],
+    repeatVisit: [
+      `${playerName()} - YOUR COMMERCIAL'S GOING GREAT!`,
+      "NICE TO SEE YOU AGAIN"
+    ]
+  } and wait
 end story
 
 -- $0E
-on story topic where topic = "Future Publishing"
-  advertise "Future Publishing", 3000000, 4,
-    [ "HELLO " & playerName() & " - WELCOME TO FUTURE PUBLISHING",
-          "YOU'LL WANT TO ADVERTISE WITH US OF COURSE",
-          "WE CAN DELIVER THE VOTES OF OUR INFORMED READERS" ],
-    "3 MILLION TO DO THE JOB - (OK?)",
-    "OH SUPER " & playerName() & " - GOOD LUCK WITH EVERYTHING",
-    "OK " & playerName() & " - MAYBE IN TIME FOR NEXT MONTH",
-    [ "WELCOME TO THE OFFICES OF FUTURE PUBLISHING",
-          "ALWAYS AT YOUR SERVICE FOR NEWS - VIEWS AND",
-          "ADVERTISING - ANY TIME - PHONE OR CALL" ],
-    [ "HI " & playerName() & " - MY WORD - YOUR AD'S LOOK GOOD",
-          "AND I'M SURE THEY'RE GETTING THE RESULT",
-          "SEE YOU AGAIN SOON" ] and wait
+on story "Future Publishing"
+  advertise {
+    agency: "Future Publishing", price: 3000000, points: 4, delay: 120 s,
+    pitch: [
+      `HELLO ${playerName()} - WELCOME TO FUTURE PUBLISHING`,
+      "YOU'LL WANT TO ADVERTISE WITH US OF COURSE",
+      "WE CAN DELIVER THE VOTES OF OUR INFORMED READERS"
+    ],
+    question: "3 MILLION TO DO THE JOB - (OK?)",
+    yesLine: `OH SUPER ${playerName()} - GOOD LUCK WITH EVERYTHING`,
+    noLine: `OK ${playerName()} - MAYBE IN TIME FOR NEXT MONTH`,
+    visitor: [
+      "WELCOME TO THE OFFICES OF FUTURE PUBLISHING",
+      "ALWAYS AT YOUR SERVICE FOR NEWS - VIEWS AND",
+      "ADVERTISING - ANY TIME - PHONE OR CALL"
+    ],
+    repeatVisit: [
+      `HI ${playerName()} - MY WORD - YOUR AD'S LOOK GOOD`,
+      "AND I'M SURE THEY'RE GETTING THE RESULT",
+      "SEE YOU AGAIN SOON"
+    ]
+  } and wait
 end story
 
 -- $9A
-on story topic where topic = "News Intergalactic"
-  advertise "News Intergalactic", 4000000, 3,
-    [ "WELCOME TO NEWS INTERGALACTIC " & playerName(),
-          "ADVERTISE WITH US TO COVER THE WHOLE SPECTRUM",
-          "FROM A'S - AB'S - C'S AND WELL BEYOND" ],
-    "SPEND 4 MILLION FOR OUR COVERAGE - (OK?)",
-    "WISE DECISION " & playerName() & " - WE'LL GET THAT RESULT",
-    "OH REALLY - OK " & playerName(),
-    [ "THIS IS NEWS INTERGALACTIC",
-          "WE DELIVER A READERSHIP ACROSS THE RANGE",
-          "FOR YOUR ADVERTISING NEEDS- JUST CALL" ],
-    [ "HELLO " & playerName() & " - YOUR AD'S ARE ALL OUT THERE",
-          "THE VERY BEST OF LUCK WITH THE ELECTION" ] and wait
+on story "News Intergalactic"
+  advertise {
+    agency: "News Intergalactic", price: 4000000, points: 3, delay: 180 s,
+    pitch: [
+      `WELCOME TO NEWS INTERGALACTIC ${playerName()}`,
+      "ADVERTISE WITH US TO COVER THE WHOLE SPECTRUM",
+      "FROM A'S - AB'S - C'S AND WELL BEYOND"
+    ],
+    question: "SPEND 4 MILLION FOR OUR COVERAGE - (OK?)",
+    yesLine: `WISE DECISION ${playerName()} - WE'LL GET THAT RESULT`,
+    noLine: `OH REALLY - OK ${playerName()}`,
+    visitor: [
+      "THIS IS NEWS INTERGALACTIC",
+      "WE DELIVER A READERSHIP ACROSS THE RANGE",
+      "FOR YOUR ADVERTISING NEEDS- JUST CALL"
+    ],
+    repeatVisit: [
+      `HELLO ${playerName()} - YOUR AD'S ARE ALL OUT THERE`,
+      "THE VERY BEST OF LUCK WITH THE ELECTION"
+    ]
+  } and wait
 end story
 
 -- $9B
-on story topic where topic = "Europress"
-  advertise "Europress", 3000000, 3,
-    [ "HI THERE " & playerName() & " - WELCOME TO EUROPRESS",
-          "WE'VE ORGANISED YOU A SUPER AD CAMPAIGN" ],
-    "AT A COST OF JUST 3 MILLION - (OK?)",
-    "OH FINE " & playerName() & " - WE'LL HIT THE PRESS NOW",
-    "VERY WELL " & playerName() & " - WE'RE HERE ANYTIME",
-    [ "HI THERE - WELCOME TO EUROPRESS PUBLISHING",
-          "HERE FOR YOUR ADVERTISING WHEN YOU NEED IT" ],
-    [ "HELLO AGAIN " & playerName() & " - THE AD'S ARE WORKING",
-          "VESTA PARLIAMENT NEXT STOP!" ] and wait
+on story "Europress"
+  advertise {
+    agency: "Europress", price: 3000000, points: 3, delay: 120 s,
+    pitch: [
+      `HI THERE ${playerName()} - WELCOME TO EUROPRESS`,
+      "WE'VE ORGANISED YOU A SUPER AD CAMPAIGN"
+    ],
+    question: "AT A COST OF JUST 3 MILLION - (OK?)",
+    yesLine: `OH FINE ${playerName()} - WE'LL HIT THE PRESS NOW`,
+    noLine: `VERY WELL ${playerName()} - WE'RE HERE ANYTIME`,
+    visitor: [
+      "HI THERE - WELCOME TO EUROPRESS PUBLISHING",
+      "HERE FOR YOUR ADVERTISING WHEN YOU NEED IT"
+    ],
+    repeatVisit: [
+      `HELLO AGAIN ${playerName()} - THE AD'S ARE WORKING`,
+      "VESTA PARLIAMENT NEXT STOP!"
+    ]
+  } and wait
 end story
 
 -- $10
-on story topic where topic = "All advertising booked"
+on story "All advertising booked"
   wait 10 s
   ask world to lose 20
   announce [ "NEWSFLASH - BIL STANDING ADVAVCES 20%",
-          "PUBLIC BORED WITH EXCESSIVE " & playerName() & " ADVERTS" ] and wait
+          `PUBLIC BORED WITH EXCESSIVE ${playerName()} ADVERTS` ] and wait
   announcePoll and wait
 end story
 
 -- $16
-on story topic where topic = "Registrar lobby"
+on story "Registrar lobby"
   ask world to closeBilOffice
   if has("election declared") then return
   if has("candidate") then
     if has("register stolen") or not held("candidate log") then return
     ask world to mark "register stolen"
     ask world to lose 8
-    announce [ "NEWSFLASH - " & playerName() & " STEALS ELECTION REGISTER!" ] and wait
+    announce [ `NEWSFLASH - ${playerName()} STEALS ELECTION REGISTER!` ] and wait
   else if held("candidate log") then
     report [ "MESSAGE FROM ELECTION REGISTRAR",
           "PLEASE PUT THE CANDIDATE'S LOG BACK" ] and wait
@@ -211,7 +201,7 @@ on story topic where topic = "Registrar lobby"
 end story
 
 -- $17
-on story topic where topic = "Registrar office"
+on story "Registrar office"
   if has("candidate") or has("election declared") then return
   wait 3 s
   report [ "DO COME IN",
@@ -221,7 +211,7 @@ on story topic where topic = "Registrar office"
 end story
 
 -- $0F
-on story topic where topic = "Registration"
+on story "Registration"
   if has("president") then return
   if has("Bil defeated") then
     ask world to mark "president"
@@ -237,18 +227,18 @@ on story topic where topic = "Registration"
     clear and wait
     wait 10 s
     announce [ "NEWSFLASH - P C BIL CHALLENGED",
-          "NEW ELECTION CANDIDATE - " & playerName() ] and wait
+          `NEW ELECTION CANDIDATE - ${playerName()}` ] and wait
     clear and wait
     deferFor 60 s and wait
     announce [ "NEWSFLASH - BIL CLAIMS CANDIDATE EX-JAILBIRD",
           "OPINION POLL COMMISSIONED - FIRST RESULTS:",
-          "P C BIL " & bilRating() & "% - " & playerName() & " " & rating() & "%" ] and wait
+          poll() ] and wait
   end if
   clear and wait
 end story
 
 -- $9C
-on story topic where topic = "Polling room"
+on story "Polling room"
   if has("election declared") or has("ballot closed") then return
   if has("candidate") then
     explainVote and wait
@@ -260,7 +250,7 @@ on story topic where topic = "Polling room"
 end story
 
 -- $85
-on story topic where topic = "Ballot instructions"
+on story "Ballot instructions"
   if has("election declared") or has("ballot closed") then return
   explainVote and wait
 end story
@@ -274,13 +264,13 @@ on explainVote
   ask world to mark "ballot closed"
   ask world to dropCandidacy
   announce [ "NEWSFLASH -  BALLOT BOX STOLEN",
-          playerName() & " SUSPECTED OF BALLOT RIGGING",
+          `${playerName()} SUSPECTED OF BALLOT RIGGING`,
           "DISQUALIFIED FROM ELECTION" ] and wait
   clear and wait
 end explainVote
 
 -- $02
-on story topic where topic = "Vote for Bil"
+on story "Vote for Bil"
   if has("ballot closed") then return
   if has("voted") then
     disqualify and wait
@@ -290,13 +280,13 @@ on story topic where topic = "Vote for Bil"
   ask world to mark "ballot closed"
   ask world to lose 15
   announce [ "NEWSFLASH - ELECTION CANDIDATE SHOCK",
-          playerName() & " VOTES FOR P C BIL",
-          "POLL RATING SLASHED 15 POINTS TO " & rating() & "%" ] and wait
+          `${playerName()} VOTES FOR P C BIL`,
+          `POLL RATING SLASHED 15 POINTS TO ${rating()}%` ] and wait
   clear and wait
 end story
 
 -- $03
-on story topic where topic = "Vote for Mercenary"
+on story "Vote for Mercenary"
   if has("voted") then
     disqualify and wait
   else
@@ -309,14 +299,14 @@ on disqualify
   ask world to mark "ballot closed"
   ask world to dropCandidacy
   announce [ "NEWSFLASH - ELECTION SCANDAL - BALLOT FRAUD",
-          playerName() & " DISQUALIFIED FOR MULTIPLE VOTE" ] and wait
+          `${playerName()} DISQUALIFIED FOR MULTIPLE VOTE` ] and wait
   clear and wait
 end disqualify
 
 -- $1B
-on story topic where topic = "Meet the voters"
+on story "Meet the voters"
   if not has("candidate") then return
-  report [ "I'M PLEASED TO MEET YOU " & playerName() & " - I DID WANT",
+  report [ `I'M PLEASED TO MEET YOU ${playerName()} - I DID WANT`,
           "BE QUIET ALISON!",
           "TO BE SURE THAT WHAT I HEAR IS TRUE:",
           "THAT YOU'LL SORT OUT THIS P C BIL",
@@ -325,27 +315,27 @@ on story topic where topic = "Meet the voters"
           "NO ALISON - I WON'T PICK YOU UP!",
           "YOU'LL CERTAINLY GET MY VOTE",
           "",
-          "ALISON - DON'T - NOT IN FRONT OF " & playerName(),
+          `ALISON - DON'T - NOT IN FRONT OF ${playerName()}`,
           "OH I'M SORRY - YOU KNOW WHAT CHILDREN ARE" ] and wait
   clear and wait
   deferFor 60 s and wait
-  announce [ "NEWSFLASH - " & playerName() & " GAINS GROUND",
+  announce [ `NEWSFLASH - ${playerName()} GAINS GROUND`,
           "MEET THE PEOPLE CAMPAIGN PAYS OFF" ] and wait
   ask world to gain 5
   announcePoll and wait
 end story
 
 -- $1C
-on story topic where topic = "Child"
+on story "Child"
   if not has("candidate") then return
-  announce [ "NEWSFLASH - ACCOLADES FOR " & playerName(),
+  announce [ `NEWSFLASH - ACCOLADES FOR ${playerName()}`,
           "WINS OVER YOUNG VOTERS" ] and wait
   ask world to gain 4
   announcePoll and wait
   deferFor 30 s and wait
   if not held("child") then return
   announce [ "NEWSFLASH - CHILD KIDNAPPED",
-          "BIL ACCUSES " & playerName() ] and wait
+          `BIL ACCUSES ${playerName()}` ] and wait
   ask world to lose 15
   clear and wait
   deferFor 60 s and wait
@@ -353,28 +343,28 @@ on story topic where topic = "Child"
 end story
 
 -- $11
-on story topic where topic = "Vandalism"
+on story "Vandalism"
   if not has("candidate") then return
   ask world to lose 7
   announce [ "NEWSFLASH - VANDAL CANDIDATE SHOCK HORROR",
-          "BIL REPORTS " & playerName() & " IS BOMB BLAST FREAK" ] and wait
+          `BIL REPORTS ${playerName()} IS BOMB BLAST FREAK` ] and wait
   clear and wait
   deferFor 60 s and wait
   speakPoll and wait
 end story
 
 -- $12
-on story topic where topic = "Gunfire"
+on story "Gunfire"
   ask world to lose 6
   announce [ "NEWSFLASH - GUN CRAZY CANDIDATE",
-          "RELIABLE SOURCES REPORT " & playerName() & " IN SHOOT-OUT" ] and wait
+          `RELIABLE SOURCES REPORT ${playerName()} IN SHOOT-OUT` ] and wait
   clear and wait
   deferFor 60 s and wait
   speakPoll and wait
 end story
 
 -- $3E
-on story topic where topic = "Boshers"
+on story "Boshers"
   announce [ "WELCOME TO BOSHERS BAR",
           "FOR THE BIGGEST PRIZE IN THE UNIVERSE",
           "",
@@ -395,7 +385,7 @@ on story topic where topic = "Boshers"
 end story
 
 -- $3F
-on story topic where topic = "Uncles Casino"
+on story "Uncles Casino"
   announce [ "WELCOME TO UNCLES CASINO AND HIGH STAKE FUN",
           "THE WHEEL OF FORTUNE AWAITS YOUR FORTUNE",
           "THE STAKE MONEY - 2 MILLION CREDITS",
@@ -415,9 +405,9 @@ end story
 on gambling
   if has("candidate") then
     ask world to lose 10
-    announce [ "NEWSFLASH - " & playerName() & " IN VICE SCANDAL",
+    announce [ `NEWSFLASH - ${playerName()} IN VICE SCANDAL`,
           "ELECTION CANDIDATE SEEN IN GAMBLING DEN",
-          playerName() & " POLL PLUMMETS TO " & rating() & "%" ] and wait
+          `${playerName()} POLL PLUMMETS TO ${rating()}%` ] and wait
   end if
   clear and wait
 end gambling

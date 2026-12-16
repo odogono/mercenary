@@ -8,7 +8,7 @@ script variable decided = false
 script variable visits = 0
 
 -- Trigger 3, ground floor.
-on entered place where place = "State Office entrance"
+on entered "State Office entrance"
   if welcomed then return
   put true into welcomed
   report ["      COMMUNICATION FROM STATE PRESIDENT:",
@@ -21,9 +21,9 @@ end entered
 
 -- Trigger 4, Floor 2. A queued or interrupted visit cannot spend the
 -- opportunity to negotiate on a later visit.
-on entered place where place = "State Office briefing"
+on entered "State Office briefing"
   if decided then return
-  put visits + 1 into visits
+  add 1 to visits
   put visits into visit
   ask display to turn and wait
   if not currentVisit(visit) then return
@@ -35,10 +35,9 @@ on entered place where place = "State Office briefing"
           "            SAVE ERIS FROM DAMOCLES", "",
           "WE SHALL OF COURSE REWARD YOU RICHLY FOR SUCCESS",
           "  THE SUM OF TEN MILLION ECU'S SHOULD SUFFICE"] and wait
-  repeat for each proposal in offers
+  repeat for each {millions, question} in offers
     ask display to turn and wait
     if not currentVisit(visit) then return
-    put the millions of proposal into millions
     if millions = 25 then
       ask world for noise
       if it < 16384 then exit repeat
@@ -48,17 +47,17 @@ on entered place where place = "State Office briefing"
       ask display to turn and wait
       if not currentVisit(visit) then return
     end if
-    prompt the question of proposal and wait
+    prompt question and wait
     if not currentVisit(visit) then return
     wait for
-      when pressed key where key = "Y" or key = "O" then
+      when pressed key where key is in ["Y", "O"] then
         if not currentVisit(visit) then return
         put true into decided
         ask world to acceptAssignment millions
         tell sound to answer
         accepted and wait
         return
-      when pressed key where key = "N" then
+      when pressed "N" then
         tell sound to answer
       when entered destination where destination is not "State Office briefing" then
         return

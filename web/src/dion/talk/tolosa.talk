@@ -5,12 +5,12 @@ use show, clear from dialogue
 script variable trips = 0
 script variable welcomed = false
 
-on left craft where craft = "Taxi"
-  put trips + 1 into trips
+on left "Taxi"
+  add 1 to trips
 end left
 
 on taxiStarted routes
-  put trips + 1 into trips
+  add 1 to trips
   put trips into trip
   if "Other TOLOSA ride" is not in routes and "To P C Bil HQ" is not in routes then return
   wait 3 s

@@ -23,8 +23,8 @@ constant fee = 999999
 
 -- Benson Script 2: the ship rental's communication room. The antenna has to
 -- be here, set up or carried in.
-on entered room where room = "ship rental"
-  put visits + 1 into visits
+on entered "ship rental"
+  add 1 to visits
   put visits into visit
   ask display to turn and wait
   if not currentVisit(visit) then return
@@ -46,7 +46,7 @@ on entered room where room = "ship rental"
   wait for
     when entered place then
       return
-    when pressed key where key = "Y" then
+    when pressed "Y" then
     after 833 ms then
       report ["OK PLEASE CALL AGAIN", "MESSAGE ENDS"] and wait
       clear and wait
@@ -54,9 +54,9 @@ on entered room where room = "ship rental"
   end wait
   if not currentVisit(visit) or not antennaHere() then return
   -- The original asks for a million, though the ship costs 999999.
-  ask world for credits
-  if it < 1000000 then
-    report ["INSUFFICIENT FUNDS", "YOU HAVE " & it & " CREDITS", "MESSAGE ENDS"] and wait
+  ask world for credits into balance
+  if balance < 1000000 then
+    report ["INSUFFICIENT FUNDS", `YOU HAVE ${balance} CREDITS`, "MESSAGE ENDS"] and wait
     clear and wait
     return
   end if
@@ -80,7 +80,7 @@ end antennaHere
 
 -- Benson Script 1: the Dart's first boarding. A buyer gets a job offer once
 -- they leave the surface, or sooner by chance; a thief gets the owner.
-on boarded craft where craft = "dart"
+on boarded "dart"
   if dartBoarded then return
   put true into dartBoarded
   -- The engine still reads the bits as the Dart's description.
@@ -97,7 +97,7 @@ on boarded craft where craft = "dart"
   repeat forever
     wait 2500 ms
     ask world to roll 256
-    if it <= 81 then exit repeat
+    if it is at most 81 then exit repeat
     ask world for here
     if it is not "surface" then exit repeat
   end repeat

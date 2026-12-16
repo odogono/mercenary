@@ -7,12 +7,8 @@ use show, clear, report from benson
 -- The player came near. The Shrine is at peace once the energy crystal is
 -- fixed in it.
 on approached
-  ask world for fixed "energy crystal"
-  if it then
-    show "THE SHRINE IS AT PEACE" and wait
-  else
-    show "A SHRINE STANDS HERE" and wait
-  end if
+  ask world for fixed "energy crystal" into atPeace
+  show (if atPeace then "THE SHRINE IS AT PEACE" else "A SHRINE STANDS HERE") and wait
 end approached
 
 -- An object was left inside. The energy crystal is taken as an offering and
