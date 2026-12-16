@@ -15,7 +15,7 @@ One directory per concern. Pages load a `boot.ts` (`web/*.html` names which). Ea
 
 ## Engine shared by titles
 
-- `talk/host.ts` runs one NorthTalk Group per Gameplay Session, including dialogue, input, reaction limits and continuation storage ([ADR 0101](../../docs/adr/0101-share-northtalk-across-the-titles.md)). Each Title supplies a `TalkTitle`. All three Titles use this host. Targ imports `talk/dialogue.talk` as `benson` to preserve Save compatibility.
+- `talk/host.ts` runs one NorthTalk Group per Gameplay Session, including dialogue, input, reaction limits and continuation storage ([ADR 0101](../../docs/adr/0101-share-northtalk-across-the-titles.md)). Each Title supplies a `TalkTitle`. See [Writing Talk Scripts](../../docs/design/northtalk-authoring.md) for examples from all three Titles. Targ imports `talk/dialogue.talk` as `benson` to preserve Save compatibility.
 - `gameCore/`: the pure simulation step (state, intent, elapsed time).
 - `flight/`: Targ's craft Mover, the Reference Build's filters; Damocles and Mercenary III fly with `craft/pass.ts`. `onFoot/`: the on-foot Mover shared by Damocles and Mercenary III.
 - `craft/`: the evidenced Damocles/Mercenary III numeric craft and space passes, arithmetic tables and structural inputs. Each Title owns orchestration and effects (ADR 0074).

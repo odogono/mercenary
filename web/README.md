@@ -6,8 +6,10 @@ been retired; its final accepted state is frozen at the annotated
 
 Use Bun for the app and tests, and Node 24.10 or later for Node-based tools such as Prettier.
 
-The NorthTalk runtime uses `^0.3.0`, with the resolved version recorded in `bun.lock`.
-Targ Saves are schema 24; an older Save is refused, as is one whose Talk Scripts no longer load.
+See [Writing Talk Scripts](../docs/design/northtalk-authoring.md) for NorthTalk examples and tests across all three Titles.
+[package.json](package.json) declares the runtime range and [bun.lock](bun.lock) pins the installed version.
+Each Title defines its Save schema version in its codec. See [Targ](src/session/save.ts),
+[Damocles](src/damocles/save.ts) and [Mercenary III](src/dion/tourcraftSave.ts).
 
 ```sh
 bun install
