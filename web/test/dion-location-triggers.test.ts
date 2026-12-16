@@ -127,17 +127,22 @@ const until = (s: TourcraftSession, text: string, limit = 1500): string[] => {
   return seen;
 };
 
-const idleSession = () => {
+// Play the opening once. Each trigger starts with its own copy of the
+// simulation and NorthTalk continuation at the first foreground release.
+const idleResume = (() => {
   const s = new TriggerSession(content);
   for (let i = 0; i < 950; i += 1) {
-    frames(s);
+    messages(s, 1);
     if (!s.snapshot.narrative.flags[6]) {
       break;
     }
   }
   expect(s.snapshot.narrative.flags[6]).toBe(false);
-  return s;
-};
+  return s.captureResume();
+})();
+
+const idleSession = () =>
+  new TriggerSession(content, structuredClone(idleResume));
 
 const scriptState = (s: TourcraftSession) =>
   s.snapshot.narrative as TourcraftScriptState;
