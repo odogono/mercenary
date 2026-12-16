@@ -8,8 +8,8 @@ Use Bun for the app and tests, and Node 24.10 or later for Node-based tools such
 
 See [Writing Talk Scripts](../docs/design/northtalk-authoring.md) for NorthTalk examples and tests across all three Titles.
 [package.json](package.json) declares the runtime range and [bun.lock](bun.lock) pins the installed version.
-The current Save schemas are [26 for Targ](src/session/save.ts), [34 for Damocles](src/damocles/save.ts)
-and [24 for Mercenary III](src/dion/tourcraftSave.ts).
+Each Title defines its Save schema version in its codec. See [Targ](src/session/save.ts),
+[Damocles](src/damocles/save.ts) and [Mercenary III](src/dion/tourcraftSave.ts).
 
 ```sh
 bun install

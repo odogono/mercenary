@@ -69,14 +69,23 @@ Import only the helpers you use from [the common library](../../web/src/talk/dia
 | Show one line | `show "..." and wait` waits for that line to finish. |
 | Keep a speech together | `report ["...", "..."] and wait` queues a single block. Separate calls let another Run speak between them. |
 | Clear the display | `clear and wait` scrolls a blank line. Preserve intentional spacing, especially on the Damocles Display. |
-| Ask a question | `prompt question and wait` starts input ownership when scrolling begins. Follow it with a `wait for` that handles answers, cancellation and a timeout. |
+| Ask a question | `prompt question and wait` makes the Run the Input Owner when the question starts scrolling. Follow it with a `wait for` that handles answers, cancellation and a timeout. |
 | Give a Dion bulletin | Import `announce` from [dion.talk](../../web/src/dion/talk/dion.talk). The face stays idle through the opening lines until the first clear. |
+
+Only the Input Owner receives Player Input until the answer, timeout or cancellation. A second question waits its turn even if its Run started earlier. Dedicated interactions such as typing on Mercenary III’s registration card keep their own input.
+
+Use named expressions for values that can change. [Dion’s business dialogue](../../web/src/dion/talk/business.talk) imports `playerName` from `dion` and reads the registered name when it builds the bulletin.
+
+```talk
+announce [ `NEWSFLASH - ${playerName()} GOES BROKE!`,
+        "BARRED FROM ELECTION UNDER RULE 7" ] and wait
+```
 
 ### Damocles · accept an offer once
 
 In [stateOffice.talk](../../web/src/damocles/talk/stateOffice.talk), a visit to Floor 2 increments `visits`. The Run remembers its own `visit`, waits for the display with `ask display to turn and wait`, then checks `currentVisit(visit)`. A player who left and returned is in the same room but on a different visit.
 
-The visible question owns Player Input. A Y pressed while the question scrolls is buffered for that question alone. The ten-second answer window starts after the reading hold. On acceptance the handler checks the visit again, sets `decided` and calls `acceptAssignment` before waiting again. The World Port records the agreed reward and grants Door Key A together. Test both an early Y followed by a Save and an early Y followed by leaving the room.
+If the player presses Y while the question scrolls, the host buffers it for the Run asking that question. The ten-second answer window starts after the reading hold. On acceptance the handler checks the visit again, sets `decided` and calls `acceptAssignment` before waiting again. The World Port records the agreed reward and grants Door Key A together. Test both an early Y followed by a Save and an early Y followed by leaving the room.
 
 ### Mercenary III · recheck after a wait
 
@@ -122,4 +131,4 @@ Check what the player hears and what changes in the world. Repeat the trigger, l
 | A Save stops loading after an edit | Compare script names, source and imported libraries. The [host](../../web/src/talk/host.ts) can reload an idle script with its Script Variables. It refuses a restore that would lose Runs, pending calls or messages. Even a comment can change source identity. |
 | `Talk reactions stopped` | Use the reported scripts and events to trace the cycle. The [Reaction Budget](../../web/src/talk/reactionBudget.ts) covers the entire Step, including new Runs. Preserve the last good Save while diagnosing the fault. |
 
-When a Save cannot safely continue, keep the stored record and active session intact and give New Game guidance. For a runtime upgrade, check active and idle Saves separately even if the Title's schema number stays the same.
+Follow the [migration plan](northtalk-migration.md) for handling an incompatible Save or a refused Session Resume in each Title. For a runtime upgrade, check active and idle Saves separately even if the Title's schema number stays the same.
