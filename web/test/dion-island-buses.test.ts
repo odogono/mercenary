@@ -12,7 +12,7 @@ import {
   type DionBusService
 } from '../src/dion/buses.ts';
 import type { DionResumeRecord } from '../src/dion/session.ts';
-import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
+import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,

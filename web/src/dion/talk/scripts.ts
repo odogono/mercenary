@@ -1,4 +1,4 @@
-/// The event names and original entry identities for the Dion comparison.
+/// The event names and original entry identities for Mercenary III.
 import type { MappedTalkScript } from '../../talk/host.ts';
 import business from './business.talk' with { type: 'text' };
 import campaign from './campaign.talk' with { type: 'text' };

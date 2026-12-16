@@ -173,5 +173,19 @@ describe('the Mercenary III Title identity', () => {
     session.advance(2);
     expect(persistence.load(1)).toEqual({ kind: 'done' });
     expect(session.snapshot).toEqual(saved);
+
+    const old = JSON.stringify({
+      ...JSON.parse(storage.getItem(DION_STORAGE.save(1))!),
+      schemaVersion: 23
+    });
+    storage.setItem(DION_STORAGE.save(1), old);
+    session.advance(2);
+    const active = session.snapshot;
+    expect(persistence.load(1)).toMatchObject({
+      kind: 'failed',
+      reason: expect.stringContaining('Start a New Game')
+    });
+    expect(session.snapshot).toEqual(active);
+    expect(storage.getItem(DION_STORAGE.save(1))).toBe(old);
   });
 });

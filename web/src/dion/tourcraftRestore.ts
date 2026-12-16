@@ -39,7 +39,6 @@ import {
   surfaceBody
 } from './tourcraftIslands.ts';
 import {
-  tourcraftNarrativeContent,
   tourcraftService,
   type TourcraftScriptState
 } from './tourcraftNarrative.ts';
@@ -130,46 +129,6 @@ const shape = (value: unknown, template: unknown, path: string): void => {
     throw new Error(`${path}: expected text`);
   }
 };
-const instructions = (content: TourcraftContent) =>
-  [
-    ...new Set(
-      tourcraftNarrativeContent(content).scripts.routines.flatMap(r =>
-        r.instructions.map(i => i.address)
-      )
-    )
-  ].sort((a, b) => a - b);
-export const scriptReference = (
-  content: TourcraftContent,
-  address: number | null
-): unknown => {
-  if (address === null) {
-    return null;
-  }
-  const next = instructions(content).indexOf(address);
-  if (next < 0) {
-    throw new Error('Excluded script continuation');
-  }
-  return { content: 'dion-scripts', next };
-};
-export const scriptAddress = (
-  content: TourcraftContent,
-  value: unknown
-): number | null => {
-  if (value === null) {
-    return null;
-  }
-  const ref = keys(value, ['content', 'next'], 'script ref');
-  if (ref['content'] !== 'dion-scripts') {
-    throw new Error('Wrong script reference kind');
-  }
-  const boundary =
-    instructions(content)[unsigned(ref['next'], 'script ref.next')];
-  if (boundary === undefined) {
-    throw new Error('Unknown script boundary');
-  }
-  return boundary;
-};
-
 /// No scan, VM launch, tick or presentation work is performed during admission.
 /// The Body whose island a group's services belong to.
 const servicesBody = (content: TourcraftContent, group: number) =>
@@ -423,10 +382,9 @@ const readRide = (
   }
 };
 
-export const readTourcraftResume = (
+export const readSimulation = (
   value: unknown,
-  content: TourcraftContent,
-  engine: 'original' | 'talk' = 'original'
+  content: TourcraftContent
 ): DionResumeRecord => {
   const bodies = content.promotion.bodyPlacements.map(b => b.offset);
   const envelope = keys(value, ['remainder', 'snapshot'], 'snapshot');
@@ -494,19 +452,13 @@ export const readTourcraftResume = (
   for (const [i, v] of base.snapshot.eye.entries()) {
     unsigned(v, `eye[${i}]`);
   }
-  if (base.snapshot.narrative.stack.length > 8) {
-    throw new Error('Return stack exceeds eight');
-  }
-  const boundaries = new Set(
-    engine === 'original' ? instructions(content) : []
-  );
-  for (const pc of [
-    base.snapshot.narrative.pc,
-    ...base.snapshot.narrative.stack
-  ]) {
-    if (pc !== null && !boundaries.has(pc)) {
-      throw new Error('Unknown script boundary');
-    }
+  if (
+    base.snapshot.narrative.pc !== null ||
+    base.snapshot.narrative.stack.length ||
+    base.snapshot.narrative.timed !== null ||
+    n['timedTarget'] !== null
+  ) {
+    throw new Error('Incompatible script state. Start a New Game.');
   }
   const availability = list(n['availabilityBytes'], 'availability');
   // Exported availability table by rule (#1131): opening, trips, timed/pickup, registration,
@@ -568,23 +520,6 @@ export const readTourcraftResume = (
   ) {
     throw new Error('Invalid installed pilot duration');
   }
-  const timedTarget =
-    n['timedTarget'] === null
-      ? null
-      : unsigned(n['timedTarget'], 'timedTarget');
-  // Every continuation an admitted script's timed op `$26` names, from bank `$6FD44`.
-  const continuations = new Set(
-    engine === 'talk' || timedTarget === null
-      ? []
-      : tourcraftNarrativeContent(content).scripts.routines.flatMap(r =>
-          r.instructions
-            .filter(i => i.op === 0x26)
-            .map(i => 0x6_fd_44 + i.operands[1]!)
-        )
-  );
-  if (timedTarget !== null && !continuations.has(timedTarget)) {
-    throw new Error('Unknown timed continuation');
-  }
   // The REGISTRATION CARD's name: ten characters the keymap can type, the cursor within it.
   const typeable = new Set(
     content.registrationKeymap
@@ -626,7 +561,7 @@ export const readTourcraftResume = (
     name,
     nameCursor,
     poll: poll as [number, number],
-    timedTarget,
+    timedTarget: null,
     timerBits: unsigned(n['timerBits'], 'timerBits', 65_535),
     triggerCandidate
   };
@@ -950,13 +885,10 @@ export const readTourcraftResume = (
       }
     }
     if (
-      (engine === 'original' &&
-        (narrative.pc !== 0x6_ff_57 ||
-          JSON.stringify(narrative.stack) !== '[485077]')) ||
       narrative.wait !== 29 + base.snapshot.tick ||
       narrative.timerBits !== ((65_507 - base.snapshot.tick) & 65_535)
     ) {
-      throw new Error('Invalid opening VM');
+      throw new Error('Invalid opening clock');
     }
     const opening = readDionOpening(content.gameplay.initial['opening']);
     const state = base.snapshot;

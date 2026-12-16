@@ -7,7 +7,7 @@ import {
   encodeTourcraftRecord
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
-import { until } from './dion-journey.ts';
+import { comparableResume, until } from './dion-journey.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
@@ -24,7 +24,9 @@ test('a declined ordered delivery survives Save and repeated R13 retriggers reta
   control.advance(11 / 50);
   const before = control.captureResume();
   control.deliverEvents(() => false);
-  expect(control.captureResume()).toEqual(before);
+  expect(comparableResume(control.captureResume())).toEqual(
+    comparableResume(before)
+  );
   const restored = new TourcraftSession(
     content,
     decodeTourcraftRecord(
@@ -50,12 +52,16 @@ test('a declined ordered delivery survives Save and repeated R13 retriggers reta
     return true;
   });
   expect(right).toEqual(left);
-  expect(restored.captureResume()).toEqual(control.captureResume());
+  expect(comparableResume(restored.captureResume())).toEqual(
+    comparableResume(control.captureResume())
+  );
   expect(restored.snapshot.tourcraft!.events.deliveredEnvelope).not.toBeNull();
   for (let tick = 0; tick < 100; tick++) {
     control.advance(1 / 50);
     restored.advance(1 / 50);
     expect(restored.drainSound()).toEqual(control.drainSound());
-    expect(restored.captureResume()).toEqual(control.captureResume());
+    expect(comparableResume(restored.captureResume())).toEqual(
+      comparableResume(control.captureResume())
+    );
   }
 });

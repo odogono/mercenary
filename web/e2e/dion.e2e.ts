@@ -40,9 +40,9 @@ test('/dion boots the METIS prison opening from its own payload', async ({
   );
   expect(payload.length).toBeGreaterThan(0);
   expect(payload.every(path => path.startsWith('/payload/dion/'))).toBe(true);
-  expect(requests.includes('/src/dion/talk/engine.ts')).toBe(
-    process.env['DION_TALK'] === '1'
-  );
+  expect(requests).toContain('/src/dion/talk/engine.ts');
+  expect(requests).toContain('/node_modules/@northtalk/ts/lean.js');
+  expect(requests.some(path => path.includes('/dion-original/'))).toBe(false);
   expect(requests).toContain('/payload/dion/tourcraft/manifest.json');
   expect(requests).not.toContain(DAMOCLES_CATALOGUE);
 });

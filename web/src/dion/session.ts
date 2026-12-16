@@ -26,11 +26,7 @@ import {
   type Vec3
 } from './frame.ts';
 import type { DionPanelView } from './panel.ts';
-import {
-  emptyNarrative,
-  type DionNarrative,
-  type DionScriptState
-} from './script.ts';
+import { emptyNarrative, type DionScriptState } from './script.ts';
 import { dionDay } from './sky.ts';
 import {
   freshSound,
@@ -135,7 +131,11 @@ export abstract class DionSessionBase<
   /// rather than the Control Profile's, so a Save and a reload keep it, as Damocles's do.
   protected runMode = false;
   protected remainder = 0;
-  protected abstract narrative: DionNarrative;
+  protected abstract narrative: {
+    frame(): void;
+    state: DionScriptState;
+    tick(): void;
+  };
   protected events: {
     readonly at: number;
     readonly registers: readonly (readonly [number, number])[];

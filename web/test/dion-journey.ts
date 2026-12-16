@@ -7,7 +7,7 @@ import {
   type DionConsoleHost
 } from '../src/dion/console.ts';
 import { record } from '../src/dion/read.ts';
-import { type DionResumeRecord } from '../src/dion/session.ts';
+import type { DionResumeRecord } from '../src/dion/session.ts';
 import {
   loadTourcraftContent,
   type TourcraftContent
@@ -142,3 +142,5 @@ export const saved = (
     (part, key) => record(part[key], key),
     record(value.snapshot, 'snapshot')
   );
+
+export { comparableResume } from './dion-resume.ts';

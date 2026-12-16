@@ -149,14 +149,14 @@ const registeredCandidate = (() => {
     if (
       !narrativeOf(s).flags[6] &&
       !narrativeOf(s).message.busy &&
-      narrativeOf(s).timedTarget === null &&
+      !s.hasTimedContinuation &&
       narrativeOf(s).queued === null
     ) {
       break;
     }
   }
   expect(narrativeOf(s).flags[6]).toBe(false);
-  expect(narrativeOf(s).timedTarget).toBeNull();
+  expect(s.hasTimedContinuation).toBe(false);
   expect(narrativeOf(s).queued).toBeNull();
   return s.captureResume();
 })();
@@ -466,32 +466,28 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
 
     // Trigger Script $70: sets flag $27 and flag $16 immediately, then queues 750-tick continuation `$75E45`.
     const phase1 = [...walkIntoNosLobby(s)];
-    for (
-      let i = 0;
-      i < 400 && narrativeOf(s).timedTarget !== 0x7_5e_45;
-      i += 1
-    ) {
+    for (let i = 0; i < 400 && !s.hasTimedContinuation; i += 1) {
       phase1.push(...collectMessages(s, 1));
     }
     expect(narrativeOf(s).flags[0x27]).toBe(true);
     expect(narrativeOf(s).flags[0x16]).toBe(true);
     expect(phase1).toContain('WE RECOGNISE YOUR AUTHORITY PRESIDENT MERCENARY');
     expect(phase1).toContain('AND THAT YOU REJECT THE BILL YOU HOLD');
-    expect(narrativeOf(s).timedTarget).toBe(0x7_5e_45);
+    expect(s.hasTimedContinuation).toBe(true);
 
     // Save/Resume mid-veto while the first 750-tick continuation (`$75E45`) is pending.
     const mid1 = roundTripSave(s);
     const phase2: string[] = [];
     for (
       let i = 0;
-      i < 600 && narrativeOf(mid1).timedTarget !== 0x7_5f_0a;
+      i < 600 && (!phase2.length || !mid1.hasTimedContinuation);
       i += 1
     ) {
       phase2.push(...collectMessages(mid1, 1));
     }
     expect(phase2).toContain('NEWSFLASH - DION NORTH SAVED!');
     expect(phase2).toContain("PRESIDENT MERCENARY VETO'S BIL'S MINING BILL");
-    expect(narrativeOf(mid1).timedTarget).toBe(0x7_5f_0a);
+    expect(mid1.hasTimedContinuation).toBe(true);
 
     // Save/Resume again while the second 750-tick continuation (`$75F0A`) is pending.
     const mid2 = roundTripSave(mid1);

@@ -4,12 +4,12 @@ import { expect, test } from 'bun:test';
 
 import { SessionNarrative, sessionContent } from '../src/dion/talk/engine.ts';
 import { DION_TALK_SCRIPTS } from '../src/dion/talk/scripts.ts';
+import { loadTestTourcraftContent } from './dion-journey.ts';
 import {
   TourcraftNarrative,
   tourcraftNarrativeContent,
   type TourcraftScriptEffect
-} from '../src/dion/tourcraftNarrative.ts';
-import { loadTestTourcraftContent } from './dion-journey.ts';
+} from './dion-original/tourcraftNarrative.ts';
 
 const promoted = await loadTestTourcraftContent();
 const content = tourcraftNarrativeContent(promoted);
@@ -23,7 +23,7 @@ test('every admitted entry belongs to exactly one Talk Script', () => {
   );
 });
 
-const advance = (vm: TourcraftNarrative) => {
+const advance = (vm: TourcraftNarrative | SessionNarrative) => {
   for (let i = 0; i < content.presentation.ticksPerFrame.value; i++) {
     vm.tick();
   }
@@ -32,7 +32,8 @@ const advance = (vm: TourcraftNarrative) => {
 };
 const create = (
   candidate: boolean,
-  held: readonly number[] = []
+  held: readonly number[] = [],
+  aboard = false
 ): TourcraftNarrative | SessionNarrative => {
   const args: ConstructorParameters<typeof TourcraftNarrative> = [
     candidate ? sessionContent(promoted) : content,
@@ -45,7 +46,7 @@ const create = (
     promoted.scriptAvailabilitySeed,
     undefined,
     () => true,
-    () => true
+    () => aboard
   ];
   return candidate
     ? new SessionNarrative(...args)
@@ -53,9 +54,9 @@ const create = (
 };
 
 // The opening releases flag 6 before its full-length trailing blank.
-const openingBlank = (vm: TourcraftNarrative) =>
+const openingBlank = (vm: TourcraftNarrative | SessionNarrative) =>
   vm.state.message.text === ' ' && vm.state.message.hold === 200;
-const finished = (vm: TourcraftNarrative, opening = false) =>
+const finished = (vm: TourcraftNarrative | SessionNarrative, opening = false) =>
   !vm.state.flags[6] &&
   !vm.hasTimedContinuation &&
   !vm.state.message.busy &&
@@ -63,7 +64,9 @@ const finished = (vm: TourcraftNarrative, opening = false) =>
 
 const idle = (candidate: boolean) => {
   const vm = create(candidate);
-  vm.connect?.(promoted);
+  if ('initialize' in vm) {
+    vm.initialize(promoted);
+  }
   for (let f = 0; f < 800 && !finished(vm, true); f++) {
     advance(vm);
   }
@@ -77,7 +80,10 @@ const idle = (candidate: boolean) => {
 test('rejects an unknown Driver Script before the first ride', () => {
   const unknown = { ...promoted.driverScripts[0]!, script: 999 };
   expect(() =>
-    create(true).connect?.({ ...promoted, driverScripts: [unknown] })
+    new SessionNarrative(sessionContent(promoted)).initialize({
+      ...promoted,
+      driverScripts: [unknown]
+    })
   ).toThrow('Unknown Dion Driver Script 999');
 });
 
@@ -85,10 +91,12 @@ const original = idle(false);
 const port = idle(true);
 
 const exercise = (id: number, candidate: boolean) => {
-  const vm = create(candidate, [32, 89, 123, 127, 138, 188]);
   const record = promoted.driverScripts.find(r => r.script === id);
+  const vm = create(candidate, [32, 89, 123, 127, 138, 188], !!record);
   if (id === 0x19) {
-    vm.connect?.(promoted);
+    if ('initialize' in vm) {
+      vm.initialize(promoted);
+    }
   } else {
     const seed = candidate ? port : original;
     const flags = [...seed.state.flags];
@@ -135,9 +143,7 @@ const exercise = (id: number, candidate: boolean) => {
     }
     effects.push(...vm.drainEffects());
     if (vm.state.message.serial !== serial && vm.state.message.text.trim()) {
-      if (record) {
-        speaking.push(Boolean(vm.state.flags[13]));
-      }
+      speaking.push(Boolean(vm.state.flags[13]));
       lines.push(vm.state.message.text);
       vm.latchKey(0x15);
     }
@@ -200,6 +206,36 @@ const resume = (vm?: SessionNarrative, held: readonly number[] = []) => {
   next.initialize(promoted, saved.story);
   return next;
 };
+
+test('a second pickup replaces the waiting response across a Save', () => {
+  const vm = resume();
+  expect(vm.start(0x29)).toBe(true);
+  advance(vm);
+  expect(vm.start(0x1c)).toBe(false);
+  expect(vm.state.queued).toBe(0x1c);
+  const restored = resume(vm);
+  expect(restored.start(0x18)).toBe(false);
+  expect(restored.state.queued).toBe(0x18);
+  expect(restored.state.available).toContain(0x1c);
+});
+
+test('an election announcement resumes with the face idle', () => {
+  const vm = resume();
+  expect(vm.start(0x77)).toBe(true);
+  for (
+    let i = 0;
+    i < 100 && !vm.state.message.text.includes('NEWSFLASH');
+    i++
+  ) {
+    advance(vm);
+  }
+  expect(vm.state.message.text).toContain('ELECTION RESULT DECLARED');
+  const restored = resume(vm);
+  advance(vm);
+  advance(restored);
+  expect(restored.state.message).toEqual(vm.state.message);
+  expect(restored.state.flags[13]).toBe(false);
+});
 
 test('registration restores the card cursor and announces the completed name', () => {
   const card = resume();

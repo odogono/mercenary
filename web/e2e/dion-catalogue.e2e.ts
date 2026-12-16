@@ -139,9 +139,12 @@ test('Catalogue routing, filters, previews and host Floor navigation stay sessio
     )
   ).toEqual([]);
   expect(
+    // Coast previews also load the shared arithmetic table.
     paths.filter(
       p =>
-        p.startsWith('/payload/') && !p.startsWith('/payload/dion/catalogue/')
+        p.startsWith('/payload/') &&
+        !p.startsWith('/payload/dion/catalogue/') &&
+        p !== craftPath
     )
   ).toEqual([]);
   expect(

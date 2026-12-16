@@ -9,7 +9,7 @@ import {
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { applyDionControl } from './dion-controls.ts';
-import { boardOpeningTaxi } from './dion-journey.ts';
+import { boardOpeningTaxi, comparableResume } from './dion-journey.ts';
 import { payloadBytes } from './payload-bytes.ts';
 import { continueTourcraft } from './tourcraft-journey.ts';
 
@@ -34,7 +34,9 @@ test('restores partial ticks and first views at every flight phase and low-byte 
     for (const future of futures) {
       applyDionControl(future.session, op);
       future.session.drainSound();
-      expect(future.session.captureResume()).toEqual(control.captureResume());
+      expect(comparableResume(future.session.captureResume())).toEqual(
+        comparableResume(control.captureResume())
+      );
       future.left -= op.kind === 'advance' ? 1 : 0;
     }
     for (let i = futures.length - 1; i >= 0; i--) {
@@ -73,7 +75,9 @@ test('restores partial ticks and first views at every flight phase and low-byte 
         content,
         decodeTourcraftRecord(encoded, content).snapshot
       );
-      expect(session.captureResume()).toEqual(control.captureResume());
+      expect(comparableResume(session.captureResume())).toEqual(
+        comparableResume(control.captureResume())
+      );
       expect(prepareTourcraftFrame(session)).toEqual(
         prepareTourcraftFrame(control)
       );

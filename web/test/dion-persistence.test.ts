@@ -15,7 +15,7 @@ import {
   dionControlCaptures,
   type DionControlOperation
 } from './dion-controls.ts';
-import { loadTestTourcraftContent } from './dion-journey.ts';
+import { comparableResume, loadTestTourcraftContent } from './dion-journey.ts';
 
 const memory = () => {
   const data = new Map<string, string>();
@@ -50,7 +50,9 @@ describe('restore-complete MIII Saves and Session Resume', () => {
       for (const operation of operations.slice(0, index)) {
         applyDionControl(uninterrupted, operation);
       }
-      expect(uninterrupted.captureResume()).toEqual(record);
+      expect(comparableResume(uninterrupted.captureResume())).toEqual(
+        comparableResume(record)
+      );
       const encoded = encodeTourcraftRecord(
         content,
         record,
@@ -132,7 +134,7 @@ describe('restore-complete MIII Saves and Session Resume', () => {
         r => {
           r.snapshot.snapshot.narrative.pc = 12;
         },
-        'script ref'
+        'Incompatible script state'
       ],
       [
         r => {

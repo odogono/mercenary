@@ -6,8 +6,6 @@ import { loadTestTourcraftContent } from './dion-journey.ts';
 
 const content = await loadTestTourcraftContent();
 
-/// A record one frame in: past the opening face phase, whose restore checks the opening VM
-/// word for word, so a test can halt the VM (`pc: null`) or edit its narrative.
 const afterFirstFrame = (): DionResumeRecord => {
   const session = new TourcraftSession(content);
   session.advance(11 / 50);
@@ -67,7 +65,12 @@ describe('the Mercenary III session', () => {
   });
 
   test('holds the eye in the room while the door is shut', async () => {
-    const held = afterFirstFrame();
+    // Let the officer finish before removing the key, so the opening
+    // cannot hand it back to the player while walking.
+    const before = new TourcraftSession(content);
+    before.advance(110);
+    before.drainSound();
+    const held = before.captureResume();
     const keyless = new TourcraftSession(content, {
       ...held,
       snapshot: {

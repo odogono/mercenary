@@ -5,7 +5,7 @@ import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   TourcraftNarrative,
   tourcraftNarrativeContent
-} from '../src/dion/tourcraftNarrative.ts';
+} from './dion-original/tourcraftNarrative.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 const promoted = await loadTourcraftContent(async path => {

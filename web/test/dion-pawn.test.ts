@@ -178,7 +178,7 @@ class PawnSession extends TourcraftSession {
       ...this.narrative.state,
       flags,
       message: { ...this.narrative.state.message, busy: false },
-      pc: 0x6_ff_54,
+      pc: null,
       stack: []
     };
     this.state = { ...this.state, narrative: this.narrative.state, region: 9 };

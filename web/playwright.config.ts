@@ -1,4 +1,23 @@
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+
 import { defineConfig } from '@playwright/test';
+
+// Playwright's Node workers build Dion start positions from the same
+// NorthTalk text imports that Bun and the browser load.
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.startsWith('file:') && url.endsWith('.talk')) {
+      const source = readFileSync(new URL(url), 'utf8');
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export default ' + JSON.stringify(source)
+      };
+    }
+    return nextLoad(url, context);
+  }
+});
 
 const port = Number(process.env['PORT'] ?? 5173);
 

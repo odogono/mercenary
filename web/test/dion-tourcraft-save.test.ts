@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 
 import { record } from '../src/dion/read.ts';
 import type { DionResumeRecord } from '../src/dion/session.ts';
+import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
-import { readTourcraftResume } from '../src/dion/tourcraftRestore.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord
@@ -84,7 +84,7 @@ test('rejects contradictory progressed aliases and active reader/cursor custody 
     expect(() => readTourcraftResume(candidate, content)).toThrow();
   }
 });
-test('expanded opening round trips without refreshing its saved candidate or VM', () => {
+test('expanded opening round trips without refreshing its saved candidate or story', () => {
   const control = new TourcraftSession(content);
   for (let tick = 0; tick < 10; tick++) {
     control.advance(1 / 50);
@@ -135,14 +135,15 @@ test('refuses prototype, foreign references, extension keys and phase inconsiste
     snapshot: {
       remainder: number;
       snapshot: {
-        narrative: { pc: { next: number } };
+        narrative: { pc: unknown };
         tourcraft: Record<string, unknown>;
       };
     };
   };
   for (const change of [
     (v: Encoded) => (v.schemaVersion = 1),
-    (v: Encoded) => (v.snapshot.snapshot.narrative.pc.next = 99_999),
+    (v: Encoded) =>
+      (v.snapshot.snapshot.narrative.pc = { content: 'dion-scripts', next: 0 }),
     (v: Encoded) => (v.snapshot.snapshot.tourcraft.unrecognised = 0),
     (v: Encoded) => (v.snapshot.remainder = 0.02),
     (v: Encoded) => (v.snapshot.snapshot.tourcraft.faceSelection = 'base')
@@ -171,7 +172,7 @@ test('restores signed timer boundaries and a partial tick before midnight rollov
         clock: { accumulator: 32, day: 7, seconds: 86_399 },
         narrative: {
           ...record.snapshot.narrative,
-          timedTarget: 0x7_5a_16,
+
           timerBits
         } as typeof record.snapshot.narrative
       }

@@ -13,7 +13,7 @@ const content = await loadTourcraftContent(async path => {
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
 
-test('starts from the coherent expanded opening without relaunching the prison VM', () => {
+test('starts from the coherent expanded opening with NorthTalk ready for the first frame', () => {
   const session = new TourcraftSession(content);
   expect(session.snapshot.clock).toEqual({
     accumulator: 672,
@@ -22,8 +22,8 @@ test('starts from the coherent expanded opening without relaunching the prison V
   });
   expect(session.snapshot.reveal).toBe(49);
   expect(session.snapshot.narrative).toMatchObject({
-    pc: 0x6_ff_57,
-    stack: [0x7_66_d5],
+    pc: null,
+    stack: [],
     wait: 29
   });
   expect(session.snapshot.sound.registers).toEqual([

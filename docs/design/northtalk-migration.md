@@ -1,6 +1,6 @@
 # NorthTalk migration plan
 
-[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ and Damocles now run Talk Scripts. Mercenary III has a complete candidate session for comparison.
+[ADR 0101](../adr/0101-share-northtalk-across-the-titles.md) sets the behaviour for all three Titles. Targ, Damocles and Mercenary III now run Talk Scripts on the shared NorthTalk host.
 
 ## 1. Extract the shared host from Targ
 
@@ -69,19 +69,23 @@ The [browser tests](../../web/e2e/damocles.e2e.ts) check the production imports 
 
 ## 4. Migrate Mercenary III
 
-The [production Dion session](../../web/src/dion/tourcraftSession.ts) still uses the original interpreter. Follow the [Dion guide](../agents/dion.md) for its service and flight data.
+The [production Dion session](../../web/src/dion/tourcraftSession.ts) uses NorthTalk. The [original interpreter](../../web/test/dion-original/tourcraftNarrative.ts) lives under tests for comparisons. Follow the [Dion guide](../agents/dion.md) for its service and flight data.
 
-The [candidate session](../../web/src/dion/talk/engine.ts) runs the [seven Talk Scripts](../../web/src/dion/talk/scripts.ts) in one [comparison host](../../web/src/dion/talk/host.ts). The [entry comparisons](../../web/test/dion-talk.test.ts) check the exact set of 122 original entries and compare messages, head turns, gameplay flags and effects on representative paths. They also resume a registration card and an unanswered, accepted or declined bank offer. The simulation still owns the card, fleet and flight transitions. The [World Port](../../web/src/dion/talk/worldPort.ts) exposes campaign facts, payments, encounters and other effects to the scripts.
+The [Dion adapter](../../web/src/dion/talk/engine.ts) runs the [seven Talk Scripts](../../web/src/dion/talk/scripts.ts) in one [host](../../web/src/dion/talk/host.ts). The [entry comparisons](../../web/test/dion-talk.test.ts) check the exact set of 122 original entries and compare messages, head turns, gameplay flags and effects on representative paths. They also resume a registration card and an unanswered, accepted or declined bank offer. The simulation still owns the card, fleet and flight transitions. The [World Port](../../web/src/dion/talk/worldPort.ts) exposes campaign facts, payments, encounters and other effects to the scripts.
 
-The [timing helper](../../web/src/dion/talk/timing.talk) represents a delayed follow-up ($26) with a deadline. During that wait the simulation can dispatch a ballot. Ordinary pauses between lines and head turns keep the foreground. The comparison checks which lines precede each release of flag 6, then continues through the delayed messages. It also checks flag 13 when each Taxi line starts. Outside the Taxi, the candidate currently treats every nonblank line as speech. The original can leave the face idle during announcements such as the election result. Check this before the production switch.
+The [timing helper](../../web/src/dion/talk/timing.talk) represents a delayed follow-up ($26) with a deadline. During that wait the simulation can dispatch a ballot. Ordinary pauses between lines and head turns keep the foreground. The comparison checks which lines precede each release of flag 6, then continues through the delayed messages. It checks the speaking flag (13) as each nonblank line begins across all 122 entries. Announcements such as election results leave the face idle. The display queue preserves that distinction across Save and Resume.
 
-The E2E server selects the candidate for `/dion` with `DION_TALK=1`. It uses the service data and Driver Script records without decoding the original programmes. Its schema 24 adds the NorthTalk continuation, pending events, buffered answer and ride state. Production stays on schema 23. To reproduce the comparison from the repository root, run
+The browser and the Solution Playthrough harness use the same adapter. It reads the service data and Driver Script records without decoding the original programmes. Schema 24 stores the NorthTalk continuation, pending events, buffered answer and ride state. Earlier Saves are refused with New Game guidance. A refused Session Resume stays in storage until the player confirms New Game or loads a compatible Save.
+
+To reproduce the comparison from the repository root, run
 
 ```sh
-scripts/remote-run.sh --pull -- env DION_TALK=1 PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=dion
+scripts/remote-run.sh --pull -- env PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough --project=dion
 ```
 
 On 15 December 2026 the candidate matched all 48 steps across the 18 chapters of the [Dion Gap Ledger](../research/dion-solution-playthrough-ledger.json) with no page errors. All 18 chapters passed in one run after restoring the opening's final 200-tick blank message. Comparing only until flag 6 cleared had missed it. The host also releases the bar between Bil's calls for help in Tax Swindle. His reminders continue until the player puts him down.
+
+On 16 December 2026 the production session matched all 48 outcomes with no page errors across the full run and a Chapter 10 rerun. Seventeen chapters passed on the first run. After two retries stalled at the same position on the final crossing, the [flight harness](../../web/playthrough/dion/flight.ts) began repeating the selected speed key when the craft remained stationary between samples. Chapter 10 then passed all five steps. The ledger is unchanged.
 
 Three changes to interrupted rides are deliberate under ADR 0101.
 
@@ -89,7 +93,7 @@ Three changes to interrupted rides are deliberate under ADR 0101.
 - The original keeps speaking after the passenger leaves. NorthTalk drops later lines from that ride so they cannot follow the passenger on foot or into another Taxi.
 - The original refuses $43 while a script is busy. NorthTalk lets the new ride wait for the bar so the previous ride cannot suppress its greeting.
 
-The [Driver Script tests](../../web/test/dion-driver-scripts.test.ts) compare the bar, driver speaking signal and head turns every eleven ticks against the original interpreter. Both use the [same scrolling bar](../../web/src/dion/message.ts). A comparison snapshot captures the NorthTalk Group, bar, display ownership and ticks since the last frame, including the interval after a line finishes scrolling but before the next frame releases the queue. The production Save format is unchanged.
+The [Driver Script tests](../../web/test/dion-driver-scripts.test.ts) compare the bar, driver speaking signal and head turns every eleven ticks against the original interpreter. Both use the [same scrolling bar](../../web/src/dion/message.ts). A Save captures the NorthTalk Group, bar, display ownership and ticks since the last frame, including the interval after a line finishes scrolling but before the next frame releases the queue.
 
 ## Before each Title switches
 

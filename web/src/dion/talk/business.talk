@@ -133,7 +133,7 @@ on insolvent
   deferFor 60 s and wait
   if not has("candidate") then return
   ask world to dropCandidacy
-  report [ "NEWSFLASH - " & playerName() & " GOES BROKE!",
+  announce [ "NEWSFLASH - " & playerName() & " GOES BROKE!",
           "BARRED FROM ELECTION UNDER RULE 7" ] and wait
   clear and wait
 end insolvent
@@ -259,7 +259,7 @@ on story topic where topic = "Tax office"
   deferFor 50 s and wait
   if not has("candidate") then return
   ask world to gain 6
-  report [ "NEWSFLASH - " & playerName() & " BOOSTS EXCHEQUER",
+  announce [ "NEWSFLASH - " & playerName() & " BOOSTS EXCHEQUER",
           "SAYS RICH SHOULD PAY TAXES - POPULAR WITH POOR" ] and wait
   clear and wait
   deferFor 60 s and wait

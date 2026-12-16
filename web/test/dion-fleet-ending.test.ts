@@ -82,20 +82,16 @@ class FleetTestSession extends TourcraftSession {
     this.state = { ...this.state, narrative: this.narrative.state };
   }
   idleNarrative(): void {
-    const n = this.narrative.state;
-    const flags = [...n.flags];
-    flags[6] = false;
-    this.narrative.state = {
-      ...n,
-      flags,
-      message: { ...n.message, age: 0, busy: false, text: '' },
-      pc: null,
-      queued: null,
-      stack: [],
-      timed: null,
-      timedTarget: null
-    };
-    this.state = { ...this.state, narrative: this.narrative.state };
+    for (
+      let i = 0;
+      i < 600 && (this.narrative.state.flags[6] || this.hasTimedContinuation);
+      i++
+    ) {
+      frames(this, 1);
+      this.deliverEvents(() => true);
+      this.drainSound();
+    }
+    expect(this.narrative.state.flags[6]).toBe(false);
   }
   setEncounter(mutate: (enc: TourcraftEncounter) => TourcraftEncounter): void {
     const tc = this.state.tourcraft!;
@@ -816,7 +812,7 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
 
 describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)', () => {
   test('Save/Resume v18 preserves active Player Projectiles, fireCooldown, debris burst, shot flag, and pairBytes', () => {
-    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(23);
+    expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(24);
     const s = boardEagle();
     s.fire(true);
     frames(s, 1);

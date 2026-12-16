@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { DionNarrative } from '../src/dion/script.ts';
 import { dionContent } from './dion-documents.ts';
+import { DionNarrative } from './dion-original/script.ts';
 
 for (const [script, ticks, accepted] of [
   [0x34, 1232, true],

@@ -8,12 +8,13 @@ on pauseBetweenLines
   wait 600 ms
 end pauseBetweenLines
 
+
 -- $19
 on story topic where topic = "Prison release message"
   wait 3900 ms
   ask world to unlockCell
   wait 3900 ms
-  show "MESSAGE FROM THE CHIEF PRISON OFFICER:" and wait
+  announce [ "MESSAGE FROM THE CHIEF PRISON OFFICER:" ] and wait
   pauseBetweenLines and wait
   show "YOUR SENTENCE WAS TO WAIT HERE FOR MERCENARY III" and wait
   pauseBetweenLines and wait
@@ -45,7 +46,7 @@ on story topic where topic = "Prison release message"
   wait 440 ms
   -- A final blank ID message follows the return three frames later.
   deferFor 660 ms and wait
-  show " " and wait
+  if not has("departure") then show " " and wait
 end story
 
 -- $29

@@ -4,8 +4,7 @@ import {
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
 import { ridingTaxi } from './buses.ts';
-import { engine } from './engine.ts';
-import { list, record } from './read.ts';
+import { record } from './read.ts';
 import {
   DION_STORAGE,
   DionRecordRefused,
@@ -13,17 +12,19 @@ import {
   type DionSaveRecord
 } from './save.ts';
 import type { DionResumeRecord } from './session.ts';
+import {
+  recordLimit as MAX_BYTES,
+  readTourcraftResume,
+  schemaVersion
+} from './talk/engine.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import { bodyName } from './tourcraftIslands.ts';
-import { scriptAddress, scriptReference } from './tourcraftRestore.ts';
 import { TourcraftSession } from './tourcraftSession.ts';
-
-const { readTourcraftResume, recordLimit: MAX_BYTES, schemaVersion } = engine;
 
 export const TOURCRAFT_SAVE_SCHEMA_VERSION = schemaVersion;
 const limit = (encoded: string) => {
   if (new TextEncoder().encode(encoded).length > MAX_BYTES) {
-    throw new DionRecordRefused('Save exceeds 256 KiB');
+    throw new DionRecordRefused('Save exceeds the Mercenary III size limit');
   }
 };
 export const tourcraftWhere = (session: TourcraftSession) => {
@@ -40,8 +41,6 @@ export const encodeTourcraftRecord = (
   savedAt = new Date().toISOString()
 ): string => {
   readTourcraftResume(snapshot, content);
-  const n = snapshot.snapshot
-    .narrative as import('./tourcraftNarrative.ts').TourcraftScriptState;
   const encoded = JSON.stringify({
     identity: dionRecordIdentity({
       ...content.legacy,
@@ -49,18 +48,7 @@ export const encodeTourcraftRecord = (
     }),
     savedAt,
     schemaVersion: TOURCRAFT_SAVE_SCHEMA_VERSION,
-    snapshot: {
-      ...snapshot,
-      snapshot: {
-        ...snapshot.snapshot,
-        narrative: {
-          ...n,
-          pc: scriptReference(content, n.pc),
-          stack: n.stack.map(a => scriptReference(content, a)),
-          timedTarget: scriptReference(content, n.timedTarget)
-        }
-      }
-    },
+    snapshot,
     where
   });
   limit(encoded);
@@ -116,28 +104,7 @@ export const decodeTourcraftRecord = (
     ) {
       throw new Error('Invalid Save description');
     }
-    const raw = record(r['snapshot'], 'snapshot');
-    const s = record(raw['snapshot'], 'state');
-    const n = record(s['narrative'], 'narrative');
-    const stack = list(n['stack'], 'stack');
-    if (stack.length > 8) {
-      throw new Error('Return stack exceeds eight');
-    }
-    const snapshot = readTourcraftResume(
-      {
-        ...raw,
-        snapshot: {
-          ...s,
-          narrative: {
-            ...n,
-            pc: scriptAddress(content, n['pc']),
-            stack: stack.map(a => scriptAddress(content, a)),
-            timedTarget: scriptAddress(content, n['timedTarget'])
-          }
-        }
-      },
-      content
-    );
+    const snapshot = readTourcraftResume(r['snapshot'], content);
     return {
       identity: expected,
       savedAt: r['savedAt'],
