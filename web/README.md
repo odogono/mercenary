@@ -112,6 +112,17 @@ evidence is missing is worse than no gate. The page also fails visibly rather th
 a partial walkabout when its required flight, text, interaction, or settings document
 is absent.
 
+## ECS readiness
+
+Run these separately from `bun run check` in `web/`.
+
+- `bun run check:ecs` exercises the pinned development dependency through the public World API. It returns a nonzero exit status until all checks pass. Version 0.3.0 fails pending [membership, filtering and ordering](https://github.com/odogono/odgn-ecs/issues/75) and [component removal after a read](https://github.com/odogono/odgn-ecs/issues/76). Use `bun add --dev --exact @odgn/ecs@<version>` to try a candidate. Keep the dependency out of gameplay until it passes the release checks.
+- `PORT=5197 bun run bench:ecs` runs the existing Gameplay Sessions serially in Chromium. Choose a free port. Save the JSON lines for each revision, repeat on the same machine and browser, and compare each Title with its own baseline. Investigate sustained increases above 10% in advance or snapshot time.
+
+Each Title loads its normal content, creates a session and holds walk and turn for five warm-up seconds and 30 measured seconds of simulation. The report gives median and 95th percentile across one-second batches for mean Step time, slowest Step and mean Session Snapshot read. Damocles already constructs a snapshot in `advance`. Mercenary III returns cached state, so a read can fall below timer resolution. Targ also times a separate sweep striking and restoring each Site.
+
+Times are milliseconds. Creation excludes content loading. Capture and restore report means over 16 and five operations respectively, without storage I/O. The benchmark checks a further simulated second against uninterrupted play, comparing NorthTalk continuation fingerprints to ignore the private save counter. Heap change is the difference between two garbage-collected samples in bytes. These measurements exclude rendering and audio playback.
+
 ## What is here
 
 - `src/math/` — the named seam for `sin`, `cos`, `tan`, `atan` and `pow` (ADR 0022). **Engine
