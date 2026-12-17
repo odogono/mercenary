@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { pauseClock } from './clock.ts';
 import {
   bootAt,
   displayRow,
@@ -319,6 +320,60 @@ test('muted, the same ride asks for every cue and nothing is heard', async ({
   expect(errors).toEqual([]);
 });
 
+for (const stop of [
+  'Skip',
+  'natural handover',
+  'blur across the end of descent'
+]) {
+  test(`unlocking halfway through the descent sounds the drone immediately and ${stop} silences it`, async ({
+    page
+  }) => {
+    await pauseClock(page);
+    await listen(page);
+    await page.goto('/damocles');
+    await expect(frame(page)).toHaveAttribute('data-state', 'ready');
+    await page.clock.fastForward(16);
+    for (let frame = 0; frame < 24; frame += 1) {
+      await page.clock.fastForward(250);
+    }
+    await page.clock.fastForward(70);
+    // Hold the animation clock here. The audio thread must join without another pitch step.
+    await page.keyboard.press('Shift');
+    await expect
+      .poll(async () =>
+        (await heard(page)).some(sample => sample.level > AUDIBLE)
+      )
+      .toBe(true);
+    expect((await heard(page)).at(-1)?.messageTones).toBe(0);
+    if (stop === 'Skip') {
+      await page.keyboard.press('Space');
+      await expect(frame(page)).toHaveAttribute('data-arrival', 'done');
+    } else if (stop === 'natural handover') {
+      // Advance the flight ahead of the audio clock. Handover must clear queued tones.
+      for (let index = 0; index < 575; index += 1) {
+        await page.clock.fastForward(250);
+      }
+      await expect(frame(page)).toHaveAttribute('data-arrival', 'done');
+    } else {
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await page.clock.fastForward(16); // Blur reset the frame clock.
+      for (let index = 0; index < 25; index += 1) {
+        await page.clock.fastForward(250);
+      }
+      await expect(frame(page)).toHaveAttribute('data-arrival', 'space');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    }
+    const before = (await heard(page)).length;
+    await expect
+      .poll(async () => (await heard(page)).length)
+      .toBeGreaterThan(before + 20);
+    const levels = (await heard(page))
+      .slice(before + 5)
+      .map(sample => sample.level);
+    expect(Math.max(...levels)).toBeLessThan(SILENT);
+  });
+}
+
 test('a new game stops a door tone mid-way, and leaving the title closes audio', async ({
   page
 }) => {
@@ -340,9 +395,14 @@ test('a new game stops a door tone mid-way, and leaving the title closes audio',
     'none'
   );
   await skipArrival(page);
-  // The new session's time starts again at 0, so the polls are cut by count, not by time.
+  // This fixture starts New Game inside the State Office. Its welcome is a new
+  // gameplay tone. Once the line is still, neither the door nor the drone may sound.
+  await expect(frame(page)).toHaveAttribute(
+    'data-damocles-row',
+    'COMMUNICATION FROM STATE PRESIDENT:'
+  );
   const before = (await heard(page)).length;
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(600);
   const levels = (await heard(page)).slice(before + 5).map(item => item.level);
   expect(levels.length).toBeGreaterThan(4);
   expect(Math.max(...levels)).toBeLessThan(SILENT);

@@ -273,6 +273,29 @@ describe('the AudioWorklet processor', () => {
     expect(Math.max(...levels.slice(55))).toBeLessThan(SILENT);
   });
 
+  test('a late descent join sounds until the original end and a reset cancels queued tones', async () => {
+    const processor = await damoclesProcessor();
+    processor.post({ at: 0, commands: [{ kind: 'descent', steps: 304 }] });
+    processor.post({
+      at: 0.1,
+      commands: [{ cue: 'descent-end', kind: 'cue' }]
+    });
+    const levels = vblLevels(processor.render(0.2));
+    expect(Math.min(...levels.slice(0, 5))).toBeGreaterThan(AUDIBLE);
+    expect(Math.max(...levels.slice(7))).toBeLessThan(SILENT);
+    processor.post({
+      at: processor.time(),
+      commands: [{ kind: 'descent', steps: 100 }]
+    });
+    expect(vblLevels(processor.render(0.04))[0]!).toBeGreaterThan(AUDIBLE);
+    processor.post({
+      at: processor.time() + 0.04,
+      commands: [{ kind: 'message', text: 'GOOD MORNING' }]
+    });
+    processor.post({ at: processor.time(), commands: [{ kind: 'reset' }] });
+    expect(Math.max(...vblLevels(processor.render(0.3)))).toBeLessThan(SILENT);
+  });
+
   test('a reset clears queued cues and stops a tone mid-way', async () => {
     const processor = await damoclesProcessor();
     processor.post({
@@ -344,6 +367,122 @@ const cue = (name: DamoclesCue): Effect => ({
 });
 
 describe('the presenter', () => {
+  test('unlock joins the latest descent field and drops missed messages, including during unlock', async () => {
+    const transport = new RecordingTransport();
+    const sound = new DamoclesSoundPresenter(transport);
+    sound.presentArrival(
+      [
+        { at: 0, cue: 'descent-start', type: 'sound-request' },
+        { at: 0.2, text: 'GOOD MORNING', type: 'message' },
+        { at: 6, cue: 'descent-step', type: 'sound-request' }
+      ],
+      { at: 6, steps: 301 }
+    );
+    const unlocking = sound.unlock();
+    sound.presentArrival(
+      [{ at: 6.06, cue: 'descent-step', type: 'sound-request' }],
+      { at: 6.06, steps: 304 }
+    );
+    sound.presentArrival([], { at: 6.07, steps: 304 });
+    await unlocking;
+    const join: SoundBatch<DamoclesSoundCommand> = {
+      at: 6.07,
+      commands: [{ kind: 'descent', steps: 304 }]
+    };
+    expect(transport.batches.slice(1)).toEqual([join]);
+    sound.suspend();
+    sound.resume();
+    sound.resume();
+    expect(transport.batches.slice(1)).toEqual([join, join]);
+    sound.presentArrival(
+      [
+        { at: 6.08, cue: 'descent-step', type: 'sound-request' },
+        { at: 7.32, text: 'DISENGAGING NOVADRIVE', type: 'message' },
+        { at: 12.14, cue: 'descent-end', type: 'sound-request' }
+      ],
+      null
+    );
+    sound.suspend();
+    sound.resume();
+    expect(transport.batches.slice(3)).toEqual([
+      { at: 6.08, commands: [{ cue: 'descent-step', kind: 'cue' }] },
+      {
+        at: 7.32,
+        commands: [{ kind: 'message', text: 'DISENGAGING NOVADRIVE' }]
+      },
+      { at: 12.14, commands: [{ cue: 'descent-end', kind: 'cue' }] }
+    ]);
+  });
+
+  test('crossing the end while suspended clears the sounding drone before resume', async () => {
+    const transport = new RecordingTransport();
+    const sound = new DamoclesSoundPresenter(transport);
+    await sound.unlock();
+    sound.presentArrival(
+      [{ at: 0, cue: 'descent-start', type: 'sound-request' }],
+      { at: 0, steps: 1 }
+    );
+    sound.suspend();
+    sound.presentArrival(
+      [
+        { at: 12.14, cue: 'descent-end', type: 'sound-request' },
+        { at: 12.5, text: 'ENTERING THE GAMMA SYSTEM', type: 'message' }
+      ],
+      null
+    );
+    expect(transport.batches.slice(2)).toEqual([
+      { at: 12.14, commands: [{ kind: 'reset' }] }
+    ]);
+    sound.resume();
+    expect(transport.batches).toHaveLength(3);
+  });
+
+  test('unlock during pause waits for resume, and reset forgets the drone', async () => {
+    const transport = new RecordingTransport();
+    const sound = new DamoclesSoundPresenter(transport);
+    sound.presentArrival(
+      [{ at: 2, cue: 'descent-step', type: 'sound-request' }],
+      { at: 2, steps: 101 }
+    );
+    sound.suspend();
+    await sound.unlock();
+    expect(transport.batches).toHaveLength(1);
+    sound.resume();
+    expect(transport.batches.at(-1)).toEqual({
+      at: 2,
+      commands: [{ kind: 'descent', steps: 101 }]
+    });
+    sound.reset(0);
+    sound.suspend();
+    sound.resume();
+    expect(transport.batches.at(-1)).toEqual({
+      at: 0,
+      commands: [{ kind: 'reset' }]
+    });
+  });
+
+  test('ending or skipping before unlock completes leaves no Arrival audio', async () => {
+    for (const skip of [true, false]) {
+      const transport = new RecordingTransport();
+      const sound = new DamoclesSoundPresenter(transport);
+      sound.presentArrival(
+        [{ at: 2, cue: 'descent-step', type: 'sound-request' }],
+        { at: 2, steps: 101 }
+      );
+      const unlocking = sound.unlock();
+      if (skip) {
+        sound.reset(0);
+      } else {
+        sound.presentArrival(
+          [{ at: 12.14, cue: 'descent-end', type: 'sound-request' }],
+          null
+        );
+      }
+      await unlocking;
+      expect(transport.batches.slice(1)).toEqual([]);
+    }
+  });
+
   test('drops cues until a gesture unlocks audio, then sends them in order', async () => {
     const transport = new RecordingTransport();
     const sound = new DamoclesSoundPresenter(transport);

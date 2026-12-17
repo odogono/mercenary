@@ -1,5 +1,6 @@
 import { SoundLifecycle } from '../sound/lifecycle.ts';
 import type { SoundTransport } from '../sound/presenter.ts';
+import type { ArrivalEffect, DronePosition } from './arrival.ts';
 import type { DamoclesMusicData, DamoclesRequest } from './psg.ts';
 import type { Effect } from './story.ts';
 
@@ -15,6 +16,7 @@ export interface DamoclesSoundDocument {
 /// own code would feed it, such as the craft's speed.
 export type DamoclesSoundCommand =
   | { readonly cue: DamoclesRequest; readonly kind: 'cue' }
+  | { readonly kind: 'descent'; readonly steps: number }
   | { readonly exponent: number; readonly kind: 'speed' }
   | { readonly kind: 'message'; readonly text: string }
   | { readonly kind: 'music'; readonly playing: boolean }
@@ -36,6 +38,7 @@ export type DamoclesSoundEffect =
 /// than played late, and mute and volume are the shared preferences. It only reads effects the session has already
 /// drained; it never touches Session State.
 export class DamoclesSoundPresenter {
+  private descent: DronePosition | null = null;
   private readonly lifecycle: SoundLifecycle<DamoclesSoundCommand>;
 
   constructor(transport: SoundTransport<DamoclesSoundCommand>) {
@@ -50,8 +53,41 @@ export class DamoclesSoundPresenter {
     return phase;
   }
 
-  unlock(): Promise<void> {
-    return this.lifecycle.unlock();
+  async unlock(): Promise<void> {
+    if (this.lifecycle.phase !== 'locked') {
+      return;
+    }
+    await this.lifecycle.unlock();
+    this.joinDescent();
+  }
+
+  /// Only the sustained drone survives locked audio. Retain its current field, never a
+  /// backlog of register writes or message tones, even while unlock is in progress.
+  presentArrival(
+    effects: readonly ArrivalEffect[],
+    descent: DronePosition | null
+  ): void {
+    this.descent = descent;
+    for (const effect of effects) {
+      // A blurred window can keep advancing while the audio context is suspended.
+      // Resume discards queued cues, but a reset silences the chip immediately.
+      if (
+        this.state === 'suspended' &&
+        effect.type === 'sound-request' &&
+        effect.cue === 'descent-end'
+      ) {
+        this.reset(effect.at);
+        continue;
+      }
+      this.present([effect], effect.at);
+    }
+  }
+
+  private joinDescent(): void {
+    if (this.state === 'running' && this.descent !== null) {
+      const { at, steps } = this.descent;
+      this.lifecycle.send({ at, commands: [{ kind: 'descent', steps }] });
+    }
   }
 
   /// The effects one session step drained, in the order it made them, at its elapsed time: its
@@ -92,6 +128,7 @@ export class DamoclesSoundPresenter {
   /// session lost to another tab. No tone the old session started outlives it. `at` is the
   /// elapsed time of the session that follows, which the transport takes as its new timebase.
   reset(at: number): void {
+    this.descent = null;
     if (this.lifecycle.phase === 'unlocked') {
       this.lifecycle.send({ at, commands: [{ kind: 'reset' }] });
     }
@@ -102,7 +139,11 @@ export class DamoclesSoundPresenter {
   }
 
   resume(): void {
+    const suspended = this.lifecycle.suspended;
     this.lifecycle.resume();
+    if (suspended) {
+      this.joinDescent();
+    }
   }
 
   dispose(): void {
