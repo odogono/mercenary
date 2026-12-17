@@ -594,7 +594,8 @@ export const admittedStructures = async (
     arrival: 'atlas' | 'pose' | number
   ): void => {
     const landing = typeof arrival === 'number' ? arrival : undefined;
-    const bound = session.snapshot.structure;
+    const snapshot = session.snapshot;
+    const bound = snapshot.structure;
     if (bound === null) {
       if (landing !== undefined) {
         throw new Error(`${cell} binds no structure`);
@@ -605,25 +606,22 @@ export const admittedStructures = async (
     if (arrival === 'atlas' && bound.floor !== 0) {
       throw new Error(`${cell} stands on Floor ${bound.floor}`);
     }
-    // On an upper Floor the session publishes that Floor's placement as the surface's, so the
-    // ground placement is read from the same arrival stood back on Floor 0.
-    let grounded = session;
+    // Keep the arrival snapshot for its Floor and region. On an upper Floor the
+    // published placement is that Floor's, so move the probe down to read the ground.
+    let grounded = snapshot;
     if (bound.floor !== 0) {
-      grounded = enter();
-      if (grounded.changeFloor(0).kind !== 'moved') {
+      if (session.changeFloor(0).kind !== 'moved') {
         throw new Error(
           `${cell} cannot stand on Floor 0 of ${bound.instanceId}`
         );
       }
+      grounded = session.snapshot;
     }
-    const ground = structureInCell(
-      grounded.snapshot.surface,
-      grounded.snapshot.pose.position
-    );
+    const ground = structureInCell(grounded.surface, grounded.pose.position);
     if (ground?.id !== bound.instanceId) {
       throw new Error(`${cell} binds ${bound.instanceId}, not ${ground?.id}`);
     }
-    const structure = structureOf(session.snapshot.pose.body, ground, cell);
+    const structure = structureOf(snapshot.pose.body, ground, cell);
     const region = bound.regionIndex ?? OUTSIDE;
     if (
       region !== OUTSIDE &&
@@ -643,11 +641,13 @@ export const admittedStructures = async (
       structure.enter.set(nodeKey(node), enter);
     }
   };
+  // Reuse one session to find where Poses bind. No time passes and nothing is
+  // picked up. Each stored entry function still starts a fresh session for a walk.
+  const arrival = new DamoclesSession(content);
   for (const pose of content.poses.poses) {
     if (!pose.onFoot) {
       continue;
     }
-    const arrival = new DamoclesSession(content);
     if (arrival.switchToPose(pose.id).kind !== 'switched') {
       continue;
     }
@@ -663,6 +663,8 @@ export const admittedStructures = async (
     );
   }
   // Atlas Travel to the centre of every resident's parent's cell, standing in for the flight there.
+  // Travel preserves heading, so start the Atlas survey at the New Game heading.
+  const atlas = new DamoclesSession(content);
   const parents = new Set(
     content.catalogue.instances.flatMap(item =>
       item.placement === null ? [] : [item.placement.parent]
@@ -678,7 +680,6 @@ export const admittedStructures = async (
     }
     // The cell's centre, or where Atlas Travel refuses it, a point a quarter-cell away.
     let target: { bodyId: string; x: number; z: number } | undefined;
-    let session: DamoclesSession | undefined;
     let reason = '';
     for (const [dx, dz] of [
       [0.5, 0.5],
@@ -694,22 +695,20 @@ export const admittedStructures = async (
         z: Math.floor(location.position[2]) + dz
       };
       await DamoclesSession.prepareAtlasTravel(content, pin);
-      const tried = new DamoclesSession(content);
-      const travelled = tried.travelToAtlas(pin);
+      const travelled = atlas.travelToAtlas(pin);
       if (travelled.kind === 'travelled') {
         target = pin;
-        session = tried;
         break;
       }
       reason = travelled.reason;
     }
-    if (target === undefined || session === undefined) {
+    if (target === undefined) {
       declined.set(parent, reason);
       continue;
     }
     const pin = target;
     visit(
-      session,
+      atlas,
       `${parent} cell`,
       () => {
         const entered = new DamoclesSession(content);
