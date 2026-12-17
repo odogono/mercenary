@@ -346,7 +346,7 @@ export class DamoclesPsgDriver {
   /// `$7C0C`: set while the engine is sounding, so the next quiet VBL silences it once.
   private engineSounding = false;
   /// The descent drone's two periods, `$7BEE` (channel B) and `$7BF0` (channel C).
-  private drone = { b: 0x04_00, c: 0x04_80 };
+  private droneSteps = 0;
   /// The message presenting behind the gate `$7BA0`, while its scroll-in still writes channel A.
   private message: MessageReveal | null = null;
   private readonly music: MusicPlayer | null;
@@ -431,13 +431,11 @@ export class DamoclesPsgDriver {
         return;
       case 'descent-start':
         // `$051274`: tone B $400 and tone C $480.
-        this.drone = { b: 0x04_00, c: 0x04_80 };
-        this.writeDrone(sink);
+        this.seekDescent(0, sink);
         return;
       case 'descent-step':
         // `$051340`: both periods 4 longer, a step a frame.
-        this.drone = { b: this.drone.b + 4, c: this.drone.c + 4 };
-        this.writeDrone(sink);
+        this.seekDescent(this.droneSteps + 1, sink);
         return;
       case 'descent-end':
         // `$05142E`: channels B and C to 0, and the restore armed.
@@ -486,6 +484,7 @@ export class DamoclesPsgDriver {
     this.speedExponent = -1;
     this.engineSounding = false;
     this.message = null;
+    this.droneSteps = 0;
     if (this.music !== null) {
       this.music.state = 0;
     }
@@ -523,15 +522,17 @@ export class DamoclesPsgDriver {
     }
   }
 
-  private writeDrone(sink: PsgSink): void {
+  /// Join the sustained programme with one register write sequence, even after a late unlock.
+  seekDescent(steps: number, sink: PsgSink): void {
+    this.droneSteps = steps;
     // `$051288`–`$05133E`: the mixer written outright as $F8 (every tone, no noise), not
     // through the copy `$7C04`, then both periods and both levels at 9.
     if (this.musicPlaying) {
       return;
     }
     sink.write(7, 0xf8);
-    writePeriod(sink, 2, this.drone.b);
-    writePeriod(sink, 4, this.drone.c);
+    writePeriod(sink, 2, 0x04_00 + 4 * steps);
+    writePeriod(sink, 4, 0x04_80 + 4 * steps);
     sink.write(9, 9);
     sink.write(10, 9);
   }

@@ -23,7 +23,6 @@ import {
 import type { ErisPresentationDocument } from './documents.ts';
 import { classifyPosition } from './islands.ts';
 import type { DamoclesSnapshot } from './session.ts';
-import type { DamoclesSoundEffect } from './sound.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import {
   SURFACE_CELLS,
@@ -175,7 +174,18 @@ const handoverField = (briefing: ReturnType<typeof arrivalBriefing>) =>
   Math.round(briefing.at(-1)!.at * ARRIVAL_VBL_HERTZ);
 const defaultBriefing = arrivalBriefing(arrivalMoments);
 export const ARRIVAL_TOTAL_VBLS = handoverField(defaultBriefing);
-export type ArrivalEffect = DamoclesSoundEffect & { readonly at: number };
+export type ArrivalEffect =
+  | { readonly at: number; readonly text: string; readonly type: 'message' }
+  | {
+      readonly at: number;
+      readonly cue: 'descent-start' | 'descent-step' | 'descent-end';
+      readonly type: 'sound-request';
+    };
+
+export interface DescentPhase {
+  readonly at: number;
+  readonly steps: number;
+}
 
 interface SpaceWaypoint {
   readonly at: number;
@@ -761,7 +771,6 @@ export class DamoclesArrivalDirector {
   private readonly waypoints: readonly SurfaceWaypoint[];
   private readonly handover: number;
   private readonly cues: CueCursor<DamoclesMessageId | null>;
-  private started = false;
   private readonly streaks: Streak[] = [];
   private finished: boolean;
 
@@ -779,6 +788,9 @@ export class DamoclesArrivalDirector {
     this.system = options.system;
     this.finished = options.entry === 'done';
     if (!this.finished) {
+      // The first field begins at zero, before any elapsed time or streak movement.
+      this.effects.push({ at: 0, cue: 'descent-start', type: 'sound-request' });
+      this.beginDescentField();
       for (let index = 0; index < STREAK_COUNT; index += 1) {
         this.streaks.push(this.spawnStreak(true));
       }
@@ -803,6 +815,17 @@ export class DamoclesArrivalDirector {
 
   private get seconds(): number {
     return this.currentVbl / ARRIVAL_VBL_HERTZ;
+  }
+
+  /// The first pitch change is at zero. Keep the fractional field in the audio
+  /// timebase so a late unlock does not postpone the next step or the end.
+  get descent(): DescentPhase | null {
+    return this.phase === 'descent'
+      ? {
+          at: this.seconds + Math.max(0, this.accumulator),
+          steps: this.currentVbl + 1
+        }
+      : null;
   }
 
   get vbl(): number {
@@ -1135,18 +1158,17 @@ export class DamoclesArrivalDirector {
     };
   }
 
+  private beginDescentField(): void {
+    this.effects.push({
+      at: this.seconds,
+      cue: 'descent-step',
+      type: 'sound-request'
+    });
+  }
+
   private stepOneVbl(): void {
-    if (!this.started) {
-      this.started = true;
-      this.effects.push({ at: 0, cue: 'descent-start', type: 'sound-request' });
-    }
     if (this.currentVbl < ARRIVAL_DESCENT_END_VBL) {
       this.stepStreaks();
-      this.effects.push({
-        at: this.seconds,
-        cue: 'descent-step',
-        type: 'sound-request'
-      });
     }
     this.currentVbl += 1;
     const seconds = this.seconds;
@@ -1174,6 +1196,10 @@ export class DamoclesArrivalDirector {
       this.display = startDisplay(id, beneathOf(this.display));
       this.effects.push({ at, text, type: 'message' });
     });
+    // Deliver the pitch change with this field's scroll, never one field later.
+    if (this.currentVbl < ARRIVAL_DESCENT_END_VBL) {
+      this.beginDescentField();
+    }
   }
 
   private nextNoise(): number {
@@ -1227,7 +1253,10 @@ export interface DamoclesArrivalFrameHost {
   readonly arrival: DamoclesArrivalDirector;
   readonly canAdvance: () => boolean;
   readonly clock: FixedStepClock;
-  readonly onArrivalEffects: (effects: readonly ArrivalEffect[]) => void;
+  readonly onArrivalEffects: (
+    effects: readonly ArrivalEffect[],
+    descent: DescentPhase | null
+  ) => void;
   readonly onHandover: () => void;
   readonly onSessionStep: (seconds: number) => void;
 }
@@ -1253,8 +1282,8 @@ export const stepDamoclesFrame = (
     if (handedOver) {
       host.clock.reset();
       host.onHandover();
-    } else if (effects.length > 0) {
-      host.onArrivalEffects(effects);
+    } else {
+      host.onArrivalEffects(effects, host.arrival.descent);
     }
     return { handedOver, steps: host.arrival.vbl - before };
   }

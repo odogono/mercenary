@@ -82,7 +82,8 @@ import {
   skipDamoclesArrival,
   stepDamoclesFrame,
   type ArrivalEffect,
-  type DamoclesArrivalEntry
+  type DamoclesArrivalEntry,
+  type DescentPhase
 } from './arrival.ts';
 import { cometCentre, impactTime } from './comet.ts';
 import {
@@ -428,13 +429,16 @@ try {
   // Arrival presentation stays outside session cue tallies: its sounds and messages play through
   // the browser audio presenter and console transcript without altering `data-damocles-cues` or
   // `data-damocles-message-tones`.
-  const presentArrivalEffects = (effects: readonly ArrivalEffect[]): void => {
+  const presentArrivalEffects = (
+    effects: readonly ArrivalEffect[],
+    descent: DescentPhase | null
+  ): void => {
     for (const effect of effects) {
       if (effect.type === 'message') {
         writeConsole(damoclesMessageTranscript(effect.text));
       }
-      sound.present([effect], effect.at);
     }
+    sound.presentArrival(effects, descent);
   };
 
   // Both take paths, the key and the pointer, come through here. Taking the DAMOCLES FILE shows

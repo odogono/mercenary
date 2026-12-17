@@ -378,6 +378,26 @@ describe('outside the vectors', () => {
     expect(sink.taken()).toEqual([]);
   });
 
+  test('joining the descent writes the same periods as uninterrupted playback and continues from there', () => {
+    const driver = new DamoclesPsgDriver();
+    const sink = recorder();
+    driver.request('descent-start', sink);
+    for (let field = 0; field < 304; field += 1) {
+      sink.taken();
+      driver.request('descent-step', sink);
+    }
+    const uninterrupted = sink.taken();
+    const joined = new DamoclesPsgDriver();
+    joined.seekDescent(304, sink);
+    expect(sink.taken()).toEqual(uninterrupted);
+    joined.request('descent-step', sink);
+    const next = sink.taken();
+    expect([period(next, 2), period(next, 4)]).toEqual([
+      0x4_00 + 4 * 305,
+      0x4_80 + 4 * 305
+    ]);
+  });
+
   test('the descent drone: B $400 and C $480 at level 9, 4 longer a step, then the restore', () => {
     const driver = new DamoclesPsgDriver();
     const sink = recorder();

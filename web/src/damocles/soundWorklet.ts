@@ -20,6 +20,9 @@ registerChipProcessor<DamoclesSoundCommand, DamoclesSoundDocument>(
       apply: command => {
         // The transport's gain applies mute and volume.
         switch (command.kind) {
+          case 'descent':
+            driver.seekDescent(command.steps, chip);
+            return;
           case 'cue':
             driver.request(command.cue, chip);
             return;

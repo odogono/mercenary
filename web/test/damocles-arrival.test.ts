@@ -236,6 +236,35 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(stopped.occupancy.kind).toBe('aboard');
   });
 
+  test('the drone and scrolls arrive on their own fields even when a frame crosses several cues', () => {
+    const arrival = freshDirector();
+    expect(arrival.drainEffects()).toEqual([
+      { at: 0, cue: 'descent-start', type: 'sound-request' },
+      { at: 0, cue: 'descent-step', type: 'sound-request' }
+    ]);
+    arrival.step(0.2);
+    const greeting = arrival.drainEffects();
+    expect(greeting.slice(-2)).toMatchObject([
+      { at: 0.2, type: 'message' },
+      { at: 0.2, cue: 'descent-step' }
+    ]);
+    arrival.step(5.87);
+    expect(arrival.descent?.at).toBeCloseTo(6.07);
+    expect(arrival.descent?.steps).toBe(304);
+    arrival.step(6.43);
+    expect(arrival.descent).toBeNull();
+    const effects = [...greeting, ...arrival.drainEffects()];
+    const stamps = effects.map(effect => effect.at);
+    expect(stamps).toEqual([...stamps].sort((a, b) => a - b));
+    const drone = effects.filter(effect => effect.type === 'sound-request');
+    expect(drone.map(effect => effect.at)).toEqual(
+      Array.from({ length: 607 }, (_, i) => (i + 1) / 50)
+    );
+    expect(drone.at(-1)).toMatchObject({ at: 12.14, cue: 'descent-end' });
+    expect(effects.at(-1)).toMatchObject({ at: 12.5, type: 'message' });
+    expect(arrival.drainEffects()).toEqual([]);
+  });
+
   test('every scroll starts on its boundary and carries its intended timestamp across large advances', () => {
     const times = [
       0.2, 3.22, 7.32, 12.5, 15.54, 18.66, 19.78, 22.84, 30.24, 33.26, 40.66,
