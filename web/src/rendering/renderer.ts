@@ -399,8 +399,8 @@ const requiredUniform = (
   return location;
 };
 
-/// The uniforms every view program sets each draw: the projection, the depth and the Haze.
-const UNLIT_UNIFORMS = [
+/// The uniforms both view programs share: the projection, the depth and the Haze.
+const SHARED_UNIFORMS = [
   'aspect',
   'tangent',
   'depthRange',
@@ -413,7 +413,7 @@ const UNLIT_UNIFORMS = [
 /// The lit program's uniforms besides the shared ones: Sunlight, ambient and the Cast Shadow
 /// grid. The caster tables' sampler units are set once at link and not kept.
 const LIT_UNIFORMS = [
-  ...UNLIT_UNIFORMS,
+  ...SHARED_UNIFORMS,
   'sunView',
   'sunColour',
   'ambientSky',
@@ -431,7 +431,8 @@ interface ViewProgram<Names extends readonly string[]> {
   readonly uniforms: Readonly<Record<Names[number], WebGLUniformLocation>>;
 }
 
-type UnlitProgram = ViewProgram<typeof UNLIT_UNIFORMS>;
+/// The unlit program, and what every draw helper needs of either program.
+type SharedProgram = ViewProgram<typeof SHARED_UNIFORMS>;
 type LitProgram = ViewProgram<typeof LIT_UNIFORMS>;
 
 const viewProgram = <const Names extends readonly string[]>(
@@ -475,7 +476,7 @@ export class FrameRenderer {
   private readonly canvas: HTMLCanvasElement;
   private enhanced: EnhancedResources | undefined;
   private readonly gl: WebGL2RenderingContext;
-  private readonly unlitProgram: UnlitProgram;
+  private readonly unlitProgram: SharedProgram;
   private readonly contextLost: (event: Event) => void;
   private haze: TriangleFrame['haze'] = null;
   /// While glow halos draw, Haze fades them toward black: added light fades to nothing.
@@ -494,7 +495,7 @@ export class FrameRenderer {
     }
     this.canvas = canvas;
     this.gl = gl;
-    this.unlitProgram = viewProgram(gl, UNLIT_UNIFORMS);
+    this.unlitProgram = viewProgram(gl, SHARED_UNIFORMS);
     const buffer = gl.createBuffer();
     const skyBuffer = gl.createBuffer();
     if (buffer === null || skyBuffer === null) {
@@ -591,6 +592,10 @@ export class FrameRenderer {
     const gl = this.gl;
     // Another renderer may share the context (Targ's, ADR 0087) on a vertex array of its own.
     gl.bindVertexArray(null);
+    // Both programs read the same attribute positions, so they stay on for the whole frame.
+    for (const [attribute] of COLOUR_ATTRIBUTES) {
+      gl.enableVertexAttribArray(attribute);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.disable(gl.SCISSOR_TEST);
@@ -651,7 +656,7 @@ export class FrameRenderer {
   }
 
   /// The frame's Haze on a program, or none where `on` is false or the frame has none.
-  private applyHaze(target: UnlitProgram, on: boolean): void {
+  private applyHaze(target: SharedProgram, on: boolean): void {
     const gl = this.gl;
     const haze = on ? this.haze : null;
     this.uniform3(
@@ -668,7 +673,7 @@ export class FrameRenderer {
   private drawFlatLayer(
     vertices: Float32Array,
     plan: TriangleFrame,
-    target: UnlitProgram,
+    target: SharedProgram,
     farPlane = plan.farPlane
   ): void {
     if (vertices.length === 0) {
@@ -710,7 +715,7 @@ export class FrameRenderer {
   /// costs nothing, needs no constant, and is what the original's own surface stream does.
   /// Depth writes stay on, so the ground records and the structures that follow order against
   /// the surface normally.
-  private drawLayers(target: UnlitProgram, plan: TriangleFrame): void {
+  private drawLayers(target: SharedProgram, plan: TriangleFrame): void {
     const gl = this.gl;
     const bias = target.uniforms.depthBias;
     const fill = plan.fillTriangleCount * 3;
@@ -764,7 +769,7 @@ export class FrameRenderer {
   /// In Haze they fade toward black, not the haze colour, or a distant halo would brighten
   /// the haze it sits in.
   private addGlow(
-    target: UnlitProgram,
+    target: SharedProgram,
     vertices: Float32Array | undefined,
     draw: () => void
   ): void {
@@ -833,17 +838,16 @@ export class FrameRenderer {
     return { casterTextures, litProgram };
   }
 
-  private bindGeometry(target: UnlitProgram, buffer: WebGLBuffer): void {
+  private bindGeometry(target: SharedProgram, buffer: WebGLBuffer): void {
     const gl = this.gl;
     gl.useProgram(target.program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [attribute, offset, size] of COLOUR_ATTRIBUTES) {
-      gl.enableVertexAttribArray(attribute);
       gl.vertexAttribPointer(attribute, size, gl.FLOAT, false, STRIDE, offset);
     }
   }
 
-  private setProjection(target: UnlitProgram, plan: TriangleFrame): void {
+  private setProjection(target: SharedProgram, plan: TriangleFrame): void {
     const gl = this.gl;
     gl.uniform1f(
       target.uniforms.aspect,
