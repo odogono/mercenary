@@ -3,7 +3,7 @@
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) hit away from the player sets destruction without counting, reacting, restoring, or spending 1`] = `
 {
   "advertIntact": false,
-  "attackingShip": true,
+  "attackState": true,
   "credits": 9000,
   "destroyedCells": "32",
   "dialogueLines": [
@@ -67,7 +67,7 @@ exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) hit away from t
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) neutral Site destroys and restores cleanly without counting, reacting, or drawing random bytes 1`] = `
 {
   "advertIntact": true,
-  "attackingShip": false,
+  "attackState": false,
   "credits": 9000,
   "destroyedCells": "",
   "dialogueLines": [],
@@ -108,7 +108,7 @@ exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) neutral Site de
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) spent reaction stays spent after Anti Time Bomb restoration while counters keep climbing and PRNG is not re-drawn 1`] = `
 {
   "advertIntact": false,
-  "attackingShip": false,
+  "attackState": false,
   "credits": 9000,
   "destroyedCells": "05,32",
   "dialogueLines": [
@@ -200,7 +200,7 @@ exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) spent reaction 
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction before gratitude delivers ordered events, keeps reaction unspent, and rewards consistently 1`] = `
 {
   "advertIntact": true,
-  "attackingShip": false,
+  "attackState": false,
   "credits": 9000,
   "destroyedCells": "3c",
   "dialogueLines": [
@@ -261,7 +261,7 @@ exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction bef
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction before gratitude delivers ordered events, keeps reaction unspent, and rewards consistently 2`] = `
 {
   "advertIntact": false,
-  "attackingShip": false,
+  "attackState": false,
   "credits": 9000,
   "destroyedCells": "32",
   "dialogueLines": [
@@ -340,7 +340,7 @@ exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction bef
 exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) queued dialogue across multiple reacting Sites preserves line order, PRNG draws, and counters across Save and Session Resume 1`] = `
 {
   "advertIntact": true,
-  "attackingShip": true,
+  "attackState": true,
   "credits": 9000,
   "destroyedCells": "05,06,83",
   "dialogueLines": [
