@@ -116,12 +116,14 @@ is absent.
 
 Run these separately from `bun run check` in `web/`.
 
-- `bun run check:ecs` exercises the pinned development dependency through the public World API. It returns a nonzero exit status until all checks pass. Version 0.3.0 fails pending [membership, filtering and ordering](https://github.com/odogono/odgn-ecs/issues/75) and [component removal after a read](https://github.com/odogono/odgn-ecs/issues/76). Use `bun add --dev --exact @odgn/ecs@<version>` to try a candidate. Keep the dependency out of gameplay until it passes the release checks.
+- `bun run check:ecs` exercises the pinned development dependency through the public World API in Bun. It returns a nonzero exit status until all checks pass. Version 0.3.0 fails pending [membership, filtering and ordering](https://github.com/odogono/odgn-ecs/issues/75) and [component removal after a read](https://github.com/odogono/odgn-ecs/issues/76). Use `bun add --dev --exact @odgn/ecs@<version>` to try a candidate. [Browser delivery of the ECS package](https://github.com/odogono/mercenary/issues/1336) is a separate release check.
 - `PORT=5197 bun run bench:ecs` runs the existing Gameplay Sessions serially in Chromium. Choose a free port. Save the JSON lines for each revision, repeat on the same machine and browser, and compare each Title with its own baseline. Investigate sustained increases above 10% in advance or snapshot time.
 
-Each Title loads its normal content, creates a session and holds walk and turn for five warm-up seconds and 30 measured seconds of simulation. The report gives median and 95th percentile across one-second batches for mean Step time, slowest Step and mean Session Snapshot read. Damocles already constructs a snapshot in `advance`. Mercenary III returns cached state, so a read can fall below timer resolution. Targ also times a separate sweep striking and restoring each Site.
+Each Title loads its normal content, creates a session and holds walk and turn for five warm-up seconds and 30 measured seconds of simulation. The report gives median and 95th percentile across one-second batches for mean Step time, slowest Step and mean Session Snapshot read. Damocles already constructs a snapshot in `advance`. Mercenary III returns cached state, so a read can fall below timer resolution. Each Targ sweep includes constructing a fresh Site Ledger, then striking and restoring every Site once.
 
 Times are milliseconds. Creation excludes content loading. Capture and restore report means over 16 and five operations respectively, without storage I/O. The benchmark checks a further simulated second against uninterrupted play, comparing NorthTalk continuation fingerprints to ignore the private save counter. Heap change is the difference between two garbage-collected samples in bytes. These measurements exclude rendering and audio playback.
+
+Record the measurements and outcome in the PR under the [performance criteria](../docs/design/ecs-migration.md#acceptance-for-each-feature). Compare `slowestStepMs` with the 16.7 ms Step budget and check frame deadlines in play. Follow an increase in `heapDeltaBytes` with longer runs to distinguish retained state from warm-up. If `createMs` rises, time the full page load as well. Block changes that cause missed frame deadlines, excessive memory growth or noticeably slower loading.
 
 ## What is here
 

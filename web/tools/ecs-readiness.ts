@@ -1,6 +1,6 @@
 /// Opt-in consumer checks for the release gate in docs/design/ecs-migration.md.
 /// A failing candidate must not prevent an unrelated gameplay PR from shipping.
-import { deepStrictEqual, throws } from 'node:assert/strict';
+import { deepStrictEqual, notStrictEqual, throws } from 'node:assert/strict';
 
 import { defineComponent, removeComponent, s } from '@odgn/ecs/component';
 import { createWorld } from '@odgn/ecs/world';
@@ -25,7 +25,7 @@ const values = (world: Candidate) =>
     .queryAll({ orderBy: [['status', 'value']], with: ['status'] })
     .map(row => row.status.value);
 
-const checks: Record<string, (world: Candidate) => void> = {
+const checks: Record<string, (world: Candidate) => void | Promise<void>> = {
   'a compound operation and its dependent read settle synchronously'(world) {
     seed(world, [1]);
     const result = world.inSavepoint('move', () => {
@@ -106,23 +106,50 @@ const checks: Record<string, (world: Candidate) => void> = {
       deepStrictEqual(values(world), [2]);
     }
   },
-  'Title order survives reverse allocation'(world) {
-    seed(world, [52, 51, 50]);
-    const slots = world.queryAll({
-      orderBy: [['site', 'cell']],
-      with: ['site']
-    });
-    deepStrictEqual(
-      slots.map(row => row.site.cell),
-      [50, 51, 52]
-    );
+  async 'Title keys break ties after reverse allocation'(world) {
+    // Cells 50 and 52 tie for first. Cell 51 must come last despite its key.
+    for (const cell of [50, 51, 52]) {
+      world.create({ site: { cell }, status: { value: cell === 51 ? 2 : 1 } });
+    }
+    world.flush();
+    const selection = {
+      orderBy: [
+        ['status', 'value'],
+        ['site', 'cell']
+      ],
+      with: ['site', 'status']
+    } as const;
+    // Save the Title data in cell order, omitting internal entity IDs.
+    const saved = world
+      .queryAll({
+        orderBy: [['site', 'cell']],
+        with: ['site', 'status']
+      })
+      .map(row => ({ cell: row.site.cell, priority: row.status.value }));
+    const reversed = await open();
+    try {
+      for (const { cell, priority } of saved.reverse()) {
+        reversed.create({ site: { cell }, status: { value: priority } });
+      }
+      reversed.flush();
+      notStrictEqual(first(world).id, first(reversed).id);
+      for (const candidate of [world, reversed]) {
+        deepStrictEqual(candidate.query(selection)?.site.cell, 50);
+        deepStrictEqual(
+          candidate.queryAll(selection).map(row => row.site.cell),
+          [50, 52, 51]
+        );
+      }
+    } finally {
+      await reversed.close();
+    }
   }
 };
 
 for (const [name, check] of Object.entries(checks)) {
   const world = await open();
   try {
-    check(world);
+    await check(world);
     process.stdout.write(`PASS ${name}\n`);
   } catch (error) {
     process.stderr.write(`FAIL ${name}\n${String(error)}\n`);

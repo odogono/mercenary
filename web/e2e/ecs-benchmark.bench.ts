@@ -2,13 +2,26 @@ import { arch, platform } from 'node:os';
 
 import { expect, test } from '@playwright/test';
 
-const stats = (values: number[]) => {
-  values.sort((a, b) => a - b);
+const stats = (values: readonly number[]) => {
+  if (values.length === 0) {
+    throw new Error('No benchmark samples');
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
   return {
-    median: (values[values.length / 2 - 1]! + values[values.length / 2]!) / 2,
-    p95: values[Math.ceil(values.length * 0.95) - 1]
+    median:
+      sorted.length % 2 === 1
+        ? sorted[mid]!
+        : (sorted[mid - 1]! + sorted[mid]!) / 2,
+    p95: sorted[Math.ceil(sorted.length * 0.95) - 1]!
   };
 };
+
+test('summarises odd and even samples without reordering them', () => {
+  expect(stats(Object.freeze([4, 1, 2]))).toEqual({ median: 2, p95: 4 });
+  expect(stats([4, 1, 3, 2])).toEqual({ median: 2.5, p95: 4 });
+  expect(() => stats([])).toThrow('No benchmark samples');
+});
 
 for (const title of ['targ', 'damocles', 'dion']) {
   test(title, async ({ browser, page }) => {

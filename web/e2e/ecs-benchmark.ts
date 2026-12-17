@@ -143,8 +143,9 @@ const prepare = async () => {
     ...targ,
     batch() {
       const timing = targ.batch();
-      const sites = new SiteLedger(rules);
       const sweepMs = measure(256, () => {
+        // Restoration leaves spent reactions and faction counters intact.
+        const sites = new SiteLedger(rules);
         for (let cell = 0; cell < rules.initialTable.length; cell++) {
           sites.strike(cell, { playerCell: cell, restorationCarried: false });
           sites.strike(cell, { playerCell: cell, restorationCarried: true });
