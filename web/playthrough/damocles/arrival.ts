@@ -64,7 +64,7 @@ export const playArrival = async ({
     await expect(field(page, 'locationName')).toHaveText('DAMOCLES');
     await expect(field(page, 'clock')).toHaveText(/^04-19-/);
 
-    // Watch the full recovered Arrival (~147 s at 50 Hz) frame by frame without hurrying it.
+    // Watch the full recovered Arrival (~150 s at 50 Hz) frame by frame without hurrying it.
     const observed = await page.evaluate(
       ({ expected, resumeKey, timeout }) =>
         new Promise<{
