@@ -11,6 +11,7 @@ import {
   ARRIVAL_SWEEP_START_VBL,
   ARRIVAL_TOTAL_VBLS,
   ARRIVAL_TOUCHDOWN_VBL,
+  ARRIVAL_VBL_HERTZ,
   ARRIVAL_VBL_SECONDS,
   DamoclesArrivalDirector,
   RECORDED_HANDOVER_VBL,
@@ -123,8 +124,7 @@ const makeHandoverHarness = () => {
       session.advance(seconds);
     }
   };
-  // Step by 40 ms browser frames (multiple 1/60 s substeps each) to exercise multi-step
-  // frames and prove remaining substeps after Arrival completion do not leak into the session.
+  // Cross multiple fields per frame to check that elapsed time never leaks into play.
   const tickFrame = (deltaMs = 40) => {
     now += deltaMs;
     return stepDamoclesFrame(host, now);
@@ -162,11 +162,21 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       stepOut: arrivalMoments.stepOut + 5,
       touchdown: arrivalMoments.touchdown + 5
     };
+    // The flight changes discrete state on the same fields that deliver its cues.
+    for (const moments of [arrivalMoments, flight]) {
+      for (const at of Object.values(moments)) {
+        expect(Math.round(at / ARRIVAL_VBL_SECONDS) / ARRIVAL_VBL_HERTZ).toBe(
+          at
+        );
+      }
+    }
     const arrival = freshDirector(flight);
     const base = new DamoclesSession(content).snapshot;
     arrival.step(flight.touchdown - ARRIVAL_VBL_SECONDS);
-    expect(arrival.present(base).craft?.contact).toBe(0);
-    expect(arrival.present(base).pose.position.z).toBeLessThan(8_939_941);
+    expect(arrival.present(base, 'authentic').craft?.contact).toBe(0);
+    expect(arrival.present(base, 'authentic').pose.position.z).toBeLessThan(
+      8_939_941
+    );
     const messages = arrival
       .drainEffects()
       .filter(effect => effect.type === 'message');
@@ -176,8 +186,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     ).toBeCloseTo(64.82);
     expect(messages.at(-1)!.at).toBeCloseTo(102.74);
     arrival.step(ARRIVAL_VBL_SECONDS);
-    expect(arrival.present(base).craft?.contact).toBe(0x3f);
-    expect(arrival.present(base).pose.position.y).toBe(63);
+    expect(arrival.present(base, 'authentic').craft?.contact).toBe(0x3f);
+    expect(arrival.present(base, 'authentic').pose.position.y).toBe(63);
     expect(arrival.drainEffects()).toMatchObject([
       {
         at: flight.touchdown,
@@ -185,9 +195,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       }
     ]);
     arrival.step(flight.stepOut - flight.touchdown - ARRIVAL_VBL_SECONDS);
-    expect(arrival.present(base).occupancy.kind).toBe('aboard');
+    expect(arrival.present(base, 'authentic').occupancy.kind).toBe('aboard');
     arrival.step(ARRIVAL_VBL_SECONDS);
-    expect(arrival.present(base).occupancy.kind).toBe('onFoot');
+    expect(arrival.present(base, 'authentic').occupancy.kind).toBe('onFoot');
     expect(arrival.drainEffects()).toMatchObject([
       {
         at: flight.stepOut,
@@ -215,9 +225,11 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     const arrival = freshDirector();
     const base = new DamoclesSession(content).snapshot;
     arrival.step((ARRIVAL_REST_VBL - 1) * ARRIVAL_VBL_SECONDS);
-    expect(arrival.present(base).pose.position.z).toBeLessThan(8_940_589);
+    expect(arrival.present(base, 'authentic').pose.position.z).toBeLessThan(
+      8_940_589
+    );
     arrival.step(ARRIVAL_VBL_SECONDS);
-    const stopped = arrival.present(base);
+    const stopped = arrival.present(base, 'authentic');
     expect(stopped.pose.position.z).toBe(8_940_589);
     expect(stopped.craft?.speed).toBe(0);
     expect(stopped.craft?.panelSpeed).toBe(0);
@@ -238,7 +250,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       expect(arrival.drainEffects().some(e => e.type === 'message')).toBe(
         false
       );
-      const before = arrival.present(base);
+      const before = arrival.present(base, 'authentic');
       if (at === 30.24) {
         expect(before.craft?.space).not.toBeNull();
       } else if (at === 139.82) {
@@ -250,7 +262,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       const messages = arrival.drainEffects().filter(e => e.type === 'message');
       expect(messages).toHaveLength(1);
       expect(messages[0]!.at).toBeCloseTo(at, 8);
-      const shown = arrival.present(base);
+      const shown = arrival.present(base, 'authentic');
       expect(shown.display.kind).toBe('scrolling');
       expect(shown.displayCells.scrollPixels).toBe(0);
       if (at === 30.24) {
@@ -263,14 +275,18 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       previous = at;
     }
     arrival.step(0.72);
-    expect(arrival.present(base).displayCells.cells.trim()).toBe(
+    expect(arrival.present(base, 'authentic').displayCells.cells.trim()).toBe(
       'YOU ARE DISEMBARKED'
     );
     arrival.step(2.279);
-    expect(clockReadout(arrival.present(base).impact)).toBe('02-47-28');
+    expect(clockReadout(arrival.present(base, 'authentic').impact)).toBe(
+      '02-47-28'
+    );
     expect(arrival.isActive()).toBe(true);
     expect(arrival.step(0.001)).toBe(true);
-    expect(arrival.present(base).displayCells.cells.trim()).toBe('');
+    expect(arrival.present(base, 'authentic').displayCells.cells.trim()).toBe(
+      ''
+    );
     for (const delta of [150, 1 / 30, 1 / 120]) {
       const replay = freshDirector();
       const stamps: number[] = [];
@@ -300,7 +316,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
   test('a visible stall is capped and a pause discards suspended time', () => {
     const { arrival, host, tickFrame } = makeHandoverHarness();
     tickFrame(0);
-    expect(tickFrame(5000).steps).toBe(15);
+    expect(tickFrame(5000).steps).toBe(12);
     expect(arrival.vbl).toBe(12);
     host.canAdvance = () => false;
     tickFrame(5000);
@@ -311,67 +327,75 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(arrival.vbl).toBe(17);
   });
 
-  test('watching and skipping through the real frame-loop handover produce identical New Game Save Snapshots', () => {
-    // Drive the exact `FixedStepClock` + `stepDamoclesFrame` / `skipDamoclesArrival` handover
-    // boundary `boot.ts` uses, including multi-substep browser frames straddling the final hold.
+  test.each([25, 60, 120, 144])(
+    'watching and skipping at %i Hz produce identical New Game Save Snapshots',
+    hz => {
+      const frameMs = 1000 / hz;
+      // Drive the exact `FixedStepClock` + `stepDamoclesFrame` / `skipDamoclesArrival` handover
+      // boundary `boot.ts` uses, including multi-substep browser frames straddling the final hold.
 
-    // Path A: watch the full Arrival via frame ticks until handover.
-    const watched = makeHandoverHarness();
-    let handoverFrames = 0;
-    while (watched.arrival.isActive()) {
-      const result = watched.tickFrame(40);
-      if (result.handedOver) {
-        handoverFrames += 1;
-      } else {
-        expect(watched.checkpoints).toHaveLength(0);
+      // Path A: watch the full Arrival via frame ticks until handover.
+      const watched = makeHandoverHarness();
+      let handoverFrames = 0;
+      while (watched.arrival.isActive()) {
+        const result = watched.tickFrame(frameMs);
+        if (result.handedOver) {
+          handoverFrames += 1;
+        } else {
+          expect(watched.checkpoints).toHaveLength(0);
+        }
       }
-    }
-    expect(handoverFrames).toBe(1);
-    expect(watched.arrival.phase).toBe('done');
-    expect(watched.sessionSteps()).toBe(0);
-    expect(watched.checkpoints).toHaveLength(1);
+      expect(handoverFrames).toBe(1);
+      expect(watched.arrival.phase).toBe('done');
+      expect(watched.sessionSteps()).toBe(0);
+      expect(watched.checkpoints).toHaveLength(1);
 
-    const watchedSave = watched.checkpoints[0]!;
-    const watchedSnapshot = watched.session.captureResume();
+      const watchedSave = watched.checkpoints[0]!;
+      const watchedSnapshot = watched.session.captureResume();
 
-    // Handover contract: 02-47-28, on foot on Eris at Capital Spaceport.
-    expect(clockReadout(watched.session.snapshot.impact)).toBe('02-47-28');
-    expect(watched.session.snapshot.impact.seconds).toBe(
-      ARRIVAL_HANDOVER_CLOCK_SECONDS
-    );
-    expect(watched.session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
-    expect(watched.session.snapshot.pose.position).toEqual({
-      x: 4_681_905,
-      y: 63,
-      z: 8_940_589
-    });
+      // Handover contract: 02-47-28, on foot on Eris at Capital Spaceport.
+      expect(clockReadout(watched.session.snapshot.impact)).toBe('02-47-28');
+      expect(watched.session.snapshot.impact.seconds).toBe(
+        ARRIVAL_HANDOVER_CLOCK_SECONDS
+      );
+      expect(watched.session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
+      expect(watched.session.snapshot.pose.position).toEqual({
+        x: 4_681_905,
+        y: 63,
+        z: 8_940_589
+      });
 
-    // Path B: skip immediately, mid-descent, mid-space, mid-approach and mid-landing.
-    for (const skipAfterFrames of [0, 100, 550, 2000, 3550, 3700]) {
-      const skipped = makeHandoverHarness();
-      for (let index = 0; index < skipAfterFrames; index += 1) {
-        skipped.tickFrame(40);
+      // Path B: skip immediately, mid-descent, mid-space, mid-approach and mid-landing.
+      for (const seconds of [0, 4, 22, 80, 142, 148]) {
+        const skipped = makeHandoverHarness();
+        skipped.tickFrame(0);
+        for (let index = 0; index < seconds * hz; index += 1) {
+          skipped.tickFrame(frameMs);
+        }
         expect(skipped.checkpoints).toHaveLength(0);
+        expect(skipDamoclesArrival(skipped.host)).toBe(true);
+        expect(skipped.arrival.phase).toBe('done');
+        expect(skipped.arrival.isActive()).toBe(false);
+        expect(skipped.arrival.drainEffects()).toEqual([]);
+        expect(skipped.sessionSteps()).toBe(0);
+        expect(skipped.checkpoints).toHaveLength(1);
+
+        expect(skipped.session.captureResume()).toEqual(watchedSnapshot);
+        expect(skipped.checkpoints[0]).toBe(watchedSave);
+        // Skipping again is a no-op and does not double-checkpoint.
+        expect(skipDamoclesArrival(skipped.host)).toBe(false);
+        expect(skipped.checkpoints).toHaveLength(1);
       }
-      expect(skipDamoclesArrival(skipped.host)).toBe(true);
-      expect(skipped.arrival.phase).toBe('done');
-      expect(skipped.arrival.isActive()).toBe(false);
-      expect(skipped.arrival.drainEffects()).toEqual([]);
-      expect(skipped.sessionSteps()).toBe(0);
-      expect(skipped.checkpoints).toHaveLength(1);
 
-      expect(skipped.session.captureResume()).toEqual(watchedSnapshot);
-      expect(skipped.checkpoints[0]).toBe(watchedSave);
-      // Skipping again is a no-op and does not double-checkpoint.
-      expect(skipDamoclesArrival(skipped.host)).toBe(false);
-      expect(skipped.checkpoints).toHaveLength(1);
+      // Active play begins cleanly on the next frame after handover (with clock reset).
+      watched.tickFrame(frameMs); // re-primes the reset clock
+      expect(watched.sessionSteps()).toBe(0);
+      for (let frame = 0; frame < Math.ceil(hz / 60); frame += 1) {
+        watched.tickFrame(frameMs);
+      }
+      expect(watched.sessionSteps()).toBeGreaterThan(0);
     }
-
-    // Active play begins cleanly on the next frame after handover (with clock reset).
-    watched.tickFrame(40); // re-primes the reset clock
-    watched.tickFrame(40);
-    expect(watched.sessionSteps()).toBeGreaterThan(0);
-  });
+  );
 
   test('plays all 15 script070110 briefing messages in order and clears before handover', () => {
     const base = new DamoclesSession(content).snapshot;
@@ -401,7 +425,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
           } else if (trimmed === 'YOU ARE DISEMBARKED') {
             disembarkedAt = arrival.vbl;
             // The player has stepped out at the runway rest point.
-            const stopped = arrival.present(base);
+            const stopped = arrival.present(base, 'authentic');
             expect(stopped.craft).toBeNull();
             expect(stopped.occupancy.kind).toBe('onFoot');
             expect(stopped.pose.position).toEqual({
@@ -412,7 +436,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
           }
         }
       }
-      const row = arrival.present(base).displayCells.cells.trim();
+      const row = arrival.present(base, 'authentic').displayCells.cells.trim();
       // The last message is held until handover clears the row.
       if (vbl === ARRIVAL_TOTAL_VBLS - 2) {
         expect(row).toBe('YOU ARE DISEMBARKED');
@@ -427,7 +451,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(landingAt).toBe(ARRIVAL_TOUCHDOWN_VBL);
     expect(disembarkedAt).toBe(ARRIVAL_LEAVE_VBL);
     // Handover clears the row.
-    expect(arrival.present(base).displayCells.cells.trim()).toBe('');
+    expect(arrival.present(base, 'authentic').displayCells.cells.trim()).toBe(
+      ''
+    );
   });
 
   test('walks through descent, space, approach, landing and done with recovered clocks and audio cues', () => {
@@ -438,7 +464,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     const cues = new Map<string, number>();
 
     // VBL 0: descent starts at 04-19-20 (-15560) with streaks visible.
-    const startView = arrival.present(base);
+    const startView = arrival.present(base, 'authentic');
     expect(startView.impact.seconds).toBe(ARRIVAL_START_CLOCK_SECONDS);
     expect(clockReadout(startView.impact)).toBe('04-19-20');
     expect(startView.locationName).toBe('DAMOCLES');
@@ -458,7 +484,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       if (phases.at(-1) !== arrival.phase) {
         phases.push(arrival.phase);
       }
-      const presented = arrival.present(base);
+      const presented = arrival.present(base, 'authentic');
       if (
         arrival.vbl >= ARRIVAL_SWEEP_START_VBL &&
         arrival.vbl < ARRIVAL_ERIS_LANDING_VBL
@@ -514,7 +540,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     ).toEqual({ x: 4_681_905, y: 0, z: 8_940_589 });
     const arrival = freshDirector();
     const ids = () =>
-      arrival.present(base).surface.placements.map(placement => placement.id);
+      arrival
+        .present(base, 'authentic')
+        .surface.placements.map(placement => placement.id);
     expect(ids()).not.toContain(craft);
     arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_ERIS_LANDING_VBL + 10));
     expect(ids()).not.toContain(craft);
@@ -523,17 +551,103 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     );
     expect(ids()).not.toContain(craft);
     arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_LEAVE_VBL - arrival.vbl));
-    expect(arrival.present(base).occupancy).toEqual({ kind: 'onFoot' });
+    expect(arrival.present(base, 'authentic').occupancy).toEqual({
+      kind: 'onFoot'
+    });
     expect(ids()).toContain(craft);
   });
 
+  for (const hz of [60, 120, 144]) {
+    test(`samples the approach between fields at ${hz} Hz without advancing cues or play`, () => {
+      const { arrival, session, tickFrame } = makeHandoverHarness();
+      const base = session.snapshot;
+      // Repeated NorthTalk saves differ. Compare the first save of each session.
+      const save = encodedSaveOf(new DamoclesSession(content));
+      tickFrame(0);
+      arrival.step(arrivalMoments.bodyLanding);
+      arrival.drainEffects();
+      const field = arrival.present(base, 'authentic');
+      expect(tickFrame(1000 / hz).steps).toBe(0);
+      const frame = arrival.present(base, 'enhanced');
+      expect(frame.pose.position.y).toBeCloseTo(
+        25_165_824 - 583_702 / (1.76 * hz),
+        4
+      );
+      expect(arrivalHazeScale(frame.pose.position.y)).toBeLessThan(
+        arrivalHazeScale(field.pose.position.y)
+      );
+      expect(frame.displayCells).toEqual(field.displayCells);
+      expect(arrival.present(base, 'authentic').pose).toEqual(field.pose);
+      expect(arrival.present(base, 'enhanced').pose).toEqual(frame.pose);
+      expect(arrival.vbl).toBe(ARRIVAL_ERIS_LANDING_VBL);
+      expect(arrival.drainEffects()).toEqual([]);
+      expect(encodedSaveOf(session)).toBe(save);
+    });
+  }
+
+  for (const preset of ['authentic', 'enhanced'] as const) {
+    test.each([50, 120])(
+      `${preset} changes flight and instruments together at the four Eris boundaries at %i Hz`,
+      hz => {
+        const { arrival, session, tickFrame } = makeHandoverHarness();
+        const base = session.snapshot;
+        tickFrame(0);
+        let now = 0;
+        const at = (seconds: number) => {
+          // Split the last frame to sample either side of each boundary exactly.
+          while (now + 1 / hz < seconds) {
+            tickFrame(1000 / hz);
+            now += 1 / hz;
+          }
+          tickFrame((seconds - now) * 1000);
+          now = seconds;
+          return arrival.present(base, preset);
+        };
+        const { bodyLanding, rest, stepOut, touchdown } = arrivalMoments;
+        expect(at(bodyLanding - 0.001).craft?.space).not.toBeNull();
+        expect(arrival.phase).toBe('space');
+        const airborne = at(bodyLanding);
+        expect(arrival.phase).toBe('approach');
+        expect(airborne.craft?.space).toBeNull();
+        expect(airborne.craft?.contact).toBe(0);
+        expect(at(touchdown - 0.001).craft?.contact).toBe(0);
+        expect(arrival.phase).toBe('approach');
+        expect(at(touchdown).craft?.contact).toBe(0x3f);
+        expect(arrival.phase).toBe('landing');
+        const moving = at(rest - 0.001);
+        expect(moving.pose.position.z).toBeLessThan(8_940_589);
+        expect(moving.craft?.speed).toBeGreaterThan(0);
+        expect(damoclesPanelViewModel(moving, content.doc).speedLabel).not.toBe(
+          '+ 000 000 000'
+        );
+        const stopped = at(rest);
+        expect(stopped.pose.position.z).toBe(8_940_589);
+        expect(damoclesPanelViewModel(stopped, content.doc).speedLabel).toBe(
+          '+ 000 000 000'
+        );
+        const aboard = at(stepOut - 0.001);
+        expect(aboard.occupancy.kind).toBe('aboard');
+        expect(
+          aboard.surface.placements.some(p => p.id === 'object-slot-7')
+        ).toBe(false);
+        const outside = at(stepOut);
+        expect(outside.occupancy.kind).toBe('onFoot');
+        expect(
+          outside.surface.placements.some(p => p.id === 'object-slot-7')
+        ).toBe(true);
+      }
+    );
+  }
+
   test('the Haze thins high in Eris atmosphere and is ordinary on the runway', () => {
     const arrival = freshDirector();
-    expect(arrival.hazeScale()).toBe(1);
+    const base = new DamoclesSession(content).snapshot;
+    const haze = () =>
+      arrivalHazeScale(arrival.present(base, 'enhanced').pose.position.y);
     arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_ERIS_LANDING_VBL + 1));
-    expect(arrival.hazeScale()).toBeGreaterThan(1000);
+    expect(haze()).toBeGreaterThan(1000);
     arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_TOUCHDOWN_VBL - arrival.vbl));
-    expect(arrival.hazeScale()).toBe(1);
+    expect(haze()).toBe(1);
     expect(arrivalHazeScale(0x4_00_00)).toBe(1);
     expect(arrivalHazeScale(0x8_00_00)).toBe(4);
   });
@@ -549,7 +663,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(bypassed.isActive()).toBe(false);
     expect(bypassed.phase).toBe('done');
     expect(bypassed.step(10)).toBe(false);
-    expect(bypassed.present(base)).toBe(base);
+    expect(bypassed.present(base, 'authentic')).toBe(base);
     expect(bypassed.drainEffects()).toEqual([]);
   });
 });

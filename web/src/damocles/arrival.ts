@@ -2,6 +2,7 @@ import { craftPanelSpeed } from '../craft/pass.ts';
 import type { SkyPass, StarPixel } from '../enhanced/sky.ts';
 import type { GammaSystemDocument } from '../flyover/documents.ts';
 import type { Vector3 } from '../orientation/index.ts';
+import type { PresentationPreset } from '../settings/index.ts';
 import type { FixedStepClock } from '../shell/clock.ts';
 import {
   CueCursor,
@@ -54,7 +55,7 @@ export type DamoclesArrivalPhase =
 
 export type DamoclesArrivalEntry = 'done' | 'fresh';
 
-/// The Working Authority's PAL field rate (`eris.json` `time.vblHertz`), which paces the Arrival.
+/// The Working Authority's PAL field rate (`eris.json` `time.vblHertz`), which paces cues, streaks and the Authentic view.
 export const ARRIVAL_VBL_HERTZ = 50;
 export const ARRIVAL_VBL_SECONDS = 1 / ARRIVAL_VBL_HERTZ;
 
@@ -704,7 +705,7 @@ const lerpTorus = (a: number, b: number, t: number): number => {
   } else if (delta < -TORUS_SPAN / 2) {
     delta += TORUS_SPAN;
   }
-  return Math.round((((a + delta * t) % TORUS_SPAN) + TORUS_SPAN) % TORUS_SPAN);
+  return (((a + delta * t) % TORUS_SPAN) + TORUS_SPAN) % TORUS_SPAN;
 };
 
 const nearestSystemBody = (
@@ -742,10 +743,9 @@ export interface DamoclesArrivalOptions {
 
 /// Pre-handover director for Damocles's recovered Arrival sequence (ADR 0099).
 ///
-/// Advances strictly on the recovered 50 Hz VBL clock (`ARRIVAL_VBL_HERTZ`) and holds no
-/// reference to `DamoclesSession`. The Browser Shell renders `arrival.present(session.snapshot)`
-/// while `arrival.isActive()` and hands over directly to the untouched `DamoclesSession` once
-/// `phase === 'done'`.
+/// The recovered 50 Hz fields drive the briefing, streaks and sound. Enhanced also samples
+/// flight between fields. The director holds no reference to the Gameplay Session, which
+/// stays at its New Game state until handover.
 export class DamoclesArrivalDirector {
   private readonly doc: ErisPresentationDocument;
   private readonly noiseWords: Uint16Array;
@@ -813,14 +813,14 @@ export class DamoclesArrivalDirector {
     return !this.finished;
   }
 
-  /// The factor to scale the Body's Haze half distance by for this VBL: 1 outside the Eris
-  /// approach and landing, and thinning with altitude during them (`arrivalHazeScale`).
-  hazeScale(): number {
-    if (this.finished || this.seconds < this.flight.bodyLanding) {
-      return 1;
-    }
-    const [a, b, t] = sampleWaypoints(this.waypoints, this.seconds);
-    return arrivalHazeScale(lerp(a.y, b.y, t));
+  /// Between fields only the flight moves. Streaks and the final hold stay at 50 Hz.
+  movesBetweenFields(preset: PresentationPreset): boolean {
+    return (
+      preset === 'enhanced' &&
+      !this.finished &&
+      this.currentVbl >= ARRIVAL_DESCENT_END_VBL &&
+      this.seconds < this.flight.rest
+    );
   }
 
   /// Advance the Arrival by `seconds` of frame time. Returns true when this call transitioned the
@@ -903,11 +903,18 @@ export class DamoclesArrivalDirector {
   }
 
   /// Build the Arrival's presentation-only `DamoclesSnapshot` over the untouched handover snapshot.
-  present(base: DamoclesSnapshot): DamoclesSnapshot {
+  present(
+    base: DamoclesSnapshot,
+    preset: PresentationPreset
+  ): DamoclesSnapshot {
     if (this.finished) {
       return base;
     }
-    const seconds = this.seconds;
+    // Only the moving view samples between fields. The director owns all discrete cues.
+    const enhanced = this.movesBetweenFields(preset);
+    const seconds =
+      this.seconds + (enhanced ? Math.max(0, this.accumulator) : 0);
+    const coordinate = enhanced ? (value: number) => value : Math.round;
     const activeText =
       this.display.kind === 'scrolling'
         ? (presentedText(this.strings, this.display.id) ?? '')
@@ -975,12 +982,12 @@ export class DamoclesArrivalDirector {
     if (seconds < this.flight.bodyLanding) {
       const [a, b, t] = sampleWaypoints(SPACE_WAYPOINTS, seconds);
       const position: Vector3 = {
-        x: Math.round(lerp(a.x, b.x, t)),
-        y: Math.round(lerp(a.y, b.y, t)),
-        z: Math.round(lerp(a.z, b.z, t))
+        x: coordinate(lerp(a.x, b.x, t)),
+        y: coordinate(lerp(a.y, b.y, t)),
+        z: coordinate(lerp(a.z, b.z, t))
       };
-      const yaw = Math.round(lerpAngle(a.yaw, b.yaw, t)) & 0x3_ff;
-      const pitch = Math.round(lerp(a.pitch, b.pitch, t)) & 0x3_ff;
+      const yaw = coordinate(lerpAngle(a.yaw, b.yaw, t));
+      const pitch = coordinate(lerp(a.pitch, b.pitch, t));
       const clockFloat = lerp(a.clock, b.clock, t);
       const whole = Math.floor(clockFloat + 1e-9);
       const impact: ImpactTime = {
@@ -1036,25 +1043,34 @@ export class DamoclesArrivalDirector {
     // Hold the last waypoint while the player reads the final line.
     const [a, b, t] = sampleWaypoints(this.waypoints, seconds);
     const rawPosition: Vector3 = {
-      x: lerpTorus(a.x, b.x, t),
-      y: Math.round(lerp(a.y, b.y, t)),
-      z: lerpTorus(a.z, b.z, t)
+      x: coordinate(lerpTorus(a.x, b.x, t)),
+      y: coordinate(lerp(a.y, b.y, t)),
+      z: coordinate(lerpTorus(a.z, b.z, t))
     };
     const position = inIslandFrame(rawPosition, base.surface);
-    const yaw = Math.round(lerpAngle(a.yaw, b.yaw, t)) & 0x3_ff;
-    const pitch = Math.round(lerp(a.pitch, b.pitch, t)) & 0x3_ff;
-    const roll = Math.round(lerp(a.roll, b.roll, t));
-    const speedWord = t < 0.5 ? a.speed : b.speed;
-    const panelSpeed =
-      speedWord === 0
-        ? 0
-        : Math.round(
+    const yaw = coordinate(lerpAngle(a.yaw, b.yaw, t));
+    const pitch = coordinate(lerp(a.pitch, b.pitch, t));
+    const roll = coordinate(lerp(a.roll, b.roll, t));
+    // Keep the last moving word until rest. One displayed unit in the 4.28
+    // speed field needs three raw counts (2^28 / 10^8, rounded up).
+    const stopped = seconds >= this.flight.rest;
+    const speedWord = stopped
+      ? 0
+      : t < 0.5 || b.speed === 0
+        ? a.speed
+        : b.speed;
+    const panelSpeed = stopped
+      ? 0
+      : Math.max(
+          3,
+          Math.round(
             lerp(
-              a.speed === 0 ? 0 : craftPanelSpeed(a.speed),
+              craftPanelSpeed(a.speed),
               b.speed === 0 ? 0 : craftPanelSpeed(b.speed),
               t
             )
-          );
+          )
+        );
     // Impact Clock ticks at its ordinary 50 VBLs/second rate from Body Landing (-10165, 30 VBLs
     // into that second after the relativistic sweep) to handover (-10048 at VBL 7332).
     const erisSeconds =
@@ -1218,39 +1234,36 @@ export interface DamoclesArrivalFrameHost {
 
 /// Run one animation frame through the pre-handover Arrival / active-play gate (ADR 0099).
 ///
-/// While the Arrival is active, fixed steps advance only the director and never `DamoclesSession`.
-/// On the step that reaches handover (`phase === 'done'`), any remaining substeps in the same
-/// frame are skipped, the fixed-step clock is reset, and `onHandover` runs once so the first
-/// active frame begins from the untouched `02-47-28` handover state.
+/// The returned `steps` counts 50 Hz fields during Arrival and 60 Hz gameplay steps afterwards.
+/// Reset the clock at handover so no part of that frame reaches the session.
 export const stepDamoclesFrame = (
   host: DamoclesArrivalFrameHost,
   timestamp: number
 ): { readonly handedOver: boolean; readonly steps: number } => {
-  if (host.arrival.isActive() && !host.canAdvance()) {
-    host.clock.reset();
-    return { handedOver: false, steps: 0 };
+  if (host.arrival.isActive()) {
+    if (!host.canAdvance()) {
+      host.clock.reset();
+      return { handedOver: false, steps: 0 };
+    }
+    const before = host.arrival.vbl;
+    const handedOver = host.arrival.step(
+      host.clock.consumeFrameSeconds(timestamp)
+    );
+    const effects = host.arrival.drainEffects();
+    if (handedOver) {
+      host.clock.reset();
+      host.onHandover();
+    } else if (effects.length > 0) {
+      host.onArrivalEffects(effects);
+    }
+    return { handedOver, steps: host.arrival.vbl - before };
   }
-  let handedOver = false;
   const steps = host.clock.frame(timestamp, seconds => {
-    if (!host.canAdvance() || handedOver) {
-      return;
+    if (host.canAdvance()) {
+      host.onSessionStep(seconds);
     }
-    if (host.arrival.isActive()) {
-      if (host.arrival.step(seconds)) {
-        handedOver = true;
-        host.arrival.drainEffects();
-      } else {
-        host.onArrivalEffects(host.arrival.drainEffects());
-      }
-      return;
-    }
-    host.onSessionStep(seconds);
   });
-  if (handedOver) {
-    host.clock.reset();
-    host.onHandover();
-  }
-  return { handedOver, steps };
+  return { handedOver: false, steps };
 };
 
 /// Skip an active Arrival immediately through the same handover boundary (`clock.reset()` +

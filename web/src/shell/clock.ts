@@ -4,6 +4,8 @@
 /// Session instead receives an ordered run of 1/60-second steps, whatever cadence the display
 /// chose. A long visible stall contributes at most a quarter second, and `reset` discards both
 /// the prior timestamp and any fractional remainder after focus or visibility suspension.
+/// For each timestamp use either `frame` for gameplay or `consumeFrameSeconds` for capped
+/// display time during the Damocles Arrival. Both consume the timestamp.
 export class FixedStepClock {
   static readonly maximumFrameSeconds = 0.25;
   static readonly stepSeconds = 1 / 60;
@@ -23,7 +25,8 @@ export class FixedStepClock {
     this.lastTimestamp = undefined;
   }
 
-  frame(timestamp: number, advance: (seconds: number) => void): number {
+  /// Consume one display timestamp without quantising presentation time to gameplay steps.
+  consumeFrameSeconds(timestamp: number): number {
     if (!Number.isFinite(timestamp)) {
       this.reset();
       return 0;
@@ -34,10 +37,14 @@ export class FixedStepClock {
       return 0;
     }
 
-    const elapsed = Math.min(
+    return Math.min(
       FixedStepClock.maximumFrameSeconds,
       Math.max(0, (timestamp - previous) / 1000)
     );
+  }
+
+  frame(timestamp: number, advance: (seconds: number) => void): number {
+    const elapsed = this.consumeFrameSeconds(timestamp);
     this.accumulator += elapsed;
 
     let count = 0;
