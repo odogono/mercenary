@@ -1478,20 +1478,19 @@ try {
       context.fillRect(bar.x, bar.y, bar.width, bar.height);
     }
   };
+  const currentPreset = () =>
+    preferences.current().presentationPreset ?? 'enhanced';
   const draw = (): void => {
-    const { ambientLight, castShadows, presentationPreset, shadowDepth } =
-      preferences.current();
-    const enhanced =
-      presentationPreset === undefined || presentationPreset === 'enhanced';
+    const { ambientLight, castShadows, shadowDepth } = preferences.current();
+    const preset = currentPreset();
+    const enhanced = preset === 'enhanced';
     const arriving = arrival.isActive();
     surface.dataset['arrival'] = arrival.phase;
     arrivalSkip.hidden = !arriving || menu.layer() !== 'none';
     if (arrivalSkip.hidden && document.activeElement === arrivalSkip) {
       arrivalSkip.blur();
     }
-    const shown = arriving
-      ? arrival.present(snapshot, presentationPreset ?? 'enhanced')
-      : snapshot;
+    const shown = arriving ? arrival.present(snapshot, preset) : snapshot;
     const space = shown.craft?.space ?? null;
     // Aboard, the Enhanced view is drawn between craft passes (ADR 0078).
     if (viewSession !== session || arriving) {
@@ -1710,9 +1709,9 @@ try {
       );
       if (!handedOver) {
         const movingArrival =
-          arrival.movingView &&
+          arrival.isActive() &&
           canAdvancePlay() &&
-          preferences.current().presentationPreset !== 'authentic';
+          arrival.movesBetweenFields(currentPreset());
         if (steps > 0 || views.blending || movingArrival) {
           draw();
         } else {

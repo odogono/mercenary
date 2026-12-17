@@ -55,7 +55,7 @@ export type DamoclesArrivalPhase =
 
 export type DamoclesArrivalEntry = 'done' | 'fresh';
 
-/// The Working Authority's PAL field rate (`eris.json` `time.vblHertz`), which paces the Arrival.
+/// The Working Authority's PAL field rate (`eris.json` `time.vblHertz`), which paces cues, streaks and the Authentic view.
 export const ARRIVAL_VBL_HERTZ = 50;
 export const ARRIVAL_VBL_SECONDS = 1 / ARRIVAL_VBL_HERTZ;
 
@@ -814,8 +814,9 @@ export class DamoclesArrivalDirector {
   }
 
   /// Between fields only the flight moves. Streaks and the final hold stay at 50 Hz.
-  get movingView(): boolean {
+  movesBetweenFields(preset: PresentationPreset): boolean {
     return (
+      preset === 'enhanced' &&
       !this.finished &&
       this.currentVbl >= ARRIVAL_DESCENT_END_VBL &&
       this.seconds < this.flight.rest
@@ -904,13 +905,13 @@ export class DamoclesArrivalDirector {
   /// Build the Arrival's presentation-only `DamoclesSnapshot` over the untouched handover snapshot.
   present(
     base: DamoclesSnapshot,
-    preset: PresentationPreset = 'authentic'
+    preset: PresentationPreset
   ): DamoclesSnapshot {
     if (this.finished) {
       return base;
     }
     // Only the moving view samples between fields. The director owns all discrete cues.
-    const enhanced = preset === 'enhanced';
+    const enhanced = this.movesBetweenFields(preset);
     const seconds =
       this.seconds + (enhanced ? Math.max(0, this.accumulator) : 0);
     const coordinate = enhanced ? (value: number) => value : Math.round;
@@ -1233,8 +1234,8 @@ export interface DamoclesArrivalFrameHost {
 
 /// Run one animation frame through the pre-handover Arrival / active-play gate (ADR 0099).
 ///
-/// Arrival consumes capped display time and counts 50 Hz fields. Only gameplay consumes
-/// 60 Hz steps. Reset the clock at handover so no part of that frame reaches the session.
+/// The returned `steps` counts 50 Hz fields during Arrival and 60 Hz gameplay steps afterwards.
+/// Reset the clock at handover so no part of that frame reaches the session.
 export const stepDamoclesFrame = (
   host: DamoclesArrivalFrameHost,
   timestamp: number
@@ -1245,7 +1246,9 @@ export const stepDamoclesFrame = (
       return { handedOver: false, steps: 0 };
     }
     const before = host.arrival.vbl;
-    const handedOver = host.arrival.step(host.clock.frameSeconds(timestamp));
+    const handedOver = host.arrival.step(
+      host.clock.consumeFrameSeconds(timestamp)
+    );
     const effects = host.arrival.drainEffects();
     if (handedOver) {
       host.clock.reset();
