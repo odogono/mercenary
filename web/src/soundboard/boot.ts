@@ -12,7 +12,7 @@ import { readers } from '../payload/read.ts';
 import { assertBrowserDocument } from '../shell/documentPath.ts';
 import { sitePath } from '../shell/sitePath.ts';
 import { bensonFrequencyHigh, type SoundCommand } from '../sound/presenter.ts';
-import { TARG_DOOR_SOUND } from '../sound/targDoorSound.ts';
+import { TARG_DOOR_SOUND, doorCommands } from '../sound/targDoorSound.ts';
 import { AudioWorkletTransport } from '../sound/transport.ts';
 import { button, card } from './cards.ts';
 import { installDionBoard } from './dionBoard.ts';
@@ -298,11 +298,7 @@ try {
           for (const phase of TARG_DOOR_SOUND[direction]) {
             targ.send({
               at: start + phase.at,
-              commands: phase.value.writes.map(([register, value]) => ({
-                kind: 'ym' as const,
-                register,
-                value
-              }))
+              commands: doorCommands(phase.value.writes)
             });
           }
         })

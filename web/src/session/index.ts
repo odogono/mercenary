@@ -1611,7 +1611,8 @@ export class GameplaySession {
             this.game.player.position,
             this.game.player.heading
           ),
-          elapsedSeconds: 0
+          elapsedSeconds: 0,
+          startedAt: this.game.elapsed
         };
       }
       const arrival = doorway.arrival;
@@ -3187,12 +3188,7 @@ export class GameplaySession {
       ...(doorway === undefined || wipe === undefined
         ? {}
         : {
-            doorwayTransition: {
-              departed: doorway.departed,
-              direction: doorway.direction,
-              elapsedSeconds: doorway.elapsedSeconds,
-              wipe
-            }
+            doorwayTransition: { ...doorway, wipe }
           }),
       elapsed: this.game.elapsed,
       ending: this.ending,

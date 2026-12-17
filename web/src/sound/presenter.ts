@@ -1,13 +1,16 @@
 import type { SoundDocument } from '../payload/documents.ts';
-import type {
-  DoorwayTransitionState,
-  DoorwayWipeDirection
+import {
+  doorwayTransitionSeconds,
+  type DoorwayTransitionState,
+  type DoorwayWipeDirection
 } from '../session/doorwayTransition.ts';
 import type { PresentationEvent, SessionSnapshot } from '../session/index.ts';
 import { CueCursor } from '../shell/presentationTimeline.ts';
 import { SoundLifecycle } from './lifecycle.ts';
 import {
+  DOOR_OFF,
   TARG_DOOR_SOUND,
+  doorCommands,
   type DoorChord,
   type DoorWrites
 } from './targDoorSound.ts';
@@ -215,20 +218,23 @@ export class SoundPresenter {
       return;
     }
     const crossing = this.crossing;
-    const start = this.elapsed - (crossing?.elapsedSeconds ?? 0);
     const playing = this.door;
     if (playing !== undefined) {
       const same =
-        crossing !== undefined &&
-        crossing.direction === playing.direction &&
-        // Subtracting two elapsed clocks can leave a rounding error.
-        Math.abs(start - playing.start) < 1e-9;
-      // A step can cross both the chord change and the end of the freeze.
-      playing.cursor.through(same ? crossing.elapsedSeconds : Infinity, cue =>
-        this.sendDoorWrites(playing.start + cue.at, cue.value.writes)
-      );
-      if (same) {
-        return;
+        crossing?.startedAt === playing.start &&
+        crossing.direction === playing.direction;
+      const end = playing.start + doorwayTransitionSeconds(playing.direction);
+      if (!same && this.elapsed + 1e-9 < end) {
+        // Teleport can cancel a freeze. Discard the rest of its programme.
+        this.sendDoorWrites(this.elapsed, DOOR_OFF[playing.direction]);
+      } else {
+        // A normal step can cross both the chord change and the end of the freeze.
+        playing.cursor.through(same ? crossing.elapsedSeconds : Infinity, cue =>
+          this.sendDoorWrites(playing.start + cue.at, cue.value.writes)
+        );
+        if (same) {
+          return;
+        }
       }
       this.door = undefined;
     }
@@ -243,17 +249,13 @@ export class SoundPresenter {
       chord = cue.value.join;
     });
     this.sendDoorWrites(this.elapsed, chord);
-    this.door = { cursor, direction, start };
+    this.door = { cursor, direction, start: crossing.startedAt };
   }
 
   private sendDoorWrites(at: number, writes: DoorWrites): void {
     this.lifecycle.send({
       at,
-      commands: writes.map(([register, value]) => ({
-        kind: 'ym',
-        register,
-        value
-      }))
+      commands: doorCommands(writes)
     });
   }
 
@@ -277,8 +279,7 @@ export class SoundPresenter {
       // The transport drops queued commands on resume. Restore only what is
       // current, including silence if the crossing finished while suspended.
       if (this.door !== undefined && this.crossing === undefined) {
-        const off = TARG_DOOR_SOUND[this.door.direction].at(-1)!;
-        this.sendDoorWrites(this.elapsed, off.value.writes);
+        this.sendDoorWrites(this.elapsed, DOOR_OFF[this.door.direction]);
       }
       this.door = undefined;
       this.presentDoorSound();

@@ -40,7 +40,7 @@ const content = sessionContent(
 );
 
 const doorwayWipeAt = (direction: DoorwayWipeDirection, vbl: number) =>
-  doorwayWipeOf({ direction, elapsedSeconds: vbl / 60 });
+  doorwayWipeOf({ direction, elapsedSeconds: vbl / 60, startedAt: 0 });
 
 const coverOf = (direction: DoorwayWipeDirection): number[] =>
   Array.from(
@@ -79,7 +79,7 @@ describe('the Doorway Transition timeline', () => {
 
   test('ends once its VBLs have passed, whatever the steps', () => {
     let state = advanceDoorwayTransition(
-      { direction: 'up', elapsedSeconds: 0 },
+      { direction: 'up', elapsedSeconds: 0, startedAt: 0 },
       0
     );
     let seconds = 0;
@@ -183,7 +183,8 @@ describe('taking a Doorway in the Gameplay Session', () => {
       const start = session.advance(FRAME).snapshot;
       expect(start.doorwayTransition).toMatchObject({
         direction,
-        elapsedSeconds: 0
+        elapsedSeconds: 0,
+        startedAt: start.elapsed
       });
       const before = session.advance(change - 0.001).snapshot;
       expect(before.doorwayTransition!.wipe.coverRows).toBe(up ? 4 : 136);
@@ -191,6 +192,7 @@ describe('taking a Doorway in the Gameplay Session', () => {
       expect(changed.doorwayTransition!.elapsedSeconds).toBeCloseTo(change, 10);
       expect(changed.doorwayTransition!.wipe.coverRows).toBe(up ? 0 : 2);
       const last = session.advance(end - change - 0.003).snapshot;
+      expect(last.doorwayTransition!.startedAt).toBe(start.elapsed);
       expect(last.doorwayTransition!.wipe.coverRows).toBe(up ? 0 : 130);
       expect(last.player.position).toEqual(start.player.position);
       const released = session.advance(0.003).snapshot;
@@ -330,6 +332,7 @@ describe('the Faithful view during a Doorway Transition', () => {
               departed: { ...base.doorwayTransition!.departed, indoor: dark },
               direction,
               elapsedSeconds: vbl / 60,
+              startedAt: base.elapsed,
               wipe: doorwayWipeAt(direction, vbl)!
             },
             indoor: dark

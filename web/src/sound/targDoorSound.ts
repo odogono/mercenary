@@ -26,29 +26,50 @@ export type DoorWrites = readonly (readonly [
 /// The browser YM2149's idle mixer: every tone and noise gate off.
 export const DOOR_SOUND_IDLE_MIXER = 0xff;
 
+export const doorCommands = (writes: DoorWrites) =>
+  writes.map(([register, value]) => ({ kind: 'ym' as const, register, value }));
+
+/// Preserve the channel shutdown order of each ST routine.
+export const DOOR_OFF: Readonly<Record<DoorwayWipeDirection, DoorWrites>> = {
+  down: [
+    [10, 0],
+    [9, 0],
+    [7, DOOR_SOUND_IDLE_MIXER]
+  ],
+  up: [
+    [9, 0],
+    [10, 0],
+    [7, DOOR_SOUND_IDLE_MIXER]
+  ]
+};
+
 const doorSound = (
   direction: DoorwayWipeDirection,
   onset: DoorWrites,
-  change: DoorWrites,
-  off: DoorWrites
-) =>
-  resolveTimeline<'change' | 'end', DoorChord>(DOORWAY_TIMELINE[direction], [
-    { at: 0, name: 'opening chord', value: { join: onset, writes: onset } },
-    {
-      at: { moment: 'change' },
-      name: 'second chord',
-      value: {
-        // A late join needs the levels and mixer, without the superseded periods.
-        join: [...change, ...onset.filter(([register]) => register >= 7)],
-        writes: change
+  change: DoorWrites
+) => {
+  const off = DOOR_OFF[direction];
+  return resolveTimeline<'change' | 'end', DoorChord>(
+    DOORWAY_TIMELINE[direction],
+    [
+      { at: 0, name: 'opening chord', value: { join: onset, writes: onset } },
+      {
+        at: { moment: 'change' },
+        name: 'second chord',
+        value: {
+          // A late join needs the levels and mixer, without the superseded periods.
+          join: [...change, ...onset.filter(([register]) => register >= 7)],
+          writes: change
+        }
+      },
+      {
+        at: { moment: 'end' },
+        name: 'idle mixer',
+        value: { join: off, writes: off }
       }
-    },
-    {
-      at: { moment: 'end' },
-      name: 'idle mixer',
-      value: { join: off, writes: off }
-    }
-  ]);
+    ]
+  );
+};
 
 export const TARG_DOOR_SOUND = {
   // `$41AEE`: C = $890, B = $980; the 33-VBL sweep; `$41BC2`: B = $780, C = $680;
@@ -69,11 +90,6 @@ export const TARG_DOOR_SOUND = {
       [3, 0x07],
       [4, 0x80],
       [5, 0x06]
-    ],
-    [
-      [9, 0],
-      [10, 0],
-      [7, DOOR_SOUND_IDLE_MIXER]
     ]
   ),
   // `$41C64`: the same chord; the 25-VBL hold; `$41D0E`: C = $780, B = $680;
@@ -95,11 +111,6 @@ export const TARG_DOOR_SOUND = {
       [5, 0x07],
       [2, 0x80],
       [3, 0x06]
-    ],
-    [
-      [10, 0],
-      [9, 0],
-      [7, DOOR_SOUND_IDLE_MIXER]
     ]
   )
 };

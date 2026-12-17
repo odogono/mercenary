@@ -59,6 +59,8 @@ export const doorwayWipeDirection = (
 export interface DoorwayTransitionState {
   readonly direction: DoorwayWipeDirection;
   readonly elapsedSeconds: number;
+  /// Session time at entry, unchanged for the lifetime of this crossing.
+  readonly startedAt: number;
 }
 
 export const doorwayTransitionSeconds = (
@@ -120,5 +122,5 @@ export const advanceDoorwayTransition = (
   const elapsedSeconds = state.elapsedSeconds + seconds;
   return elapsedSeconds + 1e-9 >= doorwayTransitionSeconds(state.direction)
     ? undefined
-    : { direction: state.direction, elapsedSeconds };
+    : { ...state, elapsedSeconds };
 };

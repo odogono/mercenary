@@ -13,7 +13,8 @@ import {
 } from '../src/sound/presenter.ts';
 import {
   DOOR_SOUND_IDLE_MIXER,
-  TARG_DOOR_SOUND
+  TARG_DOOR_SOUND,
+  doorCommands
 } from '../src/sound/targDoorSound.ts';
 import { Ym2149 } from '../src/sound/ym2149.ts';
 import { loadPayload } from './replay/artifacts.ts';
@@ -74,7 +75,8 @@ class RecordingTransport implements SoundTransport {
 const snapshot = (
   elapsed: number,
   direction?: DoorwayWipeDirection,
-  elapsedSeconds = 0
+  elapsedSeconds = 0,
+  startedAt = elapsed - elapsedSeconds
 ): SessionSnapshot =>
   ({
     bensonMessage: undefined,
@@ -95,6 +97,7 @@ const snapshot = (
             departed: {},
             direction,
             elapsedSeconds,
+            startedAt,
             wipe: { cover: 'arrived', coverRows: 136, shows: 'departed' }
           }
         }),
@@ -208,6 +211,19 @@ describe('the Targ ST door sound', () => {
     const change = (direction === 'up' ? 33 : 25) / 60;
     const end = (direction === 'up' ? 54 : 58) / 60;
 
+    test(`${direction} cuts the chord immediately when a teleport interrupts the freeze`, async () => {
+      const transport = new RecordingTransport();
+      const presenter = new SoundPresenter(sound, transport);
+      await presenter.unlock();
+      presenter.present({ events: [], snapshot: snapshot(10, direction) });
+      presenter.present({ events: [], snapshot: snapshot(10.2) });
+      presenter.present({ events: [], snapshot: snapshot(11) });
+      expect(ymBatches(transport)).toEqual([
+        phaseAt(10, phases[0]!.value.writes),
+        phaseAt(10.2, phases[2]!.value.writes)
+      ]);
+    });
+
     test(`${direction} joins the current chord when unlock completes across the change`, async () => {
       const transport = new RecordingTransport();
       const presenter = new SoundPresenter(sound, transport);
@@ -253,6 +269,25 @@ describe('the Targ ST door sound', () => {
       ]);
     });
   }
+
+  test('rounding drift in session time does not restart the crossing', async () => {
+    const transport = new RecordingTransport();
+    const presenter = new SoundPresenter(sound, transport);
+    await presenter.unlock();
+    const start = 1_000_000;
+    let elapsed = start;
+    for (let frame = 0; frame < 50; frame += 1) {
+      presenter.present({
+        events: [],
+        snapshot: snapshot(elapsed, 'up', frame / 60, start)
+      });
+      elapsed += 1 / 60;
+    }
+    expect(ymBatches(transport)).toEqual([
+      phaseAt(start, TARG_DOOR_SOUND.up[0]!.value.writes),
+      phaseAt(start + 33 / 60, TARG_DOOR_SOUND.up[1]!.value.writes)
+    ]);
+  });
 
   test('resume restores only the current chord or the idle mixer if the freeze ended', async () => {
     const transport = new RecordingTransport();
@@ -303,11 +338,7 @@ describe('the Targ ST door sound', () => {
     for (const phase of TARG_DOOR_SOUND.up) {
       processor.post({
         at: at + phase.at,
-        commands: phase.value.writes.map(([register, value]) => ({
-          kind: 'ym',
-          register,
-          value
-        }))
+        commands: doorCommands(phase.value.writes)
       });
     }
     const during = processor.renderSamples(Math.round((54 / 60) * SAMPLE_RATE));
