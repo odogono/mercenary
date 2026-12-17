@@ -210,6 +210,10 @@ _Avoid_: Room palette, default colour, object palette
 Something that happened in a Gameplay Session which only presentation should answer — a tone, a script effect, a touchdown, an arrival, Wall Contact, or a world flip — while Session State remains the session's own.
 _Avoid_: sound event, UI notification, side effect
 
+**Presentation Timeline**:
+The timing of a sequence the player watches, expressed in elapsed seconds and named moments. During the **Arrival**, for example, both the estimate of time to touchdown and the landing announcement move with touchdown.
+_Avoid_: simulation clock, script clock
+
 **Sound Cue**:
 One player-observable audible occurrence whose identity, association, and timing are independent of browser synthesis and which never changes Session State.
 _Avoid_: audio event, sound effect file, gameplay trigger
@@ -291,7 +295,7 @@ The Reference Build's 21-point respawning visual field shown by the Interstellar
 _Avoid_: Star Sphere, general particle system, ordinary-flight starfield
 
 **Arrival**:
-The opening presentation the Browser Shell plays before active play begins — authored for Targ over the held opening **Benson Script** (ADR 0032), and recovered from the **Working Authority** for Damocles including `script070110` (ADR 0099). It is presentation only: never **Session State**, absent from the **Save Snapshot**, and skippable to a game identical to the one watching it reaches.
+The opening presentation the **Browser Shell** plays before active play begins, authored for Targ over its opening **Talk Script** and based on the **Working Authority**'s flight and briefing for Damocles. The **Arrival** stays outside **Session State** and the **Save Snapshot**, and skipping it leads to the same playable moment as watching it.
 _Avoid_: Intro cutscene, attract mode, title sequence, Ending
 
 **Arrival Field**:
