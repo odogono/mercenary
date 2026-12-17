@@ -9,11 +9,10 @@ import { dionDocumentPath, readDionHeader } from '../dion/documents.ts';
 import { readDionSound, type DionSoundProgramme } from '../dion/narrative.ts';
 import type { SoundDocument } from '../payload/documents.ts';
 import { readers } from '../payload/read.ts';
-import { DOORWAY_VBLS_PER_SECOND } from '../session/doorwayTransition.ts';
 import { assertBrowserDocument } from '../shell/documentPath.ts';
 import { sitePath } from '../shell/sitePath.ts';
 import { bensonFrequencyHigh, type SoundCommand } from '../sound/presenter.ts';
-import { TARG_DOOR_SOUND } from '../sound/targDoorSound.ts';
+import { TARG_DOOR_SOUND, doorCommands } from '../sound/targDoorSound.ts';
 import { AudioWorkletTransport } from '../sound/transport.ts';
 import { button, card } from './cards.ts';
 import { installDionBoard } from './dionBoard.ts';
@@ -298,12 +297,8 @@ try {
           const start = now();
           for (const phase of TARG_DOOR_SOUND[direction]) {
             targ.send({
-              at: start + phase.vbl / DOORWAY_VBLS_PER_SECOND,
-              commands: phase.writes.map(([register, value]) => ({
-                kind: 'ym' as const,
-                register,
-                value
-              }))
+              at: start + phase.at,
+              commands: doorCommands(phase.value.writes)
             });
           }
         })

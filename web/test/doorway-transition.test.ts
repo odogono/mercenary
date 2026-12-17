@@ -10,12 +10,10 @@ import {
 } from '../src/projection/index.ts';
 import { atariSTColour, c64Colour } from '../src/scene/index.ts';
 import {
-  DOORWAY_VBLS_PER_SECOND,
   advanceDoorwayTransition,
   doorwayTransitionSeconds,
-  doorwayTransitionVbls,
-  doorwayWipeAt,
   doorwayWipeDirection,
+  doorwayWipeOf,
   type DoorwayWipeDirection
 } from '../src/session/doorwayTransition.ts';
 import {
@@ -41,9 +39,12 @@ const content = sessionContent(
   flightModel(settings.flight, bundle.flight!, world.groundExtent)
 );
 
+const doorwayWipeAt = (direction: DoorwayWipeDirection, vbl: number) =>
+  doorwayWipeOf({ direction, elapsedSeconds: vbl / 60, startedAt: 0 });
+
 const coverOf = (direction: DoorwayWipeDirection): number[] =>
   Array.from(
-    { length: doorwayTransitionVbls(direction) },
+    { length: Math.round(doorwayTransitionSeconds(direction) * 60) },
     (_, vbl) => doorwayWipeAt(direction, vbl)!.coverRows
   );
 
@@ -78,7 +79,7 @@ describe('the Doorway Transition timeline', () => {
 
   test('ends once its VBLs have passed, whatever the steps', () => {
     let state = advanceDoorwayTransition(
-      { direction: 'up', elapsedSeconds: 0 },
+      { direction: 'up', elapsedSeconds: 0, startedAt: 0 },
       0
     );
     let seconds = 0;
@@ -88,7 +89,7 @@ describe('the Doorway Transition timeline', () => {
     }
     expect(seconds).toBeGreaterThanOrEqual(doorwayTransitionSeconds('up'));
     expect(seconds).toBeLessThan(doorwayTransitionSeconds('up') + 1 / 50);
-    expect(doorwayTransitionSeconds('down')).toBe(58 / DOORWAY_VBLS_PER_SECOND);
+    expect(doorwayTransitionSeconds('down')).toBe(58 / 60);
   });
 });
 
@@ -144,7 +145,10 @@ describe('the Doorway Transition direction', () => {
 });
 
 /// A session standing at Room 1's Doorway to Room 88, walking into it.
-const atTheDoorway = (transitions: boolean): GameplaySession => {
+const atTheDoorway = (
+  transitions: boolean,
+  direction: DoorwayWipeDirection = 'up'
+): GameplaySession => {
   const session = new GameplaySession(
     content,
     openingPlayer(),
@@ -156,11 +160,11 @@ const atTheDoorway = (transitions: boolean): GameplaySession => {
     ...session.game,
     player: {
       ...session.game.player,
-      heading: (3 * Math.PI) / 2,
+      heading: direction === 'up' ? (3 * Math.PI) / 2 : Math.PI / 2,
       position: { ...session.game.player.position, x: 4056, z: 3200 }
     }
   };
-  session.intent = intent({ walk: 1 });
+  session.intent = intent({ walk: direction === 'up' ? 1 : -1 });
   return session;
 };
 
@@ -170,6 +174,37 @@ const maxY = (vertices: Float32Array): number =>
   Math.max(...vertices.filter((_, index) => index % 2 === 1));
 
 describe('taking a Doorway in the Gameplay Session', () => {
+  for (const direction of ['up', 'down'] as const) {
+    test(`${direction} changes the wipe and releases movement at the measured times across uneven steps`, () => {
+      const up = direction === 'up';
+      const change = (up ? 33 : 25) / 60;
+      const end = (up ? 54 : 58) / 60;
+      const session = atTheDoorway(true, direction);
+      const start = session.advance(FRAME).snapshot;
+      expect(start.doorwayTransition).toMatchObject({
+        direction,
+        elapsedSeconds: 0,
+        startedAt: start.elapsed
+      });
+      const before = session.advance(change - 0.001).snapshot;
+      expect(before.doorwayTransition!.wipe.coverRows).toBe(up ? 4 : 136);
+      const changed = session.advance(0.001).snapshot;
+      expect(changed.doorwayTransition!.elapsedSeconds).toBeCloseTo(change, 10);
+      expect(changed.doorwayTransition!.wipe.coverRows).toBe(up ? 0 : 2);
+      const last = session.advance(end - change - 0.003).snapshot;
+      expect(last.doorwayTransition!.startedAt).toBe(start.elapsed);
+      expect(last.doorwayTransition!.wipe.coverRows).toBe(up ? 0 : 130);
+      expect(last.player.position).toEqual(start.player.position);
+      const released = session.advance(0.003).snapshot;
+      expect(released.doorwayTransition).toBeUndefined();
+      expect(released.elapsed - start.elapsed).toBeCloseTo(end, 10);
+      expect(released.player.position).toEqual(start.player.position);
+      expect(session.advance(FRAME).snapshot.player.position).not.toEqual(
+        start.player.position
+      );
+    });
+  }
+
   test('freezes play for the whole wipe, then lets the player walk on', () => {
     const session = atTheDoorway(true);
     const { events, snapshot } = session.advance(FRAME);
@@ -220,7 +255,7 @@ describe('the Faithful view during a Doorway Transition', () => {
     const session = atTheDoorway(true);
     session.advance(FRAME);
     // Into the sweep.
-    session.advance(10 / DOORWAY_VBLS_PER_SECOND);
+    session.advance(10 / 60);
     const snapshot = session.snapshot;
     const wipe = snapshot.doorwayTransition!.wipe;
     expect(wipe.coverRows).toBeGreaterThan(4);
@@ -256,6 +291,7 @@ describe('the Faithful view during a Doorway Transition', () => {
       doorwayTransition: {
         ...transition,
         direction: 'down' as const,
+        elapsedSeconds: 40 / 60,
         wipe: doorwayWipeAt('down', 40)!
       }
     };
@@ -295,6 +331,8 @@ describe('the Faithful view during a Doorway Transition', () => {
             doorwayTransition: {
               departed: { ...base.doorwayTransition!.departed, indoor: dark },
               direction,
+              elapsedSeconds: vbl / 60,
+              startedAt: base.elapsed,
               wipe: doorwayWipeAt(direction, vbl)!
             },
             indoor: dark
@@ -347,7 +385,7 @@ describe('the Enhanced view during a Doorway Transition', () => {
   test('an upward wipe edges the old Room’s backdrop up over the new Room, shaded', () => {
     const session = atTheDoorway(true);
     session.advance(FRAME);
-    session.advance(10 / DOORWAY_VBLS_PER_SECOND);
+    session.advance(10 / 60);
     const snapshot = session.snapshot;
     const transition = snapshot.doorwayTransition!;
     const { doorwayTransition: _, ...plain } = snapshot;
@@ -363,7 +401,7 @@ describe('the Enhanced view during a Doorway Transition', () => {
       departed.blue
     ]);
     // The sweep moves the edge up 4 rows a VBL.
-    session.advance(5 / DOORWAY_VBLS_PER_SECOND);
+    session.advance(5 / 60);
     expect(coverOf(enhanced(session.snapshot))!.lowest).toBeGreaterThan(
       cover.lowest
     );
@@ -379,6 +417,7 @@ describe('the Enhanced view during a Doorway Transition', () => {
       doorwayTransition: {
         ...transition,
         direction: 'down' as const,
+        elapsedSeconds: 40 / 60,
         wipe: doorwayWipeAt('down', 40)!
       }
     };
@@ -405,7 +444,7 @@ describe('the Enhanced view during a Doorway Transition', () => {
   test('draws no cover once the sweep has passed', () => {
     const session = atTheDoorway(true);
     session.advance(FRAME);
-    session.advance(40 / DOORWAY_VBLS_PER_SECOND);
+    session.advance(40 / 60);
     expect(session.snapshot.doorwayTransition!.wipe.coverRows).toBe(0);
     expect(coverOf(enhanced(session.snapshot))).toBeUndefined();
   });

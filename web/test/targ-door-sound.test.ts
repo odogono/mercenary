@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  DOORWAY_VBLS_PER_SECOND,
-  doorwayTransitionVbls,
+  doorwayTransitionSeconds,
   type DoorwayWipeDirection
 } from '../src/session/doorwayTransition.ts';
 import type { SessionSnapshot } from '../src/session/index.ts';
@@ -14,7 +13,8 @@ import {
 } from '../src/sound/presenter.ts';
 import {
   DOOR_SOUND_IDLE_MIXER,
-  TARG_DOOR_SOUND
+  TARG_DOOR_SOUND,
+  doorCommands
 } from '../src/sound/targDoorSound.ts';
 import { Ym2149 } from '../src/sound/ym2149.ts';
 import { loadPayload } from './replay/artifacts.ts';
@@ -74,7 +74,9 @@ class RecordingTransport implements SoundTransport {
 
 const snapshot = (
   elapsed: number,
-  direction?: DoorwayWipeDirection
+  direction?: DoorwayWipeDirection,
+  elapsedSeconds = 0,
+  startedAt = elapsed - elapsedSeconds
 ): SessionSnapshot =>
   ({
     bensonMessage: undefined,
@@ -94,6 +96,8 @@ const snapshot = (
           doorwayTransition: {
             departed: {},
             direction,
+            elapsedSeconds,
+            startedAt,
             wipe: { cover: 'arrived', coverRows: 136, shows: 'departed' }
           }
         }),
@@ -144,15 +148,23 @@ describe('the Targ ST door sound', () => {
     for (const direction of ['up', 'down'] as const) {
       const phases = TARG_DOOR_SOUND[direction];
       const writes: readonly (readonly number[])[] = phases.flatMap(
-        phase => phase.writes
+        phase => phase.value.writes
       );
       expect(writes.slice(0, -1)).toEqual(TRACED[direction].slice(0, -1));
       expect(writes.at(-1)).toEqual([7, DOOR_SOUND_IDLE_MIXER]);
       // It ends with the freeze: 54 VBLs up, 58 down.
-      expect(phases.at(-1)!.vbl).toBe(doorwayTransitionVbls(direction));
+      expect(phases.at(-1)!.at).toBe(doorwayTransitionSeconds(direction));
     }
-    expect(TARG_DOOR_SOUND.up.map(phase => phase.vbl)).toEqual([0, 33, 54]);
-    expect(TARG_DOOR_SOUND.down.map(phase => phase.vbl)).toEqual([0, 25, 58]);
+    expect(TARG_DOOR_SOUND.up.map(phase => phase.at)).toEqual([
+      0,
+      33 / 60,
+      54 / 60
+    ]);
+    expect(TARG_DOOR_SOUND.down.map(phase => phase.at)).toEqual([
+      0,
+      25 / 60,
+      58 / 60
+    ]);
   });
 
   test('starts when a Doorway Transition starts and steps at its VBLs', async () => {
@@ -165,33 +177,145 @@ describe('the Targ ST door sound', () => {
     const start = 10;
     presenter.present({ events: [], snapshot: snapshot(start, 'up') });
     expect(ymBatches(transport)).toEqual([
-      phaseAt(start, TARG_DOOR_SOUND.up[0]!.writes)
+      phaseAt(start, TARG_DOOR_SOUND.up[0]!.value.writes)
     ]);
     // A later step of the same wipe sends nothing until the next phase is reached.
-    presenter.present({ events: [], snapshot: snapshot(start + 0.3, 'up') });
+    presenter.present({
+      events: [],
+      snapshot: snapshot(start + 0.3, 'up', 0.3)
+    });
     expect(ymBatches(transport)).toHaveLength(1);
-    presenter.present({ events: [], snapshot: snapshot(start + 0.56, 'up') });
+    presenter.present({
+      events: [],
+      snapshot: snapshot(start + 0.56, 'up', 0.56)
+    });
     expect(ymBatches(transport).at(-1)).toEqual(
-      phaseAt(
-        start + 33 / DOORWAY_VBLS_PER_SECOND,
-        TARG_DOOR_SOUND.up[1]!.writes
-      )
+      phaseAt(start + 33 / 60, TARG_DOOR_SOUND.up[1]!.value.writes)
     );
     // The wipe ends between steps: the off writes still land at its last VBL.
     presenter.present({ events: [], snapshot: snapshot(start + 0.95) });
     expect(ymBatches(transport).at(-1)).toEqual(
-      phaseAt(
-        start + 54 / DOORWAY_VBLS_PER_SECOND,
-        TARG_DOOR_SOUND.up[2]!.writes
-      )
+      phaseAt(start + 54 / 60, TARG_DOOR_SOUND.up[2]!.value.writes)
     );
     expect(ymBatches(transport)).toHaveLength(3);
 
     // The next crossing starts it again, down this time.
     presenter.present({ events: [], snapshot: snapshot(20, 'down') });
     expect(ymBatches(transport).at(-1)).toEqual(
-      phaseAt(20, TARG_DOOR_SOUND.down[0]!.writes)
+      phaseAt(20, TARG_DOOR_SOUND.down[0]!.value.writes)
     );
+  });
+
+  for (const direction of ['up', 'down'] as const) {
+    const phases = TARG_DOOR_SOUND[direction];
+    const change = (direction === 'up' ? 33 : 25) / 60;
+    const end = (direction === 'up' ? 54 : 58) / 60;
+
+    test(`${direction} cuts the chord immediately when a teleport interrupts the freeze`, async () => {
+      const transport = new RecordingTransport();
+      const presenter = new SoundPresenter(sound, transport);
+      await presenter.unlock();
+      presenter.present({ events: [], snapshot: snapshot(10, direction) });
+      presenter.present({ events: [], snapshot: snapshot(10.2) });
+      presenter.present({ events: [], snapshot: snapshot(11) });
+      expect(ymBatches(transport)).toEqual([
+        phaseAt(10, phases[0]!.value.writes),
+        phaseAt(10.2, phases[2]!.value.writes)
+      ]);
+    });
+
+    test(`${direction} joins the current chord when unlock completes across the change`, async () => {
+      const transport = new RecordingTransport();
+      const presenter = new SoundPresenter(sound, transport);
+      const observe = (seconds: number) =>
+        presenter.present({
+          events: [],
+          snapshot: snapshot(10 + seconds, direction, seconds)
+        });
+      observe(0);
+      const unlocking = presenter.unlock();
+      observe(change - 0.001);
+      observe(change + 0.013);
+      await unlocking;
+      observe(change + 0.014);
+      const joined = ymBatches(transport);
+      expect(joined).toHaveLength(1);
+      expect(joined[0]!.at).toBeCloseTo(10 + change + 0.013, 10);
+      // Only the current periods, with both levels and the mixer enabled.
+      expect(joined[0]!.writes).toEqual([
+        ...phases[1]!.value.writes,
+        ...phases[0]!.value.writes.slice(4)
+      ]);
+      presenter.present({ events: [], snapshot: snapshot(11.2) });
+      const batches = ymBatches(transport);
+      expect(batches).toHaveLength(2);
+      expect(batches[1]).toEqual(phaseAt(10 + end, phases[2]!.value.writes));
+    });
+
+    test(`${direction} keeps the real start when first seen late and crosses both boundaries once`, async () => {
+      const transport = new RecordingTransport();
+      const presenter = new SoundPresenter(sound, transport);
+      await presenter.unlock();
+      presenter.present({
+        events: [],
+        snapshot: snapshot(10.125, direction, 0.125)
+      });
+      presenter.present({ events: [], snapshot: snapshot(11.3) });
+      presenter.present({ events: [], snapshot: snapshot(11.4) });
+      expect(ymBatches(transport)).toEqual([
+        phaseAt(10.125, phases[0]!.value.writes),
+        phaseAt(10 + change, phases[1]!.value.writes),
+        phaseAt(10 + end, phases[2]!.value.writes)
+      ]);
+    });
+  }
+
+  test('rounding drift in session time does not restart the crossing', async () => {
+    const transport = new RecordingTransport();
+    const presenter = new SoundPresenter(sound, transport);
+    await presenter.unlock();
+    const start = 1_000_000;
+    let elapsed = start;
+    for (let frame = 0; frame < 50; frame += 1) {
+      presenter.present({
+        events: [],
+        snapshot: snapshot(elapsed, 'up', frame / 60, start)
+      });
+      elapsed += 1 / 60;
+    }
+    expect(ymBatches(transport)).toEqual([
+      phaseAt(start, TARG_DOOR_SOUND.up[0]!.value.writes),
+      phaseAt(start + 33 / 60, TARG_DOOR_SOUND.up[1]!.value.writes)
+    ]);
+  });
+
+  test('resume restores only the current chord or the idle mixer if the freeze ended', async () => {
+    const transport = new RecordingTransport();
+    const presenter = new SoundPresenter(sound, transport);
+    await presenter.unlock();
+    presenter.present({ events: [], snapshot: snapshot(10, 'down') });
+    presenter.suspend();
+    presenter.present({ events: [], snapshot: snapshot(10.6, 'down', 0.6) });
+    presenter.resume();
+    presenter.suspend();
+    presenter.present({ events: [], snapshot: snapshot(11) });
+    presenter.resume();
+    const phases = TARG_DOOR_SOUND.down;
+    expect(ymBatches(transport)).toEqual([
+      phaseAt(10, phases[0]!.value.writes),
+      phaseAt(10.6, phases[1]!.value.join),
+      phaseAt(11, phases[2]!.value.writes)
+    ]);
+  });
+
+  test('unlock after the freeze leaves the door silent', async () => {
+    const transport = new RecordingTransport();
+    const presenter = new SoundPresenter(sound, transport);
+    presenter.present({ events: [], snapshot: snapshot(10, 'down') });
+    const unlocking = presenter.unlock();
+    presenter.present({ events: [], snapshot: snapshot(11) });
+    await unlocking;
+    expect(ymBatches(transport)).toEqual([]);
   });
 
   test('a reset forgets a door sound under way', async () => {
@@ -213,17 +337,11 @@ describe('the Targ ST door sound', () => {
     const at = processor.time();
     for (const phase of TARG_DOOR_SOUND.up) {
       processor.post({
-        at: at + phase.vbl / DOORWAY_VBLS_PER_SECOND,
-        commands: phase.writes.map(([register, value]) => ({
-          kind: 'ym',
-          register,
-          value
-        }))
+        at: at + phase.at,
+        commands: doorCommands(phase.value.writes)
       });
     }
-    const during = processor.renderSamples(
-      Math.round((54 / DOORWAY_VBLS_PER_SECOND) * SAMPLE_RATE)
-    );
+    const during = processor.renderSamples(Math.round((54 / 60) * SAMPLE_RATE));
     expect(rms(during)).toBeGreaterThan(0.01);
     processor.renderSamples(4800); // the DC blocker settles
     expect(rms(processor.renderSamples(4800))).toBeLessThan(1e-4);
@@ -232,7 +350,7 @@ describe('the Targ ST door sound', () => {
   test('plays B and C at the recovered pitches', () => {
     // f = 2 MHz / (16 × period): $980 ≈ 51.4 Hz, $890 ≈ 57.0 Hz.
     const ym = new Ym2149(SAMPLE_RATE);
-    for (const [register, value] of TARG_DOOR_SOUND.up[0]!.writes) {
+    for (const [register, value] of TARG_DOOR_SOUND.up[0]!.value.writes) {
       ym.write(register, value);
     }
     expect(ym.register(2) | (ym.register(3) << 8)).toBe(0x9_80);

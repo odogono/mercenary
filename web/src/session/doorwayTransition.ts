@@ -13,27 +13,24 @@ import type { Doorway } from '../payload/documents.ts';
 ///   above it and the new Room's frame below it, then a 21-VBL hold.
 /// - Downward: the new Room's flat fill covers the view for a 25-VBL hold, then
 ///   the edge falls from row 2 to row 130 with the old Room's frame below it.
-///
-/// Counted in VBLs at the capture's 60 a second.
 
 export type DoorwayWipeDirection = 'down' | 'up';
 
-export const DOORWAY_VBLS_PER_SECOND = 60;
 const ROWS_PER_STEP = 4;
 const STEPS = 33;
+const CAPTURE_HZ = 60;
 
-/// Each wipe's VBLs, in order: before the first step, the sweep, after the last.
-const TIMELINE: Readonly<
-  Record<
-    DoorwayWipeDirection,
-    { readonly firstRow: number; readonly lead: number; readonly tail: number }
-  >
-> = {
-  // `$41C64`: the 25-VBL hold, then the sweep. 58 VBLs on real crossings.
-  down: { firstRow: 2, lead: 25, tail: 0 },
-  // `$41AEE`: the sweep from its first VBL, then the 21-VBL hold. 54 VBLs.
-  up: { firstRow: 132, lead: 0, tail: 21 }
-};
+/// ADR 0102. Convert the recovered counts once, at the crossing definition.
+/// The chord changes where the sweep meets the hold, in either order.
+const crossing = (first: number, second: number) => ({
+  change: first / CAPTURE_HZ,
+  end: (first + second) / CAPTURE_HZ
+});
+
+export const DOORWAY_TIMELINE = {
+  down: crossing(25, STEPS),
+  up: crossing(STEPS, 21)
+} as const;
 
 /// Which way a crossing wipes, by the rule ten real ST crossings confirmed on
 /// every wall: **up** when the player faces the wall the Doorway is in and walks
@@ -62,21 +59,13 @@ export const doorwayWipeDirection = (
 export interface DoorwayTransitionState {
   readonly direction: DoorwayWipeDirection;
   readonly elapsedSeconds: number;
+  /// Session time at entry, unchanged for the lifetime of this crossing.
+  readonly startedAt: number;
 }
-
-/// The whole freeze, in VBLs, from the wipe's entry to its end: 54 upward,
-/// 58 downward. The trigger is 1–2 VBLs earlier, in the frame the Doorway is
-/// taken, which play has already spent.
-export const doorwayTransitionVbls = (
-  direction: DoorwayWipeDirection
-): number => {
-  const { lead, tail } = TIMELINE[direction];
-  return lead + STEPS + tail;
-};
 
 export const doorwayTransitionSeconds = (
   direction: DoorwayWipeDirection
-): number => doorwayTransitionVbls(direction) / DOORWAY_VBLS_PER_SECOND;
+): number => DOORWAY_TIMELINE[direction].end;
 
 /// What the view shows at one VBL of a wipe.
 export interface DoorwayWipeFrame {
@@ -90,35 +79,34 @@ export interface DoorwayWipeFrame {
 
 export const DOORWAY_VIEW_ROWS = 136;
 
-/// The view `vbl` VBLs into a wipe, or undefined once it has finished.
-export const doorwayWipeAt = (
-  direction: DoorwayWipeDirection,
-  vbl: number
-): DoorwayWipeFrame | undefined => {
-  const { firstRow, lead } = TIMELINE[direction];
-  if (vbl < 0 || vbl >= doorwayTransitionVbls(direction)) {
+const sweptRows = (seconds: number) =>
+  ROWS_PER_STEP * Math.floor((seconds + 1e-9) * CAPTURE_HZ);
+
+/// The sweep moves in four-row steps even when sampled between captured frames.
+export const doorwayWipeOf = ({
+  direction,
+  elapsedSeconds
+}: DoorwayTransitionState): DoorwayWipeFrame | undefined => {
+  const { change, end } = DOORWAY_TIMELINE[direction];
+  if (elapsedSeconds < 0 || elapsedSeconds + 1e-9 >= end) {
     return undefined;
   }
-  const step = vbl - lead;
-  const coverRows =
-    step < 0
+  const beforeChange = elapsedSeconds + 1e-9 < change;
+  if (direction === 'up') {
+    return {
+      cover: 'departed',
+      coverRows: beforeChange ? 132 - sweptRows(elapsedSeconds) : 0,
+      shows: 'arrived'
+    };
+  }
+  return {
+    cover: 'arrived',
+    coverRows: beforeChange
       ? DOORWAY_VIEW_ROWS
-      : step >= STEPS
-        ? 0
-        : firstRow + (direction === 'up' ? -1 : 1) * ROWS_PER_STEP * step;
-  return direction === 'up'
-    ? { cover: 'departed', coverRows, shows: 'arrived' }
-    : { cover: 'arrived', coverRows, shows: 'departed' };
+      : 2 + sweptRows(elapsedSeconds - change),
+    shows: 'departed'
+  };
 };
-
-/// The VBL a float sum of seconds falls in, a hair short counting as reached.
-const vblAt = (seconds: number): number =>
-  Math.floor(seconds * DOORWAY_VBLS_PER_SECOND + 1e-9);
-
-export const doorwayWipeOf = (
-  state: DoorwayTransitionState
-): DoorwayWipeFrame | undefined =>
-  doorwayWipeAt(state.direction, vblAt(state.elapsedSeconds));
 
 /// How long until the freeze ends.
 export const doorwayTransitionSecondsLeft = (
@@ -132,7 +120,7 @@ export const advanceDoorwayTransition = (
   seconds: number
 ): DoorwayTransitionState | undefined => {
   const elapsedSeconds = state.elapsedSeconds + seconds;
-  return vblAt(elapsedSeconds) >= doorwayTransitionVbls(state.direction)
+  return elapsedSeconds + 1e-9 >= doorwayTransitionSeconds(state.direction)
     ? undefined
-    : { direction: state.direction, elapsedSeconds };
+    : { ...state, elapsedSeconds };
 };
