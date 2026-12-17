@@ -67,7 +67,7 @@ export const ARRIVAL_DESCENT_END_VBL = 607;
 export const ARRIVAL_SWEEP_START_VBL = 1003;
 export const ARRIVAL_ERIS_LANDING_VBL = 1512;
 export const ARRIVAL_TOUCHDOWN_VBL = 6991;
-/// The craft comes to rest on the runway (`ERIS_WAYPOINTS` speed 0 from here).
+/// The craft comes to rest on the runway (`erisWaypoints` speed 0 from here).
 export const ARRIVAL_REST_VBL = 7233;
 export const ARRIVAL_LEAVE_VBL = 7332;
 export const RECORDED_HANDOVER_VBL = 7355;
@@ -129,6 +129,14 @@ const countdown = (after: number): FlightTime => ({
   offset: -80 + after
 });
 
+// Start the President's briefing three seconds after the countdown clears.
+// Keep each subsequent gap from the recorded script, including both blanks.
+const countdownClear = recordedBriefing[12]! - recordedBriefing[11]!;
+const president = (index: number) =>
+  countdown(
+    countdownClear + 3 + (recordedBriefing[index]! - recordedBriefing[13]!)
+  );
+
 /// See docs/design/damocles-arrival-timing.md. The atmosphere blank moves
 /// after the autopilot line. Handover itself clears the last line.
 export const arrivalBriefing = (flight: typeof arrivalMoments) =>
@@ -145,12 +153,12 @@ export const arrivalBriefing = (flight: typeof arrivalMoments) =>
     line(8, { moment: 'bodyLanding', offset: 3.02 }),
     clear(8, { moment: 'bodyLanding', offset: 3.02 + 7.4 }),
     line(9, countdown(0)),
-    clear(9, countdown(6.3)),
-    line(10, countdown(9.3)),
-    clear(10, countdown(12.38)),
-    line(11, countdown(15.44)),
-    line(12, countdown(18.52)),
-    clear(12, countdown(24)),
+    clear(9, countdown(countdownClear)),
+    line(10, president(13)),
+    clear(10, president(14)),
+    line(11, president(15)),
+    line(12, president(16)),
+    clear(12, president(17)),
     line(13, recordedBriefing[18]!),
     clear(13, recordedBriefing[19]!),
     line(14, { moment: 'touchdown' }),
@@ -162,10 +170,10 @@ export const arrivalBriefing = (flight: typeof arrivalMoments) =>
     }
   ]);
 
-const briefing = arrivalBriefing(arrivalMoments);
-export const ARRIVAL_TOTAL_VBLS = Math.round(
-  briefing.at(-1)!.at * ARRIVAL_VBL_HERTZ
-);
+const handoverField = (briefing: ReturnType<typeof arrivalBriefing>) =>
+  Math.round(briefing.at(-1)!.at * ARRIVAL_VBL_HERTZ);
+const defaultBriefing = arrivalBriefing(arrivalMoments);
+export const ARRIVAL_TOTAL_VBLS = handoverField(defaultBriefing);
 export type ArrivalEffect = DamoclesSoundEffect & { readonly at: number };
 
 interface SpaceWaypoint {
@@ -365,9 +373,11 @@ interface SurfaceWaypoint {
 /// Eris atmospheric flight and landing waypoints from Body Landing (`vbl 1512`, `02-49-25`) to
 /// stepping out at Capital Spaceport (`vbl 7332`, `02-47-28`). X and Z wrap across Eris's 4,096-
 /// cell torus (`0x10000000` raw units) and are unwrapped smoothly during interpolation.
-const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
+const erisWaypoints = (
+  flight: typeof arrivalMoments
+): readonly SurfaceWaypoint[] => [
   {
-    at: arrivalMoments.bodyLanding,
+    at: flight.bodyLanding,
     pitch: 506,
     roll: 0,
     speed: 0x00_07_1f_28,
@@ -597,7 +607,7 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
     z: 8_938_441
   },
   {
-    at: arrivalMoments.touchdown,
+    at: flight.touchdown,
     pitch: 512,
     roll: 0,
     speed: 0x00_06_18_fc,
@@ -607,9 +617,7 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
     z: 8_939_941
   },
   {
-    at:
-      arrivalMoments.touchdown +
-      (7120 - ARRIVAL_TOUCHDOWN_VBL) / ARRIVAL_VBL_HERTZ,
+    at: flight.touchdown + (7120 - ARRIVAL_TOUCHDOWN_VBL) / ARRIVAL_VBL_HERTZ,
     pitch: 512,
     roll: 0,
     speed: 0x00_04_18_fc,
@@ -619,7 +627,7 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
     z: 8_940_365
   },
   {
-    at: arrivalMoments.rest,
+    at: flight.rest,
     pitch: 512,
     roll: 0,
     speed: 0,
@@ -629,7 +637,7 @@ const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
     z: 8_940_589
   },
   {
-    at: arrivalMoments.stepOut,
+    at: flight.stepOut,
     pitch: 512,
     roll: 0,
     speed: 0,
@@ -726,6 +734,7 @@ const nearestSystemBody = (
 export interface DamoclesArrivalOptions {
   readonly doc: ErisPresentationDocument;
   readonly entry: DamoclesArrivalEntry;
+  readonly flight?: Readonly<typeof arrivalMoments>;
   readonly noiseWords?: Uint16Array;
   readonly strings: DamoclesStrings;
   readonly system: GammaSystemDocument;
@@ -748,12 +757,22 @@ export class DamoclesArrivalDirector {
   private display: DamoclesDisplay = BLANK_DAMOCLES_DISPLAY;
   private effects: ArrivalEffect[] = [];
   private noiseCursor = 0;
-  private readonly cues = new CueCursor(briefing);
+  private readonly flight: Readonly<typeof arrivalMoments>;
+  private readonly waypoints: readonly SurfaceWaypoint[];
+  private readonly handover: number;
+  private readonly cues: CueCursor<DamoclesMessageId | null>;
   private started = false;
   private readonly streaks: Streak[] = [];
   private finished: boolean;
 
   constructor(options: DamoclesArrivalOptions) {
+    this.flight = { ...(options.flight ?? arrivalMoments) };
+    const briefing = options.flight
+      ? arrivalBriefing(this.flight)
+      : defaultBriefing;
+    this.handover = handoverField(briefing);
+    this.cues = new CueCursor(briefing);
+    this.waypoints = erisWaypoints(this.flight);
     this.doc = options.doc;
     this.noiseWords = options.noiseWords ?? new Uint16Array();
     this.strings = options.strings;
@@ -773,10 +792,10 @@ export class DamoclesArrivalDirector {
     if (this.currentVbl < ARRIVAL_DESCENT_END_VBL) {
       return 'descent';
     }
-    if (this.seconds < arrivalMoments.bodyLanding) {
+    if (this.seconds < this.flight.bodyLanding) {
       return 'space';
     }
-    if (this.seconds < arrivalMoments.touchdown) {
+    if (this.seconds < this.flight.touchdown) {
       return 'approach';
     }
     return 'landing';
@@ -797,10 +816,10 @@ export class DamoclesArrivalDirector {
   /// The factor to scale the Body's Haze half distance by for this VBL: 1 outside the Eris
   /// approach and landing, and thinning with altitude during them (`arrivalHazeScale`).
   hazeScale(): number {
-    if (this.finished || this.seconds < arrivalMoments.bodyLanding) {
+    if (this.finished || this.seconds < this.flight.bodyLanding) {
       return 1;
     }
-    const [a, b, t] = sampleWaypoints(ERIS_WAYPOINTS, this.seconds);
+    const [a, b, t] = sampleWaypoints(this.waypoints, this.seconds);
     return arrivalHazeScale(lerp(a.y, b.y, t));
   }
 
@@ -828,7 +847,7 @@ export class DamoclesArrivalDirector {
       return;
     }
     this.finished = true;
-    this.currentVbl = ARRIVAL_TOTAL_VBLS;
+    this.currentVbl = this.handover;
     this.display = BLANK_DAMOCLES_DISPLAY;
     this.effects = [];
   }
@@ -953,7 +972,7 @@ export class DamoclesArrivalDirector {
       };
     }
 
-    if (seconds < arrivalMoments.bodyLanding) {
+    if (seconds < this.flight.bodyLanding) {
       const [a, b, t] = sampleWaypoints(SPACE_WAYPOINTS, seconds);
       const position: Vector3 = {
         x: Math.round(lerp(a.x, b.x, t)),
@@ -1015,7 +1034,7 @@ export class DamoclesArrivalDirector {
     }
 
     // Hold the last waypoint while the player reads the final line.
-    const [a, b, t] = sampleWaypoints(ERIS_WAYPOINTS, seconds);
+    const [a, b, t] = sampleWaypoints(this.waypoints, seconds);
     const rawPosition: Vector3 = {
       x: lerpTorus(a.x, b.x, t),
       y: Math.round(lerp(a.y, b.y, t)),
@@ -1039,7 +1058,7 @@ export class DamoclesArrivalDirector {
     // Impact Clock ticks at its ordinary 50 VBLs/second rate from Body Landing (-10165, 30 VBLs
     // into that second after the relativistic sweep) to handover (-10048 at VBL 7332).
     const erisSeconds =
-      seconds - arrivalMoments.bodyLanding + 30 / ARRIVAL_VBL_HERTZ;
+      seconds - this.flight.bodyLanding + 30 / ARRIVAL_VBL_HERTZ;
     const whole = Math.floor(erisSeconds + 1e-9);
     const clockSeconds = Math.min(
       ARRIVAL_HANDOVER_CLOCK_SECONDS,
@@ -1052,7 +1071,7 @@ export class DamoclesArrivalDirector {
           : Math.floor((erisSeconds - whole) * 32 + 1e-9),
       seconds: clockSeconds
     };
-    const onFoot = seconds >= arrivalMoments.stepOut;
+    const onFoot = seconds >= this.flight.stepOut;
     const classification = classifyPosition(base.surface, position);
     const island = classification.island ?? null;
     const cell = bodyCellOf(position, base.surface.grid);
@@ -1070,7 +1089,7 @@ export class DamoclesArrivalDirector {
       craft: onFoot
         ? null
         : {
-            contact: seconds >= arrivalMoments.touchdown ? 0x3f : 0,
+            contact: seconds >= this.flight.touchdown ? 0x3f : 0,
             held: null,
             panelSpeed,
             slot: ARRIVAL_CRAFT_SLOT,

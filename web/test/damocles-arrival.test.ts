@@ -5,6 +5,7 @@ import {
   ARRIVAL_ERIS_LANDING_VBL,
   ARRIVAL_HANDOVER_CLOCK_SECONDS,
   ARRIVAL_LEAVE_VBL,
+  ARRIVAL_REST_VBL,
   ARRIVAL_SCRIPT_MESSAGES,
   ARRIVAL_START_CLOCK_SECONDS,
   ARRIVAL_SWEEP_START_VBL,
@@ -80,10 +81,11 @@ beforeAll(async () => {
   };
 });
 
-const freshDirector = (): DamoclesArrivalDirector =>
+const freshDirector = (flight = arrivalMoments): DamoclesArrivalDirector =>
   new DamoclesArrivalDirector({
     doc: content.doc,
     entry: 'fresh',
+    flight,
     noiseWords: content.catalogue.craft?.noise.words ?? new Uint16Array(),
     strings: content.strings,
     system
@@ -154,12 +156,46 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
   });
 
   test('moving the runway sequence moves its cues and leaves independent lines alone', () => {
-    const extended = arrivalBriefing({
+    const flight = {
       ...arrivalMoments,
       rest: arrivalMoments.rest + 5,
       stepOut: arrivalMoments.stepOut + 5,
       touchdown: arrivalMoments.touchdown + 5
-    });
+    };
+    const arrival = freshDirector(flight);
+    const base = new DamoclesSession(content).snapshot;
+    arrival.step(flight.touchdown - ARRIVAL_VBL_SECONDS);
+    expect(arrival.present(base).craft?.contact).toBe(0);
+    expect(arrival.present(base).pose.position.z).toBeLessThan(8_939_941);
+    const messages = arrival
+      .drainEffects()
+      .filter(effect => effect.type === 'message');
+    expect(messages[0]!.at).toBeCloseTo(0.2);
+    expect(
+      messages.find(message => message.text.includes('1 MIN 20 SECONDS'))!.at
+    ).toBeCloseTo(64.82);
+    expect(messages.at(-1)!.at).toBeCloseTo(102.74);
+    arrival.step(ARRIVAL_VBL_SECONDS);
+    expect(arrival.present(base).craft?.contact).toBe(0x3f);
+    expect(arrival.present(base).pose.position.y).toBe(63);
+    expect(arrival.drainEffects()).toMatchObject([
+      {
+        at: flight.touchdown,
+        text: expect.stringContaining('LANDING COMPLETED')
+      }
+    ]);
+    arrival.step(flight.stepOut - flight.touchdown - ARRIVAL_VBL_SECONDS);
+    expect(arrival.present(base).occupancy.kind).toBe('aboard');
+    arrival.step(ARRIVAL_VBL_SECONDS);
+    expect(arrival.present(base).occupancy.kind).toBe('onFoot');
+    expect(arrival.drainEffects()).toMatchObject([
+      {
+        at: flight.stepOut,
+        text: expect.stringContaining('YOU ARE DISEMBARKED')
+      }
+    ]);
+    expect(arrival.step(3)).toBe(true);
+    const extended = arrivalBriefing(flight);
     const lines = extended.filter(cue => cue.value?.startsWith('script'));
     expect(lines[0]!.at).toBeCloseTo(0.2);
     expect(lines[8]!.at).toBeCloseTo(64.82);
@@ -168,11 +204,24 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(lines[14]!.at).toBeCloseTo(151.64);
     expect(extended.at(-1)!.at).toBeCloseTo(154.64);
     expect(() => arrivalBriefing({ ...arrivalMoments, touchdown: 79 })).toThrow(
-      /line 9.*-1s/
+      /line 9.*-1s.*touchdown at 79s.*offset -80s/
     );
     expect(() =>
       arrivalBriefing({ ...arrivalMoments, stepOut: 141.82 })
     ).toThrow(/line 14.*line 15.*2.000s available/);
+  });
+
+  test('the craft reaches the runway rest point before the player steps out', () => {
+    const arrival = freshDirector();
+    const base = new DamoclesSession(content).snapshot;
+    arrival.step((ARRIVAL_REST_VBL - 1) * ARRIVAL_VBL_SECONDS);
+    expect(arrival.present(base).pose.position.z).toBeLessThan(8_940_589);
+    arrival.step(ARRIVAL_VBL_SECONDS);
+    const stopped = arrival.present(base);
+    expect(stopped.pose.position.z).toBe(8_940_589);
+    expect(stopped.craft?.speed).toBe(0);
+    expect(stopped.craft?.panelSpeed).toBe(0);
+    expect(stopped.occupancy.kind).toBe('aboard');
   });
 
   test('every scroll starts on its boundary and carries its intended timestamp across large advances', () => {
@@ -351,7 +400,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
             landingAt = arrival.vbl;
           } else if (trimmed === 'YOU ARE DISEMBARKED') {
             disembarkedAt = arrival.vbl;
-            // The craft is stopped at the runway rest point.
+            // The player has stepped out at the runway rest point.
             const stopped = arrival.present(base);
             expect(stopped.craft).toBeNull();
             expect(stopped.occupancy.kind).toBe('onFoot');

@@ -23,7 +23,13 @@ export const resolveTimeline = <M extends string, T>(
     const seconds =
       typeof at === 'number' ? at : moments[at.moment] + (at.offset ?? 0);
     if (!Number.isFinite(seconds) || seconds < 0) {
-      throw new Error(`${name} starts at ${seconds}s from sequence start`);
+      const source =
+        typeof at === 'number'
+          ? ''
+          : ` (${at.moment} at ${moments[at.moment]}s, offset ${at.offset ?? 0}s)`;
+      throw new Error(
+        `${name} starts at ${seconds}s from sequence start${source}`
+      );
     }
     if (previous !== undefined) {
       const available = seconds - previous.at;
