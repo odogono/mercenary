@@ -1,0 +1,444 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) hit away from the player sets destruction without counting, reacting, restoring, or spending 1`] = `
+{
+  "advertIntact": false,
+  "attackState": true,
+  "credits": 9000,
+  "destroyedCells": "32",
+  "dialogueLines": [
+    "YOU HAVE JUST DESTROYED",
+    "THE AUTHORS ADVERT",
+    "THINGS ARE GOING TO BE",
+    "TOUGH FROM NOW ON",
+    "PALYAR SHIP ATTACKING",
+    "",
+  ],
+  "mechanoidDestroyed": 0,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:49": 6,
+    "cell:50": 5,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    0,
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+  ],
+  "orderedWorldEvents": [
+    {
+      "kind": "took",
+      "object": 24,
+    },
+    {
+      "kind": "dropped",
+      "object": 24,
+    },
+    {
+      "cell": 50,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 5,
+    },
+  ],
+  "palyarDestroyed": 1,
+  "passResidence": {
+    "id": 80,
+    "kind": "room",
+  },
+  "randomState": "0000000000000006",
+  "siteTableChanges": [
+    [
+      50,
+      128,
+    ],
+  ],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) neutral Site destroys and restores cleanly without counting, reacting, or drawing random bytes 1`] = `
+{
+  "advertIntact": true,
+  "attackState": false,
+  "credits": 9000,
+  "destroyedCells": "",
+  "dialogueLines": [],
+  "mechanoidDestroyed": 0,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:50": 5,
+    "cell:9": 2,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    0,
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+  ],
+  "orderedWorldEvents": [
+    {
+      "kind": "took",
+      "object": 24,
+    },
+  ],
+  "palyarDestroyed": 0,
+  "passResidence": {
+    "id": 80,
+    "kind": "room",
+  },
+  "randomState": "0000000000000006",
+  "siteTableChanges": [],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) spent reaction stays spent after Anti Time Bomb restoration while counters keep climbing and PRNG is not re-drawn 1`] = `
+{
+  "advertIntact": false,
+  "attackState": false,
+  "credits": 9000,
+  "destroyedCells": "05,32",
+  "dialogueLines": [
+    "YOU HAVE JUST DESTROYED",
+    "THE AUTHORS ADVERT",
+    "THINGS ARE GOING TO BE",
+    "TOUGH FROM NOW ON",
+    "PALYAR SHIP ATTACKING",
+    "",
+    "PALYAR SHIP ATTACKING",
+    "",
+  ],
+  "mechanoidDestroyed": 0,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:5": 5,
+    "cell:50": 5,
+    "cell:9": 2,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+    91,
+  ],
+  "orderedWorldEvents": [
+    {
+      "cell": 50,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 5,
+    },
+    {
+      "cell": 5,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 2,
+    },
+    {
+      "kind": "took",
+      "object": 24,
+    },
+    {
+      "kind": "dropped",
+      "object": 24,
+    },
+    {
+      "cell": 50,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": false,
+      "site": 0,
+    },
+    {
+      "cell": 5,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": false,
+      "site": 0,
+    },
+  ],
+  "palyarDestroyed": 4,
+  "passResidence": {
+    "id": 80,
+    "kind": "room",
+  },
+  "randomState": "9e3779b97f4a7c1b",
+  "siteTableChanges": [
+    [
+      5,
+      128,
+    ],
+    [
+      50,
+      128,
+    ],
+  ],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction before gratitude delivers ordered events, keeps reaction unspent, and rewards consistently 1`] = `
+{
+  "advertIntact": true,
+  "attackState": false,
+  "credits": 9000,
+  "destroyedCells": "3c",
+  "dialogueLines": [
+    "MESSAGE FROM PALYARS",
+    "WE ARE MOST PLEASED",
+    "YOU HAVE DESTROYED ALL",
+    "KEY OPPOSITION SITES",
+    "YOU WILL FIND A REWARD",
+    "INSIDE THE RED HANGER",
+    "MESSAGE ENDS",
+  ],
+  "mechanoidDestroyed": 105,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:50": 5,
+    "cell:60": 6,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    0,
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+  ],
+  "orderedWorldEvents": [
+    {
+      "cell": 60,
+      "faction": "mechanoid",
+      "kind": "destroyed",
+      "reacting": false,
+      "site": 6,
+    },
+    {
+      "faction": "palyar",
+      "kind": "gratitude",
+    },
+  ],
+  "palyarDestroyed": 0,
+  "passResidence": {
+    "id": 1,
+    "kind": "room",
+  },
+  "randomState": "0000000000000006",
+  "siteTableChanges": [
+    [
+      60,
+      198,
+    ],
+  ],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) destruction before gratitude delivers ordered events, keeps reaction unspent, and rewards consistently 2`] = `
+{
+  "advertIntact": false,
+  "attackState": false,
+  "credits": 9000,
+  "destroyedCells": "32",
+  "dialogueLines": [
+    "MESSAGE FROM MECHANOIDS",
+    "WE ARE MOST PLEASED",
+    "YOU HAVE DESTROYED ALL",
+    "KEY OPPOSITION SITES",
+    "MESSAGE ENDS",
+    "",
+  ],
+  "mechanoidDestroyed": 0,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:50": 5,
+    "cell:9": 2,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    0,
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+  ],
+  "orderedWorldEvents": [
+    {
+      "cell": 50,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": false,
+      "site": 5,
+    },
+    {
+      "faction": "mechanoid",
+      "kind": "gratitude",
+    },
+    {
+      "kind": "took",
+      "object": 24,
+    },
+    {
+      "kind": "dropped",
+      "object": 24,
+    },
+    {
+      "cell": 50,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": false,
+      "site": 5,
+    },
+    {
+      "faction": "mechanoid",
+      "kind": "gratitude",
+    },
+  ],
+  "palyarDestroyed": 107,
+  "passResidence": {
+    "id": 80,
+    "kind": "room",
+  },
+  "randomState": "0000000000000006",
+  "siteTableChanges": [
+    [
+      50,
+      133,
+    ],
+  ],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) queued dialogue across multiple reacting Sites preserves line order, PRNG draws, and counters across Save and Session Resume 1`] = `
+{
+  "advertIntact": true,
+  "attackState": true,
+  "credits": 9000,
+  "destroyedCells": "05,06,83",
+  "dialogueLines": [
+    "YOU HAVE JUST DESTROYED",
+    "NOVABILL - WELL DONE,",
+    "YOU HAVE JUST DESTROYED",
+    "THE WALTON MONUMENT",
+    "TO THE FAMOUS ARCHITECT",
+    "PALYAR SHIP ATTACKING",
+    "",
+    "PALYAR SHIP ATTACKING",
+    "",
+    "",
+  ],
+  "mechanoidDestroyed": 1,
+  "metalDetector": {
+    "cell:0": 2,
+    "cell:131": 6,
+    "cell:5": 5,
+    "cell:6": 5,
+    "cell:9": 2,
+    "highAltitude": 2,
+    "uncarried": undefined,
+  },
+  "nextRandomDraws": [
+    153,
+    70,
+    144,
+    39,
+    112,
+    148,
+    80,
+    91,
+  ],
+  "orderedWorldEvents": [
+    {
+      "cell": 131,
+      "faction": "mechanoid",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 4,
+    },
+    {
+      "cell": 6,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 7,
+    },
+    {
+      "cell": 5,
+      "faction": "palyar",
+      "kind": "destroyed",
+      "reacting": true,
+      "site": 2,
+    },
+  ],
+  "palyarDestroyed": 2,
+  "passResidence": {
+    "id": 80,
+    "kind": "room",
+  },
+  "randomState": "9e3779b97f4a7c1b",
+  "siteTableChanges": [
+    [
+      5,
+      128,
+    ],
+    [
+      6,
+      128,
+    ],
+    [
+      131,
+      192,
+    ],
+  ],
+}
+`;
+
+exports[`Targ Site Ledger behavioural capture (pre-ECS baseline) World Port destroyed(cell) matches the oracle across all 256 cells and drives live Escape advert refusal 1`] = `
+{
+  "acceptedPhase": 255,
+  "advertIntact": true,
+  "destroyedCells": "",
+  "lines": [
+    "INTERSTELLAR SHIP",
+    "PRESS Y TO LAUNCH",
+    "THE AUTHOR WON'T LET",
+    "YOU LEAVE UNTIL YOU",
+    "FIX HIS ADVERT",
+    "",
+    "INTERSTELLAR SHIP",
+    "PRESS Y TO LAUNCH",
+    "THE AUTHOR SENDS YOU",
+    "CONGRATULATIONS ON YOUR",
+    "ESCAPE FROM TARG",
+  ],
+  "refusedPhase": 0,
+}
+`;
