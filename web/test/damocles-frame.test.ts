@@ -1154,6 +1154,14 @@ const fakeContext = () => {
       width: number,
       height: number
     ) => calls.push(`texStorage:${width}:${height}`),
+    texSubImage2D: (
+      _target: number,
+      _level: number,
+      _xoffset: number,
+      _yoffset: number,
+      width: number,
+      height: number
+    ) => calls.push(`texSubImage:${width}:${height}`),
     TEXTURE_2D: 27,
     TEXTURE_COMPARE_FUNC: 28,
     TEXTURE_COMPARE_MODE: 29,
@@ -1369,15 +1377,20 @@ describe('the Eris renderer', () => {
       ...once,
       ...once
     ]);
-    // Each frame uploads the two casters' corners, the grid's cells and its index list.
-    const upload = [
+    // Enhanced setup initializes 1x1 dummy tables; the first shadowed frame allocates storage
+    // with texImage2D and steady-state frames update in place with texSubImage2D.
+    expect(fake.calls.filter(call => call.startsWith('texImage:'))).toEqual([
+      'texImage:1:1',
+      'texImage:1:1',
+      'texImage:1:1',
       `texImage:${CASTER_TEXTURE_WIDTH}:1`,
       `texImage:${CASTER_GRID_SIZE}:${CASTER_GRID_SIZE}`,
       `texImage:${CASTER_TEXTURE_WIDTH}:1`
-    ];
-    expect(fake.calls.filter(call => call.startsWith('texImage:'))).toEqual([
-      ...upload,
-      ...upload
+    ]);
+    expect(fake.calls.filter(call => call.startsWith('texSubImage:'))).toEqual([
+      `texSubImage:${CASTER_TEXTURE_WIDTH}:1`,
+      `texSubImage:${CASTER_GRID_SIZE}:${CASTER_GRID_SIZE}`,
+      `texSubImage:${CASTER_TEXTURE_WIDTH}:1`
     ]);
     expect(fake.uniforms['casterTriangles']).toEqual([0]);
     expect(fake.uniforms['casterCells']).toEqual([1]);
@@ -1396,5 +1409,53 @@ describe('the Eris renderer', () => {
       doc.start.position.z - spaceport.position.z
     );
     expect(CASTER_GRID_HALF_EXTENT).toBeGreaterThan(startDistance);
+  });
+
+  test('skips caster grid upload when shadowDepth is zero and uploads once re-enabled', async () => {
+    (globalThis as { window?: unknown }).window ??= { devicePixelRatio: 1 };
+    const { doc } = await load();
+    const plan = planEnhancedFrame(
+      surfaceOf([placement(square(true))]),
+      origin,
+      doc
+    );
+    const fake = fakeContext();
+    const renderer = new ErisRenderer(
+      fake.canvas,
+      { cullBackFaces: true, lighting: true },
+      () => undefined
+    );
+    const lighting = sceneLighting(doc.lighting, origin, sun);
+    const unshadowed = { lighting: { ...lighting, shadowDepth: 0 } };
+    const shadowed = { lighting };
+
+    renderer.render(plan, unshadowed);
+    renderer.render(plan, unshadowed);
+    expect(fake.uniforms['shadowDepth']).toEqual([0]);
+    expect(fake.calls.filter(call => call.startsWith('texImage:'))).toEqual([
+      'texImage:1:1',
+      'texImage:1:1',
+      'texImage:1:1'
+    ]);
+    expect(fake.calls.filter(call => call.startsWith('texSubImage:'))).toEqual(
+      []
+    );
+
+    renderer.render(plan, shadowed);
+    renderer.render(plan, shadowed);
+    expect(fake.uniforms['shadowDepth']).toEqual([1]);
+    expect(fake.calls.filter(call => call.startsWith('texImage:'))).toEqual([
+      'texImage:1:1',
+      'texImage:1:1',
+      'texImage:1:1',
+      `texImage:${CASTER_TEXTURE_WIDTH}:1`,
+      `texImage:${CASTER_GRID_SIZE}:${CASTER_GRID_SIZE}`,
+      `texImage:${CASTER_TEXTURE_WIDTH}:1`
+    ]);
+    expect(fake.calls.filter(call => call.startsWith('texSubImage:'))).toEqual([
+      `texSubImage:${CASTER_TEXTURE_WIDTH}:1`,
+      `texSubImage:${CASTER_GRID_SIZE}:${CASTER_GRID_SIZE}`,
+      `texSubImage:${CASTER_TEXTURE_WIDTH}:1`
+    ]);
   });
 });

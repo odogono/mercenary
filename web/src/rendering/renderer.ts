@@ -3,7 +3,9 @@ import {
   CASTER_GRID_SIZE,
   CASTER_TEXTURE_WIDTH,
   casterGrid,
-  type CasterGrid
+  createCasterGridScratch,
+  type CasterGrid,
+  type CasterGridScratch
 } from './castShadows.ts';
 import type { FrameLighting } from './lighting.ts';
 import { FLOATS_PER_VERTEX, type TriangleFrame } from './triangles.ts';
@@ -314,16 +316,33 @@ const CASTER_UNITS = [
   ['casterIndices', 2]
 ] as const;
 
+interface CasterTable {
+  rows: number;
+  readonly texture: WebGLTexture;
+}
+
 interface CasterTextures {
-  readonly cells: WebGLTexture;
-  readonly indices: WebGLTexture;
-  readonly triangles: WebGLTexture;
+  readonly cells: CasterTable;
+  readonly indices: CasterTable;
+  readonly triangles: CasterTable;
 }
 
 interface EnhancedResources {
+  readonly casterScratch: CasterGridScratch;
   readonly casterTextures: CasterTextures;
   readonly litProgram: LitProgram;
 }
+
+const growRows = (current: number, required: number): number => {
+  if (current === 0) {
+    return required;
+  }
+  let rows = current;
+  while (rows < required) {
+    rows *= 2;
+  }
+  return rows;
+};
 
 /// The frame keeps reversed copies for double-sided colour faces. A shadow caster only needs
 /// one of two byte-identical, oppositely wound triangles; retaining both doubles every grid
@@ -582,8 +601,8 @@ export class FrameRenderer {
     gl.deleteProgram(this.unlitProgram.program);
     if (this.enhanced !== undefined) {
       gl.deleteProgram(this.enhanced.litProgram.program);
-      for (const texture of Object.values(this.enhanced.casterTextures)) {
-        gl.deleteTexture(texture);
+      for (const table of Object.values(this.enhanced.casterTextures)) {
+        gl.deleteTexture(table.texture);
       }
     }
   }
@@ -812,30 +831,52 @@ export class FrameRenderer {
   }
 
   private createEnhanced(gl: WebGL2RenderingContext): EnhancedResources {
-    const createTable = (): WebGLTexture => {
+    const createTable = (
+      unit: number,
+      internalFormat: number,
+      format: number,
+      type: number
+    ): CasterTable => {
       const texture = gl.createTexture();
       if (texture === null) {
         throw new Error('Could not allocate a view caster table.');
       }
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindSampler(unit, null);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      return texture;
+      // Minimal 1x1 storage keeps each sampler complete even before the first shadowed frame.
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        internalFormat,
+        1,
+        1,
+        0,
+        format,
+        type,
+        null
+      );
+      return { rows: 0, texture };
     };
     const casterTextures = {
-      cells: createTable(),
-      indices: createTable(),
-      triangles: createTable()
+      cells: createTable(1, gl.RG32I, gl.RG_INTEGER, gl.INT),
+      indices: createTable(2, gl.R32I, gl.RED_INTEGER, gl.INT),
+      triangles: createTable(0, gl.RGBA32F, gl.RGBA, gl.FLOAT)
     };
-    gl.bindTexture(gl.TEXTURE_2D, null);
     const litProgram = viewProgram(gl, LIT_UNIFORMS, LIT_VERTEX, LIT_FRAGMENT);
     gl.useProgram(litProgram.program);
     for (const [name, unit] of CASTER_UNITS) {
       gl.uniform1i(requiredUniform(gl, litProgram.program, name), unit);
     }
-    return { casterTextures, litProgram };
+    return {
+      casterScratch: createCasterGridScratch(),
+      casterTextures,
+      litProgram
+    };
   }
 
   private bindGeometry(target: SharedProgram, buffer: WebGLBuffer): void {
@@ -929,17 +970,6 @@ export class FrameRenderer {
     resources: EnhancedResources
   ): void {
     const gl = this.gl;
-    // The Body's surface, the island fills and the ground records lie flat on the ground and
-    // cannot shadow anything above them; only the structures cast.
-    const structureStart =
-      (plan.fillTriangleCount +
-        plan.islandTriangleCount +
-        plan.groundTriangleCount) *
-      3 *
-      FLOATS_PER_VERTEX;
-    const casters = shadowCasterVertices(
-      plan.vertices.subarray(structureStart)
-    );
 
     gl.clearColor(plan.clear[0], plan.clear[1], plan.clear[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -957,11 +987,39 @@ export class FrameRenderer {
     this.uniform3(lit.uniforms.ambientSky, frame.lighting.ambientSky);
     this.uniform3(lit.uniforms.ambientGround, frame.lighting.ambientGround);
     gl.uniform1f(lit.uniforms.shadowDepth, frame.lighting.shadowDepth);
-    this.uploadCasterGrid(
-      resources,
-      casterGrid(casters, frame.lighting.sunView)
-    );
+    // Keep units 0..2 bound to format-matching caster tables even when shadows are off, in
+    // case another renderer sharing the context (ADR 0087) bound textures of another type.
+    this.bindCasterTextures(resources);
+    if (frame.lighting.shadowDepth > 0) {
+      // The Body's surface, the island fills and the ground records lie flat on the ground and
+      // cannot shadow anything above them; only the structures cast.
+      const structureStart =
+        (plan.fillTriangleCount +
+          plan.islandTriangleCount +
+          plan.groundTriangleCount) *
+        3 *
+        FLOATS_PER_VERTEX;
+      const casters = shadowCasterVertices(
+        plan.vertices.subarray(structureStart)
+      );
+      this.uploadCasterGrid(
+        resources,
+        casterGrid(casters, frame.lighting.sunView, resources.casterScratch)
+      );
+    }
     this.drawLayers(lit, plan);
+  }
+
+  private bindCasterTextures(resources: EnhancedResources): void {
+    const gl = this.gl;
+    const bind = (unit: number, table: CasterTable): void => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindSampler(unit, null);
+      gl.bindTexture(gl.TEXTURE_2D, table.texture);
+    };
+    bind(0, resources.casterTextures.triangles);
+    bind(1, resources.casterTextures.cells);
+    bind(2, resources.casterTextures.indices);
   }
 
   private uploadCasterGrid(
@@ -972,22 +1030,49 @@ export class FrameRenderer {
     const { uniforms } = resources.litProgram;
     const upload = (
       unit: number,
-      texture: WebGLTexture,
+      table: CasterTable,
       format: readonly [number, number, number],
       width: number,
       height: number,
       data: Float32Array | Int32Array
     ): void => {
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindSampler(unit, null);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(
+      if (height > table.rows) {
+        const allocated = growRows(table.rows, height);
+        table.rows = allocated;
+        if (allocated === height) {
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            format[0],
+            width,
+            allocated,
+            0,
+            format[1],
+            format[2],
+            data
+          );
+          return;
+        }
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          format[0],
+          width,
+          allocated,
+          0,
+          format[1],
+          format[2],
+          null
+        );
+      }
+      gl.texSubImage2D(
         gl.TEXTURE_2D,
         0,
-        format[0],
+        0,
+        0,
         width,
         height,
-        0,
         format[1],
         format[2],
         data
