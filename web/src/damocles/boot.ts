@@ -78,6 +78,7 @@ import { applyTypeface, loadTypography } from '../shell/typography.ts';
 import { AudioWorkletTransport } from '../sound/transport.ts';
 import {
   DamoclesArrivalDirector,
+  arrivalHazeScale,
   skipDamoclesArrival,
   stepDamoclesFrame,
   type ArrivalEffect,
@@ -1488,7 +1489,9 @@ try {
     if (arrivalSkip.hidden && document.activeElement === arrivalSkip) {
       arrivalSkip.blur();
     }
-    const shown = arriving ? arrival.present(snapshot) : snapshot;
+    const shown = arriving
+      ? arrival.present(snapshot, presentationPreset ?? 'enhanced')
+      : snapshot;
     const space = shown.craft?.space ?? null;
     // Aboard, the Enhanced view is drawn between craft passes (ADR 0078).
     if (viewSession !== session || arriving) {
@@ -1575,7 +1578,8 @@ try {
     const weatheredShown = weatheredSurface(shown.surface, shown.pose.body);
     // During the Arrival's descent through Eris's atmosphere the Haze thins with altitude, so
     // the ground shows below the craft instead of a wall of sky colour.
-    const arrivalHaze = arriving ? arrival.hazeScale() : 1;
+    const arrivalHaze =
+      arriving && space === null ? arrivalHazeScale(shown.pose.position.y) : 1;
     const plan = planEnhancedFrame(
       arrivalHaze === 1
         ? weatheredShown
@@ -1705,7 +1709,11 @@ try {
         timestamp
       );
       if (!handedOver) {
-        if (steps > 0 || views.blending) {
+        const movingArrival =
+          arrival.movingView &&
+          canAdvancePlay() &&
+          preferences.current().presentationPreset !== 'authentic';
+        if (steps > 0 || views.blending || movingArrival) {
           draw();
         } else {
           paintNotices();

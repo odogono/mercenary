@@ -165,7 +165,7 @@ test('Session Resume and loaded Saves bypass the Arrival, while New Game plays i
 });
 
 for (const preset of ['authentic', 'enhanced']) {
-  test(`${preset} keeps the disembarkation message on foot until handover`, async ({
+  test(`${preset} samples the approach, stops on the runway and holds the disembarkation message`, async ({
     page
   }) => {
     test.setTimeout(120_000);
@@ -188,7 +188,21 @@ for (const preset of ['authentic', 'enhanced']) {
         await page.clock.fastForward(Math.min(250, remaining));
       }
     };
-    await advance(146_500);
+    // Five 16 ms frames span four 50 Hz fields. Only Enhanced moves on all five.
+    await advance(31_000);
+    const heights = new Set([await frameOf(page).getAttribute('data-y')]);
+    for (let frame = 0; frame < 5; frame += 1) {
+      await advance(16);
+      heights.add(await frameOf(page).getAttribute('data-y'));
+    }
+    expect(heights.size).toBe(preset === 'enhanced' ? 6 : 5);
+    await advance(144_250 - 31_080);
+    const speed = panelField(page, 'speedLabel');
+    await expect(speed).not.toHaveText('+ 000 000 000');
+    await advance(500);
+    await expect(speed).toHaveText('+ 000 000 000');
+    await expect(frameOf(page)).toHaveAttribute('data-z', '8940589');
+    await advance(1750);
     await expect(frameOf(page)).toHaveAttribute(
       'data-occupancy',
       'object-slot-7'

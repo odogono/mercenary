@@ -23,7 +23,8 @@ export class FixedStepClock {
     this.lastTimestamp = undefined;
   }
 
-  frame(timestamp: number, advance: (seconds: number) => void): number {
+  /// Consume one display timestamp without quantising presentation time to gameplay steps.
+  frameSeconds(timestamp: number): number {
     if (!Number.isFinite(timestamp)) {
       this.reset();
       return 0;
@@ -34,10 +35,14 @@ export class FixedStepClock {
       return 0;
     }
 
-    const elapsed = Math.min(
+    return Math.min(
       FixedStepClock.maximumFrameSeconds,
       Math.max(0, (timestamp - previous) / 1000)
     );
+  }
+
+  frame(timestamp: number, advance: (seconds: number) => void): number {
+    const elapsed = this.frameSeconds(timestamp);
     this.accumulator += elapsed;
 
     let count = 0;
