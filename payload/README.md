@@ -4,7 +4,9 @@ The tracked documents the browser serves under `/payload/` (ADR 0029). Each is w
 
 ## Targ (the root)
 
-Written by `research/targ-st/`. `payload/load.ts` loads them in the kit's order and `payload/read.ts` holds a reader per document; `geometry/targ.ts` recovers `objects.json` and `surface.json` as Recovered Baselines.
+If you rebuild `rooms.json` with the C64 exporter in `research/c64-reference-build/`, run `python3 -m targlab export-room-palettes` from [the ST lab](../research/targ-st/README.md) afterwards. The C64 exporter replaces the Room palettes. The ST step restores the required `palette.stFill` for every Room and updates `manifest.json`.
+
+`payload/load.ts` loads them in the kit's order and `payload/read.ts` holds a reader per document; `geometry/targ.ts` recovers `objects.json` and `surface.json` as Recovered Baselines.
 
 | Document                                                                                                                                                                               | Read by                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |

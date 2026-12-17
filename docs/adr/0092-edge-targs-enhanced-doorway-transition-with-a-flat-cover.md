@@ -1,5 +1,7 @@
 # Edge Targ's Enhanced Doorway Transition with a flat cover
 
+_(Amendment, 2026-12-17: Under ADR 0098, the Authentic cover above the split uses [the Room’s solid ST palette entry 10](../research/targ-st-doorway-wipe.md#room-colours-for-the-authentic-wipe). The two-colour strips remain on the ordinary Room backdrop. The Enhanced cover is unchanged.)_
+
 Accepted, 2026-11-05, for [#979](https://github.com/odogono/mercenary/issues/979). Amends [ADR 0091](0091-freeze-play-for-targs-st-doorway-transition.md), which froze Enhanced Targ for the Doorway Transition but drew no wipe.
 
 Authentic Targ draws the ST's palette raster split ([the recovered wipe](../research/targ-st-doorway-wipe.md)) as its Room's two-colour backdrop strips. Those strips clash with Enhanced Targ's shaded Room. The options were a horizontal edge in a Room's colour at the ST's rate, a short fade, or a freeze with no wipe. A fade loses the wipe's direction, which the ST ties to the way the player crosses. A freeze with no wipe shows a still frame for about a second with no sign of what is happening.

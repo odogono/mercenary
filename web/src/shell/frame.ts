@@ -281,8 +281,6 @@ const pointVertices = (points: readonly Point[]): Float32Array => {
 };
 
 const stripVertices = (size: Size, parity: 0 | 1): Float32Array => {
-  const top = 0;
-  const bottom = size.height;
   const vertices: number[] = [];
   const width = size.width / IndoorBackdrop.columnCount;
   for (let column = parity; column < IndoorBackdrop.columnCount; column += 2) {
@@ -290,17 +288,17 @@ const stripVertices = (size: Size, parity: 0 | 1): Float32Array => {
     const right = (column + 1) * width;
     vertices.push(
       left,
-      top,
+      0,
       right,
-      top,
+      0,
       right,
-      bottom,
+      size.height,
       left,
-      top,
+      0,
       right,
-      bottom,
+      size.height,
       left,
-      bottom
+      size.height
     );
   }
   return new Float32Array(vertices);
