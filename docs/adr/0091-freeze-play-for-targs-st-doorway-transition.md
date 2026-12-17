@@ -1,5 +1,7 @@
 # Freeze play for Targ's ST Doorway Transition
 
+_(Amendment, 2026-12-17: Under ADR 0098, the Authentic cover above the split uses [the Room’s solid ST palette entry 10](../research/targ-st-doorway-wipe.md#room-colours-for-the-authentic-wipe). The two-colour strips remain on the ordinary Room backdrop. The freeze and split timing are unchanged.)_
+
 _(Status note, 2026-12-01: [ADR 0098](0098-adopt-the-atari-st-edition-as-targs-reference-build.md) supersedes this ADR's clause keeping C64 as the authority for Targ Game Semantics; the pinned Atari ST release is now Targ's Reference Build.)_
 
 Accepted, 2026-11-05, for [#976](https://github.com/odogono/mercenary/issues/976). Narrowly amends [ADR 0072](0072-render-targs-panel-from-recovered-st-presentation.md), which admits ST presentation while the C64 Reference Build stays the authority for Targ Game Semantics.

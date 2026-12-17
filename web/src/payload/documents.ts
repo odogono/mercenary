@@ -121,6 +121,8 @@ export interface ObjectsDocument {
 export interface Palette {
   readonly background: number;
   readonly foreground: number;
+  /// ST palette entry 10 (0RGB) for the flat side of a Doorway wipe.
+  readonly stFill: number;
 }
 
 /// Where a Doorway leads. Leaving the underground is its own case rather than a room id,

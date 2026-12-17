@@ -33,6 +33,7 @@ The [Doorway wipe note](../../docs/research/targ-st-doorway-wipe.md) ([#976](htt
 ```sh
 python3 -m targlab disasm 41AEE:41C64        # E1 at $40000; --ram RAM reads a dump instead
 python3 -m targlab door-facts                # check the wipe's code bytes on the pinned disk
+python3 -m targlab export-room-palettes      # update Doorway fills in payload/rooms.json & manifest.json
 python3 -m targlab confirm-door              # drive both wipe directions in Hatari
 python3 -m targlab confirm-door-crossing     # cross real Doorways underground, with keys during the wipe
 ```

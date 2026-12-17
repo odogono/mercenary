@@ -269,16 +269,27 @@ describe('the Faithful view during a Doorway Transition', () => {
       ...whole.batches
     ]);
     const cover = plan.batches.slice(whole.batches.length);
-    expect(cover).toHaveLength(2);
-    const departed = snapshot.doorwayTransition!.departed.indoor!;
-    expect(cover.map(batch => batch.colour)).toEqual([
-      c64Colour(departed.foreground)!,
-      c64Colour(departed.background)!
-    ]);
-    for (const batch of cover) {
-      expect(batch.mode).toBe('triangles');
-      expect(maxY(batch.vertices)).toBeCloseTo(boundary(wipe.coverRows), 3);
-    }
+    // Room 1, ST entry 10 = $300.
+    expect(cover).toHaveLength(1);
+    expect(cover[0]!.colour).toEqual({ blue: 0, green: 0, red: 109 });
+    expect(cover[0]!.mode).toBe('triangles');
+    const bottom = boundary(wipe.coverRows);
+    expect(cover[0]!.vertices).toEqual(
+      new Float32Array([
+        0,
+        0,
+        size.width,
+        0,
+        size.width,
+        bottom,
+        0,
+        0,
+        size.width,
+        bottom,
+        0,
+        bottom
+      ])
+    );
   });
 
   test('a downward wipe keeps the old Room’s frame below the new Room’s fill', () => {
@@ -309,10 +320,9 @@ describe('the Faithful view during a Doorway Transition', () => {
     );
     expect(plan.batches.slice(0, old.batches.length)).toEqual([...old.batches]);
     const cover = plan.batches.slice(old.batches.length);
-    expect(cover.map(batch => batch.colour)).toEqual([
-      c64Colour(base.indoor!.foreground)!,
-      c64Colour(base.indoor!.background)!
-    ]);
+    // Room 88, ST entry 10 = $724.
+    expect(cover).toHaveLength(1);
+    expect(cover[0]!.colour).toEqual({ blue: 146, green: 73, red: 255 });
     expect(maxY(cover[0]!.vertices)).toBeCloseTo(boundary(2 + 4 * 15), 3);
   });
 

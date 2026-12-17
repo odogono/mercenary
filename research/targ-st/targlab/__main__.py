@@ -12,6 +12,7 @@
     python3 -m targlab confirm-door-crossing cross real Doorways underground in Hatari
     python3 -m targlab confirm-door-sound    log YM writes across a real crossing (#978)
     python3 -m targlab lift-facts            check the lift table and trigger bytes in E1 (#1100)
+    python3 -m targlab export-room-palettes apply ST Doorway fills to payload/rooms.json & manifest.json
     python3 -m targlab export-lifts          apply ST-verified lifts to payload/underground.json & manifest.json
     python3 -m targlab confirm-lifts         ride the ST surface lifts in Hatari (#1100)
 
@@ -45,6 +46,8 @@ def main() -> None:
     commands.add_parser('confirm-panel')
     commands.add_parser('export-panel-proofs')
     commands.add_parser('door-facts')
+    palettes = commands.add_parser('export-room-palettes')
+    palettes.add_argument('--out', type=Path, default=REPOSITORY / 'payload')
     commands.add_parser('confirm-door')
     commands.add_parser('confirm-door-sound')
     crossing = commands.add_parser('confirm-door-crossing')
@@ -78,6 +81,11 @@ def main() -> None:
         return
     if args.command == 'lift-facts':
         print(json.dumps(lift.check_code(pinned_floppy().read('E1')), indent=2))
+        return
+    if args.command == 'export-room-palettes':
+        disk = pinned_floppy()
+        for path in door.export_room_palettes(disk.read('E1'), disk.read('E3'), args.out):
+            print(path)
         return
     if args.command == 'export-lifts':
         ug_path, manifest_path = lift.export_lifts(pinned_floppy().read('E1'), args.out)
