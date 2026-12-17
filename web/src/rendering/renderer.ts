@@ -316,20 +316,33 @@ const CASTER_UNITS = [
   ['casterIndices', 2]
 ] as const;
 
+interface CasterTable {
+  rows: number;
+  readonly texture: WebGLTexture;
+}
+
 interface CasterTextures {
-  readonly cells: WebGLTexture;
-  readonly indices: WebGLTexture;
-  readonly triangles: WebGLTexture;
+  readonly cells: CasterTable;
+  readonly indices: CasterTable;
+  readonly triangles: CasterTable;
 }
 
 interface EnhancedResources {
   readonly casterScratch: CasterGridScratch;
   readonly casterTextures: CasterTextures;
-  cellsAllocated: boolean;
-  indexRowsAllocated: number;
   readonly litProgram: LitProgram;
-  triangleRowsAllocated: number;
 }
+
+const growRows = (current: number, required: number): number => {
+  if (current === 0) {
+    return required;
+  }
+  let rows = current;
+  while (rows < required) {
+    rows *= 2;
+  }
+  return rows;
+};
 
 /// The frame keeps reversed copies for double-sided colour faces. A shadow caster only needs
 /// one of two byte-identical, oppositely wound triangles; retaining both doubles every grid
@@ -588,8 +601,8 @@ export class FrameRenderer {
     gl.deleteProgram(this.unlitProgram.program);
     if (this.enhanced !== undefined) {
       gl.deleteProgram(this.enhanced.litProgram.program);
-      for (const texture of Object.values(this.enhanced.casterTextures)) {
-        gl.deleteTexture(texture);
+      for (const table of Object.values(this.enhanced.casterTextures)) {
+        gl.deleteTexture(table.texture);
       }
     }
   }
@@ -823,7 +836,7 @@ export class FrameRenderer {
       internalFormat: number,
       format: number,
       type: number
-    ): WebGLTexture => {
+    ): CasterTable => {
       const texture = gl.createTexture();
       if (texture === null) {
         throw new Error('Could not allocate a view caster table.');
@@ -847,7 +860,7 @@ export class FrameRenderer {
         type,
         null
       );
-      return texture;
+      return { rows: 0, texture };
     };
     const casterTextures = {
       cells: createTable(1, gl.RG32I, gl.RG_INTEGER, gl.INT),
@@ -862,10 +875,7 @@ export class FrameRenderer {
     return {
       casterScratch: createCasterGridScratch(),
       casterTextures,
-      cellsAllocated: false,
-      indexRowsAllocated: 0,
-      litProgram,
-      triangleRowsAllocated: 0
+      litProgram
     };
   }
 
@@ -977,6 +987,9 @@ export class FrameRenderer {
     this.uniform3(lit.uniforms.ambientSky, frame.lighting.ambientSky);
     this.uniform3(lit.uniforms.ambientGround, frame.lighting.ambientGround);
     gl.uniform1f(lit.uniforms.shadowDepth, frame.lighting.shadowDepth);
+    // Keep units 0..2 bound to format-matching caster tables even when shadows are off, in
+    // case another renderer sharing the context (ADR 0087) bound textures of another type.
+    this.bindCasterTextures(resources);
     if (frame.lighting.shadowDepth > 0) {
       // The Body's surface, the island fills and the ground records lie flat on the ground and
       // cannot shadow anything above them; only the structures cast.
@@ -997,6 +1010,18 @@ export class FrameRenderer {
     this.drawLayers(lit, plan);
   }
 
+  private bindCasterTextures(resources: EnhancedResources): void {
+    const gl = this.gl;
+    const bind = (unit: number, table: CasterTable): void => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindSampler(unit, null);
+      gl.bindTexture(gl.TEXTURE_2D, table.texture);
+    };
+    bind(0, resources.casterTextures.triangles);
+    bind(1, resources.casterTextures.cells);
+    bind(2, resources.casterTextures.indices);
+  }
+
   private uploadCasterGrid(
     resources: EnhancedResources,
     grid: CasterGrid
@@ -1005,82 +1030,78 @@ export class FrameRenderer {
     const { uniforms } = resources.litProgram;
     const upload = (
       unit: number,
-      texture: WebGLTexture,
+      table: CasterTable,
       format: readonly [number, number, number],
       width: number,
       height: number,
-      data: Float32Array | Int32Array,
-      reallocate: boolean
+      data: Float32Array | Int32Array
     ): void => {
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindSampler(unit, null);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      if (reallocate) {
+      if (height > table.rows) {
+        const allocated = growRows(table.rows, height);
+        table.rows = allocated;
+        if (allocated === height) {
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            format[0],
+            width,
+            allocated,
+            0,
+            format[1],
+            format[2],
+            data
+          );
+          return;
+        }
         gl.texImage2D(
           gl.TEXTURE_2D,
           0,
           format[0],
           width,
-          height,
+          allocated,
           0,
           format[1],
           format[2],
-          data
-        );
-      } else {
-        gl.texSubImage2D(
-          gl.TEXTURE_2D,
-          0,
-          0,
-          0,
-          width,
-          height,
-          format[1],
-          format[2],
-          data
+          null
         );
       }
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        width,
+        height,
+        format[1],
+        format[2],
+        data
+      );
     };
-    const reallocateTriangles =
-      grid.triangleRows > resources.triangleRowsAllocated;
     upload(
       0,
       resources.casterTextures.triangles,
       [gl.RGBA32F, gl.RGBA, gl.FLOAT],
       CASTER_TEXTURE_WIDTH,
       grid.triangleRows,
-      grid.triangles,
-      reallocateTriangles
+      grid.triangles
     );
-    if (reallocateTriangles) {
-      resources.triangleRowsAllocated = grid.triangleRows;
-    }
-    const reallocateCells = !resources.cellsAllocated;
     upload(
       1,
       resources.casterTextures.cells,
       [gl.RG32I, gl.RG_INTEGER, gl.INT],
       CASTER_GRID_SIZE,
       CASTER_GRID_SIZE,
-      grid.cells,
-      reallocateCells
+      grid.cells
     );
-    if (reallocateCells) {
-      resources.cellsAllocated = true;
-    }
-    const reallocateIndices = grid.indexRows > resources.indexRowsAllocated;
     upload(
       2,
       resources.casterTextures.indices,
       [gl.R32I, gl.RED_INTEGER, gl.INT],
       CASTER_TEXTURE_WIDTH,
       grid.indexRows,
-      grid.indices,
-      reallocateIndices
+      grid.indices
     );
-    if (reallocateIndices) {
-      resources.indexRowsAllocated = grid.indexRows;
-    }
     const [lx, ly, lz] = grid.basis;
     gl.uniformMatrix3fv(uniforms.lightBasis, false, [
       lx.x,

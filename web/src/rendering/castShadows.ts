@@ -13,7 +13,10 @@ const cross = (a: Vector3, b: Vector3): Vector3 => ({
 });
 
 const growCapacity = (current: number, required: number): number => {
-  let capacity = Math.max(current, 1);
+  if (current === 0) {
+    return required;
+  }
+  let capacity = current;
   while (capacity < required) {
     capacity *= 2;
   }
@@ -56,9 +59,9 @@ export interface CasterGridScratch {
 export const createCasterGridScratch = (): CasterGridScratch => ({
   cells: new Int32Array(CASTER_GRID_SIZE * CASTER_GRID_SIZE * 2),
   counts: new Int32Array(CASTER_GRID_SIZE * CASTER_GRID_SIZE),
-  indices: new Int32Array(CASTER_TEXTURE_WIDTH),
+  indices: new Int32Array(0),
   ranges: new Int16Array(0),
-  triangles: new Float32Array(CASTER_TEXTURE_WIDTH * 4)
+  triangles: new Float32Array(0)
 });
 
 /// Under an orthographic sun every shadow ray from a fragment is one point in the light's
@@ -67,7 +70,7 @@ export const createCasterGridScratch = (): CasterGridScratch => ({
 export const casterGrid = (
   casters: Float32Array,
   sun: Vector3,
-  scratch?: CasterGridScratch
+  scratch: CasterGridScratch = createCasterGridScratch()
 ): CasterGrid => {
   const lz = sun;
   const up: Vector3 =
@@ -82,17 +85,12 @@ export const casterGrid = (
     Math.ceil((count * 3) / CASTER_TEXTURE_WIDTH)
   );
   const triangleLength = triangleRows * CASTER_TEXTURE_WIDTH * 4;
-  let triangles: Float32Array;
-  if (scratch !== undefined) {
-    if (scratch.triangles.length < triangleLength) {
-      scratch.triangles = new Float32Array(
-        growCapacity(scratch.triangles.length, triangleLength)
-      );
-    }
-    triangles = scratch.triangles.subarray(0, triangleLength);
-  } else {
-    triangles = new Float32Array(triangleLength);
+  if (scratch.triangles.length < triangleLength) {
+    scratch.triangles = new Float32Array(
+      growCapacity(scratch.triangles.length, triangleLength)
+    );
   }
+  const triangles = scratch.triangles.subarray(0, triangleLength);
   const lxX = lx.x;
   const lxY = lx.y;
   const lxZ = lx.z;
@@ -113,50 +111,37 @@ export const casterGrid = (
     triangles[base + 2] = px * lzX + py * lzY + pz * lzZ;
     triangles[base + 3] = 0;
   }
-  if (scratch !== undefined) {
-    triangles.fill(0, count * 3 * 4);
-  }
+  triangles.fill(0, count * 3 * 4);
   // The eye is the view space's origin, so it is the light plane's origin too.
   const minX = -CASTER_GRID_HALF_EXTENT;
   const minY = -CASTER_GRID_HALF_EXTENT;
   const size = CASTER_GRID_SIZE;
   if (count === 0) {
-    const cells =
-      scratch !== undefined
-        ? scratch.cells.fill(0)
-        : new Int32Array(size * size * 2);
-    const indices =
-      scratch !== undefined
-        ? scratch.indices.subarray(0, CASTER_TEXTURE_WIDTH).fill(0)
-        : new Int32Array(CASTER_TEXTURE_WIDTH);
+    if (scratch.indices.length < CASTER_TEXTURE_WIDTH) {
+      scratch.indices = new Int32Array(
+        growCapacity(scratch.indices.length, CASTER_TEXTURE_WIDTH)
+      );
+    }
     return {
       basis: [lx, ly, lz],
       bounds: [0, 0, 0, 0],
-      cells,
+      cells: scratch.cells.fill(0),
       indexRows: 1,
-      indices,
+      indices: scratch.indices.subarray(0, CASTER_TEXTURE_WIDTH).fill(0),
       triangleRows,
       triangles
     };
   }
   const inverseX = size / (2 * CASTER_GRID_HALF_EXTENT);
   const inverseY = inverseX;
-  const counts =
-    scratch !== undefined
-      ? scratch.counts.fill(0)
-      : new Int32Array(size * size);
+  const counts = scratch.counts.fill(0);
   const rangeLength = count * 4;
-  let ranges: Int16Array;
-  if (scratch !== undefined) {
-    if (scratch.ranges.length < rangeLength) {
-      scratch.ranges = new Int16Array(
-        growCapacity(scratch.ranges.length, rangeLength)
-      );
-    }
-    ranges = scratch.ranges;
-  } else {
-    ranges = new Int16Array(rangeLength);
+  if (scratch.ranges.length < rangeLength) {
+    scratch.ranges = new Int16Array(
+      growCapacity(scratch.ranges.length, rangeLength)
+    );
   }
+  const ranges = scratch.ranges;
   const maxCell = size - 1;
   for (let triangle = 0; triangle < count; triangle += 1) {
     const tBase = triangle * 12;
@@ -211,8 +196,7 @@ export const casterGrid = (
       }
     }
   }
-  const cells =
-    scratch !== undefined ? scratch.cells : new Int32Array(size * size * 2);
+  const cells = scratch.cells;
   let total = 0;
   for (let cell = 0; cell < size * size; cell += 1) {
     cells[cell * 2] = total;
@@ -221,17 +205,12 @@ export const casterGrid = (
   }
   const indexRows = Math.max(1, Math.ceil(total / CASTER_TEXTURE_WIDTH));
   const indexLength = indexRows * CASTER_TEXTURE_WIDTH;
-  let indices: Int32Array;
-  if (scratch !== undefined) {
-    if (scratch.indices.length < indexLength) {
-      scratch.indices = new Int32Array(
-        growCapacity(scratch.indices.length, indexLength)
-      );
-    }
-    indices = scratch.indices.subarray(0, indexLength);
-  } else {
-    indices = new Int32Array(indexLength);
+  if (scratch.indices.length < indexLength) {
+    scratch.indices = new Int32Array(
+      growCapacity(scratch.indices.length, indexLength)
+    );
   }
+  const indices = scratch.indices.subarray(0, indexLength);
   for (let triangle = 0; triangle < count; triangle += 1) {
     const rBase = triangle * 4;
     const x0 = ranges[rBase]!;
@@ -247,9 +226,7 @@ export const casterGrid = (
       }
     }
   }
-  if (scratch !== undefined) {
-    indices.fill(0, total);
-  }
+  indices.fill(0, total);
   return {
     basis: [lx, ly, lz],
     bounds: [minX, minY, inverseX, inverseY],
