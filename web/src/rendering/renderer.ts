@@ -19,10 +19,16 @@ import { FLOATS_PER_VERTEX, type TriangleFrame } from './triangles.ts';
 /// Authority shows outdoors (ADR 0043).
 /// The shape follows the Flyover renderer rather than Targ's line-list `Renderer`, whose
 /// batches are pixel-space lines under the C64 Reference Viewport.
+///
+/// Both programs read a plan vertex through the same fixed attribute positions, so binding
+/// geometry needs no lookup.
+const VERTEX_INPUTS = `
+layout(location = 0) in vec3 view;
+layout(location = 1) in vec3 colour;
+layout(location = 2) in vec4 plane;`;
+
 const VERTEX = `#version 300 es
-in vec3 view;
-in vec3 colour;
-in vec4 plane;
+${VERTEX_INPUTS}
 uniform float aspect;
 uniform float tangent;
 uniform vec2 depthRange;
@@ -58,11 +64,11 @@ const LAYER_DEPTH_BIAS = 4e-6;
 const SURFACE_DEPTH_BIAS = 2 * LAYER_DEPTH_BIAS;
 
 const STRIDE = FLOATS_PER_VERTEX * 4;
-/// Attribute name, byte offset and float count in a plan vertex.
+/// Attribute position in `VERTEX_INPUTS`, byte offset and float count in a plan vertex.
 const COLOUR_ATTRIBUTES = [
-  ['view', 0, 3],
-  ['colour', 12, 3],
-  ['plane', 24, 4]
+  [0, 0, 3],
+  [1, 12, 3],
+  [2, 24, 4]
 ] as const;
 
 /// Depth is logarithmic in view distance, written per fragment (#221). The fixed-point z/w
@@ -77,6 +83,9 @@ const COLOUR_ATTRIBUTES = [
 /// had been added to settle them. The plane is flat per face and computed the same way at the
 /// same pixel, so faces sharing one tie to the bit and draw order decides. A face without a
 /// plane, or a ray that misses its plane in front of the eye, keeps the interpolated depth.
+///
+/// Each fragment finds its ray and plane depth once; the depth, Haze and Cast Shadow all read
+/// them.
 const LOG_DEPTH = `
 uniform vec2 depthRange;
 uniform float depthBias;
@@ -84,9 +93,12 @@ uniform float aspect;
 uniform float tangent;
 uniform vec2 viewport;
 flat in vec4 facePlane;
-float planeDepth(float interpolated) {
+// The pixel's ray from the eye, one unit deep.
+vec3 pixelRay() {
   vec2 ndc = gl_FragCoord.xy / viewport * 2.0 - 1.0;
-  vec3 ray = vec3(ndc.x * aspect * tangent, ndc.y * tangent, 1.0);
+  return vec3(ndc.x * aspect * tangent, ndc.y * tangent, 1.0);
+}
+float planeDepth(vec3 ray, float interpolated) {
   float facing = dot(facePlane.xyz, ray);
   float depth = facing == 0.0 ? 0.0 : -facePlane.w / facing;
   return depth > 0.0 ? depth : interpolated;
@@ -95,18 +107,15 @@ float planeDepth(float interpolated) {
 // its ray meets the face's plane as the depth is. A scale of zero is no Haze.
 uniform vec3 hazeColour;
 uniform float hazeScale;
-vec3 hazed(vec3 colour, float interpolated) {
+vec3 hazed(vec3 colour, vec3 ray, float depth) {
   if (hazeScale == 0.0) {
     return colour;
   }
-  vec2 ndc = gl_FragCoord.xy / viewport * 2.0 - 1.0;
-  vec3 ray = vec3(ndc.x * aspect * tangent, ndc.y * tangent, 1.0);
-  float range = length(ray) * planeDepth(interpolated);
+  float range = length(ray) * depth;
   return mix(colour, hazeColour, 1.0 - exp2(-range * hazeScale));
 }
-float logDepth(float interpolated) {
-  float viewDepth = planeDepth(interpolated);
-  return log2(max(1.0 + viewDepth, 1e-6)) / log2(1.0 + depthRange.y) + depthBias;
+float logDepth(float depth) {
+  return log2(max(1.0 + depth, 1e-6)) / log2(1.0 + depthRange.y) + depthBias;
 }`;
 
 const FRAGMENT = `#version 300 es
@@ -116,8 +125,10 @@ in float viewDepth;
 ${LOG_DEPTH}
 out vec4 pixel;
 void main() {
-  gl_FragDepth = logDepth(viewDepth);
-  pixel = vec4(hazed(faceColour, viewDepth), 1.0);
+  vec3 ray = pixelRay();
+  float depth = planeDepth(ray, viewDepth);
+  gl_FragDepth = logDepth(depth);
+  pixel = vec4(hazed(faceColour, ray, depth), 1.0);
 }`;
 
 const PROJECT = `
@@ -138,9 +149,7 @@ vec4 project(vec3 view) {
 }`;
 
 const LIT_VERTEX = `#version 300 es
-in vec3 view;
-in vec3 colour;
-in vec4 plane;
+${VERTEX_INPUTS}
 ${PROJECT}
 out vec3 faceColour;
 out vec3 viewPosition;
@@ -172,13 +181,6 @@ out vec4 pixel;
 
 ivec2 tableAt(int index) {
   return ivec2(index % ${CASTER_TEXTURE_WIDTH}, index / ${CASTER_TEXTURE_WIDTH});
-}
-
-// The receiver point where the pixel's ray meets the face's plane, as the depth is found.
-vec3 surfacePoint() {
-  vec2 ndc = gl_FragCoord.xy / viewport * 2.0 - 1.0;
-  vec3 ray = vec3(ndc.x * aspect * tangent, ndc.y * tangent, 1.0);
-  return ray * planeDepth(viewPosition.z);
 }
 
 // A Cast Shadow is a ray test against the casters (ADR 0069). Under an orthographic sun the ray
@@ -228,18 +230,21 @@ vec3 faceNormal() {
 }
 
 void main() {
+  vec3 ray = pixelRay();
+  float depth = planeDepth(ray, viewPosition.z);
   vec3 n = faceNormal();
   float lambert = max(dot(n, sunView), 0.0);
+  // The receiver point is where the pixel's ray meets the face's plane, as the depth is found.
   float shaded = lambert > 0.0 && shadowDepth > 0.0
-    ? 1.0 - castShadow(surfacePoint())
+    ? 1.0 - castShadow(ray * depth)
     : 0.0;
   // Up to 1 the depth takes away Sunlight; past it, the same share of the ambient fill.
   float shadow = 1.0 - min(shadowDepth, 1.0) * shaded;
   float fill = 1.0 - max(shadowDepth - 1.0, 0.0) * shaded;
   vec3 ambient = mix(ambientGround, ambientSky, n.y * 0.5 + 0.5) * fill;
-  gl_FragDepth = logDepth(viewPosition.z);
+  gl_FragDepth = logDepth(depth);
   pixel = vec4(
-    hazed(faceColour * (ambient + sunColour * lambert * shadow), viewPosition.z),
+    hazed(faceColour * (ambient + sunColour * lambert * shadow), ray, depth),
     1.0
   );
 }`;
@@ -317,7 +322,7 @@ interface CasterTextures {
 
 interface EnhancedResources {
   readonly casterTextures: CasterTextures;
-  readonly colourProgram: WebGLProgram;
+  readonly litProgram: LitProgram;
 }
 
 /// The frame keeps reversed copies for double-sided colour faces. A shadow caster only needs
@@ -394,6 +399,64 @@ const requiredUniform = (
   return location;
 };
 
+/// The uniforms both view programs share: the projection, the depth and the Haze.
+const SHARED_UNIFORMS = [
+  'aspect',
+  'tangent',
+  'depthRange',
+  'viewport',
+  'depthBias',
+  'hazeColour',
+  'hazeScale'
+] as const;
+
+/// The lit program's uniforms besides the shared ones: Sunlight, ambient and the Cast Shadow
+/// grid. The caster tables' sampler units are set once at link and not kept.
+const LIT_UNIFORMS = [
+  ...SHARED_UNIFORMS,
+  'sunView',
+  'sunColour',
+  'ambientSky',
+  'ambientGround',
+  'shadowDepth',
+  'lightBasis',
+  'gridBounds',
+  'gridSize'
+] as const;
+
+/// A linked program with its uniform locations, looked up once when it is linked. Any new
+/// uniform in its shaders joins its name list.
+interface ViewProgram<Names extends readonly string[]> {
+  readonly program: WebGLProgram;
+  readonly uniforms: Readonly<Record<Names[number], WebGLUniformLocation>>;
+}
+
+/// The unlit program, and what every draw helper needs of either program.
+type SharedProgram = ViewProgram<typeof SHARED_UNIFORMS>;
+type LitProgram = ViewProgram<typeof LIT_UNIFORMS>;
+
+const viewProgram = <const Names extends readonly string[]>(
+  gl: WebGL2RenderingContext,
+  names: Names,
+  vertexSource?: string,
+  fragmentSource?: string
+): ViewProgram<Names> => {
+  const linked = program(gl, vertexSource, fragmentSource);
+  try {
+    const uniforms: Partial<Record<Names[number], WebGLUniformLocation>> = {};
+    for (const name of names as readonly Names[number][]) {
+      uniforms[name] = requiredUniform(gl, linked, name);
+    }
+    return {
+      program: linked,
+      uniforms: uniforms as Record<Names[number], WebGLUniformLocation>
+    };
+  } catch (error) {
+    gl.deleteProgram(linked);
+    throw error;
+  }
+};
+
 export interface FrameRendererOptions {
   readonly cullBackFaces: boolean;
   /// Keep the canvas at the size its owner set rather than its element's: Targ's canvas is
@@ -411,10 +474,9 @@ export class FrameRenderer {
   private readonly buffer: WebGLBuffer;
   private readonly skyBuffer: WebGLBuffer;
   private readonly canvas: HTMLCanvasElement;
-  private readonly enabledAttributes = new Set<number>();
   private enhanced: EnhancedResources | undefined;
   private readonly gl: WebGL2RenderingContext;
-  private readonly shaderProgram: WebGLProgram;
+  private readonly unlitProgram: SharedProgram;
   private readonly contextLost: (event: Event) => void;
   private haze: TriangleFrame['haze'] = null;
   /// While glow halos draw, Haze fades them toward black: added light fades to nothing.
@@ -433,7 +495,7 @@ export class FrameRenderer {
     }
     this.canvas = canvas;
     this.gl = gl;
-    this.shaderProgram = program(gl);
+    this.unlitProgram = viewProgram(gl, SHARED_UNIFORMS);
     const buffer = gl.createBuffer();
     const skyBuffer = gl.createBuffer();
     if (buffer === null || skyBuffer === null) {
@@ -443,7 +505,7 @@ export class FrameRenderer {
       if (skyBuffer !== null) {
         gl.deleteBuffer(skyBuffer);
       }
-      gl.deleteProgram(this.shaderProgram);
+      gl.deleteProgram(this.unlitProgram.program);
       throw new Error('Could not allocate the view geometry buffer.');
     }
     this.buffer = buffer;
@@ -507,9 +569,9 @@ export class FrameRenderer {
     this.cullAsConfigured();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, plan.vertices, gl.DYNAMIC_DRAW);
-    this.bindGeometry(this.shaderProgram, this.buffer, COLOUR_ATTRIBUTES);
-    this.setProjection(this.shaderProgram, plan);
-    this.drawLayers(this.shaderProgram, plan);
+    this.bindGeometry(this.unlitProgram, this.buffer);
+    this.setProjection(this.unlitProgram, plan);
+    this.drawLayers(this.unlitProgram, plan);
   }
 
   dispose(): void {
@@ -517,9 +579,9 @@ export class FrameRenderer {
     this.canvas.removeEventListener('webglcontextlost', this.contextLost);
     gl.deleteBuffer(this.buffer);
     gl.deleteBuffer(this.skyBuffer);
-    gl.deleteProgram(this.shaderProgram);
+    gl.deleteProgram(this.unlitProgram.program);
     if (this.enhanced !== undefined) {
-      gl.deleteProgram(this.enhanced.colourProgram);
+      gl.deleteProgram(this.enhanced.litProgram.program);
       for (const texture of Object.values(this.enhanced.casterTextures)) {
         gl.deleteTexture(texture);
       }
@@ -530,6 +592,10 @@ export class FrameRenderer {
     const gl = this.gl;
     // Another renderer may share the context (Targ's, ADR 0087) on a vertex array of its own.
     gl.bindVertexArray(null);
+    // Both programs read the same attribute positions, so they stay on for the whole frame.
+    for (const [attribute] of COLOUR_ATTRIBUTES) {
+      gl.enableVertexAttribArray(attribute);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.disable(gl.SCISSOR_TEST);
@@ -570,16 +636,16 @@ export class FrameRenderer {
     gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-    this.bindGeometry(this.shaderProgram, this.skyBuffer, COLOUR_ATTRIBUTES);
-    this.setProjection(this.shaderProgram, plan);
-    gl.uniform1f(requiredUniform(gl, this.shaderProgram, 'depthBias'), 0);
+    this.bindGeometry(this.unlitProgram, this.skyBuffer);
+    this.setProjection(this.unlitProgram, plan);
+    gl.uniform1f(this.unlitProgram.uniforms.depthBias, 0);
     // The sky takes no Haze; the ground to the horizon is the world, and does.
     if (sky > 0) {
-      this.applyHaze(this.shaderProgram, false);
+      this.applyHaze(this.unlitProgram, false);
       gl.drawArrays(gl.TRIANGLES, 0, sky / FLOATS_PER_VERTEX);
     }
     if (horizon > 0) {
-      this.applyHaze(this.shaderProgram, true);
+      this.applyHaze(this.unlitProgram, true);
       gl.drawArrays(
         gl.TRIANGLES,
         sky / FLOATS_PER_VERTEX,
@@ -590,16 +656,15 @@ export class FrameRenderer {
   }
 
   /// The frame's Haze on a program, or none where `on` is false or the frame has none.
-  private applyHaze(shaderProgram: WebGLProgram, on: boolean): void {
+  private applyHaze(target: SharedProgram, on: boolean): void {
     const gl = this.gl;
     const haze = on ? this.haze : null;
     this.uniform3(
-      shaderProgram,
-      'hazeColour',
+      target.uniforms.hazeColour,
       this.glowing ? [0, 0, 0] : (haze?.colour ?? [0, 0, 0])
     );
     gl.uniform1f(
-      requiredUniform(gl, shaderProgram, 'hazeScale'),
+      target.uniforms.hazeScale,
       haze === null || haze === undefined ? 0 : 1 / haze.halfDistance
     );
   }
@@ -608,7 +673,7 @@ export class FrameRenderer {
   private drawFlatLayer(
     vertices: Float32Array,
     plan: TriangleFrame,
-    shaderProgram: WebGLProgram,
+    target: SharedProgram,
     farPlane = plan.farPlane
   ): void {
     if (vertices.length === 0) {
@@ -620,21 +685,21 @@ export class FrameRenderer {
     gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-    this.bindGeometry(this.shaderProgram, this.skyBuffer, COLOUR_ATTRIBUTES);
-    this.setProjection(this.shaderProgram, plan);
+    this.bindGeometry(this.unlitProgram, this.skyBuffer);
+    this.setProjection(this.unlitProgram, plan);
     gl.uniform2f(
-      requiredUniform(gl, this.shaderProgram, 'depthRange'),
+      this.unlitProgram.uniforms.depthRange,
       plan.nearPlane,
       farPlane
     );
-    this.applyHaze(this.shaderProgram, true);
-    gl.uniform1f(requiredUniform(gl, this.shaderProgram, 'depthBias'), 0);
+    this.applyHaze(this.unlitProgram, true);
+    gl.uniform1f(this.unlitProgram.uniforms.depthBias, 0);
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / FLOATS_PER_VERTEX);
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
     this.cullAsConfigured();
-    this.bindGeometry(shaderProgram, this.buffer, COLOUR_ATTRIBUTES);
-    this.setProjection(shaderProgram, plan);
+    this.bindGeometry(target, this.buffer);
+    this.setProjection(target, plan);
   }
 
   /// The Body's surface first, then the recovered ground records, then everything else, each
@@ -650,20 +715,20 @@ export class FrameRenderer {
   /// costs nothing, needs no constant, and is what the original's own surface stream does.
   /// Depth writes stay on, so the ground records and the structures that follow order against
   /// the surface normally.
-  private drawLayers(shaderProgram: WebGLProgram, plan: TriangleFrame): void {
+  private drawLayers(target: SharedProgram, plan: TriangleFrame): void {
     const gl = this.gl;
-    const bias = requiredUniform(gl, shaderProgram, 'depthBias');
+    const bias = target.uniforms.depthBias;
     const fill = plan.fillTriangleCount * 3;
     const islands = plan.islandTriangleCount * 3;
     const ground = plan.groundTriangleCount * 3;
     const rest = plan.triangleCount * 3 - fill - islands - ground;
-    this.applyHaze(shaderProgram, true);
+    this.applyHaze(target, true);
     gl.uniform1f(bias, SURFACE_DEPTH_BIAS);
     gl.depthFunc(gl.ALWAYS);
     gl.drawArrays(gl.TRIANGLES, 0, fill);
     // The finite sea plane can overlap land beyond the detailed far plane.
     // Paint the complete island silhouettes after it, so it cannot cut holes in them.
-    this.drawFlatLayer(plan.horizonIslandVertices, plan, shaderProgram);
+    this.drawFlatLayer(plan.horizonIslandVertices, plan, target);
     gl.uniform1f(bias, SURFACE_DEPTH_BIAS);
     gl.drawArrays(gl.TRIANGLES, fill, islands);
     if (plan.roadVertices !== undefined && plan.roadVertices.length !== 0) {
@@ -671,14 +736,9 @@ export class FrameRenderer {
       // records and objects. Use flat ink in both presets and leave depth alone.
       // Road reach is the altitude window, not the authored detailed-geometry
       // far plane. At orbital heights that plane would clip the whole network.
-      this.drawFlatLayer(plan.roadVertices, plan, shaderProgram, 1_000_000_000);
-      this.addGlow(shaderProgram, plan.roadGlowVertices, () =>
-        this.drawFlatLayer(
-          plan.roadGlowVertices!,
-          plan,
-          shaderProgram,
-          1_000_000_000
-        )
+      this.drawFlatLayer(plan.roadVertices, plan, target, 1_000_000_000);
+      this.addGlow(target, plan.roadGlowVertices, () =>
+        this.drawFlatLayer(plan.roadGlowVertices!, plan, target, 1_000_000_000)
       );
     }
     gl.depthFunc(gl.LEQUAL);
@@ -686,12 +746,12 @@ export class FrameRenderer {
     gl.drawArrays(gl.TRIANGLES, fill + islands, ground);
     gl.uniform1f(bias, 0);
     gl.drawArrays(gl.TRIANGLES, fill + islands + ground, rest);
-    this.addGlow(shaderProgram, plan.glowVertices, () => {
+    this.addGlow(target, plan.glowVertices, () => {
       // The halos sit in their strokes' planes, behind nearer faces, and mark no depth.
       gl.depthMask(false);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, plan.glowVertices!, gl.DYNAMIC_DRAW);
-      this.bindGeometry(shaderProgram, this.skyBuffer, COLOUR_ATTRIBUTES);
+      this.bindGeometry(target, this.skyBuffer);
       gl.disable(gl.CULL_FACE);
       gl.drawArrays(
         gl.TRIANGLES,
@@ -700,7 +760,7 @@ export class FrameRenderer {
       );
       gl.depthMask(true);
       this.cullAsConfigured();
-      this.bindGeometry(shaderProgram, this.buffer, COLOUR_ATTRIBUTES);
+      this.bindGeometry(target, this.buffer);
     });
     this.drawViewFixed(plan);
   }
@@ -709,7 +769,7 @@ export class FrameRenderer {
   /// In Haze they fade toward black, not the haze colour, or a distant halo would brighten
   /// the haze it sits in.
   private addGlow(
-    shaderProgram: WebGLProgram,
+    target: SharedProgram,
     vertices: Float32Array | undefined,
     draw: () => void
   ): void {
@@ -718,13 +778,13 @@ export class FrameRenderer {
     }
     const gl = this.gl;
     this.glowing = true;
-    this.applyHaze(shaderProgram, true);
+    this.applyHaze(target, true);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     draw();
     gl.disable(gl.BLEND);
     this.glowing = false;
-    this.applyHaze(shaderProgram, true);
+    this.applyHaze(target, true);
   }
 
   /// The models fixed to the view, over everything: the depth buffer is cleared first, so
@@ -743,11 +803,11 @@ export class FrameRenderer {
     this.cullAsConfigured();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-    this.bindGeometry(this.shaderProgram, this.skyBuffer, COLOUR_ATTRIBUTES);
-    this.setProjection(this.shaderProgram, plan);
-    gl.uniform1f(requiredUniform(gl, this.shaderProgram, 'depthBias'), 0);
+    this.bindGeometry(this.unlitProgram, this.skyBuffer);
+    this.setProjection(this.unlitProgram, plan);
+    gl.uniform1f(this.unlitProgram.uniforms.depthBias, 0);
     // Nothing fixed to the view takes Haze: a cab is at the eye.
-    this.applyHaze(this.shaderProgram, false);
+    this.applyHaze(this.unlitProgram, false);
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / FLOATS_PER_VERTEX);
   }
 
@@ -770,71 +830,45 @@ export class FrameRenderer {
       triangles: createTable()
     };
     gl.bindTexture(gl.TEXTURE_2D, null);
-    const colourProgram = program(gl, LIT_VERTEX, LIT_FRAGMENT);
-    gl.useProgram(colourProgram);
+    const litProgram = viewProgram(gl, LIT_UNIFORMS, LIT_VERTEX, LIT_FRAGMENT);
+    gl.useProgram(litProgram.program);
     for (const [name, unit] of CASTER_UNITS) {
-      gl.uniform1i(requiredUniform(gl, colourProgram, name), unit);
+      gl.uniform1i(requiredUniform(gl, litProgram.program, name), unit);
     }
-    return { casterTextures, colourProgram };
+    return { casterTextures, litProgram };
   }
 
-  private bindGeometry(
-    shaderProgram: WebGLProgram,
-    buffer: WebGLBuffer,
-    attributes: readonly (readonly [string, number, number])[]
-  ): void {
+  private bindGeometry(target: SharedProgram, buffer: WebGLBuffer): void {
     const gl = this.gl;
-    gl.useProgram(shaderProgram);
+    gl.useProgram(target.program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    const locations = attributes.map(
-      ([name, offset, size]) =>
-        [gl.getAttribLocation(shaderProgram, name), offset, size] as const
-    );
-    const active = new Set(locations.map(([attribute]) => attribute));
-    for (const attribute of this.enabledAttributes) {
-      if (!active.has(attribute)) {
-        gl.disableVertexAttribArray(attribute);
-      }
-    }
-    this.enabledAttributes.clear();
-    for (const [attribute, offset, size] of locations) {
-      gl.enableVertexAttribArray(attribute);
+    for (const [attribute, offset, size] of COLOUR_ATTRIBUTES) {
       gl.vertexAttribPointer(attribute, size, gl.FLOAT, false, STRIDE, offset);
-      this.enabledAttributes.add(attribute);
     }
   }
 
-  private setProjection(
-    shaderProgram: WebGLProgram,
-    plan: TriangleFrame
-  ): void {
+  private setProjection(target: SharedProgram, plan: TriangleFrame): void {
     const gl = this.gl;
     gl.uniform1f(
-      requiredUniform(gl, shaderProgram, 'aspect'),
+      target.uniforms.aspect,
       this.canvas.width / this.canvas.height
     );
     gl.uniform1f(
-      requiredUniform(gl, shaderProgram, 'tangent'),
+      target.uniforms.tangent,
       Math.tan((plan.verticalFieldOfViewDegrees * Math.PI) / 360)
     );
+    gl.uniform2f(target.uniforms.depthRange, plan.nearPlane, plan.farPlane);
     gl.uniform2f(
-      requiredUniform(gl, shaderProgram, 'depthRange'),
-      plan.nearPlane,
-      plan.farPlane
-    );
-    gl.uniform2f(
-      requiredUniform(gl, shaderProgram, 'viewport'),
+      target.uniforms.viewport,
       this.canvas.width,
       this.canvas.height
     );
   }
 
   private uniform3(
-    shaderProgram: WebGLProgram,
-    name: string,
+    location: WebGLUniformLocation,
     value: readonly [number, number, number] | Vector3
   ): void {
-    const location = requiredUniform(this.gl, shaderProgram, name);
     if ('x' in value) {
       this.gl.uniform3f(location, value.x, value.y, value.z);
     } else {
@@ -915,22 +949,19 @@ export class FrameRenderer {
     this.cullAsConfigured();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, plan.vertices, gl.DYNAMIC_DRAW);
-    this.bindGeometry(resources.colourProgram, this.buffer, COLOUR_ATTRIBUTES);
-    this.setProjection(resources.colourProgram, plan);
-    const program = resources.colourProgram;
-    this.uniform3(program, 'sunView', frame.lighting.sunView);
-    this.uniform3(program, 'sunColour', frame.lighting.sunColour);
-    this.uniform3(program, 'ambientSky', frame.lighting.ambientSky);
-    this.uniform3(program, 'ambientGround', frame.lighting.ambientGround);
-    gl.uniform1f(
-      requiredUniform(gl, program, 'shadowDepth'),
-      frame.lighting.shadowDepth
-    );
+    const lit = resources.litProgram;
+    this.bindGeometry(lit, this.buffer);
+    this.setProjection(lit, plan);
+    this.uniform3(lit.uniforms.sunView, frame.lighting.sunView);
+    this.uniform3(lit.uniforms.sunColour, frame.lighting.sunColour);
+    this.uniform3(lit.uniforms.ambientSky, frame.lighting.ambientSky);
+    this.uniform3(lit.uniforms.ambientGround, frame.lighting.ambientGround);
+    gl.uniform1f(lit.uniforms.shadowDepth, frame.lighting.shadowDepth);
     this.uploadCasterGrid(
       resources,
       casterGrid(casters, frame.lighting.sunView)
     );
-    this.drawLayers(program, plan);
+    this.drawLayers(lit, plan);
   }
 
   private uploadCasterGrid(
@@ -938,7 +969,7 @@ export class FrameRenderer {
     grid: CasterGrid
   ): void {
     const gl = this.gl;
-    const program = resources.colourProgram;
+    const { uniforms } = resources.litProgram;
     const upload = (
       unit: number,
       texture: WebGLTexture,
@@ -987,7 +1018,7 @@ export class FrameRenderer {
       grid.indices
     );
     const [lx, ly, lz] = grid.basis;
-    gl.uniformMatrix3fv(requiredUniform(gl, program, 'lightBasis'), false, [
+    gl.uniformMatrix3fv(uniforms.lightBasis, false, [
       lx.x,
       lx.y,
       lx.z,
@@ -998,7 +1029,7 @@ export class FrameRenderer {
       lz.y,
       lz.z
     ]);
-    gl.uniform4f(requiredUniform(gl, program, 'gridBounds'), ...grid.bounds);
-    gl.uniform1i(requiredUniform(gl, program, 'gridSize'), CASTER_GRID_SIZE);
+    gl.uniform4f(uniforms.gridBounds, ...grid.bounds);
+    gl.uniform1i(uniforms.gridSize, CASTER_GRID_SIZE);
   }
 }
