@@ -78,12 +78,16 @@ _Avoid_: Position, place, level, zone
 One enclosed underground space, with its own wireframe, its own local coordinates and its own openings, shown on its own — the Reference Build draws one Room at a time rather than a neighbourhood. The surface is not a Room.
 _Avoid_: Level, chamber, interior, zone, area
 
+**Resident**:
+An object whose identity persists throughout a **Gameplay Session**, even when its **Object Residence** or appearance changes or it temporarily leaves play.
+_Avoid_: Model, placement, entity (as a synonym for Resident)
+
 **Occupancy**:
-What the player is currently inside, being either on foot or aboard one identified resident object that admits them — in Targ always a craft, in Damocles a craft or a seatable object.
+Whether the player is on foot or aboard a particular **Resident**. In Targ the player can board a craft, and in Damocles they can also occupy a seat such as the AUTHOR'S CHAIR.
 _Avoid_: Vehicle state, mount, mode
 
 **Vehicle Key**:
-The resident object a Damocles craft demands before it admits the player. Each craft has its own, which need not be named for it; the craft admits the player only while its Vehicle Key is in the Carried Stack, and boarding does not consume it.
+The **Resident** that must be in the **Carried Stack** for a particular Damocles craft to admit the player. Each craft requires a specific key, which can have a different name from the craft and stays with the player after boarding.
 _Avoid_: Unlock, craft key, permission, key flag
 
 **Object Residence**:
@@ -328,7 +332,7 @@ _Avoid_: Title, Destination, world, star map
 
 **Body**:
 One physical member of a System whose known identity and placement come from that System's authority, without implying that its type, dimensions, Primary or motion are known.
-_Avoid_: World, planet, place, sphere
+_Avoid_: World (for a celestial Body), planet, place, sphere
 
 **Wish**:
 A Damocles BOOK page's action, granted when the player reads the page while carrying the MAGIC CRYSTAL, which every Wish consumes. Two pages are the cheapest ways to save ERIS; the others give an object, credits, more time, colour, a hint or a refusal. A Wish is not an Ending: what follows is an ordinary Damocles Script and play carries on.
@@ -472,7 +476,7 @@ _Avoid_: Aggro, alert level, combat mode, attackingShip
 
 **Effect Slot**:
 One of the fixed places a Gameplay Session keeps something that lives for a set number of frames and then goes — a shot in flight, the mark of an impact, a hostile craft on its way in. There are a fixed number of them, so what a slot holds is also the answer to whether another can begin.
-_Avoid_: Particle, entity, spawn, effect list
+_Avoid_: Particle, entity (for the slot itself), spawn, effect list
 
 **Player Projectile**:
 A shot the player has in flight, fired only from a pilotable craft (never on foot or indoors), which ends by striking something, leaving the world, or outliving its frames; in Targ and Damocles only one can be in flight on a surface at a time, while in Mercenary III up to three can be in flight simultaneously on a Body or in space.
@@ -904,7 +908,7 @@ One reusable wireframe definition placed in one or more Surface Cells, distinct 
 _Avoid_: Building, model, cell geometry
 
 **Surface Region**:
-A building's place in play: its extent, and an approach around it. The building's placement names the region and the Talk Script that answers for it, and that script alone hears the player come near, arrive, leave and go away, and objects come to lie there or be taken.
+A building's extent in play and the approach around it. Its placement names the region and the **Talk Script** that alone hears the player come near, arrive, leave and go away, and objects come to lie there or be taken.
 _Avoid_: Zone, area, trigger volume, Location (which is the surface as a whole)
 
 **Structure Reach**:
@@ -924,7 +928,7 @@ The editable geometry of one payload record — a Damocles Model, a Targ object 
 _Avoid_: Mesh file, Blender file, model file, GLB
 
 **Asset Sidecar**:
-The reviewable record of everything about a Geometry Asset that is not geometry — placements, game rules, bounds, evidence and bindings — naming the geometry it binds by identity rather than by position.
+The reviewable record of a **Geometry Asset**’s bounds, evidence and bindings to stable geometry identities. Until the placement migration in [ADR 0104](docs/adr/0104-author-gameplay-in-edl.md), it also supplies authored placements, game rules and **Talk Script** bindings.
 _Avoid_: Metadata file, manifest, Catalogue (for the sidecar)
 
 **Recovered Baseline**:
