@@ -3,7 +3,9 @@ import {
   CASTER_GRID_SIZE,
   CASTER_TEXTURE_WIDTH,
   casterGrid,
-  type CasterGrid
+  createCasterGridScratch,
+  type CasterGrid,
+  type CasterGridScratch
 } from './castShadows.ts';
 import type { FrameLighting } from './lighting.ts';
 import { FLOATS_PER_VERTEX, type TriangleFrame } from './triangles.ts';
@@ -321,8 +323,12 @@ interface CasterTextures {
 }
 
 interface EnhancedResources {
+  readonly casterScratch: CasterGridScratch;
   readonly casterTextures: CasterTextures;
+  cellsAllocated: boolean;
+  indexRowsAllocated: number;
   readonly litProgram: LitProgram;
+  triangleRowsAllocated: number;
 }
 
 /// The frame keeps reversed copies for double-sided colour faces. A shadow caster only needs
@@ -812,30 +818,55 @@ export class FrameRenderer {
   }
 
   private createEnhanced(gl: WebGL2RenderingContext): EnhancedResources {
-    const createTable = (): WebGLTexture => {
+    const createTable = (
+      unit: number,
+      internalFormat: number,
+      format: number,
+      type: number
+    ): WebGLTexture => {
       const texture = gl.createTexture();
       if (texture === null) {
         throw new Error('Could not allocate a view caster table.');
       }
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindSampler(unit, null);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      // Minimal 1x1 storage keeps each sampler complete even before the first shadowed frame.
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        internalFormat,
+        1,
+        1,
+        0,
+        format,
+        type,
+        null
+      );
       return texture;
     };
     const casterTextures = {
-      cells: createTable(),
-      indices: createTable(),
-      triangles: createTable()
+      cells: createTable(1, gl.RG32I, gl.RG_INTEGER, gl.INT),
+      indices: createTable(2, gl.R32I, gl.RED_INTEGER, gl.INT),
+      triangles: createTable(0, gl.RGBA32F, gl.RGBA, gl.FLOAT)
     };
-    gl.bindTexture(gl.TEXTURE_2D, null);
     const litProgram = viewProgram(gl, LIT_UNIFORMS, LIT_VERTEX, LIT_FRAGMENT);
     gl.useProgram(litProgram.program);
     for (const [name, unit] of CASTER_UNITS) {
       gl.uniform1i(requiredUniform(gl, litProgram.program, name), unit);
     }
-    return { casterTextures, litProgram };
+    return {
+      casterScratch: createCasterGridScratch(),
+      casterTextures,
+      cellsAllocated: false,
+      indexRowsAllocated: 0,
+      litProgram,
+      triangleRowsAllocated: 0
+    };
   }
 
   private bindGeometry(target: SharedProgram, buffer: WebGLBuffer): void {
@@ -929,17 +960,6 @@ export class FrameRenderer {
     resources: EnhancedResources
   ): void {
     const gl = this.gl;
-    // The Body's surface, the island fills and the ground records lie flat on the ground and
-    // cannot shadow anything above them; only the structures cast.
-    const structureStart =
-      (plan.fillTriangleCount +
-        plan.islandTriangleCount +
-        plan.groundTriangleCount) *
-      3 *
-      FLOATS_PER_VERTEX;
-    const casters = shadowCasterVertices(
-      plan.vertices.subarray(structureStart)
-    );
 
     gl.clearColor(plan.clear[0], plan.clear[1], plan.clear[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -957,10 +977,23 @@ export class FrameRenderer {
     this.uniform3(lit.uniforms.ambientSky, frame.lighting.ambientSky);
     this.uniform3(lit.uniforms.ambientGround, frame.lighting.ambientGround);
     gl.uniform1f(lit.uniforms.shadowDepth, frame.lighting.shadowDepth);
-    this.uploadCasterGrid(
-      resources,
-      casterGrid(casters, frame.lighting.sunView)
-    );
+    if (frame.lighting.shadowDepth > 0) {
+      // The Body's surface, the island fills and the ground records lie flat on the ground and
+      // cannot shadow anything above them; only the structures cast.
+      const structureStart =
+        (plan.fillTriangleCount +
+          plan.islandTriangleCount +
+          plan.groundTriangleCount) *
+        3 *
+        FLOATS_PER_VERTEX;
+      const casters = shadowCasterVertices(
+        plan.vertices.subarray(structureStart)
+      );
+      this.uploadCasterGrid(
+        resources,
+        casterGrid(casters, frame.lighting.sunView, resources.casterScratch)
+      );
+    }
     this.drawLayers(lit, plan);
   }
 
@@ -976,47 +1009,78 @@ export class FrameRenderer {
       format: readonly [number, number, number],
       width: number,
       height: number,
-      data: Float32Array | Int32Array
+      data: Float32Array | Int32Array,
+      reallocate: boolean
     ): void => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindSampler(unit, null);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        format[0],
-        width,
-        height,
-        0,
-        format[1],
-        format[2],
-        data
-      );
+      if (reallocate) {
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          format[0],
+          width,
+          height,
+          0,
+          format[1],
+          format[2],
+          data
+        );
+      } else {
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          0,
+          0,
+          width,
+          height,
+          format[1],
+          format[2],
+          data
+        );
+      }
     };
+    const reallocateTriangles =
+      grid.triangleRows > resources.triangleRowsAllocated;
     upload(
       0,
       resources.casterTextures.triangles,
       [gl.RGBA32F, gl.RGBA, gl.FLOAT],
       CASTER_TEXTURE_WIDTH,
       grid.triangleRows,
-      grid.triangles
+      grid.triangles,
+      reallocateTriangles
     );
+    if (reallocateTriangles) {
+      resources.triangleRowsAllocated = grid.triangleRows;
+    }
+    const reallocateCells = !resources.cellsAllocated;
     upload(
       1,
       resources.casterTextures.cells,
       [gl.RG32I, gl.RG_INTEGER, gl.INT],
       CASTER_GRID_SIZE,
       CASTER_GRID_SIZE,
-      grid.cells
+      grid.cells,
+      reallocateCells
     );
+    if (reallocateCells) {
+      resources.cellsAllocated = true;
+    }
+    const reallocateIndices = grid.indexRows > resources.indexRowsAllocated;
     upload(
       2,
       resources.casterTextures.indices,
       [gl.R32I, gl.RED_INTEGER, gl.INT],
       CASTER_TEXTURE_WIDTH,
       grid.indexRows,
-      grid.indices
+      grid.indices,
+      reallocateIndices
     );
+    if (reallocateIndices) {
+      resources.indexRowsAllocated = grid.indexRows;
+    }
     const [lx, ly, lz] = grid.basis;
     gl.uniformMatrix3fv(uniforms.lightBasis, false, [
       lx.x,
