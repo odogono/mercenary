@@ -334,6 +334,11 @@ class MessageReveal {
   }
 }
 
+// Initial periods at $051274 and the per-field increment at $051340.
+const DRONE_PERIOD_B = 0x04_00;
+const DRONE_PERIOD_C = 0x04_80;
+const DRONE_PERIOD_STEP = 4;
+
 export class DamoclesPsgDriver {
   /// `$7C04`: the driver keeps its own copy of the mixer and edits that, never reading the chip.
   private mixer = 0xff;
@@ -345,7 +350,7 @@ export class DamoclesPsgDriver {
   private speedExponent = -1;
   /// `$7C0C`: set while the engine is sounding, so the next quiet VBL silences it once.
   private engineSounding = false;
-  /// The descent drone's two periods, `$7BEE` (channel B) and `$7BF0` (channel C).
+  /// Pitch steps applied to the descent periods at `$7BEE` (B) and `$7BF0` (C).
   private droneSteps = 0;
   /// The message presenting behind the gate `$7BA0`, while its scroll-in still writes channel A.
   private message: MessageReveal | null = null;
@@ -430,11 +435,9 @@ export class DamoclesPsgDriver {
         this.envelopeTail(sink);
         return;
       case 'descent-start':
-        // `$051274`: tone B $400 and tone C $480.
         this.seekDescent(0, sink);
         return;
       case 'descent-step':
-        // `$051340`: both periods 4 longer, a step a frame.
         this.seekDescent(this.droneSteps + 1, sink);
         return;
       case 'descent-end':
@@ -531,8 +534,8 @@ export class DamoclesPsgDriver {
       return;
     }
     sink.write(7, 0xf8);
-    writePeriod(sink, 2, 0x04_00 + 4 * steps);
-    writePeriod(sink, 4, 0x04_80 + 4 * steps);
+    writePeriod(sink, 2, DRONE_PERIOD_B + DRONE_PERIOD_STEP * steps);
+    writePeriod(sink, 4, DRONE_PERIOD_C + DRONE_PERIOD_STEP * steps);
     sink.write(9, 9);
     sink.write(10, 9);
   }

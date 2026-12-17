@@ -83,7 +83,7 @@ import {
   stepDamoclesFrame,
   type ArrivalEffect,
   type DamoclesArrivalEntry,
-  type DescentPhase
+  type DronePosition
 } from './arrival.ts';
 import { cometCentre, impactTime } from './comet.ts';
 import {
@@ -431,7 +431,7 @@ try {
   // `data-damocles-message-tones`.
   const presentArrivalEffects = (
     effects: readonly ArrivalEffect[],
-    descent: DescentPhase | null
+    descent: DronePosition | null
   ): void => {
     for (const effect of effects) {
       if (effect.type === 'message') {

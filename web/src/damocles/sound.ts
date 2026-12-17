@@ -1,6 +1,6 @@
 import { SoundLifecycle } from '../sound/lifecycle.ts';
 import type { SoundTransport } from '../sound/presenter.ts';
-import type { ArrivalEffect, DescentPhase } from './arrival.ts';
+import type { ArrivalEffect, DronePosition } from './arrival.ts';
 import type { DamoclesMusicData, DamoclesRequest } from './psg.ts';
 import type { Effect } from './story.ts';
 
@@ -38,7 +38,7 @@ export type DamoclesSoundEffect =
 /// than played late, and mute and volume are the shared preferences. It only reads effects the session has already
 /// drained; it never touches Session State.
 export class DamoclesSoundPresenter {
-  private descent: DescentPhase | null = null;
+  private descent: DronePosition | null = null;
   private readonly lifecycle: SoundLifecycle<DamoclesSoundCommand>;
 
   constructor(transport: SoundTransport<DamoclesSoundCommand>) {
@@ -65,10 +65,20 @@ export class DamoclesSoundPresenter {
   /// backlog of register writes or message tones, even while unlock is in progress.
   presentArrival(
     effects: readonly ArrivalEffect[],
-    descent: DescentPhase | null
+    descent: DronePosition | null
   ): void {
     this.descent = descent;
     for (const effect of effects) {
+      // A blurred window can keep advancing while the audio context is suspended.
+      // Resume discards queued cues, but a reset silences the chip immediately.
+      if (
+        this.state === 'suspended' &&
+        effect.type === 'sound-request' &&
+        effect.cue === 'descent-end'
+      ) {
+        this.reset(effect.at);
+        continue;
+      }
       this.present([effect], effect.at);
     }
   }

@@ -414,6 +414,29 @@ describe('the presenter', () => {
     ]);
   });
 
+  test('crossing the end while suspended clears the sounding drone before resume', async () => {
+    const transport = new RecordingTransport();
+    const sound = new DamoclesSoundPresenter(transport);
+    await sound.unlock();
+    sound.presentArrival(
+      [{ at: 0, cue: 'descent-start', type: 'sound-request' }],
+      { at: 0, steps: 1 }
+    );
+    sound.suspend();
+    sound.presentArrival(
+      [
+        { at: 12.14, cue: 'descent-end', type: 'sound-request' },
+        { at: 12.5, text: 'ENTERING THE GAMMA SYSTEM', type: 'message' }
+      ],
+      null
+    );
+    expect(transport.batches.slice(2)).toEqual([
+      { at: 12.14, commands: [{ kind: 'reset' }] }
+    ]);
+    sound.resume();
+    expect(transport.batches).toHaveLength(3);
+  });
+
   test('unlock during pause waits for resume, and reset forgets the drone', async () => {
     const transport = new RecordingTransport();
     const sound = new DamoclesSoundPresenter(transport);

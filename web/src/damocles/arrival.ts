@@ -22,7 +22,9 @@ import {
 } from './display.ts';
 import type { ErisPresentationDocument } from './documents.ts';
 import { classifyPosition } from './islands.ts';
+import type { DamoclesProgramme } from './psg.ts';
 import type { DamoclesSnapshot } from './session.ts';
+import type { Effect } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import {
   SURFACE_CELLS,
@@ -174,15 +176,15 @@ const handoverField = (briefing: ReturnType<typeof arrivalBriefing>) =>
   Math.round(briefing.at(-1)!.at * ARRIVAL_VBL_HERTZ);
 const defaultBriefing = arrivalBriefing(arrivalMoments);
 export const ARRIVAL_TOTAL_VBLS = handoverField(defaultBriefing);
-export type ArrivalEffect =
-  | { readonly at: number; readonly text: string; readonly type: 'message' }
+export type ArrivalEffect = { readonly at: number } & (
+  | Extract<Effect, { type: 'message' }>
   | {
-      readonly at: number;
-      readonly cue: 'descent-start' | 'descent-step' | 'descent-end';
+      readonly cue: Extract<DamoclesProgramme, `descent-${string}`>;
       readonly type: 'sound-request';
-    };
+    }
+);
 
-export interface DescentPhase {
+export interface DronePosition {
   readonly at: number;
   readonly steps: number;
 }
@@ -788,7 +790,7 @@ export class DamoclesArrivalDirector {
     this.system = options.system;
     this.finished = options.entry === 'done';
     if (!this.finished) {
-      // The first field begins at zero, before any elapsed time or streak movement.
+      // The first pitch change is at zero, before the streaks move.
       this.effects.push({ at: 0, cue: 'descent-start', type: 'sound-request' });
       this.beginDescentField();
       for (let index = 0; index < STREAK_COUNT; index += 1) {
@@ -817,9 +819,9 @@ export class DamoclesArrivalDirector {
     return this.currentVbl / ARRIVAL_VBL_HERTZ;
   }
 
-  /// The first pitch change is at zero. Keep the fractional field in the audio
-  /// timebase so a late unlock does not postpone the next step or the end.
-  get descent(): DescentPhase | null {
+  /// Keep the fractional field in the audio timebase so a late unlock does not
+  /// postpone the next step or the end.
+  get descent(): DronePosition | null {
     return this.phase === 'descent'
       ? {
           at: this.seconds + Math.max(0, this.accumulator),
@@ -1255,7 +1257,7 @@ export interface DamoclesArrivalFrameHost {
   readonly clock: FixedStepClock;
   readonly onArrivalEffects: (
     effects: readonly ArrivalEffect[],
-    descent: DescentPhase | null
+    descent: DronePosition | null
   ) => void;
   readonly onHandover: () => void;
   readonly onSessionStep: (seconds: number) => void;
