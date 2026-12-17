@@ -366,7 +366,8 @@ const rooms = (r: Reader, value: unknown): Doc.RoomsDocument => {
             r,
             palette['foreground'],
             `${at}.palette.foreground`
-          )
+          ),
+          stFill: asInt(r, palette['stFill'], `${at}.palette.stFill`)
         },
         room: asInt(r, m['room'], `${at}.room`),
         vertices: intArrayArray(r, m['vertices'], `${at}.vertices`),

@@ -6,6 +6,12 @@ See docs/research/targ-st-doorway-wipe.md.
 """
 from __future__ import annotations
 
+import json
+import struct
+from pathlib import Path
+
+from .payload import write_document
+
 E1_BASE = 0x40000
 FACTS = {
     # Installs the Timer B handler and the VBL handler.
@@ -36,6 +42,7 @@ FACTS = {
                            'b0790000046867f84e714a3900062448670461008f7e'),
     'doorFlag': (0x5058, '4a006b043e0360023e020c47010064060a07008060027e00'
                          'e41cb9070007007f13c700062448'),
+    'roomIndex': (0x4bbc, '3400e342207c0005f00030702000d1fc0005f00023c800062326'),
     'roomPalette': (0x4d44, '13d90006243c13d90006243d13d90006243e13d90006243f33fc077700062438'),
     'mainLoopFlip': (0x8ab6, '61000058'),
     'doorCheck': (0x8998, '241266206100c624'),
@@ -222,3 +229,33 @@ def door_sound(code: bytes, wipe: str) -> list[dict]:
     return [{'writes': ym_writes(code, f'{wipe}SoundOn'), 'vsyncs': holds[0]},
             {'writes': ym_writes(code, f'{wipe}SoundStep'), 'vsyncs': holds[1]},
             {'writes': ym_writes(code, f'{wipe}SoundOff'), 'vsyncs': 0}]
+
+
+def room_palettes(e3: bytes) -> list[tuple[int, int]]:
+    """Entries 10 and 11 by Room id, including ids sharing a record at $5F000."""
+    table = e3[0x6e00:]
+    index = struct.Struct('>192h')
+    if len(table) != 0x1000:
+        raise ValueError('unexpected E3 Room table size')
+    palettes = []
+    for offset in index.unpack_from(table):
+        if not index.size <= offset <= len(table) - 7:
+            raise ValueError(f'invalid Room record offset {offset}')
+        fill, ink = struct.unpack_from('>HH', table, offset + 3)
+        if (fill | ink) & ~0x777:
+            raise ValueError(f'invalid ST palette at Room record {offset}')
+        palettes.append((fill, ink))
+    return palettes
+
+
+def export_room_palettes(e1: bytes, e3: bytes, payload_dir: Path) -> tuple[Path, Path]:
+    """Only the flat side of the Doorway wipe needs a new colour."""
+    check_code(e1)
+    palettes = room_palettes(e3)
+    path = payload_dir / 'rooms.json'
+    document = json.loads(path.read_text())
+    if sorted(room['room'] for room in document['rooms']) != list(range(len(palettes))):
+        raise ValueError('Room ids disagree with the ST index')
+    for room in document['rooms']:
+        room['palette']['stFill'] = palettes[room['room']][0]
+    return write_document(path, document)

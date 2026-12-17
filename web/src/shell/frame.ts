@@ -280,12 +280,9 @@ const pointVertices = (points: readonly Point[]): Float32Array => {
   return out;
 };
 
-const stripVertices = (
-  size: Size,
-  parity: 0 | 1,
-  top = 0,
-  bottom = size.height
-): Float32Array => {
+const stripVertices = (size: Size, parity: 0 | 1): Float32Array => {
+  const top = 0;
+  const bottom = size.height;
   const vertices: number[] = [];
   const width = size.width / IndoorBackdrop.columnCount;
   for (let column = parity; column < IndoorBackdrop.columnCount; column += 2) {
@@ -440,12 +437,22 @@ const liftBarVertices = (
 ): Float32Array => {
   const scale = viewportScale(size);
   const centre = viewportCentre(size);
-  const left = 0;
-  const right = size.width;
   const top = centre.y - (ReferenceViewport.height * scale) / 2;
   const boundary = top + splitRow * scale;
-  const y = upper ? 0 : boundary;
-  const bottom = upper ? boundary : size.height;
+  return fullWidthVertices(
+    size,
+    upper ? 0 : boundary,
+    upper ? boundary : size.height
+  );
+};
+
+const fullWidthVertices = (
+  size: Size,
+  y: number,
+  bottom: number
+): Float32Array => {
+  const left = 0;
+  const right = size.width;
   return new Float32Array([
     left,
     y,
@@ -788,8 +795,7 @@ export const planFrame = (
 
 /// A frame during a Doorway Transition (ADR 0091), the ST's palette raster split recovered in
 /// `docs/research/targ-st-doorway-wipe.md`. Nothing is redrawn while it runs: one Room's frame
-/// shows whole, and the rows above the split show a Room's backdrop with no lines, as the ST's
-/// palette of four fill entries does. Authentic Targ draws that fill as its own Room backdrop.
+/// shows whole. Above the split the ST repeats the cover Room's entry 10 across all four inks.
 const planDoorwayWipe = (
   world: World,
   snapshot: SessionSnapshot,
@@ -809,23 +815,16 @@ const planDoorwayWipe = (
   if (presentation.preset !== 'authentic' || cover === undefined) {
     return { ...frame, doorwayWipe: wipe };
   }
-  const backdrop = new IndoorBackdrop(
-    cover.indoor?.background ?? 0,
-    cover.indoor?.foreground ?? 0
-  );
-  const { bottom } = cover;
+  const fill =
+    cover.location.kind === 'room' && cover.indoor?.dark === false
+      ? world.rooms.get(cover.location.id)?.palette.stFill
+      : undefined;
   const batches = [...frame.batches];
   addBatch(
     batches,
     'triangles',
-    stripVertices(size, 0, 0, bottom),
-    backdrop.foreground
-  );
-  addBatch(
-    batches,
-    'triangles',
-    stripVertices(size, 1, 0, bottom),
-    backdrop.background
+    fullWidthVertices(size, 0, cover.bottom),
+    fill === undefined ? ScenePalette.blackInk : stColourRgb(fill)
   );
   return { ...frame, batches, doorwayWipe: wipe };
 };
@@ -1183,13 +1182,18 @@ export const doorwayCover = (
   snapshot: SessionSnapshot,
   size: Size
 ):
-  | { readonly bottom: number; readonly indoor: SessionSnapshot['indoor'] }
+  | {
+      readonly bottom: number;
+      readonly indoor: SessionSnapshot['indoor'];
+      readonly location: SessionSnapshot['location'];
+    }
   | undefined => {
   const transition = snapshot.doorwayTransition;
   if (transition === undefined || transition.wipe.coverRows <= 0) {
     return undefined;
   }
   const { departed, wipe } = transition;
+  const owner = wipe.cover === 'departed' ? departed : snapshot;
   const scale = viewportScale(size);
   const top = viewportCentre(size).y - (ReferenceViewport.height * scale) / 2;
   return {
@@ -1197,6 +1201,7 @@ export const doorwayCover = (
       wipe.coverRows >= ReferenceViewport.height
         ? size.height
         : top + wipe.coverRows * scale,
-    indoor: wipe.cover === 'departed' ? departed.indoor : snapshot.indoor
+    indoor: owner.indoor,
+    location: owner.location
   };
 };

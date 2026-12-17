@@ -105,3 +105,21 @@ The capture (4 fps, 60 Hz) shows dark red → cyan rising from the bottom, cyan 
 - **Locked Doorways.** No case crossed a locked Doorway (record bit 3), so the `$4508A` message path and the `$631E4` override are static.
 - **Dark-Room exceptions.** What `$631C4` bit 7 (a lamp?) and the Room number in `$63144` stand for was not recovered.
 - **Room `$AB`'s exit.** Whether a normal game reaches it, and what the fixed position it sets is, were not checked.
+
+## Room colours for the Authentic wipe
+
+Follow-up for [#980](https://github.com/odogono/mercenary/issues/980), 2026-12-17. [ADR 0098](../adr/0098-adopt-the-atari-st-edition-as-targs-reference-build.md) supersedes the source restriction in ADR 0072 and makes the pinned ST release authoritative for Targ. The flat side of the Authentic wipe uses the Room's ST entry 10. This change leaves the visible Room's ordinary backdrop and the Enhanced wipe alone.
+
+The last 4096 bytes of E3 (file offset `$6E00`) correspond to the table at `$5F000`. At `$44BBC` E1 doubles the Room id, reads a signed big-endian word there and adds it to the table base. The first record starts at offset `$180`. The 192 ids share 174 distinct record offsets. The index and both colour words for every id matched all ten `restricted/targ-st-door-976/crossing/*/room.ram` captures from the natural crossings above.
+
+At `$44CD8` A1 takes the record address. Three byte reads advance past the dimensions. At `$44D44` four more byte reads copy offsets 3–4 to `$6243C` (entry 10, fill) and 5–6 to `$6243E` (entry 11, line). Both are big-endian ST `0RGB` words with three bits per channel. Doorways start at offset 7. The dark Room override described above applies after this copy.
+
+For the crossing from Room 1 to Room 88, the upward wipe repeats the departed Room's `$300` fill (line `$744`). A downward wipe for the same pair uses the arrived Room's `$724` fill (line `$200`). The exporter decodes both words and writes only the fill to `palette.stFill` in `rooms.json`.
+
+Reproduce from `research/targ-st/` with the pinned disk.
+
+```sh
+python3 -m targlab disasm 44BBC:44BD6 44CD8:44D64
+python3 -m targlab export-room-palettes
+python3 -m unittest discover -s tests
+```

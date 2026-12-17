@@ -7,12 +7,12 @@ docs/research/targ-st-remote-lifts.md and docs/research/targ-st-lift-journey.md.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 from .door import E1_BASE
+from .payload import write_document
 
 LIFT_TABLE_OFFSET = 0x2FAC
 LIFT_TABLE_ENTRIES = 28
@@ -237,7 +237,6 @@ def export_lifts(e1: bytes, payload_dir: Path) -> tuple[Path, Path]:
     """Deterministically apply ST-verified lifts, timing, and $42FAC table to underground.json."""
     decoded = check_code(e1)
     underground_path = payload_dir / 'underground.json'
-    manifest_path = payload_dir / 'manifest.json'
 
     underground = json.loads(underground_path.read_text())
     entrances: list[dict[str, Any]] = [
@@ -272,23 +271,5 @@ def export_lifts(e1: bytes, payload_dir: Path) -> tuple[Path, Path]:
         for room in sorted(all_rooms)
     ]
 
-    underground_bytes = (
-        json.dumps(underground, separators=(',', ':'), sort_keys=True) + '\n'
-    ).encode()
-    underground_path.write_bytes(underground_bytes)
-
-    manifest = json.loads(manifest_path.read_text())
-    manifest['counts']['underground.undergroundEntrances'] = len(entrances)
-    updated_file = False
-    for entry in manifest['files']:
-        if entry.get('path') == 'underground.json':
-            entry['sha256'] = hashlib.sha256(underground_bytes).hexdigest()
-            entry['size'] = len(underground_bytes)
-            updated_file = True
-    if not updated_file:
-        raise ValueError('manifest.json has no entry for underground.json')
-    manifest_bytes = (
-        json.dumps(manifest, separators=(',', ':'), sort_keys=True) + '\n'
-    ).encode()
-    manifest_path.write_bytes(manifest_bytes)
-    return underground_path, manifest_path
+    return write_document(underground_path, underground,
+                          {'underground.undergroundEntrances': len(entrances)})

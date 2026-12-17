@@ -1,4 +1,5 @@
 """Doorway wipe facts (#976) and the 68000 disassembler."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -114,6 +115,29 @@ class PinnedDoor(unittest.TestCase):
     def test_code_facts_hold_on_the_pinned_disk(self):
         facts = door.check_code(disk.pinned_floppy().read('E1'))
         self.assertEqual(len(facts), len(door.FACTS))
+
+    def test_room_palettes_match_crossing_records(self):
+        palettes = door.room_palettes(disk.pinned_floppy().read('E3'))
+        self.assertEqual(len(palettes), 192)
+        for room, record in [(1, ROOM_1), (5, ROOM_5), (171, ROOM_171)]:
+            fill, ink = palettes[room]
+            self.assertEqual(fill.to_bytes(2, 'big') + ink.to_bytes(2, 'big'), record[3:7])
+
+    def test_room_fills_and_manifest_reproduce(self):
+        floppy = disk.pinned_floppy()
+        payload = disk.REPOSITORY / 'payload'
+        with tempfile.TemporaryDirectory() as work:
+            out = Path(work)
+            rooms = json.loads((payload / 'rooms.json').read_text())
+            for room in rooms['rooms']:
+                del room['palette']['stFill']
+            (out / 'rooms.json').write_text(json.dumps(rooms))
+            manifest = json.loads((payload / 'manifest.json').read_text())
+            entry = next(item for item in manifest['files'] if item['path'] == 'rooms.json')
+            entry.update(size=0, sha256='')
+            (out / 'manifest.json').write_text(json.dumps(manifest))
+            for path in door.export_room_palettes(floppy.read('E1'), floppy.read('E3'), out):
+                self.assertEqual(path.read_bytes(), (payload / path.name).read_bytes())
 
     def test_changed_bytes_are_refused(self):
         code = bytearray(disk.pinned_floppy().read('E1'))
