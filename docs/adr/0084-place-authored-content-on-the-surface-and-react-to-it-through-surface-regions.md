@@ -1,6 +1,6 @@
 # Place authored content on the surface and react to it through Surface Regions
 
-The choice of Asset Sidecars for authored placements and script bindings is superseded by [ADR 0104](0104-author-gameplay-in-edl.md). The existing Sidecars supply these values until their migration. Surface Region behaviour and Save compatibility still apply.
+Amended by [ADR 0104](0104-author-gameplay-in-edl.md). Asset Sidecars remain authoritative for authored placements and script bindings until phase 7 of the ECS migration. Surface Region behaviour and Save compatibility still apply.
 
 Accepted, 2026-10-30. Targ gains its first Authored Asset placed in the world: the Shrine, a fixed object at Surface Cell (20,20), outside the 16×16 city, with a Talk Script that reacts when the player arrives and when an object is left inside it. It exercises [ADR 0081](0081-share-one-geometry-asset-format-and-edit-it-in-blender.md)'s Blender path and [ADR 0080](0080-run-targs-scripts-as-talk-scripts.md)'s Talk Scripts end to end, and it ships in normal play: it is out of the way and changes no existing outcome.
 

@@ -6,7 +6,7 @@ The Titles already share individual mechanisms such as the [craft passes](0074-s
 
 ## One ECS World per Gameplay Session
 
-Each [Gameplay Session](0018-make-one-gameplay-session-the-authority.md) owns one ECS World for its lifetime, initially in memory. The World spans Bodies and interiors. Drop an object on Vesta, take the limo key on Eris, save and return to Vesta. The object must still be where it was left and the key must still be carried ([ADR 0046](0046-switch-damocles-bodies-within-one-gameplay-session.md)).
+Each [Gameplay Session](0018-make-one-gameplay-session-the-authority.md) owns one ECS World for its lifetime, initially in memory. The ECS World includes all of Targ’s Rooms or, in the sequels, all Bodies and their structures. Drop an object on Vesta, take the limo key on Eris, save and return to Vesta. The object must still be where it was left and the key must still be carried ([ADR 0046](0046-switch-damocles-bodies-within-one-gameplay-session.md)).
 
 Keep stable Title identities in components. Targ and Mercenary III use object slots and Damocles uses instance identifiers. ECS entity IDs are internal references. Allocation order must never decide which object a player reaches or the order in which a Title processes its Residents.
 
@@ -18,13 +18,13 @@ Give each Resident a persistent entity. Moving it, changing its model or taking 
 
 Keep the player separate from the Resident they occupy. Occupancy links them, and the Resident's capabilities determine how the player can move. A craft and the AUTHOR'S CHAIR can both admit the player. Only the craft needs flight controls.
 
-Represent individually meaningful places and mechanisms, including Bodies, Rooms, buildings, doors and lifts, as entities. For example, [the Shrine](0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md) has a Surface Region and a Talk Script. Its geometry can remain a shared resource, as can textures and arithmetic tables.
+Represent individually meaningful places and mechanisms, including Bodies, Rooms, Sites, doors and lifts, as ECS entities. For example, [the Shrine](0084-place-authored-content-on-the-surface-and-react-to-it-through-surface-regions.md) has a Surface Region and a Talk Script. Its geometry can remain a shared resource, as can textures and arithmetic tables.
 
 Use reusable entities for fixed Effect Slots. Mercenary III assigns a Player Projectile the first free slot from 50 to 52 and resolves hits from 52 down to 50. Preserve both orders and the three-shot limit. New behaviours without such constraints can create and retire entities dynamically.
 
 ## Components and systems
 
-Group values that must change together. Separate capabilities that vary independently, such as admitting the player and allowing them to pilot a craft. Keep the Carried Stack as ordered entity references and represent Object Residence explicitly. Preserve any independent meaning of a Title's flags. After the Mercenary III election, DOOR KEY A can have its held bit set without a place in the Carried Stack.
+Group values that must change together. Separate capabilities that vary independently, such as admitting the player and allowing them to pilot a craft. Keep the Carried Stack as ordered entity references and represent Object Residence explicitly. Preserve any independent meaning of a Title's flags. After the player wins the election on VESTA in Mercenary III, DOOR KEY A can have its held bit set without a place in the Carried Stack.
 
 Give independently meaningful subjects such as the Damocles comet their own entities. Put genuinely session-wide simulation values, such as Targ's shared random stream, on a session entity in cohesive components.
 
@@ -40,7 +40,7 @@ Make each compound gameplay operation atomic with a transaction or savepoint. A 
 
 Record World Events at the point each operation completes, following [ADR 0085](0085-record-completed-world-changes-and-settle-their-reactions.md). Moving the energy crystal away from the Shrine and back in one Step produces both events, even though the final placement is unchanged. ECS change sets can support diagnostics, cache invalidation and incremental rendering. They cannot reconstruct that sequence.
 
-On an unexpected fault or exhausted Reaction Budget, stop the Gameplay Session, block Saves and Session Resume writes and preserve the last good checkpoint. Rolling back an entire Step would also require rewinding script execution, random draws and presentation effects. Recovery continues to use a settled Save or New Game.
+Under [ADR 0085](0085-record-completed-world-changes-and-settle-their-reactions.md) and [ADR 0101](0101-share-northtalk-across-the-titles.md), a script fault or exhausted Reaction Budget stops the Gameplay Session and blocks Saves and Session Resume writes, preserving the last good checkpoint. Apply the same recovery rule to unexpected ECS faults. Rolling back an entire Step would also require rewinding script execution, random draws and presentation effects. Recovery continues to use a settled Save or New Game.
 
 ## Content, scripts and Saves
 

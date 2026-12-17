@@ -4,13 +4,13 @@
 
 ## Delivery order
 
-Track the programme in one Mercenary issue with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
+Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
 | Phase | Scope | Evidence needed to move on |
 | --- | --- | --- |
 | 0 | Library readiness and browser benchmarks | The selected release passes the checks below. Record baseline workloads for all three Titles. |
-| 1 | Targ Site Ledger | Compare strikes, reactions, display and restoration through the existing Save format. |
-| 2 | Resident identity, Object Residence and inventory | Check Take, Drop, rotation, the BRIEFCASE split, cross-Body persistence and the election's DOOR KEY A exception where applicable. |
+| 1 | Targ Site Ledger | Check strikes, reactions, the Metal Detector and restoration through the existing Save format. |
+| 2 | Resident identity, Object Residence and the Carried Stack | Check Take, Drop, rotation, the BRIEFCASE split and cross-Body persistence. After [winning the election on VESTA](../../web/test/dion-vesta-election.test.ts) in Mercenary III, DOOR KEY A has its held bit set without joining the Carried Stack. |
 | 3 | Player, Occupancy, movement and vehicles | Verify boarding, leaving, crashes, control changes and each Title's movement cadence. |
 | 4 | Places, doors, lifts and Transporters | Check arrival, departure, Floor changes and restoration during travel. |
 | 5 | Combat, transient effects and encounters | Preserve Effect Slot limits, hit order, random draws and the remaining lifetime of each effect across restoration. |
@@ -19,7 +19,7 @@ Track the programme in one Mercenary issue with milestones and explicit dependen
 | 8 | Retire superseded infrastructure and simplify persistence | Remove remaining comparison code once permanent tests cover it. Prove equivalent validation and continuation before simplifying a codec. |
 | 9 | Live reload for development | Safely apply compatible changes and refuse unsafe continuations without altering the current session. |
 
-Within each phase, start with Targ, then Damocles, then Mercenary III, skipping Titles where the feature is absent. Move the state, rules, script access, presentation inputs and persistence of one feature together. Extract common behaviour when a second Title demonstrates the same rule. Start adapter development alongside the early phases so the gameplay work can continue with the current host.
+Within each phase, start with Targ, then Damocles, then Mercenary III, skipping Titles where the feature is absent. For each [feature migration](../adr/0103-adopt-odgn-ecs-across-the-titles.md#acceptance), include state, rules, script access, presentation inputs and persistence. Extract common behaviour when a second Title demonstrates the same rule. Start adapter development alongside the early phases so the gameplay work can continue with the current host.
 
 ## Initial effort estimate
 
@@ -35,7 +35,7 @@ Allow roughly **26–52 engineer-weeks** across both repositories, including int
 | Retiring old code and simplifying persistence | 1–2 | Demonstrating Save compatibility once comparison code is removed |
 | Live reload | 2–4 | Preserving changes made during play and detecting incompatible active Runs |
 
-Re-estimate after the Site Ledger lands and again after two Titles share inventory rules. The first measures the cost of moving a complete feature. The second measures how much of that work a subsequent Title can reuse.
+Re-estimate at the end of phase 1 using the actual cost of the Site Ledger migration. Re-estimate again at the end of phase 2 using the reuse achieved across all three Titles.
 
 ## First production change
 
@@ -49,7 +49,8 @@ Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's
 ## Acceptance for each feature
 
 - Run the previous implementation as a test oracle against identical starting data, input and elapsed simulation time. Compare ordered events, presentation, saved state and future behaviour. Switch production ownership once and remove the oracle when permanent tests cover the cases.
-- Load existing compatible Saves and Session Resume records. Keep their schema when only internal representation changes. Compare the first restored frame and the rest of the input sequence. Any incompatible change needs a separate decision.
+- Test [Save compatibility](../adr/0103-adopt-odgn-ecs-across-the-titles.md#content-scripts-and-saves) with existing Saves and Session Resume records. Compare the first restored frame and the rest of the input sequence.
+- Exercise the feature through the development server and the [Published Site](../adr/0093-publish-the-app-to-github-pages-from-this-repository.md) under its exported base path. Check browser imports and asset requests in both.
 - Run affected [Solution Playthroughs](../../web/playthrough/README.md) on almere and check for Step Regressions against the committed Gap Ledgers. Include the available Unbroken Runs for Targ and Damocles. Mercenary III currently uses chapter starts. Repeat across all Titles for shared changes.
 - Compare repeat runs in the same browser on the same host. Investigate sustained increases above 10% in simulation or snapshot time. Block a change that causes missed frame deadlines, excessive memory growth or noticeably slower loading. Record the measurements and outcome with the PR.
 
@@ -94,15 +95,15 @@ Keep the [shared host](../../web/src/talk/host.ts) in production during the init
 
 | Work | odgn-ecs | Mercenary | Depends on |
 | --- | --- | --- | --- |
-| Readiness | Fix query membership, ordering and removal. Verify transactions and rollback. | Capture baseline workloads, run consumer tests and verify browser imports. | Start both together. Pin the passing release before phase 1. |
-| Gameplay | Supply general ECS APIs. | Own all Title components, systems, order, validation and Save projections. | Phase 1 proves the integration before phase 2 expands it. |
-| NorthTalk | Provide host integration, limits and continuation support. | Bind the World Port, dialogue, input and reactions. | Switch only after the current host's scenarios pass. |
-| EDL | Provide reusable composition and conflict diagnostics. | Generate and validate Title content, author overrides and update asset tooling. | Stable keys and component definitions for each migrated feature. |
-| Inspection | Expose query, system and change information. | Connect the game view, provenance, scripts and World Events to the inspector. | Start with the Site Ledger and extend as features move. |
-| Reload | Support safe reconciliation of definitions and script state. | Decide whether a running Title can continue and explain refusals. | EDL composition and NorthTalk continuation checks. |
+| Readiness | Fix [query membership and ordering (#75)](https://github.com/odogono/odgn-ecs/issues/75) and [removal (#76)](https://github.com/odogono/odgn-ecs/issues/76). | Run consumer checks [#1334](https://github.com/odogono/mercenary/issues/1334) and browser benchmarks [#1335](https://github.com/odogono/mercenary/issues/1335) in parallel. | Browser delivery and release pin [#1336](https://github.com/odogono/mercenary/issues/1336) depend on both consumer tasks and both fixes. |
+| Gameplay | Supply general ECS APIs. | Prepare comparison cases [#1337](https://github.com/odogono/mercenary/issues/1337) during phase 0. | The Site Ledger switch [#1340](https://github.com/odogono/mercenary/issues/1340) needs #1336 and #1337. Verify equivalence in [#1342](https://github.com/odogono/mercenary/issues/1342) before phase 2. |
+| NorthTalk | Provide host integration, limits and continuation support [#77](https://github.com/odogono/odgn-ecs/issues/77). | Bind the World Port, dialogue, input and reactions. | Switch only after the current host's scenarios pass. |
+| EDL | Provide reusable composition and conflict diagnostics [#78](https://github.com/odogono/odgn-ecs/issues/78). | Generate and validate Title content, author overrides and update asset tooling. | Stable keys and component definitions for each migrated feature. |
+| Inspection | Expose query, system and change information [#79](https://github.com/odogono/odgn-ecs/issues/79). | Connect the game view, provenance, scripts and World Events to the inspector. | Start with the Site Ledger and extend as features move. |
+| Reload | Support safe reconciliation of definitions and script state [#80](https://github.com/odogono/odgn-ecs/issues/80). | Decide whether a running Title can continue and explain refusals. | EDL composition and NorthTalk continuation checks. |
 
 ## Developer tools
 
-Select a visible object or query by component. Follow its stable key to its source, inspect relationships and active Runs, and compare system execution with component changes and ordered World Events. Reading the inspector must leave simulation time, random streams and event delivery untouched. Send development edits through [Shell Console](../adr/0028-admit-one-development-console-that-writes-play.md) actions on the Gameplay Session.
+Verify [inspection and live reload](../adr/0104-author-gameplay-in-edl.md#development-tools) against a control session. Select the same Resident on screen and by component and check that both paths reach the same source. Compare simulation time, random draws and event delivery with the inspector open and closed.
 
-For live reload, validate a candidate between settled Steps. Test a placement change after the player has carried the object away and a script edit while a prompt has a buffered answer. Preserve play and the answer exactly once when safe. Otherwise keep the running version and require an explicit restart to adopt the edit. Verify that the published app works without a development reload service and that production restoration still enforces the same compatibility checks.
+For live reload, validate a candidate between settled Steps. Test a placement change after the player has carried the object away and a script edit while a prompt has a buffered answer. Check that a compatible edit leaves the object carried and consumes the answer once. For an incompatible edit, verify that the original session still works after refusal. Verify that the published app works without a development reload service and that production restoration still enforces the same compatibility checks.
