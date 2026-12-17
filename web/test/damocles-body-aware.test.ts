@@ -574,6 +574,25 @@ describe('placed resident reachability', () => {
     ).toEqual(rows(surface));
   });
 
+  test('upper-Floor starts still enter at the arrival Pose after inspecting the ground Floor', () => {
+    let checked = 0;
+    for (const structure of admitted.structures) {
+      for (const { floor, region } of structure.starts) {
+        if (floor === 0) {
+          continue;
+        }
+        const enter = structure.enter.get(`${floor}:${region}`)!;
+        expect(enter().snapshot.structure).toMatchObject({
+          floor,
+          instanceId: structure.ground.id,
+          regionIndex: region
+        });
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(7);
+  });
+
   test('the upper-Floor arrival Poses add nothing the Transporters do not', () => {
     // Six of the seven stand at Transporters 66 to 71, where a hop lands.
     expect(rows(residentReachability(catalogue, admitted))).toEqual(
