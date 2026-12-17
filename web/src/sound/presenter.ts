@@ -1,11 +1,16 @@
 import type { SoundDocument } from '../payload/documents.ts';
-import {
-  DOORWAY_VBLS_PER_SECOND,
-  type DoorwayWipeDirection
+import type {
+  DoorwayTransitionState,
+  DoorwayWipeDirection
 } from '../session/doorwayTransition.ts';
 import type { PresentationEvent, SessionSnapshot } from '../session/index.ts';
+import { CueCursor } from '../shell/presentationTimeline.ts';
 import { SoundLifecycle } from './lifecycle.ts';
-import { doorSoundPhasesBetween } from './targDoorSound.ts';
+import {
+  TARG_DOOR_SOUND,
+  type DoorChord,
+  type DoorWrites
+} from './targDoorSound.ts';
 import { LIFT_SOUND_STOP_WRITES, liftMotorWrites } from './targLiftSound.ts';
 
 export type SoundCommand =
@@ -95,11 +100,13 @@ export class SoundPresenter {
   private lastCraft:
     | { readonly frequencyHigh: number; readonly sustainRelease: number }
     | undefined;
-  /// The door sound under way: its wipe, when it began, and the last VBL sent.
+  /// Track the session's position even when the audio context is still opening.
+  private crossing: DoorwayTransitionState | undefined;
+  private elapsed = 0;
   private door:
     | {
+        readonly cursor: CueCursor<DoorChord>;
         readonly direction: DoorwayWipeDirection;
-        sent: number;
         readonly start: number;
       }
     | undefined;
@@ -122,9 +129,12 @@ export class SoundPresenter {
     this.craftActive = false;
     this.door = undefined;
     await this.lifecycle.unlock();
+    this.presentDoorSound();
   }
 
   present(step: PresentSoundStep): void {
+    this.crossing = step.snapshot.doorwayTransition;
+    this.elapsed = step.snapshot.elapsed;
     if (this.lifecycle.phase === 'disposed' || this.lifecycle.suspended) {
       return;
     }
@@ -197,52 +207,54 @@ export class SoundPresenter {
       // first trusted gesture changes the state to unlocking before its action.
       this.lifecycle.send({ at: step.snapshot.elapsed, commands });
     }
-    this.presentDoorSound(step.snapshot);
+    this.presentDoorSound();
   }
 
-  /// The ST door sound (#978): each phase is sent at its own VBL of the wipe, once the step
-  /// that reaches it arrives. A wipe that ends between steps still sends what it had left.
-  private presentDoorSound(snapshot: SessionSnapshot): void {
-    const transition = snapshot.doorwayTransition;
-    if (
-      this.door !== undefined &&
-      (transition === undefined || transition.direction !== this.door.direction)
-    ) {
-      this.sendDoorPhases(Infinity);
-      this.door = undefined;
-    }
-    if (transition === undefined) {
+  private presentDoorSound(): void {
+    if (this.lifecycle.phase !== 'unlocked' || this.lifecycle.suspended) {
       return;
     }
-    this.door ??= {
-      direction: transition.direction,
-      sent: -1,
-      start: snapshot.elapsed
-    };
-    this.sendDoorPhases(
-      Math.floor(
-        (snapshot.elapsed - this.door.start) * DOORWAY_VBLS_PER_SECOND + 1e-9
-      )
-    );
+    const crossing = this.crossing;
+    const start = this.elapsed - (crossing?.elapsedSeconds ?? 0);
+    const playing = this.door;
+    if (playing !== undefined) {
+      const same =
+        crossing !== undefined &&
+        crossing.direction === playing.direction &&
+        // Subtracting two elapsed clocks can leave a rounding error.
+        Math.abs(start - playing.start) < 1e-9;
+      // A step can cross both the chord change and the end of the freeze.
+      playing.cursor.through(same ? crossing.elapsedSeconds : Infinity, cue =>
+        this.sendDoorWrites(playing.start + cue.at, cue.value.writes)
+      );
+      if (same) {
+        return;
+      }
+      this.door = undefined;
+    }
+    if (crossing === undefined) {
+      return;
+    }
+    const { direction, elapsedSeconds } = crossing;
+    const cursor = new CueCursor(TARG_DOOR_SOUND[direction]);
+    // A late first observation joins the current chord at the session's time.
+    let chord: DoorWrites = [];
+    cursor.through(elapsedSeconds, cue => {
+      chord = cue.value.join;
+    });
+    this.sendDoorWrites(this.elapsed, chord);
+    this.door = { cursor, direction, start };
   }
 
-  private sendDoorPhases(until: number): void {
-    const door = this.door!;
-    for (const phase of doorSoundPhasesBetween(
-      door.direction,
-      door.sent,
-      until
-    )) {
-      this.lifecycle.send({
-        at: door.start + phase.vbl / DOORWAY_VBLS_PER_SECOND,
-        commands: phase.writes.map(([register, value]) => ({
-          kind: 'ym',
-          register,
-          value
-        }))
-      });
-      door.sent = phase.vbl;
-    }
+  private sendDoorWrites(at: number, writes: DoorWrites): void {
+    this.lifecycle.send({
+      at,
+      commands: writes.map(([register, value]) => ({
+        kind: 'ym',
+        register,
+        value
+      }))
+    });
   }
 
   setMuted(value: boolean, at = 0): void {
@@ -258,10 +270,19 @@ export class SoundPresenter {
   }
 
   resume(): void {
-    if (this.lifecycle.suspended) {
-      this.refreshPersistent = true;
-    }
+    const suspended = this.lifecycle.suspended;
     this.lifecycle.resume();
+    if (suspended) {
+      this.refreshPersistent = true;
+      // The transport drops queued commands on resume. Restore only what is
+      // current, including silence if the crossing finished while suspended.
+      if (this.door !== undefined && this.crossing === undefined) {
+        const off = TARG_DOOR_SOUND[this.door.direction].at(-1)!;
+        this.sendDoorWrites(this.elapsed, off.value.writes);
+      }
+      this.door = undefined;
+      this.presentDoorSound();
+    }
   }
 
   resetFromSnapshot(snapshot: SessionSnapshot): void {

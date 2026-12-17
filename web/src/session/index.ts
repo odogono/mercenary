@@ -91,7 +91,6 @@ import {
   doorwayWipeDirection,
   doorwayWipeOf,
   type DoorwayTransitionState,
-  type DoorwayWipeDirection,
   type DoorwayWipeFrame
 } from './doorwayTransition.ts';
 import { endingStateOf, type EndingState } from './ending.ts';
@@ -316,9 +315,8 @@ export interface SessionSnapshot {
   /// The Doorway Transition under way (ADR 0091): the wipe at this moment and the
   /// view the player left, which the downward wipe keeps showing. Present only
   /// while play is frozen for one.
-  readonly doorwayTransition?: {
+  readonly doorwayTransition?: DoorwayTransitionState & {
     readonly departed: DepartedView;
-    readonly direction: DoorwayWipeDirection;
     readonly wipe: DoorwayWipeFrame;
   };
   readonly elapsed: number;
@@ -3192,6 +3190,7 @@ export class GameplaySession {
             doorwayTransition: {
               departed: doorway.departed,
               direction: doorway.direction,
+              elapsedSeconds: doorway.elapsedSeconds,
               wipe
             }
           }),

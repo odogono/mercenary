@@ -26,6 +26,45 @@ const loudest = (page: Page, seconds: number): Promise<number> =>
     return peak;
   }, seconds);
 
+for (const direction of ['up', 'down']) {
+  test(`the Sound Board schedules the ${direction} doorway chords and release at the crossing times`, async ({
+    page
+  }) => {
+    await page.goto('/sounds');
+    const scheduled = await page.evaluateHandle(() => {
+      const times: number[] = [];
+      MessagePort.prototype.postMessage = new Proxy(
+        MessagePort.prototype.postMessage,
+        {
+          apply(post, port, args) {
+            const batch = args[0];
+            if (batch?.commands?.[0]?.kind === 'ym') {
+              times.push(batch.at);
+            }
+            return Reflect.apply(post, port, args);
+          }
+        }
+      );
+      return times;
+    });
+    await page
+      .getByRole('button', {
+        name: direction === 'up' ? 'Forward (up)' : 'Backward (down)'
+      })
+      .click();
+    await expect.poll(() => scheduled.jsonValue()).toHaveLength(3);
+    const times = await scheduled.jsonValue();
+    expect(times[1]! - times[0]!).toBeCloseTo(
+      (direction === 'up' ? 33 : 25) / 60,
+      6
+    );
+    expect(times[2]! - times[0]!).toBeCloseTo(
+      (direction === 'up' ? 54 : 58) / 60,
+      6
+    );
+  });
+}
+
 test('the sound board plays a Targ and a Damocles sound, and stops them', async ({
   page
 }) => {
