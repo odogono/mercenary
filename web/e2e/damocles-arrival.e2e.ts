@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { titleStorageKeys } from '../src/shell/title.ts';
+import { pauseClock } from './clock.ts';
 import {
   DAMOCLES_RESUME_KEY,
   displayRow,
@@ -161,3 +163,48 @@ test('Session Resume and loaded Saves bypass the Arrival, while New Game plays i
 
   expect(errors).toEqual([]);
 });
+
+for (const preset of ['authentic', 'enhanced']) {
+  test(`${preset} keeps the disembarkation message on foot until handover`, async ({
+    page
+  }) => {
+    test.setTimeout(120_000);
+    await pauseClock(page);
+    await page.addInitScript(
+      ({ key, preset }) => {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ presentationPreset: preset })
+        );
+      },
+      { key: titleStorageKeys('damocles').preferences, preset }
+    );
+    await page.goto('/damocles');
+    await expect(frameOf(page)).toHaveAttribute('data-state', 'ready');
+    // Prime the shell clock, then keep each simulated frame inside its stall cap.
+    await page.clock.fastForward(16);
+    const advance = async (ms: number) => {
+      for (let remaining = ms; remaining > 0; remaining -= 250) {
+        await page.clock.fastForward(Math.min(250, remaining));
+      }
+    };
+    await advance(146_500);
+    await expect(frameOf(page)).toHaveAttribute(
+      'data-occupancy',
+      'object-slot-7'
+    );
+    expect(await displayRow(page)).toBe('LANDING COMPLETED');
+    await advance(1000);
+    await expect(frameOf(page)).toHaveAttribute('data-occupancy', '');
+    expect(await displayRow(page)).toBe('YOU ARE DISEMBARKED');
+    await expect(panelField(page, 'clock')).toHaveText('02-47-28');
+    await advance(2000);
+    expect(await displayRow(page)).toBe('YOU ARE DISEMBARKED');
+    await expect(panelField(page, 'clock')).toHaveText('02-47-28');
+    await (preset === 'authentic'
+      ? page.keyboard.press('Space')
+      : advance(250));
+    await expectHandover(page);
+    expect(await displayRow(page)).toBe('');
+  });
+}

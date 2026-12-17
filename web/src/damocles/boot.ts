@@ -80,6 +80,7 @@ import {
   DamoclesArrivalDirector,
   skipDamoclesArrival,
   stepDamoclesFrame,
+  type ArrivalEffect,
   type DamoclesArrivalEntry
 } from './arrival.ts';
 import { cometCentre, impactTime } from './comet.ts';
@@ -131,8 +132,7 @@ import { DAMOCLES_SUN, skyPass, spaceSkyPass } from './sky.ts';
 import {
   DamoclesSoundPresenter,
   type DamoclesSoundCommand,
-  type DamoclesSoundDocument,
-  type DamoclesSoundEffect
+  type DamoclesSoundDocument
 } from './sound.ts';
 import { starViewOf, type StarRoutine } from './stars.ts';
 import { damoclesTitle } from './title.ts';
@@ -427,16 +427,13 @@ try {
   // Arrival presentation stays outside session cue tallies: its sounds and messages play through
   // the browser audio presenter and console transcript without altering `data-damocles-cues` or
   // `data-damocles-message-tones`.
-  const presentArrivalEffects = (
-    effects: readonly DamoclesSoundEffect[],
-    at: number
-  ): void => {
+  const presentArrivalEffects = (effects: readonly ArrivalEffect[]): void => {
     for (const effect of effects) {
       if (effect.type === 'message') {
         writeConsole(damoclesMessageTranscript(effect.text));
       }
+      sound.present([effect], effect.at);
     }
-    sound.present(effects, at);
   };
 
   // Both take paths, the key and the pointer, come through here. Taking the DAMOCLES FILE shows

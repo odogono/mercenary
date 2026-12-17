@@ -3,6 +3,12 @@ import type { SkyPass, StarPixel } from '../enhanced/sky.ts';
 import type { GammaSystemDocument } from '../flyover/documents.ts';
 import type { Vector3 } from '../orientation/index.ts';
 import type { FixedStepClock } from '../shell/clock.ts';
+import {
+  CueCursor,
+  resolveTimeline,
+  sampleWaypoints,
+  type CueTime
+} from '../shell/presentationTimeline.ts';
 import type { ImpactTime } from './comet.ts';
 import {
   BLANK_DAMOCLES_DISPLAY,
@@ -37,8 +43,8 @@ import {
 ///
 /// Facts and VBL timings come from `docs/research/damocles-opening-arrival.md` and
 /// `docs/research/damocles-noise-draws.md`. The `script070110` schedule, VBL milestones, space
-/// and Eris flight waypoints and clock sweep follow the recovered ST run, except that the last
-/// two messages wait for touchdown and rest (see `SCRIPT_SCHEDULE`); the 80 Novadrive
+/// and Eris flight waypoints preserve the recovered counts. ADR 0102 ties the briefing
+/// to the flight instead of replaying independent waits. The 80 Novadrive
 /// descent streaks are a presentation-only authored radial approximation of `$051476`–`$0516CA`
 /// (matching the 607-VBL duration, 80-streak count and 320×136 ST view bounds rather than the
 /// 5-word noise-table draws).
@@ -64,7 +70,7 @@ export const ARRIVAL_TOUCHDOWN_VBL = 6991;
 /// The craft comes to rest on the runway (`ERIS_WAYPOINTS` speed 0 from here).
 export const ARRIVAL_REST_VBL = 7233;
 export const ARRIVAL_LEAVE_VBL = 7332;
-export const ARRIVAL_TOTAL_VBLS = 7355;
+export const RECORDED_HANDOVER_VBL = 7355;
 
 /// The Impact Clock at New Game (`-15560`, `04-19-20`) and at handover (`-10048`, `02-47-28`).
 export const ARRIVAL_START_CLOCK_SECONDS = -15_560;
@@ -89,50 +95,85 @@ export const ARRIVAL_SCRIPT_MESSAGES = [
   'script070110-inline-15'
 ] as const satisfies readonly DamoclesMessageId[];
 
-interface ScriptCue {
-  readonly id: DamoclesMessageId;
-  /// VBLs since New Game (`$051052`), matching `docs/research/damocles-opening-arrival.md`
-  /// (`From VBL + 4` because New Game installs `$070110` 5 VBLs after `$051052`).
-  readonly vbl: number;
-}
+/// The recording counts from the title checkpoint. New Game is sample 1677.
+/// The script table counts from 1 at sample 1682, five fields later.
+export const recordedBriefing = [
+  6, 157, 362, 621, 773, 929, 985, 1138, 1289, 1440, 1592, 1962, 2277, 2947,
+  3101, 3254, 3408, 3682, 4598, 5133, 5816, 6156, 6316
+].map(field => (field - 1 + 5) / ARRIVAL_VBL_HERTZ);
 
-/// The measured `script070110` message and blank-line schedule: 15 inline messages and 8 indexed
-/// clearing lines (`system-string-50`), parking idle at `$0703FC` 17 seconds before handover.
-const SCRIPT_SCHEDULE: readonly ScriptCue[] = [
-  { id: 'script070110-inline-1', vbl: 10 },
-  { id: 'script070110-inline-2', vbl: 161 },
-  { id: 'script070110-inline-3', vbl: 366 },
-  { id: 'script070110-inline-4', vbl: 625 },
-  { id: 'script070110-inline-5', vbl: 777 },
-  { id: 'system-string-50', vbl: 933 },
-  { id: 'script070110-inline-6', vbl: 989 },
-  { id: 'system-string-50', vbl: 1142 },
-  { id: 'script070110-inline-7', vbl: 1293 },
-  { id: 'system-string-50', vbl: 1444 },
-  { id: 'script070110-inline-8', vbl: 1596 },
-  { id: 'script070110-inline-9', vbl: 1966 },
-  { id: 'system-string-50', vbl: 2281 },
-  { id: 'script070110-inline-10', vbl: 2951 },
-  { id: 'system-string-50', vbl: 3105 },
-  { id: 'script070110-inline-11', vbl: 3258 },
-  { id: 'script070110-inline-12', vbl: 3412 },
-  { id: 'system-string-50', vbl: 3686 },
-  { id: 'script070110-inline-13', vbl: 4602 },
-  { id: 'system-string-50', vbl: 5137 },
-  // Retimed from the recovered 5820, 6160 and a blank at 6320. The script waits count VBLs, but
-  // the replayed flight is keyed to frames, which run slower over Eris, so on the ST `LANDING
-  // COMPLETED` shows 24 seconds before touchdown. Here it shows at touchdown, `YOU ARE
-  // DISEMBARKED` once the craft is at rest, and handover clears the row.
-  { id: 'script070110-inline-14', vbl: ARRIVAL_TOUCHDOWN_VBL },
-  { id: 'script070110-inline-15', vbl: ARRIVAL_REST_VBL }
-];
+export const arrivalMoments = {
+  bodyLanding: ARRIVAL_ERIS_LANDING_VBL / ARRIVAL_VBL_HERTZ,
+  rest: ARRIVAL_REST_VBL / ARRIVAL_VBL_HERTZ,
+  stepOut: ARRIVAL_LEAVE_VBL / ARRIVAL_VBL_HERTZ,
+  touchdown: ARRIVAL_TOUCHDOWN_VBL / ARRIVAL_VBL_HERTZ
+};
+
+type FlightTime = CueTime<keyof typeof arrivalMoments>;
+const readingTime = 3;
+
+const line = (ordinal: number, at: FlightTime) => ({
+  at,
+  minimum: readingTime,
+  name: `line ${ordinal}`,
+  value: ARRIVAL_SCRIPT_MESSAGES[ordinal - 1]!
+});
+const clear = (ordinal: number, at: FlightTime) =>
+  ({
+    at,
+    name: `blank after line ${ordinal}`,
+    value: 'system-string-50'
+  }) as const;
+const countdown = (after: number): FlightTime => ({
+  moment: 'touchdown',
+  offset: -80 + after
+});
+
+/// See docs/design/damocles-arrival-timing.md. The atmosphere blank moves
+/// after the autopilot line. Handover itself clears the last line.
+export const arrivalBriefing = (flight: typeof arrivalMoments) =>
+  resolveTimeline<keyof typeof flight, DamoclesMessageId | null>(flight, [
+    line(1, recordedBriefing[0]!),
+    line(2, recordedBriefing[1]!),
+    line(3, recordedBriefing[2]!),
+    line(4, recordedBriefing[3]!),
+    line(5, recordedBriefing[4]!),
+    clear(5, recordedBriefing[5]!),
+    line(6, recordedBriefing[6]!),
+    clear(6, recordedBriefing[7]!),
+    line(7, { moment: 'bodyLanding' }),
+    line(8, { moment: 'bodyLanding', offset: 3.02 }),
+    clear(8, { moment: 'bodyLanding', offset: 3.02 + 7.4 }),
+    line(9, countdown(0)),
+    clear(9, countdown(6.3)),
+    line(10, countdown(9.3)),
+    clear(10, countdown(12.38)),
+    line(11, countdown(15.44)),
+    line(12, countdown(18.52)),
+    clear(12, countdown(24)),
+    line(13, recordedBriefing[18]!),
+    clear(13, recordedBriefing[19]!),
+    line(14, { moment: 'touchdown' }),
+    line(15, { moment: 'stepOut' }),
+    {
+      at: { moment: 'stepOut', offset: readingTime },
+      name: 'handover',
+      value: null
+    }
+  ]);
+
+const briefing = arrivalBriefing(arrivalMoments);
+export const ARRIVAL_TOTAL_VBLS = Math.round(
+  briefing.at(-1)!.at * ARRIVAL_VBL_HERTZ
+);
+export type ArrivalEffect = DamoclesSoundEffect & { readonly at: number };
 
 interface SpaceWaypoint {
+  readonly at: number;
   readonly clock: number;
   readonly dilation: number;
   readonly panelSpeed: number;
   readonly pitch: number;
-  readonly vbl: number;
   readonly x: number;
   readonly y: number;
   readonly yaw: number;
@@ -144,165 +185,165 @@ interface SpaceWaypoint {
 /// speed field (`$04DFEC`); near-c sweep peaks near `2.99792458 × 2^28`.
 const SPACE_WAYPOINTS: readonly SpaceWaypoint[] = [
   {
+    at: ARRIVAL_DESCENT_END_VBL / ARRIVAL_VBL_HERTZ,
     clock: -15_548,
     dilation: 32,
     panelSpeed: 0,
     pitch: 587,
-    vbl: 607,
     x: -2_287_201,
     y: 20_985,
     yaw: 1024,
     z: 2_104_755
   },
   {
+    at: 700 / ARRIVAL_VBL_HERTZ,
     clock: -15_546,
     dilation: 32,
     panelSpeed: 0,
     pitch: 587,
-    vbl: 700,
     x: -2_287_201,
     y: 20_985,
     yaw: 998,
     z: 2_104_755
   },
   {
+    at: 800 / ARRIVAL_VBL_HERTZ,
     clock: -15_544,
     dilation: 32,
     panelSpeed: 0,
     pitch: 584,
-    vbl: 800,
     x: -2_287_201,
     y: 20_985,
     yaw: 971,
     z: 2_104_755
   },
   {
+    at: 900 / ARRIVAL_VBL_HERTZ,
     clock: -15_542,
     dilation: 32,
     panelSpeed: 0,
     pitch: 573,
-    vbl: 900,
     x: -2_287_201,
     y: 20_985,
     yaw: 946,
     z: 2_104_755
   },
   {
+    at: ARRIVAL_SWEEP_START_VBL / ARRIVAL_VBL_HERTZ,
     clock: -15_540,
     dilation: 0x7f_ff,
     panelSpeed: 0x2f_f7_7c_76,
     pitch: 513,
-    vbl: 1003,
     x: -2_287_201,
     y: 20_985,
     yaw: 920,
     z: 2_104_755
   },
   {
+    at: 1053 / ARRIVAL_VBL_HERTZ,
     clock: -14_516,
     dilation: 0x7f_ff,
     panelSpeed: 0x2f_f7_7c_76,
     pitch: 513,
-    vbl: 1053,
     x: -1_893_997,
     y: 10_840,
     yaw: 908,
     z: 1_711_539
   },
   {
+    at: 1103 / ARRIVAL_VBL_HERTZ,
     clock: -13_494,
     dilation: 30_040,
     panelSpeed: 0x2f_f7_7a_00,
     pitch: 513,
-    vbl: 1103,
     x: -1_519_103,
     y: 1962,
     yaw: 899,
     z: 1_334_531
   },
   {
+    at: 1153 / ARRIVAL_VBL_HERTZ,
     clock: -12_759,
     dilation: 21_976,
     panelSpeed: 0x2f_f7_76_00,
     pitch: 512,
-    vbl: 1153,
     x: -1_330_143,
     y: 113,
     yaw: 901,
     z: 1_135_239
   },
   {
+    at: 1203 / ARRIVAL_VBL_HERTZ,
     clock: -12_089,
     dilation: 20_784,
     panelSpeed: 0x2f_f7_72_00,
     pitch: 512,
-    vbl: 1203,
     x: -1_140_463,
     y: -739,
     yaw: 901,
     z: 932_351
   },
   {
+    at: 1253 / ARRIVAL_VBL_HERTZ,
     clock: -11_460,
     dilation: 19_456,
     panelSpeed: 0x2f_f7_6c_00,
     pitch: 511,
-    vbl: 1253,
     x: -976_167,
     y: -1477,
     yaw: 901,
     z: 756_611
   },
   {
+    at: 1303 / ARRIVAL_VBL_HERTZ,
     clock: -10_871,
     dilation: 17_504,
     panelSpeed: 0x2f_f7_60_00,
     pitch: 511,
-    vbl: 1303,
     x: -809_699,
     y: -730,
     yaw: 900,
     z: 579_023
   },
   {
+    at: 1353 / ARRIVAL_VBL_HERTZ,
     clock: -10_409,
     dilation: 11_000,
     panelSpeed: 0x2f_f7_00_00,
     pitch: 511,
-    vbl: 1353,
     x: -690_707,
     y: -200,
     yaw: 899,
     z: 453_799
   },
   {
+    at: 1403 / ARRIVAL_VBL_HERTZ,
     clock: -10_214,
     dilation: 2150,
     panelSpeed: 0x2f_e0_00_00,
     pitch: 511,
-    vbl: 1403,
     x: -639_029,
     y: 30,
     yaw: 899,
     z: 399_815
   },
   {
+    at: 1453 / ARRIVAL_VBL_HERTZ,
     clock: -10_177,
     dilation: 504,
     panelSpeed: 0x2d_00_00_00,
     pitch: 509,
-    vbl: 1453,
     x: -632_149,
     y: 140,
     yaw: 896,
     z: 392_806
   },
   {
+    at: 1511 / ARRIVAL_VBL_HERTZ,
     clock: -10_165,
     dilation: 251,
     panelSpeed: 0x18_00_00_00,
     pitch: 506,
-    vbl: 1511,
     x: -630_485,
     y: 199,
     yaw: 896,
@@ -311,10 +352,10 @@ const SPACE_WAYPOINTS: readonly SpaceWaypoint[] = [
 ];
 
 interface SurfaceWaypoint {
+  readonly at: number;
   readonly pitch: number;
   readonly roll: number;
   readonly speed: number;
-  readonly vbl: number;
   readonly x: number;
   readonly y: number;
   readonly yaw: number;
@@ -322,284 +363,276 @@ interface SurfaceWaypoint {
 }
 
 /// Eris atmospheric flight and landing waypoints from Body Landing (`vbl 1512`, `02-49-25`) to
-/// Capital Spaceport runway handover (`vbl 7355`, `02-47-28`). X and Z wrap across Eris's 4,096-
+/// stepping out at Capital Spaceport (`vbl 7332`, `02-47-28`). X and Z wrap across Eris's 4,096-
 /// cell torus (`0x10000000` raw units) and are unwrapped smoothly during interpolation.
 const ERIS_WAYPOINTS: readonly SurfaceWaypoint[] = [
   {
+    at: arrivalMoments.bodyLanding,
     pitch: 506,
     roll: 0,
     speed: 0x00_07_1f_28,
-    vbl: 1512,
     x: 116_916_224,
     y: 25_165_824,
     yaw: 896,
     z: 254_279_680
   },
   {
+    at: 1600 / ARRIVAL_VBL_HERTZ,
     pitch: 522,
     roll: 45,
     speed: 0x00_13_18_fc,
-    vbl: 1600,
     x: 125_231_528,
     y: 24_582_122,
     yaw: 7,
     z: 239_844_224
   },
   {
+    at: 1750 / ARRIVAL_VBL_HERTZ,
     pitch: 532,
     roll: -3,
     speed: 0x00_13_18_fc,
-    vbl: 1750,
     x: 101_515_800,
     y: 22_478_650,
     yaw: 299,
     z: 229_576_853
   },
   {
+    at: 1950 / ARRIVAL_VBL_HERTZ,
     pitch: 544,
     roll: 5,
     speed: 0x00_13_18_fc,
-    vbl: 1950,
     x: 65_322_520,
     y: 15_061_562,
     yaw: 332,
     z: 240_057_237
   },
   {
+    at: 2150 / ARRIVAL_VBL_HERTZ,
     pitch: 544,
     roll: 0,
     speed: 0x00_13_18_fc,
-    vbl: 2150,
     x: 33_828_376,
     y: 7_923_002,
     yaw: 332,
     z: 256_029_589
   },
   {
+    at: 2323 / ARRIVAL_VBL_HERTZ,
     pitch: 546,
     roll: 3,
     speed: 0x00_11_19_aa,
-    vbl: 2323,
     x: 7_936_664,
     y: 974_426,
     yaw: 367,
     z: 2_787_317
   },
   {
+    at: 2500 / ARRIVAL_VBL_HERTZ,
     pitch: 528,
     roll: -3,
     speed: 0x00_10_15_00,
-    vbl: 2500,
     x: 5_483_656,
     y: 423_166,
     yaw: 423,
     z: 6_216_501
   },
   {
+    at: 2700 / ARRIVAL_VBL_HERTZ,
     pitch: 542,
     roll: 0,
     speed: 0x00_0f_12_6a,
-    vbl: 2700,
     x: 4_467_552,
     y: 178_628,
     yaw: 418,
     z: 7_802_781
   },
   {
+    at: 2900 / ARRIVAL_VBL_HERTZ,
     pitch: 540,
     roll: 12,
     speed: 0x00_0c_1f_38,
-    vbl: 2900,
     x: 4_214_028,
     y: 19_921,
     yaw: 534,
     z: 8_468_359
   },
   {
+    at: 3100 / ARRIVAL_VBL_HERTZ,
     pitch: 526,
     roll: 21,
     speed: 0x00_0b_18_fc,
-    vbl: 3100,
     x: 4_257_998,
     y: 6693,
     yaw: 611,
     z: 8_591_842
   },
   {
+    at: 3323 / ARRIVAL_VBL_HERTZ,
     pitch: 510,
     roll: 23,
     speed: 0x00_0a_18_fc,
-    vbl: 3323,
     x: 4_300_332,
     y: 2507,
     yaw: 762,
     z: 8_619_833
   },
   {
+    at: 3600 / ARRIVAL_VBL_HERTZ,
     pitch: 508,
     roll: 7,
     speed: 0x00_0a_18_fc,
-    vbl: 3600,
     x: 4_391_296,
     y: 3477,
     yaw: 778,
     z: 8_623_112
   },
   {
+    at: 3900 / ARRIVAL_VBL_HERTZ,
     pitch: 508,
     roll: -2,
     speed: 0x00_0a_18_fc,
-    vbl: 3900,
     x: 4_458_216,
     y: 4905,
     yaw: 760,
     z: 8_619_249
   },
   {
+    at: 4200 / ARRIVAL_VBL_HERTZ,
     pitch: 518,
     roll: -12,
     speed: 0x00_0a_18_fc,
-    vbl: 4200,
     x: 4_542_564,
     y: 4357,
     yaw: 739,
     z: 8_618_340
   },
   {
+    at: 4500 / ARRIVAL_VBL_HERTZ,
     pitch: 508,
     roll: 0,
     speed: 0x00_0a_18_fc,
-    vbl: 4500,
     x: 4_620_460,
     y: 8168,
     yaw: 610,
     z: 8_692_971
   },
   {
+    at: 4823 / ARRIVAL_VBL_HERTZ,
     pitch: 516,
     roll: 5,
     speed: 0x00_0a_18_fc,
-    vbl: 4823,
     x: 4_669_304,
     y: 7193,
     yaw: 511,
     z: 8_803_270
   },
   {
+    at: 5100 / ARRIVAL_VBL_HERTZ,
     pitch: 520,
     roll: 0,
     speed: 0x00_08_19_46,
-    vbl: 5100,
     x: 4_674_715,
     y: 4296,
     yaw: 525,
     z: 8_880_923
   },
   {
+    at: 5400 / ARRIVAL_VBL_HERTZ,
     pitch: 520,
     roll: 7,
     speed: 0x00_08_18_fc,
-    vbl: 5400,
     x: 4_677_241,
     y: 3036,
     yaw: 534,
     z: 8_904_668
   },
   {
+    at: 5700 / ARRIVAL_VBL_HERTZ,
     pitch: 524,
     roll: 1,
     speed: 0x00_08_18_fc,
-    vbl: 5700,
     x: 4_679_941,
     y: 2191,
     yaw: 534,
     z: 8_920_393
   },
   {
+    at: 6000 / ARRIVAL_VBL_HERTZ,
     pitch: 534,
     roll: 0,
     speed: 0x00_07_18_fc,
-    vbl: 6000,
     x: 4_681_145,
     y: 1316,
     yaw: 534,
     z: 8_929_058
   },
   {
+    at: 6300 / ARRIVAL_VBL_HERTZ,
     pitch: 528,
     roll: -1,
     speed: 0x00_06_18_fc,
-    vbl: 6300,
     x: 4_681_525,
     y: 771,
     yaw: 523,
     z: 8_933_000
   },
   {
+    at: 6600 / ARRIVAL_VBL_HERTZ,
     pitch: 534,
     roll: 0,
     speed: 0x00_06_18_fc,
-    vbl: 6600,
     x: 4_681_735,
     y: 444,
     yaw: 523,
     z: 8_935_970
   },
   {
+    at: 6850 / ARRIVAL_VBL_HERTZ,
     pitch: 526,
     roll: -3,
     speed: 0x00_06_18_fc,
-    vbl: 6850,
     x: 4_681_897,
     y: 147,
     yaw: 516,
     z: 8_938_441
   },
   {
+    at: arrivalMoments.touchdown,
     pitch: 512,
     roll: 0,
     speed: 0x00_06_18_fc,
-    vbl: 6991,
     x: 4_681_905,
     y: 63,
     yaw: 512,
     z: 8_939_941
   },
   {
+    at:
+      arrivalMoments.touchdown +
+      (7120 - ARRIVAL_TOUCHDOWN_VBL) / ARRIVAL_VBL_HERTZ,
     pitch: 512,
     roll: 0,
     speed: 0x00_04_18_fc,
-    vbl: 7120,
     x: 4_681_905,
     y: 63,
     yaw: 512,
     z: 8_940_365
   },
   {
+    at: arrivalMoments.rest,
     pitch: 512,
     roll: 0,
     speed: 0,
-    vbl: ARRIVAL_REST_VBL,
     x: 4_681_905,
     y: 63,
     yaw: 512,
     z: 8_940_589
   },
   {
+    at: arrivalMoments.stepOut,
     pitch: 512,
     roll: 0,
     speed: 0,
-    vbl: 7332,
-    x: 4_681_905,
-    y: 63,
-    yaw: 512,
-    z: 8_940_589
-  },
-  {
-    pitch: 512,
-    roll: 0,
-    speed: 0,
-    vbl: 7355,
     x: 4_681_905,
     y: 63,
     yaw: 512,
@@ -666,27 +699,6 @@ const lerpTorus = (a: number, b: number, t: number): number => {
   return Math.round((((a + delta * t) % TORUS_SPAN) + TORUS_SPAN) % TORUS_SPAN);
 };
 
-const bracket = <T extends { readonly vbl: number }>(
-  table: readonly T[],
-  vbl: number
-): readonly [T, T, number] => {
-  if (vbl <= table[0]!.vbl) {
-    return [table[0]!, table[0]!, 0];
-  }
-  const last = table.at(-1)!;
-  if (vbl >= last.vbl) {
-    return [last, last, 0];
-  }
-  for (let index = 0; index + 1 < table.length; index += 1) {
-    const a = table[index]!;
-    const b = table[index + 1]!;
-    if (vbl <= b.vbl) {
-      return [a, b, (vbl - a.vbl) / Math.max(1, b.vbl - a.vbl)];
-    }
-  }
-  return [last, last, 0];
-};
-
 const nearestSystemBody = (
   system: GammaSystemDocument,
   eye: Vector3
@@ -734,9 +746,9 @@ export class DamoclesArrivalDirector {
   private accumulator = 0;
   private currentVbl = 0;
   private display: DamoclesDisplay = BLANK_DAMOCLES_DISPLAY;
-  private effects: DamoclesSoundEffect[] = [];
+  private effects: ArrivalEffect[] = [];
   private noiseCursor = 0;
-  private nextCueIndex = 0;
+  private readonly cues = new CueCursor(briefing);
   private started = false;
   private readonly streaks: Streak[] = [];
   private finished: boolean;
@@ -761,13 +773,17 @@ export class DamoclesArrivalDirector {
     if (this.currentVbl < ARRIVAL_DESCENT_END_VBL) {
       return 'descent';
     }
-    if (this.currentVbl < ARRIVAL_ERIS_LANDING_VBL) {
+    if (this.seconds < arrivalMoments.bodyLanding) {
       return 'space';
     }
-    if (this.currentVbl < ARRIVAL_TOUCHDOWN_VBL) {
+    if (this.seconds < arrivalMoments.touchdown) {
       return 'approach';
     }
     return 'landing';
+  }
+
+  private get seconds(): number {
+    return this.currentVbl / ARRIVAL_VBL_HERTZ;
   }
 
   get vbl(): number {
@@ -781,10 +797,10 @@ export class DamoclesArrivalDirector {
   /// The factor to scale the Body's Haze half distance by for this VBL: 1 outside the Eris
   /// approach and landing, and thinning with altitude during them (`arrivalHazeScale`).
   hazeScale(): number {
-    if (this.finished || this.currentVbl < ARRIVAL_ERIS_LANDING_VBL) {
+    if (this.finished || this.seconds < arrivalMoments.bodyLanding) {
       return 1;
     }
-    const [a, b, t] = bracket(ERIS_WAYPOINTS, this.currentVbl);
+    const [a, b, t] = sampleWaypoints(ERIS_WAYPOINTS, this.seconds);
     return arrivalHazeScale(lerp(a.y, b.y, t));
   }
 
@@ -818,7 +834,7 @@ export class DamoclesArrivalDirector {
   }
 
   /// Drain audio and console effects emitted since the last drain.
-  drainEffects(): readonly DamoclesSoundEffect[] {
+  drainEffects(): readonly ArrivalEffect[] {
     if (this.effects.length === 0) {
       return [];
     }
@@ -872,7 +888,7 @@ export class DamoclesArrivalDirector {
     if (this.finished) {
       return base;
     }
-    const vbl = this.currentVbl;
+    const seconds = this.seconds;
     const activeText =
       this.display.kind === 'scrolling'
         ? (presentedText(this.strings, this.display.id) ?? '')
@@ -896,11 +912,10 @@ export class DamoclesArrivalDirector {
       surface
     } as const;
 
-    if (vbl < ARRIVAL_DESCENT_END_VBL) {
-      const elapsedSeconds = vbl / ARRIVAL_VBL_HERTZ;
-      const whole = Math.floor(elapsedSeconds + 1e-9);
+    if (seconds < ARRIVAL_DESCENT_END_VBL / ARRIVAL_VBL_HERTZ) {
+      const whole = Math.floor(seconds + 1e-9);
       const impact: ImpactTime = {
-        fraction: Math.floor((elapsedSeconds - whole) * 32),
+        fraction: Math.floor((seconds - whole) * 32),
         seconds: ARRIVAL_START_CLOCK_SECONDS + whole
       };
       return {
@@ -938,8 +953,8 @@ export class DamoclesArrivalDirector {
       };
     }
 
-    if (vbl < ARRIVAL_ERIS_LANDING_VBL) {
-      const [a, b, t] = bracket(SPACE_WAYPOINTS, vbl);
+    if (seconds < arrivalMoments.bodyLanding) {
+      const [a, b, t] = sampleWaypoints(SPACE_WAYPOINTS, seconds);
       const position: Vector3 = {
         x: Math.round(lerp(a.x, b.x, t)),
         y: Math.round(lerp(a.y, b.y, t)),
@@ -957,11 +972,11 @@ export class DamoclesArrivalDirector {
         seconds: whole
       };
       const nearest =
-        vbl < ARRIVAL_SWEEP_START_VBL
+        seconds < ARRIVAL_SWEEP_START_VBL / ARRIVAL_VBL_HERTZ
           ? { id: 'body-18', name: 'SAPPHIRE', range: 2_073_288 }
           : nearestSystemBody(this.system, position);
       const rangeAltitude =
-        vbl < ARRIVAL_SWEEP_START_VBL
+        seconds < ARRIVAL_SWEEP_START_VBL / ARRIVAL_VBL_HERTZ
           ? UNMEASURED_ALTITUDE
           : Math.round((nearest.range / 16_384) * 0x1_00_00);
       return {
@@ -999,8 +1014,8 @@ export class DamoclesArrivalDirector {
       };
     }
 
-    // Eris atmospheric approach and runway landing (`vbl 1512..7355`).
-    const [a, b, t] = bracket(ERIS_WAYPOINTS, vbl);
+    // Hold the last waypoint while the player reads the final line.
+    const [a, b, t] = sampleWaypoints(ERIS_WAYPOINTS, seconds);
     const rawPosition: Vector3 = {
       x: lerpTorus(a.x, b.x, t),
       y: Math.round(lerp(a.y, b.y, t)),
@@ -1023,8 +1038,8 @@ export class DamoclesArrivalDirector {
           );
     // Impact Clock ticks at its ordinary 50 VBLs/second rate from Body Landing (-10165, 30 VBLs
     // into that second after the relativistic sweep) to handover (-10048 at VBL 7332).
-    const vblsOnEris = vbl - ARRIVAL_ERIS_LANDING_VBL + 30;
-    const erisSeconds = vblsOnEris / ARRIVAL_VBL_HERTZ;
+    const erisSeconds =
+      seconds - arrivalMoments.bodyLanding + 30 / ARRIVAL_VBL_HERTZ;
     const whole = Math.floor(erisSeconds + 1e-9);
     const clockSeconds = Math.min(
       ARRIVAL_HANDOVER_CLOCK_SECONDS,
@@ -1034,10 +1049,10 @@ export class DamoclesArrivalDirector {
       fraction:
         clockSeconds === ARRIVAL_HANDOVER_CLOCK_SECONDS
           ? 0
-          : Math.floor((erisSeconds - whole) * 32),
+          : Math.floor((erisSeconds - whole) * 32 + 1e-9),
       seconds: clockSeconds
     };
-    const onFoot = vbl >= ARRIVAL_LEAVE_VBL;
+    const onFoot = seconds >= arrivalMoments.stepOut;
     const classification = classifyPosition(base.surface, position);
     const island = classification.island ?? null;
     const cell = bodyCellOf(position, base.surface.grid);
@@ -1055,7 +1070,7 @@ export class DamoclesArrivalDirector {
       craft: onFoot
         ? null
         : {
-            contact: vbl >= ARRIVAL_TOUCHDOWN_VBL ? 0x3f : 0,
+            contact: seconds >= arrivalMoments.touchdown ? 0x3f : 0,
             held: null,
             panelSpeed,
             slot: ARRIVAL_CRAFT_SLOT,
@@ -1088,13 +1103,24 @@ export class DamoclesArrivalDirector {
   private stepOneVbl(): void {
     if (!this.started) {
       this.started = true;
-      this.effects.push({ cue: 'descent-start', type: 'sound-request' });
+      this.effects.push({ at: 0, cue: 'descent-start', type: 'sound-request' });
     }
     if (this.currentVbl < ARRIVAL_DESCENT_END_VBL) {
       this.stepStreaks();
-      this.effects.push({ cue: 'descent-step', type: 'sound-request' });
-    } else if (this.currentVbl === ARRIVAL_DESCENT_END_VBL) {
-      this.effects.push({ cue: 'descent-end', type: 'sound-request' });
+      this.effects.push({
+        at: this.seconds,
+        cue: 'descent-step',
+        type: 'sound-request'
+      });
+    }
+    this.currentVbl += 1;
+    const seconds = this.seconds;
+    if (this.currentVbl === ARRIVAL_DESCENT_END_VBL) {
+      this.effects.push({
+        at: seconds,
+        cue: 'descent-end',
+        type: 'sound-request'
+      });
     }
 
     // Advance the Damocles Display's 8-pixel-per-VBL scroll.
@@ -1103,23 +1129,16 @@ export class DamoclesArrivalDirector {
       this.display = advanceDisplay(this.display, text);
     }
 
-    // Fire any `script070110` message or clearing blank line scheduled for this VBL.
-    while (this.nextCueIndex < SCRIPT_SCHEDULE.length) {
-      const cue = SCRIPT_SCHEDULE[this.nextCueIndex]!;
-      if (cue.vbl > this.currentVbl) {
-        break;
+    this.cues.through(seconds, ({ at, value: id }) => {
+      if (id === null) {
+        this.finished = true;
+        this.display = BLANK_DAMOCLES_DISPLAY;
+        return;
       }
-      this.nextCueIndex += 1;
-      const text = presentedText(this.strings, cue.id) ?? '';
-      this.display = startDisplay(cue.id, beneathOf(this.display));
-      this.effects.push({ text, type: 'message' });
-    }
-
-    this.currentVbl += 1;
-    if (this.currentVbl >= ARRIVAL_TOTAL_VBLS) {
-      this.finished = true;
-      this.display = BLANK_DAMOCLES_DISPLAY;
-    }
+      const text = presentedText(this.strings, id) ?? '';
+      this.display = startDisplay(id, beneathOf(this.display));
+      this.effects.push({ at, text, type: 'message' });
+    });
   }
 
   private nextNoise(): number {
@@ -1173,10 +1192,7 @@ export interface DamoclesArrivalFrameHost {
   readonly arrival: DamoclesArrivalDirector;
   readonly canAdvance: () => boolean;
   readonly clock: FixedStepClock;
-  readonly onArrivalEffects: (
-    effects: readonly DamoclesSoundEffect[],
-    at: number
-  ) => void;
+  readonly onArrivalEffects: (effects: readonly ArrivalEffect[]) => void;
   readonly onHandover: () => void;
   readonly onSessionStep: (seconds: number) => void;
 }
@@ -1191,6 +1207,10 @@ export const stepDamoclesFrame = (
   host: DamoclesArrivalFrameHost,
   timestamp: number
 ): { readonly handedOver: boolean; readonly steps: number } => {
+  if (host.arrival.isActive() && !host.canAdvance()) {
+    host.clock.reset();
+    return { handedOver: false, steps: 0 };
+  }
   let handedOver = false;
   const steps = host.clock.frame(timestamp, seconds => {
     if (!host.canAdvance() || handedOver) {
@@ -1201,10 +1221,7 @@ export const stepDamoclesFrame = (
         handedOver = true;
         host.arrival.drainEffects();
       } else {
-        host.onArrivalEffects(
-          host.arrival.drainEffects(),
-          host.arrival.vbl / ARRIVAL_VBL_HERTZ
-        );
+        host.onArrivalEffects(host.arrival.drainEffects());
       }
       return;
     }

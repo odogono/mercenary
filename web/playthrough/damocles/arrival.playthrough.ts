@@ -9,7 +9,7 @@ import { recordRun } from './run.ts';
 
 const ID = 'arrival';
 const TITLE = 'The recovered Arrival and script070110 briefing';
-/// Full Arrival runs ~147 s at 50 Hz, plus skip and reload checks.
+/// Full Arrival runs ~150 s at 50 Hz, plus skip and reload checks.
 const MINUTES = 6;
 
 test(`Evidence Playthrough: ${TITLE}`, async ({ page }, testInfo) => {
