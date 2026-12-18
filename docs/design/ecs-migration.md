@@ -35,7 +35,7 @@ Allow roughly **26–52 engineer-weeks** across both repositories, including int
 | Retiring old code and simplifying persistence | 1–2 | Demonstrating Save compatibility once comparison code is removed |
 | Live reload | 2–4 | Preserving changes made during play and detecting incompatible active Runs |
 
-Re-estimate at the end of phase 1 using the actual cost of the Site Ledger migration. Re-estimate again at the end of phase 2 using the reuse achieved across all three Titles.
+The [Phase 1 verification](ecs-site-ledger-verification.md) supports proceeding with conditions. Within the five feature phases above, budget **3 engineer-weeks for Phase 2** (2 optimistic, 5 conservative) for Resident identity, Object Residence and the Carried Stack across all three Titles. Reuse Targ’s replacement lifecycle and benchmark, then measure the costs of bulk changes and each sequel’s persistence adapter. Re-estimate the remaining phases using observed reuse after Phase 2.
 
 ## First production change
 
