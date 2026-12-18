@@ -8,7 +8,11 @@ import { IDLE } from '../gameCore/index.ts';
 import { fetchAssets, fetchReader, load } from '../payload/load.ts';
 import { FrameRenderer } from '../rendering/renderer.ts';
 import { endingKey } from '../session/ending.ts';
-import type { PresentationEvent, SessionSnapshot } from '../session/index.ts';
+import {
+  reportWorldCleanupFailure,
+  type PresentationEvent,
+  type SessionSnapshot
+} from '../session/index.ts';
 import { createTargOrrery, skyStateAt, targOrreryFor } from '../sky/index.ts';
 import { fetchTargSystem } from '../sky/system.ts';
 import { TargPresentationClock, formatTargTime } from '../sky/time.ts';
@@ -68,6 +72,7 @@ import {
   hazeScaleOf,
   titlePreferences
 } from './preferences.ts';
+import { SessionReplacement } from './replacement.ts';
 import {
   createSessionResumePersistence,
   readSessionResume,
@@ -86,7 +91,8 @@ import { ALL_SLOTS, createSavePersistence, slotStorageKey } from './saves.ts';
 import {
   createWalkabout,
   requiredSettings,
-  saveEnvironment
+  saveEnvironment,
+  type Walkabout
 } from './session.ts';
 import { installSettingsView } from './settingsView.ts';
 import { installStorageWatch } from './storage.ts';
@@ -248,6 +254,7 @@ try {
     locks: browserLocks,
     onLost: () => handleOwnershipLost()
   });
+  const replacement = new SessionReplacement();
   const ownershipOutcome = await ownership.claim();
   const recover = () =>
     restoreSessionResume(readSessionResume(storage, environment), saved =>
@@ -255,12 +262,12 @@ try {
     );
   const resumeRead =
     ownershipOutcome.kind === 'owned'
-      ? recover()
+      ? await recover()
       : ({ kind: 'empty' } as const);
   const initial =
     resumeRead.kind === 'restored'
       ? resumeRead.session
-      : createWalkabout(bundle, settings);
+      : await createWalkabout(bundle, settings);
   let session = initial.session;
   let world = initial.world;
   let names = objectNamesOf(world.objects);
@@ -320,8 +327,10 @@ try {
   let frameSeconds = 0;
   let lastFrame: number | undefined;
   const bensonTranscript = new BensonMessageTranscript(snapshot.bensonMessage);
-  const scriptsOf = (): NonNullable<typeof session.benson> => {
-    const scripts = session.benson;
+  const scriptsOf = (
+    target: Walkabout['session']
+  ): NonNullable<typeof session.benson> => {
+    const scripts = target.benson;
     if (scripts === undefined) {
       throw new Error('the browser walkabout has no Benson Scripts to present');
     }
@@ -340,18 +349,21 @@ try {
   ///
   /// Only a session still inside the opening script's own commentary goes back into the
   /// Arrival; everything else is a game already under way.
-  const arrivalEntryFor = (fresh: boolean): ArrivalEntry => {
+  const arrivalEntryFor = (
+    fresh: boolean,
+    target: Walkabout['session']
+  ): ArrivalEntry => {
     if (fresh) {
       return { kind: 'fresh' };
     }
-    const scripts = scriptsOf();
+    const scripts = scriptsOf(target);
     return ArrivalDirector.entryFor(
       milestones,
       scripts.activeMessageText,
-      session.talk?.speaker === OPENING
+      target.talk?.speaker === OPENING
     );
   };
-  const makeArrival = (fresh: boolean): ArrivalDirector =>
+  const makeArrival = (fresh: boolean, target = session): ArrivalDirector =>
     new ArrivalDirector({
       bridge: {
         // One fixed step, exactly as the frame loop takes one, so that skipping the Arrival
@@ -363,7 +375,7 @@ try {
         },
         playingMessage: () => session.benson?.activeMessageText
       },
-      entry: arrivalEntryFor(fresh),
+      entry: arrivalEntryFor(fresh, target),
       milestones,
       pacing: arrivalPacing
     });
@@ -490,7 +502,11 @@ try {
   /// its keyboard buffer while play is frozen and reads one per pass afterwards (ADR 0091).
   const heldActions: (() => PresentedAction)[] = [];
   const performAndRefresh = (action: () => PresentedAction): void => {
-    if (!ownership.mayAdvance() || session.failure !== undefined) {
+    if (
+      replacement.pending ||
+      !ownership.mayAdvance() ||
+      session.failure !== undefined
+    ) {
       return;
     }
     if (snapshot.doorwayTransition !== undefined) {
@@ -591,10 +607,11 @@ try {
     release,
     surface
   });
-  if (ownershipOutcome.kind === 'blocked') {
+  if (!ownership.mayAdvance()) {
     menu.show('ownership');
   }
   handleOwnershipLost = () => {
+    replacement.invalidate();
     sound.resetFromSnapshot(snapshot);
     sound.suspend();
     release();
@@ -623,23 +640,43 @@ try {
           : 'none'
   });
 
-  const replaceWalkabout = (
-    restored = createWalkabout(bundle, settings),
-    resumed = false
-  ): void => {
-    session = restored.session;
-    showFailure(undefined);
-    resumePersistence = makeResumePersistence();
-    world = restored.world;
-    names = objectNamesOf(world.objects);
-    snapshot = session.snapshot;
-    targClock.reset();
-    sound.resetFromSnapshot(snapshot);
-    opening = restored.opening;
-    // A New Game plays the Departure and the Arrival again; a restored Save is a game already
-    // under way, so it gets whatever is left of the Arrival, which is normally none of it.
-    departure = makeDeparture(resumed ? 'done' : 'carousel');
-    arrival = makeArrival(!resumed);
+  const prepareWalkabout = (
+    restored: Walkabout | undefined,
+    resumed: boolean
+  ) => {
+    if (restored === undefined) {
+      // Takeover of an invalid record leaves it protected until Load or New Game.
+      const protectedResume = makeResumePersistence(true);
+      return () => {
+        resumePersistence = protectedResume;
+      };
+    }
+    const nextSnapshot = restored.session.snapshot;
+    const nextPersistence = makeResumePersistence();
+    const nextNames = objectNamesOf(restored.world.objects);
+    const nextDeparture = makeDeparture(resumed ? 'done' : 'carousel');
+    const nextArrival = makeArrival(!resumed, restored.session);
+    return () => {
+      const previous = session;
+      session = restored.session;
+      world = restored.world;
+      names = nextNames;
+      snapshot = nextSnapshot;
+      resumePersistence = nextPersistence;
+      opening = restored.opening;
+      departure = nextDeparture;
+      arrival = nextArrival;
+      heldActions.length = 0;
+      void previous.close().catch(reportWorldCleanupFailure);
+      targClock.reset();
+      showFailure(undefined);
+      try {
+        sound.resetFromSnapshot(snapshot);
+      } catch (error) {
+        notices.audioUnavailable();
+        globalThis.reportError(error);
+      }
+    };
   };
 
   /// Commit the Destination the carousel is on. The journey begins; the Arrival waits at its end.
@@ -661,17 +698,31 @@ try {
       clock.reset();
     });
 
+  const replace = (saved?: Parameters<typeof createWalkabout>[2]) =>
+    replacement.run(
+      ownership.mayAdvance,
+      () => {
+        release();
+        return createWalkabout(bundle, settings, saved);
+      },
+      candidate => {
+        const commit = prepareWalkabout(candidate, saved !== undefined);
+        return () => {
+          commit();
+          bensonTranscript.synchronize(snapshot.bensonMessage);
+          checkpointChangedResume();
+          menu.show('none');
+        };
+      }
+    );
+
   const persistence = createSavePersistence({
     capture: captureSettled,
     environment,
     release,
-    restore: (savedSnapshot, slot) => {
-      replaceWalkabout(createWalkabout(bundle, settings, savedSnapshot), true);
-      bensonTranscript.synchronize(snapshot.bensonMessage);
+    restore: async (savedSnapshot, slot) => {
+      await replace(savedSnapshot);
       shellConsole.write(BensonMessageTranscript.loaded(slot));
-      checkpointChangedResume();
-      // A restored Save is a new moment to play, so the menu steps out of the way.
-      menu.show('none');
     },
     storage
   });
@@ -696,6 +747,7 @@ try {
         snapshot = session.snapshot;
         sound.present({ events, snapshot });
       },
+      reportLoad: lines => shellConsole.write(lines),
       session: () => session,
       setTime: secondsOfDay =>
         targClock.set(session.snapshot.elapsed, secondsOfDay),
@@ -718,7 +770,13 @@ try {
         deps: Parameters<typeof executeConsoleCommand>[1]
       ) => {
         try {
+          if (replacement.pending || !ownership.mayAdvance()) {
+            return ['Session unavailable'];
+          }
           const result = executeConsoleCommand(command, deps);
+          if (command.kind === 'load') {
+            return result;
+          }
           presentSettled();
           checkpointChangedResume();
           return result;
@@ -754,12 +812,10 @@ try {
 
   const newGameButton = chrome.newGame;
   const newGame = createNewGameAction(() => {
-    release();
-    replaceWalkabout();
-    bensonTranscript.synchronize(snapshot.bensonMessage);
-    shellConsole.write(BensonMessageTranscript.newGame());
-    checkpointChangedResume();
-    menu.show('none');
+    void replace().then(
+      () => shellConsole.write(BensonMessageTranscript.newGame()),
+      error => notices.failed(String(error))
+    );
   });
   const refreshNewGame = (): void => {
     newGameButton.textContent = newGame.armed()
@@ -779,41 +835,59 @@ try {
   const takeOverButton = chrome.takeOver;
   takeOverButton.addEventListener('click', async () => {
     takeOverButton.disabled = true;
-    const yielded = await takeover.requestCooperativeTakeover();
-    let outcome = yielded
-      ? await ownership.claim()
-      : await ownership.takeOver();
-    if (outcome.kind === 'blocked') {
-      outcome = await ownership.takeOver();
-    }
-    if (outcome.kind === 'owned') {
-      const recovered = recover();
-      notices.dismiss();
-      if (recovered.kind === 'restored') {
-        replaceWalkabout(recovered.session, true);
-        bensonTranscript.synchronize(snapshot.bensonMessage);
-        notices.synchronize(snapshot.bensonMessage);
-        notices.resumed();
-      } else {
-        if (recovered.kind === 'invalid') {
-          resumePersistence = makeResumePersistence(true);
-        } else {
-          replaceWalkabout();
-        }
-        bensonTranscript.synchronize(snapshot.bensonMessage);
-        notices.synchronize(snapshot.bensonMessage);
-        if (recovered.kind === 'invalid') {
-          notices.couldNotResume(recovered.reason);
-        } else if (recovered.kind === 'unavailable') {
-          notices.failed(recovered.reason);
-        }
+    try {
+      const yielded = await takeover.requestCooperativeTakeover();
+      let outcome = yielded
+        ? await ownership.claim()
+        : await ownership.takeOver();
+      if (outcome.kind === 'blocked') {
+        outcome = await ownership.takeOver();
       }
-      chromePages.ownership.querySelector<HTMLElement>(
-        '.chrome-title'
-      )!.textContent = 'SESSION ACTIVE IN ANOTHER TAB';
-      menu.show('none');
+      if (outcome.kind === 'owned') {
+        await replacement.run(
+          ownership.mayAdvance,
+          async () => {
+            const recovered = await recover();
+            const candidate =
+              recovered.kind === 'restored'
+                ? recovered.session
+                : recovered.kind === 'invalid'
+                  ? undefined
+                  : await createWalkabout(bundle, settings);
+            return { candidate, recovered, session: candidate?.session };
+          },
+          ({ candidate, recovered }) => {
+            const commit = prepareWalkabout(
+              candidate,
+              recovered.kind === 'restored'
+            );
+            return () => {
+              commit();
+              notices.dismiss();
+              bensonTranscript.synchronize(snapshot.bensonMessage);
+              notices.synchronize(snapshot.bensonMessage);
+              if (recovered.kind === 'restored') {
+                notices.resumed();
+              }
+              if (recovered.kind === 'invalid') {
+                notices.couldNotResume(recovered.reason);
+              }
+              if (recovered.kind === 'unavailable') {
+                notices.failed(recovered.reason);
+              }
+            };
+          }
+        );
+        chromePages.ownership.querySelector<HTMLElement>(
+          '.chrome-title'
+        )!.textContent = 'SESSION ACTIVE IN ANOTHER TAB';
+        menu.show('none');
+      }
+    } catch (error) {
+      notices.failed(String(error));
+    } finally {
+      takeOverButton.disabled = false;
     }
-    takeOverButton.disabled = false;
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -836,6 +910,7 @@ try {
       chromeHasKeyboard(state) ||
       interaction === undefined ||
       pointer === undefined ||
+      replacement.pending ||
       !ownership.mayAdvance()
     ) {
       return undefined;
@@ -881,7 +956,9 @@ try {
       case 'opening-held':
         return;
       case 'opening':
-        commitDestination();
+        if (!replacement.pending) {
+          commitDestination();
+        }
         event.preventDefault();
         return;
       case 'escape': {
@@ -904,7 +981,7 @@ try {
         event.preventDefault();
         return;
       case 'game':
-        if (controls.keyDown(event)) {
+        if (replacement.pending || controls.keyDown(event)) {
           event.preventDefault();
         }
     }
@@ -941,6 +1018,7 @@ try {
           state.console === 'closed' &&
           state.layer === 'none' &&
           state.opening === 'none' &&
+          !replacement.pending &&
           ownership.mayAdvance()
         );
       },
@@ -1132,13 +1210,17 @@ try {
   const frame = (timestamp: number): void => {
     // The pads are read before the steps, as a key event arrives before them, and Start is
     // Escape from play.
-    if (controls.pollPads(connectedPads(navigator), routePad(routerState()))) {
+    if (
+      !replacement.pending &&
+      controls.pollPads(connectedPads(navigator), routePad(routerState()))
+    ) {
       menu.show('menu');
     }
     // The System Menu pauses the session rather than hiding it: the frame keeps being drawn, so
     // the player can see what they are about to return to, but no time passes.
     if (
       menu.layer() === 'none' &&
+      !replacement.pending &&
       ownership.mayAdvance() &&
       session.failure === undefined
     ) {

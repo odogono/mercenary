@@ -44,7 +44,7 @@ for (const title of ['targ', 'damocles', 'dion']) {
     const heapDeltaBytes = (await heap()) - before;
     const { actual, expected, ...timing } = await page.evaluate(async () => {
       const bench = await window.benchmark;
-      return { createMs: bench.createMs, ...bench.finish() };
+      return { createMs: bench.createMs, ...(await bench.finish()) };
     });
     expect(actual).toEqual(expected);
     const metrics = Object.fromEntries(

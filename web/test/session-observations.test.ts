@@ -83,22 +83,22 @@ const content = (): SessionContent => ({
   underground: undefined
 });
 
-const session = (): GameplaySession =>
-  new GameplaySession(
+const session = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     content(),
     playerState({ position: { x: 0, y: 0, z: 0 } })
   );
 
 describe('the semantic observations a Gameplay Session answers with', () => {
-  test('carries the schema version the lab decodes against', () => {
-    expect(session().observations().schemaVersion).toBe(
+  test('carries the schema version the lab decodes against', async () => {
+    expect((await session()).observations().schemaVersion).toBe(
       SEMANTIC_OBSERVATION_SCHEMA_VERSION
     );
     expect(SEMANTIC_OBSERVATION_SCHEMA_VERSION).toBe(2);
   });
 
-  test('answers the combat vocabulary a session that has not fought', () => {
-    const { observations } = session().observations();
+  test('answers the combat vocabulary a session that has not fought', async () => {
+    const { observations } = (await session()).observations();
 
     // Real values, not placeholders: nothing has been destroyed, no counter
     // has moved, no Effect Slot is occupied, and no mover is installed over
@@ -111,8 +111,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     expect(observations['mover']).toBe(-1);
   });
 
-  test('answers only values the lab can hold', () => {
-    const { observations } = session().observations();
+  test('answers only values the lab can hold', async () => {
+    const { observations } = (await session()).observations();
     for (const [id, value] of Object.entries(observations)) {
       expect(
         typeof value === 'boolean' ||
@@ -123,8 +123,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     }
   });
 
-  test('describes an opening session', () => {
-    const { observations } = session().observations();
+  test('describes an opening session', async () => {
+    const { observations } = (await session()).observations();
     expect(observations['room']).toBe(0);
     expect(observations['occupancy']).toBe(0x80);
     expect(observations['credits']).toBe(0);
@@ -142,8 +142,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     expect(observations['messagePlaying']).toBeFalse();
   });
 
-  test('names every payload slot once, in ascending order', () => {
-    const { observations } = session().observations();
+  test('names every payload slot once, in ascending order', async () => {
+    const { observations } = (await session()).observations();
     const slots = Object.keys(observations)
       .filter(id => id.startsWith('objectRoom.'))
       .map(id => Number(id.slice('objectRoom.'.length)));
@@ -157,8 +157,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     expect(observations['objectRoom.22']).toBe(0xff);
   });
 
-  test('reports carried objects in the order they were picked up', () => {
-    const gameplay = session();
+  test('reports carried objects in the order they were picked up', async () => {
+    const gameplay = await session();
     gameplay.carry(21);
     gameplay.carry(20);
     const { observations } = gameplay.observations();
@@ -166,14 +166,14 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     expect(observations['objectRoom.21']).toBe(0xff);
   });
 
-  test('reads the balance the session owns', () => {
-    const gameplay = session();
+  test('reads the balance the session owns', async () => {
+    const gameplay = await session();
     gameplay.adjust({ credits: 9000 });
     expect(gameplay.observations().observations['credits']).toBe(9000);
   });
 
-  test('is deterministic and leaves the session alone', () => {
-    const gameplay = session();
+  test('is deterministic and leaves the session alone', async () => {
+    const gameplay = await session();
     gameplay.carry(21);
     const before = gameplay.snapshot;
     const first = gameplay.observations();
@@ -182,8 +182,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
     expect(gameplay.snapshot).toEqual(before);
   });
 
-  test('does not leak into the Session Snapshot', () => {
-    const keys = Object.keys(session().snapshot);
+  test('does not leak into the Session Snapshot', async () => {
+    const keys = Object.keys((await session()).snapshot);
     for (const leaked of [
       'attackingShip',
       'engineFlags',
@@ -199,8 +199,8 @@ describe('the semantic observations a Gameplay Session answers with', () => {
   // is the Ending projected from it — deliberately, because a renderer has to be
   // able to tell an Ending from active play without reaching past the Snapshot
   // for the Host Callout's own state.
-  test('reaches the Session Snapshot only as a projected Ending', () => {
-    expect(session().snapshot.ending).toEqual({ kind: 'activePlay' });
+  test('reaches the Session Snapshot only as a projected Ending', async () => {
+    expect((await session()).snapshot.ending).toEqual({ kind: 'activePlay' });
   });
 });
 

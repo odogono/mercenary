@@ -74,7 +74,7 @@ export class LegalRoute {
       new TextTable(bundle.text),
       bensonPacing(settings)
     );
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       sessionContent(
         world,
         bundle,

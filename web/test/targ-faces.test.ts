@@ -234,8 +234,8 @@ describe('Targ Geometry Asset faces', () => {
     expect(beyond.faces).toEqual([]);
   });
 
-  test('both Presentation Presets plan identical coloured face batches indoors', () => {
-    const session = new GameplaySession(
+  test('both Presentation Presets plan identical coloured face batches indoors', async () => {
+    const session = await GameplaySession.create(
       sessionContent(world, bundle, undefined),
       openingPlayer()
     );

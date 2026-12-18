@@ -19,7 +19,7 @@ import type {
   WireframeGlow,
   WireframeWeight
 } from './preferences.ts';
-import type { SavePersistence, SaveSlot } from './saves.ts';
+import type { SaveOutcome, SavePersistence, SaveSlot } from './saves.ts';
 import type { TypefaceId } from './typography.ts';
 
 /// One understood command line.
@@ -459,6 +459,7 @@ export interface ConsoleDeps extends ConsoleParseContext, ConsoleSettingHost {
   readonly pads?: () => readonly (PadDescription | null)[];
   readonly persistence: SavePersistence;
   readonly present?: (events: readonly PresentationEvent[]) => void;
+  readonly reportLoad?: (lines: readonly string[]) => void;
   readonly session: () => GameplaySession;
   readonly setTime: (secondsOfDay: number) => void;
   /// The presentation-only Weather override (ADR 0090), and the `weather` reply.
@@ -724,7 +725,7 @@ export const executeConsoleCommand = (
     case 'save':
       return saveToSlot(deps.persistence, command.slot, command.confirm);
     case 'load':
-      return loadFromSlot(deps.persistence, command.slot);
+      return loadFromSlot(deps.persistence, command.slot, deps.reportLoad);
   }
 };
 
@@ -761,12 +762,19 @@ export const saveToSlot = (
 /// `load <slot>`, as every Title's console reports it.
 export const loadFromSlot = (
   persistence: SavePersistence,
-  slot: SaveSlot
+  slot: SaveSlot,
+  report?: (lines: readonly string[]) => void
 ): readonly string[] => {
   const outcome = persistence.load(slot);
-  return outcome.kind === 'done'
-    ? [`restored slot ${slot}`]
-    : [`load refused: ${describeOutcome(outcome)}`];
+  const describe = (result: SaveOutcome) =>
+    result.kind === 'done'
+      ? [`restored slot ${slot}`]
+      : [`load refused: ${describeOutcome(result)}`];
+  if (outcome.kind === 'pending') {
+    void outcome.completed.then(result => report?.(describe(result)));
+    return [];
+  }
+  return describe(outcome);
 };
 
 export const applySetting = (

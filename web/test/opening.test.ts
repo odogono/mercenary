@@ -34,8 +34,8 @@ const CAPTURED_MECHANOID = 12;
 const STARTS_SCRIPT = 4;
 const BRIEFING = 102;
 
-const newGame = (): GameplaySession =>
-  createWalkabout(bundle, settings).session;
+const newGame = async (): Promise<GameplaySession> =>
+  (await createWalkabout(bundle, settings)).session;
 
 const shown = (session: GameplaySession): readonly string[] =>
   session.talk!.shown;
@@ -98,8 +98,8 @@ const credits = (session: GameplaySession): number =>
   session.observations().observations['credits'] as number;
 
 describe('the opening', () => {
-  test('plays the Arrival’s beats, in order, as Benson Script 0 wrote them', () => {
-    const session = newGame();
+  test('plays the Arrival’s beats, in order, as Benson Script 0 wrote them', async () => {
+    const session = await newGame();
     afterLine(session, milestones.statusReport);
     // Benson's blank lines clear the display between beats.
     const [crash, returning, manual, verdict, status] = shown(session).filter(
@@ -114,8 +114,8 @@ describe('the opening', () => {
     expect(milestones.verdicts).toContain(verdict!);
   });
 
-  test('arms the Dart, the ship and the captured Mechanoid to start their own Benson Scripts', () => {
-    const session = newGame();
+  test('arms the Dart, the ship and the captured Mechanoid to start their own Benson Scripts', async () => {
+    const session = await newGame();
     session.advance(FRAME);
     const flags = new Map(session.captureSaveSnapshot().objectFlags);
     for (const slot of [DART, SHIP, CAPTURED_MECHANOID]) {
@@ -123,8 +123,8 @@ describe('the opening', () => {
     }
   });
 
-  test('sells the Dart for a Y, and the Dart’s own script then passes on a job offer', () => {
-    const session = newGame();
+  test('sells the Dart for a Y, and the Dart’s own script then passes on a job offer', async () => {
+    const session = await newGame();
     const before = credits(session);
     atOffer(session);
     session.input('KeyY');
@@ -139,15 +139,15 @@ describe('the opening', () => {
     untilBenson(session, 'MESSAGE FROM PALYARS');
   });
 
-  test('lets the Dart’s own script scold a player who takes it unpaid', () => {
-    const session = newGame();
+  test('lets the Dart’s own script scold a player who takes it unpaid', async () => {
+    const session = await newGame();
     atOffer(session);
     boardDart(session);
     untilBenson(session, 'PALYAR SHIP ATTACKING');
   });
 
-  test('boarding the unpaid Dart cancels a Y buffered during the offer', () => {
-    const session = newGame();
+  test('boarding the unpaid Dart cancels a Y buffered during the offer', async () => {
+    const session = await newGame();
     const before = credits(session);
     untilBenson(session, 'DO YOU WANT TO BUY?');
     session.input('KeyY');
@@ -157,18 +157,18 @@ describe('the opening', () => {
     expect(shown(session)).not.toContain('TRANSACTION COMPLETED');
   });
 
-  test('tells a player who spoke up but didn’t buy that it will be a long walk', () => {
-    const session = newGame();
+  test('tells a player who spoke up but didn’t buy that it will be a long walk', async () => {
+    const session = await newGame();
     atOffer(session);
     advance(session, 6);
     session.input('KeyQ');
     afterLine(session, 'IT WILL BE A LONG WALK');
     expect(shown(session)).not.toContain('IS ANYBODY THERE');
-    expect(credits(session)).toBe(credits(newGame()));
+    expect(credits(session)).toBe(credits(await newGame()));
   });
 
-  test('calls out to a silent player, and starts again once one answers', () => {
-    const session = newGame();
+  test('calls out to a silent player, and starts again once one answers', async () => {
+    const session = await newGame();
     afterLine(session, 'IS ANYBODY THERE');
     session.input('KeyQ');
     afterLine(session, 'AH, YOU ARE BACK');
@@ -176,8 +176,8 @@ describe('the opening', () => {
     afterLine(session, 'DO YOU WANT TO BUY?');
   });
 
-  test('leaves Benson free for other scripts once the pitch is over', () => {
-    const session = newGame();
+  test('leaves Benson free for other scripts once the pitch is over', async () => {
+    const session = await newGame();
     atOffer(session);
     session.input('KeyY');
     afterLine(session, 'TRANSACTION COMPLETED');
@@ -187,26 +187,24 @@ describe('the opening', () => {
     afterLine(session, 'MECHANOID BRIEFING ROOM');
   });
 
-  test('restored mid-beat, is still the opening speaking', () => {
-    const session = newGame();
+  test('restored mid-beat, is still the opening speaking', async () => {
+    const session = await newGame();
     advanceUntil(
       session,
       () =>
         session.benson!.activeMessageText === milestones.crashImminent &&
         session.benson!.messagePlaying
     );
-    const restored = createWalkabout(
-      bundle,
-      settings,
-      session.captureSaveSnapshot()
+    const restored = (
+      await createWalkabout(bundle, settings, session.captureSaveSnapshot())
     ).session;
     expect(restored.benson!.activeMessageText).toBe(milestones.crashImminent);
     expect(restored.talk!.speaker).toBe(OPENING);
     afterLine(restored, milestones.statusReport);
   });
 
-  test('saves under the Talk Script bound after ten minutes of calling out', () => {
-    const session = newGame();
+  test('saves under the Talk Script bound after ten minutes of calling out', async () => {
+    const session = await newGame();
     const fresh = session.captureSaveSnapshot().talk!.group.length;
     afterLine(session, 'WHERE ARE YOU');
     advance(session, 600);

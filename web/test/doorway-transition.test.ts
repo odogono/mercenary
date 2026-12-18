@@ -145,11 +145,11 @@ describe('the Doorway Transition direction', () => {
 });
 
 /// A session standing at Room 1's Doorway to Room 88, walking into it.
-const atTheDoorway = (
+const atTheDoorway = async (
   transitions: boolean,
   direction: DoorwayWipeDirection = 'up'
-): GameplaySession => {
-  const session = new GameplaySession(
+): Promise<GameplaySession> => {
+  const session = await GameplaySession.create(
     content,
     openingPlayer(),
     new BensonChannel(new TextTable(bundle.text!))
@@ -175,11 +175,11 @@ const maxY = (vertices: Float32Array): number =>
 
 describe('taking a Doorway in the Gameplay Session', () => {
   for (const direction of ['up', 'down'] as const) {
-    test(`${direction} changes the wipe and releases movement at the measured times across uneven steps`, () => {
+    test(`${direction} changes the wipe and releases movement at the measured times across uneven steps`, async () => {
       const up = direction === 'up';
       const change = (up ? 33 : 25) / 60;
       const end = (up ? 54 : 58) / 60;
-      const session = atTheDoorway(true, direction);
+      const session = await atTheDoorway(true, direction);
       const start = session.advance(FRAME).snapshot;
       expect(start.doorwayTransition).toMatchObject({
         direction,
@@ -205,8 +205,8 @@ describe('taking a Doorway in the Gameplay Session', () => {
     });
   }
 
-  test('freezes play for the whole wipe, then lets the player walk on', () => {
-    const session = atTheDoorway(true);
+  test('freezes play for the whole wipe, then lets the player walk on', async () => {
+    const session = await atTheDoorway(true);
     const { events, snapshot } = session.advance(FRAME);
     expect(events).toContainEqual({ arrived: { id: 88, kind: 'room' } });
     const transition = snapshot.doorwayTransition!;
@@ -228,8 +228,8 @@ describe('taking a Doorway in the Gameplay Session', () => {
     expect(after.player.position).not.toEqual(arrivedAt);
   });
 
-  test('is off unless asked for, so Golden Traces keep the Reference Build’s timing', () => {
-    const session = atTheDoorway(false);
+  test('is off unless asked for, so Golden Traces keep the Reference Build’s timing', async () => {
+    const session = await atTheDoorway(false);
     const first = session.advance(FRAME).snapshot;
     expect(first.location).toEqual({ id: 88, kind: 'room' });
     expect(first.doorwayTransition).toBeUndefined();
@@ -251,8 +251,8 @@ describe('the Faithful view during a Doorway Transition', () => {
     );
   };
 
-  test('splits the view: the old Room’s fill above the edge, the new Room’s lines below', () => {
-    const session = atTheDoorway(true);
+  test('splits the view: the old Room’s fill above the edge, the new Room’s lines below', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     // Into the sweep.
     session.advance(10 / 60);
@@ -292,8 +292,8 @@ describe('the Faithful view during a Doorway Transition', () => {
     );
   });
 
-  test('a downward wipe keeps the old Room’s frame below the new Room’s fill', () => {
-    const session = atTheDoorway(true);
+  test('a downward wipe keeps the old Room’s frame below the new Room’s fill', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     const base = session.snapshot;
     const transition = base.doorwayTransition!;
@@ -326,8 +326,8 @@ describe('the Faithful view during a Doorway Transition', () => {
     expect(maxY(cover[0]!.vertices)).toBeCloseTo(boundary(2 + 4 * 15), 3);
   });
 
-  test('a dark Room’s wipe is black on black', () => {
-    const session = atTheDoorway(true);
+  test('a dark Room’s wipe is black on black', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     const base = session.snapshot;
     const dark = { background: 0, dark: true, foreground: 0, lineColour: 0 };
@@ -360,7 +360,9 @@ describe('the Faithful view during a Doorway Transition', () => {
 
 describe('the Enhanced view during a Doorway Transition', () => {
   const size = { height: 480, width: 640 };
-  const enhanced = (snapshot: ReturnType<typeof atTheDoorway>['snapshot']) =>
+  const enhanced = (
+    snapshot: Awaited<ReturnType<typeof atTheDoorway>>['snapshot']
+  ) =>
     planTargFrame(
       world,
       snapshot,
@@ -392,8 +394,8 @@ describe('the Enhanced view during a Doorway Transition', () => {
     return { colour: Array.from(vertices.slice(3, 6)), lowest };
   };
 
-  test('an upward wipe edges the old Room’s backdrop up over the new Room, shaded', () => {
-    const session = atTheDoorway(true);
+  test('an upward wipe edges the old Room’s backdrop up over the new Room, shaded', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     session.advance(10 / 60);
     const snapshot = session.snapshot;
@@ -417,8 +419,8 @@ describe('the Enhanced view during a Doorway Transition', () => {
     );
   });
 
-  test('a downward wipe shows the old Room under the new Room’s backdrop', () => {
-    const session = atTheDoorway(true);
+  test('a downward wipe shows the old Room under the new Room’s backdrop', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     const base = session.snapshot;
     const transition = base.doorwayTransition!;
@@ -451,8 +453,8 @@ describe('the Enhanced view during a Doorway Transition', () => {
     ]);
   });
 
-  test('draws no cover once the sweep has passed', () => {
-    const session = atTheDoorway(true);
+  test('draws no cover once the sweep has passed', async () => {
+    const session = await atTheDoorway(true);
     session.advance(FRAME);
     session.advance(40 / 60);
     expect(session.snapshot.doorwayTransition!.wipe.coverRows).toBe(0);

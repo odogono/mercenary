@@ -82,7 +82,7 @@ describe('the Shrine as a Talk Script', () => {
     ]);
     expect(flags(route, ENERGY_CRYSTAL) & FIXED).toBe(FIXED);
 
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot(),
@@ -109,7 +109,7 @@ describe('the Shrine as an Authored Asset', () => {
       bundle: await withAssets(),
       talk: scripts()
     });
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       after.session.content,
       after.session.benson,
       snapshot,

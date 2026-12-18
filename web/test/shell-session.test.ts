@@ -28,9 +28,8 @@ describe('the live browser Gameplay Session', () => {
       return readPayloadFile(name).catch(() => undefined);
     });
     expect(requested).not.toContain('benson.json');
-    const session = createWalkabout(
-      live,
-      requiredSettings(settingsText)
+    const session = (
+      await createWalkabout(live, requiredSettings(settingsText))
     ).session;
     expect('program' in session.benson!).toBe(false);
     for (let seconds = 0; seconds < 20; seconds += 0.02) {
@@ -39,8 +38,8 @@ describe('the live browser Gameplay Session', () => {
     expect(session.talk!.shown).toContain('CRASH IMMINENT,');
   });
 
-  test('hands a new game what its Talk Scripts settled as they began', () => {
-    const walkabout = createWalkabout(
+  test('hands a new game what its Talk Scripts settled as they began', async () => {
+    const walkabout = await createWalkabout(
       bundle,
       requiredSettings(settingsText),
       undefined,
@@ -58,8 +57,11 @@ describe('the live browser Gameplay Session', () => {
     expect(walkabout.session.takeSettled().events).toEqual([]);
   });
 
-  test('starts the opening on foot at the captured surface Pose', () => {
-    const walkabout = createWalkabout(bundle, requiredSettings(settingsText));
+  test('starts the opening on foot at the captured surface Pose', async () => {
+    const walkabout = await createWalkabout(
+      bundle,
+      requiredSettings(settingsText)
+    );
 
     expect(walkabout.session.snapshot.location).toEqual({ kind: 'surface' });
     expect(walkabout.session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
@@ -74,12 +76,12 @@ describe('the live browser Gameplay Session', () => {
   });
 
   for (const document of ['flight', 'text', 'interaction'] as const) {
-    test(`refuses a Data Payload without its ${document} document`, () => {
+    test(`refuses a Data Payload without its ${document} document`, async () => {
       const incomplete = { ...bundle, [document]: undefined } as Bundle;
 
-      expect(() =>
+      await expect(
         createWalkabout(incomplete, requiredSettings(settingsText))
-      ).toThrow(`${document}.json`);
+      ).rejects.toThrow(`${document}.json`);
     });
   }
 
@@ -93,12 +95,12 @@ describe('the live browser Gameplay Session', () => {
     );
   });
 
-  test('restores a Save Snapshot without starting the opening script again', () => {
+  test('restores a Save Snapshot without starting the opening script again', async () => {
     const settings = requiredSettings(settingsText);
-    const original = createWalkabout(bundle, settings).session;
+    const original = (await createWalkabout(bundle, settings)).session;
     const stopped = original.captureSaveSnapshot();
 
-    const restored = createWalkabout(bundle, settings, stopped).session;
+    const restored = (await createWalkabout(bundle, settings, stopped)).session;
 
     expect(restored.snapshot.isScriptRunning).toBeFalse();
     expect(comparable(restored.captureSaveSnapshot())).toEqual(
@@ -106,15 +108,14 @@ describe('the live browser Gameplay Session', () => {
     );
   });
 
-  test('refuses a Save whose story no longer loads, with New Game guidance (#933)', () => {
+  test('refuses a Save whose story no longer loads, with New Game guidance (#933)', async () => {
     const settings = requiredSettings(settingsText);
-    const saved = createWalkabout(
-      bundle,
-      settings
+    const saved = (
+      await createWalkabout(bundle, settings)
     ).session.captureSaveSnapshot();
     const broken = { ...saved, talk: { ...saved.talk!, group: 'AAAAAAAA' } };
 
-    expect(() => createWalkabout(bundle, settings, broken)).toThrow(
+    await expect(createWalkabout(bundle, settings, broken)).rejects.toThrow(
       'start a New Game'
     );
   });
@@ -158,9 +159,9 @@ describe('the live browser Gameplay Session', () => {
     ).toEqual(baseline);
   });
 
-  test('restores airborne mover and parked-craft state exactly', () => {
+  test('restores airborne mover and parked-craft state exactly', async () => {
     const settings = requiredSettings(settingsText);
-    const original = createWalkabout(bundle, settings).session;
+    const original = (await createWalkabout(bundle, settings)).session;
     original.board(1);
     original.game = {
       ...original.game,
@@ -176,7 +177,8 @@ describe('the live browser Gameplay Session', () => {
     };
     const captured = original.captureSaveSnapshot();
 
-    const restored = createWalkabout(bundle, settings, captured).session;
+    const restored = (await createWalkabout(bundle, settings, captured))
+      .session;
 
     expect(comparable(restored.captureSaveSnapshot())).toEqual(
       comparable(captured)
@@ -185,15 +187,16 @@ describe('the live browser Gameplay Session', () => {
     expect(restored.snapshot.occupancy).toEqual({ kind: 'aboard', slot: 1 });
   });
 
-  test('restores carried objects, random Room rewiring, and the next RNG byte', () => {
+  test('restores carried objects, random Room rewiring, and the next RNG byte', async () => {
     const settings = requiredSettings(settingsText);
-    const original = createWalkabout(bundle, settings).session;
+    const original = (await createWalkabout(bundle, settings)).session;
     const slot = original.content.objects[0]!.slot;
     original.carry(slot);
     original.teleport({ id: 114, kind: 'room' });
     const captured = original.captureSaveSnapshot();
 
-    const restored = createWalkabout(bundle, settings, captured).session;
+    const restored = (await createWalkabout(bundle, settings, captured))
+      .session;
     const room = original.content.rooms.get(114)!;
 
     expect(comparable(restored.captureSaveSnapshot())).toEqual(
@@ -204,30 +207,29 @@ describe('the live browser Gameplay Session', () => {
     expect(restored.nextRandomByte()).toBe(original.nextRandomByte());
   });
 
-  test('rejects snapshot references that do not exist in the current payload', () => {
+  test('rejects snapshot references that do not exist in the current payload', async () => {
     const settings = requiredSettings(settingsText);
-    const captured = createWalkabout(
-      bundle,
-      settings
+    const captured = (
+      await createWalkabout(bundle, settings)
     ).session.captureSaveSnapshot();
 
-    expect(() =>
+    await expect(
       createWalkabout(bundle, settings, {
         ...captured,
         game: { ...captured.game, room: 999 }
       })
-    ).toThrow('Room 999');
-    expect(() =>
+    ).rejects.toThrow('Room 999');
+    await expect(
       createWalkabout(bundle, settings, {
         ...captured,
         game: { ...captured.game, craft: 999 }
       })
-    ).toThrow('craft slot 999');
-    expect(() =>
+    ).rejects.toThrow('craft slot 999');
+    await expect(
       createWalkabout(bundle, settings, {
         ...captured,
         residence: [[999, { kind: 'carried' }]]
       })
-    ).toThrow('object slot 999');
+    ).rejects.toThrow('object slot 999');
   });
 });

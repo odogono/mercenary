@@ -154,12 +154,12 @@ describe('Targ object colour in the frame', () => {
 });
 
 /// The line batches of Room 3 in one preset, with its Indoor Scene's Line Colour replaced.
-const roomLineBatches = (
+const roomLineBatches = async (
   preset: 'authentic' | 'enhanced',
   lineColour: number
 ) => {
   const world = new World(bundle);
-  const inside = new GameplaySession(
+  const inside = await GameplaySession.create(
     sessionContent(world, bundle, undefined),
     openingPlayer()
   );
@@ -176,11 +176,11 @@ const roomLineBatches = (
 
 describe('Room Line Colour', () => {
   for (const preset of ['authentic', 'enhanced'] as const) {
-    test(`a Room's white ink draws in the Indoor Scene's Line Colour (${preset})`, () => {
-      expect(roomLineBatches(preset, 1).map(b => b.colour)).toEqual([
+    test(`a Room's white ink draws in the Indoor Scene's Line Colour (${preset})`, async () => {
+      expect((await roomLineBatches(preset, 1)).map(b => b.colour)).toEqual([
         c64Colour(1)!
       ]);
-      expect(roomLineBatches(preset, 2).map(b => b.colour)).toEqual([
+      expect((await roomLineBatches(preset, 2)).map(b => b.colour)).toEqual([
         c64Colour(2)!
       ]);
     });

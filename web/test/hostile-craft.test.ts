@@ -38,10 +38,10 @@ const attackerOrigin = world.objects.find(
 
 /// The player standing where the attacker will find them, with the Attack State
 /// the scripts would have set. `nearness` scales how far off the attacker is.
-const underAttack = (options?: {
+const underAttack = async (options?: {
   readonly farOff?: boolean;
   readonly onFoot?: boolean;
-}): GameplaySession => {
+}): Promise<GameplaySession> => {
   const gap =
     options?.farOff === true ? rules.firingRange * rules.rangeUnit * 4 : 2000;
   const at = {
@@ -49,7 +49,7 @@ const underAttack = (options?: {
     y: attackerOrigin.y,
     z: attackerOrigin.z
   };
-  const session = new GameplaySession(
+  const session = await GameplaySession.create(
     content,
     {
       heading: Math.PI,
@@ -76,8 +76,8 @@ const observed = (session: GameplaySession) =>
   session.observations().observations;
 
 describe('a hostile craft that has been sent after the player', () => {
-  test('shoots once it is near enough, and only once', () => {
-    const session = underAttack();
+  test('shoots once it is near enough, and only once', async () => {
+    const session = await underAttack();
 
     const first = session.advance(FRAME).events;
     const inbound = observed(session)[`effectLifecycle${rules.inboundSlot}`];
@@ -92,8 +92,8 @@ describe('a hostile craft that has been sent after the player', () => {
     ).toBeLessThan(rules.inboundLifecycleFrames);
   });
 
-  test('takes the craft when its shot arrives, and play goes on', () => {
-    const session = underAttack();
+  test('takes the craft when its shot arrives, and play goes on', async () => {
+    const session = await underAttack();
 
     // Long enough for the shot to be fired and to reach the player.
     for (let frame = 0; frame < 300; frame += 1) {
@@ -113,8 +113,8 @@ describe('a hostile craft that has been sent after the player', () => {
     }
   });
 
-  test('knocks the player down on foot without taking a craft', () => {
-    const session = underAttack({ onFoot: true });
+  test('knocks the player down on foot without taking a craft', async () => {
+    const session = await underAttack({ onFoot: true });
 
     // On foot the player stands at their own eye height while the attacker
     // starts well below it, so the encounter takes a swoop to arrive.
@@ -132,8 +132,8 @@ describe('a hostile craft that has been sent after the player', () => {
     expect(after['endingPhase']).toBe(0);
   });
 
-  test('is sent into the world and closes the distance', () => {
-    const session = underAttack({ farOff: true });
+  test('is sent into the world and closes the distance', async () => {
+    const session = await underAttack({ farOff: true });
     // It waits out of the world until it is sent for.
     expect(session.residenceOf(rules.attackingSlot).kind).toBe('gone');
 
@@ -149,8 +149,8 @@ describe('a hostile craft that has been sent after the player', () => {
     expect(observed(session)[`effectLifecycle${rules.inboundSlot}`]).toBe(0);
   });
 
-  test('is not fought underground', () => {
-    const session = underAttack();
+  test('is not fought underground', async () => {
+    const session = await underAttack();
     session.teleport({ id: 4, kind: 'room' });
 
     session.advance(FRAME * 4);
@@ -160,10 +160,10 @@ describe('a hostile craft that has been sent after the player', () => {
     expect(observed(session)[`effectLifecycle${rules.inboundSlot}`]).toBe(0);
   });
 
-  test('is destroyed by the player, which calls the attack off', () => {
+  test('is destroyed by the player, which calls the attack off', async () => {
     // Far enough off that the encounter sends for it: a craft the player can
     // shoot is one the encounter has already put on the surface.
-    const session = underAttack({ farOff: true });
+    const session = await underAttack({ farOff: true });
     // Let the encounter place it and fly it clear of the city, because a shot
     // that reaches a Site is spent on the Site: the families are tried in the
     // Reference Build's order and the city comes first.
@@ -214,12 +214,12 @@ describe('a hostile craft that has been sent after the player', () => {
     expect(after['occupancy']).not.toBe(0x80);
   });
 
-  test('survives a Save taken mid-encounter', () => {
-    const session = underAttack();
+  test('survives a Save taken mid-encounter', async () => {
+    const session = await underAttack();
     session.advance(FRAME * 2);
     const before = observed(session);
 
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       session.benson,
       session.captureSaveSnapshot()

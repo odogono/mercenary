@@ -153,8 +153,8 @@ const content = sessionContent(
   bundle,
   flightModel(settings.flight, bundle.flight!, world.groundExtent)
 );
-const newSession = (): GameplaySession =>
-  new GameplaySession(
+const newSession = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     content,
     {
       heading: 0,
@@ -179,9 +179,9 @@ const panel = (subject: GameplaySession) =>
   }).altitude;
 
 describe('Lift Journeys in a Gameplay Session', () => {
-  test('gives arrival narration only the time after arrival across frame sizes', () => {
-    const once = newSession();
-    const many = newSession();
+  test('gives arrival narration only the time after arrival across frame sizes', async () => {
+    const once = await newSession();
+    const many = await newSession();
     for (const session of [once, many]) {
       session.carry(46);
       session.rideLift();
@@ -197,8 +197,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(events).toEqual(steppedEvents);
   });
 
-  test('holds the altitude instrument throughout both directions and Save restore', () => {
-    const session = newSession();
+  test('holds the altitude instrument throughout both directions and Save restore', async () => {
+    const session = await newSession();
     session.carry(46);
     for (let ride = 0; ride < 2; ride += 1) {
       const altitude = panel(session);
@@ -207,7 +207,7 @@ describe('Lift Journeys in a Gameplay Session', () => {
         session.advance(1 / 50);
         expect(panel(session)).toBe(altitude);
       }
-      const restored = GameplaySession.restore(
+      const restored = await GameplaySession.restore(
         content,
         session.benson,
         session.captureSaveSnapshot()
@@ -218,8 +218,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
       expect(panel(session)).toBe('00000');
     }
   });
-  test('refuses restricted hangar descent without a carried Pass', () => {
-    const session = newSession();
+  test('refuses restricted hangar descent without a carried Pass', async () => {
+    const session = await newSession();
     const before = session.snapshot;
     expect(session.rideLift()).toBeUndefined();
     expect(session.snapshot.liftJourney).toBeUndefined();
@@ -229,17 +229,17 @@ describe('Lift Journeys in a Gameplay Session', () => {
     );
   });
 
-  test('a nearby but uncarried Pass does not satisfy the restricted entrance', () => {
-    const session = newSession();
+  test('a nearby but uncarried Pass does not satisfy the restricted entrance', async () => {
+    const session = await newSession();
     session.carry(46);
     session.drop(46);
     expect(session.rideLift()).toBeUndefined();
     expect(session.snapshot.liftJourney).toBeUndefined();
   });
 
-  test('travels down and up through every decoded ordinary entrance', () => {
+  test('travels down and up through every decoded ordinary entrance', async () => {
     for (const entrance of bundle.underground!.entrances) {
-      const session = newSession();
+      const session = await newSession();
       session.place({
         x: entrance.cell[0]! * 0x1_00_00 + 0x71_00,
         y: 128,
@@ -262,9 +262,9 @@ describe('Lift Journeys in a Gameplay Session', () => {
     }
   });
 
-  test('operates remote lifts 81-35 (Room 6) and 136-136 (Room 7) across signed and wrapped coordinates', () => {
+  test('operates remote lifts 81-35 (Room 6) and 136-136 (Room 7) across signed and wrapped coordinates', async () => {
     // 81-35 (slot 61) -> Room 6, with off-pad refusal.
-    const at8135 = newSession();
+    const at8135 = await newSession();
     at8135.place({
       x: 81 * 0x1_00_00 + 0x6f_00,
       y: 128,
@@ -279,7 +279,7 @@ describe('Lift Journeys in a Gameplay Session', () => {
     });
     expect(at8135.rideLift()).toEqual([{ lift: 'down' }]);
     at8135.advance(1);
-    const resumed6 = GameplaySession.restore(
+    const resumed6 = await GameplaySession.restore(
       content,
       at8135.benson,
       at8135.captureSaveSnapshot()
@@ -296,11 +296,11 @@ describe('Lift Journeys in a Gameplay Session', () => {
 
     // 136-136 / **-** (slot 62) -> Room 7 from both wrapped unsigned and raw signed coordinates.
     for (const coord of [136 * 0x1_00_00 + 0x72_00, -7_835_136]) {
-      const at136 = newSession();
+      const at136 = await newSession();
       at136.place({ x: coord, y: 128, z: coord });
       expect(at136.rideLift()).toEqual([{ lift: 'down' }]);
       at136.advance(1);
-      const resumed7 = GameplaySession.restore(
+      const resumed7 = await GameplaySession.restore(
         content,
         at136.benson,
         at136.captureSaveSnapshot()
@@ -317,8 +317,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
     }
   });
 
-  test('starts with a carried Pass, changes scene mid-journey, and arrives', () => {
-    const session = newSession();
+  test('starts with a carried Pass, changes scene mid-journey, and arrives', async () => {
+    const session = await newSession();
     session.carry(46);
     expect(session.rideLift()).toEqual([{ lift: 'down' }]);
     expect(session.snapshot.location).toEqual({ kind: 'surface' });
@@ -338,8 +338,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(events).toContainEqual({ arrived: { id: 5, kind: 'room' } });
   });
 
-  test('rejects a second lift request while travel is active', () => {
-    const session = newSession();
+  test('rejects a second lift request while travel is active', async () => {
+    const session = await newSession();
     session.carry(46);
     expect(session.rideLift()).toEqual([{ lift: 'down' }]);
     const before = session.captureSaveSnapshot().liftJourney;
@@ -347,8 +347,8 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(session.captureSaveSnapshot().liftJourney).toEqual(before);
   });
 
-  test('keeps the destination Room script-facing before the visible scene changes', () => {
-    const session = newSession();
+  test('keeps the destination Room script-facing before the visible scene changes', async () => {
+    const session = await newSession();
     session.carry(46);
     session.carry(42);
     session.rideLift();
@@ -357,9 +357,9 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expect(session.residenceOf(42).kind).toBe('room');
   });
 
-  test('advances outdoor effects deterministically across a scene crossing', () => {
-    const once = newSession();
-    const many = newSession();
+  test('advances outdoor effects deterministically across a scene crossing', async () => {
+    const once = await newSession();
+    const many = await newSession();
     for (const session of [once, many]) {
       session.carry(46);
       session.rideLift();
@@ -371,12 +371,12 @@ describe('Lift Journeys in a Gameplay Session', () => {
     expectSamePlace(once.residenceOf(0), many.residenceOf(0));
   });
 
-  test('restores a mid-journey Save and continues identically', () => {
-    const session = newSession();
+  test('restores a mid-journey Save and continues identically', async () => {
+    const session = await newSession();
     session.carry(46);
     session.rideLift();
     session.advance(2.345);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       session.benson,
       session.captureSaveSnapshot()
@@ -388,44 +388,44 @@ describe('Lift Journeys in a Gameplay Session', () => {
     );
   });
 
-  test('rejects a restored journey whose route or visible scene is impossible', () => {
-    const session = newSession();
+  test('rejects a restored journey whose route or visible scene is impossible', async () => {
+    const session = await newSession();
     session.carry(46);
     session.rideLift();
     const saved = session.captureSaveSnapshot();
-    expect(() =>
+    await expect(
       GameplaySession.restore(content, session.benson, {
         ...saved,
         liftJourney: { ...saved.liftJourney!, entranceRoom: 99 }
       })
-    ).toThrow('Lift Journey refers to missing entrance');
-    expect(() =>
+    ).rejects.toThrow('Lift Journey refers to missing entrance');
+    await expect(
       GameplaySession.restore(content, session.benson, {
         ...saved,
         game: { ...saved.game, room: 5 }
       })
-    ).toThrow('Lift Journey visible scene');
-    expect(() =>
+    ).rejects.toThrow('Lift Journey visible scene');
+    await expect(
       GameplaySession.restore(content, session.benson, {
         ...saved,
         liftJourney: { ...saved.liftJourney!, elapsedSeconds: 412 / 50 }
       })
-    ).toThrow('Lift Journey has already completed');
+    ).rejects.toThrow('Lift Journey has already completed');
   });
 });
 
 describe('Metal Detector feedback', () => {
-  test('leaves the normal Benson colour alone when the detector is not carried', () => {
-    expect(newSession().snapshot.bensonColour).toBeUndefined();
+  test('leaves the normal Benson colour alone when the detector is not carried', async () => {
+    expect((await newSession()).snapshot.bensonColour).toBeUndefined();
   });
 
-  test('uses the occupied cell faction and the altitude high-byte boundary', () => {
+  test('uses the occupied cell faction and the altitude high-byte boundary', async () => {
     const rules = bundle.endgame.combat.siteDestruction;
     const mechanoid = rules.initialTable.findIndex(
       byte =>
         (byte & rules.mechanoidMask) !== 0 && (byte & rules.neutralMask) === 0
     );
-    const session = newSession();
+    const session = await newSession();
     session.carry(bundle.objectEffects.metalDetector.slot);
     session.place({
       x: (mechanoid & 15) * 0x1_00_00 + 0x71_00,
@@ -438,8 +438,8 @@ describe('Metal Detector feedback', () => {
     expect(session.snapshot.bensonColour).toBe(2);
   });
 
-  test('retains its last colour throughout a Lift Journey', () => {
-    const session = newSession();
+  test('retains its last colour throughout a Lift Journey', async () => {
+    const session = await newSession();
     session.carry(26);
     session.carry(46);
     const before = session.snapshot.bensonColour;
@@ -449,7 +449,7 @@ describe('Metal Detector feedback', () => {
     expect(session.snapshot.bensonColour).toBe(before);
   });
 
-  test('updates for live cell ownership and gives neutral flags precedence', () => {
+  test('updates for live cell ownership and gives neutral flags precedence', async () => {
     const rules = bundle.endgame.combat.siteDestruction;
     const palyar = rules.initialTable.findIndex(
       byte =>
@@ -469,10 +469,10 @@ describe('Metal Detector feedback', () => {
         )
       }
     };
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       precedenceContent,
-      newSession().game.player,
-      newSession().benson
+      (await newSession()).game.player,
+      (await newSession()).benson
     );
     session.carry(bundle.objectEffects.metalDetector.slot);
     session.place({
@@ -491,8 +491,8 @@ describe('Metal Detector feedback', () => {
     expect(session.snapshot.bensonColour).toBeUndefined();
   });
 
-  test('shows no reading indoors or outside the city grid', () => {
-    const session = newSession();
+  test('shows no reading indoors or outside the city grid', async () => {
+    const session = await newSession();
     session.carry(bundle.objectEffects.metalDetector.slot);
     session.place({ x: -1, y: 0, z: 0 });
     expect(session.snapshot.bensonColour).toBe(2);

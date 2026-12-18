@@ -45,7 +45,7 @@ export class CityRun {
     ) {
       throw new Error('the Data Payload is incomplete');
     }
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       sessionContent(
         world,
         bundle,

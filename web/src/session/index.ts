@@ -114,7 +114,7 @@ import {
   type ShipFieldColourPair,
   type ShipFieldPoint
 } from './shipField.ts';
-import { SiteLedger } from './sites.ts';
+import { SiteLedger, openTargWorld, type TargWorld } from './sites.ts';
 import {
   approachesAt,
   footprintsAt,
@@ -774,7 +774,7 @@ export class GameplaySession {
   talk: TargTalkHost | undefined;
   private rewired = new Map<number, Alternate>();
   /// The Site Ledger, owned here (ADR 0018). Absent when the content carries no Sites.
-  private sites: SiteLedger | undefined;
+  private readonly sites: SiteLedger | undefined;
   /// The part of a combat frame that had not elapsed yet.
   /// The Escape's terminal presentation, once the Ending has produced it.
   /// Created on the edge into an Ending and never taken down: the Reference
@@ -815,7 +815,7 @@ export class GameplaySession {
   private readonly regions: readonly SurfaceRegion[];
   /// The World Events since the last frame was told.
   private readonly world: WorldEventLog;
-  private stopped: ReactionError | undefined;
+  private stopped: Error | undefined;
   /// The budget of the step under way, while one is.
   private stepBudget: ReactionBudget | undefined;
   /// What operations outside a frame settled, until the shell takes it.
@@ -824,7 +824,7 @@ export class GameplaySession {
     worldEvents: WorldEvent[];
   } = { events: [], worldEvents: [] };
 
-  get failure(): ReactionError | undefined {
+  get failure(): Error | undefined {
     return this.stopped;
   }
 
@@ -868,7 +868,45 @@ export class GameplaySession {
     }
   }
 
-  constructor(
+  private static async construct<T>(build: (ecs: TargWorld) => T): Promise<T> {
+    const ecs = await openTargWorld();
+    try {
+      return build(ecs);
+    } catch (error) {
+      await ecs.close().catch(reportWorldCleanupFailure);
+      throw error;
+    }
+  }
+
+  static create(
+    content: SessionContent,
+    player: PlayerState,
+    benson?: BensonChannel,
+    randomSeed = DEFAULT_SESSION_SEED,
+    siteOrder?: 'reverse'
+  ): Promise<GameplaySession> {
+    return this.construct(
+      ecs =>
+        new GameplaySession(
+          ecs,
+          siteOrder,
+          null,
+          content,
+          player,
+          benson,
+          randomSeed
+        )
+    );
+  }
+
+  close(): Promise<void> {
+    return this.ecs.close();
+  }
+
+  protected constructor(
+    private readonly ecs: TargWorld,
+    siteOrder: 'reverse' | undefined,
+    combat: SaveSnapshot['combat'],
     content: SessionContent,
     player: PlayerState,
     benson?: BensonChannel,
@@ -892,7 +930,21 @@ export class GameplaySession {
     this.game = game;
     this.benson = benson;
     if (content.sites !== undefined) {
-      this.sites = new SiteLedger(content.sites);
+      this.sites = new SiteLedger(
+        ecs,
+        content.sites,
+        combat,
+        siteOrder === 'reverse'
+          ? [...content.sites.initialTable.keys()].reverse()
+          : undefined,
+        cause => {
+          this.stopped = new Error(
+            `Targ ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
+            { cause }
+          );
+          throw this.stopped;
+        }
+      );
     }
     const objectsBySlot = new Map<number, ObjectPlacement>();
     for (const object of content.objects) {
@@ -960,7 +1012,7 @@ export class GameplaySession {
                       secondsLeft: this.playerShot.secondsLeft,
                       velocity: { ...this.playerShot.velocity }
                     },
-              siteTable: [...this.sites.bytes]
+              siteTable: this.sites.bytes
             },
       credits: this.credits,
       deliverySeconds: this.deliverySeconds ?? null,
@@ -1010,23 +1062,36 @@ export class GameplaySession {
       readonly options?: TargTalkHostOptions;
       readonly scripts: readonly TargTalkScript[];
     }
-  ): { readonly opening: SettledStep; readonly session: GameplaySession } {
-    const session = new GameplaySession(content, openingPlayer(), benson);
-    session.useTalkScripts(talk.scripts, talk.options);
-    return { opening: session.begin(), session };
+  ): Promise<{
+    readonly opening: SettledStep;
+    readonly session: GameplaySession;
+  }> {
+    return this.construct(ecs => {
+      const session = new GameplaySession(
+        ecs,
+        undefined,
+        null,
+        content,
+        openingPlayer(),
+        benson
+      );
+      session.useTalkScripts(talk.scripts, talk.options);
+      return { opening: session.begin(), session };
+    });
   }
 
   /// A session as the Save left it. Given Talk Scripts, it restores theirs
   /// beside Benson, or loads them fresh where the Save has none.
-  static restore(
+  static async restore(
     content: SessionContent,
     benson: BensonChannel | undefined,
     snapshot: SaveSnapshot,
     talk?: {
       readonly options?: TargTalkHostOptions;
       readonly scripts: readonly TargTalkScript[];
-    }
-  ): GameplaySession {
+    },
+    siteOrder?: 'reverse'
+  ): Promise<GameplaySession> {
     validateSnapshotReferences(content, snapshot);
     if ((benson === undefined) !== (snapshot.benson === null)) {
       throw new Error(
@@ -1037,89 +1102,88 @@ export class GameplaySession {
       benson === undefined || snapshot.benson === null
         ? undefined
         : benson.restore(snapshot.benson);
-    const session = new GameplaySession(
-      content,
-      snapshot.game.player,
-      restoredBenson,
-      decodeRandomState(snapshot.randomState)
-    );
-    session.game = {
-      ...snapshot.game,
-      craft: snapshot.game.craft ?? undefined,
-      mover: snapshot.game.mover ?? undefined,
-      room: snapshot.game.room ?? undefined,
-      touchdown: snapshot.game.touchdown ?? undefined
-    };
-    session.carriedStack = [...snapshot.carriedStack];
-    session.credits = snapshot.credits;
-    session.endingPhase = snapshot.endingPhase;
-    session.attackingShip = snapshot.attackingShip;
-    session.shipInbound = snapshot.shipInbound;
-    session.deliverySeconds = snapshot.deliverySeconds ?? undefined;
-    session.liftJourney =
-      snapshot.liftJourney === null
-        ? undefined
-        : liftJourneyAt(
-            snapshot.liftJourney,
-            snapshot.liftJourney.elapsedSeconds,
-            content.underground!.lift
-          );
-    session.liftBensonColour =
-      snapshot.liftJourney?.retainedBensonColour ?? undefined;
-    // A terminal presentation is restored where it was rather than begun again:
-    // the field's own generator state is what makes the continuation exact.
-    if (snapshot.ending !== null && content.endingField !== undefined) {
-      session.endingField = InterstellarShipField.restore(
-        content.endingField,
-        snapshot.ending.field
+    return this.construct(ecs => {
+      const session = new GameplaySession(
+        ecs,
+        siteOrder,
+        snapshot.combat,
+        content,
+        snapshot.game.player,
+        restoredBenson,
+        decodeRandomState(snapshot.randomState)
       );
-    }
-    for (const [slot, flags] of snapshot.objectFlags) {
-      session.objectFlags.set(slot, flags);
-    }
-    for (const [slot, residence] of snapshot.residence) {
-      session.residence.set(slot, residence);
-    }
-    session.rewired = new Map(snapshot.rewired);
-    session.ownRandomState = decodeRandomState(snapshot.randomState);
-    if (content.sites !== undefined && snapshot.combat !== null) {
-      session.sites = SiteLedger.restore(
-        content.sites,
-        snapshot.combat.siteTable,
-        snapshot.combat.palyarDestroyed,
-        snapshot.combat.mechanoidDestroyed
-      );
-      session.approachSeconds = snapshot.combat.approachSeconds;
-      session.attackerVelocity =
-        snapshot.combat.attackerVelocity === null
+      session.game = {
+        ...snapshot.game,
+        craft: snapshot.game.craft ?? undefined,
+        mover: snapshot.game.mover ?? undefined,
+        room: snapshot.game.room ?? undefined,
+        touchdown: snapshot.game.touchdown ?? undefined
+      };
+      session.carriedStack = [...snapshot.carriedStack];
+      session.credits = snapshot.credits;
+      session.endingPhase = snapshot.endingPhase;
+      session.attackingShip = snapshot.attackingShip;
+      session.shipInbound = snapshot.shipInbound;
+      session.deliverySeconds = snapshot.deliverySeconds ?? undefined;
+      session.liftJourney =
+        snapshot.liftJourney === null
           ? undefined
-          : { ...snapshot.combat.attackerVelocity };
-      session.hostileShot =
-        snapshot.combat.hostileShot === null
-          ? undefined
-          : {
-              secondsLeft: snapshot.combat.hostileShot.secondsLeft,
-              velocity: { ...snapshot.combat.hostileShot.velocity }
-            };
-      session.impact = snapshot.combat.impact ?? undefined;
-      session.playerShot =
-        snapshot.combat.playerShot === null
-          ? undefined
-          : {
-              secondsLeft: snapshot.combat.playerShot.secondsLeft,
-              velocity: { ...snapshot.combat.playerShot.velocity }
-            };
-    }
-    // A Save is where play resumes, not a change in it.
-    session.world.resume();
-    if (talk !== undefined) {
-      session.useTalkScripts(
-        talk.scripts,
-        talk.options,
-        snapshot.talk ?? undefined
-      );
-    }
-    return session;
+          : liftJourneyAt(
+              snapshot.liftJourney,
+              snapshot.liftJourney.elapsedSeconds,
+              content.underground!.lift
+            );
+      session.liftBensonColour =
+        snapshot.liftJourney?.retainedBensonColour ?? undefined;
+      // A terminal presentation is restored where it was rather than begun again:
+      // the field's own generator state is what makes the continuation exact.
+      if (snapshot.ending !== null && content.endingField !== undefined) {
+        session.endingField = InterstellarShipField.restore(
+          content.endingField,
+          snapshot.ending.field
+        );
+      }
+      for (const [slot, flags] of snapshot.objectFlags) {
+        session.objectFlags.set(slot, flags);
+      }
+      for (const [slot, residence] of snapshot.residence) {
+        session.residence.set(slot, residence);
+      }
+      session.rewired = new Map(snapshot.rewired);
+      session.ownRandomState = decodeRandomState(snapshot.randomState);
+      if (content.sites !== undefined && snapshot.combat !== null) {
+        session.approachSeconds = snapshot.combat.approachSeconds;
+        session.attackerVelocity =
+          snapshot.combat.attackerVelocity === null
+            ? undefined
+            : { ...snapshot.combat.attackerVelocity };
+        session.hostileShot =
+          snapshot.combat.hostileShot === null
+            ? undefined
+            : {
+                secondsLeft: snapshot.combat.hostileShot.secondsLeft,
+                velocity: { ...snapshot.combat.hostileShot.velocity }
+              };
+        session.impact = snapshot.combat.impact ?? undefined;
+        session.playerShot =
+          snapshot.combat.playerShot === null
+            ? undefined
+            : {
+                secondsLeft: snapshot.combat.playerShot.secondsLeft,
+                velocity: { ...snapshot.combat.playerShot.velocity }
+              };
+      }
+      // A Save is where play resumes, not a change in it.
+      session.world.resume();
+      if (talk !== undefined) {
+        session.useTalkScripts(
+          talk.scripts,
+          talk.options,
+          snapshot.talk ?? undefined
+        );
+      }
+      return session;
+    });
   }
 
   get location(): Location {
@@ -1214,7 +1278,7 @@ export class GameplaySession {
     if (cell === 0) {
       return detector.colours.neutral;
     }
-    const flags = this.sites?.bytes[cell];
+    const flags = this.sites?.byte(cell);
     if (flags === undefined || (flags & detector.neutralMask) !== 0) {
       return detector.colours.neutral;
     }
@@ -2186,7 +2250,7 @@ export class GameplaySession {
         this.occupancy.kind === 'aboard' ? this.occupancy.slot : undefined,
       carries: slot => this.carriedStack.includes(object(slot)),
       credits: () => this.credits,
-      destroyed: cell => this.sites?.destroyedCells().includes(cell) ?? false,
+      destroyed: cell => this.sites?.destroyed(cell) ?? false,
       disarm: slot => flag(slot, flags => flags & ~DISARMED & 0xff),
       escape: () => {
         this.endingPhase = 1;
@@ -2648,7 +2712,7 @@ export class GameplaySession {
       const cell = this.cellAt(at, sites);
       const player = this.cellAt(this.game.player.position, sites);
       if (cell !== undefined) {
-        const struck = this.sites.strike(cell, {
+        const changes = this.sites.impact(cell, {
           playerCell: player ?? -1,
           restorationCarried: this.carriedStack.includes(sites.restorationSlot)
         });
@@ -2660,21 +2724,8 @@ export class GameplaySession {
             (this.content.flight?.limits.referenceFrameRate ?? 1)
         };
         events.push({ impact: { sound: sites.impactSound } });
-        if (struck.kind === 'destroyed' || struck.kind === 'gratitude') {
-          this.world.raise({
-            cell,
-            faction: struck.faction,
-            kind: 'destroyed',
-            reacting:
-              struck.kind === 'destroyed' && struck.reaction !== undefined,
-            site: struck.site
-          });
-        }
-        if (struck.kind === 'gratitude') {
-          this.world.raise({
-            faction: struck.grateful,
-            kind: 'gratitude'
-          });
+        for (const event of changes) {
+          this.world.raise(event);
         }
         return events;
       }
@@ -3314,3 +3365,9 @@ export class GameplaySession {
     return stepped.byte;
   }
 }
+
+export const reportWorldCleanupFailure = (error: unknown): void => {
+  globalThis.reportError(
+    new Error('Could not close Targ ECS World', { cause: error })
+  );
+};

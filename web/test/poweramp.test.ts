@@ -21,8 +21,8 @@ const content = sessionContent(world, bundle, flight);
 const SLOT = bundle.endgame.controls.powerampSlot;
 const DART = bundle.flight.rules.poweramp.craft;
 
-const aboard = (craft: number): GameplaySession => {
-  const session = new GameplaySession(content, {
+const aboard = async (craft: number): Promise<GameplaySession> => {
+  const session = await GameplaySession.create(content, {
     heading: 0,
     pitch: 0,
     position: { x: 600_000, y: 63, z: 600_000 },
@@ -35,16 +35,16 @@ const aboard = (craft: number): GameplaySession => {
 };
 
 describe('the one craft-conditioned flight override', () => {
-  test('is off while nobody is carrying it', () => {
-    const session = aboard(DART);
+  test('is off while nobody is carrying it', async () => {
+    const session = await aboard(DART);
 
     session.advance(1 / 20);
 
     expect(session.snapshot.core.poweramp).toBeFalse();
   });
 
-  test('comes on by being carried, not by being fitted', () => {
-    const session = aboard(DART);
+  test('comes on by being carried, not by being fitted', async () => {
+    const session = await aboard(DART);
     session.carry(SLOT);
 
     session.advance(1 / 20);
@@ -52,8 +52,8 @@ describe('the one craft-conditioned flight override', () => {
     expect(session.snapshot.core.poweramp).toBeTrue();
   });
 
-  test('goes off again when it is put down', () => {
-    const session = aboard(DART);
+  test('goes off again when it is put down', async () => {
+    const session = await aboard(DART);
     session.carry(SLOT);
     session.advance(1 / 20);
     expect(session.snapshot.core.poweramp).toBeTrue();
@@ -66,8 +66,8 @@ describe('the one craft-conditioned flight override', () => {
     expect(session.snapshot.core.poweramp).toBeFalse();
   });
 
-  test('doubles the Dart’s throttle and lifts its ceiling', () => {
-    const session = aboard(DART);
+  test('doubles the Dart’s throttle and lifts its ceiling', async () => {
+    const session = await aboard(DART);
     session.carry(SLOT);
     session.advance(1 / 20);
     session.throttleNotchValue(6);
@@ -84,11 +84,11 @@ describe('the one craft-conditioned flight override', () => {
     );
   });
 
-  test('does nothing for any other craft', () => {
+  test('does nothing for any other craft', async () => {
     const other = bundle.flight!.blocks.find(
       block => block.index !== DART && block.index < 8
     )!.index;
-    const session = aboard(other);
+    const session = await aboard(other);
     session.carry(SLOT);
     session.advance(1 / 20);
     const state = session.game;

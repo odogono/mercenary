@@ -24,8 +24,11 @@ const settings = requiredSettings(
 const size = { height: 800, width: 1280 } as const;
 const STEP = 1 / 50;
 
-const walkabout = (): { session: GameplaySession; world: World } => {
-  const { session, world } = createWalkabout(bundle, settings);
+const walkabout = async (): Promise<{
+  session: GameplaySession;
+  world: World;
+}> => {
+  const { session, world } = await createWalkabout(bundle, settings);
   return { session, world };
 };
 
@@ -46,8 +49,8 @@ const pitchOf = (session: GameplaySession): number =>
   session.snapshot.player.pitch;
 
 describe('Free Look in Targ', () => {
-  test('tilts the Pose at the fixed rate, stops at the limit and stays where it is left', () => {
-    const { session } = walkabout();
+  test('tilts the Pose at the fixed rate, stops at the limit and stays where it is left', async () => {
+    const { session } = await walkabout();
     expect(pitchOf(session)).toBe(0);
     hold(session, intent({ look: 1 }), 0.5);
     expect(pitchOf(session)).toBeCloseTo(FREE_LOOK_RATE / 2, 6);
@@ -62,8 +65,8 @@ describe('Free Look in Targ', () => {
     expect(pitchOf(session)).toBe(-FREE_LOOK_LIMIT);
   });
 
-  test('recentring levels it', () => {
-    const { session } = walkabout();
+  test('recentring levels it', async () => {
+    const { session } = await walkabout();
     hold(session, intent({ look: 1 }), 0.5);
     session.recentreLook();
     expect(pitchOf(session)).toBe(0);
@@ -71,8 +74,8 @@ describe('Free Look in Targ', () => {
     expect(pitchOf(session)).toBe(0);
   });
 
-  test('a Save carries no pitch, and a loaded one starts level', () => {
-    const { session } = walkabout();
+  test('a Save carries no pitch, and a loaded one starts level', async () => {
+    const { session } = await walkabout();
     const level = session.captureSaveSnapshot();
     hold(session, intent({ look: 1 }), 0.5);
     const tilted = session.captureSaveSnapshot();
@@ -80,13 +83,13 @@ describe('Free Look in Targ', () => {
     // The tilt is the only difference Free Look makes, so apart from time the Saves agree.
     expect(tilted.game.player.heading).toBe(level.game.player.heading);
     expect(tilted.game.player.position).toEqual(level.game.player.position);
-    const restored = createWalkabout(bundle, settings, tilted).session;
+    const restored = (await createWalkabout(bundle, settings, tilted)).session;
     expect(pitchOf(restored)).toBe(0);
   });
 
-  test('boarding levels it, and aboard Free Look does not apply', () => {
-    const { session } = walkabout();
-    const twin = walkabout().session;
+  test('boarding levels it, and aboard Free Look does not apply', async () => {
+    const { session } = await walkabout();
+    const twin = (await walkabout()).session;
     hold(session, intent({ look: 1 }), 0.5);
     hold(twin, IDLE, 0.5);
     session.board(1);
@@ -97,8 +100,8 @@ describe('Free Look in Targ', () => {
     expect(session.snapshot.player).toEqual(twin.snapshot.player);
   });
 
-  test('leaving is level', () => {
-    const { session } = walkabout();
+  test('leaving is level', async () => {
+    const { session } = await walkabout();
     session.board(1);
     hold(session, intent({ look: 1 }), 0.2);
     expect(session.leaveCraft()).toBeDefined();
@@ -108,8 +111,8 @@ describe('Free Look in Targ', () => {
     expect(pitchOf(session)).toBeCloseTo(FREE_LOOK_RATE / 5, 6);
   });
 
-  test('a Location change levels it', () => {
-    const { session } = walkabout();
+  test('a Location change levels it', async () => {
+    const { session } = await walkabout();
     hold(session, intent({ look: 1 }), 0.5);
     session.teleport({ id: 3, kind: 'room' });
     expect(pitchOf(session)).toBe(0);
@@ -119,8 +122,8 @@ describe('Free Look in Targ', () => {
     expect(pitchOf(session)).toBe(0);
   });
 
-  test('a step that reaches another Location levels it', () => {
-    const { session } = walkabout();
+  test('a step that reaches another Location levels it', async () => {
+    const { session } = await walkabout();
     hold(session, intent({ look: 1 }), 0.5);
     // As a Doorway's traversal does inside a step: the Room changes under the tilted view.
     session.game = { ...session.game, room: 3 };
@@ -128,14 +131,14 @@ describe('Free Look in Targ', () => {
     expect(pitchOf(session)).toBe(0);
   });
 
-  test('the Arrival plays over a New Game, which starts level', () => {
-    expect(pitchOf(walkabout().session)).toBe(0);
+  test('the Arrival plays over a New Game, which starts level', async () => {
+    expect(pitchOf((await walkabout()).session)).toBe(0);
   });
 });
 
 describe('Strafe in Targ', () => {
-  test('sidesteps without turning, and a mirrored world mirrors it as it does a turn', () => {
-    const { session } = walkabout();
+  test('sidesteps without turning, and a mirrored world mirrors it as it does a turn', async () => {
+    const { session } = await walkabout();
     const before = session.snapshot.player;
     hold(session, intent({ strafe: 1 }), 0.2);
     const after = session.snapshot.player;
@@ -146,7 +149,7 @@ describe('Strafe in Targ', () => {
     };
     expect(Math.hypot(moved.x, moved.z)).toBeGreaterThan(0);
 
-    const mirrored = walkabout().session;
+    const mirrored = (await walkabout()).session;
     mirrored.game = { ...mirrored.game, worldFlipped: true };
     const start = mirrored.snapshot.player;
     hold(mirrored, intent({ strafe: 1 }), 0.2);
@@ -157,8 +160,11 @@ describe('Strafe in Targ', () => {
 });
 
 /// Standing in the supply's Room before it, as the pointer tests stand.
-const nearby = (): { session: GameplaySession; world: World } => {
-  const made = walkabout();
+const nearby = async (): Promise<{
+  session: GameplaySession;
+  world: World;
+}> => {
+  const made = await walkabout();
   const supply = made.world.objects.find(object => object.slot === 42)!;
   made.session.teleport({ id: supply.room, kind: 'room' });
   made.session.place(
@@ -187,8 +193,8 @@ const centreOf = (world: World, session: GameplaySession): Point => {
 };
 
 describe('picking through a tilted view', () => {
-  test('hits the object where the tilted view draws it, and not where a level one would', () => {
-    const { session, world } = nearby();
+  test('hits the object where the tilted view draws it, and not where a level one would', async () => {
+    const { session, world } = await nearby();
     const level = centreOf(world, session);
     hold(session, intent({ look: 1 }), 0.4);
     expect(pitchOf(session)).toBeGreaterThan(0);
@@ -206,8 +212,8 @@ describe('picking through a tilted view', () => {
 });
 
 describe('crashing in Targ', () => {
-  test('a crash leaves the craft where it came down', () => {
-    const { session } = walkabout();
+  test('a crash leaves the craft where it came down', async () => {
+    const { session } = await walkabout();
     session.board(1);
     const at = session.snapshot.player.position;
     session.placeInAir({ ...at, y: 0x4_00 });

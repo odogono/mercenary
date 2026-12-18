@@ -94,7 +94,10 @@ export interface SlotPersistenceOptions<Snapshot, Captured> {
   readonly encode: (captured: Captured, savedAt: string) => string;
   readonly now?: () => Date;
   readonly release: () => void;
-  readonly restore: (snapshot: Snapshot, slot: SaveSlot) => void;
+  readonly restore: (
+    snapshot: Snapshot,
+    slot: SaveSlot
+  ) => void | Promise<void>;
   readonly slotKey: (slot: SaveSlot) => string;
   readonly storage: SlotStorage | undefined;
   readonly time?: () => number;
@@ -108,7 +111,10 @@ export interface SavePersistenceOptions {
   readonly environment: SaveEnvironment;
   readonly now?: () => Date;
   readonly release: () => void;
-  readonly restore: (snapshot: SaveSnapshot, slot: SaveSlot) => void;
+  readonly restore: (
+    snapshot: SaveSnapshot,
+    slot: SaveSlot
+  ) => void | Promise<void>;
   readonly storage: SlotStorage | undefined;
   readonly time?: () => number;
 }
@@ -119,7 +125,11 @@ export interface SavePersistence {
   readonly describe: (slot: SaveSlot) => SlotDescription;
   readonly disarm: () => void;
   readonly dismiss: () => void;
-  readonly load: (slot: SaveSlot) => SaveOutcome;
+  readonly load: (
+    slot: SaveSlot
+  ) =>
+    | SaveOutcome
+    | { readonly completed: Promise<SaveOutcome>; readonly kind: 'pending' };
   readonly message: (gameMessage: string) => {
     readonly source: 'game' | 'shell';
     readonly text: string;
@@ -266,9 +276,18 @@ export const createSlotPersistence = <Snapshot, Captured>(
           throw new Error(`slot ${target} is empty`);
         }
         const saved = options.decode(encoded);
-        options.restore(saved.snapshot, target);
-        options.release();
-        return done(`LOADED SLOT ${target}`);
+        const restored = options.restore(saved.snapshot, target);
+        const finish = () => {
+          options.release();
+          return done(`LOADED SLOT ${target}`);
+        };
+        if (restored !== undefined) {
+          return {
+            completed: restored.then(finish, error => failed('load', error)),
+            kind: 'pending'
+          };
+        }
+        return finish();
       } catch (error) {
         return failed('load', error);
       }

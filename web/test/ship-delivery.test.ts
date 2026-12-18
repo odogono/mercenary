@@ -51,7 +51,7 @@ describe('a ship that has been hired', () => {
 
   test('survives a Save taken as it sets off', async () => {
     const route = await justHired();
-    const resumed = GameplaySession.restore(
+    const resumed = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot()
@@ -136,7 +136,7 @@ describe('how the descent is stepped', () => {
   test('a Save mid-descent resumes frame for frame', async () => {
     const route = await justHired();
     route.advance(20 / 20);
-    const resumed = GameplaySession.restore(
+    const resumed = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot()
@@ -158,7 +158,7 @@ describe('how the descent is stepped', () => {
     const snapshot = route.session.captureSaveSnapshot();
     expect(snapshot.deliverySeconds).toBeGreaterThan(1 / 20);
 
-    const resumed = GameplaySession.restore(
+    const resumed = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       snapshot

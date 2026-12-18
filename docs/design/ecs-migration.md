@@ -46,6 +46,22 @@ Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's
 3. Replay a strike, restoration and second strike. A spent reaction stays spent. Repeat with a Save and Session Resume between operations and a different ECS allocation order on restore.
 4. Compare queued dialogue, rewards and subsequent random draws with uninterrupted play. Start from the [ledger](../../web/test/site-ledger.test.ts), [persistence](../../web/test/site-persistence.test.ts), [World Event](../../web/test/world-events.test.ts) and [Talk Script](../../web/test/reactions-talk.test.ts) tests.
 
+### Targ implementation decisions for #1340
+
+Use [asynchronous construction and atomic replacement](../adr/0105-replace-targ-gameplay-sessions-atomically.md) for New Game, Save restoration and Session Resume. Remove direct synchronous construction even for fixtures without Sites. Once the Gameplay Session is ready, commands, Steps, reactions and snapshot capture stay synchronous. Define the components in TypeScript for this phase. EDL authoring and inspector integration follow in phase 7.
+
+Give each Site an immutable cell number and one mutable byte. The byte preserves the exact flags and remaining Faction Reaction from the initial table or Save. Keep both faction counters together on the session entity. A second counted destruction after restoration increments the counter again, even when the Site has spent its reaction.
+
+Build a fixed index of entity references by cell during construction. Strikes, the Metal Detector and World Port look up Sites through this index. Read the byte from the entity each time. Project observations and the Save table in cell order.
+
+Commit the Site byte and both counters in one ECS savepoint. Return the ordered World Events to the Gameplay Session, which removes the projectile and records the impact before publishing them. An unexpected ECS fault stops the session and blocks Save and Session Resume writes under [ADR 0103](../adr/0103-adopt-odgn-ecs-across-the-titles.md).
+
+Every qualifying strike records destruction followed by gratitude, leaving the Site's reaction unspent. The [Talk Script](../../web/src/talk/scripts/reactions.talk) limits thanks and rewards to once per Gameplay Session. Preserve repeated gratitude events in the [comparison cases](../../web/test/site-ledger-comparison.test.ts).
+
+Use a test-only construction option to reverse entity allocation. Run the comparison cases in both orders and switch order across Save and Session Resume restoration. Compare targeting, Save fields, observations, ordered events, dialogue, rewards and subsequent random draws. Keep the former ledger only as a test oracle until [#1342](https://github.com/odogono/mercenary/issues/1342) verifies permanent coverage, browser performance and both Targ Solution Playthrough routes with their Unbroken Runs.
+
+**Separate Save validation question.** Repeated restoration and destruction can push a counter above the number of Sites its faction originally owned. The [current validator](../../web/src/session/index.ts) rejects such a Save. Keep that check for #1340 and investigate the limit separately from the storage change.
+
 ## Acceptance for each feature
 
 - Run the previous implementation as a test oracle against identical starting data, input and elapsed simulation time. Compare ordered events, presentation, saved state and future behaviour. Switch production ownership once and remove the oracle when permanent tests cover the cases.

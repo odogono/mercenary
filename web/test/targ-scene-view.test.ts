@@ -46,11 +46,13 @@ const above = (cellX: number, cellZ: number) => ({
 });
 
 describe('a sessionless Targ scene', () => {
-  test('draws the city as a fresh Gameplay Session would at the same Pose', () => {
+  test('draws the city as a fresh Gameplay Session would at the same Pose', async () => {
     const view = sessionless(above(8, 8));
-    const snapshot = new GameplaySession(
-      sessionContent(world, bundle, undefined),
-      openingPlayer()
+    const snapshot = (
+      await GameplaySession.create(
+        sessionContent(world, bundle, undefined),
+        openingPlayer()
+      )
     ).snapshot;
     const fromSession = targEnhancedScene(
       world,

@@ -35,7 +35,7 @@ test('Enhanced Targ draws the surface and Rooms through the shared planner', asy
         defaultSettings().presentation.sky
       );
       const world = new World(bundle);
-      const session = new GameplaySession(
+      const session = await GameplaySession.create(
         sessionContent(world, bundle, undefined),
         openingPlayer()
       );

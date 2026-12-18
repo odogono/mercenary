@@ -89,15 +89,15 @@ const scripts = (): BensonChannel =>
     })
   );
 
-const session = (): GameplaySession =>
-  new GameplaySession(
+const session = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     content(),
     playerState({ position: { x: 1000, y: 0x12_ff, z: 3000 } })
   );
 
 describe('complete mutable object state', () => {
-  test('starts with a complete payload-slot census', () => {
-    const snapshot = session().snapshot;
+  test('starts with a complete payload-slot census', async () => {
+    const snapshot = (await session()).snapshot;
     expect([...snapshot.objectFlags]).toEqual([
       [20, 0x04],
       [21, 0x08],
@@ -113,8 +113,8 @@ describe('complete mutable object state', () => {
     expect(snapshot.carriedStack).toEqual([]);
   });
 
-  test('carry appends only once and keeps all three representations aligned', () => {
-    const gameplay = session();
+  test('carry appends only once and keeps all three representations aligned', async () => {
+    const gameplay = await session();
     gameplay.carry(21);
     gameplay.carry(20);
     gameplay.carry(21);
@@ -126,8 +126,8 @@ describe('complete mutable object state', () => {
 });
 
 describe('Drop', () => {
-  test('removes a selected carried object without disturbing acquisition order', () => {
-    const gameplay = session();
+  test('removes a selected carried object without disturbing acquisition order', async () => {
+    const gameplay = await session();
     gameplay.carry(21);
     gameplay.carry(20);
 
@@ -142,8 +142,8 @@ describe('Drop', () => {
     });
   });
 
-  test('removes the tail and places it at full current coordinates', () => {
-    const gameplay = session();
+  test('removes the tail and places it at full current coordinates', async () => {
+    const gameplay = await session();
     gameplay.carry(21);
     gameplay.carry(20);
 
@@ -159,8 +159,8 @@ describe('Drop', () => {
     });
   });
 
-  test('does nothing when the Carried Stack is empty', () => {
-    const gameplay = session();
+  test('does nothing when the Carried Stack is empty', async () => {
+    const gameplay = await session();
     const before = gameplay.snapshot;
 
     expect(gameplay.drop()).toEqual({
@@ -171,8 +171,8 @@ describe('Drop', () => {
     expect(gameplay.snapshot.residence).toEqual(before.residence);
   });
 
-  test('places a dropped object inside the current Room', () => {
-    const gameplay = session();
+  test('places a dropped object inside the current Room', async () => {
+    const gameplay = await session();
     gameplay.teleport({ id: 3, kind: 'room' });
     gameplay.carry(20);
 
@@ -184,8 +184,8 @@ describe('Drop', () => {
     });
   });
 
-  test('makes a dropped object visible and reachable at its displaced position', () => {
-    const gameplay = new GameplaySession(
+  test('makes a dropped object visible and reachable at its displaced position', async () => {
+    const gameplay = await GameplaySession.create(
       content(),
       playerState({ position: { x: 9000, y: 64, z: 8000 } }),
       scripts()
@@ -200,8 +200,8 @@ describe('Drop', () => {
     expect(gameplay.snapshot.carriedStack).toEqual([20]);
   });
 
-  test('refuses an airborne Drop without mutation unless Pyramid is carried', () => {
-    const gameplay = session();
+  test('refuses an airborne Drop without mutation unless Pyramid is carried', async () => {
+    const gameplay = await session();
     gameplay.carry(20);
     gameplay.game = { ...gameplay.game, mode: 'flying' };
     const before = gameplay.snapshot;

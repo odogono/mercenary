@@ -30,7 +30,7 @@ for (const slot of [65, 66]) {
             const building = world.objects.find(
               object => object.slot === slot
             )!;
-            const session = new GameplaySession(
+            const session = await GameplaySession.create(
               sessionContent(world, bundle, undefined),
               openingPlayer()
             );

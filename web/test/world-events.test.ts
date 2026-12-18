@@ -43,13 +43,13 @@ const NOVADRIVE = 25;
 
 /// A craft over one cell, set up as `site-destruction.test.ts` does, and a
 /// first frame so the boarding is already told.
-const overCell = (cell: number): GameplaySession => {
+const overCell = async (cell: number): Promise<GameplaySession> => {
   const position = {
     x: (cell & 0x0f) * CELL + 0x70_00,
     y: 0,
     z: (cell >> 4) * CELL + 0x70_00
   };
-  const session = new GameplaySession(
+  const session = await GameplaySession.create(
     content,
     { heading: Math.PI, pitch: 0, position, roll: 0, speed: 0, yawVelocity: 0 },
     scripts()
@@ -59,8 +59,8 @@ const overCell = (cell: number): GameplaySession => {
   return session;
 };
 
-const standing = (): GameplaySession => {
-  const session = new GameplaySession(
+const standing = async (): Promise<GameplaySession> => {
+  const session = await GameplaySession.create(
     content,
     {
       heading: 0,
@@ -95,14 +95,14 @@ const neutralCell = sites.initialTable.findIndex(
 );
 
 describe('World Events', () => {
-  test('a frame in which nothing changes tells nothing', () => {
-    const session = standing();
+  test('a frame in which nothing changes tells nothing', async () => {
+    const session = await standing();
     expect(frame(session)).toEqual([]);
     expect(frame(session)).toEqual([]);
   });
 
-  test('entering a Room, and coming back out to the surface', () => {
-    const session = standing();
+  test('entering a Room, and coming back out to the surface', async () => {
+    const session = await standing();
     session.teleport(room(BRIEFING));
     expect(frame(session)).toEqual([
       { kind: 'entered', location: room(BRIEFING) }
@@ -111,24 +111,24 @@ describe('World Events', () => {
     expect(frame(session)).toEqual([{ kind: 'entered', location: SURFACE }]);
   });
 
-  test('boarding a craft and leaving it', () => {
-    const session = standing();
+  test('boarding a craft and leaving it', async () => {
+    const session = await standing();
     session.board(DART);
     expect(frame(session)).toEqual([{ craft: DART, kind: 'boarded' }]);
     session.leaveCraft();
     expect(frame(session)).toEqual([{ craft: DART, kind: 'left' }]);
   });
 
-  test('taking an object and dropping it', () => {
-    const session = standing();
+  test('taking an object and dropping it', async () => {
+    const session = await standing();
     session.carry(NOVADRIVE);
     expect(frame(session)).toEqual([{ kind: 'took', object: NOVADRIVE }]);
     session.drop(NOVADRIVE);
     expect(frame(session)).toEqual([{ kind: 'dropped', object: NOVADRIVE }]);
   });
 
-  test('changes between frames are told once, with the next frame, in order', () => {
-    const session = standing();
+  test('changes between frames are told once, with the next frame, in order', async () => {
+    const session = await standing();
     session.carry(NOVADRIVE);
     session.board(DART);
     expect(frame(session)).toEqual([
@@ -138,8 +138,8 @@ describe('World Events', () => {
     expect(frame(session)).toEqual([]);
   });
 
-  test('a change undone within one frame is still told (#931)', () => {
-    const session = standing();
+  test('a change undone within one frame is still told (#931)', async () => {
+    const session = await standing();
     session.board(DART);
     frame(session);
     session.leaveCraft();
@@ -150,8 +150,8 @@ describe('World Events', () => {
     ]);
   });
 
-  test('passing through a Room within one frame enters it (#931)', () => {
-    const session = standing();
+  test('passing through a Room within one frame enters it (#931)', async () => {
+    const session = await standing();
     session.teleport(room(16));
     session.teleport(SURFACE);
     expect(frame(session)).toEqual([
@@ -160,9 +160,9 @@ describe('World Events', () => {
     ]);
   });
 
-  test('destroying a faction Site names the Site, its cell and its faction', () => {
+  test('destroying a faction Site names the Site, its cell and its faction', async () => {
     const cell = siteCell('mechanoid');
-    const session = overCell(cell);
+    const session = await overCell(cell);
     expect(bomb(session)).toEqual([
       {
         cell,
@@ -174,12 +174,12 @@ describe('World Events', () => {
     ]);
   });
 
-  test('a neutral Site, or one already destroyed, tells nothing', () => {
-    const neutral = overCell(neutralCell);
+  test('a neutral Site, or one already destroyed, tells nothing', async () => {
+    const neutral = await overCell(neutralCell);
     expect(bomb(neutral)).toEqual([]);
 
     const cell = siteCell('palyar');
-    const again = overCell(cell);
+    const again = await overCell(cell);
     bomb(again);
     for (let wait = 0; wait < 40; wait += 1) {
       frame(again);
@@ -187,11 +187,11 @@ describe('World Events', () => {
     expect(bomb(again)).toEqual([]);
   });
 
-  test('reaching the Gratitude Threshold tells the destruction, then the gratitude', () => {
+  test('reaching the Gratitude Threshold tells the destruction, then the gratitude', async () => {
     const cell = siteCell('palyar');
-    const session = overCell(cell);
+    const session = await overCell(cell);
     const saved = session.captureSaveSnapshot();
-    const near = GameplaySession.restore(content, scripts(), {
+    const near = await GameplaySession.restore(content, scripts(), {
       ...saved,
       combat: {
         ...saved.combat!,
@@ -213,12 +213,12 @@ describe('World Events', () => {
     ]);
   });
 
-  test('the hostile craft’s shot reaching the player', () => {
+  test('the hostile craft’s shot reaching the player', async () => {
     const attacker = world.objects.find(
       object => object.slot === hostile.attackingSlot
     )!.origin;
     const at = { x: attacker.x + 2000, y: attacker.y, z: attacker.z };
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       content,
       {
         heading: Math.PI,
@@ -247,11 +247,11 @@ describe('World Events', () => {
     expect(told).toContainEqual({ aboard: true, kind: 'hit' });
   });
 
-  test('a restored session tells nothing of what the Save already holds', () => {
-    const session = standing();
+  test('a restored session tells nothing of what the Save already holds', async () => {
+    const session = await standing();
     session.board(DART);
     session.carry(NOVADRIVE);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       scripts(),
       session.captureSaveSnapshot()

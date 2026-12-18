@@ -56,7 +56,7 @@ const armed = async (slot: number, bought = false): Promise<LegalRoute> => {
     : talkScript(COMMERCE, ESCAPE);
   const route = await openRouteWith(scripts);
   const snapshot = route.session.captureSaveSnapshot();
-  const restored = GameplaySession.restore(
+  const restored = await GameplaySession.restore(
     route.session.content,
     route.session.benson,
     {
@@ -140,7 +140,7 @@ describe('commerce as a Talk Script', () => {
     const saved = route.session.captureSaveSnapshot();
     expect(saved.credits).toBe(500_001);
     expect(saved.shipInbound).toBeGreaterThan(0);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       saved,

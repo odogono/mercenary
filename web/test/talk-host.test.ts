@@ -68,8 +68,8 @@ const benson = (): BensonChannel =>
   new BensonChannel(new TextTable(bundle.text!));
 
 /// A session on foot, with no Talk Scripts yet.
-const onFoot = (): GameplaySession =>
-  new GameplaySession(
+const onFoot = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     content,
     {
       heading: 0,
@@ -83,11 +83,11 @@ const onFoot = (): GameplaySession =>
   );
 
 /// A session on foot with the given Talk Scripts.
-const withScripts = (
+const withScripts = async (
   scripts: readonly TargTalkScript[],
   options: TargTalkHostOptions = {}
-): GameplaySession => {
-  const session = onFoot();
+): Promise<GameplaySession> => {
+  const session = await onFoot();
   session.useTalkScripts(scripts, options);
   return session;
 };
@@ -105,7 +105,7 @@ const envelope = (session: GameplaySession): SaveEnvelope => ({
 const saveAndRestore = (
   session: GameplaySession,
   scripts: readonly TargTalkScript[]
-): GameplaySession =>
+): Promise<GameplaySession> =>
   GameplaySession.restore(
     content,
     benson(),
@@ -113,10 +113,10 @@ const saveAndRestore = (
     { scripts }
   );
 
-const resume = (
+const resume = async (
   game: GameplaySession,
   scripts: readonly TargTalkScript[]
-): GameplaySession => {
+): Promise<GameplaySession> => {
   const encoded = encodeSave(envelope(game));
   const storage = {
     getItem: () => encoded,
@@ -124,7 +124,7 @@ const resume = (
     setItem: none
   };
   const read = readSessionResume(storage, environment);
-  const result = restoreSessionResume(read, saved =>
+  const result = await restoreSessionResume(read, saved =>
     GameplaySession.restore(content, benson(), saved, { scripts })
   );
   if (result.kind !== 'restored') {
@@ -181,8 +181,8 @@ const failures = (session: GameplaySession) =>
   );
 
 describe('Talk Scripts in a Gameplay Session', () => {
-  test('hear World Events by name', () => {
-    const session = withScripts([
+  test('hear World Events by name', async () => {
+    const session = await withScripts([
       script(
         'briefing',
         `use show from benson
@@ -203,8 +203,8 @@ end boarded
     expect(failures(session)).toEqual([]);
   });
 
-  test('a report holds the display until its last line', () => {
-    const session = withScripts([
+  test('a report holds the display until its last line', async () => {
+    const session = await withScripts([
       script(
         'first',
         `use report from benson
@@ -227,8 +227,8 @@ end begin
     expect(shown(session)).toEqual(['A1', 'A2', 'A3', 'B1', 'B2']);
   });
 
-  test('the engine’s own message cuts into a report, which carries on', () => {
-    const session = withScripts([
+  test('the engine’s own message cuts into a report, which carries on', async () => {
+    const session = await withScripts([
       script(
         'report',
         `use report from benson
@@ -254,8 +254,8 @@ end begin
     expect(shown(session)).toEqual(['L1', 'L2', 'L3']);
   });
 
-  test('the world Capability reaches the engine', () => {
-    const session = withScripts(
+  test('the world Capability reaches the engine', async () => {
+    const session = await withScripts(
       [
         script(
           'reaction',
@@ -282,8 +282,8 @@ test.each([
   ['ask world to fix "object 250"', 'the world has no object 250']
 ])(
   'a fault in %s stops the session and prevents saving',
-  (operation, reason) => {
-    const session = withScripts([
+  async (operation, reason) => {
+    const session = await withScripts([
       script(
         'astray',
         `on begin
@@ -337,10 +337,10 @@ end boarded
   )
 ];
 
-const prompts = (): GameplaySession => withScripts(promptScripts);
+const prompts = (): Promise<GameplaySession> => withScripts(promptScripts);
 
 describe('Player Input', () => {
-  test('two questions wait behind a report and take one answer each', () => {
+  test('two questions wait behind a report and take one answer each', async () => {
     const scripts = [
       script(
         'news',
@@ -351,11 +351,11 @@ end begin`
       ),
       ...promptScripts
     ];
-    const session = withScripts(scripts);
+    const session = await withScripts(scripts);
     session.begin();
     session.board(DART);
     expect(session.talk!.inputOwner).toBeUndefined();
-    const restored = saveAndRestore(session, scripts);
+    const restored = await saveAndRestore(session, scripts);
     for (const game of [session, restored]) {
       afterLine(game, 'FIRST?');
       expect(game.talk!.inputOwner?.script).toBe('first');
@@ -380,8 +380,8 @@ end begin`
     expect(shown(restored)).toEqual(shown(session).slice(1));
   });
 
-  test('system messages wait for the visible question and survive a Save in order', () => {
-    const session = prompts();
+  test('system messages wait for the visible question and survive a Save in order', async () => {
+    const session = await prompts();
     session.begin();
     session.show(TOO_HEAVY);
     expect(session.benson!.activeMessageText).toBe('FIRST?');
@@ -392,8 +392,8 @@ end begin`
     expect(session.benson!.messageText.trim()).toBe('FIRST?');
     for (const game of [
       session,
-      saveAndRestore(session, promptScripts),
-      resume(session, promptScripts)
+      await saveAndRestore(session, promptScripts),
+      await resume(session, promptScripts)
     ]) {
       game.input('KeyY');
       expect(game.benson!.activeMessageText).toBe('TOO HEAVY');
@@ -408,20 +408,20 @@ end begin`
     ['KeyY', 'KeyN']
   ])(
     'a Y-only question accepts the first matching key from %s then %s',
-    (first, second) => {
-      const session = prompts();
+    async (first, second) => {
+      const session = await prompts();
       session.begin();
       untilShown(session, 'FIRST?');
       expect(session.benson!.messagePlaying).toBe(true);
       session.input(first);
       session.input(second);
-      const restored = saveAndRestore(session, promptScripts);
+      const restored = await saveAndRestore(session, promptScripts);
       afterLine(restored, 'FIRST HEARD');
       expect(shown(restored)).toEqual(['FIRST HEARD']);
     }
   );
 
-  test('extra early keys cannot answer the next question', () => {
+  test('extra early keys cannot answer the next question', async () => {
     const scripts = [
       script(
         'both',
@@ -435,26 +435,26 @@ on begin
 end begin`
       )
     ];
-    const session = withScripts(scripts);
+    const session = await withScripts(scripts);
     session.begin();
     session.input('KeyA');
     session.input('KeyB');
-    const restored = resume(session, scripts);
+    const restored = await resume(session, scripts);
     afterLine(restored, 'SECOND?');
     expect(restored.awaitingAnswer).toBeTrue();
     restored.input('KeyC');
     afterLine(restored, 'HEARD C');
   });
 
-  test('with no prompt, every Talk Script hears it', () => {
-    const session = withScripts([listener('one'), listener('two')]);
+  test('with no prompt, every Talk Script hears it', async () => {
+    const session = await withScripts([listener('one'), listener('two')]);
     session.input('KeyQ');
     afterLine(session, 'two Q');
     expect(shown(session)).toEqual(['one Q', 'two Q']);
   });
 
-  test('is only the keys no Binding takes, by name', () => {
-    const session = withScripts([
+  test('is only the keys no Binding takes, by name', async () => {
+    const session = await withScripts([
       script(
         'keys',
         `use show from benson
@@ -494,7 +494,7 @@ end pressed
 });
 
 describe('a Save', () => {
-  test('Save and Session Resume preserve an active report and the one queued behind it', () => {
+  test('Save and Session Resume preserve an active report and the one queued behind it', async () => {
     const scripts = [
       script(
         'report',
@@ -513,13 +513,13 @@ on begin
 end begin`
       )
     ];
-    const session = withScripts(scripts);
+    const session = await withScripts(scripts);
     session.begin();
     untilShown(session, 'L2');
     const games = [
       session,
-      saveAndRestore(session, scripts),
-      resume(session, scripts)
+      await saveAndRestore(session, scripts),
+      await resume(session, scripts)
     ];
     const initial = session.benson!.captureSaveSnapshot();
     for (const game of games) {
@@ -538,18 +538,18 @@ end begin`
     }
   });
 
-  test('keeps a prompt’s hold on Player Input', () => {
-    const session = prompts();
+  test('keeps a prompt’s hold on Player Input', async () => {
+    const session = await prompts();
     session.begin();
     afterLine(session, 'FIRST?');
-    const restored = saveAndRestore(session, promptScripts);
+    const restored = await saveAndRestore(session, promptScripts);
     expect(restored.talk!.inputOwner?.script).toBe('first');
     restored.input('KeyY');
     afterLine(restored, 'FIRST HEARD');
     expect(restored.talk!.inputOwner).toBeUndefined();
   });
 
-  test('Session Resume keeps scrolling, the reading hold, early input and the remaining timeout', () => {
+  test('Session Resume keeps scrolling, the reading hold, early input and the remaining timeout', async () => {
     const scripts = [
       script(
         'offer',
@@ -566,16 +566,16 @@ end begin`
       )
     ];
     for (const early of [true, false]) {
-      const game = withScripts(scripts);
+      const game = await withScripts(scripts);
       game.begin();
       advance(game, 0.1);
       if (early) {
         game.input('KeyY');
       }
-      const scrolling = resume(game, scripts);
+      const scrolling = await resume(game, scripts);
       advance(game, 1);
       advance(scrolling, 1);
-      const holding = resume(scrolling, scripts);
+      const holding = await resume(scrolling, scripts);
       const games = [game, scrolling, holding];
       for (const session of games) {
         advanceUntil(
@@ -590,7 +590,7 @@ end begin`
         }
       }
       if (!early) {
-        games.push(resume(holding, scripts));
+        games.push(await resume(holding, scripts));
       }
       for (const session of games) {
         if (!early) {
@@ -611,8 +611,8 @@ end begin`
     }
   });
 
-  test('Session Resume refuses an incompatible Run without replacing the record or live session', () => {
-    const live = prompts();
+  test('Session Resume refuses an incompatible Run without replacing the record or live session', async () => {
+    const live = await prompts();
     live.begin();
     const encoded = encodeSave(envelope(live));
     let record: string | null = encoded;
@@ -625,7 +625,7 @@ end begin`
         record = value;
       }
     };
-    const result = restoreSessionResume(
+    const result = await restoreSessionResume(
       readSessionResume(storage, environment),
       saved =>
         GameplaySession.restore(content, benson(), saved, {
@@ -641,7 +641,7 @@ end begin`
     afterLine(live, 'FIRST HEARD');
   });
 
-  test('restores a Save that carries its Talk Scripts’ sources', () => {
+  test('restores a Save that carries its Talk Scripts’ sources', async () => {
     const waiter = script(
       'waiter',
       `use show from benson
@@ -651,14 +651,14 @@ on begin
 end begin
 `
     );
-    const session = withScripts([waiter]);
+    const session = await withScripts([waiter]);
     session.begin();
     const snapshot = session.captureSaveSnapshot();
     // Saves written before the sources were left out embed them.
     const embedded = Buffer.from(session.talk!['group'].save()).toString(
       'base64'
     );
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       benson(),
       { ...snapshot, talk: { ...snapshot.talk!, group: embedded } },
@@ -668,7 +668,7 @@ end begin
     expect(shown(restored)).toEqual(['WAITED']);
   });
 
-  test('reloads an idle edited script but refuses changes to an active Run', () => {
+  test('reloads an idle edited script but refuses changes to an active Run', async () => {
     const counter = (says: string): TargTalkScript =>
       script(
         'counter',
@@ -689,18 +689,18 @@ on begin
 end begin
 `
     );
-    const session = withScripts([counter('COUNT'), waiter]);
+    const session = await withScripts([counter('COUNT'), waiter]);
     session.begin();
     session.input('KeyQ');
     afterLine(session, 'COUNT 1');
 
-    expect(() =>
+    await expect(
       saveAndRestore(session, [
         counter('COUNT'),
         { ...waiter, source: waiter.source + '-- changed' }
       ])
-    ).toThrow('start a New Game');
-    const restored = saveAndRestore(session, [counter('NOW'), waiter]);
+    ).rejects.toThrow('start a New Game');
+    const restored = await saveAndRestore(session, [counter('NOW'), waiter]);
     afterLine(restored, 'WAITED');
     restored.input('KeyQ');
     afterLine(restored, 'NOW 2');
@@ -708,8 +708,8 @@ end begin
     expect(failures(restored)).toEqual([]);
   });
 
-  test('refuses missing display calls, impossible cursors and lost input ownership', () => {
-    const session = prompts();
+  test('refuses missing display calls, impossible cursors and lost input ownership', async () => {
+    const session = await prompts();
     session.begin();
     const snapshot = session.captureSaveSnapshot();
     for (const change of [
@@ -717,7 +717,7 @@ end begin
       { started: 2 },
       { question: null }
     ]) {
-      expect(() =>
+      await expect(
         GameplaySession.restore(
           content,
           benson(),
@@ -727,15 +727,15 @@ end begin
           },
           { scripts: promptScripts }
         )
-      ).toThrow(TalkSaveRefusedError);
+      ).rejects.toThrow(TalkSaveRefusedError);
     }
     session.input('KeyY');
     afterLine(session, 'FIRST HEARD');
   });
 
-  test('drops a Talk Script no longer built, and loads a new one with no begin', () => {
-    const session = withScripts([listener('one')]);
-    const restored = saveAndRestore(session, [
+  test('drops a Talk Script no longer built, and loads a new one with no begin', async () => {
+    const session = await withScripts([listener('one')]);
+    const restored = await saveAndRestore(session, [
       listener('two'),
       script(
         'new',
@@ -752,8 +752,8 @@ end begin
     expect(shown(restored)).toEqual(['two Q']);
   });
 
-  test('bounds the Talk Script save on its own, and refuses one not in base64', () => {
-    const save = envelope(withScripts([listener('one')]));
+  test('bounds the Talk Script save on its own, and refuses one not in base64', async () => {
+    const save = envelope(await withScripts([listener('one')]));
     const withGroup = (group: string): SaveEnvelope => ({
       ...save,
       snapshot: { ...save.snapshot, talk: { ...save.snapshot.talk!, group } }
@@ -765,7 +765,7 @@ end begin
     expect(decodeSave(encodeSave(save), environment)).toEqual(save);
   });
 
-  test('restores a saveFormat 1 Group captured on @northtalk/ts 0.7.0 with Script Variables intact', () => {
+  test('restores a saveFormat 1 Group captured on @northtalk/ts 0.7.0 with Script Variables intact', async () => {
     // Captured on @northtalk/ts@0.7.0 (language 1.0-rc.3, saveFormat 1) after
     // `begin` set `seen` to 2 using `ask world to credits`.
     const saveFormat1Group = [
@@ -785,8 +785,8 @@ on pressed key
 end pressed
 `
     );
-    const snapshot = withScripts([currentScript]).captureSaveSnapshot();
-    const restored = GameplaySession.restore(
+    const snapshot = (await withScripts([currentScript])).captureSaveSnapshot();
+    const restored = await GameplaySession.restore(
       content,
       benson(),
       {
@@ -801,23 +801,23 @@ end pressed
     expect(failures(restored)).toEqual([]);
   });
 
-  test('refuses a Save whose Talk Scripts no longer load, rather than starting them fresh (#933)', () => {
-    const session = withScripts([listener('one')]);
+  test('refuses a Save whose Talk Scripts no longer load, rather than starting them fresh (#933)', async () => {
+    const session = await withScripts([listener('one')]);
     const snapshot = session.captureSaveSnapshot();
     // Base64 that is no NorthTalk Group: the story it held cannot come back.
     const broken = {
       ...snapshot,
       talk: { ...snapshot.talk!, group: 'AAAAAAAA' }
     };
-    expect(() =>
+    await expect(
       GameplaySession.restore(content, benson(), broken, {
         scripts: [listener('one')]
       })
-    ).toThrow(TalkSaveRefusedError);
-    expect(() =>
+    ).rejects.toThrow(TalkSaveRefusedError);
+    await expect(
       GameplaySession.restore(content, benson(), broken, {
         scripts: [listener('one')]
       })
-    ).toThrow('start a New Game');
+    ).rejects.toThrow('start a New Game');
   });
 });

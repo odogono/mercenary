@@ -61,12 +61,12 @@ export const saveEnvironment = (
 /// The payload schema permits several documents to be absent for research and inspection
 /// tools. The walkabout does not: without any one of these it would load successfully into a
 /// surface whose advertised controls or opening script could not work.
-export const createWalkabout = (
+export const createWalkabout = async (
   bundle: Bundle,
   settings: Settings,
   restore?: SaveSnapshot,
   talkScripts: readonly TargTalkScript[] = TALK_SCRIPTS
-): Walkabout => {
+): Promise<Walkabout> => {
   if (bundle.flight === undefined) {
     throw new Error('flight.json is required by the browser walkabout');
   }
@@ -94,15 +94,24 @@ export const createWalkabout = (
   const walkabout =
     restore !== undefined
       ? {
-          session: GameplaySession.restore(content, scripts, restore, talk),
+          session: await GameplaySession.restore(
+            content,
+            scripts,
+            restore,
+            talk
+          ),
           world
         }
       : talk === undefined
         ? {
-            session: new GameplaySession(content, openingPlayer(), scripts),
+            session: await GameplaySession.create(
+              content,
+              openingPlayer(),
+              scripts
+            ),
             world
           }
-        : { ...GameplaySession.newGame(content, scripts, talk), world };
+        : { ...(await GameplaySession.newGame(content, scripts, talk)), world };
   // Play freezes for the ST's Doorway Transition (ADR 0091).
   walkabout.session.doorwayTransitions = true;
   return walkabout;

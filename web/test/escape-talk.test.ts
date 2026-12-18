@@ -220,7 +220,7 @@ describe('the Escape as a Talk Script', () => {
       (await aboardInTheHangar()).until('INTERSTELLAR SHIP')
     ).until('PRESS Y TO LAUNCH');
     const session = lines.route.session;
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       session.content,
       session.benson,
       session.captureSaveSnapshot(),

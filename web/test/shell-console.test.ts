@@ -35,7 +35,7 @@ const content = sessionContent(
 const parse = (line: string, cellsPerAxis = CELLS_PER_AXIS) =>
   parseConsoleCommand(line, cellsPerAxis);
 
-const harness = (
+const harness = async (
   overrides: {
     readonly objectName?: (slot: number) => string | undefined;
     readonly rooms?: readonly number[];
@@ -45,11 +45,11 @@ const harness = (
 ) => {
   const session =
     overrides.session ??
-    new GameplaySession(
+    (await GameplaySession.create(
       emptyContent(),
       playerState({ position: { x: 8.5 * CELL, y: 128, z: 8.5 * CELL } }),
       undefined
-    );
+    ));
   const changes: PreferencesChange[] = [];
   const faces: TypefaceId[] = [];
   const calls: string[] = [];
@@ -352,8 +352,8 @@ describe('reading a console command line', () => {
 });
 
 describe('doing what a console command says', () => {
-  test('lists its commands', () => {
-    const { deps } = harness();
+  test('lists its commands', async () => {
+    const { deps } = await harness();
     const lines = run('help', deps);
 
     expect(lines.join(' ')).toContain('goto room');
@@ -367,8 +367,8 @@ describe('doing what a console command says', () => {
     expect(lines.join(' ')).toContain('time [h]h:mm[:ss]');
   });
 
-  test('reports and sets presentation time without changing Session State', () => {
-    const { deps, session } = harness();
+  test('reports and sets presentation time without changing Session State', async () => {
+    const { deps, session } = await harness();
 
     expect(run('time', deps)).toEqual(['time 09:00:00']);
     expect(run('time 18:00', deps)).toEqual(['time 18:00:00']);
@@ -376,8 +376,8 @@ describe('doing what a console command says', () => {
     expect(run('time', deps)).toEqual(['time 18:00:00']);
   });
 
-  test('reports where the player is', () => {
-    const { deps } = harness();
+  test('reports where the player is', async () => {
+    const { deps } = await harness();
 
     expect(run('where', deps)).toEqual([
       'SURFACE · cell 08-08',
@@ -387,8 +387,8 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('reports position and orientation rounded to three decimal places', () => {
-    const session = new GameplaySession(
+  test('reports position and orientation rounded to three decimal places', async () => {
+    const session = await GameplaySession.create(
       emptyContent(),
       playerState({
         heading: Math.PI / 3,
@@ -398,7 +398,7 @@ describe('doing what a console command says', () => {
       }),
       undefined
     );
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
 
     expect(run('where', deps)).toEqual([
       'SURFACE · cell 08-08',
@@ -408,9 +408,9 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('prints the Carried Stack one named object per line', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('prints the Carried Stack one named object per line', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
     session.carry(29);
     session.carry(43);
 
@@ -420,15 +420,15 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('reports an empty inventory', () => {
-    const { deps } = harness();
+  test('reports an empty inventory', async () => {
+    const { deps } = await harness();
 
     expect(run('inventory', deps)).toEqual(['inventory is empty']);
   });
 
-  test('drops a carried object by id or a distinctive part of its name', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('drops a carried object by id or a distinctive part of its name', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
 
     for (const selector of ['42', '12939', 'supply']) {
       session.carry(42);
@@ -439,11 +439,11 @@ describe('doing what a console command says', () => {
     }
   });
 
-  test('prefers a carried object id over a numeric name match', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
+  test('prefers a carried object id over a numeric name match', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
     session.carry(20);
     session.carry(42);
-    const { deps } = harness({
+    const { deps } = await harness({
       objectName: slot => (slot === 20 ? 'SUPPLY 42' : 'OTHER'),
       session
     });
@@ -452,11 +452,11 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.carriedStack).toEqual([20]);
   });
 
-  test('refuses missing and ambiguous inventory name matches', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
+  test('refuses missing and ambiguous inventory name matches', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
     session.carry(20);
     session.carry(21);
-    const { deps } = harness({
+    const { deps } = await harness({
       objectName: slot => (slot === 20 ? 'RED KEY' : 'BLUE KEY'),
       session
     });
@@ -470,9 +470,9 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.carriedStack).toEqual([20, 21]);
   });
 
-  test('reports ordinary drop refusals without changing inventory', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('reports ordinary drop refusals without changing inventory', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
 
     expect(run('drop 42', deps)).toEqual(['inventory is empty']);
 
@@ -485,26 +485,26 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.carriedStack).toContain(42);
   });
 
-  test('gets a remote object when the ordinary take rules allow it', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('gets a remote object when the ordinary take rules allow it', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
 
     expect(run('get 20', deps)).toEqual(['took object 20']);
     expect(session.snapshot.carriedStack).toContain(20);
     expect(session.snapshot.residence.get(20)).toEqual({ kind: 'carried' });
   });
 
-  test('refuses to get an object that the ordinary take rules forbid', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('refuses to get an object that the ordinary take rules forbid', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
 
     expect(run('get 10', deps)).toEqual(['object 10 is fixed in place']);
     expect(session.snapshot.carriedStack).not.toContain(10);
   });
 
-  test('fetches a remote object to where a Drop would put it', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('fetches a remote object to where a Drop would put it', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
     const { position } = session.snapshot.player;
 
     expect(run('fetch 20', deps)).toEqual(['fetched object 20']);
@@ -519,9 +519,9 @@ describe('doing what a console command says', () => {
     });
   });
 
-  test('fetches heavy objects but refuses fixed, carried and absent ones', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('fetches heavy objects but refuses fixed, carried and absent ones', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
 
     expect(run('fetch 10', deps)).toEqual(['object 10 is fixed in place']);
     expect(run('fetch 8', deps)).toEqual(['object 08 is not in the world']);
@@ -533,9 +533,9 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.carriedStack).toEqual([20]);
   });
 
-  test('refuses to fetch while airborne', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('refuses to fetch while airborne', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
     const before = session.snapshot.residence.get(20);
 
     session.board(1);
@@ -546,9 +546,9 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.residence.get(20)).toEqual(before);
   });
 
-  test('keeps all other take refusals and object states visible', () => {
-    const session = createWalkabout(bundle, defaultSettings()).session;
-    const { deps } = harness({ session });
+  test('keeps all other take refusals and object states visible', async () => {
+    const session = (await createWalkabout(bundle, defaultSettings())).session;
+    const { deps } = await harness({ session });
     const before = session.snapshot.player;
 
     expect(run('get 2', deps)).toEqual(['object 02 is too heavy']);
@@ -564,8 +564,8 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.carriedStack).not.toContain(30);
   });
 
-  test('goes to the middle of a cell, on the surface, at the altitude it found', () => {
-    const { deps, session } = harness();
+  test('goes to the middle of a cell, on the surface, at the altitude it found', async () => {
+    const { deps, session } = await harness();
     session.teleport({ id: 5, kind: 'room' });
 
     expect(run('goto 03 11', deps)).toEqual(['moved to cell 03-11']);
@@ -577,14 +577,14 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.player.position.y).toBe(128);
   });
 
-  test('places a flyable craft at the requested height', () => {
-    const session = new GameplaySession(
+  test('places a flyable craft at the requested height', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
     session.board(1);
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
 
     expect(run('goto 8 8 4259008', deps)).toEqual([
       'moved to cell 08-08 at height 4259008'
@@ -599,14 +599,14 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.player.position.y).toBe(4_259_008);
   });
 
-  test('goes to the Colony Craft exact surface position', () => {
-    const session = new GameplaySession(
+  test('goes to the Colony Craft exact surface position', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
     session.board(0);
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
     const colonyCraft = world.objects.find(object => object.slot === 63)!;
 
     expect(run('goto object 63', deps)).toEqual([
@@ -617,14 +617,14 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.mode).toBe('flying');
   });
 
-  test('normalises a remote surface object into the unsigned world', () => {
-    const session = new GameplaySession(
+  test('normalises a remote surface object into the unsigned world', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
     session.board(0);
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
     const lift = world.objects.find(object => object.slot === 62)!;
 
     run('goto object 63', deps);
@@ -643,13 +643,13 @@ describe('doing what a console command says', () => {
     ).toBeGreaterThan(0);
   });
 
-  test('goes to an underground object in its Room', () => {
-    const session = new GameplaySession(
+  test('goes to an underground object in its Room', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
     const interstellarShip = world.objects.find(object => object.slot === 7)!;
 
     expect(run('goto object 7', deps)).toEqual([
@@ -659,13 +659,13 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.player.position).toEqual(interstellarShip.origin);
   });
 
-  test('starts an on-foot player falling from the requested height', () => {
-    const session = new GameplaySession(
+  test('starts an on-foot player falling from the requested height', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
 
     run('goto 136 136 100000', deps);
     expect(session.snapshot.mode).toBe('flying');
@@ -675,37 +675,37 @@ describe('doing what a console command says', () => {
     expect(session.snapshot.player.position.y).toBeLessThan(100_000);
   });
 
-  test('starts a player in the non-flyable Interstellar Ship falling too', () => {
-    const session = new GameplaySession(
+  test('starts a player in the non-flyable Interstellar Ship falling too', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 128, z: 0 } }),
       undefined
     );
     session.board(7);
-    const { deps } = harness({ session });
+    const { deps } = await harness({ session });
 
     run('goto 8 8 100000', deps);
     session.advance(1 / 60);
     expect(session.snapshot.player.position.y).toBeLessThan(100_000);
   });
 
-  test('teleports to a Room the payload has', () => {
-    const { deps, session } = harness({ rooms: [5] });
+  test('teleports to a Room the payload has', async () => {
+    const { deps, session } = await harness({ rooms: [5] });
 
     expect(run('goto room 5', deps)).toEqual(['teleported to ROOM 05']);
     expect(session.snapshot.location).toEqual({ id: 5, kind: 'room' });
   });
 
-  test('says so when a Room is not in the payload, rather than going nowhere', () => {
-    const { deps, session } = harness({ rooms: [5] });
+  test('says so when a Room is not in the payload, rather than going nowhere', async () => {
+    const { deps, session } = await harness({ rooms: [5] });
 
     // The session accepts any id in silence, leaving the player somewhere that draws nothing.
     expect(run('goto room 191', deps)).toEqual(['there is no Room 191']);
     expect(session.snapshot.location).toEqual({ kind: 'surface' });
   });
 
-  test('sends each setting to the store that owns it', () => {
-    const { changes, deps, faces } = harness();
+  test('sends each setting to the store that owns it', async () => {
+    const { changes, deps, faces } = await harness();
 
     expect(run('set rendition damocles', deps)).toEqual(['rendition damocles']);
     expect(run('set composition strip', deps)).toEqual(['composition strip']);
@@ -721,15 +721,15 @@ describe('doing what a console command says', () => {
     expect(faces).toEqual(['damocles']);
   });
 
-  test('hands the sky back to the tuning document', () => {
-    const { changes, deps } = harness();
+  test('hands the sky back to the tuning document', async () => {
+    const { changes, deps } = await harness();
 
     expect(run('set sky document', deps)).toEqual(['sky as tuned']);
     expect(changes).toEqual([{ presentationPreset: undefined }]);
   });
 
-  test('turns Cast Shadows off and on, with no document to hand back to', () => {
-    const { changes, deps } = harness();
+  test('turns Cast Shadows off and on, with no document to hand back to', async () => {
+    const { changes, deps } = await harness();
 
     expect(run('set shadows off', deps)).toEqual(['shadows off']);
     expect(run('set shadows on', deps)).toEqual(['shadows on']);
@@ -738,8 +738,8 @@ describe('doing what a console command says', () => {
     expect(() => parse('set shadows soft')).toThrow();
   });
 
-  test('sets the ambient light and shadow depth to one of the levels', () => {
-    const { changes, deps } = harness();
+  test('sets the ambient light and shadow depth to one of the levels', async () => {
+    const { changes, deps } = await harness();
 
     expect(run('set ambient 50', deps)).toEqual(['ambient 50%']);
     expect(run('set shadow-depth 75', deps)).toEqual(['shadow-depth 75%']);
@@ -748,8 +748,8 @@ describe('doing what a console command says', () => {
     expect(() => parse('set shadow-depth document')).toThrow();
   });
 
-  test('sets Structure Reach and hands it back to the tuning document', () => {
-    const { changes, deps } = harness();
+  test('sets Structure Reach and hands it back to the tuning document', async () => {
+    const { changes, deps } = await harness();
 
     expect(run('set structures all', deps)).toEqual(['structures all']);
     expect(run('set structures cell', deps)).toEqual(['structures cell']);
@@ -763,8 +763,8 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('sets the wireframe weight and glow, and hands them back too', () => {
-    const { changes, deps } = harness();
+  test('sets the wireframe weight and glow, and hands them back too', async () => {
+    const { changes, deps } = await harness();
 
     expect(run('set weight bold', deps)).toEqual(['weight bold']);
     expect(run('set glow soft', deps)).toEqual(['glow soft']);
@@ -779,8 +779,8 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('sets road styling independently and hands it back to tuning', () => {
-    const { changes, deps } = harness();
+  test('sets road styling independently and hands it back to tuning', async () => {
+    const { changes, deps } = await harness();
     expect(run('set road-weight heavy', deps)).toEqual(['road-weight heavy']);
     expect(run('set road-glow bright', deps)).toEqual(['road-glow bright']);
     expect(run('set road-weight document', deps)).toEqual([
@@ -795,15 +795,17 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('saves an empty slot outright', () => {
-    const { calls, deps } = harness({ saveOutcomes: [{ kind: 'done' }] });
+  test('saves an empty slot outright', async () => {
+    const { calls, deps } = await harness({ saveOutcomes: [{ kind: 'done' }] });
 
     expect(run('save 2', deps)).toEqual(['saved slot 2']);
     expect(calls).toEqual(['save 2']);
   });
 
-  test('asks for confirm on an occupied slot, and leaves nothing armed', () => {
-    const { calls, deps } = harness({ saveOutcomes: [{ kind: 'armed' }] });
+  test('asks for confirm on an occupied slot, and leaves nothing armed', async () => {
+    const { calls, deps } = await harness({
+      saveOutcomes: [{ kind: 'armed' }]
+    });
 
     expect(run('save 1', deps)).toEqual([
       "slot 1 holds a Save: 'save 1 confirm' to overwrite"
@@ -813,8 +815,8 @@ describe('doing what a console command says', () => {
     expect(calls).toEqual(['save 1', 'disarm']);
   });
 
-  test('overwrites when confirmed, in one command', () => {
-    const { calls, deps } = harness({
+  test('overwrites when confirmed, in one command', async () => {
+    const { calls, deps } = await harness({
       saveOutcomes: [{ kind: 'armed' }, { kind: 'done' }]
     });
 
@@ -822,8 +824,8 @@ describe('doing what a console command says', () => {
     expect(calls).toEqual(['save 3', 'save 3']);
   });
 
-  test('quotes a refusal rather than claiming success', () => {
-    const { deps } = harness({
+  test('quotes a refusal rather than claiming success', async () => {
+    const { deps } = await harness({
       saveOutcomes: [
         { kind: 'failed', reason: 'browser storage is unavailable' }
       ]
@@ -834,16 +836,16 @@ describe('doing what a console command says', () => {
     ]);
   });
 
-  test('quotes why a Save would not restore', () => {
-    const { deps } = harness({
+  test('quotes why a Save would not restore', async () => {
+    const { deps } = await harness({
       saveOutcomes: [{ kind: 'failed', reason: 'slot 2 is empty' }]
     });
 
     expect(run('load 2', deps)).toEqual(['load refused: slot 2 is empty']);
   });
 
-  test('restores a Save', () => {
-    const { calls, deps } = harness({ saveOutcomes: [{ kind: 'done' }] });
+  test('restores a Save', async () => {
+    const { calls, deps } = await harness({ saveOutcomes: [{ kind: 'done' }] });
 
     expect(run('load 1', deps)).toEqual(['restored slot 1']);
     expect(calls).toEqual(['load 1']);

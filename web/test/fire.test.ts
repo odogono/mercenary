@@ -118,7 +118,7 @@ describe('firing from a craft', () => {
     route.advance(8 / 20);
     const before = route.session.observations().observations;
 
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot()

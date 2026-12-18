@@ -206,7 +206,7 @@ test('regenerates the Enhanced twilight review frames', async ({ page }) => {
     );
     const bundle = await load(fetchReader(location.origin + '/payload/'));
     const world = new World(bundle);
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       sessionContent(world, bundle, undefined),
       openingPlayer()
     );

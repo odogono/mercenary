@@ -15,8 +15,8 @@ const world = new World(bundle);
 const size = { height: 800, width: 1280 } as const;
 const supply = world.objects.find(object => object.slot === 42)!;
 
-const nearby = (): GameplaySession => {
-  const session = new GameplaySession(
+const nearby = async (): Promise<GameplaySession> => {
+  const session = await GameplaySession.create(
     sessionContent(world, bundle, undefined),
     openingPlayer()
   );
@@ -46,8 +46,8 @@ const projectedCentre = (session: GameplaySession): Point => {
 };
 
 describe('pointer Take targeting', () => {
-  test('selects a visible object under the pointer when it is within Take range', () => {
-    const session = nearby();
+  test('selects a visible object under the pointer when it is within Take range', async () => {
+    const session = await nearby();
 
     expect(
       takeTargetAt(
@@ -60,8 +60,8 @@ describe('pointer Take targeting', () => {
     ).toBe(42);
   });
 
-  test('does not select empty screen space', () => {
-    const session = nearby();
+  test('does not select empty screen space', async () => {
+    const session = await nearby();
 
     expect(
       takeTargetAt(
@@ -74,8 +74,8 @@ describe('pointer Take targeting', () => {
     ).toBeUndefined();
   });
 
-  test('does not select an object outside Take range', () => {
-    const session = nearby();
+  test('does not select an object outside Take range', async () => {
+    const session = await nearby();
     const pointer = projectedCentre(session);
     session.place({
       ...session.snapshot.player.position,
@@ -93,8 +93,8 @@ describe('pointer Take targeting', () => {
     ).toBeUndefined();
   });
 
-  test('does not select an object after it has been carried', () => {
-    const session = nearby();
+  test('does not select an object after it has been carried', async () => {
+    const session = await nearby();
     const pointer = projectedCentre(session);
     session.carry(42);
 

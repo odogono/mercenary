@@ -42,11 +42,13 @@ const attitudeOf = (model: PanelViewModel): PanelAttitude => ({
   elevationDegrees: model.elevationDegrees
 });
 
-const targSnapshot = (): SessionSnapshot =>
-  new GameplaySession(
-    emptyContent(),
-    playerState({ position: { x: 8.5 * CELL, y: 0, z: 8.5 * CELL } }),
-    undefined
+const targSnapshot = async (): Promise<SessionSnapshot> =>
+  (
+    await GameplaySession.create(
+      emptyContent(),
+      playerState({ position: { x: 8.5 * CELL, y: 0, z: 8.5 * CELL } }),
+      undefined
+    )
   ).snapshot;
 
 const targContext: PanelContext = {
@@ -55,8 +57,8 @@ const targContext: PanelContext = {
   objectNames: new Map()
 };
 
-const targ = (): AttitudeAdapter => {
-  const snapshot = targSnapshot();
+const targ = async (): Promise<AttitudeAdapter> => {
+  const snapshot = await targSnapshot();
   return (heading, pitch) =>
     attitudeOf(
       panelViewModel(
@@ -92,10 +94,10 @@ const damocles = async (): Promise<AttitudeAdapter> => {
     );
 };
 
-const arrival = (): AttitudeAdapter => {
+const arrival = async (): Promise<AttitudeAdapter> => {
   // An attitude of the base model's own, which the Arrival must replace rather than pass on.
   const base: PanelViewModel = {
-    ...panelViewModel(targSnapshot(), targContext),
+    ...panelViewModel(await targSnapshot(), targContext),
     compassDegrees: 91,
     elevationDegrees: 12
   };
