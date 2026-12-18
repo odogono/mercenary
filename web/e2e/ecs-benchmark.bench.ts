@@ -214,7 +214,31 @@ test('interactive Targ loading', async ({ page }) => {
     '.slot-row[data-slot="1"] [data-action="load"]',
     saved!
   );
+  // Sample live presentation separately from the simulation-only Step budget.
+  await page.keyboard.down('ArrowUp');
+  const intervals = await page.evaluate(async () => {
+    const frames = [];
+    let previous: number | undefined;
+    while (frames.length < 120) {
+      const now = await new Promise<number>(resolve =>
+        requestAnimationFrame(resolve)
+      );
+      if (previous !== undefined) {
+        frames.push(now - previous);
+      }
+      previous = now;
+    }
+    return frames;
+  });
+  await page.keyboard.up('ArrowUp');
+  await expect.poll(() => frame.getAttribute('data-z')).not.toBe(saved);
   process.stdout.write(
-    JSON.stringify({ coldMs, loadMs, newGameMs, title: 'loading' }) + '\n'
+    JSON.stringify({
+      coldMs,
+      frameIntervalMs: stats(intervals),
+      loadMs,
+      newGameMs,
+      title: 'loading'
+    }) + '\n'
   );
 });
