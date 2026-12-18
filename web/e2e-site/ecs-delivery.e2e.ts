@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 
-import { verifyEcsBrowserDelivery } from '../e2e/ecsDelivery.ts';
+import { verifyEcsBrowserDelivery } from '../e2e/ecs-delivery-check.ts';
 
 /// Verifies `@odgn/ecs` loads from the static Published Site export under
 /// `/mercenary/` across all three Title documents (#1336).

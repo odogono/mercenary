@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-/// Exercises `@odgn/ecs` through a page's own `<script type="importmap">`:
+/// Exercises `@odgn/ecs` through a Title document's own `<script type="importmap">`:
 /// verifies entry points and transitive chunks load cleanly, async World
-/// construction succeeds, and post-load queries, removals, savepoints and
-/// deterministic ordering all settle synchronously.
+/// construction succeeds, post-load World operations settle synchronously, and
+/// the Title document remains error-free and responsive afterwards.
 export const verifyEcsBrowserDelivery = async (
   page: Page,
   routePath: string,
@@ -32,6 +32,7 @@ export const verifyEcsBrowserDelivery = async (
 
   await page.goto(routePath);
   await page.waitForLoadState('networkidle');
+  await expect(page.locator('canvas').first()).toBeVisible();
 
   const outcome = await page.evaluate(async () => {
     const [rootModule, componentModule, worldModule] = await Promise.all([
@@ -47,11 +48,20 @@ export const verifyEcsBrowserDelivery = async (
       id: 'status',
       schema: { value: s.int() }
     });
+    const open = () => createWorld([site, status]);
+    type Candidate = Awaited<ReturnType<typeof open>>;
+
+    const first = (target: Candidate) =>
+      target.query({ orderBy: [['site', 'cell']], with: ['site', 'status'] })!;
+    const values = (target: Candidate) =>
+      target
+        .queryAll({ orderBy: [['status', 'value']], with: ['status'] })
+        .map(row => row.status.value);
 
     // Asynchronous World construction.
-    const world = await createWorld([site, status]);
-    const forwardWorld = await createWorld([site, status]);
-    const reversed = await createWorld([site, status]);
+    const world = await open();
+    const forwardWorld = await open();
+    const reversedWorld = await open();
 
     try {
       // Everything after construction runs synchronously with no `await`.
@@ -60,21 +70,14 @@ export const verifyEcsBrowserDelivery = async (
         const added = world.create({ site: { cell: 1 } });
         world.flush();
         added.status = { value: 1 };
-        const pendingAdded = world
-          .queryAll({ orderBy: [['status', 'value']], with: ['status'] })
-          .map(row => row.status.value);
+        const pendingAdded = values(world);
         world.flush();
-        const storedAdded = world
-          .queryAll({ orderBy: [['status', 'value']], with: ['status'] })
-          .map(row => row.status.value);
+        const storedAdded = values(world);
 
         // 2. Pending filters and ascending ordering (#75).
         world.create({ site: { cell: 2 }, status: { value: 2 } });
         world.flush();
-        world.query({
-          orderBy: [['site', 'cell']],
-          with: ['site', 'status']
-        })!.status.value = 3;
+        first(world).status.value = 3;
         const readFilterOrder = () => ({
           newValue: world
             .queryAll({ where: [['status', 'value', 3]], with: ['status'] })
@@ -82,20 +85,14 @@ export const verifyEcsBrowserDelivery = async (
           oldValue: world
             .queryAll({ where: [['status', 'value', 1]], with: ['status'] })
             .map(row => row.status.value),
-          ordered: world
-            .queryAll({ orderBy: [['status', 'value']], with: ['status'] })
-            .map(row => row.status.value)
+          ordered: values(world)
         });
         const pendingFilter = readFilterOrder();
         world.flush();
         const storedFilter = readFilterOrder();
 
         // 3. Pending component removal survives read and flush (#76).
-        const firstRow = world.query({
-          orderBy: [['site', 'cell']],
-          with: ['site', 'status']
-        })!;
-        removeComponent(firstRow, 'status');
+        removeComponent(first(world), 'status');
         const readRemoval = () => ({
           withoutStatus: world.queryAll({
             with: ['site'],
@@ -107,26 +104,16 @@ export const verifyEcsBrowserDelivery = async (
         world.flush();
         const storedRemoval = readRemoval();
 
-        // 4. Synchronous savepoint commit & rollback.
+        // 4. Synchronous savepoint commit and rollback.
         const committed = world.inSavepoint('commit', () => {
-          const row = world.query({
-            orderBy: [['site', 'cell']],
-            with: ['site', 'status']
-          })!;
-          row.status.value = 7;
+          first(world).status.value = 7;
           world.flush();
-          return world.query({
-            orderBy: [['site', 'cell']],
-            with: ['site', 'status']
-          })!.status.value;
+          return first(world).status.value;
         });
         let rolledBack = false;
         try {
           world.inSavepoint('abort', () => {
-            const row = world.query({
-              orderBy: [['site', 'cell']],
-              with: ['site', 'status']
-            })!;
+            const row = first(world);
             row.status.value = 99;
             removeComponent(row, 'status');
             world.flush();
@@ -135,10 +122,7 @@ export const verifyEcsBrowserDelivery = async (
         } catch {
           rolledBack = true;
         }
-        const afterRollback = world.query({
-          orderBy: [['site', 'cell']],
-          with: ['site', 'status']
-        })!.status.value;
+        const afterRollback = first(world).status.value;
 
         // 5. Deterministic tie-breaking across reversed allocation order.
         const tieSelection = {
@@ -157,33 +141,32 @@ export const verifyEcsBrowserDelivery = async (
         }
         forwardWorld.flush();
         for (const cell of [...forward].reverse()) {
-          reversed.create({
+          reversedWorld.create({
             site: { cell },
             status: { value: cell === 51 ? 2 : 1 }
           });
         }
-        reversed.flush();
+        reversedWorld.flush();
 
         const forwardCells = forwardWorld
           .queryAll(tieSelection)
           .map(row => row.site.cell);
-        const reversedCells = reversed
+        const reversedCells = reversedWorld
           .queryAll(tieSelection)
           .map(row => row.site.cell);
-        const forwardId = forwardWorld.query({
-          where: [['site', 'cell', 50]],
-          with: ['site']
-        })!.id;
-        const reversedId = reversed.query({
-          where: [['site', 'cell', 50]],
-          with: ['site']
-        })!.id;
+        const idsDiffer =
+          forwardWorld.query({ where: [['site', 'cell', 50]], with: ['site'] })!
+            .id !==
+          reversedWorld.query({
+            where: [['site', 'cell', 50]],
+            with: ['site']
+          })!.id;
 
         return {
           afterRollback,
           committed,
           forwardCells,
-          idsDiffer: forwardId !== reversedId,
+          idsDiffer,
           pendingAdded,
           pendingFilter,
           pendingRemoval,
@@ -196,11 +179,16 @@ export const verifyEcsBrowserDelivery = async (
         };
       };
 
-      return runSynchronousChecks();
+      const checks = runSynchronousChecks();
+      // Confirm the Title page's frame loop stays alive after the ECS checks.
+      const frameTicked = await new Promise<boolean>(resolve =>
+        requestAnimationFrame(() => resolve(true))
+      );
+      return { ...checks, frameTicked };
     } finally {
       await world.close();
       await forwardWorld.close();
-      await reversed.close();
+      await reversedWorld.close();
     }
   });
 
@@ -215,6 +203,7 @@ export const verifyEcsBrowserDelivery = async (
     afterRollback: 7,
     committed: 7,
     forwardCells: [50, 52, 51],
+    frameTicked: true,
     idsDiffer: true,
     pendingAdded: [1],
     pendingFilter: { newValue: [3], oldValue: [], ordered: [2, 3] },

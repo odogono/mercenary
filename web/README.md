@@ -116,8 +116,9 @@ is absent.
 
 Run these separately from `bun run check` in `web/`.
 
-- `bun run check:ecs` exercises the pinned `@odgn/ecs` dependency through the public World API in Bun. It returns a nonzero exit status until all checks pass. Version `0.4.0` is pinned as a production dependency in `web/package.json` after passing all six consumer checks, including pending [membership, filtering and ordering](https://github.com/odogono/odgn-ecs/issues/75) and [component removal after a read](https://github.com/odogono/odgn-ecs/issues/76). Use `bun add --exact @odgn/ecs@<version>` to try a newer candidate.
-- Browser delivery is verified in Chromium through unbundled ES module import maps in development (`PORT=5198 bun run test:e2e e2e/ecs-delivery.e2e.ts`) and through the static Published Site export under `/mercenary/` (`bun run export:site && PORT=4179 bun run test:site`). Both load `@odgn/ecs`, `@odgn/ecs/component`, `@odgn/ecs/world` and their transitive `dist/chunks/*.js` modules across Targ, Damocles and Mercenary III, construct a World asynchronously and run synchronous queries, removals, savepoints and reversed-allocation tie-breaking after loading.
+- `bun run check:ecs` exercises the pinned `@odgn/ecs` dependency (`0.4.0` exact in `web/package.json`) through the public World API in Bun. It returns a nonzero exit status until all checks pass, including pending [membership, filtering and ordering](https://github.com/odogono/odgn-ecs/issues/75) and [component removal after a read](https://github.com/odogono/odgn-ecs/issues/76). Use `bun add --exact @odgn/ecs@<version>` to try a newer candidate.
+- Browser delivery is verified in Chromium through unbundled ES module import maps in development (`PORT=5198 bun run test:e2e e2e/ecs-delivery.e2e.ts`) and through the static Published Site export under `/mercenary/` (`bun run export:site && PORT=4179 bun run test:site`). Both load `@odgn/ecs`, `@odgn/ecs/component`, `@odgn/ecs/world` and their transitive `dist/chunks/*.js` modules through each Title document's import map, construct Worlds asynchronously, run synchronous World checks after loading, and confirm each Title page stays error-free and responsive.
+- Browser import maps expose only the in-memory browser entry points; `export-site.ts` copies packages named in document import maps (`@northtalk/ts` and `@odgn/ecs`), and Node-only backends (such as SQLite) are unused in the browser. `@odgn/ecs-talk@0.4.0` requires `@northtalk/ts@0.19.0`, whereas Mercenary currently uses `@northtalk/ts@0.15.0`.
 - `PORT=5197 bun run bench:ecs` runs the existing Gameplay Sessions serially in Chromium. Choose a free port. Save the JSON lines for each revision, repeat on the same machine and browser, and compare each Title with its own baseline. Investigate sustained increases above 10% in advance or snapshot time.
 
 Each Title loads its normal content, creates a session and holds walk and turn for five warm-up seconds and 30 measured seconds of simulation. The report gives median and 95th percentile across one-second batches for mean Step time, slowest Step and mean Session Snapshot read. Damocles already constructs a snapshot in `advance`. Mercenary III returns cached state, so a read can fall below timer resolution. Each Targ sweep includes constructing a fresh Site Ledger, then striking and restoring every Site once.
@@ -125,18 +126,6 @@ Each Title loads its normal content, creates a session and holds walk and turn f
 Times are milliseconds. Creation excludes content loading. Capture and restore report means over 16 and five operations respectively, without storage I/O. The benchmark checks a further simulated second against uninterrupted play, comparing NorthTalk continuation fingerprints to ignore the private save counter. Heap change is the difference between two garbage-collected samples in bytes. These measurements exclude rendering and audio playback.
 
 Record the measurements and outcome in the PR under the [performance criteria](../docs/design/ecs-migration.md#acceptance-for-each-feature). Compare `slowestStepMs` with the 16.7 ms Step budget and check frame deadlines in play. Follow an increase in `heapDeltaBytes` with longer runs to distinguish retained state from warm-up. If `createMs` rises, time the full page load as well. Block changes that cause missed frame deadlines, excessive memory growth or noticeably slower loading.
-
-### Pinned release (`@odgn/ecs@0.4.0`, `#1336`)
-
-- **Selected version:** `@odgn/ecs@0.4.0` (exact pin in `web/package.json`, zero runtime dependencies, relative ES module chunks under `dist/chunks/`).
-- **Same-host Chromium baseline (`darwin-arm64`, Chromium `151.0.7922.34`, 30 samples, no gameplay changes):**
-  - **Targ:** `createMs` 45.7 → 57.9 ms, `advanceMs` median 0.018 → 0.020 ms (`slowestStepMs` p95 0.60 ms), `snapshotMs` median 0.0043 → 0.0047 ms, `sweepMs` median 0.0012 → 0.0012 ms, `captureMs` 1.68 → 1.95 ms, `restoreMs` 21.06 → 23.30 ms, `heapDeltaBytes` 408 KB → 409 KB.
-  - **Damocles:** `createMs` 29.5 → 29.7 ms, `advanceMs` median 0.307 → 0.308 ms (`slowestStepMs` p95 0.50 → 1.00 ms), `snapshotMs` median 0.293 → 0.296 ms, `captureMs` 1.16 → 1.19 ms, `restoreMs` 12.16 → 12.18 ms, `heapDeltaBytes` -82 KB → 146 KB.
-  - **Mercenary III:** `createMs` 79.0 → 86.4 ms, `advanceMs` median 0.028 → 0.029 ms (`slowestStepMs` p95 0.70 → 0.60 ms), `snapshotMs` median 0 → 0 ms, `captureMs` 1.72 → 1.74 ms, `restoreMs` 64.14 → 63.38 ms, `heapDeltaBytes` 546 KB → 546 KB.
-- **Remaining limitations:**
-  - HTML import maps expose `@odgn/ecs`, `@odgn/ecs/component` and `@odgn/ecs/world` for the in-memory browser backend; `export-site.ts` copies packages named in document import maps (`@northtalk/ts` and `@odgn/ecs`), and Node-only backends (such as SQLite) are unused in the browser.
-  - `@odgn/ecs-talk@0.4.0` requires `@northtalk/ts@0.19.0`, whereas Mercenary runs `@northtalk/ts@0.15.0`; the shared NorthTalk host stays in production until Phase 7 (`odogono/odgn-ecs#77`).
-  - No Gameplay Session owns an ECS World in this release gate; production adoption begins with Targ's Site Ledger in `#1340`.
 
 ## What is here
 

@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 
-import { verifyEcsBrowserDelivery } from './ecsDelivery.ts';
+import { verifyEcsBrowserDelivery } from './ecs-delivery-check.ts';
 
 /// Verifies `@odgn/ecs` loads via unbundled ES module import maps in the
 /// development server across all three Title documents (#1336).
