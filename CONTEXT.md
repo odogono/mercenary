@@ -459,7 +459,7 @@ One cell of the city the player can destroy from the air, belonging to the Palya
 _Avoid_: Building, target, structure, block
 
 **Site Ledger**:
-The mutable record of what has become of every Site — which are destroyed, and which have already spent their Faction Reaction — carried in a Gameplay Session and in its Save Snapshot rather than recomputed from the world, because play changes it in both directions.
+The record of which **Sites** are destroyed, which have spent their **Faction Reaction**, and how many destructions each faction has suffered in a **Gameplay Session**. The Anti Time Bomb can restore a Site without undoing a count or renewing a spent reaction, so destroying the same Site again can count twice.
 _Avoid_: Destroyed list, damage map, destroyedBlocks, world state
 
 **Faction Reaction**:
@@ -467,7 +467,7 @@ The Benson Script one Site dispatches when it is destroyed, chosen by that Site 
 _Avoid_: Consequence, retaliation, alarm, script trigger
 
 **Gratitude Threshold**:
-The point at which one faction's lead in destroyed Sites is large enough that the other faction thanks the player, dispatching its own Benson Script in place of that Site's Faction Reaction; it is reached at most once in a Gameplay Session, whichever faction reaches it first.
+The lead in the **Site Ledger** counts at which a strike earns gratitude from the opposing faction in place of the **Site**’s **Faction Reaction**. Each qualifying strike raises a gratitude **World Event**, but the player receives thanks at most once per **Gameplay Session**, whichever faction thanks them first.
 _Avoid_: Reputation, faction score, reward tier, standing
 
 **Attack State**:

@@ -97,7 +97,7 @@ export const startFrom = async (
       ]);
       const settings = requiredSettings(settingsText);
       const environment = saveEnvironment(bundle, settings);
-      const { session } = createWalkabout(bundle, settings);
+      const { session } = await createWalkabout(bundle, settings);
 
       // Drive the opening Talk Script through buying the Dart so NorthTalk's `opening` and
       // `commerce` scripts settle cleanly without interrupting later chapters.

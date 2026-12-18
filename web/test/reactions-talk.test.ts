@@ -24,7 +24,7 @@ const fresh = async (
   const base = await LegalRoute.open({ talk: [] });
   const content = { ...base.session.content };
   delete content.hostile;
-  const session = new GameplaySession(
+  const session = await GameplaySession.create(
     content,
     base.session.game.player,
     base.session.benson
@@ -178,7 +178,7 @@ describe('Faction Reactions as a Talk Script', () => {
     // Place the attacker clear of the city, whose Sites claim a shot first.
     const at = { x: 2_000_000, y: 0, z: 2_000_000 };
     const saved = base.session.captureSaveSnapshot();
-    const session = GameplaySession.restore(
+    const session = await GameplaySession.restore(
       base.session.content,
       base.session.benson,
       {
@@ -216,7 +216,7 @@ describe('Faction Reactions as a Talk Script', () => {
     over(route, cellFor(7));
     route.advance(rules.impactFrames / 20);
     bomb(route);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot(),
@@ -273,7 +273,7 @@ const grateful = async (
   route.session.takeSettled();
   const saved = route.session.captureSaveSnapshot();
   return LegalRoute.resume(
-    GameplaySession.restore(
+    await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       {
@@ -365,7 +365,7 @@ describe('gratitude as a Talk Script', () => {
       { faction: 'palyar', kind: 'gratitude' },
       { faction: 'mechanoid', kind: 'gratitude' }
     ]);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       route.session.content,
       route.session.benson,
       route.session.captureSaveSnapshot(),

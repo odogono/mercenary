@@ -26,7 +26,7 @@ const settings = loadSettings(
   await Bun.file(join(repositoryRoot, 'settings.json')).text()
 );
 
-const session = (): GameplaySession => {
+const session = async (): Promise<GameplaySession> => {
   if (
     bundle.flight === undefined ||
     bundle.benson === undefined ||
@@ -35,7 +35,7 @@ const session = (): GameplaySession => {
     throw new Error('the Data Payload is incomplete');
   }
   const scripts = new BensonChannel(new TextTable(bundle.text));
-  return new GameplaySession(
+  return await GameplaySession.create(
     sessionContent(
       world,
       bundle,
@@ -57,8 +57,8 @@ const CELL = 0x1_00_00;
 const DECK_REST = 0x40_ff_3f;
 const DECK_SURFACE = 0x40_ff_00;
 
-test('reboarding the Dart after an object teleport keeps its new residence', () => {
-  const gameplay = session();
+test('reboarding the Dart after an object teleport keeps its new residence', async () => {
+  const gameplay = await session();
   const lift = world.objects.find(object => object.slot === 62)!;
   const remote = atUnsignedSurfacePosition(lift).origin;
 
@@ -83,8 +83,8 @@ test('reboarding the Dart after an object teleport keeps its new residence', () 
   expect(gameplay.game.player.position.z).toBe(remote.z);
 });
 
-test('leaving the grounded Dart parks its model on the planet surface', () => {
-  const gameplay = session();
+test('leaving the grounded Dart parks its model on the planet surface', async () => {
+  const gameplay = await session();
   gameplay.board(1);
   gameplay.game = {
     ...gameplay.game,
@@ -113,8 +113,8 @@ test('leaving the grounded Dart parks its model on the planet surface', () => {
   expect(Math.min(...parkedDart.vertices.map(vertex => vertex.y))).toBe(0);
 });
 
-test('leaving the Dart preserves its flown heading in the parked craft', () => {
-  const gameplay = session();
+test('leaving the Dart preserves its flown heading in the parked craft', async () => {
+  const gameplay = await session();
   gameplay.board(1);
   const flownHeading = Math.PI / 2;
   gameplay.game = {
@@ -152,7 +152,7 @@ test('leaving the Dart preserves its flown heading in the parked craft', () => {
   );
   expect(parkedDart.vertices).not.toEqual(unturnedDart.vertices);
 
-  const restored = GameplaySession.restore(
+  const restored = await GameplaySession.restore(
     gameplay.content,
     gameplay.benson,
     gameplay.captureSaveSnapshot()
@@ -211,8 +211,8 @@ describe('the $A13D box, entered from flight', () => {
   ];
 
   for (const [name, prepare] of entries) {
-    test(`${name} grounds on the deck with the decoded altitude and flag`, () => {
-      const gameplay = session();
+    test(`${name} grounds on the deck with the decoded altitude and flag`, async () => {
+      const gameplay = await session();
       prepare(gameplay);
       gameplay.intent = intent({});
 
@@ -238,8 +238,8 @@ describe('the $A13D box, entered from flight', () => {
     });
   }
 
-  test('the deck pin holds inside the box, whatever the pitch input', () => {
-    const gameplay = session();
+  test('the deck pin holds inside the box, whatever the pitch input', async () => {
+    const gameplay = await session();
     climbing(gameplay, 0);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
     expect(gameplay.game.player.position.y).toBe(DECK_REST);
@@ -256,8 +256,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.player.pitch).toBe(0);
   });
 
-  test('taxiing past the box edge releases the pin and clears the flag', () => {
-    const gameplay = session();
+  test('taxiing past the box edge releases the pin and clears the flag', async () => {
+    const gameplay = await session();
     climbing(gameplay, 0);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
 
@@ -281,8 +281,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.observations().observations['endingPhase']).toBe(0);
   });
 
-  test('a low-speed craft beyond the deck bounds can pitch in open air', () => {
-    const gameplay = session();
+  test('a low-speed craft beyond the deck bounds can pitch in open air', async () => {
+    const gameplay = await session();
     gameplay.board(1);
     gameplay.game = {
       ...gameplay.game,
@@ -308,8 +308,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.player.pitch).toBeGreaterThan(0);
   });
 
-  test('ordinary flight clears the flag, so it cannot survive leaving', () => {
-    const gameplay = session();
+  test('ordinary flight clears the flag, so it cannot survive leaving', async () => {
+    const gameplay = await session();
     climbing(gameplay, 0);
     // Same cell, same band, but outside the middle-byte square: no entry.
     gameplay.game = {
@@ -330,8 +330,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.colonyCraftFlag).toBe(0);
   });
 
-  test('walking off the deck edge is a tumble home, once', () => {
-    const gameplay = session();
+  test('walking off the deck edge is a tumble home, once', async () => {
+    const gameplay = await session();
     climbing(gameplay, 0);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
     expect(gameplay.game.player.position.y).toBe(DECK_REST);
@@ -374,8 +374,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.observations().observations['endingPhase']).toBe(0);
   });
 
-  test('reboarding a craft on the deck keeps the Colony Craft altitude', () => {
-    const gameplay = session();
+  test('reboarding a craft on the deck keeps the Colony Craft altitude', async () => {
+    const gameplay = await session();
     gameplay.carry(28);
     climbing(gameplay, 1);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
@@ -411,8 +411,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.colonyCraftFlag).toBe(0xff);
   });
 
-  test('the deck lift descends into room 8', () => {
-    const gameplay = session();
+  test('the deck lift descends into room 8', async () => {
+    const gameplay = await session();
     gameplay.carry(28);
     climbing(gameplay, 1);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
@@ -435,8 +435,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.colonyCraftFlag).toBe(0);
   });
 
-  test('the deck lift descends into room 8 with the Dart still occupied', () => {
-    const gameplay = session();
+  test('the deck lift descends into room 8 with the Dart still occupied', async () => {
+    const gameplay = await session();
     gameplay.carry(28);
     climbing(gameplay, 1);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
@@ -460,8 +460,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.colonyCraftFlag).toBe(0);
   });
 
-  test('leaving the Dart after the deck lift parks it on the hangar floor', () => {
-    const gameplay = session();
+  test('leaving the Dart after the deck lift parks it on the hangar floor', async () => {
+    const gameplay = await session();
     gameplay.carry(28);
     climbing(gameplay, 1);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
@@ -495,8 +495,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(Math.min(...parkedDart.vertices.map(vertex => vertex.y))).toBe(0);
   });
 
-  test('the room 8 lift returns from the hangar to the deck', () => {
-    const gameplay = session();
+  test('the room 8 lift returns from the hangar to the deck', async () => {
+    const gameplay = await session();
     gameplay.game = {
       ...gameplay.game,
       player: {
@@ -520,8 +520,8 @@ describe('the $A13D box, entered from flight', () => {
     expect(gameplay.game.colonyCraftFlag).toBe(0xff);
   });
 
-  test('a Save taken on the deck restores onto it and continues identically', () => {
-    const gameplay = session();
+  test('a Save taken on the deck restores onto it and continues identically', async () => {
+    const gameplay = await session();
     climbing(gameplay, 0);
     advanceUntil(gameplay, 600, () => gameplay.game.mode === 'grounded');
 
@@ -529,7 +529,7 @@ describe('the $A13D box, entered from flight', () => {
     expect(snapshot.game.colonyCraftFlag).toBe(0xff);
     expect(snapshot.game.player.position.y).toBe(DECK_REST);
 
-    const revived = GameplaySession.restore(
+    const revived = await GameplaySession.restore(
       gameplay.content,
       gameplay.benson,
       snapshot
@@ -563,8 +563,8 @@ describe('the $A13D box, entered from flight', () => {
 });
 
 describe('the room-171 Doorway out of the underground', () => {
-  test('ejects the player at the Colony Craft hull and tumbles them home', () => {
-    const gameplay = session();
+  test('ejects the player at the Colony Craft hull and tumbles them home', async () => {
+    const gameplay = await session();
     gameplay.teleport({ id: 171, kind: 'room' });
     // Room 171's fourth Doorway sits on the near-X wall at z 1536; stand in
     // its window and walk into the wall.

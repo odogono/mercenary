@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
-import { SiteLedger } from '../src/session/sites.ts';
+import { SiteLedger, openTargWorld } from '../src/session/sites.ts';
 import { loadPayload } from './replay/artifacts.ts';
 
 const rules = (await loadPayload()).endgame.combat.siteDestruction;
 
-const ledger = (): SiteLedger => new SiteLedger(rules);
+const ledger = async (): Promise<SiteLedger> =>
+  new SiteLedger(await openTargWorld(), rules);
 
 /// A Site of each kind, found in the decoded table rather than named here, so
 /// these tests keep meaning what they say if the census is ever re-decoded.
@@ -51,8 +52,42 @@ const destroyUntilThanked = (
 };
 
 describe('the Site Ledger a shot commits to', () => {
-  test('starts as the decoded partition, with nothing destroyed', () => {
-    const sites = ledger();
+  test('one entity per cell and a single pair of counters own the live values', async () => {
+    const world = await openTargWorld();
+    try {
+      const sites = new SiteLedger(
+        world,
+        rules,
+        null,
+        [...rules.initialTable.keys()].reverse()
+      );
+      const rows = world.queryAll({
+        orderBy: [['site', 'cell']],
+        with: ['site', 'siteStatus']
+      });
+      expect(rows.map(row => row.site.cell)).toEqual([
+        ...rules.initialTable.keys()
+      ]);
+      const counters = world.queryAll({ with: ['factionCounts'] });
+      expect(counters).toHaveLength(1);
+      const target = rows[mechanoidCell]!;
+      sites.strike(mechanoidCell, {
+        playerCell: mechanoidCell,
+        restorationCarried: false
+      });
+      expect(target.siteStatus.byte).toBe(sites.bytes[mechanoidCell]!);
+      expect(counters[0]!.factionCounts.mechanoid).toBe(1);
+      target.siteStatus.byte = rules.initialTable[mechanoidCell]!;
+      world.flush();
+      expect(sites.destroyed(mechanoidCell)).toBeFalse();
+      expect(sites.mechanoidDestroyed).toBe(1);
+    } finally {
+      await world.close();
+    }
+  });
+
+  test('starts as the decoded partition, with nothing destroyed', async () => {
+    const sites = await ledger();
 
     expect(sites.destroyedCells()).toEqual([]);
     expect(sites.palyarDestroyed).toBe(0);
@@ -60,8 +95,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.bytes).toHaveLength(256);
   });
 
-  test('destroys a faction Site, counts it, and dispatches its reaction', () => {
-    const sites = ledger();
+  test('destroys a faction Site, counts it, and dispatches its reaction', async () => {
+    const sites = await ledger();
     const expected =
       rules.reactionDispatchBase |
       (rules.initialTable[mechanoidCell]! & rules.lowIdMask);
@@ -82,8 +117,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.palyarDestroyed).toBe(0);
   });
 
-  test('counts a Palyar Site against the other counter', () => {
-    const sites = ledger();
+  test('counts a Palyar Site against the other counter', async () => {
+    const sites = await ledger();
 
     sites.strike(palyarCell, {
       playerCell: palyarCell,
@@ -94,8 +129,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.mechanoidDestroyed).toBe(0);
   });
 
-  test('destroys a neutral Site without counting or reacting', () => {
-    const sites = ledger();
+  test('destroys a neutral Site without counting or reacting', async () => {
+    const sites = await ledger();
 
     expect(
       sites.strike(neutralCell, {
@@ -109,8 +144,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.mechanoidDestroyed).toBe(0);
   });
 
-  test('does not count or react to a Site twice', () => {
-    const sites = ledger();
+  test('does not count or react to a Site twice', async () => {
+    const sites = await ledger();
     sites.strike(mechanoidCell, {
       playerCell: mechanoidCell,
       restorationCarried: false
@@ -126,8 +161,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.destroyedCells()).toEqual([mechanoidCell]);
   });
 
-  test('spends a reaction, so a restored Site reacts only once', () => {
-    const sites = ledger();
+  test('spends a reaction, so a restored Site reacts only once', async () => {
+    const sites = await ledger();
     const first = sites.strike(palyarCell, {
       playerCell: palyarCell,
       restorationCarried: false
@@ -157,8 +192,8 @@ describe('the Site Ledger a shot commits to', () => {
     });
   });
 
-  test('restores an intact Site without counting it', () => {
-    const sites = ledger();
+  test('restores an intact Site without counting it', async () => {
+    const sites = await ledger();
 
     expect(
       sites.strike(mechanoidCell, {
@@ -171,8 +206,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.bytes[mechanoidCell]).toBe(rules.initialTable[mechanoidCell]!);
   });
 
-  test('leaves a counter alone when it restores a destroyed Site', () => {
-    const sites = ledger();
+  test('leaves a counter alone when it restores a destroyed Site', async () => {
+    const sites = await ledger();
     sites.strike(mechanoidCell, {
       playerCell: mechanoidCell,
       restorationCarried: false
@@ -188,8 +223,8 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.destroyedCells()).toEqual([]);
   });
 
-  test('destroys but does not report a Site struck from over its neighbour', () => {
-    const sites = ledger();
+  test('destroys but does not report a Site struck from over its neighbour', async () => {
+    const sites = await ledger();
     const elsewhere = (mechanoidCell + 1) % 256;
 
     const struck = sites.strike(mechanoidCell, {
@@ -207,8 +242,8 @@ describe('the Site Ledger a shot commits to', () => {
     );
   });
 
-  test('does not restore a Site struck from over its neighbour', () => {
-    const sites = ledger();
+  test('does not restore a Site struck from over its neighbour', async () => {
+    const sites = await ledger();
     const elsewhere = (mechanoidCell + 1) % 256;
 
     // The Anti Time Bomb is tested after the cell gate, so it never gets a look.
@@ -221,9 +256,9 @@ describe('the Site Ledger a shot commits to', () => {
     expect(sites.destroyedCells()).toEqual([mechanoidCell]);
   });
 
-  test('dispatches every reaction the census carries', () => {
+  test('dispatches every reaction the census carries', async () => {
     for (const row of rules.reactions) {
-      const sites = ledger();
+      const sites = await ledger();
       const cell = row.cells[0]!;
 
       expect(
@@ -237,15 +272,18 @@ describe('the Site Ledger a shot commits to', () => {
 });
 
 describe('the Gratitude Threshold a lead reaches', () => {
-  test('thanks the Palyar side once the Mechanoid lead reaches the threshold', () => {
-    const { at, reaction } = destroyUntilThanked(ledger(), rules.mechanoidMask);
+  test('thanks the Palyar side once the Mechanoid lead reaches the threshold', async () => {
+    const { at, reaction } = destroyUntilThanked(
+      await ledger(),
+      rules.mechanoidMask
+    );
 
     expect(reaction).toBe(rules.factionObjective.palyarScript);
     expect(at).toBe(rules.factionObjective.threshold);
   });
 
-  test('thanks the Mechanoid side one Site later, as the complement makes it', () => {
-    const { at, reaction } = destroyUntilThanked(ledger(), 0);
+  test('thanks the Mechanoid side one Site later, as the complement makes it', async () => {
+    const { at, reaction } = destroyUntilThanked(await ledger(), 0);
 
     expect(reaction).toBe(rules.factionObjective.mechanoidScript);
     // The negative arm complements before comparing, so this side needs one
@@ -253,8 +291,8 @@ describe('the Gratitude Threshold a lead reaches', () => {
     expect(at).toBe(rules.factionObjective.threshold + 1);
   });
 
-  test('leaves the reaction of the Site that reached it unspent', () => {
-    const sites = ledger();
+  test('leaves the reaction of the Site that reached it unspent', async () => {
+    const sites = await ledger();
     destroyUntilThanked(sites, rules.mechanoidMask);
     const lastStruck = sites
       .destroyedCells()

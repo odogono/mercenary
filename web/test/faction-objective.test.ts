@@ -115,7 +115,7 @@ describe('a Save taken on the way to a threshold', () => {
     const before = run.session.observations().observations;
     expect(before['mechanoidDestroyed']).toBeGreaterThan(0);
 
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       run.session.content,
       run.session.benson,
       run.session.captureSaveSnapshot()

@@ -31,8 +31,8 @@ import { loadPayload } from './replay/artifacts.ts';
 const bundle = await loadPayload();
 const world = new World(bundle);
 const size = { height: 800, width: 1280 } as const;
-const session = (): GameplaySession =>
-  new GameplaySession(
+const session = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     sessionContent(world, bundle, undefined),
     openingPlayer()
   );
@@ -76,15 +76,15 @@ const viewPoints = (vertices: Float32Array) => {
 
 describe('Targ through the shared planner', () => {
   for (const worldFlipped of [false, true]) {
-    test(`views the world as Targ's camera does${worldFlipped ? ', mirrored' : ''}`, () => {
+    test(`views the world as Targ's camera does${worldFlipped ? ', mirrored' : ''}`, async () => {
       const player = {
-        ...session().snapshot.player,
+        ...(await session()).snapshot.player,
         heading: 0.7,
         pitch: -0.2,
         position: { x: 300_000, y: 1400, z: 400_000 },
         roll: 0.1
       };
-      const snapshot = { ...session().snapshot, player, worldFlipped };
+      const snapshot = { ...(await session()).snapshot, player, worldFlipped };
       const corners = [
         { x: 290_000, y: 0, z: 395_000 },
         { x: 291_000, y: 500, z: 395_000 },
@@ -144,8 +144,8 @@ describe('Targ through the shared planner', () => {
     });
   }
 
-  test('draws wireframes as depth-tested strokes in the world stream', () => {
-    const snapshot = session().snapshot;
+  test('draws wireframes as depth-tested strokes in the world stream', async () => {
+    const snapshot = (await session()).snapshot;
     const scene = sceneOf(snapshot);
     const plan = planTargEnhancedFrame(
       scene,
@@ -194,8 +194,8 @@ describe('Targ through the shared planner', () => {
     expect(mesh.faces.map(face => face.colour)).toEqual(['#00ff00', '#0000ff']);
   });
 
-  test('draws a Room in its Indoor Scene’s Line Colour', () => {
-    const inRoom = session();
+  test('draws a Room in its Indoor Scene’s Line Colour', async () => {
+    const inRoom = await session();
     inRoom.teleport({ id: 3, kind: 'room' });
     const snapshot = {
       ...inRoom.snapshot,
@@ -210,11 +210,11 @@ describe('Targ through the shared planner', () => {
     }
   });
 
-  test('keeps structure ground Ink off the Map Lines, so the road rule draws each once', () => {
+  test('keeps structure ground Ink off the Map Lines, so the road rule draws each once', async () => {
     const snapshot = {
-      ...session().snapshot,
+      ...(await session()).snapshot,
       player: {
-        ...session().snapshot.player,
+        ...(await session()).snapshot.player,
         position: { x: 0, y: 5000, z: 0 }
       }
     };
@@ -232,11 +232,11 @@ describe('Targ through the shared planner', () => {
     }
   });
 
-  test('sends ground-level black Ink to the road layer, not its structure', () => {
+  test('sends ground-level black Ink to the road layer, not its structure', async () => {
     const snapshot = {
-      ...session().snapshot,
+      ...(await session()).snapshot,
       player: {
-        ...session().snapshot.player,
+        ...(await session()).snapshot.player,
         position: { x: 0, y: 5000, z: 0 }
       }
     };
@@ -259,10 +259,10 @@ describe('Targ through the shared planner', () => {
     }
   });
 
-  test('Hazes the surface and never a Room', () => {
+  test('Hazes the surface and never a Room', async () => {
     const outside = planTargFrame(
       world,
-      session().snapshot,
+      (await session()).snapshot,
       size,
       undefined,
       { preset: 'enhanced', structureReach: 'cell' },
@@ -284,7 +284,7 @@ describe('Targ through the shared planner', () => {
       // The glow halos are drawn, and the renderer fades them toward black in that Haze.
       expect(outside.plan.glowVertices?.length).toBeGreaterThan(0);
     }
-    const inRoom = session();
+    const inRoom = await session();
     inRoom.teleport({ id: 3, kind: 'room' });
     const inside = planTargFrame(
       world,
@@ -309,9 +309,9 @@ describe('Targ through the shared planner', () => {
     }
   });
 
-  test('draws the Lift Journey’s bar as the plan’s view-fixed layer (#957)', () => {
+  test('draws the Lift Journey’s bar as the plan’s view-fixed layer (#957)', async () => {
     const snapshot = {
-      ...session().snapshot,
+      ...(await session()).snapshot,
       liftJourney: {
         destination: { kind: 'surface' as const },
         direction: 'up' as const,
@@ -362,8 +362,8 @@ describe('Targ through the shared planner', () => {
     );
   });
 
-  test('keeps a dark Room and Authentic Targ on Targ’s own plan', () => {
-    const inRoom = session();
+  test('keeps a dark Room and Authentic Targ on Targ’s own plan', async () => {
+    const inRoom = await session();
     inRoom.teleport({ id: 3, kind: 'room' });
     const dark = {
       ...inRoom.snapshot,
@@ -392,7 +392,7 @@ describe('Targ through the shared planner', () => {
     expect(
       planTargFrame(
         world,
-        session().snapshot,
+        (await session()).snapshot,
         size,
         undefined,
         { preset: 'authentic', structureReach: 'cell' },
@@ -405,9 +405,9 @@ describe('Targ through the shared planner', () => {
 const cellOf = (point: { x: number; z: number }) =>
   (Math.floor(point.z / world.cellSize) << 4) |
   Math.floor(point.x / world.cellSize);
-const at = (position: { x: number; y: number; z: number }) => ({
-  ...session().snapshot,
-  player: { ...session().snapshot.player, pitch: -0.5, position }
+const at = async (position: { x: number; y: number; z: number }) => ({
+  ...(await session()).snapshot,
+  player: { ...(await session()).snapshot.player, pitch: -0.5, position }
 });
 const runs = (edges: readonly number[]) =>
   new Set(
@@ -428,12 +428,12 @@ const mapLines = (position: { x: number; y: number; z: number }) =>
 
 describe('Targ’s roads through the shared planner', () => {
   for (const y of [5000, 12_000, 70_000, 0x20_00_00]) {
-    test(`selects Targ’s Map Lines by its Horizon Distance at raw Y ${y}`, () => {
+    test(`selects Targ’s Map Lines by its Horizon Distance at raw Y ${y}`, async () => {
       const position = { ...world.cell(6, 9)!.centre, y };
-      const scene = sceneOf(at(position));
+      const scene = sceneOf(await at(position));
       const plan = planTargEnhancedFrame(
         scene,
-        targSceneViewOf(at(position)),
+        targSceneViewOf(await at(position)),
         size,
         800
       );
@@ -446,7 +446,7 @@ describe('Targ’s roads through the shared planner', () => {
     });
   }
 
-  test('draws cell 06-09’s ground-level black Ink as roads at both Structure Reaches', () => {
+  test('draws cell 06-09’s ground-level black Ink as roads at both Structure Reaches', async () => {
     const cell = world.cell(6, 9)!;
     const position = { ...cell.centre, y: 12_000 };
     const ground = cell
@@ -457,18 +457,22 @@ describe('Targ’s roads through the shared planner', () => {
       );
     expect(ground.length).toBeGreaterThan(0);
     for (const structureReach of ['cell', 'all'] as const) {
-      const scene = targEnhancedScene(world, targSceneViewOf(at(position)), {
-        atmosphere: ATMOSPHERE,
-        horizon: ScenePalette.sky,
-        structureReach
-      });
+      const scene = targEnhancedScene(
+        world,
+        targSceneViewOf(await at(position)),
+        {
+          atmosphere: ATMOSPHERE,
+          horizon: ScenePalette.sky,
+          structureReach
+        }
+      );
       const lines = scene.surface.islands[0]!.roads!.lines!;
       for (const segment of ground) {
         expect(lines).toContainEqual([segment.a, segment.b]);
       }
       const plan = planTargEnhancedFrame(
         scene,
-        targSceneViewOf(at(position)),
+        targSceneViewOf(await at(position)),
         size,
         800
       );

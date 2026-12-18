@@ -1,4 +1,9 @@
+import { defineComponent, s } from '@odgn/ecs/component';
+import { createWorld } from '@odgn/ecs/world';
+
 import type { EndgameCombat } from '../payload/documents.ts';
+import type { SaveSnapshot } from './save.ts';
+import type { WorldEvent } from './worldEvents.ts';
 
 /// The Site Ledger and the commit path that changes it.
 ///
@@ -21,7 +26,7 @@ export type SiteStrike =
   /// by neither.
   | { readonly kind: 'neutral' }
   /// Destroyed and counted for `faction`, the Site's owner. `site` is its low
-  /// id, which names it. `reaction` is the Benson Script the Site had left,
+  /// id before the strike, which selects its reaction. `reaction` is the Benson Script the Site had left,
   /// which is absent once it has been spent.
   | {
       readonly faction: Faction;
@@ -47,56 +52,125 @@ export type SiteStrike =
   /// and the Anti Time Bomb does not get a look either.
   | { readonly kind: 'awayFromPlayer' };
 
+interface StrikeOptions {
+  readonly playerCell: number;
+  readonly restorationCarried: boolean;
+}
+
 const BYTE = 0xff;
 
+const site = defineComponent({ id: 'site', schema: { cell: s.int() } });
+const status = defineComponent({ id: 'siteStatus', schema: { byte: s.int() } });
+const counts = defineComponent({
+  id: 'factionCounts',
+  schema: { mechanoid: s.int(), palyar: s.int() }
+});
+
+export const openTargWorld = () => createWorld([site, status, counts]);
+export type TargWorld = Awaited<ReturnType<typeof openTargWorld>>;
+type Entity = ReturnType<TargWorld['create']>;
+
 export class SiteLedger {
-  private readonly rules: SiteRules;
-  private readonly table: number[];
-  private palyar = 0;
-  private mechanoid = 0;
+  private readonly cells: Entity[] = [];
+  private readonly session: Entity;
 
-  constructor(rules: SiteRules, table?: readonly number[]) {
-    this.rules = rules;
-    this.table = [...(table ?? rules.initialTable)];
+  constructor(
+    private readonly world: TargWorld,
+    private readonly rules: SiteRules,
+    saved: SaveSnapshot['combat'] = null,
+    order: Iterable<number> = rules.initialTable.keys(),
+    private readonly onFault?: (cause: unknown) => never
+  ) {
+    const table = saved?.siteTable ?? rules.initialTable;
+    this.session = world.create({
+      factionCounts: {
+        mechanoid: saved?.mechanoidDestroyed ?? 0,
+        palyar: saved?.palyarDestroyed ?? 0
+      }
+    });
+    for (const cell of order) {
+      this.cells[cell] = world.create({
+        site: { cell },
+        siteStatus: { byte: table[cell]! }
+      });
+    }
+    world.flush();
   }
 
-  /// Restoring a session takes the table and both counters, because the
-  /// counters are not implied by the table: a restored Site leaves the count it
-  /// caused behind it.
-  static restore(
-    rules: SiteRules,
-    table: readonly number[],
-    palyar: number,
-    mechanoid: number
-  ): SiteLedger {
-    const ledger = new SiteLedger(rules, table);
-    ledger.palyar = palyar;
-    ledger.mechanoid = mechanoid;
-    return ledger;
+  private access<T>(operation: () => T): T {
+    try {
+      return operation();
+    } catch (error) {
+      if (this.onFault !== undefined) {
+        this.onFault(error);
+      }
+      throw error;
+    }
   }
 
-  get bytes(): readonly number[] {
-    return this.table;
+  get bytes(): number[] {
+    return this.access(() => this.cells.map(row => row.siteStatus.byte));
+  }
+
+  byte(cell: number): number | undefined {
+    return this.access(() => this.cells[cell]?.siteStatus.byte);
   }
 
   get palyarDestroyed(): number {
-    return this.palyar;
+    return this.access(() => this.session.factionCounts.palyar);
   }
 
   get mechanoidDestroyed(): number {
-    return this.mechanoid;
+    return this.access(() => this.session.factionCounts.mechanoid);
   }
 
-  /// The Sites standing destroyed right now, which is what the scripts ask
-  /// about and what a comparison is read for.
+  destroyed(cell: number): boolean {
+    return ((this.byte(cell) ?? 0) & this.rules.destroyedMask) !== 0;
+  }
+
   destroyedCells(): number[] {
-    const destroyed: number[] = [];
-    for (const [cell, byte] of this.table.entries()) {
-      if ((byte & this.rules.destroyedMask) !== 0) {
-        destroyed.push(cell);
+    return this.access(() => {
+      const destroyed: number[] = [];
+      for (const cell of this.cells.keys()) {
+        if (
+          (this.cells[cell]!.siteStatus.byte & this.rules.destroyedMask) !==
+          0
+        ) {
+          destroyed.push(cell);
+        }
       }
+      return destroyed;
+    });
+  }
+
+  impact(cell: number, options: StrikeOptions): WorldEvent[] {
+    const struck = this.strike(cell, options);
+    if (struck.kind !== 'destroyed' && struck.kind !== 'gratitude') {
+      return [];
     }
-    return destroyed;
+    const events: WorldEvent[] = [
+      {
+        cell,
+        faction: struck.faction,
+        kind: 'destroyed',
+        reacting: struck.kind === 'destroyed' && struck.reaction !== undefined,
+        site: struck.site
+      }
+    ];
+    if (struck.kind === 'gratitude') {
+      events.push({ faction: struck.grateful, kind: 'gratitude' });
+    }
+    return events;
+  }
+
+  strike(cell: number, options: StrikeOptions): SiteStrike {
+    return this.access(() =>
+      this.world.inSavepoint('siteStrike', () => {
+        const result = this.applyStrike(cell, options);
+        this.world.flush();
+        return result;
+      })
+    );
   }
 
   /// One shot arriving at one Site, in the order the Reference Build commits it.
@@ -104,17 +178,13 @@ export class SiteLedger {
   /// `playerCell` is where the player was when the shot landed. The Reference
   /// Build compares it against the struck cell before it commits anything, so
   /// bombing a Site from over its neighbour destroys it and tells nobody.
-  strike(
-    cell: number,
-    options: {
-      readonly playerCell: number;
-      readonly restorationCarried: boolean;
-    }
-  ): SiteStrike {
+  private applyStrike(cell: number, options: StrikeOptions): SiteStrike {
+    const state = this.cells[cell]!.siteStatus;
+    const counters = this.session.factionCounts;
     const rules = this.rules;
-    const before = this.table[cell]!;
+    const before = state.byte;
     // The impact sets the destroyed bit before anything decides what it meant.
-    this.table[cell] = before | rules.destroyedMask;
+    state.byte = before | rules.destroyedMask;
 
     if (rules.requiresPlayerCell && options.playerCell !== cell) {
       return { kind: 'awayFromPlayer' };
@@ -123,16 +193,16 @@ export class SiteLedger {
     // Carrying the Anti Time Bomb turns the strike around, and the count and
     // the reaction are both skipped whatever the Site was before.
     if (options.restorationCarried) {
-      this.table[cell] = before & rules.restorationKeepMask;
+      state.byte = before & rules.restorationKeepMask;
       return { kind: 'restored' };
     }
 
     // A Site already destroyed changed nothing, so nothing follows from it.
-    if (before === this.table[cell]) {
+    if (before === state.byte) {
       return { kind: 'inert' };
     }
 
-    const byte = this.table[cell]!;
+    const byte = state.byte;
     if ((byte & rules.neutralMask) !== 0) {
       return { kind: 'neutral' };
     }
@@ -140,16 +210,16 @@ export class SiteLedger {
     const faction: Faction =
       (byte & rules.mechanoidMask) !== 0 ? 'mechanoid' : 'palyar';
     if (faction === 'mechanoid') {
-      this.mechanoid = (this.mechanoid + 1) & BYTE;
+      counters.mechanoid = (counters.mechanoid + 1) & BYTE;
     } else {
-      this.palyar = (this.palyar + 1) & BYTE;
+      counters.palyar = (counters.palyar + 1) & BYTE;
     }
     const site = byte & rules.lowIdMask;
 
     // The lead is one byte wide and the negative arm complements it before
     // comparing, so the two factions reach their thresholds one apart.
     const objective = rules.factionObjective;
-    const difference = (this.mechanoid - this.palyar) & BYTE;
+    const difference = (counters.mechanoid - counters.palyar) & BYTE;
     const trailing = (difference & 0x80) !== 0;
     const lead = trailing ? difference ^ BYTE : difference;
     if (lead >= objective.threshold) {
@@ -166,7 +236,7 @@ export class SiteLedger {
       return { faction, kind: 'destroyed', reaction: undefined, site };
     }
     // A dispatched reaction is spent: the Site keeps everything but its id.
-    this.table[cell] = byte & rules.reactionWipeMask;
+    state.byte = byte & rules.reactionWipeMask;
     return {
       faction,
       kind: 'destroyed',

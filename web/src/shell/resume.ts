@@ -68,17 +68,18 @@ export const readSessionResume = (
 
 /// A structurally valid snapshot can still be incompatible with the current
 /// Talk Scripts. Build the candidate session before replacing live play.
-export const restoreSessionResume = <T>(
+export const restoreSessionResume = async <T>(
   read: SessionResumeRead,
-  restore: (snapshot: SaveSnapshot) => T
-):
+  restore: (snapshot: SaveSnapshot) => Promise<T>
+): Promise<
   | Exclude<SessionResumeRead, { kind: 'restored' }>
-  | { kind: 'restored'; session: T } => {
+  | { kind: 'restored'; session: T }
+> => {
   if (read.kind !== 'restored') {
     return read;
   }
   try {
-    return { kind: 'restored', session: restore(read.snapshot) };
+    return { kind: 'restored', session: await restore(read.snapshot) };
   } catch (error) {
     return refused(error);
   }

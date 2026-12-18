@@ -21,8 +21,8 @@ import { loadPayload } from './replay/artifacts.ts';
 const bundle = await loadPayload();
 const world = new World(bundle);
 const size = { height: 800, width: 1280 } as const;
-const session = (): GameplaySession =>
-  new GameplaySession(
+const session = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     sessionContent(world, bundle, undefined),
     openingPlayer()
   );
@@ -186,8 +186,8 @@ const fakeRenderer = (
 };
 
 describe('a Session Snapshot planned for WebGL2', () => {
-  test('shows the decoded Sights only while functional slot 40 is carried', () => {
-    const gameplay = session();
+  test('shows the decoded Sights only while functional slot 40 is carried', async () => {
+    const gameplay = await session();
     expect(planFrame(world, gameplay.snapshot, size).overlays).toEqual([]);
 
     gameplay.carry(39);
@@ -211,8 +211,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(planFrame(world, gameplay.snapshot, size).overlays).toEqual([]);
   });
 
-  test('places and scales the fixed Reference Viewport bitmap without projection', () => {
-    const gameplay = session();
+  test('places and scales the fixed Reference Viewport bitmap without projection', async () => {
+    const gameplay = await session();
     gameplay.carry(40);
 
     const reference = planFrame(world, gameplay.snapshot, {
@@ -252,8 +252,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     );
   });
 
-  test('composites carried Sights after dark Room and Ending frames', () => {
-    const gameplay = session();
+  test('composites carried Sights after dark Room and Ending frames', async () => {
+    const gameplay = await session();
     gameplay.carry(40);
     gameplay.teleport({ id: 5, kind: 'room' });
     const dark = planFrame(world, gameplay.snapshot, size);
@@ -276,19 +276,19 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(ending.overlays).toHaveLength(1);
   });
 
-  test('restores Sights visibility from saved carrying state without separate state', () => {
+  test('restores Sights visibility from saved carrying state without separate state', async () => {
     const content = sessionContent(world, bundle, undefined);
-    const carried = new GameplaySession(content, openingPlayer());
+    const carried = await GameplaySession.create(content, openingPlayer());
     carried.carry(40);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       undefined,
       carried.captureSaveSnapshot()
     );
     expect(planFrame(world, restored.snapshot, size).overlays).toHaveLength(1);
 
-    const absent = new GameplaySession(content, openingPlayer());
-    const absentRestored = GameplaySession.restore(
+    const absent = await GameplaySession.create(content, openingPlayer());
+    const absentRestored = await GameplaySession.restore(
       content,
       undefined,
       absent.captureSaveSnapshot()
@@ -298,8 +298,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     );
   });
 
-  test('the clipped opening surface is ground, visible Ink, then Far Points', () => {
-    const frame = planFrame(world, session().snapshot, size);
+  test('the clipped opening surface is ground, visible Ink, then Far Points', async () => {
+    const frame = planFrame(world, (await session()).snapshot, size);
 
     expect(frame.clear).toEqual(ScenePalette.sky);
     expect(frame.batches.map(batch => batch.mode)).toEqual([
@@ -318,8 +318,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(frame.batches.at(-1)?.pointSize).toBe(1);
   });
 
-  test('a lit Room clears to its solid Atari ST backdrop colour', () => {
-    const inside = session();
+  test('a lit Room clears to its solid Atari ST backdrop colour', async () => {
+    const inside = await session();
     inside.teleport({ id: 3, kind: 'room' });
 
     const frame = planFrame(
@@ -339,8 +339,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(frame.points).toBe(0);
   });
 
-  test('Authentic presentation retains the decoded C64 Room backdrop', () => {
-    const inside = session();
+  test('Authentic presentation retains the decoded C64 Room backdrop', async () => {
+    const inside = await session();
     inside.teleport({ id: 3, kind: 'room' });
 
     const frame = planFrame(world, inside.snapshot, size);
@@ -356,8 +356,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     ).toBe(320 * 6 * 2);
   });
 
-  test('a dark Room clears black and submits no geometry at all', () => {
-    const inside = session();
+  test('a dark Room clears black and submits no geometry at all', async () => {
+    const inside = await session();
     inside.teleport({ id: 5, kind: 'room' });
 
     const frame = planFrame(world, inside.snapshot, size);
@@ -368,8 +368,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(frame.points).toBe(0);
   });
 
-  test('the Escape shows its field alone, on the colour the sequence chose', () => {
-    const escaping = session();
+  test('the Escape shows its field alone, on the colour the sequence chose', async () => {
+    const escaping = await session();
     const presented = {
       ...escaping.snapshot,
       ending: { kind: 'escape', phase: 1 } as const,
@@ -411,8 +411,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     );
   });
 
-  test('the Escape presents the same way under either Presentation Preset', () => {
-    const escaping = session();
+  test('the Escape presents the same way under either Presentation Preset', async () => {
+    const escaping = await session();
     const presented = {
       ...escaping.snapshot,
       ending: { kind: 'escape', phase: 255 } as const,
@@ -437,12 +437,12 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(enhanced.batches).toEqual(authentic.batches);
   });
 
-  test('an Enhanced surface carries a Sky Frame before the unchanged scene batches', () => {
+  test('an Enhanced surface carries a Sky Frame before the unchanged scene batches', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
-    const frame = planFrame(world, session().snapshot, size, orrery);
+    const frame = planFrame(world, (await session()).snapshot, size, orrery);
 
     expect(frame.sky?.batches.map(batch => batch.kind)).toEqual(['outerMoon']);
     expect(frame.sky).toBeDefined();
@@ -454,12 +454,12 @@ describe('a Session Snapshot planned for WebGL2', () => {
     ]);
   });
 
-  test('positions the Orrery with presentation time without changing the Session Snapshot', () => {
+  test('positions the Orrery with presentation time without changing the Session Snapshot', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
-    const snapshot = session().snapshot;
+    const snapshot = (await session()).snapshot;
 
     expect(
       planFrame(world, snapshot, size, orrery).sky?.gradient
@@ -473,8 +473,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
     expect(snapshot.elapsed).toBe(0);
   });
 
-  test('never carries the Enhanced sky into a Room', () => {
-    const inside = session();
+  test('never carries the Enhanced sky into a Room', async () => {
+    const inside = await session();
     inside.teleport({ id: 3, kind: 'room' });
     const orrery = createTargOrrery(
       TARG_SYSTEM,
@@ -495,8 +495,8 @@ describe('a Session Snapshot planned for WebGL2', () => {
   });
 });
 
-test('a Lift Journey carries its recovered moving split and line colour into the frame plan', () => {
-  const snapshot = session().snapshot;
+test('a Lift Journey carries its recovered moving split and line colour into the frame plan', async () => {
+  const snapshot = (await session()).snapshot;
   const frame = planFrame(
     world,
     {
@@ -536,8 +536,8 @@ test('a Lift Journey carries its recovered moving split and line colour into the
   );
 });
 
-test('a Lift Journey uses Atari ST 9-bit RGB stage colours and Timer B split row when present', () => {
-  const snapshot = session().snapshot;
+test('a Lift Journey uses Atari ST 9-bit RGB stage colours and Timer B split row when present', async () => {
+  const snapshot = (await session()).snapshot;
   const frame = planFrame(
     world,
     {
@@ -585,8 +585,8 @@ test('a Lift Journey uses Atari ST 9-bit RGB stage colours and Timer B split row
   );
 });
 
-test('the final ascent bar shrinks downward to reveal the surface above it', () => {
-  const snapshot = session().snapshot;
+test('the final ascent bar shrinks downward to reveal the surface above it', async () => {
+  const snapshot = (await session()).snapshot;
   for (const position of [0, 66, 131]) {
     const frame = planFrame(
       world,
@@ -619,8 +619,8 @@ test('the final ascent bar shrinks downward to reveal the surface above it', () 
 });
 
 describe('a Session Snapshot submitted to WebGL2', () => {
-  test('submits fixed-screen Sights after every scene batch', () => {
-    const gameplay = session();
+  test('submits fixed-screen Sights after every scene batch', async () => {
+    const gameplay = await session();
     gameplay.carry(40);
     const rendered = fakeRenderer();
 
@@ -647,10 +647,10 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ).toBeTrue();
   });
 
-  test('surface commands clear, then draw ground, clipped Ink and Far Points', () => {
+  test('surface commands clear, then draw ground, clipped Ink and Far Points', async () => {
     const { calls, renderer } = fakeRenderer();
 
-    renderer.draw(world, session().snapshot, size);
+    renderer.draw(world, (await session()).snapshot, size);
 
     expect(calls).toEqual([
       'viewport',
@@ -671,17 +671,19 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ]);
   });
 
-  test('submits a one-pixel Authentic Far Point', () => {
+  test('submits a one-pixel Authentic Far Point', async () => {
     const authentic = fakeRenderer();
-    authentic.renderer.render(planFrame(world, session().snapshot, size));
+    authentic.renderer.render(
+      planFrame(world, (await session()).snapshot, size)
+    );
     expect(authentic.uniforms).toContainEqual({
       name: 'pointSize',
       values: [1]
     });
   });
 
-  test('a lit Room clears once and submits only its Ink', () => {
-    const inside = session();
+  test('a lit Room clears once and submits only its Ink', async () => {
+    const inside = await session();
     inside.teleport({ id: 3, kind: 'room' });
     const { calls, renderer } = fakeRenderer();
 
@@ -690,8 +692,8 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     expect(calls.filter(call => call.startsWith('draw:'))).toEqual(['draw:1']);
   });
 
-  test('a dark Room clears without submitting any geometry', () => {
-    const inside = session();
+  test('a dark Room clears without submitting any geometry', async () => {
+    const inside = await session();
     inside.teleport({ id: 5, kind: 'room' });
     const { calls, renderer } = fakeRenderer();
 
@@ -706,14 +708,14 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ]);
   });
 
-  test('an Enhanced surface blends its sky before the unchanged scene passes', () => {
+  test('an Enhanced surface blends its sky before the unchanged scene passes', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
     const { calls, renderer } = fakeRenderer(orrery);
 
-    renderer.draw(world, session().snapshot, size);
+    renderer.draw(world, (await session()).snapshot, size);
 
     expect(
       calls.filter(call => call.startsWith('blend') || call.startsWith('draw'))
@@ -728,12 +730,12 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ]);
   });
 
-  test('draws the world-aligned twilight gradient before blended sky bodies', () => {
+  test('draws the world-aligned twilight gradient before blended sky bodies', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
-    const twilight = { ...session().snapshot, elapsed: 540 };
+    const twilight = { ...(await session()).snapshot, elapsed: 540 };
     const planned = planFrame(world, twilight, size, orrery);
     const { calls, renderer, shaderSources, uniforms } = fakeRenderer(orrery);
 
@@ -766,14 +768,14 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ).toBeTrue();
   });
 
-  test('does not submit a gradient outside twilight', () => {
+  test('does not submit a gradient outside twilight', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
     const { renderer, uniforms } = fakeRenderer(orrery);
 
-    renderer.draw(world, session().snapshot, size);
+    renderer.draw(world, (await session()).snapshot, size);
 
     expect(
       uniforms.some(
@@ -782,12 +784,12 @@ describe('a Session Snapshot submitted to WebGL2', () => {
     ).toBeFalse();
   });
 
-  test('submits the authored moon and star shader inputs', () => {
+  test('submits the authored moon and star shader inputs', async () => {
     const orrery = createTargOrrery(
       TARG_SYSTEM,
       defaultSettings().presentation.sky
     );
-    const opening = session().snapshot;
+    const opening = (await session()).snapshot;
     const expectedMoon = planFrame(world, opening, size, orrery).sky!
       .batches[0]!;
     const { renderer, uniforms } = fakeRenderer(orrery);

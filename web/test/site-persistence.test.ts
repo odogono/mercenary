@@ -30,30 +30,30 @@ const content = sessionContent(
 const environment = saveEnvironment(bundle, settings);
 
 /// A Save built around one tampered combat block, for the codec to refuse.
-const envelopeWith = (combat: SaveSnapshot['combat']): string =>
+const envelopeWith = async (combat: SaveSnapshot['combat']): Promise<string> =>
   encodeSave({
     environment,
     location: { kind: 'surface' },
     savedAt: '2026-08-23T00:00:00.000Z',
     schemaVersion: SAVE_SCHEMA_VERSION,
-    snapshot: { ...session().captureSaveSnapshot(), combat }
+    snapshot: { ...(await session()).captureSaveSnapshot(), combat }
   });
 
 /// Restoring with one field of the combat block changed.
-const restoreWith = (
+const restoreWith = async (
   change: (
     combat: NonNullable<SaveSnapshot['combat']>
   ) => SaveSnapshot['combat']
-): void => {
-  const snapshot = session().captureSaveSnapshot();
-  GameplaySession.restore(content, undefined, {
+): Promise<void> => {
+  const snapshot = (await session()).captureSaveSnapshot();
+  await GameplaySession.restore(content, undefined, {
     ...snapshot,
     combat: change(snapshot.combat!)
   });
 };
 
-const session = (): GameplaySession =>
-  new GameplaySession(content, {
+const session = (): Promise<GameplaySession> =>
+  GameplaySession.create(content, {
     heading: 0,
     pitch: 0,
     position: { x: 0, y: 0, z: 0 },
@@ -68,16 +68,16 @@ const mechanoidCell = rules.initialTable.findIndex(
 );
 
 describe('the Site Ledger a Gameplay Session owns', () => {
-  test('starts from the decoded partition with nothing destroyed', () => {
-    const observed = session().observations().observations;
+  test('starts from the decoded partition with nothing destroyed', async () => {
+    const observed = (await session()).observations().observations;
 
     expect(observed['destroyedCells']).toBe('');
     expect(observed['palyarDestroyed']).toBe(0);
     expect(observed['mechanoidDestroyed']).toBe(0);
   });
 
-  test('is carried in the session half of a Save Snapshot', () => {
-    const snapshot = session().captureSaveSnapshot();
+  test('is carried in the session half of a Save Snapshot', async () => {
+    const snapshot = (await session()).captureSaveSnapshot();
 
     expect(snapshot.combat).not.toBeNull();
     expect(snapshot.combat!.siteTable).toHaveLength(256);
@@ -86,8 +86,8 @@ describe('the Site Ledger a Gameplay Session owns', () => {
     expect(snapshot.combat!.mechanoidDestroyed).toBe(0);
   });
 
-  test('restores a struck ledger, counters and all', () => {
-    const original = session();
+  test('restores a struck ledger, counters and all', async () => {
+    const original = await session();
     const struck = original.captureSaveSnapshot();
     const table = [...struck.combat!.siteTable];
     table[mechanoidCell] = table[mechanoidCell]! | rules.destroyedMask;
@@ -105,7 +105,7 @@ describe('the Site Ledger a Gameplay Session owns', () => {
       }
     };
 
-    const restored = GameplaySession.restore(content, undefined, wounded);
+    const restored = await GameplaySession.restore(content, undefined, wounded);
     const observed = restored.observations().observations;
 
     expect(observed['destroyedCells']).toBe(
@@ -120,71 +120,71 @@ describe('the Site Ledger a Gameplay Session owns', () => {
 });
 
 describe('a Save whose combat state could not have happened', () => {
-  test('is refused when a counter stands beyond its own Sites', () => {
-    expect(() =>
+  test('is refused when a counter stands beyond its own Sites', async () => {
+    await expect(
       restoreWith(combat => ({ ...combat, mechanoidDestroyed: 0xff }))
-    ).toThrow('faction counter is beyond its Sites');
+    ).rejects.toThrow('faction counter is beyond its Sites');
   });
 
-  test('is refused when the Site Ledger has gained state', () => {
-    expect(() =>
+  test('is refused when the Site Ledger has gained state', async () => {
+    await expect(
       restoreWith(combat => {
         const siteTable = [...combat.siteTable];
         // A reaction id no cell ever carried.
         siteTable[0] = (siteTable[0]! | rules.lowIdMask) & 0xff;
         return { ...combat, siteTable };
       })
-    ).toThrow('gained state at cell 0');
+    ).rejects.toThrow('gained state at cell 0');
   });
 
-  test('is refused when a shot is flying with nowhere to be', () => {
-    expect(() =>
+  test('is refused when a shot is flying with nowhere to be', async () => {
+    await expect(
       restoreWith(combat => ({
         ...combat,
         playerShot: { secondsLeft: 0.2, velocity: { x: 1, y: 0, z: 0 } }
       }))
-    ).toThrow('Player Projectile and its place disagree');
+    ).rejects.toThrow('Player Projectile and its place disagree');
   });
 
-  test('is refused when a hostile shot is flying with nowhere to be', () => {
-    expect(() =>
+  test('is refused when a hostile shot is flying with nowhere to be', async () => {
+    await expect(
       restoreWith(combat => ({
         ...combat,
         hostileShot: { secondsLeft: 0.2, velocity: { x: 1, y: 0, z: 0 } }
       }))
-    ).toThrow('Hostile Projectile and its place disagree');
+    ).rejects.toThrow('Hostile Projectile and its place disagree');
   });
 
-  test('is refused when an impact outlives its own lifecycle', () => {
-    expect(() =>
+  test('is refused when an impact outlives its own lifecycle', async () => {
+    await expect(
       restoreWith(combat => ({
         ...combat,
         impact: { cell: 1, secondsLeft: (rules.impactFrames + 1) / 20 }
       }))
-    ).toThrow('impact outlives its own lifecycle');
+    ).rejects.toThrow('impact outlives its own lifecycle');
   });
 
-  test('is refused when it installs a mover the payload has not got', () => {
-    const snapshot = session().captureSaveSnapshot();
-    expect(() =>
+  test('is refused when it installs a mover the payload has not got', async () => {
+    const snapshot = (await session()).captureSaveSnapshot();
+    await expect(
       GameplaySession.restore(content, undefined, {
         ...snapshot,
         game: { ...snapshot.game, mover: 200 }
       })
-    ).toThrow('installs missing mover 200');
+    ).rejects.toThrow('installs missing mover 200');
   });
 
-  test('is refused when a world with Sites carries no combat state at all', () => {
-    const snapshot = session().captureSaveSnapshot();
-    expect(() =>
+  test('is refused when a world with Sites carries no combat state at all', async () => {
+    const snapshot = (await session()).captureSaveSnapshot();
+    await expect(
       GameplaySession.restore(content, undefined, { ...snapshot, combat: null })
-    ).toThrow('no combat state for a world with Sites');
+    ).rejects.toThrow('no combat state for a world with Sites');
   });
 });
 
 describe('the closed codec the combat block travels in', () => {
-  test('will not even write a Site Ledger of the wrong size', () => {
-    const snapshot = session().captureSaveSnapshot();
+  test('will not even write a Site Ledger of the wrong size', async () => {
+    const snapshot = (await session()).captureSaveSnapshot();
 
     // Encoding reads its own output back, so a Save this wrong never reaches
     // storage to be refused later.
@@ -205,9 +205,9 @@ describe('the closed codec the combat block travels in', () => {
     ).toThrow('siteTable must contain 256 bytes');
   });
 
-  test('refuses a field it was not expecting', () => {
+  test('refuses a field it was not expecting', async () => {
     const saved = JSON.parse(
-      envelopeWith(session().captureSaveSnapshot().combat)
+      await envelopeWith((await session()).captureSaveSnapshot().combat)
     );
     saved.snapshot.combat.morale = 3;
 
@@ -216,9 +216,9 @@ describe('the closed codec the combat block travels in', () => {
     );
   });
 
-  test('refuses a field it was expecting', () => {
+  test('refuses a field it was expecting', async () => {
     const saved = JSON.parse(
-      envelopeWith(session().captureSaveSnapshot().combat)
+      await envelopeWith((await session()).captureSaveSnapshot().combat)
     );
     delete saved.snapshot.combat.palyarDestroyed;
 
@@ -227,9 +227,9 @@ describe('the closed codec the combat block travels in', () => {
     );
   });
 
-  test('refuses schemas before the supported heading migration', () => {
+  test('refuses schemas before the supported heading migration', async () => {
     const saved = JSON.parse(
-      envelopeWith(session().captureSaveSnapshot().combat)
+      await envelopeWith((await session()).captureSaveSnapshot().combat)
     );
     saved.schemaVersion = 10;
 

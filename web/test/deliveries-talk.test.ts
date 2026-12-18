@@ -192,7 +192,7 @@ describe('the deliveries as a Talk Script', () => {
     route.session.teleport(room(ENGINE_ROOM));
     new Lines(route).until('HERE FOR 200000 REWARD').advance(5);
     const session = route.session;
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       session.content,
       session.benson,
       session.captureSaveSnapshot(),

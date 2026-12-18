@@ -161,7 +161,7 @@ const strikeTheAdvert = (route: LegalRoute): void => {
 };
 
 /// Save and restore, through the whole envelope-free path a Save takes.
-const restored = (route: LegalRoute): GameplaySession =>
+const restored = (route: LegalRoute): Promise<GameplaySession> =>
   GameplaySession.restore(
     route.session.content,
     route.session.benson,
@@ -574,7 +574,7 @@ describe('after the dispatch', () => {
 
     // Restored where it was, not begun again: the field the Save carried is
     // mid-sequence, and it has to pick up from there.
-    const revived = restored(route);
+    const revived = await restored(route);
     expect(revived.snapshot.escapePresentation).toEqual(
       route.session.snapshot.escapePresentation
     );

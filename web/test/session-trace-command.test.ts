@@ -10,8 +10,8 @@ import {
 } from '../src/trace/session.ts';
 import { snapshotValue } from './replay/sessionReplay.ts';
 
-const onFoot = (): GameplaySession =>
-  new GameplaySession(
+const onFoot = (): Promise<GameplaySession> =>
+  GameplaySession.create(
     {
       cellSize: 65_536,
       doorwayRules: undefined,
@@ -68,28 +68,29 @@ describe('a recorded Session command', () => {
     );
   });
 
-  test('fails when a recorded contextual action is impossible', () => {
+  test('fails when a recorded contextual action is impossible', async () => {
+    const session = await onFoot();
     expect(() =>
-      applySessionTraceCommand(onFoot(), { leaveCraft: true })
+      applySessionTraceCommand(session, { leaveCraft: true })
     ).toThrow('leaveCraft action was refused');
+    expect(() => applySessionTraceCommand(session, { rideLift: true })).toThrow(
+      'rideLift action was refused'
+    );
     expect(() =>
-      applySessionTraceCommand(onFoot(), { rideLift: true })
-    ).toThrow('rideLift action was refused');
-    expect(() =>
-      applySessionTraceCommand(onFoot(), { press: 'keyNope' })
+      applySessionTraceCommand(session, { press: 'keyNope' })
     ).toThrow('unknown Benson key');
   });
 
-  test('returns a serializable Drop outcome, including refusal', () => {
-    expect(applySessionTraceCommand(onFoot(), { drop: true })).toEqual(
+  test('returns a serializable Drop outcome, including refusal', async () => {
+    expect(applySessionTraceCommand(await onFoot(), { drop: true })).toEqual(
       'emptyInventory'
     );
   });
 
-  test('records a refused shot rather than failing the route', () => {
+  test('records a refused shot rather than failing the route', async () => {
     // A refusal is play the player could have had, so it is recorded and the
     // scenario carries on; only an impossible route should stop one.
-    expect(applySessionTraceCommand(onFoot(), { fire: true })).toEqual(
+    expect(applySessionTraceCommand(await onFoot(), { fire: true })).toEqual(
       'unsupported'
     );
   });
@@ -100,8 +101,8 @@ describe('a recorded Session command', () => {
     );
   });
 
-  test('serializes the complete object authority in Session snapshots', () => {
-    expect(snapshotValue(onFoot().snapshot)).toMatchObject({
+  test('serializes the complete object authority in Session snapshots', async () => {
+    expect(snapshotValue((await onFoot()).snapshot)).toMatchObject({
       carriedStack: [],
       objectFlags: {},
       residence: {}

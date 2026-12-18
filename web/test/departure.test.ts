@@ -350,8 +350,8 @@ describe('the Departure composed with the Arrival', () => {
     readonly snapshot: () => SaveSnapshot;
   }
 
-  const harness = (from: Settings = settings): Harness => {
-    const walkabout = createWalkabout(bundle, from);
+  const harness = async (from: Settings = settings): Promise<Harness> => {
+    const walkabout = await createWalkabout(bundle, from);
     const session = walkabout.session;
     let advances = 0;
     const arrival = new ArrivalDirector({
@@ -390,8 +390,8 @@ describe('the Departure composed with the Arrival', () => {
     }
   };
 
-  test('gives the session no time at all before the Arrival begins', () => {
-    const live = harness();
+  test('gives the session no time at all before the Arrival begins', async () => {
+    const live = await harness();
     const before = live.snapshot();
     live.departure.commit();
     for (let step = 0; step < 40_000 && live.departure.isActive(); step += 1) {
@@ -403,14 +403,14 @@ describe('the Departure composed with the Arrival', () => {
     expect(live.arrival.current().kind).toBe('titleCard');
   });
 
-  test('hurried from the journey reaches a game byte-identical to the one watching reaches', () => {
+  test('hurried from the journey reaches a game byte-identical to the one watching reaches', async () => {
     // The whole claim behind the Skip control, extended from ADR 0032 by composition: the
     // Departure gives the session nothing either way, and the Arrival gives it the same run.
-    const watchedRun = harness();
+    const watchedRun = await harness();
     watchedRun.departure.commit();
     watched(watchedRun);
 
-    const hurried = harness();
+    const hurried = await harness();
     hurried.departure.commit();
     hurried.departure.step(1.5);
     hurried.departure.skipJourney();
@@ -421,12 +421,12 @@ describe('the Departure composed with the Arrival', () => {
     expect(hurried.snapshot()).toEqual(watchedRun.snapshot());
   });
 
-  test('hands the Arrival the same session whether the carousel waited or not', () => {
-    const prompt = harness();
+  test('hands the Arrival the same session whether the carousel waited or not', async () => {
+    const prompt = await harness();
     prompt.departure.commit();
     watched(prompt);
 
-    const dawdled = harness();
+    const dawdled = await harness();
     for (let step = 0; step < 600; step += 1) {
       dawdled.departure.step(STEP);
     }

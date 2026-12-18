@@ -70,10 +70,12 @@ describe('the three Browser Shell save slots', () => {
 
 // One immutable Snapshot for the whole file: nothing here depends on its identity, and
 // rebuilding a session per captured Save only measures the session builder.
-const SNAPSHOT: SaveSnapshot = new GameplaySession(
-  emptyContent(),
-  playerState({ position: { x: 1000, y: 0, z: 2000 } }),
-  undefined
+const SNAPSHOT: SaveSnapshot = (
+  await GameplaySession.create(
+    emptyContent(),
+    playerState({ position: { x: 1000, y: 0, z: 2000 } }),
+    undefined
+  )
 ).captureSaveSnapshot();
 
 const harness = (overrides: Partial<SavePersistenceOptions> = {}) => {
@@ -88,7 +90,9 @@ const harness = (overrides: Partial<SavePersistenceOptions> = {}) => {
     release: () => {
       released += 1;
     },
-    restore: value => restored.push(value),
+    restore: value => {
+      restored.push(value);
+    },
     storage,
     time: () => clock,
     ...overrides
@@ -300,4 +304,38 @@ describe('the Save persistence core', () => {
       slotLabel({ reason: 'blocked', slot: 3, state: 'unavailable' })
     ).toBe('SLOT 3 — UNAVAILABLE');
   });
+});
+
+test('reports an asynchronous Load only after construction succeeds', async () => {
+  const request = Promise.withResolvers<void>();
+  const { persistence, released } = harness({ restore: () => request.promise });
+  persistence.save(1);
+  const before = released();
+  const load = persistence.load(1);
+  if (load.kind !== 'pending') {
+    throw new Error('expected a pending Load');
+  }
+  expect(released()).toBe(before);
+  request.resolve();
+  expect(await load.completed).toEqual({ kind: 'done' });
+  expect(released()).toBe(before + 1);
+});
+
+test('a rejected Load reports the failure without releasing input as a success', async () => {
+  const { persistence, released } = harness({
+    restore: async () => {
+      throw new Error('invalid session');
+    }
+  });
+  persistence.save(1);
+  const before = released();
+  const load = persistence.load(1);
+  if (load.kind !== 'pending') {
+    throw new Error('expected a pending Load');
+  }
+  expect(await load.completed).toEqual({
+    kind: 'failed',
+    reason: 'invalid session'
+  });
+  expect(released()).toBe(before);
 });

@@ -45,11 +45,13 @@ class MemoryStorage implements SessionResumeStorage {
   }
 }
 
-const snapshotAt = (x: number): SaveSnapshot =>
-  new GameplaySession(
-    emptyContent(),
-    playerState({ position: { x, y: 0, z: 2000 } }),
-    undefined
+const snapshotAt = async (x: number): Promise<SaveSnapshot> =>
+  (
+    await GameplaySession.create(
+      emptyContent(),
+      playerState({ position: { x, y: 0, z: 2000 } }),
+      undefined
+    )
   ).captureSaveSnapshot();
 
 const encoded = (snapshot: SaveSnapshot): string =>
@@ -68,9 +70,9 @@ describe('Session Resume startup', () => {
     );
   });
 
-  test('restores an exact compatible Save Snapshot', () => {
+  test('restores an exact compatible Save Snapshot', async () => {
     const storage = new MemoryStorage();
-    const snapshot = snapshotAt(1234);
+    const snapshot = await snapshotAt(1234);
     storage.setItem(SESSION_RESUME_STORAGE_KEY, encoded(snapshot));
 
     expect(readSessionResume(storage, environment)).toEqual({
@@ -79,13 +81,13 @@ describe('Session Resume startup', () => {
     });
   });
 
-  test('restores visible Sights exactly when the resumed session carries them', () => {
+  test('restores visible Sights exactly when the resumed session carries them', async () => {
     const content = sessionContent(world, bundle, undefined);
     for (const [carried, expectedOverlays] of [
       [false, 0],
       [true, 1]
     ] as const) {
-      const original = new GameplaySession(content, openingPlayer());
+      const original = await GameplaySession.create(content, openingPlayer());
       if (carried) {
         original.carry(40);
       }
@@ -100,7 +102,7 @@ describe('Session Resume startup', () => {
       if (outcome.kind !== 'restored') {
         throw new Error('Expected a restored Session Resume');
       }
-      const restored = GameplaySession.restore(
+      const restored = await GameplaySession.restore(
         content,
         undefined,
         outcome.snapshot
@@ -112,13 +114,13 @@ describe('Session Resume startup', () => {
     }
   });
 
-  test('restores and deterministically continues an intermediate Lift Journey', () => {
+  test('restores and deterministically continues an intermediate Lift Journey', async () => {
     const content = sessionContent(
       world,
       bundle,
       flightModel(settings.flight, bundle.flight!, world.groundExtent)
     );
-    const original = new GameplaySession(content, {
+    const original = await GameplaySession.create(content, {
       ...openingPlayer(),
       position: {
         x: 3 * world.cellSize + 0x71_00,
@@ -139,7 +141,7 @@ describe('Session Resume startup', () => {
     if (outcome.kind !== 'restored') {
       throw new Error('Expected a restored Lift Journey');
     }
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       undefined,
       outcome.snapshot
@@ -171,9 +173,9 @@ describe('Session Resume startup', () => {
     expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe('not json');
   });
 
-  test('preserves a recovery record from a previous schema', () => {
+  test('preserves a recovery record from a previous schema', async () => {
     const storage = new MemoryStorage();
-    const stale = JSON.parse(encoded(snapshotAt(1234))) as {
+    const stale = JSON.parse(encoded(await snapshotAt(1234))) as {
       schemaVersion: number;
     };
     stale.schemaVersion = 25;
@@ -189,9 +191,12 @@ describe('Session Resume startup', () => {
     );
   });
 
-  test('preserves recovery from a different exact environment', () => {
+  test('preserves recovery from a different exact environment', async () => {
     const storage = new MemoryStorage();
-    storage.setItem(SESSION_RESUME_STORAGE_KEY, encoded(snapshotAt(1234)));
+    storage.setItem(
+      SESSION_RESUME_STORAGE_KEY,
+      encoded(await snapshotAt(1234))
+    );
 
     const outcome = readSessionResume(storage, {
       ...environment,
@@ -200,7 +205,7 @@ describe('Session Resume startup', () => {
 
     expect(outcome.kind).toBe('invalid');
     expect(storage.getItem(SESSION_RESUME_STORAGE_KEY)).toBe(
-      encoded(snapshotAt(1234))
+      encoded(await snapshotAt(1234))
     );
   });
 
@@ -213,10 +218,10 @@ describe('Session Resume startup', () => {
 });
 
 describe('Session Resume checkpoints', () => {
-  test('writes dirty state immediately, then throttles it to one second', () => {
+  test('writes dirty state immediately, then throttles it to one second', async () => {
     const storage = new MemoryStorage();
     let clock = 0;
-    let current = snapshotAt(1000);
+    let current = await snapshotAt(1000);
     const persistence = createSessionResumePersistence({
       capture: () => ({ location: { kind: 'surface' }, snapshot: current }),
       environment,
@@ -229,7 +234,7 @@ describe('Session Resume checkpoints', () => {
     expect(persistence.checkpoint()).toEqual({ kind: 'written' });
     const first = storage.getItem(SESSION_RESUME_STORAGE_KEY);
 
-    current = snapshotAt(2000);
+    current = await snapshotAt(2000);
     persistence.dirty();
     clock = 999;
     expect(persistence.checkpoint()).toEqual({ kind: 'throttled' });
@@ -243,9 +248,9 @@ describe('Session Resume checkpoints', () => {
     });
   });
 
-  test('forces a dirty checkpoint at a lifecycle boundary', () => {
+  test('forces a dirty checkpoint at a lifecycle boundary', async () => {
     const storage = new MemoryStorage();
-    let current = snapshotAt(1000);
+    let current = await snapshotAt(1000);
     const persistence = createSessionResumePersistence({
       capture: () => ({ location: { kind: 'surface' }, snapshot: current }),
       environment,
@@ -255,7 +260,7 @@ describe('Session Resume checkpoints', () => {
     persistence.dirty();
     persistence.checkpoint();
 
-    current = snapshotAt(3000);
+    current = await snapshotAt(3000);
     persistence.dirty();
     expect(persistence.checkpoint(true)).toEqual({ kind: 'written' });
     expect(readSessionResume(storage, environment)).toEqual({
@@ -264,11 +269,12 @@ describe('Session Resume checkpoints', () => {
     });
   });
 
-  test('does no work when the session has not changed', () => {
+  test('does no work when the session has not changed', async () => {
+    const snapshot = await snapshotAt(1000);
     const persistence = createSessionResumePersistence({
       capture: () => ({
         location: { kind: 'surface' },
-        snapshot: snapshotAt(1000)
+        snapshot
       }),
       environment,
       storage: new MemoryStorage()
@@ -277,14 +283,15 @@ describe('Session Resume checkpoints', () => {
     expect(persistence.checkpoint(true)).toEqual({ kind: 'clean' });
   });
 
-  test('preserves previous recovery and disables retries after a write failure', () => {
+  test('preserves previous recovery and disables retries after a write failure', async () => {
+    const snapshot = await snapshotAt(1000);
     const values = new Map([[SESSION_RESUME_STORAGE_KEY, 'old recovery']]);
     let writes = 0;
     const failures: string[] = [];
     const persistence = createSessionResumePersistence({
       capture: () => ({
         location: { kind: 'surface' },
-        snapshot: snapshotAt(1000)
+        snapshot
       }),
       environment,
       onFailure: reason => failures.push(reason),

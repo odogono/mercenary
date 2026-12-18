@@ -20,10 +20,10 @@ const context = (overrides: Partial<PanelContext> = {}): PanelContext => ({
   ...overrides
 });
 
-const snapshotOf = (
+const snapshotOf = async (
   overrides: Partial<SessionSnapshot> = {}
-): SessionSnapshot => {
-  const session = new GameplaySession(
+): Promise<SessionSnapshot> => {
+  const session = await GameplaySession.create(
     emptyContent(),
     playerState({ position: { x: 8.5 * CELL, y: 0, z: 8.5 * CELL } }),
     undefined
@@ -32,10 +32,10 @@ const snapshotOf = (
 };
 
 describe('the Benson Panel view model', () => {
-  test('hands the exact fixed-cell Benson Display to both renditions', () => {
+  test('hands the exact fixed-cell Benson Display to both renditions', async () => {
     const displayText = ' '.repeat(7) + 'BENSON' + ' '.repeat(10);
     const model = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         bensonColour: 6,
         bensonMessage: {
           displayText,
@@ -51,16 +51,16 @@ describe('the Benson Panel view model', () => {
     expect(model.messageColour).toBe(6);
   });
 
-  test('reads the surface as a two-digit grid reference', () => {
-    const model = panelViewModel(snapshotOf(), context());
+  test('reads the surface as a two-digit grid reference', async () => {
+    const model = panelViewModel(await snapshotOf(), context());
 
     expect(model.locationLabel).toBe('08-08');
     expect(model.locationName).toBe('TARG');
   });
 
-  test('names the Room it is in instead of the grid', () => {
+  test('names the Room it is in instead of the grid', async () => {
     const model = panelViewModel(
-      snapshotOf({ location: { id: 7, kind: 'room' } }),
+      await snapshotOf({ location: { id: 7, kind: 'room' } }),
       context()
     );
 
@@ -68,9 +68,9 @@ describe('the Benson Panel view model', () => {
     expect(model.locationName).toBe('ROOM 07');
   });
 
-  test('shows altitude in 256-unit bands without exposing viewpoint offsets', () => {
+  test('shows altitude in 256-unit bands without exposing viewpoint offsets', async () => {
     const onFoot = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         player: playerState({ position: { x: 0, y: 128, z: 0 }, speed: 42 })
       }),
       context()
@@ -79,7 +79,7 @@ describe('the Benson Panel view model', () => {
     expect(onFoot.speed).toBe('+0042');
 
     const groundedCraft = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         occupancy: { kind: 'aboard', slot: 1 },
         player: playerState({ position: { x: 0, y: 63, z: 0 }, speed: -7 })
       }),
@@ -91,7 +91,7 @@ describe('the Benson Panel view model', () => {
     expect(groundedCraft.speed).toHaveLength(5);
 
     const airborneCraft = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         mode: 'flying',
         occupancy: { kind: 'aboard', slot: 1 },
         player: playerState({ position: { x: 0, y: 320, z: 0 } })
@@ -101,9 +101,9 @@ describe('the Benson Panel view model', () => {
     expect(airborneCraft.altitude).toBe('00001');
   });
 
-  test('reports elevation in degrees, signed nose up', () => {
+  test('reports elevation in degrees, signed nose up', async () => {
     const model = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         player: playerState({
           pitch: Math.PI / 18,
           position: { x: 0, y: 0, z: 0 }
@@ -115,24 +115,27 @@ describe('the Benson Panel view model', () => {
     expect(model.elevationDegrees).toBeCloseTo(10);
   });
 
-  test('presents the clock supplied by the Browser Shell', () => {
-    expect(panelViewModel(snapshotOf(), context()).clock).toBe('09-00-00');
+  test('presents the clock supplied by the Browser Shell', async () => {
+    expect(panelViewModel(await snapshotOf(), context()).clock).toBe(
+      '09-00-00'
+    );
     expect(
-      panelViewModel(snapshotOf(), context({ clock: '17-42-09' })).clock
+      panelViewModel(await snapshotOf(), context({ clock: '17-42-09' })).clock
     ).toBe('17-42-09');
   });
 
-  test('shows the last thing picked up, or an empty window', () => {
+  test('shows the last thing picked up, or an empty window', async () => {
     const names = objectNamesOf([
       { id: 'key', slot: 3 },
       { id: 'photon-cannon', slot: 9 }
     ]);
 
     expect(
-      panelViewModel(snapshotOf(), context({ objectNames: names })).inventory
+      panelViewModel(await snapshotOf(), context({ objectNames: names }))
+        .inventory
     ).toBe('EMPTY');
 
-    const carrying = snapshotOf({
+    const carrying = await snapshotOf({
       carriedStack: [9, 3],
       residence: new Map([
         [3, { kind: 'carried' }],
@@ -144,8 +147,8 @@ describe('the Benson Panel view model', () => {
     expect(carriedNames(carrying, names)).toEqual(['PHOTON-CANNON', 'KEY']);
   });
 
-  test('names an object the payload did not name, rather than showing nothing', () => {
-    const carrying = snapshotOf({
+  test('names an object the payload did not name, rather than showing nothing', async () => {
+    const carrying = await snapshotOf({
       carriedStack: [5],
       residence: new Map([[5, { kind: 'carried' }]])
     });
@@ -153,8 +156,8 @@ describe('the Benson Panel view model', () => {
     expect(carriedNames(carrying, new Map())).toEqual(['OBJECT 05']);
   });
 
-  test('counts only what is carried as inventory', () => {
-    const mixed = snapshotOf({
+  test('counts only what is carried as inventory', async () => {
+    const mixed = await snapshotOf({
       carriedStack: [1],
       residence: new Map([
         [1, { kind: 'carried' }],
@@ -167,18 +170,18 @@ describe('the Benson Panel view model', () => {
     expect(panelViewModel(mixed, context()).inventoryFill).toBe(1);
   });
 
-  test('prints cash as the Damocles readout does, in thousands to the cent', () => {
-    const model = panelViewModel(snapshotOf({ credits: 512 }), context());
+  test('prints cash as the Damocles readout does, in thousands to the cent', async () => {
+    const model = panelViewModel(await snapshotOf({ credits: 512 }), context());
 
     expect(model.cash).toBe('000,000,512.00');
     expect(
-      panelViewModel(snapshotOf({ credits: 10_555 }), context()).cash
+      panelViewModel(await snapshotOf({ credits: 10_555 }), context()).cash
     ).toBe('000,010,555.00');
   });
 
-  test('lights the altitude lamp aboard and the ground lamp only in flight', () => {
+  test('lights the altitude lamp aboard and the ground lamp only in flight', async () => {
     const walking = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         player: playerState({ position: { x: 0, y: 0, z: 0 }, speed: 3 })
       }),
       context(),
@@ -189,7 +192,7 @@ describe('the Benson Panel view model', () => {
     expect(walking.groundLamp).toBeFalse();
 
     const flyingLow = panelViewModel(
-      snapshotOf({
+      await snapshotOf({
         mode: 'flying',
         occupancy: { kind: 'aboard', slot: 2 },
         player: playerState({ position: { x: 0, y: 12, z: 0 }, speed: 40 })
@@ -203,18 +206,22 @@ describe('the Benson Panel view model', () => {
     expect(flyingLow.runLamp).toBeFalse();
   });
 
-  test('the run lamp follows the run toggle rather than moving', () => {
-    const moving = snapshotOf({
+  test('the run lamp follows the run toggle rather than moving', async () => {
+    const moving = await snapshotOf({
       player: playerState({ position: { x: 0, y: 0, z: 0 }, speed: 80 })
     });
 
     expect(panelViewModel(moving, context()).runLamp).toBeFalse();
     expect(panelViewModel(moving, context(), true).runLamp).toBeTrue();
-    expect(panelViewModel(snapshotOf(), context(), true).runLamp).toBeTrue();
+    expect(
+      panelViewModel(await snapshotOf(), context(), true).runLamp
+    ).toBeTrue();
   });
 
-  test('keeps the attack lamp dark, having nothing on Targ to report', () => {
-    expect(panelViewModel(snapshotOf(), context()).attackLamp).toBeFalse();
+  test('keeps the attack lamp dark, having nothing on Targ to report', async () => {
+    expect(
+      panelViewModel(await snapshotOf(), context()).attackLamp
+    ).toBeFalse();
   });
 
   test('divides the surface by the world grid it was given', () => {

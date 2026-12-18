@@ -39,7 +39,11 @@ const scripts = (): BensonChannel =>
 /// Built rather than flown to: what is under test is the commit path, and the
 /// geometry has to be exact for the test to mean what it says. `fire.test.ts`
 /// is what proves a craft can be reached by playing.
-const overCell = (cell: number, altitude?: number): GameplaySession => {
+const overCell = async (
+  cell: number,
+  altitude?: number,
+  sites = rules
+): Promise<GameplaySession> => {
   const across = cell & 0x0f;
   const depth = cell >> 4;
   const position = {
@@ -47,8 +51,8 @@ const overCell = (cell: number, altitude?: number): GameplaySession => {
     y: 0,
     z: depth * CELL + 0x70_00
   };
-  const session = new GameplaySession(
-    content,
+  const session = await GameplaySession.create(
+    { ...content, sites },
     { heading: Math.PI, pitch: 0, position, roll: 0, speed: 0, yawVelocity: 0 },
     scripts()
   );
@@ -87,8 +91,29 @@ const mechanoidCell = cellWhere(
 const neutralCell = cellWhere(byte => (byte & rules.neutralMask) !== 0);
 
 describe('a shot that reaches the city', () => {
-  test('destroys the Site it lands on and asks for the impact', () => {
-    const session = overCell(mechanoidCell);
+  test('a fault after counting rolls back the strike and stops play and Save capture', async () => {
+    const session = await overCell(mechanoidCell, undefined, {
+      ...rules,
+      factionObjective: {
+        ...rules.factionObjective,
+        get threshold(): number {
+          throw new Error('failed during strike');
+        }
+      }
+    });
+    const before = session.observations().observations;
+    expect(() => bomb(session)).toThrow('failed during strike');
+    expect(session.failure?.message).toContain('Targ ECS stopped');
+    const after = session.observations().observations;
+    expect(after['destroyedCells']).toEqual(before['destroyedCells']);
+    expect(after['mechanoidDestroyed']).toEqual(before['mechanoidDestroyed']);
+    expect(() => session.advance(1 / 20)).toThrow('Targ ECS stopped');
+    expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+    await session.close();
+  });
+
+  test('destroys the Site it lands on and asks for the impact', async () => {
+    const session = await overCell(mechanoidCell);
 
     const events = bomb(session);
     const observed = session.observations().observations;
@@ -102,8 +127,8 @@ describe('a shot that reaches the city', () => {
     expect(session.residenceOf(rules.projectileSlot).kind).toBe('gone');
   });
 
-  test('starts the Faction Reaction the Site carries', () => {
-    const session = overCell(mechanoidCell);
+  test('starts the Faction Reaction the Site carries', async () => {
+    const session = await overCell(mechanoidCell);
     session.fire();
     const { worldEvents } = session.advance(1 / 20);
 
@@ -116,15 +141,15 @@ describe('a shot that reaches the city', () => {
     );
   });
 
-  test('will not fire again while the impact is still playing', () => {
-    const session = overCell(mechanoidCell);
+  test('will not fire again while the impact is still playing', async () => {
+    const session = await overCell(mechanoidCell);
     bomb(session);
 
     expect(session.fire().outcome).toEqual({ kind: 'impactActiveRefused' });
   });
 
-  test('counts a neutral Site for nobody', () => {
-    const session = overCell(neutralCell);
+  test('counts a neutral Site for nobody', async () => {
+    const session = await overCell(neutralCell);
 
     bomb(session);
     const observed = session.observations().observations;
@@ -136,8 +161,8 @@ describe('a shot that reaches the city', () => {
     expect(observed['mechanoidDestroyed']).toBe(0);
   });
 
-  test('does not count the same Site twice', () => {
-    const session = overCell(mechanoidCell);
+  test('does not count the same Site twice', async () => {
+    const session = await overCell(mechanoidCell);
     bomb(session);
     // Wait out the impact so firing is allowed again.
     session.advance(rules.impactFrames / 20);
@@ -147,7 +172,7 @@ describe('a shot that reaches the city', () => {
     expect(session.observations().observations['mechanoidDestroyed']).toBe(1);
   });
 
-  test('destroys a Site it reaches from over the next cell, and tells nobody', () => {
+  test('destroys a Site it reaches from over the next cell, and tells nobody', async () => {
     // The Reference Build draws only the cell the player is in, so a player
     // there could not see the building this shot reaches, let alone aim at it.
     // The branch is pinned because it is what the engine does, and because this
@@ -157,7 +182,7 @@ describe('a shot that reaches the city', () => {
     // shot leaves the cell entirely before it reaches a band it can strike.
     const across = mechanoidCell & 0x0f;
     const depth = mechanoidCell >> 4;
-    const session = overCell(mechanoidCell);
+    const session = await overCell(mechanoidCell);
     session.game = {
       ...session.game,
       player: {
@@ -184,9 +209,9 @@ describe('a shot that reaches the city', () => {
     expect(observed['palyarDestroyed']).toBe(0);
   });
 
-  test('passes over the city when it is flying too high', () => {
+  test('passes over the city when it is flying too high', async () => {
     // Above the altitude the hit test allows, and still inside the band.
-    const session = overCell(
+    const session = await overCell(
       mechanoidCell,
       rules.altitudeMidByteLimit * 0x1_00
     );
@@ -219,8 +244,8 @@ describe('the Attack State a Faction Reaction sets', () => {
   /// rather than sometimes: the generic reactions roll for it.
   const advertCell = rules.reactions.find(row => row.lowId === 5)!.cells[0]!;
 
-  test('sends a craft after the player', () => {
-    const session = overCell(advertCell);
+  test('sends a craft after the player', async () => {
+    const session = await overCell(advertCell);
     expect(session.observations().observations['attackingShip']).toBeFalse();
 
     bomb(session);
@@ -232,8 +257,8 @@ describe('the Attack State a Faction Reaction sets', () => {
     expect(attacked).toBeTrue();
   });
 
-  test('ends with the craft lost and the session still being played', () => {
-    const session = overCell(advertCell);
+  test('ends with the craft lost and the session still being played', async () => {
+    const session = await overCell(advertCell);
     bomb(session);
     runOn(
       session,
@@ -257,8 +282,8 @@ describe('the Attack State a Faction Reaction sets', () => {
 });
 
 describe('a shot fired with the Anti Time Bomb aboard', () => {
-  test('shows the impact and leaves the Site standing', () => {
-    const session = overCell(mechanoidCell);
+  test('shows the impact and leaves the Site standing', async () => {
+    const session = await overCell(mechanoidCell);
     session.carry(rules.restorationSlot);
 
     const events = bomb(session);
@@ -271,8 +296,8 @@ describe('a shot fired with the Anti Time Bomb aboard', () => {
     expect(observed['palyarDestroyed']).toBe(0);
   });
 
-  test('leaves the Site able to react when it is next destroyed', () => {
-    const session = overCell(mechanoidCell);
+  test('leaves the Site able to react when it is next destroyed', async () => {
+    const session = await overCell(mechanoidCell);
     session.carry(rules.restorationSlot);
     bomb(session);
     session.advance(rules.impactFrames / 20);
@@ -290,12 +315,12 @@ describe('a shot fired with the Anti Time Bomb aboard', () => {
 });
 
 describe('a Save taken while a Site is still coming apart', () => {
-  test('carries the impact, the ledger and the counters through', () => {
-    const session = overCell(mechanoidCell);
+  test('carries the impact, the ledger and the counters through', async () => {
+    const session = await overCell(mechanoidCell);
     bomb(session);
     const before = session.observations().observations;
 
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       session.benson,
       session.captureSaveSnapshot()
@@ -329,9 +354,9 @@ describe('a shot that reaches the object it can start a script on', () => {
 
   /// Stands the craft just short of the object, pointing at it, outside the
   /// city so the Site families cannot claim the shot first.
-  const facingTheObject = (): GameplaySession => {
+  const facingTheObject = async (): Promise<GameplaySession> => {
     const at = world.objects.find(object => object.slot === target)!.origin;
-    const session = new GameplaySession(
+    const session = await GameplaySession.create(
       content,
       {
         heading: Math.PI,
@@ -355,8 +380,8 @@ describe('a shot that reaches the object it can start a script on', () => {
     return session;
   };
 
-  test('starts the decoded script and puts the object out of the world', () => {
-    const session = facingTheObject();
+  test('starts the decoded script and puts the object out of the world', async () => {
+    const session = await facingTheObject();
     session.adjust({ attackingShip: true });
 
     session.fire();
@@ -382,8 +407,8 @@ describe('a shot that reaches the object it can start a script on', () => {
 /// an Ending sets, and every one of these leaves it alone.
 /// One way combat can go wrong, and the latch it must not set.
 const surviving = (name: string, play: (session: GameplaySession) => void) => {
-  test(name, () => {
-    const session = overCell(mechanoidCell);
+  test(name, async () => {
+    const session = await overCell(mechanoidCell);
     expect(session.observations().observations['endingPhase']).toBe(0);
 
     play(session);

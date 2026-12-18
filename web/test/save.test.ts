@@ -103,8 +103,8 @@ const envelope = (session: GameplaySession): SaveEnvelope => ({
 });
 
 describe('a Save Snapshot', () => {
-  test('uses schema v26 and stores object authority only at the session level', () => {
-    const gameplay = new GameplaySession(
+  test('uses schema v26 and stores object authority only at the session level', async () => {
+    const gameplay = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -119,12 +119,12 @@ describe('a Save Snapshot', () => {
     expect(snapshot.benson).not.toHaveProperty('host');
   });
 
-  test('round-trips every Ending phase value the Reference Build has', () => {
+  test('round-trips every Ending phase value the Reference Build has', async () => {
     // The phase byte reads 0, 1 and 255 apart (notes/decode/endgame.md,
     // "Ending phases"); a Save that collapsed 255 into truth would restore a
     // finished terminal presentation as a fresh dispatch.
     for (const phase of [0, 1, 255]) {
-      const gameplay = new GameplaySession(
+      const gameplay = await GameplaySession.create(
         content,
         playerState({ position: { x: 0, y: 0, z: 0 } }),
         scripts()
@@ -139,13 +139,14 @@ describe('a Save Snapshot', () => {
       );
       expect(decoded.snapshot.endingPhase).toBe(phase);
       expect(
-        GameplaySession.restore(content, scripts(), decoded.snapshot).ending
+        (await GameplaySession.restore(content, scripts(), decoded.snapshot))
+          .ending
       ).toEqual(endingStateOf(phase));
     }
   });
 
-  test('carries no terminal presentation while play continues', () => {
-    const gameplay = new GameplaySession(
+  test('carries no terminal presentation while play continues', async () => {
+    const gameplay = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -154,8 +155,8 @@ describe('a Save Snapshot', () => {
     expect(decoded.snapshot.ending).toBeNull();
   });
 
-  test('refuses a Save written before schema 26', () => {
-    const gameplay = new GameplaySession(
+  test('refuses a Save written before schema 26', async () => {
+    const gameplay = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -174,8 +175,8 @@ describe('a Save Snapshot', () => {
     }
   });
 
-  test('names a malformed terminal presentation at its own field', () => {
-    const gameplay = new GameplaySession(
+  test('names a malformed terminal presentation at its own field', async () => {
+    const gameplay = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -190,10 +191,10 @@ describe('a Save Snapshot', () => {
     );
   });
 
-  test('round-trips the special transition flag as the byte it is', () => {
+  test('round-trips the special transition flag as the byte it is', async () => {
     // $FA is $FF on the Colony Craft; a Save taken on the deck must restore
     // there rather than at an ordinary surface moment.
-    const gameplay = new GameplaySession(
+    const gameplay = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -203,8 +204,8 @@ describe('a Save Snapshot', () => {
     expect(decoded.snapshot.game.colonyCraftFlag).toBe(0xff);
   });
 
-  test('round-trips hidden session state and continues identically', () => {
-    const original = new GameplaySession(
+  test('round-trips hidden session state and continues identically', async () => {
+    const original = await GameplaySession.create(
       content,
       playerState({
         heading: -0,
@@ -217,7 +218,7 @@ describe('a Save Snapshot', () => {
 
     const encoded = encodeSave(envelope(original));
     const decoded = decodeSave(encoded, environment);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       scripts(),
       decoded.snapshot
@@ -237,8 +238,8 @@ describe('a Save Snapshot', () => {
     );
   });
 
-  test('is deterministic and rejects unknown, stale, or mismatched data', () => {
-    const session = new GameplaySession(
+  test('is deterministic and rejects unknown, stale, or mismatched data', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -275,8 +276,8 @@ describe('a Save Snapshot', () => {
     );
   });
 
-  test('strictly validates the complete census and carrying agreement before restore', () => {
-    const current = new GameplaySession(
+  test('strictly validates the complete census and carrying agreement before restore', async () => {
+    const current = await GameplaySession.create(
       objectContent(),
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()
@@ -285,37 +286,37 @@ describe('a Save Snapshot', () => {
     const snapshot = current.captureSaveSnapshot();
     const before = current.snapshot;
 
-    expect(() =>
+    await expect(
       GameplaySession.restore(objectContent(), scripts(), {
         ...snapshot,
         residence: []
       })
-    ).toThrow('incomplete or extra object census');
-    expect(() =>
+    ).rejects.toThrow('incomplete or extra object census');
+    await expect(
       GameplaySession.restore(objectContent(), scripts(), {
         ...snapshot,
         carriedStack: [20, 20]
       })
-    ).toThrow('must be unique');
-    expect(() =>
+    ).rejects.toThrow('must be unique');
+    await expect(
       GameplaySession.restore(objectContent(), scripts(), {
         ...snapshot,
         residence: [[20, { kind: 'surface' }]]
       })
-    ).toThrow('carrying representations disagree');
-    expect(() =>
+    ).rejects.toThrow('carrying representations disagree');
+    await expect(
       GameplaySession.restore(objectContent(), scripts(), {
         ...snapshot,
         carriedStack: [],
         objectFlags: [[20, 4]],
         residence: [[20, { id: 99, kind: 'room' }]]
       })
-    ).toThrow('missing Room 99');
+    ).rejects.toThrow('missing Room 99');
     expect(current.snapshot).toEqual(before);
   });
 
-  test('bounds input before parsing and refuses impossible display progress', () => {
-    const session = new GameplaySession(
+  test('bounds input before parsing and refuses impossible display progress', async () => {
+    const session = await GameplaySession.create(
       content,
       playerState({ position: { x: 0, y: 0, z: 0 } }),
       scripts()

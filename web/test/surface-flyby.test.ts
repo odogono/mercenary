@@ -10,8 +10,8 @@ const settings = requiredSettings(
 );
 
 describe("the Palyar commander's surface craft", () => {
-  test('flies across the landscape at its constant speed', () => {
-    const session = createWalkabout(bundle, settings).session;
+  test('flies across the landscape at its constant speed', async () => {
+    const session = (await createWalkabout(bundle, settings)).session;
     const before = bundle.objects.instances.find(
       instance => instance.slot === 0
     )!;
@@ -30,8 +30,8 @@ describe("the Palyar commander's surface craft", () => {
     expect(where.at.z).toBeCloseTo(z + 0x1_00, 6);
   });
 
-  test('moves at the original speed and wraps around the world', () => {
-    const session = createWalkabout(bundle, settings).session;
+  test('moves at the original speed and wraps around the world', async () => {
+    const session = (await createWalkabout(bundle, settings)).session;
     const before = bundle.objects.instances.find(
       instance => instance.slot === 0
     )!;
@@ -51,8 +51,8 @@ describe("the Palyar commander's surface craft", () => {
     expect(where.at.z).toBeCloseTo((z + frames * 0x1_00) % 0x10_00_00, 3);
   });
 
-  test('presents equal movement on every browser frame at close range', () => {
-    const session = createWalkabout(bundle, settings).session;
+  test('presents equal movement on every browser frame at close range', async () => {
+    const session = (await createWalkabout(bundle, settings)).session;
     const before = bundle.objects.instances.find(
       instance => instance.slot === 0
     )!;
@@ -76,8 +76,8 @@ describe("the Palyar commander's surface craft", () => {
     expect(second - first).toBeCloseTo(expectedStep, 6);
   });
 
-  test('waits while the player is underground', () => {
-    const session = createWalkabout(bundle, settings).session;
+  test('waits while the player is underground', async () => {
+    const session = (await createWalkabout(bundle, settings)).session;
 
     session.teleport({ id: 4, kind: 'room' });
     session.advance(4 / settings.flight.referenceFrameRate);

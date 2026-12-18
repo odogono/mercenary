@@ -62,8 +62,8 @@ const script = (source: string): TargTalkScript => ({
   replaces: [],
   source
 });
-const create = (source: string, reactionLimits?: ReactionLimits) => {
-  const session = new GameplaySession(
+const create = async (source: string, reactionLimits?: ReactionLimits) => {
+  const session = await GameplaySession.create(
     content,
     { ...openingPlayer(), position: { x: 0, y: 63, z: 0 } },
     new BensonChannel(new TextTable(bundle.text!))
@@ -92,8 +92,8 @@ end received
 `;
 
 describe('completed world changes and their reactions', () => {
-  test('returns the effects of a reaction from the operation that caused it', () => {
-    const session = create(`
+  test('returns the effects of a reaction from the operation that caused it', async () => {
+    const session = await create(`
 on begin
   tell sound to silence "voice1"
 end begin
@@ -105,9 +105,9 @@ end begin
     expect(session.takeSettled().events).toEqual([]);
   });
 
-  test('preserves separate object moves, queries current state, and returns reaction effects once', () => {
+  test('preserves separate object moves, queries current state, and returns reaction effects once', async () => {
     // Exactly enough for lost and received, charged once across session and host.
-    const session = create(roundTrip, { events: 2, fuel: 100_000 });
+    const session = await create(roundTrip, { events: 2, fuel: 100_000 });
     const before = balance(session);
     const settled = session.begin();
     expect(() => session.captureSaveSnapshot()).not.toThrow();
@@ -123,8 +123,8 @@ end begin
     expect(session.takeSettled().worldEvents).toEqual([]);
   });
 
-  test('delivers a reaction-generated change during the same step', () => {
-    const session = create(`
+  test('delivers a reaction-generated change during the same step', async () => {
+    const session = await create(`
 on begin
   ask world to move "energy crystal", "prison"
 end begin
@@ -144,14 +144,14 @@ end received
     expect(session.advance(1 / 60).worldEvents).toEqual([]);
   });
 
-  test('settles a Save without moving time and restores without replaying events', () => {
-    const session = create(roundTrip);
+  test('settles a Save without moving time and restores without replaying events', async () => {
+    const session = await create(roundTrip);
     session.begin();
     const elapsed = session.snapshot.elapsed;
     const saved = session.captureSaveSnapshot();
     expect(session.snapshot.elapsed).toBe(elapsed);
     expect(saved.talk?.now).toBe(0);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       new BensonChannel(new TextTable(bundle.text!)),
       saved,
@@ -161,8 +161,8 @@ end received
     expect(balance(restored)).toBe(balance(session));
   });
 
-  test('a compound relocation never visits its intermediate surface position', () => {
-    const session = create('');
+  test('a compound relocation never visits its intermediate surface position', async () => {
+    const session = await create('');
     session.place(CENTRE);
     session.teleport(room(5));
     session.takeSettled();
@@ -174,8 +174,8 @@ end received
     ]);
   });
 
-  test('fetching an object records its departure from a region', () => {
-    const session = create('');
+  test('fetching an object records its departure from a region', async () => {
+    const session = await create('');
     expect(session.fetchObject(CRYSTAL).outcome.kind).toBe('fetched');
     expect(session.takeSettled().worldEvents).toContainEqual({
       kind: 'lost',
@@ -184,7 +184,7 @@ end received
     });
   });
 
-  test('stops a chain of fresh Runs, refuses further changes and Saves, and permits restoring the last good Save', () => {
+  test('stops a chain of fresh Runs, refuses further changes and Saves, and permits restoring the last good Save', async () => {
     const source = `
 on begin
   ask world to move "energy crystal", "prison"
@@ -196,7 +196,7 @@ on received item
   ask world to move item, "prison"
 end received
 `;
-    const session = create(source, { events: 8, fuel: 100_000 });
+    const session = await create(source, { events: 8, fuel: 100_000 });
     const good = session.captureSaveSnapshot();
     expect(() => session.begin()).toThrow('delivered events');
     expect(session.failure).toBeInstanceOf(ReactionLimitError);
@@ -205,7 +205,7 @@ end received
     expect(() => session.advance(1 / 60)).toThrow(ReactionLimitError);
     expect(() => session.place(CENTRE)).toThrow(ReactionLimitError);
     expect(() => session.captureSaveSnapshot()).toThrow(ReactionLimitError);
-    const restored = GameplaySession.restore(
+    const restored = await GameplaySession.restore(
       content,
       new BensonChannel(new TextTable(bundle.text!)),
       good,
@@ -215,8 +215,8 @@ end received
     expect(restored.takeSettled().worldEvents).toEqual([]);
   });
 
-  test('settles timer-caused changes before returning from the step', () => {
-    const session = create(`
+  test('settles timer-caused changes before returning from the step', async () => {
+    const session = await create(`
 on begin
   wait 10 ms
   ask world to move "energy crystal", "prison"
@@ -235,10 +235,10 @@ end lost
 
   test.each(['limit', 'fault'])(
     'preserves the durable checkpoint after a %s',
-    failure => {
+    async failure => {
       const session =
         failure === 'fault'
-          ? create(`
+          ? await create(`
 on begin
   ask world to move "energy crystal", "prison"
 end begin
@@ -246,7 +246,7 @@ on lost item
   ask world to fix "object 250"
 end lost
 `)
-          : create(
+          : await create(
               `
 on begin
   ask world to move "energy crystal", "prison"
@@ -286,8 +286,8 @@ end received
     }
   );
 
-  test('shares fuel across a chain of short Runs', () => {
-    const session = create(
+  test('shares fuel across a chain of short Runs', async () => {
+    const session = await create(
       `
 on begin
   ask world to move "energy crystal", "prison"
@@ -305,8 +305,8 @@ end received
     expect(session.failure).toBeInstanceOf(ReactionLimitError);
   });
 
-  test('bounds a single Run that never yields', () => {
-    const session = create(
+  test('bounds a single Run that never yields', async () => {
+    const session = await create(
       `on begin\nrepeat forever\nask world to pay 1\nend repeat\nend begin`,
       { events: 100, fuel: 100 }
     );
