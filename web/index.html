@@ -589,11 +589,14 @@
       </section>
       <p id="failure" role="alert" hidden></p>
     </main>
-    <!-- The one entry point the browser imports by name: @northtalk/ts/lean, served from disk. -->
+    <!-- Entry points the browser imports by name, served from disk. -->
     <script type="importmap">
       {
         "imports": {
-          "@northtalk/ts/lean": "/node_modules/@northtalk/ts/lean.js"
+          "@northtalk/ts/lean": "/node_modules/@northtalk/ts/lean.js",
+          "@odgn/ecs": "/node_modules/@odgn/ecs/dist/index.js",
+          "@odgn/ecs/component": "/node_modules/@odgn/ecs/dist/index.js",
+          "@odgn/ecs/world": "/node_modules/@odgn/ecs/dist/world/index.js"
         }
       }
     </script>
