@@ -1,8 +1,6 @@
 /* eslint-disable unicorn/consistent-function-scoping -- page.evaluate serializes its callback; browser helpers must be declared inside it. */
 import { expect, test } from '@playwright/test';
 
-import { STRAIGHT_LINE } from '../src/coast/islands.ts';
-
 test('Authentic Targ draws coloured concave faces with depth and clipping', async ({
   page
 }) => {
@@ -161,6 +159,7 @@ test('Enhanced Targ draws the same faces through the shared planner, depth-teste
   await page.goto('/e2e/wireframe-fixture.html');
   await expect(page.locator('#result')).toHaveAttribute('data-state', 'ready');
   const result = await page.evaluate(async () => {
+    const { STRAIGHT_LINE } = await import('../src/coast/islands.ts');
     const { Camera } = await import('../src/projection/index.ts');
     const { facePolygon } = await import('../src/world/index.ts');
     const { FrameRenderer } = await import('../src/rendering/renderer.ts');

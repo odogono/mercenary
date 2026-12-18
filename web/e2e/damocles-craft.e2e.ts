@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { DAMOCLES_SAVE_SCHEMA_VERSION } from '../src/damocles/save.ts';
+import { stackBytesUnder } from '../src/damocles/stackBytes.ts';
+import { residentSlot } from '../src/damocles/world.ts';
 import {
   DOORWAY_LINE_LOCAL,
   FACING_DOORWAY,
@@ -114,6 +116,7 @@ interface SavedRecord {
       instance: string;
       residence: { kind: string; placementClass: number };
     }[];
+    stackBytes: number[];
   };
 }
 
@@ -141,6 +144,9 @@ const boardEagle = async (page: Page): Promise<void> => {
     (await page.evaluate(k => localStorage.getItem(k), slot))!
   ) as SavedRecord;
   record.snapshot.carried = [EAGLE_KEY];
+  record.snapshot.stackBytes = [
+    ...stackBytesUnder(record.snapshot.stackBytes, [residentSlot(EAGLE_KEY)!])
+  ];
   record.snapshot.residence = [
     ...record.snapshot.residence.filter(item => item.instance !== EAGLE_KEY),
     {
@@ -325,12 +331,18 @@ const boardEagleOnDion = async (page: Page): Promise<void> => {
   const record = JSON.parse(
     (await page.evaluate(k => localStorage.getItem(k), slot))!
   ) as SavedRecord & {
-    snapshot: { pose: { body: string }; structure: unknown };
+    snapshot: {
+      pose: { body: string };
+      selectedIsland: string | null;
+      structure: unknown;
+    };
     where: string;
   };
   record.snapshot.pose.body = 'body-4';
   record.snapshot.pose.position = { x: 100 * 65_536, y: 63, z: 100 * 65_536 };
   record.snapshot.structure = null;
+  // ERIS's Selected Island is no island of DION: without one the session searches DION's.
+  record.snapshot.selectedIsland = null;
   record.where = 'DION 00-00';
   await page.evaluate(
     ([k, v]) => localStorage.setItem(k!, v!),
