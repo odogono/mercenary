@@ -9,6 +9,7 @@ const stats = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return {
+    max: sorted.at(-1)!,
     median:
       sorted.length % 2 === 1
         ? sorted[mid]!
@@ -18,8 +19,12 @@ const stats = (values: readonly number[]) => {
 };
 
 test('summarises odd and even samples without reordering them', () => {
-  expect(stats(Object.freeze([4, 1, 2]))).toEqual({ median: 2, p95: 4 });
-  expect(stats([4, 1, 3, 2])).toEqual({ median: 2.5, p95: 4 });
+  expect(stats(Object.freeze([4, 1, 2]))).toEqual({
+    max: 4,
+    median: 2,
+    p95: 4
+  });
+  expect(stats([4, 1, 3, 2])).toEqual({ max: 4, median: 2.5, p95: 4 });
   expect(() => stats([])).toThrow('No benchmark samples');
 });
 
@@ -32,7 +37,13 @@ for (const title of ['targ', 'damocles', 'dion']) {
     };
     await page.goto(`/e2e/ecs-benchmark.html?${title}`);
     const batch = () =>
-      page.evaluate(async () => (await window.benchmark).batch());
+      page.evaluate(async () => {
+        const bench = await window.benchmark;
+        if (!('batch' in bench)) {
+          throw new Error('Expected simulation');
+        }
+        return bench.batch();
+      });
     for (let i = 0; i < 5; i++) {
       await batch();
     }
@@ -44,6 +55,9 @@ for (const title of ['targ', 'damocles', 'dion']) {
     const heapDeltaBytes = (await heap()) - before;
     const { actual, expected, ...timing } = await page.evaluate(async () => {
       const bench = await window.benchmark;
+      if (!('finish' in bench)) {
+        throw new Error('Expected simulation');
+      }
       return { createMs: bench.createMs, ...(await bench.finish()) };
     });
     expect(actual).toEqual(expected);
@@ -58,6 +72,7 @@ for (const title of ['targ', 'damocles', 'dion']) {
         chromium: browser.version(),
         heapDeltaBytes,
         host: `${platform()}-${arch()}`,
+        initialHeapBytes: before,
         samples: samples.length,
         title,
         ...timing,
@@ -66,3 +81,140 @@ for (const title of ['targ', 'damocles', 'dion']) {
     );
   });
 }
+
+test('replacement', async ({ page }) => {
+  const client = await page.context().newCDPSession(page);
+  const heap = async () => {
+    await client.send('HeapProfiler.collectGarbage');
+    return (await client.send('Runtime.getHeapUsage')).usedSize;
+  };
+  await page.goto('/e2e/ecs-benchmark.html?replacement');
+  await page.evaluate(async () => {
+    await window.benchmark;
+  });
+  const initial = await heap();
+  const retained: number[] = [];
+  let peak = 0;
+  for (let i = 1; i <= 50; i++) {
+    await page.evaluate(
+      async load => {
+        const bench = await window.benchmark;
+        if (!('build' in bench)) {
+          throw new Error('Expected replacement');
+        }
+        await bench.build(load);
+      },
+      i % 2 === 0
+    );
+    peak = Math.max(peak, await heap());
+    await page.evaluate(async () => {
+      const bench = await window.benchmark;
+      if (!('commit' in bench)) {
+        throw new Error('Expected replacement');
+      }
+      await bench.commit();
+    });
+    if (i % 10 === 0) {
+      retained.push(await heap());
+    }
+  }
+  await page.evaluate(async () => {
+    const bench = await window.benchmark;
+    if ('close' in bench) {
+      await bench.close();
+    }
+  });
+  process.stdout.write(
+    JSON.stringify({ initial, peak, retained, title: 'replacement' }) + '\n'
+  );
+});
+
+test('interactive Targ loading', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('#game-surface[data-state="ready"]')) {
+        performance.mark('openingReady');
+        observer.disconnect();
+      }
+    });
+    observer.observe(document, {
+      attributeFilter: ['data-state'],
+      attributes: true,
+      subtree: true
+    });
+  });
+  await page.goto('/');
+  const surface = page.locator('#game-surface');
+  await expect(surface).toHaveAttribute('data-state', 'ready');
+  const coldMs = await page.evaluate(
+    () => performance.getEntriesByName('openingReady')[0]!.startTime
+  );
+  const skip = async () => {
+    await page.keyboard.press('Space');
+    await page.locator('#departure-skip').click();
+    await expect(surface).toHaveAttribute('data-arrival', 'done');
+  };
+  await skip();
+  const frame = page.locator('#frame');
+  const opening = await frame.getAttribute('data-z');
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(() => frame.getAttribute('data-z')).not.toBe(opening);
+  await page.keyboard.up('ArrowUp');
+  const saves = async () => {
+    await page.keyboard.press('Escape');
+    await page.locator('button[data-goto="saves"]').click();
+  };
+  await saves();
+  const saved = await frame.getAttribute('data-z');
+  const slot = page.locator('.slot-row[data-slot="1"]');
+  await slot.locator('[data-action="save"]').click();
+  await expect(slot.locator('.slot-detail')).toContainText('SURFACE');
+  await page.keyboard.press('Escape');
+  const newGame = page.locator('#new-game');
+  await newGame.click();
+  await expect(newGame).toHaveText('CONFIRM NEW GAME');
+  // Start inside the click handler's task, excluding Playwright actionability waits.
+  const time = (selector: string, z: string | null) =>
+    page.evaluate(
+      ({ selector, z }) =>
+        new Promise<number>(resolve => {
+          const root = document.querySelector<HTMLElement>('#game-surface')!;
+          const canvas = document.querySelector<HTMLElement>('#frame')!;
+          const before = performance.now();
+          document.querySelector<HTMLButtonElement>(selector)!.click();
+          let elapsed: string | undefined;
+          const inspect = () => {
+            if (root.dataset['layer'] === 'none') {
+              if (z === null && root.dataset['departure'] === 'carousel') {
+                resolve(performance.now() - before);
+                return;
+              }
+              if (z !== null && canvas.dataset['z'] === z) {
+                if (
+                  elapsed !== undefined &&
+                  Number(canvas.dataset['elapsed']) > Number(elapsed)
+                ) {
+                  resolve(performance.now() - before);
+                  return;
+                }
+                elapsed = canvas.dataset['elapsed'];
+              }
+            }
+            requestAnimationFrame(inspect);
+          };
+          requestAnimationFrame(inspect);
+        }),
+      { selector, z }
+    );
+  const newGameMs = await time('#new-game', null);
+  await skip();
+  await expect(frame).toHaveAttribute('data-z', opening!);
+  await saves();
+  const loadMs = await time(
+    '.slot-row[data-slot="1"] [data-action="load"]',
+    saved!
+  );
+  process.stdout.write(
+    JSON.stringify({ coldMs, loadMs, newGameMs, title: 'loading' }) + '\n'
+  );
+});
