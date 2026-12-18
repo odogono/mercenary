@@ -138,26 +138,26 @@ test('a switched Body draws its own workspace', async ({ page }) => {
   const errors = watchErrors(page);
   await bootAt(page, APPROACH_LOCAL);
   const frame = page.locator('#frame');
-  // Wait for all Eris islands to stream in before reading its complete unresolved count.
-  await expect(frame).toHaveAttribute('data-unresolved', '22');
+  // Eris has no gaps: its empty surface records each bind a structure selector (#1022).
+  await expect(frame).toHaveAttribute('data-body', 'body-11');
+  await expect(frame).toHaveAttribute('data-unresolved', '0');
 
   expect(await run(page, 'switch dion-2-3')).toContain('switched');
   await closeConsole(page);
   await expect(frame).toHaveAttribute('data-cell', '2-3');
-  // Dion's workspace: its own draw, its own unresolved count and its own island's colour
-  // underfoot. Eris's surface at this Pose would draw no ground at all, every Eris placement
+  // Dion's workspace: its own draw and its own island's colour underfoot, and like every Body
+  // no gaps (#1022). Eris's surface at this Pose would draw no ground at all, every Eris placement
   // being millions of units away (#394). The Pose is on BIRMINGHAM ISLAND's core, where no
   // island is filled (#578).
   // Line strokes are counted (#806), and objects past their reach are not (#817).
   await expect(frame).toHaveAttribute('data-triangles', '378');
-  await expect(frame).toHaveAttribute('data-unresolved', '46');
+  await expect(frame).toHaveAttribute('data-unresolved', '0');
 
   expect(await run(page, 'switch gaea-ur-city-4-2')).toContain('switched');
   await closeConsole(page);
   await expect(frame).toHaveAttribute('data-triangles', '351');
-  // Once both Gaea islands have streamed in, cell 8,8's decoded structure has no mesh.
-  // Zero was a transient count before that Model arrived, not the complete workspace.
-  await expect(frame).toHaveAttribute('data-unresolved', '1');
+  // Gaea has no gaps either, once its islands have streamed in (#1022).
+  await expect(frame).toHaveAttribute('data-unresolved', '0');
 
   // MIDAS stores no copy where its Pose stands: the pyramid bound there is the uniform
   // field's, built for the cell (#172).
@@ -260,7 +260,7 @@ test('a Save taken on one Body restores onto it from another', async ({
   await expect(frame).toHaveAttribute('data-cell', '7-8');
   // The restore rebuilds the surface in the constructor rather than through a switch, so the
   // Body it lands on is read absolutely here as well (#379).
-  await expect(frame).toHaveAttribute('data-unresolved', '22');
+  await expect(frame).toHaveAttribute('data-body', 'body-11');
   await expect(inventory(page)).toHaveText('KEY- V.I.P. LIMO');
   expect(await run(page, 'where')).toContain('ERIS 07-08');
   expect(errors).toEqual([]);

@@ -477,8 +477,14 @@ test('the live opening loop renders, walks and releases held input', async ({
   expect(colours).toContain('96,160,224');
   expect(colours).toContain('0,128,0');
   expect(colours).toContain('255,255,255');
-  expect(colours).toContain('16,24,32');
-  expect(colours).toContain('184,200,216');
+  // By day a moon is washed toward the sky (#975): its dark side is gone into it, and its lit
+  // side shows only as a paler tint of the sky's 96,160,224.
+  expect(
+    colours.some(colour => {
+      const [red = 0, green = 0, blue = 0] = colour.split(',').map(Number);
+      return red > 112 && red < 184 && green > 160 && blue > 200;
+    })
+  ).toBe(true);
 
   await testInfo.attach('m4.6-opening-view', {
     body: await canvas.screenshot(),

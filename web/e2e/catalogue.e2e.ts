@@ -716,6 +716,9 @@ test('reads only the Model it shows, never the whole Catalogue (ADR 0048)', asyn
   });
   await page.goto('/catalogue?model=object-035d12');
   await expect(page.locator('#model-name')).toHaveText('DART II');
-  await expect(page.locator('#result-count')).toContainText('1766 models');
+  // The whole index is listed, though only the shown Model's file is read.
+  await expect(page.locator('#result-count')).toHaveText(
+    /^(\d+) of \1 models$/
+  );
   expect(models).toEqual(['/payload/damocles/models/object-035d12.json']);
 });
