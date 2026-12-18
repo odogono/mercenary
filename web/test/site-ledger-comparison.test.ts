@@ -175,11 +175,20 @@ class ProbedGameplaySession extends GameplaySession {
   }
 }
 
-class ReversedSession extends GameplaySession {
-  protected static override siteOrder(): Iterable<number> {
-    return [...rules.initialTable.keys()].reverse();
-  }
-}
+const reversedCells = [...rules.initialTable.keys()].reverse();
+const reversedSession = {
+  create: (
+    data: SessionContent,
+    player: ReturnType<typeof openingPlayer>,
+    benson: BensonChannel
+  ) => GameplaySession.create(data, player, benson, undefined, 'reverse'),
+  restore: (
+    data: SessionContent,
+    benson: BensonChannel,
+    snapshot: SaveSnapshot,
+    talk: { scripts: readonly TargTalkScript[] }
+  ) => GameplaySession.restore(data, benson, snapshot, talk, 'reverse')
+};
 
 const bensonChannel = (): BensonChannel => new BensonChannel(textTable, pacing);
 
@@ -617,8 +626,8 @@ const buildScenarioReport = async (
 const modes = (
   ['uninterrupted', 'encodedSave', 'sessionResume'] as const
 ).flatMap(via => [
-  { resume: ReversedSession, start: GameplaySession, via },
-  { resume: GameplaySession, start: ReversedSession, via }
+  { resume: reversedSession, start: GameplaySession, via },
+  { resume: GameplaySession, start: reversedSession, via }
 ]);
 type PersistenceMode = (typeof modes)[number];
 
@@ -701,7 +710,7 @@ const roundTrip = async (
 /// Opens a fresh session aboard the Dart, with deterministic PRNG seed,
 /// Metal Detector carried, and Talk Scripts wired.
 const openCombatSession = async (
-  start: typeof GameplaySession = GameplaySession,
+  start: PersistenceMode['start'] = GameplaySession,
   seed: bigint = ATTACKING_ROLL_SEED,
   scripts: readonly TargTalkScript[] = SCRIPTS
 ): Promise<{
@@ -739,13 +748,13 @@ const waitForLaunchPrompt = (
 /// Save decoding or Session Resume storage.
 const restoreEncodedFixture = async (
   encoded: string,
-  via: 'encodedSave' | 'sessionResume'
+  mode: PersistenceMode
 ): Promise<GameplaySession> => {
   let restored: GameplaySession;
-  if (via === 'encodedSave') {
+  if (mode.via === 'encodedSave') {
     const decoded = decodeSave(encoded, environment);
     expect(decoded.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
-    restored = await GameplaySession.restore(
+    restored = await mode.resume.restore(
       content,
       bensonChannel(),
       decoded.snapshot,
@@ -757,7 +766,7 @@ const restoreEncodedFixture = async (
     const read = readSessionResume(storage, environment);
     expect(read.kind).toBe('restored');
     const resumed = await restoreSessionResume(read, restoredSnapshot =>
-      GameplaySession.restore(content, bensonChannel(), restoredSnapshot, {
+      mode.resume.restore(content, bensonChannel(), restoredSnapshot, {
         scripts: SCRIPTS
       })
     );
@@ -767,6 +776,9 @@ const restoreEncodedFixture = async (
     }
     restored = resumed.session;
   }
+  expect(restored.captureSaveSnapshot().combat).toEqual(
+    decodeSave(encoded, environment).snapshot.combat
+  );
   expect(restored.takeSettled().worldEvents).toEqual([]);
   return restored;
 };
@@ -786,74 +798,82 @@ const compareAcrossPersistenceModes = async (
 };
 
 describe('test-only Site Ledger oracle parity with existing ledger', () => {
-  test('matches the existing SiteLedger across all 256 cells and strike paths', async () => {
-    for (let cell = 0; cell < rules.initialTable.length; cell += 1) {
-      const elsewhere = (cell + 1) % rules.initialTable.length;
+  test.each([
+    ['forward', undefined],
+    ['reverse', reversedCells]
+  ] as const)(
+    'matches the existing SiteLedger across all 256 cells and strike paths (%s)',
+    async (_, order) => {
+      for (let cell = 0; cell < rules.initialTable.length; cell += 1) {
+        const elsewhere = (cell + 1) % rules.initialTable.length;
 
-      // On-cell strike -> Anti Time Bomb restore -> second (spent) strike -> inert strike
-      const world = await openTargWorld();
-      const live = new SiteLedger(world, rules);
-      const oracle = new SiteLedgerOracle(rules);
-      for (const options of [
-        { playerCell: cell, restorationCarried: false },
-        { playerCell: cell, restorationCarried: true },
-        { playerCell: cell, restorationCarried: false },
-        { playerCell: cell, restorationCarried: false }
-      ]) {
-        expect(oracle.strike(cell, options)).toEqual(
-          live.strike(cell, options)
-        );
-        expect(oracle.bytes).toEqual(live.bytes);
-        expect(oracle.destroyedCells()).toEqual(live.destroyedCells());
-        expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
-        expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
-      }
-
-      // Away-from-player strikes (with and without Anti Time Bomb)
-      await world.close();
-      const awayWorld = await openTargWorld();
-      const liveAway = new SiteLedger(awayWorld, rules);
-      const oracleAway = new SiteLedgerOracle(rules);
-      for (const restorationCarried of [false, true]) {
-        const opts = { playerCell: elsewhere, restorationCarried };
-        expect(oracleAway.strike(cell, opts)).toEqual(
-          liveAway.strike(cell, opts)
-        );
-        expect(oracleAway.bytes).toEqual(liveAway.bytes);
-        expect(oracleAway.destroyedCells()).toEqual(liveAway.destroyedCells());
-      }
-      await awayWorld.close();
-    }
-
-    // Both Gratitude Threshold sweeps (Mechanoid lead -> Palyar thanks; Palyar lead -> Mechanoid thanks)
-    for (const targetMask of [rules.mechanoidMask, 0]) {
-      const world = await openTargWorld();
-      const live = new SiteLedger(world, rules);
-      const oracle = new SiteLedgerOracle(rules);
-      let reachedGratitude = false;
-      for (const [cell, byte] of rules.initialTable.entries()) {
-        if (
-          (byte & rules.neutralMask) !== 0 ||
-          (byte & rules.mechanoidMask) !== targetMask
-        ) {
-          continue;
+        // On-cell strike -> Anti Time Bomb restore -> second (spent) strike -> inert strike
+        const world = await openTargWorld();
+        const live = new SiteLedger(world, rules, null, order);
+        const oracle = new SiteLedgerOracle(rules);
+        for (const options of [
+          { playerCell: cell, restorationCarried: false },
+          { playerCell: cell, restorationCarried: true },
+          { playerCell: cell, restorationCarried: false },
+          { playerCell: cell, restorationCarried: false }
+        ]) {
+          expect(oracle.strike(cell, options)).toEqual(
+            live.strike(cell, options)
+          );
+          expect(oracle.bytes).toEqual(live.bytes);
+          expect(oracle.destroyedCells()).toEqual(live.destroyedCells());
+          expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
+          expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
         }
-        const opts = { playerCell: cell, restorationCarried: false };
-        const expected = live.strike(cell, opts);
-        const actual = oracle.strike(cell, opts);
-        expect(actual).toEqual(expected);
-        expect(oracle.bytes).toEqual(live.bytes);
-        expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
-        expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
-        if (actual.kind === 'gratitude') {
-          reachedGratitude = true;
-          break;
+
+        // Away-from-player strikes (with and without Anti Time Bomb)
+        await world.close();
+        const awayWorld = await openTargWorld();
+        const liveAway = new SiteLedger(awayWorld, rules, null, order);
+        const oracleAway = new SiteLedgerOracle(rules);
+        for (const restorationCarried of [false, true]) {
+          const opts = { playerCell: elsewhere, restorationCarried };
+          expect(oracleAway.strike(cell, opts)).toEqual(
+            liveAway.strike(cell, opts)
+          );
+          expect(oracleAway.bytes).toEqual(liveAway.bytes);
+          expect(oracleAway.destroyedCells()).toEqual(
+            liveAway.destroyedCells()
+          );
         }
+        await awayWorld.close();
       }
-      expect(reachedGratitude).toBeTrue();
-      await world.close();
+
+      // Both Gratitude Threshold sweeps (Mechanoid lead -> Palyar thanks; Palyar lead -> Mechanoid thanks)
+      for (const targetMask of [rules.mechanoidMask, 0]) {
+        const world = await openTargWorld();
+        const live = new SiteLedger(world, rules, null, order);
+        const oracle = new SiteLedgerOracle(rules);
+        let reachedGratitude = false;
+        for (const [cell, byte] of rules.initialTable.entries()) {
+          if (
+            (byte & rules.neutralMask) !== 0 ||
+            (byte & rules.mechanoidMask) !== targetMask
+          ) {
+            continue;
+          }
+          const opts = { playerCell: cell, restorationCarried: false };
+          const expected = live.strike(cell, opts);
+          const actual = oracle.strike(cell, opts);
+          expect(actual).toEqual(expected);
+          expect(oracle.bytes).toEqual(live.bytes);
+          expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
+          expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
+          if (actual.kind === 'gratitude') {
+            reachedGratitude = true;
+            break;
+          }
+        }
+        expect(reachedGratitude).toBeTrue();
+        await world.close();
+      }
     }
-  });
+  );
 });
 
 describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
@@ -1653,8 +1673,8 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     const postRestoreJson = await Bun.file(
       PRE_ECS_SAVE_FIXTURES.postRestoration
     ).text();
-    for (const via of ['encodedSave', 'sessionResume'] as const) {
-      const restored = await restoreEncodedFixture(postRestoreJson, via);
+    for (const mode of modes.filter(item => item.via !== 'uninterrupted')) {
+      const restored = await restoreEncodedFixture(postRestoreJson, mode);
       const savedCombat = restored.captureSaveSnapshot().combat!;
       const oracle = SiteLedgerOracle.restore(
         rules,
@@ -1728,8 +1748,8 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     })();
 
     const midQueueJson = await Bun.file(PRE_ECS_SAVE_FIXTURES.midQueue).text();
-    for (const via of ['encodedSave', 'sessionResume'] as const) {
-      const restored = await restoreEncodedFixture(midQueueJson, via);
+    for (const mode of modes.filter(item => item.via !== 'uninterrupted')) {
+      const restored = await restoreEncodedFixture(midQueueJson, mode);
       const savedCombat = restored.captureSaveSnapshot().combat!;
       const oracle = SiteLedgerOracle.restore(
         rules,

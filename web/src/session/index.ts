@@ -868,10 +868,6 @@ export class GameplaySession {
     }
   }
 
-  protected static siteOrder(rules: EndgameSiteDestruction): Iterable<number> {
-    return rules.initialTable.keys();
-  }
-
   private static async construct<T>(build: (ecs: TargWorld) => T): Promise<T> {
     const ecs = await openTargWorld();
     try {
@@ -886,13 +882,14 @@ export class GameplaySession {
     content: SessionContent,
     player: PlayerState,
     benson?: BensonChannel,
-    randomSeed = DEFAULT_SESSION_SEED
+    randomSeed = DEFAULT_SESSION_SEED,
+    siteOrder?: 'reverse'
   ): Promise<GameplaySession> {
     return this.construct(
       ecs =>
         new GameplaySession(
           ecs,
-          this.siteOrder,
+          siteOrder,
           null,
           content,
           player,
@@ -908,7 +905,7 @@ export class GameplaySession {
 
   protected constructor(
     private readonly ecs: TargWorld,
-    order: (rules: EndgameSiteDestruction) => Iterable<number>,
+    siteOrder: 'reverse' | undefined,
     combat: SaveSnapshot['combat'],
     content: SessionContent,
     player: PlayerState,
@@ -937,7 +934,9 @@ export class GameplaySession {
         ecs,
         content.sites,
         combat,
-        order(content.sites),
+        siteOrder === 'reverse'
+          ? [...content.sites.initialTable.keys()].reverse()
+          : undefined,
         cause => {
           this.stopped = new Error(
             `Targ ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
@@ -1070,7 +1069,7 @@ export class GameplaySession {
     return this.construct(ecs => {
       const session = new GameplaySession(
         ecs,
-        this.siteOrder,
+        undefined,
         null,
         content,
         openingPlayer(),
@@ -1090,7 +1089,8 @@ export class GameplaySession {
     talk?: {
       readonly options?: TargTalkHostOptions;
       readonly scripts: readonly TargTalkScript[];
-    }
+    },
+    siteOrder?: 'reverse'
   ): Promise<GameplaySession> {
     validateSnapshotReferences(content, snapshot);
     if ((benson === undefined) !== (snapshot.benson === null)) {
@@ -1105,7 +1105,7 @@ export class GameplaySession {
     return this.construct(ecs => {
       const session = new GameplaySession(
         ecs,
-        this.siteOrder,
+        siteOrder,
         snapshot.combat,
         content,
         snapshot.game.player,

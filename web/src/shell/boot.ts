@@ -327,8 +327,10 @@ try {
   let frameSeconds = 0;
   let lastFrame: number | undefined;
   const bensonTranscript = new BensonMessageTranscript(snapshot.bensonMessage);
-  const scriptsOf = (): NonNullable<typeof session.benson> => {
-    const scripts = session.benson;
+  const scriptsOf = (
+    target: Walkabout['session']
+  ): NonNullable<typeof session.benson> => {
+    const scripts = target.benson;
     if (scripts === undefined) {
       throw new Error('the browser walkabout has no Benson Scripts to present');
     }
@@ -347,18 +349,21 @@ try {
   ///
   /// Only a session still inside the opening script's own commentary goes back into the
   /// Arrival; everything else is a game already under way.
-  const arrivalEntryFor = (fresh: boolean): ArrivalEntry => {
+  const arrivalEntryFor = (
+    fresh: boolean,
+    target: Walkabout['session']
+  ): ArrivalEntry => {
     if (fresh) {
       return { kind: 'fresh' };
     }
-    const scripts = scriptsOf();
+    const scripts = scriptsOf(target);
     return ArrivalDirector.entryFor(
       milestones,
       scripts.activeMessageText,
-      session.talk?.speaker === OPENING
+      target.talk?.speaker === OPENING
     );
   };
-  const makeArrival = (fresh: boolean): ArrivalDirector =>
+  const makeArrival = (fresh: boolean, target = session): ArrivalDirector =>
     new ArrivalDirector({
       bridge: {
         // One fixed step, exactly as the frame loop takes one, so that skipping the Arrival
@@ -370,7 +375,7 @@ try {
         },
         playingMessage: () => session.benson?.activeMessageText
       },
-      entry: arrivalEntryFor(fresh),
+      entry: arrivalEntryFor(fresh, target),
       milestones,
       pacing: arrivalPacing
     });
@@ -635,25 +640,43 @@ try {
           : 'none'
   });
 
-  const replaceWalkabout = (restored: Walkabout, resumed = false): void => {
+  const prepareWalkabout = (
+    restored: Walkabout | undefined,
+    resumed: boolean
+  ) => {
+    if (restored === undefined) {
+      // Takeover of an invalid record leaves it protected until Load or New Game.
+      const protectedResume = makeResumePersistence(true);
+      return () => {
+        resumePersistence = protectedResume;
+      };
+    }
     const nextSnapshot = restored.session.snapshot;
-    const previous = session;
-    session = restored.session;
-    heldActions.length = 0;
-
-    showFailure(undefined);
-    resumePersistence = makeResumePersistence();
-    world = restored.world;
-    names = objectNamesOf(world.objects);
-    snapshot = nextSnapshot;
-    targClock.reset();
-    sound.resetFromSnapshot(snapshot);
-    opening = restored.opening;
-    // A New Game plays the Departure and the Arrival again; a restored Save is a game already
-    // under way, so it gets whatever is left of the Arrival, which is normally none of it.
-    departure = makeDeparture(resumed ? 'done' : 'carousel');
-    arrival = makeArrival(!resumed);
-    void previous.close().catch(reportWorldCleanupFailure);
+    const nextPersistence = makeResumePersistence();
+    const nextNames = objectNamesOf(restored.world.objects);
+    const nextDeparture = makeDeparture(resumed ? 'done' : 'carousel');
+    const nextArrival = makeArrival(!resumed, restored.session);
+    return () => {
+      const previous = session;
+      session = restored.session;
+      world = restored.world;
+      names = nextNames;
+      snapshot = nextSnapshot;
+      resumePersistence = nextPersistence;
+      opening = restored.opening;
+      departure = nextDeparture;
+      arrival = nextArrival;
+      heldActions.length = 0;
+      void previous.close().catch(reportWorldCleanupFailure);
+      targClock.reset();
+      showFailure(undefined);
+      try {
+        sound.resetFromSnapshot(snapshot);
+      } catch (error) {
+        notices.audioUnavailable();
+        globalThis.reportError(error);
+      }
+    };
   };
 
   /// Commit the Destination the carousel is on. The journey begins; the Arrival waits at its end.
@@ -683,10 +706,13 @@ try {
         return createWalkabout(bundle, settings, saved);
       },
       candidate => {
-        replaceWalkabout(candidate, saved !== undefined);
-        bensonTranscript.synchronize(snapshot.bensonMessage);
-        checkpointChangedResume();
-        menu.show('none');
+        const commit = prepareWalkabout(candidate, saved !== undefined);
+        return () => {
+          commit();
+          bensonTranscript.synchronize(snapshot.bensonMessage);
+          checkpointChangedResume();
+          menu.show('none');
+        };
       }
     );
 
@@ -818,37 +844,38 @@ try {
         outcome = await ownership.takeOver();
       }
       if (outcome.kind === 'owned') {
-        let recovered: Awaited<ReturnType<typeof recover>>;
         await replacement.run(
           ownership.mayAdvance,
           async () => {
-            recovered = await recover();
-            if (recovered.kind === 'restored') {
-              return recovered.session;
-            }
-            if (recovered.kind === 'invalid') {
-              return undefined;
-            }
-            return createWalkabout(bundle, settings);
+            const recovered = await recover();
+            const candidate =
+              recovered.kind === 'restored'
+                ? recovered.session
+                : recovered.kind === 'invalid'
+                  ? undefined
+                  : await createWalkabout(bundle, settings);
+            return { candidate, recovered, session: candidate?.session };
           },
-          candidate => {
-            notices.dismiss();
-            if (candidate !== undefined) {
-              replaceWalkabout(candidate, recovered.kind === 'restored');
-            } else {
-              resumePersistence = makeResumePersistence(true);
-            }
-            bensonTranscript.synchronize(snapshot.bensonMessage);
-            notices.synchronize(snapshot.bensonMessage);
-            if (recovered.kind === 'restored') {
-              notices.resumed();
-            }
-            if (recovered.kind === 'invalid') {
-              notices.couldNotResume(recovered.reason);
-            }
-            if (recovered.kind === 'unavailable') {
-              notices.failed(recovered.reason);
-            }
+          ({ candidate, recovered }) => {
+            const commit = prepareWalkabout(
+              candidate,
+              recovered.kind === 'restored'
+            );
+            return () => {
+              commit();
+              notices.dismiss();
+              bensonTranscript.synchronize(snapshot.bensonMessage);
+              notices.synchronize(snapshot.bensonMessage);
+              if (recovered.kind === 'restored') {
+                notices.resumed();
+              }
+              if (recovered.kind === 'invalid') {
+                notices.couldNotResume(recovered.reason);
+              }
+              if (recovered.kind === 'unavailable') {
+                notices.failed(recovered.reason);
+              }
+            };
           }
         );
         chromePages.ownership.querySelector<HTMLElement>(

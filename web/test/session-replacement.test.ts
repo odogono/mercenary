@@ -8,9 +8,10 @@ test('a failed replacement keeps live play and rejects overlapping requests', as
   const replacement = new SessionReplacement();
   const candidate = Promise.withResolvers<undefined>();
   let installs = 0;
-  const install = () => {
+  const commit = () => {
     installs++;
   };
+  const install = () => commit;
   const first = replacement.run(ownsPlay, () => candidate.promise, install);
   expect(replacement.pending).toBeTrue();
   await expect(
@@ -28,6 +29,9 @@ test('regaining ownership cannot revive a stale Load or clear the next request',
   const replacement = new SessionReplacement();
   const next = Promise.withResolvers<undefined>();
   const events: string[] = [];
+  const record = (message: string) => () => {
+    events.push(message);
+  };
   const stale = replacement.run(
     ownsPlay,
     async () => ({
@@ -37,17 +41,13 @@ test('regaining ownership cannot revive a stale Load or clear the next request',
         }
       }
     }),
-    () => {
-      events.push('stale');
-    }
+    () => record('stale')
   );
   replacement.invalidate();
   const current = replacement.run(
     ownsPlay,
     () => next.promise,
-    () => {
-      events.push('installed');
-    }
+    () => record('installed')
   );
   await expect(stale).rejects.toThrow('ownership changed');
   expect(replacement.pending).toBeTrue();
@@ -55,4 +55,26 @@ test('regaining ownership cannot revive a stale Load or clear the next request',
   next.resolve(undefined);
   await current;
   expect(events).toEqual(['closed', 'installed']);
+});
+
+test('a preparation fault closes the candidate and leaves the current session intact', async () => {
+  const replacement = new SessionReplacement();
+  const events: string[] = [];
+  await expect(
+    replacement.run(
+      ownsPlay,
+      async () => ({
+        session: {
+          close: async () => {
+            events.push('closed candidate');
+          }
+        }
+      }),
+      () => {
+        throw new Error('cannot prepare arrival');
+      }
+    )
+  ).rejects.toThrow('cannot prepare arrival');
+  expect(events).toEqual(['closed candidate']);
+  expect(replacement.pending).toBeFalse();
 });

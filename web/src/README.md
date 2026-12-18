@@ -31,7 +31,7 @@ For manual Saves, start with [slot persistence](shell/saves.ts). For Session Res
 | Damocles      | [damocles/save.ts](damocles/save.ts)           | [damocles/saves.ts](damocles/saves.ts)        | [damocles/resume.ts](damocles/resume.ts)                                   |
 | Mercenary III | [dion/tourcraftSave.ts](dion/tourcraftSave.ts) | `createTourcraftSavePersistence` in the codec | `readTourcraftSession` and `createTourcraftResumePersistence` in the codec |
 
-For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
+Targ coordinates Load, New Game and takeover through [session replacement](shell/replacement.ts) ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.md)). For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
 
 ## Engine shared by titles
 

@@ -14,10 +14,12 @@ export class SessionReplacement {
     this.request = undefined;
   }
 
-  async run<T extends { session: { close(): Promise<void> } } | undefined>(
+  async run<
+    T extends { session: { close(): Promise<void> } | undefined } | undefined
+  >(
     mayAdvance: () => boolean,
     build: () => Promise<T>,
-    install: (candidate: T) => void
+    prepare: (candidate: T) => () => void
   ): Promise<void> {
     if (this.pending || !mayAdvance()) {
       throw new Error('Session replacement unavailable');
@@ -26,11 +28,23 @@ export class SessionReplacement {
     this.request = request;
     try {
       const candidate = await build();
-      if (this.request !== request || !mayAdvance()) {
-        void candidate?.session.close().catch(reportWorldCleanupFailure);
-        throw new Error('Session ownership changed');
+      let commit: () => void;
+      try {
+        if (this.request !== request || !mayAdvance()) {
+          throw new Error('Session ownership changed');
+        }
+        commit = prepare(candidate);
+      } catch (error) {
+        void candidate?.session?.close().catch(reportWorldCleanupFailure);
+        throw error;
       }
-      install(candidate);
+      // Preparation has finished. Once ownership transfers, a presentation
+      // failure cannot turn a successful Load into a refused one.
+      try {
+        commit();
+      } catch (error) {
+        globalThis.reportError(error);
+      }
     } finally {
       if (this.request === request) {
         this.request = undefined;

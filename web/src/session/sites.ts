@@ -129,18 +129,13 @@ export class SiteLedger {
   }
 
   destroyedCells(): number[] {
-    return this.access(() => {
-      const destroyed: number[] = [];
-      for (const cell of this.cells.keys()) {
-        if (
-          (this.cells[cell]!.siteStatus.byte & this.rules.destroyedMask) !==
-          0
-        ) {
-          destroyed.push(cell);
-        }
+    const destroyed: number[] = [];
+    for (const cell of this.cells.keys()) {
+      if (this.destroyed(cell)) {
+        destroyed.push(cell);
       }
-      return destroyed;
-    });
+    }
+    return destroyed;
   }
 
   impact(cell: number, options: StrikeOptions): WorldEvent[] {
