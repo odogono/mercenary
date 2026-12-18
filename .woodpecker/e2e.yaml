@@ -1,0 +1,30 @@
+# The browser e2e tests (web/e2e), nightly rather than on every PR, moved off
+# GitHub Actions (tools/ci/README.md). Register a cron named `nightly` on
+# `main` in the repository's Woodpecker settings, at 03:00 daily; start it by
+# hand otherwise. Run it locally with `PORT=<free port> bun run test:e2e`.
+#
+# Each shard is its own workflow, so the shards spread across both agents.
+# Playwright runs one worker on CI; Woodpecker keeps no artifacts, so a
+# failure's detail is in the list reporter's log.
+when:
+  - event: cron
+    cron: nightly
+  - event: manual
+
+matrix:
+  SHARD: [1, 2, 3, 4]
+
+labels:
+  backend: docker
+
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git:2.10.1
+
+steps:
+  - name: e2e
+    image: mercenary-ci:2026-12-18
+    directory: web
+    commands:
+      - bun install --frozen-lockfile
+      - bun run test:e2e --shard=${SHARD}/4

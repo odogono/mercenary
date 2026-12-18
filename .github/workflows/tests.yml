@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 # Neither job needs Restricted Material: the tests read the tracked Data
-# Payload and Golden Traces. The e2e tests run nightly, in e2e.yml.
+# Payload and Golden Traces. The e2e tests run nightly on Woodpecker, in .woodpecker/e2e.yaml.
 jobs:
   check:
     runs-on: ubuntu-latest
