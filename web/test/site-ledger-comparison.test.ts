@@ -36,9 +36,10 @@ import type { WorldPort } from '../src/talk/worldPort.ts';
 import { TextTable } from '../src/text/index.ts';
 import { SURFACE, World, room, type Residence } from '../src/world/index.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
+import { cellPosition, positionOverCell } from './site-position.ts';
 import { talkScript } from './talkParity.ts';
 
-/// Compares the ECS Site Ledger with Targ's pre-migration behaviour (#1337, #1340).
+/// Checks the Site Ledger against recorded pre-ECS outcomes (#1337, #1340).
 ///
 /// Every recorded expectation uses stable Title keys (cell indices 0..255,
 /// faction names, ordered events, dialogue lines and PRNG draws) so the results
@@ -204,28 +205,6 @@ const findSeedWhere = async (
 
 /// Seed whose first draw is <= 80 (triggers generic Site attacker roll).
 const ATTACKING_ROLL_SEED = await findSeedWhere(byte => byte <= 80);
-
-const cellPosition = (cell: number, altitude = 0) => ({
-  x: (cell & 0x0f) * CELL + 0x70_00,
-  y: altitude,
-  z: (cell >> 4) * CELL + 0x70_00
-});
-
-const positionOverCell = (session: GameplaySession, cell: number): void => {
-  const position = cellPosition(cell, 0);
-  session.game = {
-    ...session.game,
-    player: {
-      ...session.game.player,
-      heading: Math.PI,
-      pitch: 0,
-      position,
-      roll: 0,
-      speed: 0,
-      yawVelocity: 0
-    }
-  };
-};
 
 /// Positions the player over `westCell` past its own band facing east, so a
 /// fired shot strikes `westCell + 1` while the player remains over `westCell`.
@@ -1550,7 +1529,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     expect(genericIndex).toBeGreaterThan(waltonIndex);
   });
 
-  // Keep the original snapshot key. Its oracle is now the recorded expectation.
+  // The pre-ECS snapshot key includes “oracle”. Recorded outcomes now supply the expected values.
   test('World Port destroyed(cell) matches the oracle across all 256 cells and drives live Escape advert refusal', async () => {
     // 1. Direct 256-cell World Port sweep across neutral, away, faction and
     // restored cells in uninterrupted play, encoded Save, and Session Resume.

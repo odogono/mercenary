@@ -12,6 +12,7 @@ import {
   saveEnvironment
 } from '../src/shell/session.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
+import { positionOverCell } from './site-position.ts';
 
 const bundle = await loadPayload();
 const settings = requiredSettings(
@@ -26,7 +27,7 @@ for (const [cell, counter, limit] of [
   [5, 'palyarDestroyed', 114],
   [1, 'mechanoidDestroyed', 115]
 ] as const) {
-  test(`restoring and destroying a spent Site can exceed the Save limit for ${counter}`, async () => {
+  test(`restore refuses a Save after a spent Site pushes ${counter} past its limit (#1353)`, async () => {
     const initial = (await createWalkabout(bundle, settings, undefined, []))
       .session;
     initial.board(1);
@@ -46,14 +47,7 @@ for (const [cell, counter, limit] of [
     );
     await initial.close();
     try {
-      session.game = {
-        ...session.game,
-        player: {
-          ...session.game.player,
-          heading: Math.PI,
-          position: { x: cell * 65_536 + 0x70_00, y: 0, z: 0x70_00 }
-        }
-      };
+      positionOverCell(session, cell);
       expect(session.fire().outcome.kind).toBe('fired');
       for (let i = 0; i < rules.impactFrames + 2; i++) {
         session.advance(1 / 20);

@@ -1,16 +1,32 @@
 # Targ Site Ledger verification
 
-**Proceed to Phase 2 with conditions.** The [pilot](https://github.com/odogono/mercenary/issues/1342) preserved all 80 Targ steps and the existing Save continuations. No steady simulation or snapshot workload showed a sustained increase above 10%. Bulk Site writes cost more and the live heap after replacement is about 0.9 MB larger. Keep the Step, replacement and browser checks for each Title, and benchmark bulk residence changes separately from ordinary Take and Drop before extending the approach.
+**Proceed to Phase 2 with conditions.** The [pilot](https://github.com/odogono/mercenary/issues/1342) preserved all 80 Targ steps and the existing Save continuations. Mean Step and snapshot times stayed within the 10% investigation threshold. The slowest combat Step rose more than 10% in all five pairs after the synthetic sweep, with a median increase of 25% (0.4 → 0.5 ms) and returned to 0.4 ms without the sweep. Bulk Site writes cost more and the live heap after replacement is about 0.9 MB larger. Keep the Step, replacement and browser checks for each Title, and benchmark bulk residence changes separately from ordinary Take and Drop before extending the approach.
 
 ## Scope and reproduction
 
 Compare `eafa496d8875e9d2d10652da364273d458ccc561` (byte table) with its child `1ee1517348b330a7b198e45decd4843e7829f60f` (ECS). The latter is the merged [Site Ledger switch](https://github.com/odogono/mercenary/pull/1351). This verification changes tests and documentation only.
 
-The benchmarks ran on almere (Apple M4 Pro, macOS 27.2.1) with Bun 1.4.5, Playwright Chromium 151.0.7922.34 and `@odgn/ecs` 0.4.0. Use the same settings, payload, assets and dependencies for both. In separate temporary exports of each revision, copy this PR's [benchmark driver](../../web/e2e/ecs-benchmark.bench.ts), [session workloads](../../web/e2e/ecs-benchmark.ts), [Targ workloads](../../web/e2e/targ-benchmark.ts) and [boundary test](../../web/test/site-counter-boundary.test.ts). For the parent only, omit the World import, put an undefined placeholder per ledger in the construction loop, call `new SiteLedger(rules)` and skip World cleanup. Use optional session close and wrap the expected synchronous restore failure in a Promise. Neither production tree needs edits.
+The benchmarks ran on almere (Apple M4 Pro, macOS 27.2.1) with Bun 1.4.5, Playwright Chromium 151.0.7922.34 and `@odgn/ecs` 0.4.0. Use the same settings, payload, assets and dependencies for both. In separate temporary exports of each revision, copy the following files from the measured harness revision `ffd3cd8f` using `git show ffd3cd8f:web/<path>` for each path relative to `web/`. Use the [benchmark driver](../../web/e2e/ecs-benchmark.bench.ts), [session workloads](../../web/e2e/ecs-benchmark.ts), [Targ workloads](../../web/e2e/targ-benchmark.ts) and [boundary test](../../web/test/site-counter-boundary.test.ts). For the parent only, omit the World import, put an undefined placeholder per ledger in the construction loop, call `new SiteLedger(rules)` and skip World cleanup. Use optional session close and wrap the expected synchronous restore failure in a Promise. Neither production tree needs edits.
 
 From each export's `web/`, run `bun test test/site-counter-boundary.test.ts` once, then `PORT=<free> bun run bench:ecs` in a fresh process per revision per pair. Run parent first for pairs 1, 3 and 5, child first for 2 and 4. The two original benchmarks used different repetition counts and restore loops. Their raw numbers are incomparable.
 
 Follow the [workload definitions](../../web/README.md#ecs-readiness). After five warm-ups, collect 30 batches per run. Each Targ combat batch starts two below the Gratitude Threshold, bombs Novabill and Walton, restores and re-strikes Novabill, then hits Sabins Cube. Check event order and completed dialogue. Time all 3,870 synchronous advances at 60 Hz including queue drainage, excluding input setup. The average includes quiet Steps, so also inspect the slowest Step. Check continuation after another second of input in all three Titles.
+
+### Reproducing the follow-up measurements
+
+Start each experiment from fresh copies of the harness at `ffd3cd8f`, with the parent adjustments above. Apply each experiment to both revisions and repeat the same five alternating pairs. Keep the warm-ups, batch count and driver statistics unchanged.
+
+1. **Timer resolution.** In `targ-benchmark.ts`, change the sweep’s `const count = 16` to `128`. In `ecs-benchmark.ts`, change the snapshot loop’s first argument from `2048` to `location.search === '?dion' ? 131072 : 2048`. Run `PORT=<free> bun run bench:ecs --grep ' (targ|dion)$'`.
+2. **Combat in isolation.** In `ecs-benchmark.ts`, remove only `...(await sweep(rules)),` from the Targ batch return. In `targ-benchmark.ts`, initialise `impactMax`, `otherMax` and `impacts` to zero alongside `steps` inside each combat batch. Insert the following immediately after `advanceMs += duration`, outside the timed interval. Before returning the batch, require `impacts === 7` and include `impactMax` and `otherMax` alongside `combatStepMs` and `slowestCombatStepMs`. Run `PORT=<free> bun run bench:ecs --grep ' targ$'`.
+
+```ts
+if (settled.events.some(e => typeof e === 'object' && 'impact' in e)) {
+  impacts++;
+  impactMax = Math.max(duration, impactMax);
+} else {
+  otherMax = Math.max(duration, otherMax);
+}
+```
 
 ## Behaviour and delivery
 
@@ -105,6 +121,8 @@ The paired median difference was +0.44 MB (+3.7%) initially, +0.91 MB (+6.5%) af
 The repository records changes and merge dates, with no time sheets. The readiness check (`c7c97acf`, 8 files), behavioural capture (`a7e79e0f`, 5), browser pin (`aae464b5`, 14) and switch (`1ee15173`, 64) landed over 25 hours 28 minutes on 17–18 December. The switch alone added 2,250 lines and removed 1,606, including asynchronous session construction, atomic replacement, persistence and fixture conversions. The ledger has just 256 cells and two counters. Much of that integration work can be reused within Targ. The sequels still have their own session, restore and replacement paths.
 
 The 15 serial playthroughs took about 80 minutes, of which 37 were the two Unbroken Runs. The paired benchmark took about five minutes. Those are machine times. The merge interval includes waits and overlapping work, excludes earlier development and upstream work, and cannot establish engineer-hours or an AI speedup.
+
+The measured-effort requirement in [#1342](https://github.com/odogono/mercenary/issues/1342) is only partly met. No record of active engineering time exists for Phase 1. The Phase 2 estimate is a judgement based on the integration work above and expected reuse.
 
 Budget **3 engineer-weeks expected, 2 optimistic, 5 conservative** for Phase 2 across the three Titles. These are planning estimates for one engineer familiar with the Titles using AI for repetitive fixture conversion, code searches and test scaffolding. Include human design, evidence review and regression triage. Keep existing codecs and simulation functions. Exclude release waits, new authoring tools and unrelated gameplay fixes.
 

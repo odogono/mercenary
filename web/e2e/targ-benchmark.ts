@@ -5,6 +5,7 @@ import type { Settings } from '../src/settings/index.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout } from '../src/shell/session.ts';
 import { ESCAPE, REACTIONS, TALK_SCRIPTS } from '../src/talk/scripts.ts';
+import { positionOverCell } from '../test/site-position.ts';
 
 type Rules = Bundle['endgame']['combat']['siteDestruction'];
 
@@ -92,22 +93,7 @@ export const combatWorkload = async (bundle: Bundle, settings: Settings) => {
       }
     };
     const bomb = (cell: number) => {
-      session.game = {
-        ...session.game,
-        player: {
-          ...session.game.player,
-          heading: Math.PI,
-          pitch: 0,
-          position: {
-            x: (cell & 15) * 65_536 + 0x70_00,
-            y: 0,
-            z: (cell >> 4) * 65_536 + 0x70_00
-          },
-          roll: 0,
-          speed: 0,
-          yawVelocity: 0
-        }
-      };
+      positionOverCell(session, cell);
       if (session.fire().outcome.kind !== 'fired') {
         throw new Error('Shot refused');
       }
