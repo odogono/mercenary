@@ -120,9 +120,51 @@ describe('the Site Ledger a Gameplay Session owns', () => {
 });
 
 describe('a Save whose combat state could not have happened', () => {
-  test('is refused when a counter stands beyond its own Sites', async () => {
+  test('is refused when a counter stands beyond a byte', async () => {
     await expect(
-      restoreWith(combat => ({ ...combat, mechanoidDestroyed: 0xff }))
+      restoreWith(combat => ({ ...combat, mechanoidDestroyed: 0x1_00 }))
+    ).rejects.toThrow('faction counter is beyond its Sites');
+    await expect(
+      restoreWith(combat => ({ ...combat, palyarDestroyed: -1 }))
+    ).rejects.toThrow('faction counter is beyond its Sites');
+  });
+
+  // #1353: the Anti Time Bomb lets a Site be counted again, so with it in the
+  // world every byte is reachable; without it, each Site counts at most once.
+  test('accepts any byte while the Anti Time Bomb is in the world', async () => {
+    await restoreWith(combat => ({
+      ...combat,
+      mechanoidDestroyed: 0xff,
+      palyarDestroyed: rules.initialCounts.palyar + 1
+    }));
+  });
+
+  test('is refused beyond the census when no Anti Time Bomb exists', async () => {
+    const bombless = {
+      ...content,
+      objects: content.objects.filter(
+        object => object.slot !== rules.restorationSlot
+      )
+    };
+    const snapshot = (
+      await GameplaySession.create(bombless, {
+        heading: 0,
+        pitch: 0,
+        position: { x: 0, y: 0, z: 0 },
+        roll: 0,
+        speed: 0,
+        yawVelocity: 0
+      })
+    ).captureSaveSnapshot();
+    const withCounter = (mechanoidDestroyed: number) =>
+      GameplaySession.restore(bombless, undefined, {
+        ...snapshot,
+        combat: { ...snapshot.combat!, mechanoidDestroyed }
+      });
+
+    await withCounter(rules.initialCounts.mechanoid);
+    await expect(
+      withCounter(rules.initialCounts.mechanoid + 1)
     ).rejects.toThrow('faction counter is beyond its Sites');
   });
 

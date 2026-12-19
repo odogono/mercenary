@@ -491,9 +491,9 @@ const sameAlternate = (left: Alternate, right: Alternate): boolean =>
 /// Two things here cannot be caught by decoding the Save on its own. A shot's
 /// place lives in its Object Residence while whether there *is* a shot lives
 /// beside it, so a Save carrying one without the other would restore a shot
-/// nothing could draw or a mark nothing was flying. And a counter is a byte on
-/// its own, so one standing higher than the Sites that could have moved it
-/// describes a session that could not have happened.
+/// nothing could draw or a mark nothing was flying. And a counter is a byte
+/// that only its faction's Sites move, so one that moved with no Site behind
+/// it describes a session that could not have happened.
 const validateCombatSnapshot = (
   content: SessionContent,
   snapshot: SaveSnapshot
@@ -517,7 +517,7 @@ const validateCombatSnapshot = (
     throw new Error('Save Snapshot Site Ledger is the wrong size');
   }
   // A Site the payload never had cannot have been destroyed, and a counter
-  // cannot have counted more than its faction had to lose.
+  // cannot have counted Sites its faction never had.
   const totals = { mechanoid: 0, palyar: 0 };
   for (const [cell, byte] of sites.initialTable.entries()) {
     const saved = combat.siteTable[cell]!;
@@ -533,9 +533,20 @@ const validateCombatSnapshot = (
       totals.mechanoid += 1;
     }
   }
+  // The Anti Time Bomb puts a destroyed Site back without uncounting it, and
+  // the next strike counts it again (#1353). With the bomb in the world, one
+  // Site cycled often enough walks its counter through every byte, wrapping
+  // past 0xff. Without it, each Site counts at most once.
+  const restorable = content.objects.some(
+    object => object.slot === sites.restorationSlot
+  );
+  const reachable = (counter: number, owned: number): boolean =>
+    Number.isInteger(counter) &&
+    counter >= 0 &&
+    counter <= (owned === 0 ? 0 : restorable ? 0xff : owned);
   if (
-    combat.mechanoidDestroyed > totals.mechanoid ||
-    combat.palyarDestroyed > totals.palyar
+    !reachable(combat.mechanoidDestroyed, totals.mechanoid) ||
+    !reachable(combat.palyarDestroyed, totals.palyar)
   ) {
     throw new Error('Save Snapshot faction counter is beyond its Sites');
   }
