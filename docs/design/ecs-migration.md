@@ -37,6 +37,24 @@ Allow roughly **26–52 engineer-weeks** across both repositories, including int
 
 The [Phase 1 verification](ecs-site-ledger-verification.md) supports proceeding with conditions. Within the five feature phases above, budget **3 engineer-weeks for Phase 2** (2 optimistic, 5 conservative) for Resident identity, Object Residence and the Carried Stack across all three Titles. Reuse Targ’s replacement lifecycle and benchmark, then measure the costs of bulk changes and each sequel’s persistence adapter. Re-estimate the remaining phases using observed reuse after Phase 2.
 
+## Phase 2 baseline
+
+[Phase 2](https://github.com/odogono/mercenary/milestone/3) starts at `84a357c93dd27df5d16614c9f9115c9f89aee430`, after the Site counter fix. [#1356](https://github.com/odogono/mercenary/issues/1356) captures the existing behaviour before moving Resident identity, Object Residence and the Carried Stack. The tests compare uninterrupted play with manual Save and Session Resume. The checked-in records are formatted JSON from the original codecs, dated 2026-12-19 UTC. Keep these inputs fixed when switching each Title. A new round trip alone can hide a matching change in both encoder and decoder.
+
+| Title and migration | Capture point | What must survive |
+| --- | --- | --- |
+| [Targ #1357](https://github.com/odogono/mercenary/issues/1357) | [Take slots 25, 46 and 20](../../web/test/targ-resident.test.ts) with seed 1 and no Talk Scripts, then [save after dropping 46](../../web/test/fixtures/targ-resident.save.json). | The persisted order is oldest first. Reaching 46 restores its carried flag and appends it. Refusing an airborne Drop changes nothing. Default Drops remove 46 then 20. Each success raises exactly one corresponding World Event. |
+| [Damocles #1358](https://github.com/odogono/mercenary/issues/1358) | In the [BRIEFCASE overflow case](../../web/test/damocles-take-drop.test.ts), [save after the first refused Drop](../../web/test/fixtures/damocles-resident.save.json) with 15 carried instances on ERIS. | The refusal message does not repeat. Moving changes the eventual placement. The next Drop splits the remaining 14 into nine carried and five stored. Take rejoins them in order. The [cross-Body case](../../web/test/damocles-body-switch.test.ts) also checks that a VESTA placement survives taking a key on ERIS and returning. |
+| [Mercenary III #1359](https://github.com/odogono/mercenary/issues/1359) | Follow the [METIS opening route](../../web/test/dion-carry-session.test.ts) to frame 251 and [save four frames later](../../web/test/fixtures/dion-resident.save.json). | Re-Take, backward rotation and Take at frames 281, 311 and 341 preserve slot order, the scrolling label, sound writes and NorthTalk continuation. The [VESTA election](../../web/test/dion-vesta-election.test.ts) sets slot 34’s held bit without adding it to the stack, including after restoration and rotation. |
+
+Run the focused checks from `web/` before and after each switch.
+
+```sh
+bun test --timeout=30000 --only-failures test/{targ-resident,object-state,world-events,damocles-body-switch,damocles-take-drop,damocles-save-residence,damocles-stack-bytes,dion-carry-session,dion-carry,dion-vesta-election}.test.ts
+```
+
+For each migration, repeat with reversed entity allocation and verify ordered effects and future behaviour. Keep identifiers in the fixtures independent of ECS entity IDs. Measure single Take and Drop costs separately from bulk placement and restoration. Record active engineering time separately from unattended checks for [#1360](https://github.com/odogono/mercenary/issues/1360).
+
 ## First production change
 
 Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's Gameplay Session](../../web/src/session/index.ts). Give each of the 256 cells a stable identity. A Faction Reaction spends its identifier, so that identifier cannot identify the Site. Keep both faction counters independently of current destruction. The Anti Time Bomb can restore a Site without reversing the count.

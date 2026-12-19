@@ -8,6 +8,11 @@ import {
   type ArrivalPoses
 } from '../src/damocles/poses.ts';
 import {
+  DAMOCLES_RESUME_STORAGE_KEY,
+  openDamoclesResume,
+  readDamoclesResume
+} from '../src/damocles/resume.ts';
+import {
   DAMOCLES_SAVE_SCHEMA_VERSION,
   damoclesSaveIdentity,
   damoclesWhere,
@@ -25,6 +30,7 @@ import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { comparable } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
+import { resumeStorage } from './fixtures/resident.ts';
 
 let catalogue: Catalogue;
 let content: DamoclesContent;
@@ -323,7 +329,7 @@ describe('an arrival Pose lands on its captured Floor', () => {
 });
 
 describe('the cross-body trace', () => {
-  test('a Vesta drop survives a switch to Eris, a take, a Save and a restore', () => {
+  test('a Vesta drop survives a switch to Eris, a take, a Save and a restore', async () => {
     const identity = damoclesSaveIdentity(catalogue, 'test');
     const session = new DamoclesSession(content);
 
@@ -369,32 +375,50 @@ describe('the cross-body trace', () => {
       snapshot: onEris.captureResume(),
       where: 'ERIS'
     };
-    const decoded = decodeDamoclesSave(encodeDamoclesSave(record), identity, {
-      catalogue,
-      poses
-    });
-    const restored = new DamoclesSession(content, decoded.snapshot);
-
-    // The Eris object is still carried; stack order and head unchanged.
-    expect(restored.snapshot.carried).toEqual(['object-slot-183']);
-    // The Vesta object is where it was left, with its full residence and placement class.
-    expect(
-      restored
-        .captureResume()
-        .residence.find(item => item.instance === vestaKey)!.residence
-    ).toEqual(vestaResidence);
-
-    // Switch back: the Vesta object has not moved and nothing was restarted.
-    const script = JSON.stringify(comparable(restored.captureResume()).script);
-    expect(restored.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
-    expect(
-      restored
-        .captureResume()
-        .residence.find(item => item.instance === vestaKey)!.residence
-    ).toEqual(vestaResidence);
-    expect(JSON.stringify(comparable(restored.captureResume()).script)).toBe(
-      script
+    const encoded = encodeDamoclesSave(record);
+    const decoded = decodeDamoclesSave(encoded, identity, content);
+    const resumed = await openDamoclesResume(
+      readDamoclesResume(
+        resumeStorage(DAMOCLES_RESUME_STORAGE_KEY, encoded),
+        identity,
+        content
+      ),
+      content
     );
+    expect(resumed.read.kind).toBe('restored');
+    expect(vestaResidence).toMatchObject({
+      body: 'body-14',
+      kind: 'surface',
+      position: { x: 71_270_097, y: 0, z: 20_544_365 }
+    });
+    const sessions = [
+      onEris,
+      new DamoclesSession(content, decoded.snapshot),
+      resumed.session
+    ];
+    for (const current of sessions) {
+      expect(current.snapshot.carried).toEqual(['object-slot-183']);
+      expect(
+        current
+          .captureResume()
+          .residence.find(item => item.instance === vestaKey)!.residence
+      ).toEqual(vestaResidence);
+      const script = comparable(current.captureResume()).script;
+      expect(current.switchToPose('vesta-parliament-4-6').kind).toBe(
+        'switched'
+      );
+      expect(
+        current
+          .captureResume()
+          .residence.find(item => item.instance === vestaKey)!.residence
+      ).toEqual(vestaResidence);
+      expect(comparable(current.captureResume()).script).toEqual(script);
+    }
+    for (const restored of sessions.slice(1)) {
+      expect(comparable(restored.captureResume())).toEqual(
+        comparable(onEris.captureResume())
+      );
+    }
   });
 });
 

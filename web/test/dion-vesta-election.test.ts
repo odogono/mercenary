@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
+import { DION_STORAGE } from '../src/dion/save.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import {
+  decodeTourcraftRecord,
+  encodeTourcraftRecord,
+  readTourcraftSession
+} from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
+import { resumeStorage } from './fixtures/resident.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 /// #1086: the election on VESTA. The ELECTION REGISTRAR's location triggers, the REGISTRATION
@@ -178,5 +185,27 @@ test('a registered candidate who wins the poll is appointed president, with DOOR
   const key = s.snapshot.tourcraft!.residents.find(r => r.slot === 34)!;
   expect(key.state & 0x80).toBe(0x80);
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(34);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  const encoded = encodeTourcraftRecord(content, s.captureResume(), 'VESTA');
+  const manual = new TourcraftSession(
+    content,
+    decodeTourcraftRecord(encoded, content).snapshot
+  );
+  const resumed = readTourcraftSession(
+    resumeStorage(DION_STORAGE.resume, encoded),
+    content
+  );
+  expect(resumed.reason).toBeNull();
+  const sessions = [s, restore(s), manual, resumed.session];
+  for (const current of sessions.slice(1)) {
+    expect(current.snapshot).toEqual(s.snapshot);
+  }
+  for (const current of sessions) {
+    press(current, 'forward');
+    expect(
+      current.snapshot.tourcraft!.residents.find(r => r.slot === 34)!.state &
+        0x80
+    ).toBe(0x80);
+    expect(current.snapshot.tourcraft!.carry.stack).not.toContain(34);
+    expect(current.snapshot).toEqual(s.snapshot);
+  }
 });

@@ -2,16 +2,20 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
 import { dionTakeTargetAt } from '../src/dion/pointer.ts';
+import { DION_STORAGE } from '../src/dion/save.ts';
 import type { DionAction } from '../src/dion/session.ts';
+import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
 import {
   decodeTourcraftRecord,
-  encodeTourcraftRecord
+  encodeTourcraftRecord,
+  readTourcraftSession
 } from '../src/dion/tourcraftSave.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { tourcraftCarryWorld } from '../src/dion/tourcraftState.ts';
 import { IDLE } from '../src/gameCore/index.ts';
-import { frames } from './dion-journey.ts';
+import { comparableResume, frames } from './dion-journey.ts';
+import { residentSave, resumeStorage } from './fixtures/resident.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 const content = await loadTourcraftContent(async path => {
@@ -98,19 +102,65 @@ test('a dropped card lies on the ground, is drawn, and closes the open card', ()
   expect(session.panelView().inventory).toBe('    BUS PASS    ');
 });
 
-test('Take and Drop survive a Save', () => {
-  const session = new TourcraftSession(content);
-  r1Route(session, 251);
-  frames(session, 4);
-  const record = decodeTourcraftRecord(
-    encodeTourcraftRecord(content, session.captureResume(), 'METIS'),
+test('the dropped METIS card survives Save and Session Resume before re-Take and rotation', async () => {
+  const live = new TourcraftSession(content);
+  r1Route(live, 251);
+  frames(live, 4);
+  const encoded = await residentSave('dion');
+  const saved = readTourcraftResume(
+    decodeTourcraftRecord(encoded, content).snapshot,
     content
   );
-  const restored = new TourcraftSession(content, record.snapshot);
-  expect(stack(restored)).toEqual([135, 104]);
-  expect(resident(restored, 103)).toEqual(resident(session, 103));
-  act(restored, 281, 'take');
-  expect(stack(restored)).toEqual([103, 135, 104]);
+  const resumed = readTourcraftSession(
+    resumeStorage(DION_STORAGE.resume, encoded),
+    content
+  );
+  expect(resumed.reason).toBeNull();
+  const fromSave = new TourcraftSession(content, saved);
+  const fresh = new TourcraftSession(
+    content,
+    decodeTourcraftRecord(
+      encodeTourcraftRecord(content, live.captureResume(), 'METIS'),
+      content
+    ).snapshot
+  );
+  const sessions = [live, fromSave, resumed.session, fresh];
+  for (const session of sessions) {
+    expect(comparableResume(session.captureResume())).toEqual(
+      comparableResume(saved)
+    );
+    expect(stack(session)).toEqual([135, 104]);
+    expect(resident(session, 103).state & 0x80).toBe(0);
+  }
+  for (const [frame, action, expected, label, firstTick] of [
+    [281, 'take', [103, 135, 104], ' ACME UNIVERSAL ', 3081],
+    [311, 'backward', [104, 103, 135], '    BUS PASS    ', 3411],
+    [341, 'take', [220, 104, 103, 135], '    TAXICARD    ', 3741]
+  ] as const) {
+    const reports = sessions.map(session => {
+      act(session, frame, action);
+      expect(stack(session)).toEqual(expected);
+      return {
+        notes: session.drainNotes(),
+        panel: session.panelView().inventory,
+        record: comparableResume(session.captureResume()),
+        sounds: session.drainSound()
+      };
+    });
+    const { notes, panel, sounds } = reports[0]!;
+    // The panel still shows the previous head while the new label scrolls in.
+    expect(panel).toBe(label);
+    expect(notes).toEqual([]);
+    expect(sounds).toEqual(
+      Array.from({ length: 11 }, (_, tick) => ({
+        at: (firstTick + tick) / 50,
+        registers: [[8, 0]]
+      }))
+    );
+    for (const restored of reports.slice(1)) {
+      expect(restored).toEqual(reports[0]!);
+    }
+  }
 });
 
 test('a Save whose held bits disagree with the stack is refused', () => {
