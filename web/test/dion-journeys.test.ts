@@ -115,6 +115,7 @@ describe('live METIS opening journeys', () => {
   });
 });
 
+// All 530 full session restores can take over a minute on a CI runner.
 test('restores at every frame through taxi cell transitions and descent', async () => {
   const session = new TourcraftSession(content);
   boardOpeningTaxi(session);
@@ -129,7 +130,7 @@ test('restores at every frame through taxi cell transitions and descent', async 
     session.deliverEvents(() => true);
     expect(restored.snapshot).toEqual(session.snapshot);
   }
-}, 60_000);
+}, 120_000);
 
 test('preserves unconsumed B and retries the render-selected candidate for ten frames', async () => {
   const session = new TourcraftSession(content);
