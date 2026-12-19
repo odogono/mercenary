@@ -36,13 +36,10 @@ import type { WorldPort } from '../src/talk/worldPort.ts';
 import { TextTable } from '../src/text/index.ts';
 import { SURFACE, World, room, type Residence } from '../src/world/index.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
-import {
-  SiteLedgerOracle,
-  oracleWorldEventsForStrike
-} from './siteLedgerOracle.ts';
+import { cellPosition, positionOverCell } from './site-position.ts';
 import { talkScript } from './talkParity.ts';
 
-/// Compares the ECS Site Ledger with Targ's pre-migration behaviour (#1337, #1340).
+/// Checks the Site Ledger against recorded pre-ECS outcomes (#1337, #1340).
 ///
 /// Every recorded expectation uses stable Title keys (cell indices 0..255,
 /// faction names, ordered events, dialogue lines and PRNG draws) so the results
@@ -209,28 +206,6 @@ const findSeedWhere = async (
 /// Seed whose first draw is <= 80 (triggers generic Site attacker roll).
 const ATTACKING_ROLL_SEED = await findSeedWhere(byte => byte <= 80);
 
-const cellPosition = (cell: number, altitude = 0) => ({
-  x: (cell & 0x0f) * CELL + 0x70_00,
-  y: altitude,
-  z: (cell >> 4) * CELL + 0x70_00
-});
-
-const positionOverCell = (session: GameplaySession, cell: number): void => {
-  const position = cellPosition(cell, 0);
-  session.game = {
-    ...session.game,
-    player: {
-      ...session.game.player,
-      heading: Math.PI,
-      pitch: 0,
-      position,
-      roll: 0,
-      speed: 0,
-      yawVelocity: 0
-    }
-  };
-};
-
 /// Positions the player over `westCell` past its own band facing east, so a
 /// fired shot strikes `westCell + 1` while the player remains over `westCell`.
 const positionToStrikeEastNeighbour = (
@@ -322,13 +297,66 @@ const waitOutImpact = (
   advanceAndCollect(session, tracker, (rules.impactFrames + 1) * FRAME, FRAME);
 };
 
-/// Fires while over `cell` and steps one frame, asserting the live session
-/// against the oracle for impact presentation, World Events and Site state.
+/// Intermediate checkpoints recorded from the pre-ECS ledger. The byte and
+/// cumulative totals are explicit, including when a strike emits no events.
+const initialSites = (combat?: NonNullable<SaveSnapshot['combat']>) => ({
+  mechanoidDestroyed: combat?.mechanoidDestroyed ?? 0,
+  palyarDestroyed: combat?.palyarDestroyed ?? 0,
+  siteTable: [...(combat?.siteTable ?? rules.initialTable)]
+});
+type ExpectedSites = ReturnType<typeof initialSites>;
+
+const destruction = (
+  cell: number,
+  faction: 'mechanoid' | 'palyar',
+  site: number,
+  reacting: boolean
+): WorldEvent => ({ cell, faction, kind: 'destroyed', reacting, site });
+
+const checkpoint = (
+  byte: number,
+  palyarDestroyed: number,
+  mechanoidDestroyed: number,
+  ...events: WorldEvent[]
+) => ({ byte, events, mechanoidDestroyed, palyarDestroyed });
+
+const hits = {
+  advert: checkpoint(128, 1, 0, destruction(50, 'palyar', 5, true)),
+  inertAdvert: checkpoint(128, 4, 0),
+  mechanoid: checkpoint(192, 0, 2, destruction(1, 'mechanoid', 3, true)),
+  neutral: checkpoint(160, 0, 0),
+  novabill: checkpoint(192, 0, 1, destruction(131, 'mechanoid', 4, true)),
+  palyar: checkpoint(128, 2, 0, destruction(5, 'palyar', 2, true)),
+  queuedPalyar: checkpoint(128, 2, 1, destruction(5, 'palyar', 2, true)),
+  repeatedThanks: checkpoint(133, 107, 0, destruction(50, 'palyar', 5, false), {
+    faction: 'mechanoid',
+    kind: 'gratitude'
+  }),
+  restoreAdvert: checkpoint(5, 0, 0),
+  restoreAdvertAfterTwo: checkpoint(5, 0, 2),
+  restoreAfterThanks: checkpoint(5, 106, 0),
+  restoreNeutral: checkpoint(32, 0, 0),
+  restoreNovabill: checkpoint(64, 0, 2),
+  restoreSpent: checkpoint(0, 2, 0),
+  sabins: checkpoint(198, 0, 105, destruction(60, 'mechanoid', 6, false), {
+    faction: 'palyar',
+    kind: 'gratitude'
+  }),
+  spentAdvert: checkpoint(128, 3, 0, destruction(50, 'palyar', 0, false)),
+  spentPalyar: checkpoint(128, 4, 0, destruction(5, 'palyar', 0, false)),
+  thanks: checkpoint(133, 106, 0, destruction(50, 'palyar', 5, false), {
+    faction: 'mechanoid',
+    kind: 'gratitude'
+  }),
+  walton: checkpoint(128, 1, 1, destruction(6, 'palyar', 7, true))
+};
+
 const bombOverCell = async (
   session: GameplaySession,
-  oracle: SiteLedgerOracle,
+  expectedSites: ExpectedSites,
   tracker: DialogueTracker,
-  cell: number
+  cell: number,
+  hit: ReturnType<typeof checkpoint>
 ): Promise<{
   readonly events: readonly PresentationEvent[];
   readonly worldEvents: readonly WorldEvent[];
@@ -338,28 +366,22 @@ const bombOverCell = async (
   const settled = session.advance(FRAME);
   recordCompletedLine(session, tracker);
 
-  const restorationCarried = session.snapshot.carriedStack.includes(
-    rules.restorationSlot
-  );
-  const oracleStrike = oracle.strike(cell, {
-    playerCell: cell,
-    restorationCarried
-  });
-  const expectedWorldEvents = oracleWorldEventsForStrike(cell, oracleStrike);
-
+  expectedSites.siteTable[cell] = hit.byte;
+  expectedSites.palyarDestroyed = hit.palyarDestroyed;
+  expectedSites.mechanoidDestroyed = hit.mechanoidDestroyed;
   expect(settled.events).toContainEqual({
     impact: { sound: rules.impactSound }
   });
-  expect(settled.worldEvents).toEqual(expectedWorldEvents);
-  await assertSessionMatchesOracle(session, oracle);
+  expect(settled.worldEvents).toEqual(hit.events);
+  await assertSiteState(session, expectedSites);
   return { events: settled.events, worldEvents: settled.worldEvents };
 };
 
 /// Fires from over `westCell` so the projectile lands on `westCell + 1`,
-/// asserting the away-from-player branch against the oracle.
+/// leaving the reaction intact even with the Anti Time Bomb.
 const bombEastNeighbour = async (
   session: GameplaySession,
-  oracle: SiteLedgerOracle,
+  expectedSites: ExpectedSites,
   tracker: DialogueTracker,
   westCell: number
 ): Promise<{
@@ -389,19 +411,11 @@ const bombEastNeighbour = async (
     }
   }
 
-  const restorationCarried = session.snapshot.carriedStack.includes(
-    rules.restorationSlot
-  );
-  const oracleStrike = oracle.strike(targetCell, {
-    playerCell: westCell,
-    restorationCarried
-  });
-  expect(oracleStrike).toEqual({ kind: 'awayFromPlayer' });
+  expect(targetCell).toBe(ADVERT_CELL);
+  expectedSites.siteTable[targetCell] = 133;
   expect(events).toContainEqual({ impact: { sound: rules.impactSound } });
-  expect(worldEvents).toEqual(
-    oracleWorldEventsForStrike(targetCell, oracleStrike)
-  );
-  await assertSessionMatchesOracle(session, oracle);
+  expect(worldEvents).toEqual([]);
+  await assertSiteState(session, expectedSites);
   return { events, worldEvents };
 };
 
@@ -424,12 +438,20 @@ const probeAdvertIntactViaWorldPort = async (
   return intact;
 };
 
-/// Probes Metal Detector `bensonColour` across representative cells and states
-/// on a read-only restored copy of `snapshot`, asserting exact agreement with
-/// the oracle. Callers supply surface, non-lift snapshots.
+/// Surface readings recorded in the seven pre-ECS snapshots.
+const surfaceReadings: Readonly<Record<number, number>> = {
+  0: 2,
+  131: 6,
+  49: 6,
+  5: 5,
+  50: 5,
+  6: 5,
+  60: 6,
+  9: 2
+};
+
 const probeMetalDetector = async (
   snapshot: SaveSnapshot,
-  oracle: SiteLedgerOracle,
   cells: readonly number[]
 ): Promise<Readonly<Record<string, number | undefined>>> => {
   const probe = await GameplaySession.restore(content, bensonChannel(), {
@@ -446,13 +468,7 @@ const probeMetalDetector = async (
   for (const cell of [...cells].sort((a, b) => a - b)) {
     probe.place(cellPosition(cell, 0));
     const actual = probe.snapshot.bensonColour;
-    const expected = oracle.metalDetectorColour(detector, {
-      altitude: 0,
-      carried: true,
-      cell,
-      location: SURFACE
-    });
-    expect(actual).toBe(expected);
+    expect(actual).toBe(surfaceReadings[cell]!);
     readings[`cell:${cell}`] = actual;
   }
 
@@ -467,72 +483,52 @@ const probeMetalDetector = async (
   expect(probe.snapshot.bensonColour).not.toBe(detector.colours.neutral);
   probe.place(cellPosition(factionCell, 0x1_00_00));
   const highAltitude = probe.snapshot.bensonColour;
-  expect(highAltitude).toBe(
-    oracle.metalDetectorColour(detector, {
-      altitude: 0x1_00_00,
-      carried: true,
-      cell: factionCell,
-      location: SURFACE
-    })
-  );
+  expect(highAltitude).toBe(detector.colours.neutral);
   readings['highAltitude'] = highAltitude;
 
   // Without Metal Detector carried, reading is undefined over a faction cell.
   probe.drop(detector.slot);
   probe.place(cellPosition(factionCell, 0));
   const uncarried = probe.snapshot.bensonColour;
-  expect(uncarried).toBe(
-    oracle.metalDetectorColour(detector, {
-      altitude: 0,
-      carried: false,
-      cell: factionCell,
-      location: SURFACE
-    })
-  );
+  expect(uncarried).toBeUndefined();
   readings['uncarried'] = uncarried;
   await probe.close();
   return readings;
 };
 
-/// Asserts that `worldPort().destroyed(cell)` matches the oracle for all 256 cells.
 const assertAll256WorldPortCells = (
   session: GameplaySession,
-  oracle: SiteLedgerOracle
+  expectedSites: ExpectedSites
 ): void => {
   const port = ProbedGameplaySession.worldPortOf(session);
   for (let cell = 0; cell < rules.initialTable.length; cell += 1) {
-    expect(port.destroyed(cell)).toBe(oracle.destroyed(cell));
+    expect(port.destroyed(cell)).toBe(
+      (expectedSites.siteTable[cell]! & 0x80) !== 0
+    );
   }
 };
 
-/// Asserts that a live `GameplaySession` agrees with `SiteLedgerOracle` across
-/// observations, Save Snapshot projection, all 256 World Port cells and
-/// `advertIntact`.
-const assertSessionMatchesOracle = async (
+const assertSiteState = async (
   session: GameplaySession,
-  oracle: SiteLedgerOracle
+  expectedSites: ExpectedSites
 ): Promise<void> => {
   const observed = session.observations().observations;
-  const expectedObserved = oracle.observations();
-  expect(observed['destroyedCells']).toBe(expectedObserved.destroyedCells);
-  expect(observed['mechanoidDestroyed']).toBe(
-    expectedObserved.mechanoidDestroyed
+  const destroyed = expectedSites.siteTable.flatMap((byte, cell) =>
+    byte & 0x80 ? [cell.toString(16).padStart(2, '0')] : []
   );
-  expect(observed['palyarDestroyed']).toBe(expectedObserved.palyarDestroyed);
-
+  expect(observed['destroyedCells']).toBe(destroyed.join(','));
+  expect(observed['mechanoidDestroyed']).toBe(expectedSites.mechanoidDestroyed);
+  expect(observed['palyarDestroyed']).toBe(expectedSites.palyarDestroyed);
   const snapshot = session.captureSaveSnapshot();
-  expect(snapshot.combat).not.toBeNull();
-  const projection = oracle.saveProjection();
-  expect(snapshot.combat!.mechanoidDestroyed).toBe(
-    projection.mechanoidDestroyed
+  expect(snapshot.combat?.siteTable).toEqual(expectedSites.siteTable);
+  expect(snapshot.combat?.palyarDestroyed).toBe(expectedSites.palyarDestroyed);
+  expect(snapshot.combat?.mechanoidDestroyed).toBe(
+    expectedSites.mechanoidDestroyed
   );
-  expect(snapshot.combat!.palyarDestroyed).toBe(projection.palyarDestroyed);
-  expect(snapshot.combat!.siteTable).toEqual([...projection.siteTable]);
-
-  assertAll256WorldPortCells(session, oracle);
+  assertAll256WorldPortCells(session, expectedSites);
   // World Port `advertIntact` is `!world.destroyed(50)`.
   expect(await probeAdvertIntactViaWorldPort(snapshot)).toBe(
-    !oracle.destroyed(ADVERT_CELL)
+    (expectedSites.siteTable[ADVERT_CELL]! & 0x80) === 0
   );
 };
 
@@ -585,12 +581,12 @@ interface ScenarioReport {
 
 const buildScenarioReport = async (
   session: GameplaySession,
-  oracle: SiteLedgerOracle,
+  expectedSites: ExpectedSites,
   tracker: DialogueTracker,
   orderedWorldEvents: readonly WorldEvent[],
   metalDetectorCells: readonly number[]
 ): Promise<ScenarioReport> => {
-  await assertSessionMatchesOracle(session, oracle);
+  await assertSiteState(session, expectedSites);
   if (session.talk !== undefined) {
     expect(
       session.talk.reports.filter(
@@ -607,11 +603,7 @@ const buildScenarioReport = async (
     destroyedCells: observed['destroyedCells'] as string,
     dialogueLines: [...tracker.lines],
     mechanoidDestroyed: observed['mechanoidDestroyed'] as number,
-    metalDetector: await probeMetalDetector(
-      snapshot,
-      oracle,
-      metalDetectorCells
-    ),
+    metalDetector: await probeMetalDetector(snapshot, metalDetectorCells),
     nextRandomDraws: await peekNextRandomDraws(snapshot, 8),
     orderedWorldEvents: [...orderedWorldEvents],
     palyarDestroyed: observed['palyarDestroyed'] as number,
@@ -714,7 +706,7 @@ const openCombatSession = async (
   seed: bigint = ATTACKING_ROLL_SEED,
   scripts: readonly TargTalkScript[] = SCRIPTS
 ): Promise<{
-  readonly oracle: SiteLedgerOracle;
+  readonly expectedSites: ExpectedSites;
   readonly session: GameplaySession;
   readonly tracker: DialogueTracker;
 }> => {
@@ -725,9 +717,9 @@ const openCombatSession = async (
   session.carry(detector.slot);
   session.advance(FRAME);
   const tracker = createDialogueTracker();
-  const oracle = new SiteLedgerOracle(rules);
-  await assertSessionMatchesOracle(session, oracle);
-  return { oracle, session, tracker };
+  const expectedSites = initialSites();
+  await assertSiteState(session, expectedSites);
+  return { expectedSites, session, tracker };
 };
 
 /// Advances until the Escape Talk Script prompts for Y to launch.
@@ -797,80 +789,121 @@ const compareAcrossPersistenceModes = async (
   return uninterrupted;
 };
 
-describe('test-only Site Ledger oracle parity with existing ledger', () => {
+describe('Site Ledger strike paths', () => {
   test.each([
     ['forward', undefined],
     ['reverse', reversedCells]
   ] as const)(
-    'matches the existing SiteLedger across all 256 cells and strike paths (%s)',
+    'preserves the census and asymmetric gratitude thresholds across all 256 cells (%s)',
     async (_, order) => {
-      for (let cell = 0; cell < rules.initialTable.length; cell += 1) {
-        const elsewhere = (cell + 1) % rules.initialTable.length;
-
-        // On-cell strike -> Anti Time Bomb restore -> second (spent) strike -> inert strike
+      expect(rules.initialTable).toHaveLength(256);
+      for (const [cell, byte] of rules.initialTable.entries()) {
+        const changedTable = (value: number) => {
+          const table = [...rules.initialTable];
+          table[cell] = value;
+          return table;
+        };
         const world = await openTargWorld();
-        const live = new SiteLedger(world, rules, null, order);
-        const oracle = new SiteLedgerOracle(rules);
-        for (const options of [
-          { playerCell: cell, restorationCarried: false },
-          { playerCell: cell, restorationCarried: true },
-          { playerCell: cell, restorationCarried: false },
-          { playerCell: cell, restorationCarried: false }
-        ]) {
-          expect(oracle.strike(cell, options)).toEqual(
-            live.strike(cell, options)
+        try {
+          const live = new SiteLedger(world, rules, null, order);
+          const neutral = byte === 0x20;
+          const faction = byte & 0x40 ? 'mechanoid' : 'palyar';
+          const site = byte & 0x1f;
+          const spent = byte & 0x60;
+          const strike = (restorationCarried: boolean) =>
+            live.strike(cell, { playerCell: cell, restorationCarried });
+          const check = (value: number, count: number) => {
+            expect(live.bytes).toEqual(changedTable(value));
+            expect(live.destroyedCells()).toEqual(value & 0x80 ? [cell] : []);
+            expect(live.mechanoidDestroyed).toBe(
+              !neutral && faction === 'mechanoid' ? count : 0
+            );
+            expect(live.palyarDestroyed).toBe(
+              !neutral && faction === 'palyar' ? count : 0
+            );
+          };
+
+          expect(strike(false)).toEqual(
+            neutral
+              ? { kind: 'neutral' }
+              : { faction, kind: 'destroyed', reaction: 0x20 | site, site }
           );
-          expect(oracle.bytes).toEqual(live.bytes);
-          expect(oracle.destroyedCells()).toEqual(live.destroyedCells());
-          expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
-          expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
+          check(spent | 0x80, 1);
+          expect(strike(true)).toEqual({ kind: 'restored' });
+          check(spent, 1);
+          expect(strike(false)).toEqual(
+            neutral
+              ? { kind: 'neutral' }
+              : { faction, kind: 'destroyed', reaction: undefined, site: 0 }
+          );
+          check(spent | 0x80, 2);
+          expect(strike(false)).toEqual({ kind: 'inert' });
+          check(spent | 0x80, 2);
+        } finally {
+          await world.close();
         }
 
-        // Away-from-player strikes (with and without Anti Time Bomb)
-        await world.close();
-        const awayWorld = await openTargWorld();
-        const liveAway = new SiteLedger(awayWorld, rules, null, order);
-        const oracleAway = new SiteLedgerOracle(rules);
+        // An off-cell hit sets only the destroyed flag, even with the Anti Time Bomb.
         for (const restorationCarried of [false, true]) {
-          const opts = { playerCell: elsewhere, restorationCarried };
-          expect(oracleAway.strike(cell, opts)).toEqual(
-            liveAway.strike(cell, opts)
-          );
-          expect(oracleAway.bytes).toEqual(liveAway.bytes);
-          expect(oracleAway.destroyedCells()).toEqual(
-            liveAway.destroyedCells()
-          );
+          const awayWorld = await openTargWorld();
+          try {
+            const away = new SiteLedger(awayWorld, rules, null, order);
+            const options = {
+              playerCell: (cell + 1) % 256,
+              restorationCarried
+            };
+            for (let hit = 0; hit < 2; hit++) {
+              expect(away.strike(cell, options)).toEqual({
+                kind: 'awayFromPlayer'
+              });
+              expect(away.bytes).toEqual(changedTable(byte | 0x80));
+              expect(away.destroyedCells()).toEqual([cell]);
+              expect(away.palyarDestroyed).toBe(0);
+              expect(away.mechanoidDestroyed).toBe(0);
+            }
+          } finally {
+            await awayWorld.close();
+          }
         }
-        await awayWorld.close();
       }
 
-      // Both Gratitude Threshold sweeps (Mechanoid lead -> Palyar thanks; Palyar lead -> Mechanoid thanks)
-      for (const targetMask of [rules.mechanoidMask, 0]) {
+      // A negative difference is complemented, making the second threshold one higher.
+      for (const [faction, mask, threshold, grateful, reaction] of [
+        ['mechanoid', 0x40, 105, 'palyar', 10],
+        ['palyar', 0, 106, 'mechanoid', 26]
+      ] as const) {
         const world = await openTargWorld();
-        const live = new SiteLedger(world, rules, null, order);
-        const oracle = new SiteLedgerOracle(rules);
-        let reachedGratitude = false;
-        for (const [cell, byte] of rules.initialTable.entries()) {
-          if (
-            (byte & rules.neutralMask) !== 0 ||
-            (byte & rules.mechanoidMask) !== targetMask
-          ) {
-            continue;
+        try {
+          const live = new SiteLedger(world, rules, null, order);
+          const bytes = [...rules.initialTable];
+          let count = 0;
+          for (const [cell, byte] of rules.initialTable.entries()) {
+            if ((byte & 0x60) !== mask) {
+              continue;
+            }
+            count++;
+            const site = byte & 0x1f;
+            const hit = live.strike(cell, {
+              playerCell: cell,
+              restorationCarried: false
+            });
+            expect(hit).toEqual(
+              count === threshold
+                ? { faction, grateful, kind: 'gratitude', reaction, site }
+                : { faction, kind: 'destroyed', reaction: 0x20 | site, site }
+            );
+            bytes[cell] = 0x80 | (count === threshold ? byte : mask);
+            expect(live.bytes).toEqual(bytes);
+            expect(live.palyarDestroyed).toBe(mask === 0 ? count : 0);
+            expect(live.mechanoidDestroyed).toBe(mask === 0x40 ? count : 0);
+            if (count === threshold) {
+              break;
+            }
           }
-          const opts = { playerCell: cell, restorationCarried: false };
-          const expected = live.strike(cell, opts);
-          const actual = oracle.strike(cell, opts);
-          expect(actual).toEqual(expected);
-          expect(oracle.bytes).toEqual(live.bytes);
-          expect(oracle.palyarDestroyed).toBe(live.palyarDestroyed);
-          expect(oracle.mechanoidDestroyed).toBe(live.mechanoidDestroyed);
-          if (actual.kind === 'gratitude') {
-            reachedGratitude = true;
-            break;
-          }
+          expect(count).toBe(threshold);
+        } finally {
+          await world.close();
         }
-        expect(reachedGratitude).toBeTrue();
-        await world.close();
       }
     }
   );
@@ -880,14 +913,14 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
   test('hit away from the player sets destruction without counting, reacting, restoring, or spending', async () => {
     const report = await compareAcrossPersistenceModes(async mode => {
       const state = await openCombatSession(mode.start);
-      const { oracle } = state;
+      const { expectedSites } = state;
       let { session, tracker } = state;
       const worldEvents: WorldEvent[] = [];
 
       // Strike Author's Advert (cell 50) from over its west neighbour (cell 49).
       const first = await bombEastNeighbour(
         session,
-        oracle,
+        expectedSites,
         tracker,
         ADVERT_WEST_NEIGHBOUR
       );
@@ -916,7 +949,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       worldEvents.push(...session.advance(FRAME).worldEvents);
       const blockedRestore = await bombEastNeighbour(
         session,
-        oracle,
+        expectedSites,
         tracker,
         ADVERT_WEST_NEIGHBOUR
       );
@@ -929,14 +962,15 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
 
       // Persist & resume here before moving over cell 50 to restore and strike.
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
 
       // Now move directly over cell 50 carrying Anti Time Bomb: restoration works.
       const restoredHit = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        ADVERT_CELL
+        ADVERT_CELL,
+        hits.restoreAdvert
       );
       worldEvents.push(...restoredHit.worldEvents);
       expect(restoredHit.worldEvents).toEqual([]);
@@ -951,7 +985,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // not spend low id 5, the Author's Advert reaction still dispatches now!
       session.drop(rules.restorationSlot);
       worldEvents.push(...session.advance(FRAME).worldEvents);
-      const onCell = await bombOverCell(session, oracle, tracker, ADVERT_CELL);
+      const onCell = await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_CELL,
+        hits.advert
+      );
       worldEvents.push(...onCell.worldEvents);
       expect(onCell.worldEvents).toEqual([
         {
@@ -964,11 +1004,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       ]);
       worldEvents.push(...settleDialogue(session, tracker));
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        ADVERT_WEST_NEIGHBOUR,
-        ADVERT_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, ADVERT_WEST_NEIGHBOUR, ADVERT_CELL]
+      );
     });
 
     expect(report.palyarDestroyed).toBe(1);
@@ -981,7 +1023,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
   test('neutral Site destroys and restores cleanly without counting, reacting, or drawing random bytes', async () => {
     const report = await compareAcrossPersistenceModes(async mode => {
       const state = await openCombatSession(mode.start);
-      const { oracle } = state;
+      const { expectedSites } = state;
       let { session, tracker } = state;
       const worldEvents: WorldEvent[] = [];
       const initialRandomState = session.captureSaveSnapshot().randomState;
@@ -989,7 +1031,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // Strike neutral cell (cell 9): Metal Detector reads neutral (2) before and after.
       positionOverCell(session, NEUTRAL_CELL);
       expect(session.snapshot.bensonColour).toBe(detector.colours.neutral);
-      const hit = await bombOverCell(session, oracle, tracker, NEUTRAL_CELL);
+      const hit = await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NEUTRAL_CELL,
+        hits.neutral
+      );
       worldEvents.push(...hit.worldEvents);
       expect(hit.worldEvents).toEqual([]);
       expect(session.snapshot.bensonColour).toBe(detector.colours.neutral);
@@ -1002,10 +1050,16 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
 
       // Persist & resume while the neutral Site is destroyed.
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
 
       // Re-striking the already-destroyed neutral Site is inert.
-      const inert = await bombOverCell(session, oracle, tracker, NEUTRAL_CELL);
+      const inert = await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NEUTRAL_CELL,
+        hits.neutral
+      );
       worldEvents.push(...inert.worldEvents);
       expect(inert.worldEvents).toEqual([]);
       waitOutImpact(session, tracker);
@@ -1015,9 +1069,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       worldEvents.push(...session.advance(FRAME).worldEvents);
       const restored = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        NEUTRAL_CELL
+        NEUTRAL_CELL,
+        hits.restoreNeutral
       );
       worldEvents.push(...restored.worldEvents);
       expect(restored.worldEvents).toEqual([]);
@@ -1028,11 +1083,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         initialRandomState
       );
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        NEUTRAL_CELL,
-        ADVERT_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, NEUTRAL_CELL, ADVERT_CELL]
+      );
     });
 
     expect(report.destroyedCells).toBe('');
@@ -1045,7 +1102,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
   test('spent reaction stays spent after Anti Time Bomb restoration while counters keep climbing and PRNG is not re-drawn', async () => {
     const report = await compareAcrossPersistenceModes(async mode => {
       const state = await openCombatSession(mode.start);
-      const { oracle } = state;
+      const { expectedSites } = state;
       let { session, tracker } = state;
       const worldEvents: WorldEvent[] = [];
 
@@ -1053,9 +1110,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // installation (cell 51, rolls 1 PRNG byte <= 80 -> PALYAR SHIP ATTACKING).
       const advertFirst = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        ADVERT_CELL
+        ADVERT_CELL,
+        hits.advert
       );
       worldEvents.push(...advertFirst.worldEvents);
       waitOutImpact(session, tracker);
@@ -1064,9 +1122,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       const randomBeforeGeneric = session.captureSaveSnapshot().randomState;
       const genericFirst = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        GENERIC_PALYAR_CELL
+        GENERIC_PALYAR_CELL,
+        hits.palyar
       );
       worldEvents.push(...genericFirst.worldEvents);
       waitOutImpact(session, tracker);
@@ -1082,20 +1141,34 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
 
       // Persist & resume after both reactions are spent.
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
 
       // 2. Restore both Sites with the Anti Time Bomb: counters stay at 2,
       // World Port sees advertIntact = true, Metal Detector still reads Palyar.
       session.carry(rules.restorationSlot);
       worldEvents.push(
         ...session.advance(FRAME).worldEvents,
-        ...(await bombOverCell(session, oracle, tracker, ADVERT_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            ADVERT_CELL,
+            hits.restoreSpent
+          )
+        ).worldEvents
       );
       waitOutImpact(session, tracker);
       worldEvents.push(
-        ...(await bombOverCell(session, oracle, tracker, GENERIC_PALYAR_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            GENERIC_PALYAR_CELL,
+            hits.restoreSpent
+          )
+        ).worldEvents
       );
       waitOutImpact(session, tracker);
 
@@ -1108,7 +1181,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
 
       // Persist & resume again while both Sites are restored, counted and spent.
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
 
       // 3. Drop Anti Time Bomb and destroy both Sites a second time:
       // counters climb to 4, `reacting: false` & `site: 0`, no dialogue repeats,
@@ -1117,9 +1190,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       worldEvents.push(...session.advance(FRAME).worldEvents);
       const advertSecond = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        ADVERT_CELL
+        ADVERT_CELL,
+        hits.spentAdvert
       );
       worldEvents.push(...advertSecond.worldEvents);
       expect(advertSecond.worldEvents).toEqual([
@@ -1135,9 +1209,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
 
       const genericSecond = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        GENERIC_PALYAR_CELL
+        GENERIC_PALYAR_CELL,
+        hits.spentPalyar
       );
       worldEvents.push(...genericSecond.worldEvents);
       expect(genericSecond.worldEvents).toEqual([
@@ -1154,9 +1229,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // 4. Third strike on already-destroyed cell 50 is inert.
       const advertInert = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        ADVERT_CELL
+        ADVERT_CELL,
+        hits.inertAdvert
       );
       worldEvents.push(...advertInert.worldEvents);
       expect(advertInert.worldEvents).toEqual([]);
@@ -1166,12 +1242,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         randomAfterGeneric
       );
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        ADVERT_CELL,
-        GENERIC_PALYAR_CELL,
-        NEUTRAL_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, ADVERT_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]
+      );
     });
 
     expect(report.palyarDestroyed).toBe(4);
@@ -1206,17 +1283,18 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         seededSnapshot,
         { scripts: SCRIPTS }
       );
-      const oracle = SiteLedgerOracle.restore(
-        rules,
-        seededSnapshot.combat!.siteTable,
-        0,
-        nearThreshold
-      );
+      const expectedSites = initialSites(seededSnapshot.combat!);
       let tracker = createDialogueTracker();
       const worldEvents: WorldEvent[] = [];
 
       // Bomb Sabins Cube (Mechanoid, low id 6): reaches threshold.
-      const hit = await bombOverCell(session, oracle, tracker, SABINS_CELL);
+      const hit = await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        SABINS_CELL,
+        hits.sabins
+      );
       worldEvents.push(...hit.worldEvents);
       expect(hit.worldEvents).toEqual([
         {
@@ -1237,14 +1315,16 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // Advance into gratitude dialogue, then persist & resume mid-report.
       worldEvents.push(...advanceAndCollect(session, tracker, 4, FRAME));
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
       worldEvents.push(...settleDialogue(session, tracker));
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        SABINS_CELL,
-        ADVERT_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, SABINS_CELL, ADVERT_CELL]
+      );
     });
 
     expect(palyarReport.mechanoidDestroyed).toBe(
@@ -1276,16 +1356,17 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         seededSnapshot,
         { scripts: SCRIPTS }
       );
-      const oracle = SiteLedgerOracle.restore(
-        rules,
-        seededSnapshot.combat!.siteTable,
-        nearThreshold,
-        0
-      );
+      const expectedSites = initialSites(seededSnapshot.combat!);
       let tracker = createDialogueTracker();
       const worldEvents: WorldEvent[] = [];
 
-      const hit = await bombOverCell(session, oracle, tracker, ADVERT_CELL);
+      const hit = await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_CELL,
+        hits.thanks
+      );
       worldEvents.push(...hit.worldEvents);
       expect(hit.worldEvents).toEqual([
         {
@@ -1306,7 +1387,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       // Persist & resume mid-gratitude, then settle.
       worldEvents.push(...advanceAndCollect(session, tracker, 3, FRAME));
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
       worldEvents.push(...settleDialogue(session, tracker));
 
       // Restore cell 50 and strike again: low id 5 is still present, and
@@ -1316,17 +1397,25 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       session.carry(rules.restorationSlot);
       worldEvents.push(
         ...session.advance(FRAME).worldEvents,
-        ...(await bombOverCell(session, oracle, tracker, ADVERT_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            ADVERT_CELL,
+            hits.restoreAfterThanks
+          )
+        ).worldEvents
       );
       waitOutImpact(session, tracker);
       session.drop(rules.restorationSlot);
       worldEvents.push(...session.advance(FRAME).worldEvents);
       const secondHit = await bombOverCell(
         session,
-        oracle,
+        expectedSites,
         tracker,
-        ADVERT_CELL
+        ADVERT_CELL,
+        hits.repeatedThanks
       );
       worldEvents.push(...secondHit.worldEvents);
       expect(secondHit.worldEvents).toEqual([
@@ -1341,11 +1430,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       ]);
       worldEvents.push(...settleDialogue(session, tracker));
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        ADVERT_CELL,
-        NEUTRAL_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, ADVERT_CELL, NEUTRAL_CELL]
+      );
     });
 
     expect(mechanoidReport.palyarDestroyed).toBe(
@@ -1361,46 +1452,67 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
   test('queued dialogue across multiple reacting Sites preserves line order, PRNG draws, and counters across Save and Session Resume', async () => {
     const report = await compareAcrossPersistenceModes(async mode => {
       const state = await openCombatSession(mode.start);
-      const { oracle } = state;
+      const { expectedSites } = state;
       let { session, tracker } = state;
       const worldEvents: WorldEvent[] = [];
 
       // Strike three reacting Sites back-to-back while Benson Display is busy:
       // 1. Novabill (Mechanoid, low id 4, no attacker)
       worldEvents.push(
-        ...(await bombOverCell(session, oracle, tracker, NOVABILL_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            NOVABILL_CELL,
+            hits.novabill
+          )
+        ).worldEvents
       );
       waitOutImpact(session, tracker);
 
       // 2. Walton Monument (Palyar, low id 7, sends Palyar attacker)
       worldEvents.push(
-        ...(await bombOverCell(session, oracle, tracker, WALTON_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            WALTON_CELL,
+            hits.walton
+          )
+        ).worldEvents
       );
       waitOutImpact(session, tracker);
 
       // 3. Generic Palyar installation (low id 2, draws 1 PRNG byte <= 80)
       worldEvents.push(
-        ...(await bombOverCell(session, oracle, tracker, GENERIC_PALYAR_CELL))
-          .worldEvents
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tracker,
+            GENERIC_PALYAR_CELL,
+            hits.queuedPalyar
+          )
+        ).worldEvents
       );
 
       // Persist & resume while the first reaction is mid-display and the next
       // two reactions are queued behind it.
       expect(session.benson?.messagePlaying).toBeTrue();
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      await assertSessionMatchesOracle(session, oracle);
+      await assertSiteState(session, expectedSites);
 
       worldEvents.push(...settleDialogue(session, tracker));
 
-      return await buildScenarioReport(session, oracle, tracker, worldEvents, [
-        0,
-        NOVABILL_CELL,
-        WALTON_CELL,
-        GENERIC_PALYAR_CELL,
-        NEUTRAL_CELL
-      ]);
+      return await buildScenarioReport(
+        session,
+        expectedSites,
+        tracker,
+        worldEvents,
+        [0, NOVABILL_CELL, WALTON_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]
+      );
     });
 
     expect(report.mechanoidDestroyed).toBe(1);
@@ -1417,36 +1529,72 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     expect(genericIndex).toBeGreaterThan(waltonIndex);
   });
 
+  // The pre-ECS snapshot key includes “oracle”. Recorded outcomes now supply the expected values.
   test('World Port destroyed(cell) matches the oracle across all 256 cells and drives live Escape advert refusal', async () => {
     // 1. Direct 256-cell World Port sweep across neutral, away, faction and
     // restored cells in uninterrupted play, encoded Save, and Session Resume.
     for (const mode of modes) {
       const state = await openCombatSession(mode.start);
       let { session, tracker } = state;
-      const { oracle } = state;
+      const { expectedSites } = state;
 
-      assertAll256WorldPortCells(session, oracle);
-      await bombOverCell(session, oracle, tracker, NEUTRAL_CELL);
+      assertAll256WorldPortCells(session, expectedSites);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NEUTRAL_CELL,
+        hits.neutral
+      );
       waitOutImpact(session, tracker);
-      await bombEastNeighbour(session, oracle, tracker, ADVERT_WEST_NEIGHBOUR);
+      await bombEastNeighbour(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_WEST_NEIGHBOUR
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, NOVABILL_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NOVABILL_CELL,
+        hits.novabill
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, GENERIC_MECHANOID_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        GENERIC_MECHANOID_CELL,
+        hits.mechanoid
+      );
       waitOutImpact(session, tracker);
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      assertAll256WorldPortCells(session, oracle);
+      assertAll256WorldPortCells(session, expectedSites);
 
       // Restore cell 50 and Novabill with Anti Time Bomb, round-trip again,
       // and re-verify all 256 cells.
       session.carry(rules.restorationSlot);
       session.advance(FRAME);
-      await bombOverCell(session, oracle, tracker, ADVERT_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_CELL,
+        hits.restoreAdvertAfterTwo
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, NOVABILL_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NOVABILL_CELL,
+        hits.restoreNovabill
+      );
       waitOutImpact(session, tracker);
       ({ session, tracker } = await roundTrip(session, tracker, mode));
-      assertAll256WorldPortCells(session, oracle);
+      assertAll256WorldPortCells(session, expectedSites);
     }
 
     // 2. End-to-end Escape script `advertIntact` check across persistence modes:
@@ -1468,12 +1616,12 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         session.advance(FRAME);
         session.useTalkScripts(ESCAPE_SCRIPTS);
         let runTracker = createDialogueTracker();
-        const runOracle = new SiteLedgerOracle(rules);
+        const runSites = initialSites();
 
         // Destroy advert away from player (so no reaction message blocks Escape).
         await bombEastNeighbour(
           session,
-          runOracle,
+          runSites,
           runTracker,
           ADVERT_WEST_NEIGHBOUR
         );
@@ -1501,7 +1649,13 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         // again, and re-board the Ship to re-attempt launch.
         session.carry(rules.restorationSlot);
         session.advance(FRAME);
-        await bombOverCell(session, runOracle, runTracker, ADVERT_CELL);
+        await bombOverCell(
+          session,
+          runSites,
+          runTracker,
+          ADVERT_CELL,
+          hits.restoreAdvert
+        );
         waitOutImpact(session, runTracker);
         ({ session, tracker: runTracker } = await roundTrip(
           session,
@@ -1544,10 +1698,16 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       modes.map(async mode => {
         const state = await openCombatSession(mode.start);
         let { session, tracker } = state;
-        const oracle = state.oracle;
+        const expectedSites = state.expectedSites;
 
         // Destroy Novabill, verify live Metal Detector still reports Mechanoid (6).
-        await bombOverCell(session, oracle, tracker, NOVABILL_CELL);
+        await bombOverCell(
+          session,
+          expectedSites,
+          tracker,
+          NOVABILL_CELL,
+          hits.novabill
+        );
         waitOutImpact(session, tracker);
         const onSurfaceOverDestroyed = session.snapshot.bensonColour;
         expect(onSurfaceOverDestroyed).toBe(detector.colours.mechanoid);
@@ -1558,52 +1718,28 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         session.teleport(room(1));
         session.advance(FRAME);
         const indoors = session.snapshot.bensonColour;
-        expect(indoors).toBe(
-          oracle.metalDetectorColour(detector, {
-            altitude: 0,
-            carried: true,
-            cell: NOVABILL_CELL,
-            location: room(1)
-          })
-        );
+        expect(indoors).toBe(detector.colours.neutral);
 
         // Ride a lift from a Palyar surface entrance, drop the detector mid-lift,
         // persist & resume, and confirm the retained reading survives.
         session.teleport(SURFACE);
         session.leaveCraft();
         session.carry(PASS);
-        const liftCell = 15 * 16 + 3;
         session.place({
           x: 3 * CELL + 0x71_00,
           y: 128,
           z: 15 * CELL + 0x71_00
         });
         session.advance(FRAME);
-        const expectedLiftColour = oracle.metalDetectorColour(detector, {
-          altitude: 128,
-          carried: true,
-          cell: liftCell,
-          location: SURFACE
-        });
-        expect(expectedLiftColour).toBe(detector.colours.palyar);
         const beforeLift = session.snapshot.bensonColour;
-        expect(beforeLift).toBe(expectedLiftColour);
+        expect(beforeLift).toBe(detector.colours.palyar);
         session.rideLift();
         session.drop(detector.slot);
         session.advance(1);
         ({ session, tracker } = await roundTrip(session, tracker, mode));
         const midLift = session.snapshot.bensonColour;
         expect(midLift).toBe(detector.colours.palyar);
-        expect(midLift).toBe(
-          oracle.metalDetectorColour(detector, {
-            altitude: 128,
-            carried: false,
-            cell: liftCell,
-            liftBensonColour: expectedLiftColour,
-            liftJourneyActive: true,
-            location: SURFACE
-          })
-        );
+        expect(midLift).toBe(beforeLift);
         return { beforeLift, indoors, midLift, onSurfaceOverDestroyed };
       })
     );
@@ -1623,20 +1759,44 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     // 1. Post-restoration Save: both cell 50 and cell 5 were struck, reacted,
     // and restored with Anti Time Bomb (`palyarDestroyed = 2`, low ids spent).
     const postRestoreUninterrupted = await (async () => {
-      const { oracle, session, tracker } = await openCombatSession();
+      const { expectedSites, session, tracker } = await openCombatSession();
       const worldEvents: WorldEvent[] = [];
-      await bombOverCell(session, oracle, tracker, ADVERT_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_CELL,
+        hits.advert
+      );
       waitOutImpact(session, tracker);
       settleDialogue(session, tracker);
-      await bombOverCell(session, oracle, tracker, GENERIC_PALYAR_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        GENERIC_PALYAR_CELL,
+        hits.palyar
+      );
       waitOutImpact(session, tracker);
       settleDialogue(session, tracker);
       session.adjust({ attackingShip: false });
       session.carry(rules.restorationSlot);
       session.advance(FRAME);
-      await bombOverCell(session, oracle, tracker, ADVERT_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        ADVERT_CELL,
+        hits.restoreSpent
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, GENERIC_PALYAR_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        GENERIC_PALYAR_CELL,
+        hits.restoreSpent
+      );
       waitOutImpact(session, tracker);
 
       // Record only post-checkpoint events and lines so uninterrupted and
@@ -1645,25 +1805,45 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       session.drop(rules.restorationSlot);
       worldEvents.push(
         ...session.advance(FRAME).worldEvents,
-        ...(await bombOverCell(session, oracle, tailTracker, ADVERT_CELL))
-          .worldEvents
-      );
-      waitOutImpact(session, tailTracker);
-      worldEvents.push(
         ...(
-          await bombOverCell(session, oracle, tailTracker, GENERIC_PALYAR_CELL)
+          await bombOverCell(
+            session,
+            expectedSites,
+            tailTracker,
+            ADVERT_CELL,
+            hits.spentAdvert
+          )
         ).worldEvents
       );
       waitOutImpact(session, tailTracker);
       worldEvents.push(
-        ...(await bombOverCell(session, oracle, tailTracker, ADVERT_CELL))
-          .worldEvents,
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tailTracker,
+            GENERIC_PALYAR_CELL,
+            hits.spentPalyar
+          )
+        ).worldEvents
+      );
+      waitOutImpact(session, tailTracker);
+      worldEvents.push(
+        ...(
+          await bombOverCell(
+            session,
+            expectedSites,
+            tailTracker,
+            ADVERT_CELL,
+            hits.inertAdvert
+          )
+        ).worldEvents,
         ...settleDialogue(session, tailTracker)
       );
 
       return await buildScenarioReport(
         session,
-        oracle,
+        expectedSites,
         tailTracker,
         worldEvents,
         [0, ADVERT_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]
@@ -1675,39 +1855,55 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     ).text();
     for (const mode of modes.filter(item => item.via !== 'uninterrupted')) {
       const restored = await restoreEncodedFixture(postRestoreJson, mode);
-      const savedCombat = restored.captureSaveSnapshot().combat!;
-      const oracle = SiteLedgerOracle.restore(
-        rules,
-        savedCombat.siteTable,
-        savedCombat.palyarDestroyed,
-        savedCombat.mechanoidDestroyed
+      const expectedSites = initialSites(
+        decodeSave(postRestoreJson, environment).snapshot.combat!
       );
-      await assertSessionMatchesOracle(restored, oracle);
+      await assertSiteState(restored, expectedSites);
       const tailTracker = createDialogueTracker();
       const worldEvents: WorldEvent[] = [];
 
       restored.drop(rules.restorationSlot);
       worldEvents.push(
         ...restored.advance(FRAME).worldEvents,
-        ...(await bombOverCell(restored, oracle, tailTracker, ADVERT_CELL))
-          .worldEvents
-      );
-      waitOutImpact(restored, tailTracker);
-      worldEvents.push(
         ...(
-          await bombOverCell(restored, oracle, tailTracker, GENERIC_PALYAR_CELL)
+          await bombOverCell(
+            restored,
+            expectedSites,
+            tailTracker,
+            ADVERT_CELL,
+            hits.spentAdvert
+          )
         ).worldEvents
       );
       waitOutImpact(restored, tailTracker);
       worldEvents.push(
-        ...(await bombOverCell(restored, oracle, tailTracker, ADVERT_CELL))
-          .worldEvents,
+        ...(
+          await bombOverCell(
+            restored,
+            expectedSites,
+            tailTracker,
+            GENERIC_PALYAR_CELL,
+            hits.spentPalyar
+          )
+        ).worldEvents
+      );
+      waitOutImpact(restored, tailTracker);
+      worldEvents.push(
+        ...(
+          await bombOverCell(
+            restored,
+            expectedSites,
+            tailTracker,
+            ADVERT_CELL,
+            hits.inertAdvert
+          )
+        ).worldEvents,
         ...settleDialogue(restored, tailTracker)
       );
 
       const report = await buildScenarioReport(
         restored,
-        oracle,
+        expectedSites,
         tailTracker,
         worldEvents,
         [0, ADVERT_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]
@@ -1718,12 +1914,30 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     // 2. Mid-queue Save: Novabill is mid-display with Walton Monument and the
     // generic Palyar installation queued behind it.
     const midQueueUninterrupted = await (async () => {
-      const { oracle, session, tracker } = await openCombatSession();
-      await bombOverCell(session, oracle, tracker, NOVABILL_CELL);
+      const { expectedSites, session, tracker } = await openCombatSession();
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        NOVABILL_CELL,
+        hits.novabill
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, WALTON_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        WALTON_CELL,
+        hits.walton
+      );
       waitOutImpact(session, tracker);
-      await bombOverCell(session, oracle, tracker, GENERIC_PALYAR_CELL);
+      await bombOverCell(
+        session,
+        expectedSites,
+        tracker,
+        GENERIC_PALYAR_CELL,
+        hits.queuedPalyar
+      );
 
       const tailTracker: DialogueTracker = {
         lines: [],
@@ -1739,7 +1953,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
         priorLastLine: tracker.lines.at(-1),
         report: await buildScenarioReport(
           session,
-          oracle,
+          expectedSites,
           tailTracker,
           worldEvents,
           [0, NOVABILL_CELL, WALTON_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]
@@ -1750,14 +1964,10 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
     const midQueueJson = await Bun.file(PRE_ECS_SAVE_FIXTURES.midQueue).text();
     for (const mode of modes.filter(item => item.via !== 'uninterrupted')) {
       const restored = await restoreEncodedFixture(midQueueJson, mode);
-      const savedCombat = restored.captureSaveSnapshot().combat!;
-      const oracle = SiteLedgerOracle.restore(
-        rules,
-        savedCombat.siteTable,
-        savedCombat.palyarDestroyed,
-        savedCombat.mechanoidDestroyed
+      const expectedSites = initialSites(
+        decodeSave(midQueueJson, environment).snapshot.combat!
       );
-      await assertSessionMatchesOracle(restored, oracle);
+      await assertSiteState(restored, expectedSites);
       const tailTracker: DialogueTracker = {
         lines: [],
         recorded:
@@ -1770,7 +1980,7 @@ describe('Targ Site Ledger behavioural capture (pre-ECS baseline)', () => {
       const worldEvents = settleDialogue(restored, tailTracker);
       const report = await buildScenarioReport(
         restored,
-        oracle,
+        expectedSites,
         tailTracker,
         worldEvents,
         [0, NOVABILL_CELL, WALTON_CELL, GENERIC_PALYAR_CELL, NEUTRAL_CELL]

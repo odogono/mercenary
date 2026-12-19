@@ -7,10 +7,10 @@ import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { intent, type Intent } from '../src/gameCore/index.ts';
 import { fetchAssets, fetchReader, load } from '../src/payload/load.ts';
 import type { SaveSnapshot } from '../src/session/save.ts';
-import { SiteLedger, openTargWorld } from '../src/session/sites.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
+import { combatWorkload, replacements, sweep } from './targ-benchmark.ts';
 
 const core = createCore();
 const required = async (path: string) => {
@@ -79,7 +79,7 @@ const workload = async <S extends Session, R>(
         advance(session);
         slowestStepMs = Math.max(slowestStepMs, performance.now() - before);
       });
-      const snapshotMs = measure(256, () => {
+      const snapshotMs = measure(2048, () => {
         void session.snapshot;
       });
       return { advanceMs, slowestStepMs, snapshotMs };
@@ -136,7 +136,7 @@ const prepare = async () => {
       }
     );
   }
-  if (title !== 'targ') {
+  if (title !== 'targ' && title !== 'replacement') {
     throw new Error(`Unknown Title ${title}`);
   }
   const bundle = await load(
@@ -145,30 +145,20 @@ const prepare = async () => {
   );
   const settings = requiredSettings(await required('/settings.json'));
   const rules = bundle.endgame.combat.siteDestruction;
+  if (title === 'replacement') {
+    return replacements(bundle, settings);
+  }
   const targ = await workload(
     async (saved?: SaveSnapshot) =>
       (await createWalkabout(bundle, settings, saved)).session,
     s => s.captureSaveSnapshot()
   );
+  const combat = await combatWorkload(bundle, settings);
   return {
     ...targ,
     async batch() {
       const timing = targ.batch();
-      // Time one fresh census and strike sweep per sample. World startup
-      // is measured separately in createMs.
-      const world = await openTargWorld();
-      try {
-        const sweepMs = measure(1, () => {
-          const sites = new SiteLedger(world, rules);
-          for (const cell of rules.initialTable.keys()) {
-            sites.strike(cell, { playerCell: cell, restorationCarried: false });
-            sites.strike(cell, { playerCell: cell, restorationCarried: true });
-          }
-        });
-        return { ...timing, sweepMs };
-      } finally {
-        await world.close();
-      }
+      return { ...timing, ...(await sweep(rules)), ...(await combat()) };
     }
   };
 };

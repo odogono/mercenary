@@ -35,7 +35,7 @@ Allow roughly **26–52 engineer-weeks** across both repositories, including int
 | Retiring old code and simplifying persistence | 1–2 | Demonstrating Save compatibility once comparison code is removed |
 | Live reload | 2–4 | Preserving changes made during play and detecting incompatible active Runs |
 
-Re-estimate at the end of phase 1 using the actual cost of the Site Ledger migration. Re-estimate again at the end of phase 2 using the reuse achieved across all three Titles.
+The [Phase 1 verification](ecs-site-ledger-verification.md) supports proceeding with conditions. Within the five feature phases above, budget **3 engineer-weeks for Phase 2** (2 optimistic, 5 conservative) for Resident identity, Object Residence and the Carried Stack across all three Titles. Reuse Targ’s replacement lifecycle and benchmark, then measure the costs of bulk changes and each sequel’s persistence adapter. Re-estimate the remaining phases using observed reuse after Phase 2.
 
 ## First production change
 
@@ -69,6 +69,30 @@ Use a test-only construction option to reverse entity allocation. Run the compar
 - Exercise the feature through the development server and the [Published Site](../adr/0093-publish-the-app-to-github-pages-from-this-repository.md) under its exported base path. Check browser imports and asset requests in both.
 - Run affected [Solution Playthroughs](../../web/playthrough/README.md) on almere and check for Step Regressions against the committed Gap Ledgers. Include the available Unbroken Runs for Targ and Damocles. Mercenary III currently uses chapter starts. Repeat across all Titles for shared changes.
 - Compare repeat runs in the same browser on the same host. Investigate sustained increases above 10% in simulation or snapshot time. Block a change that causes missed frame deadlines, excessive memory growth or noticeably slower loading. Record the measurements and outcome with the PR.
+
+### Phase 1 verification for [#1342](https://github.com/odogono/mercenary/issues/1342)
+
+Compare the parent of the Site Ledger switch (`eafa496d`) with the merged change (`1ee15173`) on almere using the same Chromium build, settings and workloads. Standardise the benchmark before comparing results. The original sweep averaged 256 repetitions and the merged version timed one. The restore workload also changed. Keep the whole-session measurements and isolate World construction, Site allocation, strikes and restoration. Investigate sustained increases above 10% in simulation or Session Snapshot time. Explain the absolute cost of the sweep. Apply the frame, memory and loading criteria above.
+
+Run five pairs, alternating which revision runs first. Report medians, 95th percentiles and paired differences in milliseconds and percentages. Treat an increase above 10% in at least four of five pairs as sustained. Alongside walk and turn, measure complete Steps in deterministic Targ combat, including destruction, Anti Time Bomb restoration, repeated strikes, gratitude and queued dialogue.
+
+Increase repetitions when a measurement approaches the browser timer's resolution. Report absolute times and omit ratios where the timer cannot distinguish the difference reliably, particularly for cached Session Snapshot reads.
+
+Separate page-to-playable time from Gameplay Session creation. Time cold startup to interactive presentation, New Game to its interactive opening and Load to the restored position with simulation advancing. Use a Save whose position differs from the current one. The Browser Shell can remain ready throughout Load. Exclude the intentional duration of the Arrival.
+
+Measure initial retained memory and retention after 50 alternating New Game and Load operations, allowing cleanup to finish before collecting garbage. In a separate benchmark run, pause immediately before installation with both sessions live and sample the JavaScript heap. Report the highest observed overlap sample and make clear that total browser process memory is outside this measurement. Keep the pause out of latency measurements.
+
+Run both Targ Solution Playthroughs, their Unbroken Runs and the Evidence Playthroughs. Require all 80 previously passing steps in the [committed Gap Ledger](../research/targ-solution-playthrough-ledger.md), checking chapter and step identities against the unchanged baseline. Purchase accounts for 17 steps and Theft for 16, repeated in the Unbroken Runs, with 14 more from the Evidence Playthroughs.
+
+For this pilot, benchmark and check browser delivery for all three Titles. The shared changes concern Save controls and console handling. Exercise those paths directly in Damocles and Mercenary III and extend Solution Playthroughs to an affected sequel if its behaviour changes.
+
+Keep the pre-ECS encoded Saves, existing snapshot keys and independently recorded outcomes. Preserve both allocation orders, Save and Session Resume continuations, ordered World Events, dialogue, rewards, subsequent random draws, Metal Detector readings and World Port checks. Retain both 256-cell sweeps and the asymmetric gratitude thresholds as permanent behavioural invariants. Derive expectations from the original fixtures and recorded outcomes independently of the implementation under test. Compare the faction counter validation boundary on both revisions, retain a regression case and track the existing limitation separately.
+
+Keep #1342 open and retain the oracle while a blocking regression remains or permanent coverage is incomplete. Fix Title-specific regressions here and track general ECS defects upstream. A conditional go can cover understood, non-blocking costs only. A gameplay regression or attributable missed frame deadline blocks Phase 2.
+
+Publish a report under `docs/design/` with the revisions, environment, commands, measurements, regressions and their disposition. Keep raw output out of version control unless it adds lasting diagnostic value. Distinguish measured work from elapsed time and estimates. Give optimistic, expected and conservative Phase 2 estimates with explicit assumptions about AI assistance, migration overhead and reuse across Titles. Recommend whether to proceed, proceed with conditions or stop.
+
+Deliver one PR with independently reviewable commits. First standardise and extend the benchmark, then collect equivalence and performance evidence. Once acceptance passes, establish permanent coverage before retiring the oracle. Finish with the report and revised Phase 2 estimate. Retain the reusable benchmark and deterministic combat workload for subsequent phases. Keep historical compatibility adapters outside production and remove them after comparison. File the faction counter validation issue separately.
 
 ## Readiness before the first production change
 
