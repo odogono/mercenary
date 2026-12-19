@@ -39,21 +39,26 @@ const envelopeWith = async (combat: SaveSnapshot['combat']): Promise<string> =>
     snapshot: { ...(await session()).captureSaveSnapshot(), combat }
   });
 
-/// Restoring with one field of the combat block changed.
+/// Restoring with one field of the combat block changed, closing both sessions
+/// it opened (ADR 0105).
 const restoreWith = async (
   change: (
     combat: NonNullable<SaveSnapshot['combat']>
-  ) => SaveSnapshot['combat']
+  ) => SaveSnapshot['combat'],
+  from: typeof content = content
 ): Promise<void> => {
-  const snapshot = (await session()).captureSaveSnapshot();
-  await GameplaySession.restore(content, undefined, {
+  const original = await session(from);
+  const snapshot = original.captureSaveSnapshot();
+  await original.close();
+  const restored = await GameplaySession.restore(from, undefined, {
     ...snapshot,
     combat: change(snapshot.combat!)
   });
+  await restored.close();
 };
 
-const session = (): Promise<GameplaySession> =>
-  GameplaySession.create(content, {
+const session = (from: typeof content = content): Promise<GameplaySession> =>
+  GameplaySession.create(from, {
     heading: 0,
     pitch: 0,
     position: { x: 0, y: 0, z: 0 },
@@ -120,9 +125,38 @@ describe('the Site Ledger a Gameplay Session owns', () => {
 });
 
 describe('a Save whose combat state could not have happened', () => {
-  test('is refused when a counter stands beyond its own Sites', async () => {
+  test('is refused when a counter stands beyond a byte', async () => {
     await expect(
-      restoreWith(combat => ({ ...combat, mechanoidDestroyed: 0xff }))
+      restoreWith(combat => ({ ...combat, mechanoidDestroyed: 0x1_00 }))
+    ).rejects.toThrow('faction counter is beyond its Sites');
+    await expect(
+      restoreWith(combat => ({ ...combat, palyarDestroyed: -1 }))
+    ).rejects.toThrow('faction counter is beyond its Sites');
+  });
+
+  // #1353: the Anti Time Bomb lets a Site be counted again, so with it in the
+  // world every byte is reachable; without it, each Site counts at most once.
+  test('accepts any byte while the Anti Time Bomb is in the world', async () => {
+    await restoreWith(combat => ({
+      ...combat,
+      mechanoidDestroyed: 0xff,
+      palyarDestroyed: rules.initialCounts.palyar + 1
+    }));
+  });
+
+  test('is refused beyond the census when no Anti Time Bomb exists', async () => {
+    const bombless = {
+      ...content,
+      objects: content.objects.filter(
+        object => object.slot !== rules.restorationSlot
+      )
+    };
+    const withCounter = (mechanoidDestroyed: number) =>
+      restoreWith(combat => ({ ...combat, mechanoidDestroyed }), bombless);
+
+    await withCounter(rules.initialCounts.mechanoid);
+    await expect(
+      withCounter(rules.initialCounts.mechanoid + 1)
     ).rejects.toThrow('faction counter is beyond its Sites');
   });
 
