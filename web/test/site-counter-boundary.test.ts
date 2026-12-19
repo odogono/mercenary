@@ -57,7 +57,8 @@ const encoded = (session: GameplaySession): string =>
     snapshot: session.captureSaveSnapshot()
   });
 
-/// The two ways a Save comes back: the player's own Save, and Session Resume.
+/// The two records a Save Snapshot comes back from: the player's own Save, and
+/// Session Resume.
 const reloads: readonly [
   string,
   (session: GameplaySession) => Promise<GameplaySession>
@@ -92,9 +93,12 @@ const reloads: readonly [
   ]
 ];
 
-/// A session aboard, carrying the Anti Time Bomb, with its combat block changed.
-const seeded = async (
-  change: (combat: Combat) => Combat
+/// A session aboard, carrying the Anti Time Bomb, with `cell` destroyed and its
+/// reaction spent, and both counters at `count`. Level counters keep the lead
+/// below the Gratitude Threshold, so Faction Reactions dispatch as usual.
+const seedSpentSite = async (
+  cell: number,
+  count: number
 ): Promise<GameplaySession> => {
   const initial = (await createWalkabout(bundle, settings, undefined, []))
     .session;
@@ -106,11 +110,29 @@ const seeded = async (
     await createWalkabout(
       bundle,
       settings,
-      { ...saved, combat: change(saved.combat!) },
+      { ...saved, combat: spent(saved.combat!, cell, count) },
       []
     )
   ).session;
 };
+
+const spent = (combat: Combat, cell: number, count: number): Combat => {
+  const siteTable = [...combat.siteTable];
+  siteTable[cell] =
+    (siteTable[cell]! | rules.destroyedMask) & rules.reactionWipeMask;
+  return {
+    ...combat,
+    mechanoidDestroyed: count,
+    palyarDestroyed: count,
+    siteTable
+  };
+};
+
+/// A spent Site of each faction, with the counter it moves and its census.
+const factions = [
+  [5, 'palyarDestroyed', rules.initialCounts.palyar],
+  [1, 'mechanoidDestroyed', rules.initialCounts.mechanoid]
+] as const satisfies readonly (readonly [number, Counter, number])[];
 
 /// One shot at `cell`, played until it has landed.
 const strike = (session: GameplaySession, cell: number): WorldEvent[] => {
@@ -156,26 +178,11 @@ const freshSite = (cell: number): number =>
 
 // #1353: The Anti Time Bomb restores a Site without uncounting it, so a spent
 // Site destroyed again counts once more. The census never bounded the counter.
-describe('a Save whose counter passed its faction census (#1353)', () => {
-  for (const [cell, counter, census] of [
-    [5, 'palyarDestroyed', rules.initialCounts.palyar],
-    [1, 'mechanoidDestroyed', rules.initialCounts.mechanoid]
-  ] as const) {
+describe('a Save Snapshot whose counter passed its faction census (#1353)', () => {
+  for (const [cell, counter, census] of factions) {
     for (const [route, reload] of reloads) {
-      test(`restores from ${route} after a spent Site pushes ${counter} past ${census}`, async () => {
-        // Both counters level, so the lead stays below the Gratitude
-        // Threshold and the Faction Reactions dispatch as usual.
-        const session = await seeded(combat => {
-          const siteTable = [...combat.siteTable];
-          siteTable[cell] =
-            (siteTable[cell]! | rules.destroyedMask) & rules.reactionWipeMask;
-          return {
-            ...combat,
-            mechanoidDestroyed: census,
-            palyarDestroyed: census,
-            siteTable
-          };
-        });
+      test(`restores the Save Snapshot from ${route} after a spent Site pushes ${counter} past ${census}`, async () => {
+        const session = await seedSpentSite(cell, census);
         let restored: GameplaySession | undefined;
         try {
           // The spent Site counts again and reacts to nothing.
@@ -229,22 +236,9 @@ describe('a Save whose counter passed its faction census (#1353)', () => {
     }
   }
 
-  for (const [cell, counter] of [
-    [5, 'palyarDestroyed'],
-    [1, 'mechanoidDestroyed']
-  ] as const satisfies readonly (readonly [number, Counter])[]) {
-    test(`${counter} wraps past 0xff and the Save still restores`, async () => {
-      const session = await seeded(combat => {
-        const siteTable = [...combat.siteTable];
-        siteTable[cell] =
-          (siteTable[cell]! | rules.destroyedMask) & rules.reactionWipeMask;
-        return {
-          ...combat,
-          mechanoidDestroyed: 0xff,
-          palyarDestroyed: 0xff,
-          siteTable
-        };
-      });
+  for (const [cell, counter] of factions) {
+    test(`${counter} wraps past 0xff and the Save Snapshot still restores`, async () => {
+      const session = await seedSpentSite(cell, 0xff);
       const reloaded: GameplaySession[] = [];
       try {
         cycle(session, cell);

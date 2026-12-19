@@ -39,21 +39,26 @@ const envelopeWith = async (combat: SaveSnapshot['combat']): Promise<string> =>
     snapshot: { ...(await session()).captureSaveSnapshot(), combat }
   });
 
-/// Restoring with one field of the combat block changed.
+/// Restoring with one field of the combat block changed, closing both sessions
+/// it opened (ADR 0105).
 const restoreWith = async (
   change: (
     combat: NonNullable<SaveSnapshot['combat']>
-  ) => SaveSnapshot['combat']
+  ) => SaveSnapshot['combat'],
+  from: typeof content = content
 ): Promise<void> => {
-  const snapshot = (await session()).captureSaveSnapshot();
-  await GameplaySession.restore(content, undefined, {
+  const original = await session(from);
+  const snapshot = original.captureSaveSnapshot();
+  await original.close();
+  const restored = await GameplaySession.restore(from, undefined, {
     ...snapshot,
     combat: change(snapshot.combat!)
   });
+  await restored.close();
 };
 
-const session = (): Promise<GameplaySession> =>
-  GameplaySession.create(content, {
+const session = (from: typeof content = content): Promise<GameplaySession> =>
+  GameplaySession.create(from, {
     heading: 0,
     pitch: 0,
     position: { x: 0, y: 0, z: 0 },
@@ -146,21 +151,8 @@ describe('a Save whose combat state could not have happened', () => {
         object => object.slot !== rules.restorationSlot
       )
     };
-    const snapshot = (
-      await GameplaySession.create(bombless, {
-        heading: 0,
-        pitch: 0,
-        position: { x: 0, y: 0, z: 0 },
-        roll: 0,
-        speed: 0,
-        yawVelocity: 0
-      })
-    ).captureSaveSnapshot();
     const withCounter = (mechanoidDestroyed: number) =>
-      GameplaySession.restore(bombless, undefined, {
-        ...snapshot,
-        combat: { ...snapshot.combat!, mechanoidDestroyed }
-      });
+      restoreWith(combat => ({ ...combat, mechanoidDestroyed }), bombless);
 
     await withCounter(rules.initialCounts.mechanoid);
     await expect(
