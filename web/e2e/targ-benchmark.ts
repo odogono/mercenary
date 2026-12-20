@@ -153,3 +153,64 @@ export const replacements = async (bundle: Bundle, settings: Settings) => {
     }
   };
 };
+
+/// Time each command separately, outside setup and validation. Each Drop
+/// leaves the same object available for the next Take.
+export const residentWorkload = async (bundle: Bundle, settings: Settings) => {
+  const { session } = await createWalkabout(bundle, settings, undefined, []);
+  try {
+    if (session.fetchObject(25).outcome.kind !== 'fetched') {
+      throw new Error('Missing Resident workload');
+    }
+    session.takeSettled();
+    const count = 256;
+    let takeMs = 0;
+    let dropMs = 0;
+    for (let i = 0; i < count; i++) {
+      const start = performance.now();
+      const taken = session.reach('take');
+      const middle = performance.now();
+      const dropped = session.drop();
+      const end = performance.now();
+      if (
+        taken.outcome.kind !== 'took' ||
+        taken.outcome.slot !== 25 ||
+        dropped.outcome.kind !== 'dropped' ||
+        dropped.outcome.slot !== 25
+      ) {
+        throw new Error('Resident command refused');
+      }
+      takeMs += middle - start;
+      dropMs += end - middle;
+      session.takeSettled();
+    }
+    const slots = [...session.snapshot.residence.keys()].filter(
+      slot => session.fetchObject(slot).outcome.kind === 'fetched'
+    );
+    if (slots.length !== 43) {
+      throw new Error('Resident workload changed');
+    }
+    session.takeSettled();
+    const batches = 16;
+    const before = performance.now();
+    for (let i = 0; i < batches; i++) {
+      const { player } = session.game;
+      session.game = {
+        ...session.game,
+        player: {
+          ...player,
+          position: { ...player.position, x: player.position.x + 1 }
+        }
+      };
+      for (const slot of slots) {
+        if (session.fetchObject(slot).outcome.kind !== 'fetched') {
+          throw new Error('Placement refused');
+        }
+      }
+    }
+    const bulkPlacementMs = (performance.now() - before) / batches;
+    return { bulkPlacementMs, dropMs: dropMs / count, takeMs: takeMs / count };
+  } finally {
+    await session.close();
+  }
+};

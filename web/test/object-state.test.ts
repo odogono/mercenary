@@ -113,6 +113,46 @@ describe('complete mutable object state', () => {
     expect(snapshot.carriedStack).toEqual([]);
   });
 
+  test.each([undefined, 'reverse'] as const)(
+    'duplicate placements keep the first state and the last reach tie (%s)',
+    async order => {
+      const origin = { x: 1000, y: 64, z: 3000 };
+      const gameplay = await GameplaySession.create(
+        {
+          ...content(),
+          objects: [
+            object(20, 'surface', 0, 0x04),
+            { ...object(56, 'surface', 0), origin },
+            { ...object(20, 'room', 3, 0x10), origin },
+            object(80, 'surface', 0, 0x88),
+            object(21, 'room', 3, 0x84)
+          ]
+        },
+        playerState({ position: origin }),
+        undefined,
+        undefined,
+        order
+      );
+      try {
+        expect([...gameplay.snapshot.residence.keys()]).toEqual([
+          20, 56, 80, 21
+        ]);
+        expect(gameplay.snapshot.carriedStack).toEqual([21, 80]);
+        expect(gameplay.reach('take').outcome).toEqual({
+          kind: 'took',
+          slot: 20
+        });
+        expect(gameplay.snapshot.objectFlags.get(20)).toBe(0x84);
+        expect(gameplay.snapshot.carriedStack).toEqual([21, 80, 20]);
+        expect(gameplay['ecs'].queryAll({ with: ['resident'] })).toHaveLength(
+          4
+        );
+      } finally {
+        await gameplay.close();
+      }
+    }
+  );
+
   test('carry appends only once and keeps all three representations aligned', async () => {
     const gameplay = await session();
     gameplay.carry(21);

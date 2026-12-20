@@ -62,11 +62,17 @@ const script = (source: string): TargTalkScript => ({
   replaces: [],
   source
 });
-const create = async (source: string, reactionLimits?: ReactionLimits) => {
+const create = async (
+  source: string,
+  reactionLimits?: ReactionLimits,
+  order?: 'reverse'
+) => {
   const session = await GameplaySession.create(
     content,
     { ...openingPlayer(), position: { x: 0, y: 63, z: 0 } },
-    new BensonChannel(new TextTable(bundle.text!))
+    new BensonChannel(new TextTable(bundle.text!)),
+    undefined,
+    order
   );
   session.useTalkScripts(
     [script(source)],
@@ -105,23 +111,30 @@ end begin
     expect(session.takeSettled().events).toEqual([]);
   });
 
-  test('preserves separate object moves, queries current state, and returns reaction effects once', async () => {
-    // Exactly enough for lost and received, charged once across session and host.
-    const session = await create(roundTrip, { events: 2, fuel: 100_000 });
-    const before = balance(session);
-    const settled = session.begin();
-    expect(() => session.captureSaveSnapshot()).not.toThrow();
-    expect(settled.worldEvents).toEqual([
-      { kind: 'lost', object: CRYSTAL, region: 'shrine' },
-      { kind: 'received', object: CRYSTAL, region: 'shrine' }
-    ]);
-    expect(balance(session)).toBe(Number(before) + 11);
-    expect(settled.events).toContainEqual({
-      script: { sound: { symbol: 'voice1.control', value: 0 } }
-    });
-    expect(session.takeSettled().events).toEqual([]);
-    expect(session.takeSettled().worldEvents).toEqual([]);
-  });
+  test.each([undefined, 'reverse'] as const)(
+    'preserves separate object moves, queries current state, and returns reaction effects once (%s)',
+    async order => {
+      // Exactly enough for lost and received, charged once across session and host.
+      const session = await create(
+        roundTrip,
+        { events: 2, fuel: 100_000 },
+        order
+      );
+      const before = balance(session);
+      const settled = session.begin();
+      expect(() => session.captureSaveSnapshot()).not.toThrow();
+      expect(settled.worldEvents).toEqual([
+        { kind: 'lost', object: CRYSTAL, region: 'shrine' },
+        { kind: 'received', object: CRYSTAL, region: 'shrine' }
+      ]);
+      expect(balance(session)).toBe(Number(before) + 11);
+      expect(settled.events).toContainEqual({
+        script: { sound: { symbol: 'voice1.control', value: 0 } }
+      });
+      expect(session.takeSettled().events).toEqual([]);
+      expect(session.takeSettled().worldEvents).toEqual([]);
+    }
+  );
 
   test('delivers a reaction-generated change during the same step', async () => {
     const session = await create(`

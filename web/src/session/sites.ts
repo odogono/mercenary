@@ -1,9 +1,9 @@
-import { defineComponent, s } from '@odgn/ecs/component';
-import { createWorld } from '@odgn/ecs/world';
-
 import type { EndgameCombat } from '../payload/documents.ts';
 import type { SaveSnapshot } from './save.ts';
+import { TargState, type Entity, type TargWorld } from './targWorld.ts';
 import type { WorldEvent } from './worldEvents.ts';
+
+export { openTargWorld } from './targWorld.ts';
 
 /// The Site Ledger and the commit path that changes it.
 ///
@@ -59,35 +59,19 @@ interface StrikeOptions {
 
 const BYTE = 0xff;
 
-const site = defineComponent({ id: 'site', schema: { cell: s.int() } });
-const status = defineComponent({ id: 'siteStatus', schema: { byte: s.int() } });
-const counts = defineComponent({
-  id: 'factionCounts',
-  schema: { mechanoid: s.int(), palyar: s.int() }
-});
-
-export const openTargWorld = () => createWorld([site, status, counts]);
-export type TargWorld = Awaited<ReturnType<typeof openTargWorld>>;
-type Entity = ReturnType<TargWorld['create']>;
-
 export class SiteLedger {
   private readonly cells: Entity[] = [];
   private readonly session: Entity;
 
   constructor(
-    private readonly world: TargWorld,
+    world: TargWorld,
     private readonly rules: SiteRules,
     saved: SaveSnapshot['combat'] = null,
     order: Iterable<number> = rules.initialTable.keys(),
-    private readonly onFault?: (cause: unknown) => never
+    private readonly state = new TargState(world, saved)
   ) {
     const table = saved?.siteTable ?? rules.initialTable;
-    this.session = world.create({
-      factionCounts: {
-        mechanoid: saved?.mechanoidDestroyed ?? 0,
-        palyar: saved?.palyarDestroyed ?? 0
-      }
-    });
+    this.session = state.session;
     for (const cell of order) {
       this.cells[cell] = world.create({
         site: { cell },
@@ -97,31 +81,20 @@ export class SiteLedger {
     world.flush();
   }
 
-  private access<T>(operation: () => T): T {
-    try {
-      return operation();
-    } catch (error) {
-      if (this.onFault !== undefined) {
-        this.onFault(error);
-      }
-      throw error;
-    }
-  }
-
   get bytes(): number[] {
-    return this.access(() => this.cells.map(row => row.siteStatus.byte));
+    return this.state.access(() => this.cells.map(row => row.siteStatus.byte));
   }
 
   byte(cell: number): number | undefined {
-    return this.access(() => this.cells[cell]?.siteStatus.byte);
+    return this.state.access(() => this.cells[cell]?.siteStatus.byte);
   }
 
   get palyarDestroyed(): number {
-    return this.access(() => this.session.factionCounts.palyar);
+    return this.state.access(() => this.session.factionCounts.palyar);
   }
 
   get mechanoidDestroyed(): number {
-    return this.access(() => this.session.factionCounts.mechanoid);
+    return this.state.access(() => this.session.factionCounts.mechanoid);
   }
 
   destroyed(cell: number): boolean {
@@ -159,13 +132,7 @@ export class SiteLedger {
   }
 
   strike(cell: number, options: StrikeOptions): SiteStrike {
-    return this.access(() =>
-      this.world.inSavepoint('siteStrike', () => {
-        const result = this.applyStrike(cell, options);
-        this.world.flush();
-        return result;
-      })
-    );
+    return this.state.commit(() => this.applyStrike(cell, options));
   }
 
   /// One shot arriving at one Site, in the order the Reference Build commits it.

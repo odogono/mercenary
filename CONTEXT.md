@@ -99,7 +99,7 @@ A numbered entry in a Damocles structure's association list that says which regi
 _Avoid_: Association group, region group
 
 **Carried Stack**:
-The ordered objects the player carries, most recently acquired first; its head is the object the panel names and the one a Drop removes. The player chooses that object by rotating the stack, so the next Drop is not a function of acquisition order.
+The ordered **Residents** the player carries. Targ keeps the oldest Resident first and adds each new Take at the end. A Drop removes the newest Resident by default or the selected Resident, preserving the order of the rest. In Damocles and Mercenary III, a Take puts the Resident at the head. The player can rotate the stack to choose which Resident the panel names and a Drop removes.
 _Avoid_: Ordered inventory, carry order, inventory list
 
 **Trading Post**:

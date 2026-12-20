@@ -1,10 +1,17 @@
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 
-import type { GameplaySession } from '../src/session/index.ts';
+import { BensonChannel } from '../src/benson/index.ts';
+import {
+  GameplaySession,
+  openingPlayer,
+  sessionContent
+} from '../src/session/index.ts';
 import { decodeSave, type SaveSnapshot } from '../src/session/save.ts';
+import { bensonPacing, flightModel } from '../src/settings/index.ts';
 import {
   SESSION_RESUME_STORAGE_KEY,
+  createSessionResumePersistence,
   readSessionResume,
   restoreSessionResume
 } from '../src/shell/resume.ts';
@@ -13,6 +20,8 @@ import {
   requiredSettings,
   saveEnvironment
 } from '../src/shell/session.ts';
+import { TextTable } from '../src/text/index.ts';
+import { World } from '../src/world/index.ts';
 import { residentSave, resumeStorage } from './fixtures/resident.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
@@ -23,6 +32,28 @@ const settings = requiredSettings(
 const environment = saveEnvironment(bundle, settings);
 const open = async (snapshot?: SaveSnapshot) =>
   (await createWalkabout(bundle, settings, snapshot, [])).session;
+
+const reverse = async (snapshot?: SaveSnapshot) => {
+  const world = new World(bundle);
+  const content = sessionContent(
+    world,
+    bundle,
+    flightModel(settings.flight, bundle.flight!, world.groundExtent)
+  );
+  const channel = new BensonChannel(
+    new TextTable(bundle.text!),
+    bensonPacing(settings)
+  );
+  return snapshot === undefined
+    ? GameplaySession.create(
+        content,
+        openingPlayer(),
+        channel,
+        undefined,
+        'reverse'
+      )
+    : GameplaySession.restore(content, channel, snapshot, undefined, 'reverse');
+};
 
 const take = (session: GameplaySession, slot: number) => {
   expect(session.takeObject(slot)).toEqual({
@@ -44,68 +75,169 @@ const dropped = (session: GameplaySession, slot: number, selected?: number) => {
   ]);
 };
 
-test('Targ preserves selected Drop, re-Take and tail order across a pre-ECS Resident Save and Session Resume', async () => {
-  const encoded = await residentSave('targ-resident');
-  const saved = decodeSave(encoded, environment).snapshot;
-  const sessions: GameplaySession[] = [];
-  try {
-    const live = await open();
-    sessions.push(live);
-    live.seedRandom(1n);
-    for (const slot of [25, 46, 20]) {
-      take(live, slot);
-    }
-    dropped(live, 46, 46);
-    sessions.push(await open(saved));
-    const resume = await restoreSessionResume(
-      readSessionResume(
-        resumeStorage(SESSION_RESUME_STORAGE_KEY, encoded),
-        environment
-      ),
-      open
-    );
-    if (resume.kind !== 'restored') {
-      throw new Error(JSON.stringify(resume));
-    }
-    sessions.push(resume.session);
-    for (const session of sessions) {
-      expect(session.captureSaveSnapshot()).toEqual(saved);
-      expect(session.snapshot.carriedStack).toEqual([25, 20]);
-      expect(session.residenceOf(46)).toEqual({
-        at: { x: 559_104, y: 0, z: 559_104 },
-        kind: 'surface'
-      });
-      expect(session.snapshot.objectFlags.get(46)).toBe(8);
-      expect(session.takeSettled().worldEvents).toEqual([]);
-      expect(session.reach('take', 46)).toEqual({
-        events: ['tone'],
-        outcome: { kind: 'took', slot: 46 }
-      });
-      expect(session.takeSettled().worldEvents).toEqual([
-        { kind: 'took', object: 46 }
-      ]);
-      expect(session.snapshot.objectFlags.get(46)).toBe(0x88);
-      expect(session.snapshot.carriedStack).toEqual([25, 20, 46]);
-      session.game = { ...session.game, mode: 'flying' };
-      const before = session.captureSaveSnapshot();
-      expect(session.drop()).toEqual({
-        events: [],
-        outcome: { kind: 'airborneRefused' }
-      });
-      expect(session.takeSettled().worldEvents).toEqual([]);
-      expect(session.captureSaveSnapshot()).toEqual(before);
-      session.game = { ...session.game, mode: 'grounded' };
-      dropped(session, 46);
-      dropped(session, 20);
-      expect(session.snapshot.carriedStack).toEqual([25]);
-      session.advance(1 / 60);
-    }
-    for (const restored of sessions.slice(1)) {
-      expect(restored.captureSaveSnapshot()).toEqual(
-        live.captureSaveSnapshot()
+test.each([
+  ['forward', open],
+  ['reverse', reverse]
+] as const)(
+  'Targ %s allocation preserves selected Drop, re-Take and tail order across a pre-ECS Resident Save and Session Resume',
+  async (_, start) => {
+    const encoded = await residentSave('targ-resident');
+    const saved = decodeSave(encoded, environment).snapshot;
+    const sessions: GameplaySession[] = [];
+    try {
+      const live = await start();
+      sessions.push(live);
+      live.seedRandom(1n);
+      for (const slot of [25, 46, 20]) {
+        take(live, slot);
+      }
+      dropped(live, 46, 46);
+      sessions.push(await start(saved));
+      const resume = await restoreSessionResume(
+        readSessionResume(
+          resumeStorage(SESSION_RESUME_STORAGE_KEY, encoded),
+          environment
+        ),
+        start
       );
+      if (resume.kind !== 'restored') {
+        throw new Error(JSON.stringify(resume));
+      }
+      sessions.push(resume.session);
+      for (const session of sessions) {
+        expect(session.captureSaveSnapshot()).toEqual(saved);
+        expect(session.snapshot.carriedStack).toEqual([25, 20]);
+        expect(session.residenceOf(46)).toEqual({
+          at: { x: 559_104, y: 0, z: 559_104 },
+          kind: 'surface'
+        });
+        expect(session.snapshot.objectFlags.get(46)).toBe(8);
+        expect(session.takeSettled().worldEvents).toEqual([]);
+        expect(session.reach('take', 46)).toEqual({
+          events: ['tone'],
+          outcome: { kind: 'took', slot: 46 }
+        });
+        expect(session.takeSettled().worldEvents).toEqual([
+          { kind: 'took', object: 46 }
+        ]);
+        expect(session.snapshot.objectFlags.get(46)).toBe(0x88);
+        expect(session.snapshot.carriedStack).toEqual([25, 20, 46]);
+        session.game = { ...session.game, mode: 'flying' };
+        const before = session.captureSaveSnapshot();
+        expect(session.drop()).toEqual({
+          events: [],
+          outcome: { kind: 'airborneRefused' }
+        });
+        expect(session.takeSettled().worldEvents).toEqual([]);
+        expect(session.captureSaveSnapshot()).toEqual(before);
+        session.game = { ...session.game, mode: 'grounded' };
+        dropped(session, 46);
+        dropped(session, 20);
+        expect(session.snapshot.carriedStack).toEqual([25]);
+        session.advance(1 / 60);
+      }
+      for (const restored of sessions.slice(1)) {
+        expect(restored.captureSaveSnapshot()).toEqual(
+          live.captureSaveSnapshot()
+        );
+      }
+    } finally {
+      await Promise.all(sessions.map(session => session.close()));
     }
+  }
+);
+
+test('one entity per slot owns placement and independent bits, the session stack references those entities', async () => {
+  const session = await reverse();
+  try {
+    const ecs = session['ecs'];
+    const rows = ecs.queryAll({
+      with: ['resident', 'objectFlags', 'placement']
+    });
+    const slots = new Set(session.content.objects.map(object => object.slot));
+    expect(rows.length).toBe(slots.size);
+    expect(new Set(rows.map(row => row.resident.slot))).toEqual(slots);
+    const before = session.snapshot;
+    take(session, 25);
+    take(session, 46);
+    const stack = ecs.queryAll({ with: ['carriedStack', 'factionCounts'] });
+    expect(stack).toHaveLength(1);
+    const ids = [25, 46].map(
+      slot => rows.find(row => row.resident.slot === slot)!.id
+    );
+    expect(stack[0]!.carriedStack.members).toEqual(ids);
+    const item = rows.find(row => row.resident.slot === 46)!;
+    expect(item.objectFlags.bits).toBe(8);
+    expect(session.snapshot.objectFlags.get(46)).toBe(0x88);
+    expect(before.carriedStack).toEqual([]);
+    expect(before.objectFlags.get(46)).toBe(8);
+    dropped(session, 46);
+    expect(session.residenceOf(46)).toEqual(item.placement.where);
   } finally {
-    await Promise.all(sessions.map(session => session.close()));
+    await session.close();
+  }
+});
+
+test.each(['Take', 'Drop', 'Boarding'])(
+  '%s rolls back on a failed flush and preserves the good checkpoint',
+  async operation => {
+    const session = await open();
+    try {
+      take(session, 25);
+      const before = session.snapshot;
+      let record: string | null = null;
+      const persistence = createSessionResumePersistence({
+        encode: () => JSON.stringify(session.captureSaveSnapshot()),
+        storage: {
+          getItem: () => record,
+          removeItem: () => {
+            record = null;
+          },
+          setItem: (_, value) => {
+            record = value;
+          }
+        }
+      });
+      persistence.dirty();
+      expect(persistence.checkpoint(true).kind).toBe('written');
+      const good = record;
+      const ecs = session['ecs'];
+      const flush = ecs.flush.bind(ecs);
+      ecs.flush = () => {
+        flush();
+        throw new Error('failed after Resident writes');
+      };
+      expect(() => {
+        if (operation === 'Take') {
+          session.takeObject(46);
+        } else if (operation === 'Drop') {
+          session.drop();
+        } else {
+          session.board(1);
+        }
+      }).toThrow('failed after Resident writes');
+      expect(session.snapshot).toEqual(before);
+      expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
+      expect(() => session.advance(1 / 60)).toThrow('Targ ECS stopped');
+      expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+      persistence.dirty();
+      expect(persistence.checkpoint(true).kind).toBe('failed');
+      expect(record).toBe(good);
+    } finally {
+      await session.close();
+    }
+  }
+);
+
+test('reading an unknown slot is harmless and Boarding it cannot create a Resident', async () => {
+  const session = await open();
+  try {
+    const before = session.snapshot;
+    expect(session.residenceOf(999)).toEqual({ kind: 'surface' });
+    expect(session.takeObject(999).outcome.kind).toBe('missing');
+    expect(() => session.board(999)).toThrow('Unknown Resident slot 999');
+    expect(session.snapshot).toEqual(before);
+  } finally {
+    await session.close();
   }
 });

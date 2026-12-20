@@ -55,6 +55,64 @@ bun test --timeout=30000 --only-failures test/{targ-resident,object-state,world-
 
 For each migration, repeat with reversed entity allocation and verify ordered effects and future behaviour. Keep identifiers in the fixtures independent of ECS entity IDs. Measure single Take and Drop costs separately from bulk placement and restoration. Record active engineering time separately from unattended checks for [#1360](https://github.com/odogono/mercenary/issues/1360).
 
+### Targ Resident migration
+
+Keep the Targ change independently mergeable. Revisit shared mechanisms when [Damocles #1358](https://github.com/odogono/mercenary/issues/1358) demonstrates which operations the Titles have in common.
+
+For [#1357](https://github.com/odogono/mercenary/issues/1357), give each distinct object slot one persistent Resident in the existing Gameplay Session World. Include sparse slots, Authored objects and reusable projectile slots. The first placement for a slot supplies its initial state. Reach considers every placement in content order. Shrine observations visit each slot once in first-placement order and exclude the boarded craft.
+
+Move Object Residence, object flags and the Carried Stack together. This includes placements for projectiles, attackers and scripted ships. Keep combat timers, velocity, flight, Occupancy and rendering with their current owners. Commit compound changes across owners atomically.
+
+#### Ownership and atomic changes
+
+Store stable slot identity, Object Residence and independently meaningful flags on each Resident. Use the slot lookup only to find entities. On the session entity, keep the Carried Stack as ordered entity references. In Targ, membership alone determines whether a Resident is carried. Project carried Residence and the carried bit from membership wherever the Title defines that bit. Preserve every unrelated flag. Remove the session’s mutable residence and flag maps and slot stack.
+
+Keep existing read fallbacks and gameplay refusals for unknown slots. An internal write outside the initial slot census is a programming error. Test that it cannot silently create a Resident.
+
+Let the outermost compound operation own one World savepoint. Nested Site and Resident writes join it. A projectile hit must commit the Site strike and the projectile’s removal together. Capture any required values before mutation, including a displaced craft’s pose for Boarding. Stage changes to player and combat state and hold success effects until commit, then publish them in gameplay order. A later operation in the same Step sees the completed change synchronously. A refusal may still produce its usual feedback.
+
+#### Compatibility and reactions
+
+Validate a Save before constructing the World, including agreement between stack membership, carried Residence and any defined carried bit. Preserve the existing format, slot ordering and saved stack order. Resolve stable slots to new entity references. An older Save may omit an entire Authored object, which starts at its initial placement. Restore without replaying World Events.
+
+Read live state through the typed World API. Project detached, slot-keyed collections and an ordered list of slots for Session Snapshots. Keep ECS entity IDs private.
+
+Preserve the existing observation boundaries and reaction batches under [ADR 0085](../adr/0085-record-completed-world-changes-and-settle-their-reactions.md). In the [Shrine regression](../../web/test/world-reactions.test.ts), moving the crystal away and back within one Step records lost then received. The first handler already sees the returned crystal. Assert both the event sequence and the state seen by handlers.
+
+#### Verification for #1357
+
+Inject failures between writes in tests for Take, Drop, Boarding and projectile impacts. Verify that the failed operation rolls back, publishes no success effects and leaves earlier completed operations intact. An unexpected ECS fault stops play and blocks Save and Session Resume writes, preserving the last good checkpoint under [ADR 0103](../adr/0103-adopt-odgn-ecs-across-the-titles.md).
+
+Use the unchanged Phase 2 fixtures with both allocation orders. Compare uninterrupted play, manual Save and Session Resume through subsequent actions and ordered effects. Check affected routes in development and published delivery. Reuse the [Phase 1 measurements and thresholds](ecs-site-ledger-verification.md), timing normal Take and Drop individually, bulk placement and restoration separately. Report active engineering effort apart from unattended runs.
+
+The original session and #1357 produced identical serialized command results, ordered effects, Session Snapshots and Save Snapshots in a seeded comparison. Take 25, 46 and 20, Drop 46, re-Take it, Drop twice, fetch each slot in content order, board craft 1 and fire over cell 0x23. Advance 120 frames at 60 Hz, restoring after frame 61. Use seed 1 with no Talk Scripts. The permanent [Resident tests](../../web/test/targ-resident.test.ts) retain the pre-migration Save and exercise both allocation orders.
+
+On 20 December 2026, 261 focused tests, 28 development browser tests and 15 Published Site tests passed. The [delivery check](../../web/e2e/ecs-delivery-check.ts) also exercised Take and selected Drop through the Shell Console in both builds. All 15 Targ playthroughs on almere, including both Unbroken Runs, matched the [Gap Ledger](../research/targ-solution-playthrough-ledger.json) across 80 ordered steps with no page errors. The full check on almere passed 3,800 tests and 14 tool tests. Six tests skipped without Blender 5.2 LTS. Restricted citations passed locally. The parallel local run timed out in 17 sequel files, all of which passed serially.
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), allow approximately 17 minutes of active agent work for this implementation, tests, benchmark investigation and notes. This excludes design discussion and human review. The remote playthroughs took about 80 minutes unattended and the full check took another four. Local tests and benchmark runs overlapped the playthroughs.
+
+#### Targ measurements, 20 December 2026
+
+Compare `d3c51e4b` with #1357 using the same [browser workloads](../../web/README.md#ecs-readiness) on an Apple M5, macOS 27.2.1, Bun 1.4.5, Chromium 151.0.7922.34 and `@odgn/ecs` 0.4.0. Copy the two changed benchmark modules from #1357 into a temporary export of the baseline. From each revision’s `web/`, run `PORT=<free> bun run bench:ecs --grep ' (targ|replacement|interactive Targ loading)$'` in five alternating pairs, starting with the baseline. Each column gives the median of five run medians or five single observations in milliseconds. The last column counts pairs where the increase exceeded 10%.
+
+| Work | Baseline | #1357 | Pairs above 10% |
+| --- | ---: | ---: | ---: |
+| Walk and turn Step | 0.01333 | 0.02000 | 5 |
+| Combat Step | 0.01274 | 0.01985 | 5 |
+| Session Snapshot | 0.00415 | 0.00459 | 2 |
+| Take by proximity | 0.01016 | 0.01914 | 5 |
+| Default Drop | 0.00820 | 0.01406 | 5 |
+| Place 43 objects | 0.3875 | 0.6375 | 5 |
+| Save capture | 1.54 | 1.55 | 0 |
+| Save restoration | 17.94 | 18.56 | 0 |
+| Cold opening | 199.2 | 189.2 | 1 |
+| Interactive New Game | 20.4 | 21.1 | 1 |
+| Interactive Load | 30.9 | 33.0 | 2 |
+
+Investigate the Step increase by repeating the five pairs with only `surfaceFlyby: bundle.endgame.surfaceFlyby` omitted from both temporary copies of [session content](../../web/src/session/index.ts). The walking gap fell from 0.00667 to 0.00333 ms and the combat gap from 0.00711 to 0.00289 ms. The permanent flyby commits a placement every outdoor substep. The remaining cost includes reading live components for Shrine observations and projecting detached maps. Keep live component references in the index and measure again before expanding per-frame writes.
+
+The slowest simulation Step across all five runs took 3.7 ms on the baseline and 1.8 ms on #1357. Both stayed within 16.7 ms. The median animation frame interval was 8.3 ms on both revisions. Both had occasional longer intervals, up to 41.7 and 34.3 ms respectively. Median live heap after 50 replacements rose from 14.88 to 14.97 MB. These measurements support proceeding with the per-frame cost under observation.
+
 ## First production change
 
 Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's Gameplay Session](../../web/src/session/index.ts). Give each of the 256 cells a stable identity. A Faction Reaction spends its identifier, so that identifier cannot identify the Site. Keep both faction counters independently of current destruction. The Anti Time Bomb can restore a Site without reversing the count.
