@@ -30,7 +30,6 @@ import {
 } from '../gameCore/index.ts';
 import {
   Interaction,
-  OUT_OF_THE_WORLD,
   SURFACE_ROOM,
   type Description,
   type InteractionAction,
@@ -104,6 +103,7 @@ import {
   type LiftJourneyState
 } from './liftJourney.ts';
 import { observationsOf, type SemanticObservations } from './observations.ts';
+import { TargResidents } from './residents.ts';
 import {
   decodeRandomState,
   encodeRandomState,
@@ -114,13 +114,14 @@ import {
   type ShipFieldColourPair,
   type ShipFieldPoint
 } from './shipField.ts';
-import { SiteLedger, openTargWorld, type TargWorld } from './sites.ts';
+import { SiteLedger } from './sites.ts';
 import {
   approachesAt,
   footprintsAt,
   surfaceRegions,
   type SurfaceRegion
 } from './surfaceRegions.ts';
+import { TargState, openTargWorld, type TargWorld } from './targWorld.ts';
 import {
   WorldEventLog,
   type WorldEvent,
@@ -776,9 +777,8 @@ export class GameplaySession {
   private doorwayTransition:
     (DoorwayTransitionState & { readonly departed: DepartedView }) | undefined;
   private liftBensonColour: number | undefined;
-  private residence = new Map<number, Residence>();
-  private objectFlags = new Map<number, number>();
-  private carriedStack: number[] = [];
+  private readonly residents: TargResidents;
+  private readonly state: TargState;
   /// The Benson Display, where messages play.
   benson: BensonChannel | undefined;
   /// The Talk Scripts, once `useTalkScripts` has loaded them (ADR 0080).
@@ -894,13 +894,13 @@ export class GameplaySession {
     player: PlayerState,
     benson?: BensonChannel,
     randomSeed = DEFAULT_SESSION_SEED,
-    siteOrder?: 'reverse'
+    allocationOrder?: 'reverse'
   ): Promise<GameplaySession> {
     return this.construct(
       ecs =>
         new GameplaySession(
           ecs,
-          siteOrder,
+          allocationOrder,
           null,
           content,
           player,
@@ -916,8 +916,8 @@ export class GameplaySession {
 
   protected constructor(
     private readonly ecs: TargWorld,
-    siteOrder: 'reverse' | undefined,
-    combat: SaveSnapshot['combat'],
+    allocationOrder: 'reverse' | undefined,
+    saved: SaveSnapshot | null,
     content: SessionContent,
     player: PlayerState,
     benson?: BensonChannel,
@@ -940,47 +940,38 @@ export class GameplaySession {
     }
     this.game = game;
     this.benson = benson;
+    this.state = new TargState(ecs, saved?.combat ?? null, cause => {
+      this.stopped = new Error(
+        `Targ ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
+        { cause }
+      );
+      throw this.stopped;
+    });
     if (content.sites !== undefined) {
       this.sites = new SiteLedger(
         ecs,
         content.sites,
-        combat,
-        siteOrder === 'reverse'
+        saved?.combat ?? null,
+        allocationOrder === 'reverse'
           ? [...content.sites.initialTable.keys()].reverse()
           : undefined,
-        cause => {
-          this.stopped = new Error(
-            `Targ ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
-            { cause }
-          );
-          throw this.stopped;
-        }
+        this.state
       );
     }
     const objectsBySlot = new Map<number, ObjectPlacement>();
     for (const object of content.objects) {
       if (!objectsBySlot.has(object.slot)) {
         objectsBySlot.set(object.slot, object);
-        const flags = object.stateFlags & 0xff;
-        this.objectFlags.set(object.slot, flags);
-        const carriedMask = this.carriedMask;
-        if (carriedMask !== undefined && (flags & carriedMask) !== 0) {
-          this.residence.set(object.slot, { kind: 'carried' });
-          this.carriedStack.push(object.slot);
-        } else if (object.room === OUT_OF_THE_WORLD) {
-          this.residence.set(object.slot, { kind: 'gone' });
-        } else if (
-          object.placement === 'surface' ||
-          object.room === SURFACE_ROOM
-        ) {
-          this.residence.set(object.slot, { kind: 'surface' });
-        } else {
-          this.residence.set(object.slot, { id: object.room, kind: 'room' });
-        }
       }
     }
-    this.carriedStack.sort((a, b) => a - b);
     this.objectsBySlot = objectsBySlot;
+    this.residents = new TargResidents(
+      this.state,
+      objectsBySlot,
+      content.interaction?.carriedMask ?? content.dropRules?.carriedMask ?? 0,
+      saved,
+      allocationOrder
+    );
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -993,10 +984,11 @@ export class GameplaySession {
     if (this.world.unsettled) {
       throw new Error('Settle World Events before capturing a Save');
     }
+    const residents = this.residents.snapshot();
     return {
       attackingShip: this.attackingShip,
       benson: this.benson?.captureSaveSnapshot() ?? null,
-      carriedStack: [...this.carriedStack],
+      carriedStack: residents.carriedStack,
       combat:
         this.sites === undefined
           ? null
@@ -1054,9 +1046,11 @@ export class GameplaySession {
               restingAltitude: this.liftJourney.restingAltitude,
               retainedBensonColour: this.liftBensonColour ?? null
             },
-      objectFlags: [...this.objectFlags.entries()].sort(([a], [b]) => a - b),
+      objectFlags: [...residents.objectFlags.entries()].sort(
+        ([a], [b]) => a - b
+      ),
       randomState: encodeRandomState(this.ownRandomState),
-      residence: [...this.residence.entries()].sort(([a], [b]) => a - b),
+      residence: [...residents.residence.entries()].sort(([a], [b]) => a - b),
       rewired: [...this.rewired.entries()].sort(([a], [b]) => a - b),
       shipInbound: this.shipInbound,
       talk: this.talk?.captureSaveSnapshot() ?? null
@@ -1101,7 +1095,7 @@ export class GameplaySession {
       readonly options?: TargTalkHostOptions;
       readonly scripts: readonly TargTalkScript[];
     },
-    siteOrder?: 'reverse'
+    allocationOrder?: 'reverse'
   ): Promise<GameplaySession> {
     validateSnapshotReferences(content, snapshot);
     if ((benson === undefined) !== (snapshot.benson === null)) {
@@ -1116,8 +1110,8 @@ export class GameplaySession {
     return this.construct(ecs => {
       const session = new GameplaySession(
         ecs,
-        siteOrder,
-        snapshot.combat,
+        allocationOrder,
+        snapshot,
         content,
         snapshot.game.player,
         restoredBenson,
@@ -1130,7 +1124,6 @@ export class GameplaySession {
         room: snapshot.game.room ?? undefined,
         touchdown: snapshot.game.touchdown ?? undefined
       };
-      session.carriedStack = [...snapshot.carriedStack];
       session.credits = snapshot.credits;
       session.endingPhase = snapshot.endingPhase;
       session.attackingShip = snapshot.attackingShip;
@@ -1153,12 +1146,6 @@ export class GameplaySession {
           content.endingField,
           snapshot.ending.field
         );
-      }
-      for (const [slot, flags] of snapshot.objectFlags) {
-        session.objectFlags.set(slot, flags);
-      }
-      for (const [slot, residence] of snapshot.residence) {
-        session.residence.set(slot, residence);
       }
       session.rewired = new Map(snapshot.rewired);
       session.ownRandomState = decodeRandomState(snapshot.randomState);
@@ -1266,7 +1253,7 @@ export class GameplaySession {
     if (this.liftJourney !== undefined) {
       return this.liftBensonColour;
     }
-    if (!this.carriedStack.includes(detector.slot)) {
+    if (!this.residents.carries(detector.slot)) {
       return undefined;
     }
     if (
@@ -1303,49 +1290,26 @@ export class GameplaySession {
   }
 
   residenceOf(slot: number): Residence {
-    const known = this.residence.get(slot);
-    if (known !== undefined) {
-      return known;
-    }
-    const object = this.objectsBySlot.get(slot);
-    if (object === undefined) {
-      return { kind: 'surface' };
-    }
-    return locationFromHost(object.room);
+    return this.residents.where(slot) ?? { kind: 'surface' };
   }
 
-  private get carriedMask(): number | undefined {
-    return (
-      this.content.interaction?.carriedMask ??
-      this.content.dropRules?.carriedMask
-    );
-  }
-
-  /// What reaching sees of the world (#907).
   private get reachable(): Reach {
     return {
       boarded:
         this.occupancy.kind === 'aboard' ? this.occupancy.slot : undefined,
-      carriedCount: this.carriedStack.length,
-      carries: slot => this.carriedStack.includes(slot),
-      flags: slot => this.objectFlags.get(slot) ?? 0
+      carriedCount: this.residents.stack.length,
+      carries: slot => this.residents.carries(slot),
+      flags: slot => this.residents.flags(slot)
     };
   }
 
   /// Carries out a Take or Boarding that reaching decided on.
-  private carryOut(outcome: Outcome, carriedMask: number): void {
+  private carryOut(outcome: Outcome): void {
     if (outcome.kind === 'took') {
-      this.carriedStack.push(outcome.slot);
-      this.objectFlags.set(
-        outcome.slot,
-        (this.objectFlags.get(outcome.slot) ?? 0) | carriedMask
-      );
-      this.residence.set(outcome.slot, { kind: 'carried' });
+      this.residents.take(outcome.slot);
     } else if (outcome.kind === 'boarded') {
+      this.residents.place(outcome.slot, { kind: 'gone' });
       this.game = { ...this.game, craft: outcome.slot };
-      this.residence.set(outcome.slot, { kind: 'gone' });
-    } else {
-      return;
     }
   }
 
@@ -1364,7 +1328,7 @@ export class GameplaySession {
       const candidates = this.content.objects
         .filter(object => only === undefined || object.slot === only)
         .filter(object =>
-          isDrawable(object, this.location, this.residence.get(object.slot))
+          isDrawable(object, this.location, this.residents.where(object.slot))
         )
         .map(object => {
           const where = this.residenceOf(object.slot);
@@ -1384,7 +1348,7 @@ export class GameplaySession {
         candidates,
         this.reachable
       );
-      this.carryOut(outcome, interaction.carriedMask);
+      this.carryOut(outcome);
       const events: PresentationEvent[] = [];
       if (outcome.kind === 'took' || outcome.kind === 'boarded') {
         events.push('tone');
@@ -1409,7 +1373,7 @@ export class GameplaySession {
             );
           }
         }
-        const flags = this.objectFlags.get(outcome.slot) ?? 0;
+        const flags = this.residents.flags(outcome.slot);
         this.describe(interaction.description(outcome.slot, flags));
       } else if (outcome.kind === 'tooHeavy') {
         this.show(interaction.tooHeavyMessage);
@@ -1446,10 +1410,10 @@ export class GameplaySession {
         [{ position, slot }],
         this.reachable
       );
-      this.carryOut(outcome, interaction.carriedMask);
+      this.carryOut(outcome);
       switch (outcome.kind) {
         case 'took': {
-          const flags = this.objectFlags.get(slot) ?? 0;
+          const flags = this.residents.flags(slot);
           this.describe(interaction.description(slot, flags));
           return { events: ['tone'], outcome };
         }
@@ -1495,7 +1459,7 @@ export class GameplaySession {
       if (this.airborneRefusesDrop()) {
         return { events: [], outcome: { kind: 'airborneRefused' } };
       }
-      this.residence.set(slot, this.dropResidence());
+      this.residents.place(slot, this.dropResidence());
       return { events: ['tone'], outcome: { kind: 'fetched', slot } };
     });
   }
@@ -1519,7 +1483,7 @@ export class GameplaySession {
     // Left where the player stands: in the current Room when underground,
     // on the surface otherwise. The recovered route boards craft 7 in room 5
     // and must be able to step out without teleporting it away.
-    this.residence.set(
+    this.residents.place(
       slot,
       this.location.kind === 'room'
         ? {
@@ -1621,7 +1585,7 @@ export class GameplaySession {
         const access = underground.lift.access;
         if (
           entrance.room === access.restrictedRoom &&
-          !this.carriedStack.includes(access.passSlot)
+          !this.residents.carries(access.passSlot)
         ) {
           this.show(access.refusalMessage);
           return undefined;
@@ -1984,39 +1948,24 @@ export class GameplaySession {
       if (!this.objectsBySlot.has(slot)) {
         throw new Error(`Cannot carry missing object slot ${slot}`);
       }
-      if (!this.carriedStack.includes(slot)) {
-        this.carriedStack.push(slot);
-      }
-      this.residence.set(slot, { kind: 'carried' });
-      const mask = this.carriedMask;
-      if (mask !== undefined) {
-        this.objectFlags.set(slot, (this.objectFlags.get(slot) ?? 0) | mask);
-      }
+      this.residents.take(slot);
     });
   }
 
   drop(selectedSlot?: number): DropResult {
     return this.change(() => {
-      const slot = selectedSlot ?? this.carriedStack.at(-1);
+      const slot = selectedSlot ?? this.residents.stack.at(-1);
       if (slot === undefined) {
         return { events: [], outcome: { kind: 'emptyInventory' } };
       }
-      const carriedIndex = this.carriedStack.indexOf(slot);
-      if (carriedIndex === -1) {
+      const held = this.residents.carries(slot);
+      if (!held) {
         throw new Error(`Cannot drop object slot ${slot} that is not carried`);
       }
       if (this.airborneRefusesDrop()) {
         return { events: [], outcome: { kind: 'airborneRefused' } };
       }
-      const mask = this.carriedMask ?? 0;
-      const flags = (this.objectFlags.get(slot) ?? 0) & ~mask & 0xff;
-      const where = this.dropResidence();
-      this.carriedStack = [
-        ...this.carriedStack.slice(0, carriedIndex),
-        ...this.carriedStack.slice(carriedIndex + 1)
-      ];
-      this.objectFlags.set(slot, flags);
-      this.residence.set(slot, where);
+      this.residents.place(slot, this.dropResidence());
       return { events: ['tone'], outcome: { kind: 'dropped', slot } };
     });
   }
@@ -2025,12 +1974,12 @@ export class GameplaySession {
     const exemption = this.content.dropRules?.carriedExemptionSlot;
     return (
       this.game.mode === 'flying' &&
-      (exemption === undefined || !this.carriedStack.includes(exemption))
+      (exemption === undefined || !this.residents.carries(exemption))
     );
   }
 
   /// Where a Drop puts an object: at the player, on the storey they stand on.
-  private dropResidence(): Residence {
+  private dropResidence(): Extract<Residence, { kind: 'room' | 'surface' }> {
     const position = this.game.player.position;
     const at = {
       x: position.x,
@@ -2071,6 +2020,10 @@ export class GameplaySession {
       );
       const rate = this.content.flight?.limits.referenceFrameRate ?? 1;
       const speed = rules.speedPerFrame * rate;
+      this.residents.place(rules.effectSlot, {
+        at: { ...this.game.player.position },
+        kind: 'surface'
+      });
       this.playerShot = {
         secondsLeft: rules.lifecycleFrames / rate,
         velocity: {
@@ -2079,10 +2032,6 @@ export class GameplaySession {
           z: direction.z * speed
         }
       };
-      this.residence.set(rules.effectSlot, {
-        at: { ...this.game.player.position },
-        kind: 'surface'
-      });
       return {
         events: [{ fire: { sound: rules.sound } }],
         outcome: { kind: 'fired' }
@@ -2093,8 +2042,8 @@ export class GameplaySession {
   board(slot: number): void {
     return this.change(() => {
       // Free Look does not come aboard: the craft keeps the view's own pitch.
+      this.residents.place(slot, { kind: 'gone' });
       this.recentreLook();
-      this.residence.set(slot, { kind: 'gone' });
       if (this.content.flight === undefined) {
         this.game = { ...this.game, craft: slot };
         return;
@@ -2228,7 +2177,7 @@ export class GameplaySession {
 
   private portFlag(slot: number, change: (flags: number) => number): void {
     this.portObject(slot);
-    this.objectFlags.set(slot, change(this.objectFlags.get(slot) ?? 0));
+    this.residents.setFlags(slot, change(this.residents.flags(slot)));
   }
 
   /// Sets the credits or the Attack State outright, as a scenario or a test
@@ -2255,11 +2204,10 @@ export class GameplaySession {
     const flag = this.portFlag.bind(this);
     return {
       arm: slot => flag(slot, flags => flags | STARTS_TALK),
-      armed: slot =>
-        ((this.objectFlags.get(object(slot)) ?? 0) & STARTS_TALK) !== 0,
+      armed: slot => (this.residents.flags(object(slot)) & STARTS_TALK) !== 0,
       boarded: () =>
         this.occupancy.kind === 'aboard' ? this.occupancy.slot : undefined,
-      carries: slot => this.carriedStack.includes(object(slot)),
+      carries: slot => this.residents.carries(object(slot)),
       credits: () => this.credits,
       destroyed: cell => this.sites?.destroyed(cell) ?? false,
       disarm: slot => flag(slot, flags => flags & ~DISARMED & 0xff),
@@ -2267,7 +2215,7 @@ export class GameplaySession {
         this.endingPhase = 1;
       },
       fix: slot => flag(slot, flags => flags | FIXED),
-      fixed: slot => ((this.objectFlags.get(object(slot)) ?? 0) & FIXED) !== 0,
+      fixed: slot => (this.residents.flags(object(slot)) & FIXED) !== 0,
       here: () => this.semanticLocation,
       lies: slot => {
         const where = this.residenceOf(object(slot));
@@ -2288,10 +2236,10 @@ export class GameplaySession {
               throw new Error(`the world has no Room ${to.id}`);
             }
             if (where.kind !== 'room' || where.id !== to.id) {
-              this.residence.set(slot, { id: to.id, kind: 'room' });
+              this.residents.place(slot, { id: to.id, kind: 'room' });
             }
           } else if (where.kind !== 'surface') {
-            this.residence.set(slot, { kind: 'surface' });
+            this.residents.place(slot, { kind: 'surface' });
           }
         }),
       pay: amount => this.addCredits(amount),
@@ -2390,7 +2338,7 @@ export class GameplaySession {
   private seeWorld(): WorldSeen {
     const occupancy = this.occupancy;
     return {
-      carried: [...this.carriedStack],
+      carried: this.residents.stack,
       craft: occupancy.kind === 'aboard' ? occupancy.slot : undefined,
       location: this.location,
       ...this.regionsSeen(occupancy.kind === 'aboard' ? occupancy.slot : -1)
@@ -2406,18 +2354,13 @@ export class GameplaySession {
       return { inside: [], lying: [], near: [] };
     }
     const lying: [number, string][] = [];
-    for (const [slot, placed] of this.objectsBySlot) {
-      const where = this.residenceOf(slot);
-      if (where.kind !== 'surface' || slot === boarded) {
-        continue;
+    this.residents.forEachSurface((slot, position) => {
+      if (slot !== boarded) {
+        for (const region of footprintsAt(this.regions, position)) {
+          lying.push([slot, region]);
+        }
       }
-      for (const region of footprintsAt(
-        this.regions,
-        where.at ?? placed.origin
-      )) {
-        lying.push([slot, region]);
-      }
-    }
+    });
     if (this.location.kind !== 'surface') {
       return { inside: [], lying, near: [] };
     }
@@ -2496,7 +2439,7 @@ export class GameplaySession {
     // it down mid-flight takes the rates away again.
     const powerampSlot = terminal ? undefined : this.content.powerampSlot;
     if (powerampSlot !== undefined) {
-      const fitted = this.carriedStack.includes(powerampSlot);
+      const fitted = this.residents.carries(powerampSlot);
       if (fitted !== this.game.poweramp) {
         this.game = { ...this.game, poweramp: fitted };
       }
@@ -2723,11 +2666,16 @@ export class GameplaySession {
       const cell = this.cellAt(at, sites);
       const player = this.cellAt(this.game.player.position, sites);
       if (cell !== undefined) {
-        const changes = this.sites.impact(cell, {
-          playerCell: player ?? -1,
-          restorationCarried: this.carriedStack.includes(sites.restorationSlot)
+        const ledger = this.sites;
+        const changes = this.state.commit(() => {
+          const result = ledger.impact(cell, {
+            playerCell: player ?? -1,
+            restorationCarried: this.residents.carries(sites.restorationSlot)
+          });
+          this.removeShot();
+          return result;
         });
-        this.removeShot();
+        this.playerShot = undefined;
         this.impact = {
           cell,
           secondsLeft:
@@ -2748,12 +2696,15 @@ export class GameplaySession {
       if (!this.hitObject(slot, at, hits)) {
         continue;
       }
+      this.state.commit(() => {
+        this.residents.place(slot, { kind: 'gone' });
+        this.removeShot();
+      });
+      this.playerShot = undefined;
       events.push({ impact: { sound: hits.sound } });
       if (hits.clearsAttackState && this.benson !== undefined) {
         this.attackingShip = false;
       }
-      this.residence.set(slot, { kind: 'gone' });
-      this.removeShot();
       this.world.raise({ kind: 'struck', object: slot });
       // The first target announces itself; the Talk Scripts answer the
       // second, from its World Event.
@@ -2772,7 +2723,7 @@ export class GameplaySession {
     at: Vector3,
     hits: EndgameObjectHits
   ): boolean {
-    const where = this.residence.get(slot);
+    const where = this.residents.where(slot);
     if (where === undefined || where.kind !== 'surface') {
       return false;
     }
@@ -2793,9 +2744,8 @@ export class GameplaySession {
   /// Takes the Player Projectile out of the air.
   private removeShot(): void {
     const slot = this.content.fire?.effectSlot;
-    this.playerShot = undefined;
     if (slot !== undefined) {
-      this.residence.set(slot, { kind: 'gone' });
+      this.residents.place(slot, { kind: 'gone' });
     }
   }
 
@@ -2816,7 +2766,7 @@ export class GameplaySession {
 
   /// Where an object is, if it is anywhere a shot could reach it.
   private surfacePlaceOf(slot: number): Vector3 | undefined {
-    const where = this.residence.get(slot);
+    const where = this.residents.where(slot);
     if (where === undefined || where.kind !== 'surface') {
       return undefined;
     }
@@ -2829,7 +2779,7 @@ export class GameplaySession {
   /// it decides where the slot should be, which is how an attacker that has not
   /// been sent for yet still has somewhere to be sent from.
   private placeOf(slot: number): Vector3 | undefined {
-    const where = this.residence.get(slot);
+    const where = this.residents.where(slot);
     const at = where !== undefined && 'at' in where ? where.at : undefined;
     return at ?? this.objectsBySlot.get(slot)?.origin;
   }
@@ -2861,7 +2811,7 @@ export class GameplaySession {
       if (at === undefined) {
         return;
       }
-      this.residence.set(slot, {
+      this.residents.place(slot, {
         at: {
           x: at.x + velocity.x * seconds,
           y: at.y + velocity.y * seconds,
@@ -2877,11 +2827,11 @@ export class GameplaySession {
     if (shot !== undefined) {
       const secondsLeft = shot.secondsLeft - seconds;
       if (secondsLeft <= 1e-9) {
+        this.residents.place(rules.inboundSlot, { kind: 'gone' });
         this.hostileShot = undefined;
-        this.residence.set(rules.inboundSlot, { kind: 'gone' });
       } else {
-        this.hostileShot = { ...shot, secondsLeft };
         drift(rules.inboundSlot, shot.velocity);
+        this.hostileShot = { ...shot, secondsLeft };
       }
     }
     return;
@@ -2930,7 +2880,7 @@ export class GameplaySession {
     if (!near) {
       // Too far to shoot: turn toward the player and close the distance. This
       // is also what brings an attacker into the world in the first place.
-      this.residence.set(rules.attackingSlot, {
+      this.residents.place(rules.attackingSlot, {
         at: attacker,
         kind: 'surface'
       });
@@ -2946,14 +2896,14 @@ export class GameplaySession {
     }
     if (this.hostileShot === undefined) {
       // In range and nothing in the air: shoot, from where the attacker is.
+      this.residents.place(rules.inboundSlot, {
+        at: attacker,
+        kind: 'surface'
+      });
       this.hostileShot = {
         secondsLeft: rules.inboundLifecycleFrames / this.frameRate,
         velocity: this.aimPerSecond(attacker, rules.inboundAimShift)
       };
-      this.residence.set(rules.inboundSlot, {
-        at: attacker,
-        kind: 'surface'
-      });
       events.push({ impact: { sound: rules.inboundSound } });
       return events;
     }
@@ -2969,6 +2919,11 @@ export class GameplaySession {
     if (!struck) {
       return events;
     }
+    this.state.commit(() => {
+      for (const slot of rules.captureRemovesSlots) {
+        this.residents.place(slot, { kind: 'gone' });
+      }
+    });
     // The hit. A craft is lost and said to be lost; on foot there is nothing to
     // lose and nothing to say. Either way the encounter ends and play does not.
     this.world.raise({
@@ -2982,9 +2937,6 @@ export class GameplaySession {
     events.push({ impact: { sound: rules.hitSound } });
     if (rules.captureClearsAttackingShip && this.benson !== undefined) {
       this.attackingShip = false;
-    }
-    for (const slot of rules.captureRemovesSlots) {
-      this.residence.set(slot, { kind: 'gone' });
     }
     this.hostileShot = undefined;
     this.attackerVelocity = undefined;
@@ -3005,8 +2957,8 @@ export class GameplaySession {
     }
     const secondsLeft = shot.secondsLeft - seconds;
     if (secondsLeft <= 1e-9) {
+      this.residents.place(rules.effectSlot, { kind: 'gone' });
       this.playerShot = undefined;
-      this.residence.set(rules.effectSlot, { kind: 'gone' });
       return;
     }
     const at = this.surfacePlaceOf(rules.effectSlot);
@@ -3021,8 +2973,8 @@ export class GameplaySession {
       y: at.y + shot.velocity.y * seconds,
       z: at.z + shot.velocity.z * seconds
     };
+    this.residents.place(rules.effectSlot, { at: next, kind: 'surface' });
     this.playerShot = { ...shot, secondsLeft };
-    this.residence.set(rules.effectSlot, { at: next, kind: 'surface' });
     events.push(...this.resolveShot(next));
     return;
   }
@@ -3084,7 +3036,7 @@ export class GameplaySession {
     if (at === undefined) {
       return;
     }
-    this.residence.set(rules.slot, {
+    this.residents.place(rules.slot, {
       at: {
         ...at,
         z: (at.z + rules.stepPerFrame * this.frameRate * seconds) % rules.wrapAt
@@ -3154,19 +3106,20 @@ export class GameplaySession {
       this.deliverySeconds = undefined;
       return;
     }
-    if ((state & rules.acceptedMask) !== 0) {
-      this.shipInbound = rules.descendingValue;
-      this.deliverySeconds = 0;
-    }
-    this.deliverySeconds = (this.deliverySeconds ?? 0) + seconds;
+    const accepted = (state & rules.acceptedMask) !== 0;
+    const elapsed = (accepted ? 0 : (this.deliverySeconds ?? 0)) + seconds;
     const track = descentTrack(rules);
-    const step = Math.floor(this.deliverySeconds * rate + 1e-9);
+    const step = Math.floor(elapsed * rate + 1e-9);
     const altitude = track[Math.min(step, track.length - 1)]!;
     const { initialisation: start } = rules;
-    this.residence.set(rules.slot, {
+    this.residents.place(rules.slot, {
       at: { x: start.x, y: altitude << 8, z: start.z },
       kind: 'surface'
     });
+    this.deliverySeconds = elapsed;
+    if (accepted) {
+      this.shipInbound = rules.descendingValue;
+    }
     if (altitude === 0) {
       this.shipInbound = rules.inactiveValue;
       this.deliverySeconds = undefined;
@@ -3209,19 +3162,20 @@ export class GameplaySession {
             mover: this.game.mover,
             palyarDestroyed: sites?.palyarDestroyed ?? 0
           };
+    const residents = this.residents.snapshot();
     return observationsOf({
       attackingShip: this.attackingShip,
-      carriedStack: this.carriedStack,
+      carriedStack: residents.carriedStack,
       ...(combat === undefined ? {} : { combat }),
       benson: this.benson,
       colonyCraftFlag: this.game.colonyCraftFlag,
       credits: this.credits,
       endingPhase: this.endingPhase,
       location: this.location,
-      objectFlags: this.objectFlags,
+      objectFlags: residents.objectFlags,
       occupancy: this.occupancy,
       position: this.game.player.position,
-      residence: this.residence,
+      residence: residents.residence,
       shipInbound: this.shipInbound
     });
   }
@@ -3234,10 +3188,11 @@ export class GameplaySession {
     const bensonColour = this.bensonColour;
     const liftIndex =
       journey === undefined ? undefined : liftPhaseIndex(journey);
+    const residents = this.residents.snapshot();
     return {
       ...(bensonColour === undefined ? {} : { bensonColour }),
       bensonMessage: this.benson?.messagePresentation,
-      carriedStack: [...this.carriedStack],
+      carriedStack: residents.carriedStack,
       core: {
         poweramp: this.game.poweramp,
         stepInterlock: this.game.stepInterlock,
@@ -3307,10 +3262,10 @@ export class GameplaySession {
             }
           }),
       mode: this.game.mode,
-      objectFlags: new Map(this.objectFlags),
+      objectFlags: residents.objectFlags,
       occupancy: this.occupancy,
       player: this.game.player,
-      residence: this.sceneResidence,
+      residence: residents.residence,
       throttle: this.game.throttle,
       throttleNotch: this.throttleNotch,
       worldFlipped: this.game.worldFlipped
@@ -3323,10 +3278,6 @@ export class GameplaySession {
   /// so there is no second copy to keep in step.
   get ending(): EndingState {
     return endingStateOf(this.endingPhase);
-  }
-
-  private get sceneResidence(): Map<number, Residence> {
-    return new Map(this.residence);
   }
 
   get throttleNotch(): number {

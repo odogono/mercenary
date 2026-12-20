@@ -192,6 +192,30 @@ export const verifyEcsBrowserDelivery = async (
     }
   });
 
+  // Exercise the actual Targ session under both import maps. A selected
+  // Drop must leave the other Resident carried.
+  if (routePath === `${basePrefix}/`) {
+    await expect(page.locator('#game-surface')).toHaveAttribute(
+      'data-state',
+      'ready'
+    );
+    await page.keyboard.press('`');
+    const input = page.locator('#console-input');
+    const log = page.locator('#console-log');
+    for (const [command, response] of [
+      ['get 25', 'took object 25'],
+      ['get 46', 'took object 46'],
+      ['drop 25', 'dropped (25)'],
+      ['get 46', 'object 46 is already carried'],
+      ['drop 46', 'dropped (46)'],
+      ['inventory', 'inventory is empty']
+    ] as const) {
+      await input.fill(command);
+      await input.press('Enter');
+      await expect(log).toContainText(response);
+    }
+  }
+
   expect(failures).toEqual([]);
   expect(ecsPaths.has(`${expectedPrefix}index.js`)).toBe(true);
   expect(ecsPaths.has(`${expectedPrefix}world/index.js`)).toBe(true);

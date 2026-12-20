@@ -10,7 +10,12 @@ import type { SaveSnapshot } from '../src/session/save.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
-import { combatWorkload, replacements, sweep } from './targ-benchmark.ts';
+import {
+  combatWorkload,
+  replacements,
+  residentWorkload,
+  sweep
+} from './targ-benchmark.ts';
 
 const core = createCore();
 const required = async (path: string) => {
@@ -158,7 +163,12 @@ const prepare = async () => {
     ...targ,
     async batch() {
       const timing = targ.batch();
-      return { ...timing, ...(await sweep(rules)), ...(await combat()) };
+      return {
+        ...timing,
+        ...(await sweep(rules)),
+        ...(await combat()),
+        ...(await residentWorkload(bundle, settings))
+      };
     }
   };
 };

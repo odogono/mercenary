@@ -112,6 +112,34 @@ describe('a shot that reaches the city', () => {
     await session.close();
   });
 
+  test('a failure removing the projectile rolls back the Site strike and withholds the impact', async () => {
+    const session = await overCell(mechanoidCell);
+    try {
+      session.fire();
+      session.takeSettled();
+      const before = session.observations().observations;
+      const residents = session['residents'];
+      const place = residents.place.bind(residents);
+      residents.place = (slot, where) => {
+        place(slot, where);
+        if (slot === rules.projectileSlot && where.kind === 'gone') {
+          throw new Error('failed removing shot');
+        }
+      };
+      expect(() => session.advance(1 / 20)).toThrow('failed removing shot');
+      const after = session.observations().observations;
+      expect(after['destroyedCells']).toEqual(before['destroyedCells']);
+      expect(after['mechanoidDestroyed']).toEqual(before['mechanoidDestroyed']);
+      expect(session.residenceOf(rules.projectileSlot).kind).toBe('surface');
+      expect(session['playerShot']).toBeDefined();
+      expect(session['impact']).toBeUndefined();
+      expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
+      expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+    } finally {
+      await session.close();
+    }
+  });
+
   test('destroys the Site it lands on and asks for the impact', async () => {
     const session = await overCell(mechanoidCell);
 
