@@ -2,7 +2,16 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 
 import { readErisPresentation } from '../src/damocles/documents.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
-import { type DamoclesSaveSnapshot } from '../src/damocles/save.ts';
+import {
+  DAMOCLES_RESUME_STORAGE_KEY,
+  openDamoclesResume,
+  readDamoclesResume
+} from '../src/damocles/resume.ts';
+import {
+  damoclesSaveIdentity,
+  decodeDamoclesSave,
+  type DamoclesSaveSnapshot
+} from '../src/damocles/save.ts';
 import {
   DamoclesSession,
   type DamoclesContent
@@ -12,11 +21,13 @@ import {
   parseDamoclesStrings,
   presentedText
 } from '../src/damocles/strings.ts';
+import { presentationIdentity } from '../src/damocles/title.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
-import { initialDamoclesSaveScript } from './damocles-story.ts';
+import { comparable, initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
+import { residentSave, resumeStorage } from './fixtures/resident.ts';
 
 let loaded: DamoclesContent;
 
@@ -40,7 +51,9 @@ beforeAll(async () => {
     documents: await damoclesDocuments(),
     models: modelsOf(catalogue),
     poses: await arrivalPoses(),
-    presentationSha256: 'test',
+    presentationSha256: await presentationIdentity([
+      await Bun.file('damocles/eris.json').text()
+    ]),
     strings: parseDamoclesStrings(stringsValue),
     surface: erisSurfaceFrom(catalogue, modelsOf(catalogue), doc)
   };
@@ -582,7 +595,7 @@ describe('ordinary Eris limo-key take and drop', () => {
     ).toBe('surface');
   });
 
-  test('derives capacity and round-trips the BRIEFCASE overflow store', () => {
+  test('derives capacity and round-trips the BRIEFCASE overflow store', async () => {
     const session = dynamicAtOrigin('object-slot-108', [
       'object-slot-92',
       'object-slot-178'
@@ -642,47 +655,95 @@ describe('ordinary Eris limo-key take and drop', () => {
     });
     expect(overflow.drop()).toEqual({ kind: 'refused' });
     expect(overflow.snapshot.message?.id).toBe('system-string-1');
-    const pendingRestored = new DamoclesSession(
-      loaded,
-      overflow.captureResume()
+    const encoded = await residentSave('damocles-resident');
+    const identity = damoclesSaveIdentity(
+      loaded.catalogue,
+      loaded.presentationSha256
     );
-    expect(pendingRestored.captureResume().pendingBriefcaseDrop).toEqual({
-      head: 'object-slot-108',
-      residence: {
-        body: 'body-11',
-        kind: 'surface',
-        // No structure is bound at the Body origin, so the zone is 0 over the authored 4.
-        placementClass: 0,
-        position: { x: 0, y: 0, z: 0 }
-      }
+    const saved = decodeDamoclesSave(encoded, identity, loaded).snapshot;
+    const manual = new DamoclesSession(loaded, saved);
+    const resumed = await openDamoclesResume(
+      readDamoclesResume(
+        resumeStorage(DAMOCLES_RESUME_STORAGE_KEY, encoded),
+        identity,
+        loaded
+      ),
+      loaded
+    );
+    expect(resumed.read.kind).toBe('restored');
+    const sessions = [overflow, manual, resumed.session];
+    for (const current of sessions) {
+      expect(comparable(current.captureResume())).toEqual(comparable(saved));
+      expect(current.snapshot.carried).toEqual(carried);
+    }
+    // The refusal already happened. Restoring must not repeat its presentation.
+    expect(overflow.drainEffects()).toEqual([shown('system-string-1')]);
+    expect(resumed.session.drainEffects()).toEqual([]);
+    expect(manual.drainEffects()).toEqual([]);
+    const continuations = sessions.map(current => {
+      expect(current.captureResume().pendingBriefcaseDrop).toEqual({
+        head: 'object-slot-108',
+        residence: {
+          body: 'body-11',
+          kind: 'surface',
+          placementClass: 0,
+          position: { x: 0, y: 0, z: 0 }
+        }
+      });
+      current.intent = { ...current.intent, walk: 1 };
+      current.advance(200 / 50);
+      current.intent = { ...current.intent, walk: 0 };
+      const movedPose = current.snapshot.pose.position;
+      expect(movedPose.z).toBeGreaterThan(0);
+
+      // Let each label finish scrolling before the next command.
+      expect(current.rotateForward()).toEqual({ kind: 'rotated' });
+      expect(current.snapshot.carried).toEqual([
+        ...carried.slice(1),
+        carried[0]!
+      ]);
+      current.advance(16 / 50);
+      expect(current.snapshot.inventoryLabel).toBe('SUNSHADE');
+      expect(current.rotateBackward()).toEqual({ kind: 'rotated' });
+      expect(current.snapshot.carried).toEqual(carried);
+      current.advance(16 / 50);
+      expect(current.snapshot.inventoryLabel).toBe('BRIEFCASE');
+
+      expect(current.drop()).toEqual({ kind: 'dropped' });
+      expect(current.snapshot.residence).toContainEqual({
+        instance: 'object-slot-108',
+        residence: {
+          body: 'body-11',
+          kind: 'surface',
+          placementClass: 0,
+          position: { x: movedPose.x, y: 0, z: movedPose.z }
+        }
+      });
+      expect(current.snapshot.carried).toEqual(carried.slice(1, 10));
+      expect(current.snapshot.briefcaseStore).toEqual(carried.slice(10));
+      const split = current.captureResume();
+      expect(
+        new DamoclesSession(loaded, split).snapshot.briefcaseStore
+      ).toEqual(carried.slice(10));
+      current.advance(16 / 50);
+      expect(current.take()).toEqual({ kind: 'took' });
+      expect(current.snapshot.carried).toEqual(carried);
+      expect(current.snapshot.briefcaseStore).toEqual([]);
+      return {
+        after: comparable(current.captureResume()),
+        effects: current.drainEffects(),
+        split: comparable(split)
+      };
     });
-    pendingRestored.intent = { ...pendingRestored.intent, walk: 1 };
-    pendingRestored.advance(200 / 50);
-    pendingRestored.intent = { ...pendingRestored.intent, walk: 0 };
-    const movedPose = pendingRestored.snapshot.pose.position;
-    expect(movedPose.z).toBeGreaterThan(0);
-    expect(pendingRestored.drop()).toEqual({ kind: 'dropped' });
-    expect(pendingRestored.snapshot.residence).toContainEqual({
-      instance: 'object-slot-108',
-      residence: {
-        body: 'body-11',
-        kind: 'surface',
-        placementClass: 0,
-        position: { x: movedPose.x, y: 0, z: movedPose.z }
-      }
-    });
-    overflow.advance(200 / 50);
-    expect(overflow.drop()).toEqual({ kind: 'dropped' });
-    expect(overflow.snapshot.carried).toEqual(carried.slice(1, 10));
-    expect(overflow.snapshot.briefcaseStore).toEqual(carried.slice(10));
-    expect(
-      new DamoclesSession(loaded, overflow.captureResume()).snapshot
-        .briefcaseStore
-    ).toEqual(carried.slice(10));
-    overflow.advance(16 / 50);
-    expect(overflow.take()).toEqual({ kind: 'took' });
-    expect(overflow.snapshot.carried).toEqual(carried);
-    expect(overflow.snapshot.briefcaseStore).toEqual([]);
+    expect(continuations[0]!.effects).toEqual([
+      { cue: 'take', type: 'sound-request' },
+      { cue: 'take', type: 'sound-request' },
+      { cue: 'drop', type: 'sound-request' },
+      { cue: 'take', type: 'sound-request' }
+    ]);
+    for (const restored of continuations.slice(1)) {
+      expect(restored).toEqual(continuations[0]!);
+    }
   });
 
   test('uses the live ANTIGRAV residence only for the bit-five bypass', () => {
