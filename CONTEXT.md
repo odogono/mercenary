@@ -102,14 +102,6 @@ _Avoid_: Association group, region group
 The ordered **Residents** the player carries. Targ keeps the oldest Resident first and adds each new Take at the end. A Drop removes the newest Resident by default or the selected Resident, preserving the order of the rest. In Damocles and Mercenary III, a Take puts the Resident at the head. The player can rotate the stack to choose which Resident the panel names and a Drop removes.
 _Avoid_: Ordered inventory, carry order, inventory list
 
-**BRIEFCASE Store**:
-The ordered Residents left inside the BRIEFCASE when the player drops it in Damocles with more than ten Residents in the **Carried Stack**. The player keeps the next nine. The rest appear in the BRIEFCASE room of **VOID**. They leave the Carried Stack but still count as carried for some gameplay rules. Taking the BRIEFCASE again returns them to the end of the stack in order.
-_Avoid_: Second inventory, removed objects
-
-**Pending BRIEFCASE Drop**:
-The interval after Damocles warns that dropping the BRIEFCASE will leave objects inside it. The player can move or rotate the **Carried Stack** without losing the warning. The warning lapses if the BRIEFCASE leaves the stack or the player carries ten or fewer Residents. Completing the Drop requires the BRIEFCASE at the head and a valid placement where the player now stands.
-_Avoid_: Reserved placement, automatic Drop
-
 **Trading Post**:
 A Damocles structure whose ground floor is the trading structure, under whichever model draws it, and whose trading room is the one region where a Sale or a Purchase can happen; each Trading Post has its own Buy Rate, Sell Rate and Offered Object.
 _Avoid_: Shop, store, market
@@ -143,7 +135,7 @@ A Drop in a Trading Post's trading room while the post has no Offered Object, wh
 _Avoid_: Sell action, trade, inventory sale
 
 **Offered Object**:
-The one object a Trading Post has for sale. It may be initial stock or the subject of a **Sale**. If placement fails after a Sale, the Offered Object is still carried. While the post has an Offered Object it refuses further Sales.
+The one object a Trading Post has for sale: the object standing in its trading room, whether it began there as stock or the player sold it there; while a post has one, every further Sale there is refused.
 _Avoid_: Sold Object, traded object, sold slot, stock
 
 **Purchase**:
