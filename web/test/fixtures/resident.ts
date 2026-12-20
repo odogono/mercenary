@@ -1,10 +1,17 @@
 import type { SessionResumeStorage } from '../../src/shell/resume.ts';
 
-/// Encoded before Phase 2 at 84a357c9. Only the Title's own Session Resume
-/// key may read the fixture. Recovery must leave the source record intact.
-export const residentSave = (title: 'targ' | 'damocles' | 'dion') =>
-  Bun.file(new URL(`./${title}-resident.save.json`, import.meta.url)).text();
+/// Encoded with the pre-Phase 2 codecs at 84a357c9.
+export const residentSave = (
+  fixture:
+    | 'targ-resident'
+    | 'damocles-resident'
+    | 'damocles-cross-body'
+    | 'dion-resident'
+    | 'dion-vesta-election'
+) => Bun.file(new URL(`./${fixture}.save.json`, import.meta.url)).text();
 
+/// Only the Title's own Session Resume key may read the fixture.
+/// Recovery must leave the source record intact.
 export const resumeStorage = (
   key: string,
   encoded: string

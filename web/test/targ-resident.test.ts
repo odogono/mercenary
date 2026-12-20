@@ -45,7 +45,7 @@ const dropped = (session: GameplaySession, slot: number, selected?: number) => {
 };
 
 test('Targ preserves selected Drop, re-Take and tail order across a pre-ECS Resident Save and Session Resume', async () => {
-  const encoded = await residentSave('targ');
+  const encoded = await residentSave('targ-resident');
   const saved = decodeSave(encoded, environment).snapshot;
   const sessions: GameplaySession[] = [];
   try {

@@ -11,7 +11,7 @@ import {
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { IDLE } from '../src/gameCore/index.ts';
 import { frames, press } from './dion-journey.ts';
-import { resumeStorage } from './fixtures/resident.ts';
+import { residentSave, resumeStorage } from './fixtures/resident.ts';
 import { payloadBytes } from './payload-bytes.ts';
 
 /// #1086: the election on VESTA. The ELECTION REGISTRAR's location triggers, the REGISTRATION
@@ -170,7 +170,7 @@ test('a registered candidate who loses the poll: the 9-hour result defeats the c
   expect(restore(s).snapshot).toEqual(s.snapshot);
 });
 
-test('a registered candidate who wins the poll is appointed president, with DOOR KEY A by its held bit', () => {
+test('a registered candidate who wins the poll is appointed president, with DOOR KEY A by its held bit', async () => {
   const s = atTheLog();
   typeName(s, 'ACAR');
   s.registrationKey(0x1c);
@@ -185,7 +185,14 @@ test('a registered candidate who wins the poll is appointed president, with DOOR
   const key = s.snapshot.tourcraft!.residents.find(r => r.slot === 34)!;
   expect(key.state & 0x80).toBe(0x80);
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(34);
-  const encoded = encodeTourcraftRecord(content, s.captureResume(), 'VESTA');
+  const encoded = await residentSave('dion-vesta-election');
+  const fresh = new TourcraftSession(
+    content,
+    decodeTourcraftRecord(
+      encodeTourcraftRecord(content, s.captureResume(), 'VESTA'),
+      content
+    ).snapshot
+  );
   const manual = new TourcraftSession(
     content,
     decodeTourcraftRecord(encoded, content).snapshot
@@ -195,7 +202,7 @@ test('a registered candidate who wins the poll is appointed president, with DOOR
     content
   );
   expect(resumed.reason).toBeNull();
-  const sessions = [s, restore(s), manual, resumed.session];
+  const sessions = [s, restore(s), fresh, manual, resumed.session];
   for (const current of sessions.slice(1)) {
     expect(current.snapshot).toEqual(s.snapshot);
   }

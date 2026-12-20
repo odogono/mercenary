@@ -24,13 +24,14 @@ import {
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import { presentationIdentity } from '../src/damocles/title.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { planEnhancedFrame } from '../src/enhanced/frame.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { arrivalPoses } from './damocles-pose.ts';
 import { comparable } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
-import { resumeStorage } from './fixtures/resident.ts';
+import { residentSave, resumeStorage } from './fixtures/resident.ts';
 
 let catalogue: Catalogue;
 let content: DamoclesContent;
@@ -46,7 +47,9 @@ beforeAll(async () => {
     documents: await damoclesDocuments(),
     models: modelsOf(catalogue),
     poses,
-    presentationSha256: 'test',
+    presentationSha256: await presentationIdentity([
+      await Bun.file('damocles/eris.json').text()
+    ]),
     strings: parseDamoclesStrings(
       await Bun.file('../payload/damocles/strings.json').json()
     ),
@@ -330,7 +333,10 @@ describe('an arrival Pose lands on its captured Floor', () => {
 
 describe('the cross-body trace', () => {
   test('a Vesta drop survives a switch to Eris, a take, a Save and a restore', async () => {
-    const identity = damoclesSaveIdentity(catalogue, 'test');
+    const identity = damoclesSaveIdentity(
+      catalogue,
+      content.presentationSha256
+    );
     const session = new DamoclesSession(content);
 
     // Stand on Vesta and drop something there.
@@ -370,12 +376,17 @@ describe('the cross-body trace', () => {
     // Save, restore.
     const record = {
       identity,
-      savedAt: '2026-09-19T12:00:00.000Z',
+      savedAt: '2026-12-20T00:00:00.000Z',
       schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
       snapshot: onEris.captureResume(),
       where: 'ERIS'
     };
-    const encoded = encodeDamoclesSave(record);
+    const encoded = await residentSave('damocles-cross-body');
+    const fresh = decodeDamoclesSave(
+      encodeDamoclesSave(record),
+      identity,
+      content
+    );
     const decoded = decodeDamoclesSave(encoded, identity, content);
     const resumed = await openDamoclesResume(
       readDamoclesResume(
@@ -394,9 +405,13 @@ describe('the cross-body trace', () => {
     const sessions = [
       onEris,
       new DamoclesSession(content, decoded.snapshot),
+      new DamoclesSession(content, fresh.snapshot),
       resumed.session
     ];
     for (const current of sessions) {
+      expect(comparable(current.captureResume())).toEqual(
+        comparable(record.snapshot)
+      );
       expect(current.snapshot.carried).toEqual(['object-slot-183']);
       expect(
         current
@@ -424,7 +439,10 @@ describe('the cross-body trace', () => {
 
 describe('a Save names a Body an admitted Pose or a landing reaches', () => {
   test('a Body neither anchors is refused, and one only a landing reaches is not (#567)', () => {
-    const identity = damoclesSaveIdentity(catalogue, 'test');
+    const identity = damoclesSaveIdentity(
+      catalogue,
+      content.presentationSha256
+    );
     const session = new DamoclesSession(content);
     const snapshot = session.captureResume();
     const on = (body: string, where: string) => ({
@@ -592,7 +610,10 @@ describe('the Session Snapshot publishes the workspace it stands on', () => {
   }
 
   test('a Save restored onto another Body publishes that Body’s workspace', () => {
-    const identity = damoclesSaveIdentity(catalogue, 'test');
+    const identity = damoclesSaveIdentity(
+      catalogue,
+      content.presentationSha256
+    );
     const away = new DamoclesSession(content);
     expect(away.switchToPose('dion-2-3').kind).toBe('switched');
     const decoded = decodeDamoclesSave(

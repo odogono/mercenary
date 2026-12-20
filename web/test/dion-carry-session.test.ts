@@ -106,7 +106,7 @@ test('the dropped METIS card survives Save and Session Resume before re-Take and
   const live = new TourcraftSession(content);
   r1Route(live, 251);
   frames(live, 4);
-  const encoded = await residentSave('dion');
+  const encoded = await residentSave('dion-resident');
   const saved = readTourcraftResume(
     decodeTourcraftRecord(encoded, content).snapshot,
     content
