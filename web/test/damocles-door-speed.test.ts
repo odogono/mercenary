@@ -62,19 +62,19 @@ const travelOf = (structureSlot: number, slot: number): number => {
 
 /// A session at the Capital Spaceport with every door `openUnits` open, standing at local
 /// (`x`, `z`). The spaceport is drawn unturned and this document keeps model Z.
-const atSpaceport = (
+const atSpaceport = async (
   x: number,
   z: number,
   openUnits: number
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const placement = content.surface.placements.find(
     item => item.id === SPACEPORT
   )!;
-  const ground = new DamoclesSession(content);
+  const ground = await DamoclesSession.create(content);
   const cell = cellOf(placement.position, content.surface.grid);
   ground.teleportToCell(cell.x, cell.z);
   const saved = ground.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     pose: {
       ...saved.pose,
@@ -115,7 +115,7 @@ const vblsUntil = (session: DamoclesSession, done: () => boolean): number => {
 };
 
 describe('every door moves one unit a tick', () => {
-  test('the Capital Spaceport door opens in its 92 units of travel, a unit a tick', () => {
+  test('the Capital Spaceport door opens in its 92 units of travel, a unit a tick', async () => {
     const door = content.surface.placements
       .find(item => item.id === SPACEPORT)!
       .selection!.structure.attachments.find(
@@ -123,7 +123,7 @@ describe('every door moves one unit a tick', () => {
       )!;
     const [x0, x1] = door.proximityBox.x;
     const [z0, z1] = door.proximityBox.z;
-    const session = atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
+    const session = await atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
     const trace: number[] = [];
     const opened = vblsUntil(session, () => {
       trace.push(doorUnits(session));
@@ -133,7 +133,7 @@ describe('every door moves one unit a tick', () => {
     expect(trace).toEqual(Array.from({ length: 92 }, (_, tick) => tick + 1));
   });
 
-  test('and closes behind the player in the same 92 ticks', () => {
+  test('and closes behind the player in the same 92 ticks', async () => {
     const door = content.surface.placements
       .find(item => item.id === SPACEPORT)!
       .selection!.structure.attachments.find(
@@ -141,7 +141,7 @@ describe('every door moves one unit a tick', () => {
       )!;
     const [x0, x1] = door.proximityBox.x;
     // Just beyond the box's upper-exclusive Z edge, inside the spaceport.
-    const session = atSpaceport(
+    const session = await atSpaceport(
       (x0 + x1) / 2,
       door.proximityBox.z[1] + 100,
       92
@@ -150,7 +150,7 @@ describe('every door moves one unit a tick', () => {
     expect(vblsUntil(session, () => doorUnits(session) === 0)).toBe(92);
   });
 
-  test('a step shorter than a tick moves no door', () => {
+  test('a step shorter than a tick moves no door', async () => {
     const door = content.surface.placements
       .find(item => item.id === SPACEPORT)!
       .selection!.structure.attachments.find(
@@ -158,7 +158,7 @@ describe('every door moves one unit a tick', () => {
       )!;
     const [x0, x1] = door.proximityBox.x;
     const [z0, z1] = door.proximityBox.z;
-    const session = atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
+    const session = await atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
     session.advance(VBL / 2);
     expect(doorUnits(session)).toBe(0);
     session.advance(VBL / 2);
@@ -252,7 +252,7 @@ describe('the latch settles as its path compares the edge', () => {
     ).toEqual({ latch: 'closed', openUnits: 0 });
   });
 
-  test('the Capital Spaceport door latches open a tick after its edge arrives', () => {
+  test('the Capital Spaceport door latches open a tick after its edge arrives', async () => {
     const door = content.surface.placements
       .find(item => item.id === SPACEPORT)!
       .selection!.structure.attachments.find(
@@ -260,7 +260,7 @@ describe('the latch settles as its path compares the edge', () => {
       )!;
     const [x0, x1] = door.proximityBox.x;
     const [z0, z1] = door.proximityBox.z;
-    const session = atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
+    const session = await atSpaceport((x0 + x1) / 2, (z0 + z1) / 2, 0);
     expect(vblsUntil(session, () => doorUnits(session) === 92)).toBe(92);
     expect(spaceportDoor(session).latch).toBe('moving');
     session.advance(VBL);

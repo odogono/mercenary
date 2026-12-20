@@ -66,15 +66,18 @@ export const openDamoclesResume = async (
   readonly session: DamoclesSession;
 }> => {
   if (read.kind !== 'restored') {
-    return { read, session: new DamoclesSession(content) };
+    return { read, session: await DamoclesSession.create(content) };
   }
   try {
     await DamoclesSession.prepare(content, read.snapshot);
-    return { read, session: new DamoclesSession(content, read.snapshot) };
+    return {
+      read,
+      session: await DamoclesSession.create(content, read.snapshot)
+    };
   } catch (error) {
     return {
       read: { kind: 'invalid', reason: reasonOf(error) },
-      session: new DamoclesSession(content)
+      session: await DamoclesSession.create(content)
     };
   }
 };
@@ -100,7 +103,10 @@ export const writeDamoclesResume = (
   session: DamoclesSession,
   now = () => new Date()
 ): void => {
-  storage?.setItem(
+  if (!storage) {
+    throw new Error('browser storage is unavailable');
+  }
+  storage.setItem(
     DAMOCLES_RESUME_STORAGE_KEY,
     encodeDamoclesResumeRecord(identity, session, now)
   );

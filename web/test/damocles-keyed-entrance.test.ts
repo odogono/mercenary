@@ -43,8 +43,10 @@ beforeAll(async () => {
 /// The point comes from the recovered placement and the recovered box, not from a number this
 /// suite chose: the box's own centre in model-local units, placed through the placement. Authors
 /// House is drawn unturned and this document keeps model Z, so the two frames agree on sign.
-const atAuthorsHouseDoor = (carried: readonly string[]): DamoclesSession => {
-  const session = new DamoclesSession(content);
+const atAuthorsHouseDoor = async (
+  carried: readonly string[]
+): Promise<DamoclesSession> => {
+  const session = await DamoclesSession.create(content);
   expect(session.switchToPose('dion-2-3').kind).toBe('switched');
   const placement = session.snapshot.surface.placements.find(
     item => item.id === AUTHORS_HOUSE
@@ -53,7 +55,7 @@ const atAuthorsHouseDoor = (carried: readonly string[]): DamoclesSession => {
     item => item.keyIndex !== undefined
   )!.proximityBox;
   const saved = session.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     carried: [...carried],
     pose: {
@@ -111,14 +113,14 @@ describe('a keyed Entrance Attachment', () => {
     expect(placement.keyBase! + keyed[0]!.keyIndex!).toBe(30);
   });
 
-  test('stays shut inside its Proximity Box while the key is not carried', () => {
-    const session = atAuthorsHouseDoor([]);
+  test('stays shut inside its Proximity Box while the key is not carried', async () => {
+    const session = await atAuthorsHouseDoor([]);
     session.advance(2);
     expect(doorUnits(session)).toBe(0);
   });
 
-  test('says LOCKED after the Authors House security warning', () => {
-    const session = atAuthorsHouseDoor([]);
+  test('says LOCKED after the Authors House security warning', async () => {
+    const session = await atAuthorsHouseDoor([]);
     session.advance(2);
     expect(session.captureResume().script.display.text.trim()).toBe(
       'SECURITY SYSTEM ACTIVATED'
@@ -132,14 +134,14 @@ describe('a keyed Entrance Attachment', () => {
     ).toContain('LOCKED');
   });
 
-  test('opens on proximity once door key A is in the Carried Stack', () => {
-    const session = atAuthorsHouseDoor([KEY_A]);
+  test('opens on proximity once door key A is in the Carried Stack', async () => {
+    const session = await atAuthorsHouseDoor([KEY_A]);
     session.advance(2);
     expect(doorUnits(session)).toBeGreaterThan(0);
   });
 
-  test('leaves an unkeyed entrance opening on proximity alone', () => {
-    const session = atAuthorsHouseDoor([]);
+  test('leaves an unkeyed entrance opening on proximity alone', async () => {
+    const session = await atAuthorsHouseDoor([]);
     session.advance(2);
     const unkeyed = session.snapshot.structure!.attachments.filter(
       item => item.slot !== 0x03_fc

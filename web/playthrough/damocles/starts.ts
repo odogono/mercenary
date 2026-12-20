@@ -82,159 +82,164 @@ export const startFrom = async (
     timeout: 60_000
   });
   const encoded = await page.evaluate(async start => {
-    const { damoclesTitle } = await import('../../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      decodeDamoclesSave,
-      encodeDamoclesSave
-    } = await import('../../src/damocles/save.ts');
-    const { stackBytesUnder } =
-      await import('../../src/damocles/stackBytes.ts');
-    const { residentSlot } = await import('../../src/damocles/world.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    // Moved by the session's own teleport first, so its bound structure is the one the cell
-    // selects; the pose is then set within that cell.
-    let session = new DamoclesSession(content);
-    if (start.atlas === undefined) {
-      if (start.pose !== undefined) {
-        // Off ERIS the Body's Models stream in after a switch, and the surface the switch builds
-        // leaves out a structure whose Model has not landed. Loaded first, the teleport binds the
-        // structure in the cell, as the restore that follows will.
-        const body = content.poses.poses.find(
-          item => item.id === start.pose
-        )?.body;
-        const errors = await content.models.prefetch(
-          content.catalogue.instances
-            .filter(instance => instance.location?.body === body)
-            .map(instance => instance.model)
-        );
-        if (body === undefined || errors.length > 0) {
+    const { withSessions } = await import('../../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../../src/damocles/title.ts');
+      const { DamoclesSession } = await import('../../src/damocles/session.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        decodeDamoclesSave,
+        encodeDamoclesSave
+      } = await import('../../src/damocles/save.ts');
+      const { stackBytesUnder } =
+        await import('../../src/damocles/stackBytes.ts');
+      const { residentSlot } = await import('../../src/damocles/world.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      // Moved by the session's own teleport first, so its bound structure is the one the cell
+      // selects; the pose is then set within that cell.
+      let session = await create(content);
+      if (start.atlas === undefined) {
+        if (start.pose !== undefined) {
+          // Off ERIS the Body's Models stream in after a switch, and the surface the switch builds
+          // leaves out a structure whose Model has not landed. Loaded first, the teleport binds the
+          // structure in the cell, as the restore that follows will.
+          const body = content.poses.poses.find(
+            item => item.id === start.pose
+          )?.body;
+          const errors = await content.models.prefetch(
+            content.catalogue.instances
+              .filter(instance => instance.location?.body === body)
+              .map(instance => instance.model)
+          );
+          if (body === undefined || errors.length > 0) {
+            throw new Error(
+              `the start's Pose ${start.pose} did not load: ${errors[0]?.message ?? 'no such Pose'}`
+            );
+          }
+          const switched = session.switchToPose(start.pose);
+          if (switched.kind !== 'switched') {
+            throw new Error(
+              `the start's Pose ${start.pose}: ${switched.reason}`
+            );
+          }
+        }
+        session.teleportToCell(start.cell.x, start.cell.z);
+      } else {
+        const atlas = start.atlas;
+        const pins = [
+          [0, 0],
+          [-0.25, 0],
+          [0.25, 0],
+          [0, -0.25],
+          [0, 0.25]
+        ].map(([dx, dz]) => ({
+          bodyId: atlas.bodyId,
+          x: atlas.x + dx!,
+          z: atlas.z + dz!
+        }));
+        const refusals: string[] = [];
+        let travelled = false;
+        for (const pin of pins) {
+          await DamoclesSession.prepareAtlasTravel(content, pin);
+          const tried = await create(content);
+          const outcome = tried.travelToAtlas(pin);
+          if (outcome.kind === 'travelled') {
+            session = tried;
+            travelled = true;
+            break;
+          }
+          refusals.push(JSON.stringify(outcome));
+        }
+        if (!travelled) {
           throw new Error(
-            `the start's Pose ${start.pose} did not load: ${errors[0]?.message ?? 'no such Pose'}`
+            `the start's Atlas Travel was refused: ${refusals.join('; ')}`
           );
         }
-        const switched = session.switchToPose(start.pose);
-        if (switched.kind !== 'switched') {
-          throw new Error(`the start's Pose ${start.pose}: ${switched.reason}`);
+      }
+      const standingAt = async (at: { x: number; z: number }) => {
+        const saved = session.captureResume();
+        const moved = {
+          ...saved,
+          pose: {
+            ...saved.pose,
+            position: { ...saved.pose.position, x: at.x, z: at.z }
+          }
+        };
+        await DamoclesSession.prepare(content, moved);
+        const next = await create(content, moved);
+        // One frame binds the structure and region there, which decide where a Drop lands.
+        next.advance(1 / 50);
+        return next;
+      };
+      for (const item of start.placed ?? []) {
+        session = await standingAt(item.at);
+        const fetched = session.fetchObject(item.slot);
+        if (fetched.kind !== 'fetched') {
+          throw new Error(
+            `the start could not place object-slot-${item.slot}: ${JSON.stringify(fetched)}`
+          );
         }
       }
-      session.teleportToCell(start.cell.x, start.cell.z);
-    } else {
-      const atlas = start.atlas;
-      const pins = [
-        [0, 0],
-        [-0.25, 0],
-        [0.25, 0],
-        [0, -0.25],
-        [0, 0.25]
-      ].map(([dx, dz]) => ({
-        bodyId: atlas.bodyId,
-        x: atlas.x + dx!,
-        z: atlas.z + dz!
-      }));
-      const refusals: string[] = [];
-      let travelled = false;
-      for (const pin of pins) {
-        await DamoclesSession.prepareAtlasTravel(content, pin);
-        const tried = new DamoclesSession(content);
-        const outcome = tried.travelToAtlas(pin);
-        if (outcome.kind === 'travelled') {
-          session = tried;
-          travelled = true;
-          break;
-        }
-        refusals.push(JSON.stringify(outcome));
+      if (start.secondsLeft !== undefined) {
+        session.setImpactTime(-start.secondsLeft);
       }
-      if (!travelled) {
-        throw new Error(
-          `the start's Atlas Travel was refused: ${refusals.join('; ')}`
-        );
-      }
-    }
-    const standingAt = async (at: { x: number; z: number }) => {
-      const saved = session.captureResume();
-      const moved = {
+      const saved: DamoclesSaveSnapshot = session.captureResume();
+      const carried = new Set(start.carried);
+      const snapshot = {
         ...saved,
+        carried: [...start.carried],
         pose: {
           ...saved.pose,
-          position: { ...saved.pose.position, x: at.x, z: at.z }
-        }
+          heading: start.heading ?? saved.pose.heading,
+          position: { ...saved.pose.position, x: start.at.x, z: start.at.z }
+        },
+        residence: [
+          ...saved.residence.filter(item => !carried.has(item.instance)),
+          ...start.carried.map(instance => ({
+            instance,
+            residence: { kind: 'carried' as const, placementClass: 4 }
+          }))
+        ],
+        script: (
+          await import('../../playthrough/damocles/talkStart.ts')
+        ).talkStart(saved.script, start),
+        // The given Carried Stack stands on the captured bytes, as schema 29 requires.
+        stackBytes: stackBytesUnder(
+          saved.stackBytes!,
+          start.carried.map(instance => residentSlot(instance)!)
+        ),
+        switches: (saved.switches ?? 0) | (start.switches ?? 0),
+        ...(start.bought !== undefined &&
+          saved.tradingPost !== undefined && {
+            tradingPost: {
+              ...saved.tradingPost,
+              lastOffered: start.bought,
+              offered: 0
+            }
+          })
       };
-      await DamoclesSession.prepare(content, moved);
-      const next = new DamoclesSession(content, moved);
-      // One frame binds the structure and region there, which decide where a Drop lands.
-      next.advance(1 / 50);
-      return next;
-    };
-    for (const item of start.placed ?? []) {
-      session = await standingAt(item.at);
-      const fetched = session.fetchObject(item.slot);
-      if (fetched.kind !== 'fetched') {
-        throw new Error(
-          `the start could not place object-slot-${item.slot}: ${JSON.stringify(fetched)}`
-        );
-      }
-    }
-    if (start.secondsLeft !== undefined) {
-      session.setImpactTime(-start.secondsLeft);
-    }
-    const saved: DamoclesSaveSnapshot = session.captureResume();
-    const carried = new Set(start.carried);
-    const snapshot = {
-      ...saved,
-      carried: [...start.carried],
-      pose: {
-        ...saved.pose,
-        heading: start.heading ?? saved.pose.heading,
-        position: { ...saved.pose.position, x: start.at.x, z: start.at.z }
-      },
-      residence: [
-        ...saved.residence.filter(item => !carried.has(item.instance)),
-        ...start.carried.map(instance => ({
-          instance,
-          residence: { kind: 'carried' as const, placementClass: 4 }
-        }))
-      ],
-      script: (
-        await import('../../playthrough/damocles/talkStart.ts')
-      ).talkStart(saved.script, start),
-      // The given Carried Stack stands on the captured bytes, as schema 29 requires.
-      stackBytes: stackBytesUnder(
-        saved.stackBytes!,
-        start.carried.map(instance => residentSlot(instance)!)
-      ),
-      switches: (saved.switches ?? 0) | (start.switches ?? 0),
-      ...(start.bought !== undefined &&
-        saved.tradingPost !== undefined && {
-          tradingPost: {
-            ...saved.tradingPost,
-            lastOffered: start.bought,
-            offered: 0
-          }
-        })
-    };
-    const identity = damoclesSaveIdentity(
-      content.catalogue,
-      content.presentationSha256
-    );
-    const encoded = encodeDamoclesSave({
-      identity,
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      snapshot,
-      where: start.where ?? 'ERIS'
+      const identity = damoclesSaveIdentity(
+        content.catalogue,
+        content.presentationSha256
+      );
+      const encoded = encodeDamoclesSave({
+        identity,
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot,
+        where: start.where ?? 'ERIS'
+      });
+      // Refused here, with the session's own reason, rather than silently on the reload, where a
+      // refused record starts a New Game.
+      const decoded = decodeDamoclesSave(encoded, identity, content).snapshot;
+      await DamoclesSession.prepare(content, decoded);
+      await create(content, decoded);
+      return encoded;
     });
-    // Refused here, with the session's own reason, rather than silently on the reload, where a
-    // refused record starts a New Game.
-    const decoded = decodeDamoclesSave(encoded, identity, content).snapshot;
-    await DamoclesSession.prepare(content, decoded);
-    new DamoclesSession(content, decoded);
-    return encoded;
   }, start);
   // One init script, so nothing else can run between clearing and seeding (Playwright does not
   // order several). It seeds once: the page's own Session Resume writes must stand after that.

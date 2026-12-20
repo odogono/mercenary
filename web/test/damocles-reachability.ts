@@ -83,7 +83,7 @@ export interface Structure {
   /// The central half of its cell, in its local X and Z.
   readonly central: Box;
   /// A fresh session standing at each start, by node.
-  readonly enter: Map<string, () => DamoclesSession>;
+  readonly enter: Map<string, () => Promise<DamoclesSession>>;
   /// The eye's height above a Floor, the storey pitch, and whether model Z is negated.
   readonly eye: number;
   readonly floors: ReadonlyMap<number, ErisPlacement>;
@@ -92,7 +92,7 @@ export interface Structure {
   readonly landings: Map<number, Node>;
   readonly negate: boolean;
   /// A fresh session standing in a surface Transporter's cube, which a hop starts from.
-  readonly source: () => DamoclesSession;
+  readonly source: () => Promise<DamoclesSession>;
   /// Where an arrival Pose or Atlas Travel stands the player, before any walking.
   readonly starts: Node[];
   readonly storey: number;
@@ -554,7 +554,7 @@ export const admittedStructures = async (
 }> => {
   const structures = new Map<string, Structure>();
   const declined = new Map<string, string>();
-  const source = surfaceTransporter(content);
+  const source = await surfaceTransporter(content);
   const structureOf = (body: string, ground: ErisPlacement, cell: string) => {
     const key = `${body}/${ground.id}`;
     let structure = structures.get(key);
@@ -590,7 +590,7 @@ export const admittedStructures = async (
   const visit = (
     session: DamoclesSession,
     cell: string,
-    enter: () => DamoclesSession,
+    enter: () => Promise<DamoclesSession>,
     arrival: 'atlas' | 'pose' | number
   ): void => {
     const landing = typeof arrival === 'number' ? arrival : undefined;
@@ -643,7 +643,7 @@ export const admittedStructures = async (
   };
   // Reuse one session to find where Poses bind. No time passes and nothing is
   // picked up. Each stored entry function still starts a fresh session for a walk.
-  const arrival = new DamoclesSession(content);
+  const arrival = await DamoclesSession.create(content);
   for (const pose of content.poses.poses) {
     if (!pose.onFoot) {
       continue;
@@ -654,8 +654,8 @@ export const admittedStructures = async (
     visit(
       arrival,
       `pose ${pose.id}`,
-      () => {
-        const session = new DamoclesSession(content);
+      async () => {
+        const session = await DamoclesSession.create(content);
         session.switchToPose(pose.id);
         return session;
       },
@@ -664,7 +664,7 @@ export const admittedStructures = async (
   }
   // Atlas Travel to the centre of every resident's parent's cell, standing in for the flight there.
   // Travel preserves heading, so start the Atlas survey at the New Game heading.
-  const atlas = new DamoclesSession(content);
+  const atlas = await DamoclesSession.create(content);
   const parents = new Set(
     content.catalogue.instances.flatMap(item =>
       item.placement === null ? [] : [item.placement.parent]
@@ -710,8 +710,8 @@ export const admittedStructures = async (
     visit(
       atlas,
       `${parent} cell`,
-      () => {
-        const entered = new DamoclesSession(content);
+      async () => {
+        const entered = await DamoclesSession.create(content);
         entered.travelToAtlas(pin);
         return entered;
       },
@@ -720,8 +720,8 @@ export const admittedStructures = async (
   }
   // A live hop to every Transporter placed in a structure, from the surface one's cube.
   for (const slot of placedTransporters(content)) {
-    const hop = (): DamoclesSession => {
-      const session = source();
+    const hop = async (): Promise<DamoclesSession> => {
+      const session = await source();
       if (session.transporterKey(slot - FIRST_TRANSPORTER).kind !== 'hopped') {
         throw new Error(`the hop to Transporter ${slot} was refused`);
       }
@@ -731,7 +731,7 @@ export const admittedStructures = async (
       catalogueResidence(content.catalogue, transporterInstance(slot))?.kind ===
       'structure'
     ) {
-      visit(hop(), `Transporter ${slot}`, hop, slot);
+      visit(await hop(), `Transporter ${slot}`, hop, slot);
     }
   }
   const placed = placedTransporters(content);
@@ -813,9 +813,9 @@ const transportersIn = (
 /// The first Transporter on a surface, as a factory of fresh sessions standing in its cube: its
 /// Body's first on-foot arrival Pose, moved to the eye's height above the Transporter, as a hop
 /// stands it. Surface travel is assumed, so a player can stand there.
-const surfaceTransporter = (
+const surfaceTransporter = async (
   content: DamoclesContent
-): (() => DamoclesSession) => {
+): Promise<() => Promise<DamoclesSession>> => {
   for (const slot of placedTransporters(content)) {
     const id = transporterInstance(slot);
     const residence = catalogueResidence(content.catalogue, id);
@@ -825,22 +825,22 @@ const surfaceTransporter = (
     if (residence?.kind !== 'surface' || pose === undefined) {
       continue;
     }
-    const arrival = new DamoclesSession(content);
+    const arrival = await DamoclesSession.create(content);
     if (arrival.switchToPose(pose.id).kind !== 'switched') {
       continue;
     }
     // A surface residence is in the frame the arrival Pose stands in, as a hop's landing is.
     const { position } = residence;
     const saved = arrival.captureResume();
-    const make = (): DamoclesSession =>
-      new DamoclesSession(content, {
+    const make = async (): Promise<DamoclesSession> =>
+      DamoclesSession.create(content, {
         ...saved,
         pose: {
           ...saved.pose,
           position: { ...position, y: position.y + ARRIVAL_EYE_OFFSET }
         }
       });
-    if (make().inTransporter) {
+    if ((await make()).inTransporter) {
       return make;
     }
   }
@@ -1138,19 +1138,19 @@ export const walker = (
 /// Walk `route` in a live session carrying `keys`, as a player would, then on to `finish`: turn to face each crossing, walk to it, wait
 /// at a door until it opens, and ride each lift. Returns the session where the route ends, or
 /// throws naming the step the session refused.
-export const walkRoute = (
+export const walkRoute = async (
   content: DamoclesContent,
   structure: Structure,
   route: readonly Reached[],
   keys: readonly number[] = [],
   finish?: Point2
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const start = route[0]!;
   // A route a hop starts begins standing in the surface Transporter's cube.
   const session =
     start.step?.kind === 'hop'
-      ? structure.source()
-      : structure.enter.get(nodeKey(start.node))!();
+      ? await structure.source()
+      : await structure.enter.get(nodeKey(start.node))!();
   // The keys are taken from afar, as the console's `get` does: where each was reached is the
   // graph's claim, and a walk to it is its own route.
   for (const slot of keys) {
@@ -1207,14 +1207,14 @@ export const walkRoute = (
 
 /// Walk to object `id` by the graph's route carrying `keys`, from `starts` (every start by
 /// default) and from where a hop to each of `hops` lands, and stand where it is selectable.
-export const walkToResident = (
+export const walkToResident = async (
   content: DamoclesContent,
   structures: readonly Structure[],
   id: string,
   keys: readonly number[] = [],
   starts?: (structure: Structure) => readonly Node[],
   hops?: (structure: Structure) => readonly number[]
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const residence = catalogueResidence(content.catalogue, id);
   if (residence?.kind !== 'structure') {
     throw new Error(`${id} is not a structure resident`);

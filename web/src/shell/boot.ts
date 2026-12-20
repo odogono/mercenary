@@ -7,9 +7,9 @@ import {
 import { IDLE } from '../gameCore/index.ts';
 import { fetchAssets, fetchReader, load } from '../payload/load.ts';
 import { FrameRenderer } from '../rendering/renderer.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import { endingKey } from '../session/ending.ts';
 import {
-  reportWorldCleanupFailure,
   type PresentationEvent,
   type SessionSnapshot
 } from '../session/index.ts';

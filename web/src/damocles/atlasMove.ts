@@ -1,3 +1,4 @@
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import {
   createSessionOwnership,
   type BrowserLockManager
@@ -44,21 +45,25 @@ export const movePausedPlayer = async (target: AtlasDestination) => {
     }
     await DamoclesSession.prepare(content, resume.snapshot);
     await DamoclesSession.prepareAtlasTravel(content, target);
-    const candidate = new DamoclesSession(content, resume.snapshot);
-    const outcome = candidate.travelToAtlas(target);
-    if (outcome.kind === 'declined') {
-      throw new Error(outcome.reason);
+    const candidate = await DamoclesSession.create(content, resume.snapshot);
+    try {
+      const outcome = candidate.travelToAtlas(target);
+      if (outcome.kind === 'declined') {
+        throw new Error(outcome.reason);
+      }
+      if (!ownership.mayPersist()) {
+        throw new Error('Session ownership changed. Try again.');
+      }
+      writeDamoclesResume(storage, identity, candidate);
+      const { pose, surface } = candidate.snapshot;
+      return {
+        heading: pose.heading,
+        x: pose.position.x / surface.grid.cellUnits,
+        z: pose.position.z / surface.grid.cellUnits
+      };
+    } finally {
+      await candidate.close().catch(reportWorldCleanupFailure);
     }
-    if (!ownership.mayPersist()) {
-      throw new Error('Session ownership changed. Try again.');
-    }
-    writeDamoclesResume(storage, identity, candidate);
-    const { pose, surface } = candidate.snapshot;
-    return {
-      heading: pose.heading,
-      x: pose.position.x / surface.grid.cellUnits,
-      z: pose.position.z / surface.grid.cellUnits
-    };
   } finally {
     ownership.release();
   }

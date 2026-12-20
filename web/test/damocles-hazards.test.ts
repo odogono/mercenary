@@ -91,12 +91,14 @@ const messages = (effects: readonly Effect[]): string[] =>
 
 /// On foot beside EAGLE NINE S E with its key on an ERIS given `surfacePressure`, as the space
 /// harness stands.
-const besideTheEagle = (surfacePressure: number): DamoclesSession => {
+const besideTheEagle = async (
+  surfacePressure: number
+): Promise<DamoclesSession> => {
   const bodies = new Map(environment.bodies);
   bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure });
   const airless = { ...content, environment: { ...environment, bodies } };
   const EAGLE = 'object-slot-3';
-  const first = new DamoclesSession(airless);
+  const first = await DamoclesSession.create(airless);
   const at = first.snapshot.surface.placements.find(
     item => item.id === EAGLE
   )!.position;
@@ -104,7 +106,7 @@ const besideTheEagle = (surfacePressure: number): DamoclesSession => {
     .boarding!.pairedInstance!;
   // With no saved structure the restore binds whatever the new cell holds.
   const { structure: _, ...saved } = first.captureResume();
-  return new DamoclesSession(airless, {
+  return DamoclesSession.create(airless, {
     ...saved,
     carried: [key],
     pose: {
@@ -255,8 +257,8 @@ describe('the countdown `$050F0E` (#1214)', () => {
 });
 
 describe('Environmental Hazards in a session (#1214)', () => {
-  test('ERIS is safe, and its gauges stand at its readings', () => {
-    const s = new DamoclesSession(content);
+  test('ERIS is safe, and its gauges stand at its readings', async () => {
+    const s = await DamoclesSession.create(content);
     const hazard = s.snapshot.hazard;
     expect(hazard.state).toEqual(CLEAR);
     expect(hazard.reading.pressure).toBe(36);
@@ -267,8 +269,8 @@ describe('Environmental Hazards in a session (#1214)', () => {
     });
   });
 
-  test('on ICARUS, NO AIR sounds the alarm and ten seconds later the player is suffocated', () => {
-    const s = new DamoclesSession(content);
+  test('on ICARUS, NO AIR sounds the alarm and ten seconds later the player is suffocated', async () => {
+    const s = await DamoclesSession.create(content);
     expect(s.switchToPose('icarus').kind).toBe('switched');
     expect(s.snapshot.hazard.warning).toBe(6);
     expect(s.snapshot.hazard.reading.pressure).toBe(0);
@@ -289,9 +291,9 @@ describe('Environmental Hazards in a session (#1214)', () => {
     expect(s.snapshot.hazard.reading).toEqual({ pressure: 0, temperature: 0 });
   });
 
-  test('the ACME UNIVERSAL protects on ICARUS', () => {
-    const saved = new DamoclesSession(content).captureResume();
-    const s = new DamoclesSession(content, {
+  test('the ACME UNIVERSAL protects on ICARUS', async () => {
+    const saved = (await DamoclesSession.create(content)).captureResume();
+    const s = await DamoclesSession.create(content, {
       ...saved,
       carried: [`object-slot-${ACME_UNIVERSAL}`],
       residence: [
@@ -311,7 +313,7 @@ describe('Environmental Hazards in a session (#1214)', () => {
   });
 
   test('a Resume taken mid-countdown, with its warning showing, restores and re-arms it, as the ST’s load does', async () => {
-    const s = new DamoclesSession(content);
+    const s = await DamoclesSession.create(content);
     expect(s.switchToPose('icarus').kind).toBe('switched');
     vbls(s, 100);
     expect(s.snapshot.hazard.state.kind).toBe('counting');
@@ -332,17 +334,17 @@ describe('Environmental Hazards in a session (#1214)', () => {
       content
     ).snapshot;
     await DamoclesSession.prepare(content, decoded);
-    const restored = new DamoclesSession(content, decoded);
+    const restored = await DamoclesSession.create(content, decoded);
     expect(restored.snapshot.pose.body).toBe(ICARUS);
     expect(restored.snapshot.hazard.state).toEqual({ kind: 'armed' });
     expect(restored.snapshot.hazard.warning).toBe(6);
   });
 
-  test('a pressure past 64 asks for the emergency escape, which on foot launches nothing', () => {
+  test('a pressure past 64 asks for the emergency escape, which on foot launches nothing', async () => {
     // ERIS made a TRITON: 120 of surface pressure, so the ground reads 120.
     const bodies = new Map(environment.bodies);
     bodies.set(ERIS, { ...bodies.get(ERIS)!, surfacePressure: 120 });
-    const s = new DamoclesSession({
+    const s = await DamoclesSession.create({
       ...content,
       environment: { ...environment, bodies }
     });
@@ -352,12 +354,12 @@ describe('Environmental Hazards in a session (#1214)', () => {
     expect(s.snapshot.craft).toBeNull();
   });
 
-  test('a Save restored into the Death State keeps the readings at 0 and 0', () => {
-    const s = new DamoclesSession(content);
+  test('a Save restored into the Death State keeps the readings at 0 and 0', async () => {
+    const s = await DamoclesSession.create(content);
     expect(s.switchToPose('icarus').kind).toBe('switched');
     vbls(s, 700);
     expect(s.snapshot.screen.dead).toBe(true);
-    const restored = new DamoclesSession(content, s.captureResume());
+    const restored = await DamoclesSession.create(content, s.captureResume());
     expect(restored.snapshot.screen.dead).toBe(true);
     expect(restored.snapshot.hazard.reading).toEqual({
       pressure: 0,
@@ -365,9 +367,9 @@ describe('Environmental Hazards in a session (#1214)', () => {
     });
   });
 
-  test('boarding during a countdown ends it and silences the alarm', () => {
+  test('boarding during a countdown ends it and silences the alarm', async () => {
     // ERIS made airless.
-    const s = besideTheEagle(0);
+    const s = await besideTheEagle(0);
     vbls(s, 50);
     expect(s.snapshot.hazard.state.kind).toBe('counting');
     expect(s.board()).toEqual({ kind: 'boarded' });
@@ -375,9 +377,9 @@ describe('Environmental Hazards in a session (#1214)', () => {
     expect(s.snapshot.hazard.state).toEqual(CLEAR);
   });
 
-  test('a pressure past 64 aboard and airborne launches a space-capable craft into space', () => {
+  test('a pressure past 64 aboard and airborne launches a space-capable craft into space', async () => {
     // ERIS made a JUNO: 255 of surface pressure, past 64 at any height the climb reaches.
-    const s = besideTheEagle(255);
+    const s = await besideTheEagle(255);
     // On foot the escape's path leaves the temperature unread, 0, which warns TOO COLD (as the
     // ST's `$058F2C` does); boarding once the countdown runs ends it.
     vbls(s, 50);

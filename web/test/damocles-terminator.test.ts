@@ -133,8 +133,8 @@ describe('the terminator', () => {
 });
 
 describe('the session keeps the Body turning', () => {
-  test('starts by day on Eris, under its day sky, at the turn a fresh game hands over', () => {
-    const session = new DamoclesSession(content);
+  test('starts by day on Eris, under its day sky, at the turn a fresh game hands over', async () => {
+    const session = await DamoclesSession.create(content);
     // `start-turn-probe.py`: the reset's zero still stands when `$7A8E` turns on.
     expect(session.snapshot.bodyTurn).toBe(0);
     expect(session.snapshot.daylight).toBe(true);
@@ -157,14 +157,14 @@ describe('the session keeps the Body turning', () => {
     expect(session.snapshot.daylight).toBe(false);
   });
 
-  test('advances the turn by the Body rate every VBL and crosses into daylight', () => {
-    const start = new DamoclesSession(content);
+  test('advances the turn by the Body rate every VBL and crosses into daylight', async () => {
+    const start = await DamoclesSession.create(content);
     start.advance(1);
     // One second is 50 VBLs at ERIS's `$141` a VBL.
     expect(start.snapshot.bodyTurn).toBe(50 * 0x1_41);
     // Just short of the terminator, which the Eris start pose meets at longitude step `$25C`.
     const edge = 0x2_5c - 17;
-    const before = new DamoclesSession(content, {
+    const before = await DamoclesSession.create(content, {
       ...start.captureResume(),
       bodyTurn: edge * 0x1_00_00 - 20 * 0x1_41
     });
@@ -173,8 +173,8 @@ describe('the session keeps the Body turning', () => {
     expect(before.snapshot.daylight).toBe(true);
   });
 
-  test('a switch carries the shared Body clock and binds Metis daylight from that turn', () => {
-    const session = new DamoclesSession(content);
+  test('a switch carries the shared Body clock and binds Metis daylight from that turn', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('metis-transporter').kind).toBe('switched');
     const metis = content.poses.poses.find(
       pose => pose.id === 'metis-transporter'
@@ -211,8 +211,8 @@ describe('the session keeps the Body turning', () => {
     expect(hex(plan(false).clear)).toBe('#002222');
   });
 
-  test('a Save carries the turn, and refuses one that is not a longword', () => {
-    const session = new DamoclesSession(content);
+  test('a Save carries the turn, and refuses one that is not a longword', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('metis-transporter').kind).toBe('switched');
     session.setBodyTime(43_200);
     const identity = damoclesSaveIdentity(catalogue, 'test');
@@ -231,7 +231,10 @@ describe('the session keeps the Body turning', () => {
         strings: content.strings
       }).snapshot;
     const resume = session.captureResume();
-    const restored = new DamoclesSession(content, decode(encode(resume)));
+    const restored = await DamoclesSession.create(
+      content,
+      decode(encode(resume))
+    );
     expect(restored.snapshot.bodyTurn).toBe(resume.bodyTurn);
     expect(restored.snapshot.daylight).toBe(true);
     for (const bodyTurn of [-1, 2 ** 32, 0.5]) {
@@ -243,10 +246,10 @@ describe('the session keeps the Body turning', () => {
 });
 
 describe('the frame reads the half the terminator binds', () => {
-  test('a face whose palette has a day half draws it by day and only by day', () => {
+  test('a face whose palette has a day half draws it by day and only by day', async () => {
     // PERSEUS's capture stands at night in the RESEARCH LABORATORY, whose palette's two halves
     // differ on most of the entries it names.
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('perseus').kind).toBe('switched');
     expect(session.snapshot.daylight).toBe(false);
     const { pose, structure, surface } = session.snapshot;

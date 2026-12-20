@@ -326,8 +326,8 @@ const EAST = Math.PI / 2;
 
 /// A session on Floor 2 of the State Office in region 1 at local (200, −335), facing door 6 and
 /// walking, as the `offer` case placed the eye. The welcome is spent, as it is by then.
-const beforeTheOffer = (): DamoclesSession => {
-  const ground = new DamoclesSession(content);
+const beforeTheOffer = async (): Promise<DamoclesSession> => {
+  const ground = await DamoclesSession.create(content);
   const placement = content.surface.placements.find(
     item => item.id === STATE_OFFICE
   )!;
@@ -347,7 +347,7 @@ const beforeTheOffer = (): DamoclesSession => {
       z: bound.position.z - 335
     }
   };
-  const session = new DamoclesSession(content, {
+  const session = await DamoclesSession.create(content, {
     ...resume,
     pose,
     structure: {
@@ -402,10 +402,10 @@ describe('the ST make codes', () => {
   });
 });
 
-const open = (saved?: DamoclesSaveSnapshot) =>
-  new DamoclesSession(content, saved);
+const open = async (saved?: DamoclesSaveSnapshot) =>
+  DamoclesSession.create(content, saved);
 
-const restore = (text: string) =>
+const restore = async (text: string) =>
   open(decodeDamoclesSave(text, identity(), content).snapshot);
 
 const checkpoint = async (session: DamoclesSession) => {
@@ -444,11 +444,11 @@ const acceptOnce = (game: DamoclesSession) => {
   );
 };
 
-const fromSave = (game: DamoclesSession) =>
+const fromSave = async (game: DamoclesSession) =>
   restore(encoded(game.captureResume()));
 
-const atOfficePrompt = () => {
-  const session = beforeTheOffer();
+const atOfficePrompt = async () => {
+  const session = await beforeTheOffer();
   advanceUntil(session, () => session.snapshot.message !== null, 400);
   session.intent = intent({});
   // Eight four-second lines and two one-second breaks precede the prompt.
@@ -467,10 +467,10 @@ const atOfficePrompt = () => {
 };
 
 describe('NorthTalk in the State Office', () => {
-  test('a restored prompt accepts N, then O for the second offer', () => {
-    const game = atOfficePrompt();
+  test('a restored prompt accepts N, then O for the second offer', async () => {
+    const game = await atOfficePrompt();
     game.advance(5);
-    const resumed = fromSave(game);
+    const resumed = await fromSave(game);
     resumed.keyMake(stMakeCode('KeyN')!);
     resumed.advance(4.1);
     expect(resumed.captureResume().script.display.text).toContain(
@@ -484,7 +484,7 @@ describe('NorthTalk in the State Office', () => {
     expect(resumed.carriesSlot(OFFER_KEY_SLOT)).toBeTrue();
   });
   test('Y during the scroll resumes once at the same frame and grants Door Key A', async () => {
-    const session = atOfficePrompt();
+    const session = await atOfficePrompt();
     session.keyMake(stMakeCode('KeyY')!);
     const saved = session.captureResume();
     expect(saved.script.talk.question?.keys).toEqual(['Y']);
@@ -512,12 +512,12 @@ describe('NorthTalk in the State Office', () => {
     acceptOnce(session);
   });
 
-  test('refuses incompatible records and invalid promises', () => {
-    const fresh = open().captureResume();
+  test('refuses incompatible records and invalid promises', async () => {
+    const fresh = (await open()).captureResume();
     for (let schema = 1; schema <= 33; schema += 1) {
-      expect(() => restore(encoded(fresh, schema))).toThrow('New Game');
+      await expect(restore(encoded(fresh, schema))).rejects.toThrow('New Game');
     }
-    expect(() =>
+    await expect(
       restore(
         encoded({
           ...fresh,
@@ -527,6 +527,6 @@ describe('NorthTalk in the State Office', () => {
           }
         })
       )
-    ).toThrow('assignmentCredits');
+    ).rejects.toThrow('assignmentCredits');
   });
 });

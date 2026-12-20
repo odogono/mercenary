@@ -200,16 +200,18 @@ const placement = () =>
 
 /// A session outside the State Office's front door, in outdoor region 10 at local (0, 350),
 /// facing the door (local −Z) and walking, as the `front-door` case placed the eye.
-const beforeTheFrontDoor = (saved?: DamoclesSaveSnapshot): DamoclesSession => {
+const beforeTheFrontDoor = async (
+  saved?: DamoclesSaveSnapshot
+): Promise<DamoclesSession> => {
   const origin = placement().position;
   let snapshot = saved;
   if (snapshot === undefined) {
-    const ground = new DamoclesSession(content);
+    const ground = await DamoclesSession.create(content);
     const cell = cellOf(origin, content.surface.grid);
     ground.teleportToCell(cell.x, cell.z);
     snapshot = ground.captureResume();
   }
-  const session = new DamoclesSession(content, {
+  const session = await DamoclesSession.create(content, {
     ...snapshot,
     pose: {
       ...snapshot.pose,
@@ -273,8 +275,8 @@ const roundTrip = (session: DamoclesSession): DamoclesSaveSnapshot =>
   );
 
 describe('entering the State Office (#611)', () => {
-  test('outdoors nothing fires, and trigger 3 fires on the pass the door strip is selected', () => {
-    const session = beforeTheFrontDoor();
+  test('outdoors nothing fires, and trigger 3 fires on the pass the door strip is selected', async () => {
+    const session = await beforeTheFrontDoor();
     let vbl = 0;
     while (session.snapshot.structure?.regionIndex !== 7) {
       vbl += 1;
@@ -291,8 +293,8 @@ describe('entering the State Office (#611)', () => {
     );
   });
 
-  test('presents the six lines with the clearing line after the fourth, then clears busy and holds the last row', () => {
-    const session = beforeTheFrontDoor();
+  test('presents the six lines with the clearing line after the fourth, then clears busy and holds the last row', async () => {
+    const session = await beforeTheFrontDoor();
     const heard = presented(session, 1600);
     const start = heard[0]![0];
     // The walk launches the script in the pass's step, before that VBL's frame counts the first
@@ -317,31 +319,31 @@ describe('entering the State Office (#611)', () => {
     ).not.toBe('');
   });
 
-  test('entering again presents nothing', () => {
-    const session = beforeTheFrontDoor();
+  test('entering again presents nothing', async () => {
+    const session = await beforeTheFrontDoor();
     walkIn(session);
     presented(session, 1300);
     // Out through the front door and back in.
-    const out = beforeTheFrontDoor(session.captureResume());
+    const out = await beforeTheFrontDoor(session.captureResume());
     expect(presented(out, 600)).toEqual([]);
     expect(out.snapshot.structure?.regionIndex).toBe(0);
   });
 
-  test('a Save taken after the messages does not replay them; one taken before entering does', () => {
-    const after = beforeTheFrontDoor();
+  test('a Save taken after the messages does not replay them; one taken before entering does', async () => {
+    const after = await beforeTheFrontDoor();
     walkIn(after);
     presented(after, 1300);
     const spent = roundTrip(after);
-    expect(presented(beforeTheFrontDoor(spent), 600)).toEqual([]);
+    expect(presented(await beforeTheFrontDoor(spent), 600)).toEqual([]);
 
-    const before = roundTrip(beforeTheFrontDoor());
-    expect(presented(beforeTheFrontDoor(before), 600)[0]?.[1]).toBe(
+    const before = roundTrip(await beforeTheFrontDoor());
+    expect(presented(await beforeTheFrontDoor(before), 600)[0]?.[1]).toBe(
       presentedText(content.strings, 'script3-inline-1')!
     );
   });
 
-  test('a Save mid-welcome resumes the script where it stood', () => {
-    const session = beforeTheFrontDoor();
+  test('a Save mid-welcome resumes the script where it stood', async () => {
+    const session = await beforeTheFrontDoor();
     // About 90 VBLs of walking to the door, then two lines and part of the third.
     const heard = presented(session, 550);
     expect(heard.map(([, id]) => id)).toEqual([
@@ -349,7 +351,7 @@ describe('entering the State Office (#611)', () => {
       presentedText(content.strings, 'script3-inline-2')!,
       presentedText(content.strings, 'script3-inline-3')!
     ]);
-    const resumed = new DamoclesSession(content, roundTrip(session));
+    const resumed = await DamoclesSession.create(content, roundTrip(session));
     const rest = presented(resumed, 900);
     // The third line is still presenting as the resumed session opens, and holds its own frames.
     expect(rest[0]).toEqual([
@@ -645,8 +647,8 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
     expect(timedOut.cues).toEqual(['credit']);
   });
 
-  test('a Save mid-prompt in Uncles Casino ($3F) round-trips and resumes polling', () => {
-    const base = new DamoclesSession(content).captureResume();
+  test('a Save mid-prompt in Uncles Casino ($3F) round-trips and resumes polling', async () => {
+    const base = (await DamoclesSession.create(content)).captureResume();
     const saved = decode(
       encodeDamoclesSave({
         identity: identity(),
@@ -660,7 +662,7 @@ describe('the remaining twelve Location Triggers (#1207)', () => {
       })
     );
     expect(saved.script.talk.question).not.toBeNull();
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     resumed.keyMake(ANSWER_KEYS.n);
     for (let i = 0; i < 10; i += 1) {
       resumed.advance(VBL);

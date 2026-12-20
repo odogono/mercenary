@@ -93,16 +93,16 @@ const surfaceOf = (body: string, of = content): ErisSurface => {
 
 /// A session restored standing at `position`, with whatever structure its cell binds bound and
 /// its region selected, and `carried` in the Carried Stack.
-const standingAt = (
+const standingAt = async (
   body: string,
   position: Point,
   carried: readonly string[] = [],
   of = content
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const surface = surfaceOf(body, of);
   const pose = { body, heading: 0, pitch: 0, position };
   const placement = structureInCell(surface, position);
-  return new DamoclesSession(of, {
+  return DamoclesSession.create(of, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -167,12 +167,12 @@ const bodyOf = (instance: string, of = content): string =>
   of.catalogue.instances.find(item => item.id === instance)!.location!.body;
 
 /// Standing `distance` units east of a placed object, at the on-foot eye height.
-const beside = (
+const beside = async (
   instance: string,
   carried: readonly string[] = [],
   distance = 150,
   of = content
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const at = placedAt(instance, of);
   return standingAt(
     bodyOf(instance, of),
@@ -191,8 +191,8 @@ const pairedKey = (instance: string): string =>
     .pairedInstance!;
 
 describe('the board gate', () => {
-  test('a keyed craft boards while its Vehicle Key is carried', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('a keyed craft boards while its Vehicle Key is carried', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     expect(session.snapshot.selection).toMatchObject({ instance: LIMO });
 
     expect(session.board()).toEqual({ kind: 'boarded' });
@@ -213,9 +213,9 @@ describe('the board gate', () => {
     expect(snapshot.message).toBeNull();
   });
 
-  test('the camera takes the recovered yaw and the resident position plus 63', () => {
+  test('the camera takes the recovered yaw and the resident position plus 63', async () => {
     const at = placedAt(LIMO);
-    const session = beside(LIMO, [LIMO_KEY]);
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const { pose } = session.snapshot;
     expect(pose.position).toEqual({ x: at.x, y: at.y + 63, z: at.z });
@@ -231,8 +231,8 @@ describe('the board gate', () => {
     expect(pose.pitch).toBe(0);
   });
 
-  test('a keyed craft without its Vehicle Key refuses with VEHICLE KEY REQUIRED', () => {
-    const session = beside(LIMO);
+  test('a keyed craft without its Vehicle Key refuses with VEHICLE KEY REQUIRED', async () => {
+    const session = await beside(LIMO);
     expect(session.board()).toEqual({ kind: 'refused' });
     const snapshot = session.snapshot;
     expect(snapshot.message?.id).toBe('system-string-3');
@@ -244,17 +244,17 @@ describe('the board gate', () => {
     expect(snapshot.selection).toMatchObject({ instance: LIMO });
   });
 
-  test("another craft's Vehicle Key does not admit it", () => {
+  test("another craft's Vehicle Key does not admit it", async () => {
     const eagle = 'object-slot-3';
-    const session = beside(eagle, [LIMO_KEY]);
+    const session = await beside(eagle, [LIMO_KEY]);
     expect(session.snapshot.selection).toMatchObject({ instance: eagle });
     expect(session.board()).toEqual({ kind: 'refused' });
     expect(session.snapshot.message?.id).toBe('system-string-3');
   });
 
-  test('DART II, slot 1, boards unkeyed', () => {
+  test('DART II, slot 1, boards unkeyed', async () => {
     const dart = 'object-slot-1';
-    const session = beside(dart);
+    const session = await beside(dart);
     expect(session.snapshot.selection).toMatchObject({ instance: dart });
     expect(session.board()).toEqual({ kind: 'boarded' });
     expect(session.snapshot.occupancy).toEqual({
@@ -263,10 +263,10 @@ describe('the board gate', () => {
     });
   });
 
-  test('INTERSTELLARSHIP, slot 7, refuses with SHIP NOT REFITTED whether or not a key is held', () => {
+  test('INTERSTELLARSHIP, slot 7, refuses with SHIP NOT REFITTED whether or not a key is held', async () => {
     const ship = 'object-slot-7';
     for (const carried of [[], [LIMO_KEY], ['object-slot-181']]) {
-      const session = beside(ship, carried);
+      const session = await beside(ship, carried);
       expect(session.snapshot.selection).toMatchObject({ instance: ship });
       expect(session.board()).toEqual({ kind: 'refused' });
       expect(session.snapshot.message?.id).toBe('system-string-22');
@@ -277,10 +277,10 @@ describe('the board gate', () => {
     );
   });
 
-  test('nothing at slot 23 or above boards, and it refuses silently', () => {
+  test('nothing at slot 23 or above boards, and it refuses silently', async () => {
     // Slot 49 is placed on Lucan's surface and is past the boardable bound.
     const high = 'object-slot-49';
-    const session = beside(high);
+    const session = await beside(high);
     expect(session.snapshot.selection).toMatchObject({ instance: high });
     expect(session.board()).toEqual({ kind: 'refused' });
     expect(session.snapshot.message).toBeNull();
@@ -288,8 +288,8 @@ describe('the board gate', () => {
     expect(session.drainEffects()).toEqual([]);
   });
 
-  test('boarding while already aboard refuses silently', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('boarding while already aboard refuses silently', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const before = session.snapshot;
     expect(session.board()).toEqual({ kind: 'refused' });
@@ -298,19 +298,19 @@ describe('the board gate', () => {
     expect(session.snapshot.message).toBeNull();
   });
 
-  test('boarding has its own reach: under 1024 units, not the Take’s 512', () => {
-    const near = beside(LIMO, [LIMO_KEY], 1000);
+  test('boarding has its own reach: under 1024 units, not the Take’s 512', async () => {
+    const near = await beside(LIMO, [LIMO_KEY], 1000);
     // Past the Take's reach, so the Selection is not in range for a Take.
     expect(near.snapshot.selection.kind).toBe('none');
     expect(near.board()).toEqual({ kind: 'boarded' });
 
-    const far = beside(LIMO, [LIMO_KEY], 1030);
+    const far = await beside(LIMO, [LIMO_KEY], 1030);
     expect(far.board()).toEqual({ kind: 'refused' });
     expect(far.snapshot.message).toBeNull();
     expect(far.snapshot.occupancy).toEqual({ kind: 'onFoot' });
   });
 
-  test('the model guard refuses silently, after the key test', () => {
+  test('the model guard refuses silently, after the key test', async () => {
     const catalogue: Catalogue = {
       ...content.catalogue,
       instances: content.catalogue.instances.map(item =>
@@ -321,18 +321,18 @@ describe('the board gate', () => {
     };
     const variant = { ...content, catalogue, models: modelsOf(catalogue) };
 
-    const keyed = beside(LIMO, [LIMO_KEY], 150, variant);
+    const keyed = await beside(LIMO, [LIMO_KEY], 150, variant);
     expect(keyed.board()).toEqual({ kind: 'refused' });
     expect(keyed.snapshot.message).toBeNull();
     expect(keyed.snapshot.occupancy).toEqual({ kind: 'onFoot' });
 
     // The key test runs first, so without the key its refusal still presents.
-    const unkeyed = beside(LIMO, [], 150, variant);
+    const unkeyed = await beside(LIMO, [], 150, variant);
     expect(unkeyed.board()).toEqual({ kind: 'refused' });
     expect(unkeyed.snapshot.message?.id).toBe('system-string-3');
   });
 
-  test('placed craft board on all five Bodies that carry them', () => {
+  test('placed craft board on all five Bodies that carry them', async () => {
     const craft = [
       'object-slot-2', // Gaea
       'object-slot-3', // Eris
@@ -345,11 +345,11 @@ describe('the board gate', () => {
     ];
     expect(new Set(craft.map(item => bodyOf(item))).size).toBe(5);
     for (const instance of craft) {
-      const refused = beside(instance);
+      const refused = await beside(instance);
       expect(refused.board()).toEqual({ kind: 'refused' });
       expect(refused.snapshot.message?.id).toBe('system-string-3');
 
-      const session = beside(instance, [pairedKey(instance)]);
+      const session = await beside(instance, [pairedKey(instance)]);
       expect(session.snapshot.selection).toMatchObject({ instance });
       expect(session.board()).toEqual({ kind: 'boarded' });
       expect(session.leave()).toEqual({ kind: 'left' });
@@ -364,7 +364,7 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
 
   /// Standing in Authors House at the point nearest the chair where the given region selector
   /// binds. The chair itself stands in region 32, which is interior.
-  const inRegion = (selector: number): DamoclesSession => {
+  const inRegion = async (selector: number): Promise<DamoclesSession> => {
     const surface = surfaceOf('body-4');
     const house = surface.placements.find(item => item.id === HOUSE)!;
     const [x, , z] = content.catalogue.instances.find(
@@ -390,15 +390,15 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
         }
       }
     }
-    const session = standingAt('body-4', nearest!.position);
+    const session = await standingAt('body-4', nearest!.position);
     expect(session.snapshot.structure?.regionIndex).toBe(selector - 1);
     expect(session.snapshot.residents.map(item => item.id)).toContain(CHAIR);
     return session;
   };
 
-  test('boards as a seatable object from an exterior-flagged region', () => {
+  test('boards as a seatable object from an exterior-flagged region', async () => {
     // Region 26 exposes the chair 778 units away, past the Take's reach and inside boarding's.
-    const session = inRegion(26);
+    const session = await inRegion(26);
     expect(session.board()).toEqual({ kind: 'boarded' });
     expect(session.snapshot.occupancy).toEqual({
       instance: CHAIR,
@@ -410,17 +410,17 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.message).toBeNull();
   });
 
-  test('refuses silently from a region without bit 14', () => {
-    const session = inRegion(12);
+  test('refuses silently from a region without bit 14', async () => {
+    const session = await inRegion(12);
     expect(session.board()).toEqual({ kind: 'refused' });
     expect(session.snapshot.message).toBeNull();
     expect(session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
   });
 
-  test('keeps the region boarded from while seated, as the #1047 run did from selector 27', () => {
+  test('keeps the region boarded from while seated, as the #1047 run did from selector 27', async () => {
     // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047": `$7AFC`
     // stayed 27 while seated, and only L rebound it, to the chair's 32.
-    const session = inRegion(27);
+    const session = await inRegion(27);
     expect(session.board()).toEqual({ kind: 'boarded' });
     expect(session.snapshot.structure?.regionIndex).toBe(26);
     session.advance(1);
@@ -429,12 +429,12 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.structure?.regionIndex).toBe(31);
   });
 
-  test('selects nothing while seated, as the #1047 run did from selector 27', () => {
+  test('selects nothing while seated, as the #1047 run did from selector 27', async () => {
     // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047": seated, the
     // original draws the surface scene, so the selection is over the Body's surface residents
     // alone, and its nearest, slot 6, is out of reach at exponent 19. On foot at the same stop
     // the house's objects are in reach.
-    const session = inRegion(27);
+    const session = await inRegion(27);
     expect(session.snapshot.selection).toMatchObject({
       inRange: true,
       kind: 'object'
@@ -447,8 +447,8 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.selection).toMatchObject({ kind: 'object' });
   });
 
-  test('leaving returns the player on foot and the chair to Object Residence', () => {
-    const session = inRegion(26);
+  test('leaving returns the player on foot and the chair to Object Residence', async () => {
+    const session = await inRegion(26);
     session.board();
     expect(session.leave()).toEqual({ kind: 'left' });
     expect(session.snapshot.occupancy).toEqual({ kind: 'onFoot' });
@@ -482,8 +482,8 @@ const cues = (session: DamoclesSession): string[] =>
     .flatMap(effect => (effect.type === 'sound-request' ? [effect.cue] : []));
 
 describe('aboard', () => {
-  test('the craft Mover runs instead of the walk, and Take, the Body switch and goto do nothing', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('the craft Mover runs instead of the walk, and Take, the Body switch and goto do nothing', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const seated = session.snapshot.pose;
     // With the throttle at the stop preset's zero, walking moves nothing. The stick turns the
@@ -513,8 +513,8 @@ describe('aboard', () => {
     });
   });
 
-  test('the pad steps the throttle a notch at a time, from a stop and between notches', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('the pad steps the throttle a notch at a time, from a stop and between notches', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const throttle = () => session.snapshot.craft?.throttle;
     // From the boarding stop, up is key 1; the digits double from there, as Targ's ladder does.
@@ -546,8 +546,8 @@ describe('aboard', () => {
     expect(throttle()).toBe(0x6_f0_00);
   });
 
-  test('drives the limo on the throttle keys, and a Building detail box bounces it back once', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('drives the limo on the throttle keys, and a Building detail box bounces it back once', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const start = session.snapshot.pose.position;
     // Key 4 is scancode `$05`: forward at exponent 7, one key effect.
@@ -586,9 +586,9 @@ describe('aboard', () => {
     ).toBe('+ 000 000 000');
   });
 
-  test('flies EAGLE NINE S E off the ground, refuses to leave in the air, and lands it', () => {
+  test('flies EAGLE NINE S E off the ground, refuses to leave in the air, and lands it', async () => {
     const EAGLE = 'object-slot-3';
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     expect(session.board()).toEqual({ kind: 'boarded' });
     session.throttleKey(0x05);
     passes(session, 30);
@@ -616,9 +616,9 @@ describe('aboard', () => {
 
   // #357, the route `ground-contact-probe.py` runs: a Drop on the ground passes the contact
   // gate `$05462A`; the same Drop after the climb has cleared `$7ACA` refuses there, silently.
-  test('a Drop aboard completes on the ground and refuses in the air', () => {
+  test('a Drop aboard completes on the ground and refuses in the air', async () => {
     const EAGLE = 'object-slot-3';
-    const session = beside(EAGLE, [pairedKey(EAGLE), LIMO_KEY]);
+    const session = await beside(EAGLE, [pairedKey(EAGLE), LIMO_KEY]);
     session.board();
     expect(session.drop()).toEqual({ kind: 'dropped' });
     expect(session.snapshot.carried).toEqual([LIMO_KEY]);
@@ -634,9 +634,9 @@ describe('aboard', () => {
     expect(cues(session)).toEqual(['throttle']);
   });
 
-  test('a dive past 45° is a hard landing that puts the player on foot', () => {
+  test('a dive past 45° is a hard landing that puts the player on foot', async () => {
     const EAGLE = 'object-slot-3';
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     session.board();
     session.throttleKey(0x05);
     passes(session, 30);
@@ -651,8 +651,8 @@ describe('aboard', () => {
     expect(session.snapshot.pose.position.y).toBe(63);
   });
 
-  test('the first panel lamp lights aboard below $28FA and is dark on foot', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('the first panel lamp lights aboard below $28FA and is dark on foot', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     const lamp = (snapshot = session.snapshot) =>
       damoclesPanelViewModel(snapshot, content.doc).groundLamp;
     // `eris-spaceport-onfoot`: `$7A8E` = 1, the lamp dark.
@@ -674,8 +674,8 @@ describe('aboard', () => {
   // #357: aboard a craft on the ground, a Drop passes the contact gate and places the head
   // of the Carried Stack one eye height below the eye -- where the craft stands. Aboard, the
   // direct placement writes insertion group zero, so it lands on the surface.
-  test('a Drop completes aboard as a surface placement where the craft stands', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('a Drop completes aboard as a surface placement where the craft stands', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const pose = session.snapshot.pose;
     const at = { ...pose.position, y: pose.position.y - eye };
@@ -691,7 +691,10 @@ describe('aboard', () => {
     ).toMatchObject({ body: 'body-11', kind: 'surface', position: at });
     expect(snapshot.message).toBeNull();
 
-    const restored = new DamoclesSession(content, session.captureResume());
+    const restored = await DamoclesSession.create(
+      content,
+      session.captureResume()
+    );
     expect(restored.snapshot.carried).toEqual([]);
     expect(restored.leave()).toEqual({ kind: 'left' });
   });
@@ -699,8 +702,8 @@ describe('aboard', () => {
 
 const identity = () => damoclesSaveIdentity(content.catalogue, 'test');
 
-const aboardLimo = (): DamoclesSession => {
-  const session = beside(LIMO, [LIMO_KEY]);
+const aboardLimo = async (): Promise<DamoclesSession> => {
+  const session = await beside(LIMO, [LIMO_KEY]);
   expect(session.board()).toEqual({ kind: 'boarded' });
   return session;
 };
@@ -721,8 +724,8 @@ const saveContent = () => ({
 });
 const decoded = (text: string): DamoclesSaveSnapshot =>
   decodeDamoclesSave(text, identity(), saveContent()).snapshot;
-const roundTrip = (session: DamoclesSession): DamoclesSession =>
-  new DamoclesSession(content, decoded(encoded(session.captureResume())));
+const roundTrip = async (session: DamoclesSession): Promise<DamoclesSession> =>
+  DamoclesSession.create(content, decoded(encoded(session.captureResume())));
 
 const memoryStorage = () => {
   const map = new Map<string, string>();
@@ -741,9 +744,9 @@ const memoryStorage = () => {
 };
 
 describe('Occupancy across a Save and a Session Resume', () => {
-  test('a Save taken aboard restores aboard the same craft, at the same seated view', () => {
-    const session = aboardLimo();
-    const restored = roundTrip(session);
+  test('a Save taken aboard restores aboard the same craft, at the same seated view', async () => {
+    const session = await aboardLimo();
+    const restored = await roundTrip(session);
 
     expect(restored.snapshot.occupancy).toEqual({
       instance: LIMO,
@@ -771,10 +774,10 @@ describe('Occupancy across a Save and a Session Resume', () => {
     );
   });
 
-  test('a Save taken on foot after leaving restores on foot with the craft resident at the leave position', () => {
-    const session = aboardLimo();
+  test('a Save taken on foot after leaving restores on foot with the craft resident at the leave position', async () => {
+    const session = await aboardLimo();
     session.leave();
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
 
     expect(restored.snapshot.occupancy).toEqual({ kind: 'onFoot' });
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
@@ -788,8 +791,8 @@ describe('Occupancy across a Save and a Session Resume', () => {
     );
   });
 
-  test('the Session Resume carries the same state and restores identically', () => {
-    const session = aboardLimo();
+  test('the Session Resume carries the same state and restores identically', async () => {
+    const session = await aboardLimo();
     const { storage } = memoryStorage();
     writeDamoclesResume(storage, identity(), session);
     const read = readDamoclesResume(storage, identity(), saveContent());
@@ -799,7 +802,7 @@ describe('Occupancy across a Save and a Session Resume', () => {
     expect(comparable(read.snapshot)).toEqual(
       comparable(decoded(encoded(session.captureResume())))
     );
-    const restored = new DamoclesSession(content, read.snapshot);
+    const restored = await DamoclesSession.create(content, read.snapshot);
     expect(restored.snapshot.occupancy).toEqual(session.snapshot.occupancy);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
     expect(comparable(restored.captureResume())).toEqual(
@@ -807,8 +810,8 @@ describe('Occupancy across a Save and a Session Resume', () => {
     );
   });
 
-  test('a schema 5 record is refused whole, leaving the live session and the stored Save untouched', () => {
-    let session = aboardLimo();
+  test('a schema 5 record is refused whole, leaving the live session and the stored Save untouched', async () => {
+    let session = await aboardLimo();
     const live = session;
     const { map, storage } = memoryStorage();
     const keys = titleStorageKeys('damocles');
@@ -831,8 +834,8 @@ describe('Occupancy across a Save and a Session Resume', () => {
       identity: identity(),
       poses: content.poses,
       release: () => undefined,
-      restore: snapshot => {
-        session = new DamoclesSession(content, snapshot);
+      restore: async snapshot => {
+        session = await DamoclesSession.create(content, snapshot);
       },
       slotKey: keys.save,
       storage,
@@ -846,8 +849,8 @@ describe('Occupancy across a Save and a Session Resume', () => {
     expect(() => decoded(schema5)).toThrow(/schema 5/);
   });
 
-  test('an occupied instance that is absent, not boardable, or still resident is refused', () => {
-    const snapshot = aboardLimo().captureResume();
+  test('an occupied instance that is absent, not boardable, or still resident is refused', async () => {
+    const snapshot = (await aboardLimo()).captureResume();
     const occupied = (instance: string): DamoclesSaveSnapshot => ({
       ...snapshot,
       occupancy: { instance, kind: 'aboard' },
@@ -918,7 +921,10 @@ describe('Occupancy across a Save and a Session Resume', () => {
     ];
     for (const [label, record, reason] of refusals) {
       expect(() => decoded(encoded(record)), label).toThrow(reason);
-      expect(() => new DamoclesSession(content, record), label).toThrow(reason);
+      await expect(
+        DamoclesSession.create(content, record),
+        label
+      ).rejects.toThrow(reason);
     }
   });
 });
@@ -956,8 +962,8 @@ const birminghamStrip = () => {
 /// Aboard on BIRMINGHAM ISLAND, turned east and climbing, until the craft is over the strip:
 /// still inside BIRMINGHAM ISLAND's extent box and on its land, but nearer DION EAST's origin.
 /// The strip is a cell wide here, so the flight starts close enough to cross it while slow.
-const intoTheStrip = (): DamoclesSession => {
-  const session = onDion();
+const intoTheStrip = async (): Promise<DamoclesSession> => {
+  const session = await onDion();
   expect(session.travelToAtlas({ bodyId: 'body-4', x: 3281, z: 1321 })).toEqual(
     { kind: 'travelled' }
   );
@@ -980,44 +986,49 @@ describe('the Selected Island across a Save (#1293)', () => {
   const BIRMINGHAM = 'island-dion-063174';
   const DION_EAST = 'island-dion-063188';
 
-  test('a Save aboard on DION carries the island the craft holds', () => {
-    const session = onDion();
+  test('a Save aboard on DION carries the island the craft holds', async () => {
+    const session = await onDion();
     passes(session, 1);
     const saved = decoded(encoded(session.captureResume()));
     expect(saved.selectedIsland).toBe(BIRMINGHAM);
     expect(
-      new DamoclesSession(content, saved).captureResume().selectedIsland
+      (await DamoclesSession.create(content, saved)).captureResume()
+        .selectedIsland
     ).toBe(BIRMINGHAM);
   });
 
-  test('a Save in the strip resumes holding BIRMINGHAM ISLAND, and reads land as the uninterrupted game does', () => {
-    const session = intoTheStrip();
+  test('a Save in the strip resumes holding BIRMINGHAM ISLAND, and reads land as the uninterrupted game does', async () => {
+    const session = await intoTheStrip();
     const position = session.snapshot.pose.position;
     expect(nearestIsland(surfaceOf('body-4'), position)?.id).toBe(DION_EAST);
     expect(session.snapshot.landSea).toBe('land');
     const saved = session.captureResume();
     expect(saved.selectedIsland).toBe(BIRMINGHAM);
     cues(session);
-    const resumed = new DamoclesSession(content, decoded(encoded(saved)));
+    const resumed = await DamoclesSession.create(
+      content,
+      decoded(encoded(saved))
+    );
     expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
     expect(comparable(resumed.captureResume())).toEqual(comparable(saved));
     inStep(resumed, session, each => passes(each, 3));
     expect(resumed.snapshot.landSea).toBe(session.snapshot.landSea);
   });
 
-  test('refuses a Selected Island that is not on the saved Body', () => {
-    const there = standingAt('body-4', birminghamStrip()).captureResume();
-    expect(
-      () =>
-        new DamoclesSession(
-          content,
-          decoded(encoded({ ...there, selectedIsland: 'island-eris-063272' }))
-        )
-    ).toThrow('saved Selected Island is not an island of this Body');
+  test('refuses a Selected Island that is not on the saved Body', async () => {
+    const there = (
+      await standingAt('body-4', birminghamStrip())
+    ).captureResume();
+    await expect(
+      DamoclesSession.create(
+        content,
+        decoded(encoded({ ...there, selectedIsland: 'island-eris-063272' }))
+      )
+    ).rejects.toThrow('saved Selected Island is not an island of this Body');
   });
 
-  test('refuses a Selected Island in space, though the Pose still names the launch Body', () => {
-    const session = onDion();
+  test('refuses a Selected Island in space, though the Pose still names the launch Body', async () => {
+    const session = await onDion();
     session.throttleKey(0x05);
     passes(session, 30);
     passes(session, 20, { pitch: 1 });
@@ -1026,13 +1037,12 @@ describe('the Selected Island across a Save (#1293)', () => {
     const saved = session.captureResume();
     expect(saved.selectedIsland).toBeNull();
     expect(saved.pose.body).toBe('body-4');
-    expect(
-      () =>
-        new DamoclesSession(
-          content,
-          decoded(encoded({ ...saved, selectedIsland: BIRMINGHAM }))
-        )
-    ).toThrow('saved Selected Island is not an island of this Body');
+    await expect(
+      DamoclesSession.create(
+        content,
+        decoded(encoded({ ...saved, selectedIsland: BIRMINGHAM }))
+      )
+    ).rejects.toThrow('saved Selected Island is not an island of this Body');
   });
 });
 
@@ -1040,8 +1050,8 @@ describe('the Selected Island across a Save (#1293)', () => {
 /// until the step selects BIRMINGHAM ISLAND. The crossing lands over BIRMINGHAM ISLAND's north
 /// coast, so the cell measured from DION NORTH's origin is outside its box while the cell
 /// measured from its own is land.
-const northToBirmingham = (): DamoclesSession => {
-  const session = onDion();
+const northToBirmingham = async (): Promise<DamoclesSession> => {
+  const session = await onDion();
   expect(session.travelToAtlas({ bodyId: 'body-4', x: 3320, z: 1382 })).toEqual(
     { kind: 'travelled' }
   );
@@ -1061,8 +1071,8 @@ const northToBirmingham = (): DamoclesSession => {
   throw new Error('the flight never left DION NORTH');
 };
 describe('the frame the Selected Island changes (#1295)', () => {
-  test("reads the old island's cell against the new island for that frame, then land", () => {
-    const session = northToBirmingham();
+  test("reads the old island's cell against the new island for that frame, then land", async () => {
+    const session = await northToBirmingham();
     expect(session.captureResume().selectedIsland).toBe('island-dion-063174');
     const surface = surfaceOf('body-4');
     const position = session.snapshot.pose.position;
@@ -1078,8 +1088,8 @@ describe('the frame the Selected Island changes (#1295)', () => {
 });
 
 describe('the craft words across a Save and a Session Resume (#557)', () => {
-  test('a Save taken mid-drive resumes driving, and the next passes match an uninterrupted run', () => {
-    const session = aboardLimo();
+  test('a Save taken mid-drive resumes driving, and the next passes match an uninterrupted run', async () => {
+    const session = await aboardLimo();
     session.throttleKey(0x05);
     passes(session, 12, { turn: 1 });
     partPass(session);
@@ -1090,7 +1100,7 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
       throttle: session.snapshot.craft!.throttle
     });
     cues(session);
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
     expect(restored.snapshot.craft).toEqual(session.snapshot.craft);
     expect(comparable(restored.captureResume())).toEqual(comparable(saved));
@@ -1100,9 +1110,9 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     expect(Math.hypot(moved.x - at.x, moved.z - at.z)).toBeGreaterThan(500);
   });
 
-  test('a Save taken mid-flight resumes climbing and banking, through the Session Resume too', () => {
+  test('a Save taken mid-flight resumes climbing and banking, through the Session Resume too', async () => {
     const EAGLE = 'object-slot-3';
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     session.board();
     session.throttleKey(0x05);
     passes(session, 30);
@@ -1115,7 +1125,7 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     expect(session.captureResume().craft?.contact).toBe(0);
     cues(session);
 
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.snapshot.pose).toEqual(pose);
     expect(restored.leave()).toEqual({ kind: 'refused' });
 
@@ -1125,7 +1135,7 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     if (read.kind !== 'restored') {
       throw new Error(`Session Resume was ${read.kind}`);
     }
-    const resumed = new DamoclesSession(content, read.snapshot);
+    const resumed = await DamoclesSession.create(content, read.snapshot);
     expect(resumed.snapshot.pose).toEqual(pose);
 
     const play = (each: DamoclesSession) => {
@@ -1145,19 +1155,19 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     });
   });
 
-  test('a Save taken on the boarding frame keeps the on-foot sines the first pass reads', () => {
-    const session = aboardLimo();
+  test('a Save taken on the boarding frame keeps the on-foot sines the first pass reads', async () => {
+    const session = await aboardLimo();
     const saved = session.captureResume().craft!;
     expect(saved.trig.yaw).not.toBe(saved.yaw);
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.captureResume().craft).toEqual(saved);
     session.throttleKey(0x05);
     restored.throttleKey(0x05);
     inStep(restored, session, each => passes(each, 4, { turn: 1 }));
   });
 
-  test('a left craft keeps the angle byte its leave wrote across a Save', () => {
-    const session = aboardLimo();
+  test('a left craft keeps the angle byte its leave wrote across a Save', async () => {
+    const session = await aboardLimo();
     passes(session, 12, { turn: 1 });
     expect(session.leave()).toEqual({ kind: 'left' });
     const saved = session.captureResume();
@@ -1167,20 +1177,20 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
     ]);
     const heading = (of: DamoclesSession) =>
       of.snapshot.residents.find(item => item.id === LIMO)?.heading;
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(heading(restored)).toBe(heading(session)!);
-    expect(heading(restored)).not.toBe(heading(aboardLimo()));
+    expect(heading(restored)).not.toBe(heading(await aboardLimo()));
     expect(comparable(restored.captureResume())).toEqual(comparable(saved));
   });
 
-  test('craft words that contradict Occupancy, their bounds or the Pose are refused', () => {
-    const aboard = aboardLimo();
+  test('craft words that contradict Occupancy, their bounds or the Pose are refused', async () => {
+    const aboard = await aboardLimo();
     aboard.throttleKey(0x05);
     passes(aboard, 12, { turn: 1 });
     const snapshot = aboard.captureResume();
     const craft = snapshot.craft!;
-    const onFoot = (() => {
-      const session = aboardLimo();
+    const onFoot = await (async () => {
+      const session = await aboardLimo();
       session.leave();
       return session.captureResume();
     })();
@@ -1231,7 +1241,10 @@ describe('the craft words across a Save and a Session Resume (#557)', () => {
       ]
     ];
     for (const [label, record, reason] of sessionRefusals) {
-      expect(() => new DamoclesSession(content, record), label).toThrow(reason);
+      await expect(
+        DamoclesSession.create(content, record),
+        label
+      ).rejects.toThrow(reason);
     }
   });
 });
@@ -1257,8 +1270,8 @@ const count = (ids: readonly string[], id: string): number =>
   ids.filter(item => item === id).length;
 
 describe('the frame plan', () => {
-  test('draws an occupied craft nowhere and a left one exactly once', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('draws an occupied craft nowhere and a left one exactly once', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     expect(count(drawn(session), LIMO)).toBe(1);
     session.board();
     expect(count(drawn(session), LIMO)).toBe(0);
@@ -1266,8 +1279,8 @@ describe('the frame plan', () => {
     expect(count(drawn(session), LIMO)).toBe(1);
   });
 
-  test('aboard, draws the detail group alone, or every part of a structure under Enhanced', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('aboard, draws the detail group alone, or every part of a structure under Enhanced', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const snapshot = session.snapshot;
     const triangles = (aboard: boolean, draw: 'aboard' | 'whole'): number =>
@@ -1294,9 +1307,9 @@ describe('the frame plan', () => {
 });
 
 describe('leaving', () => {
-  test('restores the craft at the leave position as a direct-placement Drop and returns the player on foot', () => {
+  test('restores the craft at the leave position as a direct-placement Drop and returns the player on foot', async () => {
     const at = placedAt(LIMO);
-    const session = beside(LIMO, [LIMO_KEY]);
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     const aboard = session.snapshot.pose;
 
@@ -1320,20 +1333,23 @@ describe('leaving', () => {
     expect(session.drainEffects()).toEqual([]);
   });
 
-  test('refuses silently on foot', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('refuses silently on foot', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     expect(session.leave()).toEqual({ kind: 'refused' });
     expect(session.snapshot.message).toBeNull();
     expect(session.snapshot.residence).toEqual(
-      beside(LIMO, [LIMO_KEY]).snapshot.residence
+      (await beside(LIMO, [LIMO_KEY])).snapshot.residence
     );
   });
 
-  test('a left craft can be boarded again and the left state survives a Session Resume', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('a left craft can be boarded again and the left state survives a Session Resume', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     session.board();
     session.leave();
-    const restored = new DamoclesSession(content, session.captureResume());
+    const restored = await DamoclesSession.create(
+      content,
+      session.captureResume()
+    );
     expect(restored.snapshot.selection).toMatchObject({ instance: LIMO });
     expect(restored.board()).toEqual({ kind: 'boarded' });
   });
@@ -1341,9 +1357,9 @@ describe('leaving', () => {
 
 /// Passes until the space entry, which the launch's climb reaches within a few hundred.
 /// EAGLE NINE S E boarded and set down on DION by authored Atlas Travel aboard.
-const onDion = (): DamoclesSession => {
+const onDion = async (): Promise<DamoclesSession> => {
   const eagle = 'object-slot-3';
-  const session = beside(eagle, [pairedKey(eagle)]);
+  const session = await beside(eagle, [pairedKey(eagle)]);
   session.board();
   expect(session.travelToAtlas({ bodyId: 'body-4', x: 3260, z: 1322 })).toEqual(
     { kind: 'travelled' }
@@ -1398,8 +1414,8 @@ const toSpace = (session: DamoclesSession): number => {
 describe('launch and space (#566)', () => {
   const EAGLE = 'object-slot-3';
   /// EAGLE NINE S E off the ground over Eris: key 4, then the nose up.
-  const aloft = (): DamoclesSession => {
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+  const aloft = async (): Promise<DamoclesSession> => {
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     session.board();
     session.throttleKey(0x05);
     passes(session, 30);
@@ -1409,8 +1425,8 @@ describe('launch and space (#566)', () => {
     return session;
   };
 
-  test('Body Time refuses in space without changing the Session', () => {
-    const session = aloft();
+  test('Body Time refuses in space without changing the Session', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     const before = session.captureResume();
@@ -1430,8 +1446,8 @@ describe('launch and space (#566)', () => {
     expect(comparable(session.captureResume())).toEqual(comparable(before));
   });
 
-  test('launches aloft, swings the nose down, climbs backwards into space and turns there', () => {
-    const session = aloft();
+  test('launches aloft, swings the nose down, climbs backwards into space and turns there', async () => {
+    const session = await aloft();
     const pitch = session.snapshot.pose.pitch;
     session.launchCraft();
     expect(session.snapshot.craft?.swing).toBe(true);
@@ -1483,23 +1499,23 @@ describe('launch and space (#566)', () => {
     expect(plan.drawnPlacements).toEqual([]);
   });
 
-  test('refuses silently on the ground, and a throttle key ends the swing', () => {
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+  test('refuses silently on the ground, and a throttle key ends the swing', async () => {
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     session.board();
     session.launchCraft();
     expect(session.snapshot.craft?.swing).toBe(false);
     expect(cues(session)).toEqual([]);
 
-    const flying = aloft();
+    const flying = await aloft();
     flying.launchCraft();
     passes(flying, 1);
     flying.throttleKey(0x05);
     expect(flying.snapshot.craft?.swing).toBe(false);
   });
 
-  test('CONCORD III, whose +$1A is 90, is not equipped for space travel', () => {
+  test('CONCORD III, whose +$1A is 90, is not equipped for space travel', async () => {
     const CONCORD = 'object-slot-10';
-    const session = beside(CONCORD, [pairedKey(CONCORD)]);
+    const session = await beside(CONCORD, [pairedKey(CONCORD)]);
     expect(session.board()).toEqual({ kind: 'boarded' });
     session.throttleKey(0x05);
     passes(session, 30);
@@ -1510,8 +1526,8 @@ describe('launch and space (#566)', () => {
     expect(session.snapshot.message?.id).toBe('system-string-21');
   });
 
-  test('stopped in ERIS’s range, the craft lands back over ERIS once the hold runs out (#567)', () => {
-    const session = aloft();
+  test('stopped in ERIS’s range, the craft lands back over ERIS once the hold runs out (#567)', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     const turn = session.snapshot.bodyTurn;
@@ -1541,13 +1557,13 @@ describe('launch and space (#566)', () => {
     expect(session.snapshot.craft?.space).toBeNull();
     expect(session.snapshot.pose.position.y).toBeLessThanOrEqual(0x01_80_00_00);
     // A Save after the landing resumes over the point, aboard.
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
     expect(restored.snapshot.craft).toEqual(session.snapshot.craft);
   });
 
-  test('crosses from DION to LACHESIS, lands over it, and flies down to its surface (#567)', () => {
-    const session = onDion();
+  test('crosses from DION to LACHESIS, lands over it, and flies down to its surface (#567)', async () => {
+    const session = await onDion();
     flyToLachesis(session);
     const landed = session.snapshot;
     expect(landed.pose.body).toBe('body-7');
@@ -1575,7 +1591,7 @@ describe('launch and space (#566)', () => {
     expect(down.landSea).toBe('sea');
     expect(down.occupancy.kind).toBe('aboard');
     // A Save on LACHESIS resumes there, though no admitted Pose anchors it (ADR 0052).
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.snapshot.pose).toEqual(down.pose);
     expect(restored.snapshot.surface.grid.origin).toEqual(origin);
     expect(restored.snapshot.daylight).toBe(down.daylight);
@@ -1583,9 +1599,9 @@ describe('launch and space (#566)', () => {
 });
 
 /// Resumes `session` from its Save, holds the restore equal to it, and returns the restore.
-const resumed = (session: DamoclesSession): DamoclesSession => {
+const resumed = async (session: DamoclesSession): Promise<DamoclesSession> => {
   cues(session);
-  const restored = roundTrip(session);
+  const restored = await roundTrip(session);
   expect(comparable(restored.captureResume())).toEqual(
     comparable(session.captureResume())
   );
@@ -1596,8 +1612,8 @@ const resumed = (session: DamoclesSession): DamoclesSession => {
 
 describe('a Save in space and during the launch swing (#568)', () => {
   const EAGLE = 'object-slot-3';
-  const aloft = (): DamoclesSession => {
-    const session = beside(EAGLE, [pairedKey(EAGLE)]);
+  const aloft = async (): Promise<DamoclesSession> => {
+    const session = await beside(EAGLE, [pairedKey(EAGLE)]);
     session.board();
     session.throttleKey(0x05);
     passes(session, 30);
@@ -1606,14 +1622,14 @@ describe('a Save in space and during the launch swing (#568)', () => {
     return session;
   };
 
-  test('mid-swing, the swing runs on into space as an uninterrupted run does', () => {
-    const session = aloft();
+  test('mid-swing, the swing runs on into space as an uninterrupted run does', async () => {
+    const session = await aloft();
     session.launchCraft();
     passes(session, 2);
     partPass(session);
     const saved = session.captureResume();
     expect(saved.craft).toMatchObject({ space: null, swing: true });
-    const restored = resumed(session);
+    const restored = await resumed(session);
     inStep(restored, session, each => {
       toSpace(each);
       passes(each, 20, { turn: 1 });
@@ -1621,8 +1637,8 @@ describe('a Save in space and during the launch swing (#568)', () => {
     expect(session.snapshot.craft?.space).not.toBeNull();
   });
 
-  test('on the space entry’s frame, the first pass reads the last flight’s range', () => {
-    const session = aloft();
+  test('on the space entry’s frame, the first pass reads the last flight’s range', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     const saved = session.captureResume();
@@ -1632,12 +1648,12 @@ describe('a Save in space and during the launch swing (#568)', () => {
       y: 64,
       z: 390_000
     });
-    const restored = resumed(session);
+    const restored = await resumed(session);
     inStep(restored, session, each => passes(each, 12, { pitch: 1 }));
   });
 
-  test('in flight, turning and pitching, the next passes match an uninterrupted run', () => {
-    const session = aloft();
+  test('in flight, turning and pitching, the next passes match an uninterrupted run', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     passes(session, 10, { turn: 1 });
@@ -1650,7 +1666,7 @@ describe('a Save in space and during the launch swing (#568)', () => {
     expect(saved.spaceMemory?.pitchRate).not.toBe(
       content.catalogue.craft!.boot.pitchRate.value
     );
-    const restored = resumed(session);
+    const restored = await resumed(session);
     inStep(restored, session, each => {
       passes(each, 20, { pitch: 1, turn: -1 });
       passes(each, 20);
@@ -1660,22 +1676,22 @@ describe('a Save in space and during the launch swing (#568)', () => {
     );
   });
 
-  test('in the hold, the resumed craft lands when the uninterrupted one does, and flies on', () => {
-    const session = aloft();
+  test('in the hold, the resumed craft lands when the uninterrupted one does, and flies on', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     session.throttleKey(0x39);
     passes(session, 20);
     const saved = session.captureResume();
     expect(saved.craft?.space).toMatchObject({ hold: 30 });
-    const restored = resumed(session);
+    const restored = await resumed(session);
     inStep(restored, session, each => passes(each, 30));
     expect(session.snapshot.craft?.space).not.toBeNull();
     inStep(restored, session, each => passes(each, 1));
     expect(session.snapshot.craft?.space).toBeNull();
     expect(restored.snapshot.pose.position.y).toBe(0x01_80_00_00);
     // The space words the flight left carry over the surface, across a Save, to the next launch.
-    const landed = resumed(session);
+    const landed = await resumed(session);
     expect(landed.captureResume().spaceMemory).toEqual(saved.spaceMemory);
     inStep(landed, session, each => {
       passes(each, 20, { pitch: 1 });
@@ -1685,8 +1701,8 @@ describe('a Save in space and during the launch swing (#568)', () => {
     });
   });
 
-  test('a Session Resume in space keeps flying', () => {
-    const session = aloft();
+  test('a Session Resume in space keeps flying', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     passes(session, 8, { turn: 1 });
@@ -1696,13 +1712,13 @@ describe('a Save in space and during the launch swing (#568)', () => {
     if (read.kind !== 'restored') {
       throw new Error(`Session Resume was ${read.kind}`);
     }
-    const restored = new DamoclesSession(content, read.snapshot);
+    const restored = await DamoclesSession.create(content, read.snapshot);
     cues(session);
     inStep(restored, session, each => passes(each, 30, { turn: -1 }));
   });
 
-  test('space words no flight leaves are refused', () => {
-    const session = aloft();
+  test('space words no flight leaves are refused', async () => {
+    const session = await aloft();
     session.launchCraft();
     toSpace(session);
     passes(session, 3);
@@ -1741,17 +1757,17 @@ describe('a Save in space and during the launch swing (#568)', () => {
       ...snapshot,
       craft: { ...craft, space: { ...space, hold: 51 } }
     };
-    expect(() => new DamoclesSession(content, decoded(encoded(held)))).toThrow(
-      /space words/
-    );
+    await expect(
+      DamoclesSession.create(content, decoded(encoded(held)))
+    ).rejects.toThrow(/space words/);
   });
 });
 
 const noiseWords = () => content.catalogue.craft!.noise.words;
 /// DION with the noise pointer at `noise`, which only the draw at the landing reads.
-const seeded = (noise: number): DamoclesSession => {
-  const snapshot = onDion().captureResume();
-  return new DamoclesSession(content, {
+const seeded = async (noise: number): Promise<DamoclesSession> => {
+  const snapshot = (await onDion()).captureResume();
+  return DamoclesSession.create(content, {
     ...snapshot,
     script: {
       ...snapshot.script,
@@ -1778,8 +1794,8 @@ describe('the landing messages (#576)', () => {
   /// The pointer the crossing reaches the landing's draw at, from a start of 0: the flight is
   /// the same every time, so it steps the pointer the same number of passes.
   let flight = -1;
-  beforeAll(() => {
-    const session = seeded(0);
+  beforeAll(async () => {
+    const session = await seeded(0);
     flyToLachesis(session);
     flight = session.captureResume().script.gameplay.noise - 1;
   });
@@ -1789,8 +1805,8 @@ describe('the landing messages (#576)', () => {
     )!;
     return start;
   };
-  test('a draw of $A000 or more presents LACHESIS three lines after 100 frames', () => {
-    const session = seeded(drawnAt(true));
+  test('a draw of $A000 or more presents LACHESIS three lines after 100 frames', async () => {
+    const session = await seeded(drawnAt(true));
     flyToLachesis(session);
     session.drainEffects();
     expect(session.snapshot.message).toBeNull();
@@ -1798,7 +1814,7 @@ describe('the landing messages (#576)', () => {
     const first = messages(session, 101);
     expect(first).toEqual([inlineText('script38-inline-1')]);
     // A Save mid-message resumes it.
-    const restored = resumed(session);
+    const restored = await resumed(session);
     expect(messages(restored, 650)).toEqual([
       inlineText('script38-inline-2'),
       inlineText('script38-inline-3'),
@@ -1810,19 +1826,19 @@ describe('the landing messages (#576)', () => {
     });
   });
 
-  test('a draw below $A000 presents nothing and spends the trigger all the same', () => {
-    const session = seeded(drawnAt(false));
+  test('a draw below $A000 presents nothing and spends the trigger all the same', async () => {
+    const session = await seeded(drawnAt(false));
     flyToLachesis(session);
     expect(messages(session, 800)).toEqual([]);
   });
 
-  test("the encounter gate lights the panel's second lamp and crosses a Save", () => {
-    const session = onDion();
+  test("the encounter gate lights the panel's second lamp and crosses a Save", async () => {
+    const session = await onDion();
     const snapshot = session.captureResume();
     expect(
       damoclesPanelViewModel(session.snapshot, content.doc).attackLamp
     ).toBe(false);
-    const visited = new DamoclesSession(
+    const visited = await DamoclesSession.create(
       content,
       decoded(
         encoded({
@@ -1840,8 +1856,8 @@ describe('the landing messages (#576)', () => {
     ).toBe(true);
   });
 
-  test('landing state no play reaches is refused', () => {
-    const snapshot = onDion().captureResume();
+  test('landing state no play reaches is refused', async () => {
+    const snapshot = (await onDion()).captureResume();
     const refused = (script: object, message: string) =>
       expect(() =>
         decoded(
@@ -1869,9 +1885,9 @@ const noiseOf = (session: DamoclesSession): number =>
   session.captureResume().script.gameplay.noise;
 
 describe('the noise pointer on foot and at New Game (#582)', () => {
-  test('a New Game starts where the arrival leaves the pointer, word 1,041', () => {
+  test('a New Game starts where the arrival leaves the pointer, word 1,041', async () => {
     expect(NEW_GAME_NOISE).toBe(1041);
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     expect(session.captureResume()).toMatchObject({
       footTicks: 0,
       headCommands: initialHeadCommands(),
@@ -1879,8 +1895,8 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
     });
   });
 
-  test('on foot the pointer steps once every eight ticks, a pass', () => {
-    const session = beside(LIMO);
+  test('on foot the pointer steps once every eight ticks, a pass', async () => {
+    const session = await beside(LIMO);
     const start = noiseOf(session);
     const period = content.doc.time.ticksPerPassOnFoot;
     expect(period).toBe(8);
@@ -1893,8 +1909,8 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
     expect(noiseOf(session)).toBe((start + 11) % 0x8_00);
   });
 
-  test('aboard the on-foot phase holds and the craft pass steps instead', () => {
-    const session = beside(LIMO, [LIMO_KEY]);
+  test('aboard the on-foot phase holds and the craft pass steps instead', async () => {
+    const session = await beside(LIMO, [LIMO_KEY]);
     tick(session, 3);
     expect(session.board()).toEqual({ kind: 'boarded' });
     const start = noiseOf(session);
@@ -1906,22 +1922,21 @@ describe('the noise pointer on foot and at New Game (#582)', () => {
     });
   });
 
-  test('a Save carries the phase, so a restore steps where an uninterrupted walk steps', () => {
-    const session = beside(LIMO);
+  test('a Save carries the phase, so a restore steps where an uninterrupted walk steps', async () => {
+    const session = await beside(LIMO);
     tick(session, 13);
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.captureResume().footTicks).toBe(5);
     tick(session, 3);
     tick(restored, 3);
     expect(noiseOf(restored)).toBe(noiseOf(session));
     const saved = session.captureResume();
-    expect(
-      () =>
-        new DamoclesSession(
-          content,
-          decoded(encoded({ ...saved, footTicks: 8 }))
-        )
-    ).toThrow('saved on-foot pass phase is outside a pass');
+    await expect(
+      DamoclesSession.create(
+        content,
+        decoded(encoded({ ...saved, footTicks: 8 }))
+      )
+    ).rejects.toThrow('saved on-foot pass phase is outside a pass');
   });
 });
 
@@ -1956,13 +1971,13 @@ describe('the TOLOSA encounter (#581)', () => {
   });
   const idle = record(0, [0, 0, 0], 0);
   /// The session again with the gate armed, as TOLOSA's landing leaves it, and the ship as given.
-  const armedWith = (
+  const armedWith = async (
     session: DamoclesSession,
     ship: ReturnType<typeof record>,
     shipShot = idle
-  ): DamoclesSession => {
+  ): Promise<DamoclesSession> => {
     const snapshot = session.captureResume();
-    return new DamoclesSession(
+    return DamoclesSession.create(
       content,
       decoded(
         encoded({
@@ -1978,8 +1993,8 @@ describe('the TOLOSA encounter (#581)', () => {
   };
   const pool = poolOf;
 
-  test('held fire launches a shot every 32 passes and draws it, never selecting it', () => {
-    const session = aboardLimo();
+  test('held fire launches a shot every 32 passes and draws it, never selecting it', async () => {
+    const session = await aboardLimo();
     cues(session);
     session.firing = true;
     passes(session, 1);
@@ -1998,10 +2013,10 @@ describe('the TOLOSA encounter (#581)', () => {
     expect(pool(session).shot.counter).toBe(31);
   });
 
-  test('on foot the pool does not run', () => {
-    const walker = beside(LIMO);
+  test('on foot the pool does not run', async () => {
+    const walker = await beside(LIMO);
     const [x, y, z] = at(walker);
-    const session = armedWith(walker, {
+    const session = await armedWith(walker, {
       ...record(0x80_30, [x + 0x1_00_00, y, z]),
       velocity: [-0x1_00, 0, 0]
     });
@@ -2011,10 +2026,10 @@ describe('the TOLOSA encounter (#581)', () => {
     expect(session.snapshot.encounter).toBe(1);
   });
 
-  test('the ship steers at a craft outside its window', () => {
-    const craft = aboardLimo();
+  test('the ship steers at a craft outside its window', async () => {
+    const craft = await aboardLimo();
     const [x, y, z] = at(craft);
-    const session = armedWith(craft, record(0, [x + 0x40_00, y, z]));
+    const session = await armedWith(craft, record(0, [x + 0x40_00, y, z]));
     passes(session, 1);
     // The attack routine runs after the stepper, so the coast starts counting next pass.
     expect(pool(session).ship).toMatchObject({
@@ -2027,11 +2042,11 @@ describe('the TOLOSA encounter (#581)', () => {
     expect(drawnIds(session)).toContain('object-slot-11');
   });
 
-  test('shooting the ship down clears the gate and flashes the view', () => {
-    const craft = aboardLimo();
+  test('shooting the ship down clears the gate and flashes the view', async () => {
+    const craft = await aboardLimo();
     // Parked on the camera and coasting, so it neither steers nor fires: the shot's first step
     // is inside the $400 box.
-    const session = armedWith(craft, record(0x80_50, at(craft)));
+    const session = await armedWith(craft, record(0x80_50, at(craft)));
     cues(session);
     session.firing = true;
     passes(session, 1);
@@ -2053,11 +2068,11 @@ describe('the TOLOSA encounter (#581)', () => {
     expect(session.snapshot.screen.dead).toBe(false);
   });
 
-  test('a zap kills the player: noise, the flash, the fade, VOID and the death message', () => {
-    const craft = aboardLimo();
+  test('a zap kills the player: noise, the flash, the fade, VOID and the death message', async () => {
+    const craft = await aboardLimo();
     const [x, y, z] = at(craft);
     // Parked inside the window with its shot already on the camera.
-    const session = armedWith(
+    const session = await armedWith(
       craft,
       record(0x7f_ff, [x + 0x1_00, y, z]),
       record(0x10, [x, y, z])
@@ -2085,16 +2100,15 @@ describe('the TOLOSA encounter (#581)', () => {
       "YOU'RE A BIT DEAD - TO QUIT OR LOAD PRESS HELP"
     ]);
     // A Save of a dead game restores dead, as the original's F1 does.
-    const restored = roundTrip(session);
+    const restored = await roundTrip(session);
     expect(restored.snapshot.screen.dead).toBe(true);
     expect(restored.captureResume().encounter?.dead).toBe(true);
     expect(restored.board()).toEqual({ kind: 'refused' });
   });
 
-  test('the Save refuses pool state no play reaches', () => {
-    const snapshot = armedWith(
-      aboardLimo(),
-      record(0x80_5a, [0, 0, 0])
+  test('the Save refuses pool state no play reaches', async () => {
+    const snapshot = (
+      await armedWith(await aboardLimo(), record(0x80_5a, [0, 0, 0]))
     ).captureResume();
     const refused = (encounter: object, message: string) =>
       expect(() =>
@@ -2130,9 +2144,9 @@ const lookUp = (session: DamoclesSession): void => {
 /// Free Look (ADR 0059) is an Extension on foot only: boarding and leaving both level it, and
 /// aboard the pitch is the craft's own.
 describe('Free Look and Occupancy', () => {
-  test('boarding levels the view first, so the craft is seated as from a level one', () => {
-    const looked = beside(LIMO, [LIMO_KEY]);
-    const level = beside(LIMO, [LIMO_KEY]);
+  test('boarding levels the view first, so the craft is seated as from a level one', async () => {
+    const looked = await beside(LIMO, [LIMO_KEY]);
+    const level = await beside(LIMO, [LIMO_KEY]);
     lookUp(looked);
     level.advance(0.4);
     expect(looked.board()).toEqual({ kind: 'boarded' });
@@ -2141,9 +2155,9 @@ describe('Free Look and Occupancy', () => {
     expect(looked.captureResume().craft).toEqual(level.captureResume().craft);
   });
 
-  test('aboard, Free Look does not act, and leaving is level', () => {
-    const looked = beside(LIMO, [LIMO_KEY]);
-    const level = beside(LIMO, [LIMO_KEY]);
+  test('aboard, Free Look does not act, and leaving is level', async () => {
+    const looked = await beside(LIMO, [LIMO_KEY]);
+    const level = await beside(LIMO, [LIMO_KEY]);
     looked.board();
     level.board();
     passes(looked, 4);
@@ -2155,8 +2169,8 @@ describe('Free Look and Occupancy', () => {
     expect(looked.snapshot.pose.pitch).toBe(0);
   });
 
-  test('a refused boarding leaves the view where Free Look put it', () => {
-    const session = beside(LIMO);
+  test('a refused boarding leaves the view where Free Look put it', async () => {
+    const session = await beside(LIMO);
     lookUp(session);
     const tilted = session.snapshot.pose.pitch;
     expect(session.board().kind).toBe('refused');

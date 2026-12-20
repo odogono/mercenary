@@ -84,6 +84,7 @@ import {
   surfaceCellCoordinate,
   wrapSurfaceAxis
 } from '../world/surfaceCoordinates.ts';
+import { reportWorldCleanupFailure } from './cleanup.ts';
 import {
   advanceDoorwayTransition,
   doorwayTransitionSecondsLeft,
@@ -3327,9 +3328,3 @@ export class GameplaySession {
     return stepped.byte;
   }
 }
-
-export const reportWorldCleanupFailure = (error: unknown): void => {
-  globalThis.reportError(
-    new Error('Could not close Targ ECS World', { cause: error })
-  );
-};

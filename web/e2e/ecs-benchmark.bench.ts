@@ -82,50 +82,84 @@ for (const title of ['targ', 'damocles', 'dion']) {
   });
 }
 
-test('replacement', async ({ page }) => {
-  const client = await page.context().newCDPSession(page);
-  const heap = async () => {
-    await client.send('HeapProfiler.collectGarbage');
-    return (await client.send('Runtime.getHeapUsage')).usedSize;
-  };
-  await page.goto('/e2e/ecs-benchmark.html?replacement');
-  await page.evaluate(async () => {
-    await window.benchmark;
-  });
-  const initial = await heap();
-  const retained: number[] = [];
-  let peak = 0;
-  for (let i = 1; i <= 50; i++) {
-    await page.evaluate(
-      async load => {
+for (const title of ['replacement', 'damocles-replacement']) {
+  test(title, async ({ page }) => {
+    const client = await page.context().newCDPSession(page);
+    const heap = async () => {
+      await client.send('HeapProfiler.collectGarbage');
+      return (await client.send('Runtime.getHeapUsage')).usedSize;
+    };
+    await page.goto('/e2e/ecs-benchmark.html?' + title);
+    await page.evaluate(async () => {
+      await window.benchmark;
+    });
+    const initial = await heap();
+    const retained: number[] = [];
+    const loads: number[] = [];
+    const starts: number[] = [];
+    let peak = 0;
+    for (let i = 1; i <= 50; i++) {
+      const ms = await page.evaluate(
+        async load => {
+          const bench = await window.benchmark;
+          if (!('build' in bench)) {
+            throw new Error('Expected replacement');
+          }
+          return bench.build(load);
+        },
+        i % 2 === 0
+      );
+      (i % 2 === 0 ? loads : starts).push(ms);
+      peak = Math.max(peak, await heap());
+      await page.evaluate(async () => {
         const bench = await window.benchmark;
-        if (!('build' in bench)) {
+        if (!('commit' in bench)) {
           throw new Error('Expected replacement');
         }
-        await bench.build(load);
-      },
-      i % 2 === 0
-    );
-    peak = Math.max(peak, await heap());
+        await bench.commit();
+      });
+      if (i % 10 === 0) {
+        retained.push(await heap());
+      }
+    }
     await page.evaluate(async () => {
       const bench = await window.benchmark;
-      if (!('commit' in bench)) {
-        throw new Error('Expected replacement');
+      if ('close' in bench) {
+        await bench.close();
       }
-      await bench.commit();
     });
-    if (i % 10 === 0) {
-      retained.push(await heap());
-    }
-  }
-  await page.evaluate(async () => {
-    const bench = await window.benchmark;
-    if ('close' in bench) {
-      await bench.close();
-    }
+    process.stdout.write(
+      JSON.stringify({
+        initial,
+        loadMs: stats(loads),
+        newGameMs: stats(starts),
+        peak,
+        retained,
+        title
+      }) + '\n'
+    );
   });
+}
+test('Damocles startup', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('#frame[data-state="ready"]')) {
+        performance.mark('openingReady');
+        observer.disconnect();
+      }
+    });
+    observer.observe(document, {
+      attributeFilter: ['data-state'],
+      subtree: true
+    });
+  });
+  await page.goto('/damocles');
+  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
+  const coldMs = await page.evaluate(
+    () => performance.getEntriesByName('openingReady')[0]!.startTime
+  );
   process.stdout.write(
-    JSON.stringify({ initial, peak, retained, title: 'replacement' }) + '\n'
+    JSON.stringify({ coldMs, title: 'Damocles startup' }) + '\n'
   );
 });
 

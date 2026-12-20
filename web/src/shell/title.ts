@@ -51,7 +51,10 @@ export interface TitleRuntime<
   Resume = unknown,
   Panel = PanelViewModel
 > {
-  create(content: Content, restore?: Resume): TitleSession<Snapshot, Resume>;
+  create(
+    content: Content,
+    restore?: Resume
+  ): TitleSession<Snapshot, Resume> | Promise<TitleSession<Snapshot, Resume>>;
   /// Fetch and validate the Title's Data Payload and authored documents. Called when the
   /// Title's Destination is committed, never at boot of another Title (ADR 0041).
   load(fetch: (pathname: string) => Promise<PayloadDocument>): Promise<Content>;

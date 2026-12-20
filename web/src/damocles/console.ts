@@ -94,6 +94,7 @@ export interface DamoclesConsoleHost extends ConsoleSettingHost {
   /// The browser's pads, for `pads`.
   readonly pads?: () => readonly (PadDescription | null)[];
   readonly persistence: SavePersistence;
+  readonly report?: (lines: readonly string[]) => void;
   readonly session: () => DamoclesSession;
   /// The presentation-only Weather override (ADR 0090), and the `weather` reply.
   readonly setWeather?: (weather: WeatherState | null) => void;
@@ -194,7 +195,7 @@ export const executeDamoclesConsoleCommand = (
     case 'save':
       return saveToSlot(host.persistence, command.slot, command.confirm);
     case 'load':
-      return loadFromSlot(host.persistence, command.slot);
+      return loadFromSlot(host.persistence, command.slot, host.report);
     case 'time':
     case 'setTime': {
       const session = host.session();

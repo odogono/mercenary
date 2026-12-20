@@ -155,8 +155,8 @@ const rebind = (session: DamoclesSession): void => {
 
 /// A fresh session that has arrived in the post's cell, so its bind has run, and walked into the
 /// trading room carrying the CLIPBOARD.
-const inTradingRoom = (): DamoclesSession => {
-  const session = post.enter.get(
+const inTradingRoom = async (): Promise<DamoclesSession> => {
+  const session = await post.enter.get(
     `${post.starts[0]!.floor}:${post.starts[0]!.region}`
   )!();
   expect(session.takeObject(CLIPBOARD).kind).toBe('took');
@@ -205,8 +205,8 @@ const NO_SUPPORT = 57;
 describe('a Damocles Trading Post', () => {
   test(
     'binds its rates and offers the FRIDGE standing in its trading room',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(words(session)).toEqual({
         buyRate: 18,
         lastOffered: FRIDGE,
@@ -221,8 +221,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'sells the FRIDGE for its Buy-Rate Price and takes it back for a full refund before the player leaves',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       expect(balance(session)).toBe(OPENING_BALANCE - FRIDGE_BUY);
       // The FRIDGE is still the Last Offered Object, so it quotes at the Buy Rate.
@@ -241,9 +241,9 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'refuses a Purchase the balance cannot cover with INSUFFICIENT FUNDS',
-    () => {
-      const resume = inTradingRoom().captureResume();
-      const session = new DamoclesSession(content, {
+    async () => {
+      const resume = (await inTradingRoom()).captureResume();
+      const session = await DamoclesSession.create(content, {
         ...resume,
         script: {
           ...resume.script,
@@ -261,8 +261,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'refuses a Sale while the post has an Offered Object, and credits nothing',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       headTo(session, CLIPBOARD);
       expect(session.drop().kind).toBe('refused');
       expect(presenting(session)).toBe('system-string-11');
@@ -274,8 +274,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'loses the refund once the player leaves the trading room',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       walkToNode(session, doorway());
       expect(words(session)).toMatchObject({
@@ -294,10 +294,10 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'takes a Sale straight back for what it paid, and for its Buy-Rate Price after leaving',
-    () => {
+    async () => {
       const sell = clipboardBase * 12;
       const buy = clipboardBase * 18;
-      const session = inTradingRoom();
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       const afterFridge = OPENING_BALANCE - FRIDGE_BUY;
       headTo(session, CLIPBOARD);
@@ -329,8 +329,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'takes the Offered Object only in its trading room',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       walkToNode(session, doorway());
       expect(session.takeObject(FRIDGE).kind).toBe('notForSale');
       expect(balance(session)).toBe(OPENING_BALANCE);
@@ -340,8 +340,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'credits a Sale whose placement is refused, and pays it again after the next bind',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       settle(session);
       // Stand an object that supplies no support where the FRIDGE would go.
@@ -377,8 +377,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'keeps its words across a Save and refuses a record without them',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       const identity = damoclesSaveIdentity(
         content.catalogue,
@@ -401,7 +401,7 @@ describe('a Damocles Trading Post', () => {
         }).snapshot;
       const resume = session.captureResume();
       const current = decode(saved(DAMOCLES_SAVE_SCHEMA_VERSION, resume));
-      expect(words(new DamoclesSession(content, current))).toEqual(
+      expect(words(await DamoclesSession.create(content, current))).toEqual(
         resume.tradingPost!
       );
       const { tradingPost, ...older } = resume;
@@ -417,7 +417,7 @@ describe('a Damocles Trading Post', () => {
   test(
     'binds the destination post on Atlas Travel into its trading room',
     async () => {
-      const { body, position } = inTradingRoom().snapshot.pose;
+      const { body, position } = (await inTradingRoom()).snapshot.pose;
       const { cellUnits } = content.doc.grid;
       const target = {
         bodyId: body,
@@ -425,7 +425,7 @@ describe('a Damocles Trading Post', () => {
         z: position.z / cellUnits
       };
       await DamoclesSession.prepareAtlasTravel(content, target);
-      const session = new DamoclesSession(content);
+      const session = await DamoclesSession.create(content);
       expect(session.travelToAtlas(target)).toEqual({ kind: 'travelled' });
       expect(at(session)).toEqual(TRADING_ROOM);
       // Paused in the Atlas, before any step, the economy is already the post's.
@@ -443,8 +443,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'refuses a BRIEFCASE Drop confirmed in the trading room while the post has an Offered Object',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       walkToNode(session, post.starts[0]!);
       // Eleven carried, the BRIEFCASE at the head, so a Drop first warns with system string 1.
       const carried = [
@@ -455,7 +455,7 @@ describe('a Damocles Trading Post', () => {
         )
       ];
       const resume = session.captureResume();
-      const loaded = new DamoclesSession(content, {
+      const loaded = await DamoclesSession.create(content, {
         ...resume,
         carried,
         residence: [
@@ -487,8 +487,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'quotes the head again when a rotation is refused mid-scroll',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       settle(session);
       expect(session.rotateForward().kind).toBe('rotated');
@@ -496,7 +496,7 @@ describe('a Damocles Trading Post', () => {
       const resume = session.captureResume();
       expect(resume.scrollCounter).not.toBe(0);
       // A stored Quote the refresh must replace: `$04DC7A` and `$04DCFC` branch to the quote.
-      const restored = new DamoclesSession(content, {
+      const restored = await DamoclesSession.create(content, {
         ...resume,
         tradingPost: { ...resume.tradingPost!, quote: quoted + 1 }
       });
@@ -511,8 +511,8 @@ describe('a Damocles Trading Post', () => {
 
   test(
     'quotes the Stale Head on entering with empty hands, and keeps it across a Save',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(session.takeObject(FRIDGE).kind).toBe('took');
       walkToNode(session, doorway());
       expect(words(session)).toMatchObject({ offered: 0, quote: 0 });
@@ -536,7 +536,7 @@ describe('a Damocles Trading Post', () => {
         content.presentationSha256
       );
       const resume = session.captureResume();
-      const restored = new DamoclesSession(
+      const restored = await DamoclesSession.create(
         content,
         decodeDamoclesSave(
           JSON.stringify({
@@ -600,8 +600,8 @@ const drawn = (session: DamoclesSession, structure = post) => {
 describe('the Quote Readout at Snow Island', () => {
   test(
     'prints the FRIDGE on offer, holds it through a Purchase, and re-quotes once the player leaves',
-    () => {
-      const session = inTradingRoom();
+    async () => {
+      const session = await inTradingRoom();
       expect(readout(session)).toBe('        616-50');
       const [mesh] = drawn(session);
       expect(mesh?.lines).toHaveLength(strokes('        616-50'));
@@ -621,13 +621,13 @@ describe('the Quote Readout at Snow Island', () => {
 
   test(
     'prints the HI-FI at MEGA TRADING, and its Sell-Rate Price once bought and brought back in',
-    () => {
-      const arrived = megaTrading.enter.get(
+    async () => {
+      const arrived = await megaTrading.enter.get(
         `${megaTrading.starts[0]!.floor}:${megaTrading.starts[0]!.region}`
       )!();
       // ST Format 20 step 6 sells the GOLD first: 54,000.00 covers the HI-FI.
       const resume = arrived.captureResume();
-      const session = new DamoclesSession(content, {
+      const session = await DamoclesSession.create(content, {
         ...resume,
         script: {
           ...resume.script,

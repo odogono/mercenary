@@ -45,7 +45,7 @@ const content = async () => {
 describe('the Damocles Panel Rendition on Damocles Session State', () => {
   test('reads ERIS, the start cell and an empty inventory on foot', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const model = damoclesPanelViewModel(session.snapshot, loaded.doc);
     expect(model.locationName).toBe('ERIS');
     expect(model.locationLabel).toBe('07-08');
@@ -76,7 +76,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 
   test('follows the cell as the player walks', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     session.intent = intent({ walk: 1 });
     session.advance(120);
     const model = damoclesPanelViewModel(session.snapshot, loaded.doc);
@@ -93,7 +93,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 
   test('follows the Body Coordinate Readout as the player crosses four cells', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const start = session.snapshot.pose.position;
     // One Body Coordinate step is four Surface Cells, so a position four cells east reads one
     // higher on the first field and leaves the second alone.
@@ -148,7 +148,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 
   test('counts the impact clock down in real time, one second a Session second', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     // 50 VBLs a displayed second at 50 Hz (#551): ten Session seconds spend ten of the
     // deadline's own seconds, and standing still spends them just as walking does.
     session.advance(10);
@@ -185,7 +185,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 
   test('keeps printing the cell once the player walks off the workspace', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     // Backwards from the start pose is south, and the workspace's own window runs out eight
     // cells that way: the readout does not blank there, it runs on signed (#397).
     session.intent = intent({ walk: -1 });
@@ -202,7 +202,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 
   test('marks a negative axis of the Cell Readout and leaves a positive one plain', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     // The Working Authority's Capital City reading: body cell (38,136) against that record's
     // origin (64,128) is local (-26,8), printed `26-08` with the 26 red (#397).
     const model = damoclesPanelViewModel(
@@ -227,7 +227,7 @@ describe('the Damocles Panel Rendition on Damocles Session State', () => {
 describe('the panel aboard (#551, #556)', () => {
   test('the recovered-panel adapter preserves #715 attitude words across turns and loops', async () => {
     const loaded = await content();
-    const snapshot = new DamoclesSession(loaded).snapshot;
+    const snapshot = (await DamoclesSession.create(loaded)).snapshot;
     const view = (heading: number, pitch: number) =>
       damoclesRecoveredPanelView(
         { ...snapshot, pose: { ...snapshot.pose, heading, pitch } },
@@ -261,7 +261,7 @@ describe('the panel aboard (#551, #556)', () => {
 
   test('inventory fullness scales the count by the recovered carrying capacity', async () => {
     const loaded = await content();
-    const snapshot = new DamoclesSession(loaded).snapshot;
+    const snapshot = (await DamoclesSession.create(loaded)).snapshot;
     const carried = ['object-slot-111', 'object-slot-151', 'object-slot-108'];
     expect(
       damoclesRecoveredPanelView(
@@ -298,7 +298,7 @@ describe('the panel aboard (#551, #556)', () => {
 
   test('reads the pitch gauge from the Pose, nose up positive and wrapped about level', async () => {
     const loaded = await content();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const snapshot = session.snapshot;
     const elevation = (pitch: number): number =>
       damoclesPanelViewModel(

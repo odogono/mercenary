@@ -77,8 +77,8 @@ beforeAll(async () => {
 const eye = () => content.doc.eye.heightUnits;
 
 /// A session standing at the centre of the State Office's cell, where it is bound.
-const inStateOffice = (): DamoclesSession => {
-  const session = new DamoclesSession(content);
+const inStateOffice = async (): Promise<DamoclesSession> => {
+  const session = await DamoclesSession.create(content);
   const placement = content.surface.placements.find(
     item => item.id === STATE_OFFICE
   )!;
@@ -91,8 +91,8 @@ const inStateOffice = (): DamoclesSession => {
 const negateZ = () => content.doc.orientation.modelZ === 'negate';
 
 /// A session on `floor` of the State Office, standing at the middle of that Floor's region 0.
-const inRegionZero = (floor: number): DamoclesSession => {
-  const session = inStateOffice();
+const inRegionZero = async (floor: number): Promise<DamoclesSession> => {
+  const session = await inStateOffice();
   expect(session.changeFloor(floor)).toEqual({ kind: 'moved' });
   const resume = session.captureResume();
   const bound = session.snapshot.surface.placements.find(
@@ -111,7 +111,7 @@ const inRegionZero = (floor: number): DamoclesSession => {
       z: bound.position.z - x * sin + z * cos
     }
   };
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...resume,
     pose,
     structure: {
@@ -161,8 +161,8 @@ const boundSlot = (session: DamoclesSession): number | undefined => {
 };
 
 /// A session standing in a cell that binds no structure.
-const outside = (): DamoclesSession => {
-  const session = new DamoclesSession(content);
+const outside = async (): Promise<DamoclesSession> => {
+  const session = await DamoclesSession.create(content);
   const { cellsPerAxis } = content.surface.grid;
   for (let x = 0; x < cellsPerAxis; x += 1) {
     for (let z = 0; z < cellsPerAxis; z += 1) {
@@ -194,8 +194,8 @@ const decoded = (encoded: string): DamoclesSaveSnapshot =>
   }).snapshot;
 
 describe('the player stands on one Floor', () => {
-  test('a resident on an authored upper Floor is drawn and selectable only there', () => {
-    const session = inStateOffice();
+  test('a resident on an authored upper Floor is drawn and selectable only there', async () => {
+    const session = await inStateOffice();
     expect(session.changeFloor(1)).toEqual({ kind: 'moved' });
     const upstairs = session.captureResume();
     const parent = content.surface.placements.find(
@@ -232,7 +232,7 @@ describe('the player stands on one Floor', () => {
         )
       }
     };
-    const placed = new DamoclesSession(isolated, {
+    const placed = await DamoclesSession.create(isolated, {
       ...upstairs,
       residence: [
         {
@@ -267,12 +267,12 @@ describe('the player stands on one Floor', () => {
     );
   });
 
-  test('an interior Drop records the current Floor', () => {
-    const session = inStateOffice();
+  test('an interior Drop records the current Floor', async () => {
+    const session = await inStateOffice();
     expect(session.changeFloor(1)).toEqual({ kind: 'moved' });
     const snapshot = session.captureResume();
     // The State Office's record lists Insertion Group 1, so region 0 admits the Drop.
-    const dropping = new DamoclesSession(content, {
+    const dropping = await DamoclesSession.create(content, {
       ...snapshot,
       carried: ['object-slot-92'],
       residence: [
@@ -297,20 +297,20 @@ describe('the player stands on one Floor', () => {
     );
   });
 
-  test('Floor 0 when the State Office is bound, and outside any structure', () => {
-    const session = new DamoclesSession(content);
+  test('Floor 0 when the State Office is bound, and outside any structure', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.snapshot.structure?.floor ?? 0).toBe(0);
-    expect(inStateOffice().snapshot.structure?.floor).toBe(0);
+    expect((await inStateOffice()).snapshot.structure?.floor).toBe(0);
   });
 
-  test('Floors 1, 2 and 10 bind slots 78, 78 and 79, at Floor x storey + eye', () => {
+  test('Floors 1, 2 and 10 bind slots 78, 78 and 79, at Floor x storey + eye', async () => {
     for (const [floor, slot] of [
       [1, 78],
       [2, 78],
       [10, 79],
       [0, 76]
     ] as const) {
-      const session = inStateOffice();
+      const session = await inStateOffice();
       const before = session.snapshot.pose;
       expect(session.changeFloor(floor)).toEqual({ kind: 'moved' });
       const after = session.snapshot;
@@ -326,12 +326,12 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test("the bound structure is drawn at its Floor's height, 63 below the eye", () => {
+  test("the bound structure is drawn at its Floor's height, 63 below the eye", async () => {
     const ground = content.surface.placements.find(
       item => item.id === STATE_OFFICE
     )!;
     for (const floor of [0, 1, 2, 10]) {
-      const session = inRegionZero(floor);
+      const session = await inRegionZero(floor);
       const { pose, structure, surface } = session.snapshot;
       expect(structure?.regionIndex).toBe(0);
       const drawn = surface.placements.find(item => item.id === STATE_OFFICE)!;
@@ -353,8 +353,8 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test('B A S E M E N T is drawn on Floor 10, above the eye', () => {
-    const { pose, surface } = inRegionZero(10).snapshot;
+  test('B A S E M E N T is drawn on Floor 10, above the eye', async () => {
+    const { pose, surface } = (await inRegionZero(10)).snapshot;
     const drawn = surface.placements.find(item => item.id === STATE_OFFICE)!;
     const basement = structureMeshes(drawn, pose, negateZ(), undefined, 0)
       .filter(mesh => mesh.wallTextPlane !== undefined)
@@ -367,14 +367,14 @@ describe('the player stands on one Floor', () => {
     expect(Math.max(...heights)).toBe(10 * STOREY + 123);
   });
 
-  test('the lift shows G, 1, 2 and B on Floors 0, 1, 2 and 10, at the recovered placement', () => {
+  test('the lift shows G, 1, 2 and B on Floors 0, 1, 2 and 10, at the recovered placement', async () => {
     for (const [floor, character] of [
       [0, 'G'],
       [1, '1'],
       [2, '2'],
       [10, 'B']
     ] as const) {
-      const session = inStateOffice();
+      const session = await inStateOffice();
       expect(session.changeFloor(floor)).toEqual({ kind: 'moved' });
       const { pose, structure, surface } = session.snapshot;
       const drawn = surface.placements.find(item => item.id === STATE_OFFICE)!;
@@ -432,7 +432,7 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test('outside a structure carrying a Floor Label record, no label is drawn', () => {
+  test('outside a structure carrying a Floor Label record, no label is drawn', async () => {
     const labelled = content.surface.placements.filter(
       item => item.selection?.structure.floorLabels !== undefined
     );
@@ -443,7 +443,7 @@ describe('the player stands on one Floor', () => {
         item.selection.structure.floorLabels === undefined
     )!;
     const glyphs = floorLabelGlyphsOf(content.surface, null);
-    const base = new DamoclesSession(content).snapshot.pose;
+    const base = (await DamoclesSession.create(content)).snapshot.pose;
     for (const [index] of unlabelled.selection!.structure.regions.entries()) {
       const pose = { ...base, position: unlabelled.position };
       const withLabels = structureMeshes(
@@ -461,14 +461,15 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test('an enclosed region fills ceiling and floor from its scene colours, and draws only the structure', () => {
+  test('an enclosed region fills ceiling and floor from its scene colours, and draws only the structure', async () => {
     for (const [floor, ceiling, ground] of [
       [1, '#eeaa00', '#662200'],
       [2, '#eeaa00', '#662200'],
       [10, '#eeeeee', '#006666']
     ] as const) {
-      const { bodyTurn, daylight, pose, structure, surface } =
-        inRegionZero(floor).snapshot;
+      const { bodyTurn, daylight, pose, structure, surface } = (
+        await inRegionZero(floor)
+      ).snapshot;
       const plan = planEnhancedFrame(
         surface,
         pose,
@@ -503,9 +504,9 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test('Haze is absent in an Enclosed Region and present outdoors in the same structure (ADR 0088)', () => {
+  test('Haze is absent in an Enclosed Region and present outdoors in the same structure (ADR 0088)', async () => {
     const hazy = { hazeHalfDistance: 200_000 };
-    const enclosed = inRegionZero(1).snapshot;
+    const enclosed = (await inRegionZero(1)).snapshot;
     expect(
       planEnhancedFrame(
         { ...enclosed.surface, atmosphere: hazy },
@@ -514,7 +515,7 @@ describe('the player stands on one Floor', () => {
         enclosed.structure
       ).haze
     ).toBeNull();
-    const lobby = inRegionZero(0).snapshot;
+    const lobby = (await inRegionZero(0)).snapshot;
     expect(
       planEnhancedFrame(
         { ...lobby.surface, atmosphere: hazy },
@@ -529,8 +530,8 @@ describe('the player stands on one Floor', () => {
     expect(content.surface.atmosphere).toEqual({ hazeHalfDistance: 0x4_00_00 });
   });
 
-  test('a region with flag bit 15 set keeps the sky and the Body around it', () => {
-    const { pose, structure, surface } = inRegionZero(0).snapshot;
+  test('a region with flag bit 15 set keeps the sky and the Body around it', async () => {
+    const { pose, structure, surface } = (await inRegionZero(0)).snapshot;
     // Floor 0's region 0 is `$8000`, the lobby.
     const plan = planEnhancedFrame(surface, pose, content.doc, structure);
     // Eris at night, as the start capture is: its night word `$001` (#494).
@@ -542,14 +543,14 @@ describe('the player stands on one Floor', () => {
     expect(plan.drawnPlacements).toEqual([STATE_OFFICE]);
   });
 
-  test('a craft left in the lobby is not drawn from an enclosed upper Floor', () => {
+  test('a craft left in the lobby is not drawn from an enclosed upper Floor', async () => {
     const LIMO = 'object-slot-5';
     const ground = content.surface.placements.find(
       item => item.id === STATE_OFFICE
     )!;
-    const parked = (floor: number): DamoclesSession => {
-      const resume = inRegionZero(floor).captureResume();
-      return new DamoclesSession(content, {
+    const parked = async (floor: number): Promise<DamoclesSession> => {
+      const resume = (await inRegionZero(floor)).captureResume();
+      return DamoclesSession.create(content, {
         ...resume,
         residence: [
           ...resume.residence,
@@ -571,9 +572,9 @@ describe('the player stands on one Floor', () => {
         .drawnPlacements;
     };
     // The lobby's region 0 is `$8000`, which draws the object stream.
-    expect(drawn(parked(0))).toContain(LIMO);
+    expect(drawn(await parked(0))).toContain(LIMO);
     for (const floor of [1, 2, 10]) {
-      const session = parked(floor);
+      const session = await parked(floor);
       expect(session.snapshot.residents.map(item => item.id)).not.toContain(
         LIMO
       );
@@ -581,8 +582,8 @@ describe('the player stands on one Floor', () => {
     }
   });
 
-  test("the attachments are the Floor structure's own, closed on arrival", () => {
-    const session = inStateOffice();
+  test("the attachments are the Floor structure's own, closed on arrival", async () => {
+    const session = await inStateOffice();
     session.changeFloor(10);
     const floorTen = catalogue.models.find(
       model => model.recordClass !== 'alias' && model.slots[0] === 79
@@ -601,8 +602,8 @@ describe('the player stands on one Floor', () => {
     ).toBe(true);
   });
 
-  test('a Floor the table leaves at zero is refused and changes nothing', () => {
-    const session = inStateOffice();
+  test('a Floor the table leaves at zero is refused and changes nothing', async () => {
+    const session = await inStateOffice();
     session.changeFloor(2);
     const before = session.captureResume();
     for (const floor of [3, 9, 11, -1]) {
@@ -615,21 +616,21 @@ describe('the player stands on one Floor', () => {
     expect(boundSlot(session)).toBe(78);
   });
 
-  test('outside a structure every Floor is refused', () => {
-    const session = outside();
+  test('outside a structure every Floor is refused', async () => {
+    const session = await outside();
     expect(session.changeFloor(1)).toEqual({
       kind: 'refused',
       reason: 'not inside a structure'
     });
   });
 
-  test('walking holds the Floor, and binding another structure returns to Floor 0', () => {
-    const session = inStateOffice();
+  test('walking holds the Floor, and binding another structure returns to Floor 0', async () => {
+    const session = await inStateOffice();
     session.changeFloor(2);
     session.advance(0.5);
     expect(session.snapshot.structure?.floor).toBe(2);
     expect(boundSlot(session)).toBe(78);
-    const cell = outside().snapshot.cell;
+    const cell = (await outside()).snapshot.cell;
     session.teleportToCell(cell.x, cell.z);
     expect(session.snapshot.structure).toBeNull();
     session.teleportToCell(9, 8);
@@ -648,15 +649,15 @@ const run = (session: DamoclesSession, line: string) =>
   });
 
 describe('the console floor N', () => {
-  test('moves between the Floors the table binds and refuses the rest', () => {
-    const session = inStateOffice();
+  test('moves between the Floors the table binds and refuses the rest', async () => {
+    const session = await inStateOffice();
     expect(run(session, 'floor 1')).toEqual(['moved to Floor 1']);
     expect(run(session, 'floor 10')).toEqual(['moved to Floor 10']);
     expect(run(session, 'floor 3')).toEqual([
       'floor refused: STATE OFFICE binds no Floor 3'
     ]);
     expect(session.snapshot.structure?.floor).toBe(10);
-    const cell = outside().snapshot.cell;
+    const cell = (await outside()).snapshot.cell;
     session.teleportToCell(cell.x, cell.z);
     expect(run(session, 'floor 1')).toEqual([
       'floor refused: not inside a structure'
@@ -678,25 +679,25 @@ describe('the console floor N', () => {
 });
 
 describe('Save and Session Resume carry the Floor', () => {
-  test('a Save on Floor 2 restores Floor 2 at the same pose', () => {
-    const session = inStateOffice();
+  test('a Save on Floor 2 restores Floor 2 at the same pose', async () => {
+    const session = await inStateOffice();
     session.changeFloor(2);
     session.advance(0.25);
     const snapshot = decoded(saved(session.captureResume()));
     expect(snapshot.structure?.floor).toBe(2);
-    const restored = new DamoclesSession(content, snapshot);
+    const restored = await DamoclesSession.create(content, snapshot);
     expect(restored.snapshot.structure).toEqual(session.snapshot.structure);
     expect(restored.snapshot.pose).toEqual(session.snapshot.pose);
     expect(boundSlot(restored)).toBe(78);
   });
 
-  test('the Floor is never read off the height', () => {
-    const ground = inStateOffice().captureResume().structure!;
-    const session = inStateOffice();
+  test('the Floor is never read off the height', async () => {
+    const ground = (await inStateOffice()).captureResume().structure!;
+    const session = await inStateOffice();
     session.changeFloor(2);
     const upstairs = session.captureResume();
     // Floor 2's height, saved as Floor 0: the record's Floor is what binds.
-    const restored = new DamoclesSession(content, {
+    const restored = await DamoclesSession.create(content, {
       ...upstairs,
       structure: {
         ...upstairs.structure!,
@@ -709,20 +710,19 @@ describe('Save and Session Resume carry the Floor', () => {
     expect(boundSlot(restored)).toBe(76);
   });
 
-  test('a Floor the structure does not bind is refused whole', () => {
-    const session = inStateOffice();
+  test('a Floor the structure does not bind is refused whole', async () => {
+    const session = await inStateOffice();
     const record = session.captureResume();
-    expect(
-      () =>
-        new DamoclesSession(content, {
-          ...record,
-          structure: { ...record.structure!, floor: 3 }
-        })
-    ).toThrow('saved Floor is not one the structure binds');
+    await expect(
+      DamoclesSession.create(content, {
+        ...record,
+        structure: { ...record.structure!, floor: 3 }
+      })
+    ).rejects.toThrow('saved Floor is not one the structure binds');
   });
 
-  test('a record outside the Floors, or without one, is refused', () => {
-    const record = inStateOffice().captureResume();
+  test('a record outside the Floors, or without one, is refused', async () => {
+    const record = (await inStateOffice()).captureResume();
     const withFloor = (floor: unknown) =>
       saved({
         ...record,
@@ -739,8 +739,10 @@ describe('Save and Session Resume carry the Floor', () => {
     );
   });
 
-  test('a schema-7 record is refused', () => {
-    const record = JSON.parse(saved(inStateOffice().captureResume())) as {
+  test('a schema-7 record is refused', async () => {
+    const record = JSON.parse(
+      saved((await inStateOffice()).captureResume())
+    ) as {
       schemaVersion: number;
     };
     record.schemaVersion = 7;
@@ -749,8 +751,8 @@ describe('Save and Session Resume carry the Floor', () => {
     );
   });
 
-  test('whether a door moved last pass round-trips, and a record without it is refused', () => {
-    const record = inStateOffice().captureResume();
+  test('whether a door moved last pass round-trips, and a record without it is refused', async () => {
+    const record = (await inStateOffice()).captureResume();
     for (const doorsMoving of [false, true]) {
       expect(decoded(saved({ ...record, doorsMoving })).doorsMoving).toBe(
         doorsMoving
@@ -763,8 +765,8 @@ describe('Save and Session Resume carry the Floor', () => {
     }
   });
 
-  test('each door’s latch round-trips, and a record without one is refused', () => {
-    const record = inStateOffice().captureResume();
+  test('each door’s latch round-trips, and a record without one is refused', async () => {
+    const record = (await inStateOffice()).captureResume();
     const withLatch = (latch: unknown) =>
       saved({
         ...record,
@@ -787,13 +789,13 @@ describe('Save and Session Resume carry the Floor', () => {
     }
     // A latch settles only at its endpoint, so a shut door cannot be restored latched open.
     const open = decoded(withLatch('open'));
-    expect(() => new DamoclesSession(content, open)).toThrow(
+    await expect(DamoclesSession.create(content, open)).rejects.toThrow(
       'saved attachments do not match the bound structure'
     );
   });
 
-  test('a lift ride and doorway round-trip, and are refused outside their bounds', () => {
-    const record = inStateOffice().captureResume();
+  test('a lift ride and doorway round-trip, and are refused outside their bounds', async () => {
+    const record = (await inStateOffice()).captureResume();
     const ride = { countdown: 12, destination: 10, label: 0 };
     const withLift = (doorway: unknown, lift: unknown) =>
       saved({
@@ -822,7 +824,7 @@ describe('Save and Session Resume carry the Floor', () => {
   });
 
   test('a restore on Floor 10 reads the Floor structure before it binds', async () => {
-    const session = inStateOffice();
+    const session = await inStateOffice();
     session.changeFloor(10);
     const record = session.captureResume();
     const models = new ModelStore(catalogue, readPayloadJson);
@@ -836,7 +838,7 @@ describe('Save and Session Resume carry the Floor', () => {
       model => model.recordClass !== 'alias' && model.slots[0] === 79
     )!;
     expect(models.peek(floorTen.id)).toBeDefined();
-    const restored = new DamoclesSession(lazy, record);
+    const restored = await DamoclesSession.create(lazy, record);
     expect(restored.snapshot.structure?.floor).toBe(10);
     expect(restored.snapshot.pose.position.y).toBe(10 * STOREY + eye());
   });

@@ -54,11 +54,11 @@ beforeAll(async () => {
 });
 
 /// A session restored standing at the centre of Midas cell x, z.
-const standingIn = (x: number, z: number): DamoclesSession => {
-  const arrived = new DamoclesSession(content);
+const standingIn = async (x: number, z: number): Promise<DamoclesSession> => {
+  const arrived = await DamoclesSession.create(content);
   expect(arrived.switchToPose('midas').kind).toBe('switched');
   const resume = arrived.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...resume,
     pose: {
       ...resume.pose,
@@ -109,8 +109,8 @@ describe('the Midas uniform field', () => {
     expect(fieldCellNumber(0, 0)).toBe('00000000');
   });
 
-  test('the arrival Pose binds its own cell of the field', () => {
-    const session = new DamoclesSession(content);
+  test('the arrival Pose binds its own cell of the field', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('midas')).toEqual({
       kind: 'switched',
       pose: 'midas'
@@ -137,8 +137,8 @@ describe('the Midas uniform field', () => {
     );
   });
 
-  test('copies are built for the cell stood in and no other, and a stored copy is not doubled', () => {
-    const session = standingIn(2364, 376);
+  test('copies are built for the cell stood in and no other, and a stored copy is not doubled', async () => {
+    const session = await standingIn(2364, 376);
     const surface = session.snapshot.surface;
     const here = surface.placements.filter(placement =>
       placement.id.endsWith('-2364-376')
@@ -158,8 +158,8 @@ describe('the Midas uniform field', () => {
     ]);
   });
 
-  test('MAGIC CRYSTAL is drawn in the copy it stands in', () => {
-    const session = standingIn(2364, 376);
+  test('MAGIC CRYSTAL is drawn in the copy it stands in', async () => {
+    const session = await standingIn(2364, 376);
     expect(session.captureResume().structure?.instanceId).toBe(
       `${PREFIX}-surface-2364-376`
     );
@@ -168,7 +168,7 @@ describe('the Midas uniform field', () => {
     );
     // One cell over is another copy of the same structure, and the crystal is not in it.
     expect(
-      standingIn(2365, 376).snapshot.residents.map(item => item.id)
+      (await standingIn(2365, 376)).snapshot.residents.map(item => item.id)
     ).not.toContain('object-slot-95');
   });
 

@@ -52,8 +52,8 @@ const SLOT_69 = { x: 4_945_724, y: 1100, z: 8_944_934 };
 const NORTH = 0;
 const SOUTH = Math.PI;
 
-const atSlot69Floor = (): DamoclesSaveSnapshot => {
-  const session = new DamoclesSession(content);
+const atSlot69Floor = async (): Promise<DamoclesSaveSnapshot> => {
+  const session = await DamoclesSession.create(content);
   expect(session.switchToPose('eris-transporter-11-8').kind).toBe('switched');
   const drawn = session.snapshot.residents.find(
     item => item.id === 'object-slot-69'
@@ -63,14 +63,15 @@ const atSlot69Floor = (): DamoclesSaveSnapshot => {
 };
 
 /// Stand `dz` units north of slot 69 at eye height, facing `heading`.
-const near69 = (
+const near69 = async (
   dz: number,
   heading: number,
   change: Partial<DamoclesSaveSnapshot> = {},
-  saved = atSlot69Floor(),
+  record?: DamoclesSaveSnapshot,
   using = content
-): DamoclesSession =>
-  new DamoclesSession(using, {
+): Promise<DamoclesSession> => {
+  const saved = record ?? (await atSlot69Floor());
+  return DamoclesSession.create(using, {
     ...saved,
     ...change,
     pose: {
@@ -79,6 +80,7 @@ const near69 = (
       position: { x: SLOT_69.x, y: SLOT_69.y + 63, z: SLOT_69.z + dz }
     }
   });
+};
 
 /// Walk (`walk` 1 forwards, −1 backwards) until the Body changes or two seconds pass, then stop.
 const walkIn = (session: DamoclesSession, walk: number): void => {
@@ -112,25 +114,25 @@ const transporterCues = (session: DamoclesSession): number =>
     ).length;
 
 describe('walking into a Transporter', () => {
-  test('walking south into slot 69 steps up to Gaea slot 70, and north down to Vesta 68', () => {
-    const south = near69(100, SOUTH);
+  test('walking south into slot 69 steps up to Gaea slot 70, and north down to Vesta 68', async () => {
+    const south = await near69(100, SOUTH);
     walkIn(south, 1);
     expect(at(south)).toEqual({ body: 'body-8', cell: '8-8', floor: 1 });
     // Measured live after the hop: Y is slot 70's resident Y plus $3F.
     expect(south.snapshot.pose.position.y).toBe(213);
     expect(transporterCues(south)).toBe(1);
 
-    const north = near69(-100, NORTH);
+    const north = await near69(-100, NORTH);
     walkIn(north, 1);
     expect(at(north)).toEqual({ body: 'body-14', cell: '4-6', floor: 10 });
     expect(north.snapshot.pose.position.y).toBe(3170 + 63);
   });
 
-  test('the location text names the Island-Local Cell the Cell Readout shows after a hop', () => {
+  test('the location text names the Island-Local Cell the Cell Readout shows after a hop', async () => {
     // Slot 70 stands in the Chaldea Metropolis Settlement, on a different Damocles Island from
     // the Ur City Settlement that anchors Gaea's workspace. The cell counted from that anchor
     // reads -248--1016 here, while the Cell Readout reads 08-08 (#1014).
-    const south = near69(100, SOUTH);
+    const south = await near69(100, SOUTH);
     walkIn(south, 1);
     const snapshot = south.snapshot;
     expect(snapshot.cell).not.toEqual(snapshot.islandCell);
@@ -143,17 +145,17 @@ describe('walking into a Transporter', () => {
     expect(where[0]).not.toContain('· cell');
   });
 
-  test('walking backwards reverses the direction', () => {
-    const backingSouth = near69(-100, SOUTH);
+  test('walking backwards reverses the direction', async () => {
+    const backingSouth = await near69(-100, SOUTH);
     walkIn(backingSouth, -1);
     expect(at(backingSouth).body).toBe('body-14');
-    const backingNorth = near69(100, NORTH);
+    const backingNorth = await near69(100, NORTH);
     walkIn(backingNorth, -1);
     expect(at(backingNorth).body).toBe('body-8');
   });
 
-  test('the yaw is not written, and the destination does not fire', () => {
-    const session = near69(100, SOUTH);
+  test('the yaw is not written, and the destination does not fire', async () => {
+    const session = await near69(100, SOUTH);
     walkIn(session, 1);
     expect(session.snapshot.pose.heading).toBeCloseTo(SOUTH, 6);
     for (let frame = 0; frame < 100; frame += 1) {
@@ -163,8 +165,8 @@ describe('walking into a Transporter', () => {
     expect(transporterCues(session)).toBe(1);
   });
 
-  test('the panel names VOID while the player stands in a cube, and the Body once out', () => {
-    const session = near69(100, SOUTH);
+  test('the panel names VOID while the player stands in a cube, and the Body once out', async () => {
+    const session = await near69(100, SOUTH);
     walkIn(session, 1);
     expect(session.snapshot.locationName).toBe('VOID');
     // Only the panel's field: the console's `where` and the Save slots still name the Body.
@@ -179,8 +181,8 @@ describe('walking into a Transporter', () => {
     expect(session.snapshot.locationName).toBe('GAEA');
   });
 
-  test('an unavailable slot is passed with string 18, and the hop still goes', () => {
-    const session = near69(100, SOUTH, {
+  test('an unavailable slot is passed with string 18, and the hop still goes', async () => {
+    const session = await near69(100, SOUTH, {
       removedResidents: ['object-slot-70']
     });
     walkIn(session, 1);
@@ -188,11 +190,11 @@ describe('walking into a Transporter', () => {
     expect(at(session)).toEqual({ body: 'body-17', cell: '4-2', floor: 4 });
   });
 
-  test('with every other slot unavailable, string 17 and no hop', () => {
+  test('with every other slot unavailable, string 17 and no hop', async () => {
     const others = [64, 65, 66, 67, 68, 70, 71, 72, 73].map(
       slot => `object-slot-${slot}`
     );
-    const session = near69(100, SOUTH, { removedResidents: others });
+    const session = await near69(100, SOUTH, { removedResidents: others });
     session.intent = { ...IDLE, walk: 1 };
     for (
       let frame = 0;
@@ -209,16 +211,16 @@ describe('walking into a Transporter', () => {
 
   // `$04C9D4`–`$04C9EE`: the marker clears the Association B of every resident on the Body, so
   // neither handler needs a destroyed-Body test of its own (#1013).
-  test('a destroyed Body’s Transporter is passed with string 18', () => {
-    const session = near69(100, SOUTH);
+  test('a destroyed Body’s Transporter is passed with string 18', async () => {
+    const session = await near69(100, SOUTH);
     expect(session.destroyBody('body-8')).toBe(true);
     walkIn(session, 1);
     expect(session.snapshot.message?.id).toBe('system-string-18');
     expect(at(session)).toEqual({ body: 'body-17', cell: '4-2', floor: 4 });
   });
 
-  test('a destroyed Body’s Transporter refuses its digit with string 20', () => {
-    const session = near69(0, SOUTH);
+  test('a destroyed Body’s Transporter refuses its digit with string 20', async () => {
+    const session = await near69(0, SOUTH);
     session.destroyBody('body-8');
     expect(session.transporterKey(6).kind).toBe('refused');
     session.advance(1 / 50);
@@ -226,8 +228,8 @@ describe('walking into a Transporter', () => {
     expect(at(session).body).toBe('body-11');
   });
 
-  test('a restore inside a cube stands in it without firing', () => {
-    const session = near69(0, SOUTH);
+  test('a restore inside a cube stands in it without firing', async () => {
+    const session = await near69(0, SOUTH);
     expect(session.snapshot.locationName).toBe('VOID');
     expect(session.inTransporter).toBe(true);
     for (let frame = 0; frame < 50; frame += 1) {
@@ -238,8 +240,8 @@ describe('walking into a Transporter', () => {
 });
 
 describe('a digit key in a Transporter', () => {
-  test('from the Gaea arrival, 3 goes to Metis slot 67 with the latch still set', () => {
-    const session = near69(100, SOUTH);
+  test('from the Gaea arrival, 3 goes to Metis slot 67 with the latch still set', async () => {
+    const session = await near69(100, SOUTH);
     walkIn(session, 1);
     expect(session.inTransporter).toBe(true);
     expect(session.transporterKey(3).kind).toBe('hopped');
@@ -251,8 +253,8 @@ describe('a digit key in a Transporter', () => {
     expect(session.snapshot.locationName).toBe('VOID');
   });
 
-  test('the slot stood in hops in place, and an unclaimed slot raises string 20', () => {
-    const inPlace = near69(0, SOUTH);
+  test('the slot stood in hops in place, and an unclaimed slot raises string 20', async () => {
+    const inPlace = await near69(0, SOUTH);
     inPlace.drainEffects();
     expect(inPlace.transporterKey(5).kind).toBe('hopped');
     expect(at(inPlace).body).toBe('body-11');
@@ -262,23 +264,25 @@ describe('a digit key in a Transporter', () => {
     });
     expect(transporterCues(inPlace)).toBe(1);
 
-    const removed = near69(0, SOUTH, { removedResidents: ['object-slot-73'] });
+    const removed = await near69(0, SOUTH, {
+      removedResidents: ['object-slot-73']
+    });
     expect(removed.transporterKey(9).kind).toBe('refused');
     removed.advance(1 / 50);
     expect(removed.snapshot.message?.id).toBe('system-string-20');
     expect(at(removed).body).toBe('body-11');
   });
 
-  test('outside a cube a digit is not the Transporter’s', () => {
-    const session = near69(200, SOUTH);
+  test('outside a cube a digit is not the Transporter’s', async () => {
+    const session = await near69(200, SOUTH);
     session.advance(1 / 50);
     expect(session.inTransporter).toBe(false);
     expect(session.transporterKey(7).kind).toBe('ignored');
     expect(at(session).body).toBe('body-11');
   });
 
-  test('a Save showing a Transporter string restores', () => {
-    const session = near69(100, SOUTH, {
+  test('a Save showing a Transporter string restores', async () => {
+    const session = await near69(100, SOUTH, {
       removedResidents: ['object-slot-70']
     });
     walkIn(session, 1);
@@ -295,7 +299,7 @@ describe('a digit key in a Transporter', () => {
       identity,
       { catalogue, poses: content.poses, strings: content.strings }
     );
-    const restored = new DamoclesSession(content, decoded.snapshot);
+    const restored = await DamoclesSession.create(content, decoded.snapshot);
     expect(restored.snapshot.message?.id).toBe('system-string-18');
     // Restored standing in the Logos cube: it does not fire.
     restored.advance(1);
@@ -356,8 +360,8 @@ const delayed = (
 describe('a hop whose destination is still streaming in', () => {
   test('stands in the destination cube, and a Save made then resumes there', async () => {
     const { content: streaming, models } = delayed();
-    const saved = atSlot69Floor();
-    const session = new DamoclesSession(streaming, {
+    const saved = await atSlot69Floor();
+    const session = await DamoclesSession.create(streaming, {
       ...saved,
       pose: {
         ...saved.pose,
@@ -375,7 +379,7 @@ describe('a hop whose destination is still streaming in', () => {
     // The Save holds no structure. Restored with every Model, it binds slot 67's Floor 9.
     const resume = session.captureResume();
     expect(resume.structure).toBeNull();
-    const restored = new DamoclesSession(content, resume);
+    const restored = await DamoclesSession.create(content, resume);
     expect(at(restored)).toEqual({ body: 'body-15', cell: '0-6', floor: 9 });
     expect(restored.snapshot.locationName).toBe('VOID');
     restored.advance(1);
@@ -432,10 +436,10 @@ const walkUntilMessage = (session: DamoclesSession): void => {
 };
 
 describe('a dropped Transporter (#1007)', () => {
-  test('carried, it is passed by the ring', () => {
-    const saved = carrying66(atSlot69Floor());
+  test('carried, it is passed by the ring', async () => {
+    const saved = carrying66(await atSlot69Floor());
     // Slots 68 and 67 gone and 66 carried: walking north steps down past all three to 65.
-    const ring = near69(
+    const ring = await near69(
       -100,
       NORTH,
       { removedResidents: ['object-slot-67', 'object-slot-68'] },
@@ -444,7 +448,7 @@ describe('a dropped Transporter (#1007)', () => {
     walkUntilMessage(ring);
     expect(ring.snapshot.message?.id).toBe('system-string-18');
     // Passed exactly as if it were gone: both land at slot 65, on Eris too.
-    const gone = near69(-100, NORTH, {
+    const gone = await near69(-100, NORTH, {
       removedResidents: ['object-slot-66', 'object-slot-67', 'object-slot-68']
     });
     walkUntilMessage(gone);
@@ -453,8 +457,13 @@ describe('a dropped Transporter (#1007)', () => {
     expect(ring.snapshot.pose.position.z).not.toBe(SLOT_69.z);
   });
 
-  test('dropped round the player, it does not fire until they leave and walk in again', () => {
-    const session = near69(300, NORTH, {}, carrying66(atSlot69Floor()));
+  test('dropped round the player, it does not fire until they leave and walk in again', async () => {
+    const session = await near69(
+      300,
+      NORTH,
+      {},
+      carrying66(await atSlot69Floor())
+    );
     session.advance(1 / 50);
     expect(session.drop()).toEqual({ kind: 'dropped' });
     for (let frame = 0; frame < 50; frame += 1) {
@@ -481,11 +490,11 @@ describe('a dropped Transporter (#1007)', () => {
       item => item.id === 'object-slot-66'
     )!.model!;
     const { content: streaming, models } = delayed(model);
-    const session = near69(
+    const session = await near69(
       300,
       NORTH,
       {},
-      carrying66(atSlot69Floor()),
+      carrying66(await atSlot69Floor()),
       streaming
     );
     session.advance(1 / 50);
@@ -503,8 +512,13 @@ describe('a dropped Transporter (#1007)', () => {
     expect(transporterCues(session)).toBe(0);
   });
 
-  test('dropped on a Floor, it lies there and both its digit and the ring reach it', () => {
-    const carrying = near69(300, SOUTH, {}, carrying66(atSlot69Floor()));
+  test('dropped on a Floor, it lies there and both its digit and the ring reach it', async () => {
+    const carrying = await near69(
+      300,
+      SOUTH,
+      {},
+      carrying66(await atSlot69Floor())
+    );
     carrying.advance(1 / 50);
     expect(carrying.inTransporter).toBe(false);
     const dropped = carrying.snapshot.pose.position;
@@ -517,13 +531,13 @@ describe('a dropped Transporter (#1007)', () => {
     // A hop stands the player at the resident's Y plus $3F: back where they dropped it.
     const arrival = dropped;
 
-    const digit = near69(0, SOUTH, {}, saved);
+    const digit = await near69(0, SOUTH, {}, saved);
     expect(digit.transporterKey(2).kind).toBe('hopped');
     expect(at(digit)).toEqual({ body: 'body-11', cell: '11-8', floor: 10 });
     expect(digit.snapshot.pose.position).toEqual(arrival);
     expect(digit.inTransporter).toBe(true);
 
-    const ring = near69(
+    const ring = await near69(
       -100,
       NORTH,
       { removedResidents: ['object-slot-67', 'object-slot-68'] },
@@ -535,9 +549,9 @@ describe('a dropped Transporter (#1007)', () => {
     expect(at(ring)).toEqual({ body: 'body-11', cell: '11-8', floor: 10 });
   });
 
-  test('dropped on the surface, both its digit and the ring reach it there', () => {
-    const saved = carrying66(atSlot69Floor());
-    const outside = new DamoclesSession(content, {
+  test('dropped on the surface, both its digit and the ring reach it there', async () => {
+    const saved = carrying66(await atSlot69Floor());
+    const outside = await DamoclesSession.create(content, {
       ...saved,
       pose: {
         body: 'body-11',
@@ -561,18 +575,18 @@ describe('a dropped Transporter (#1007)', () => {
     );
 
     const dropped = outside.captureResume();
-    const digit = near69(0, SOUTH, {}, dropped);
+    const digit = await near69(0, SOUTH, {}, dropped);
     expect(digit.transporterKey(2).kind).toBe('hopped');
     expect(digit.snapshot.pose.body).toBe('body-11');
     expect(digit.snapshot.structure).toBeNull();
     expect(digit.snapshot.pose.position).toEqual({ x: 0, y: 63, z: 0 });
 
-    const ring = near69(
+    const ring = await near69(
       -100,
       NORTH,
       {
         removedResidents: ['object-slot-67', 'object-slot-68'],
-        structure: atSlot69Floor().structure
+        structure: (await atSlot69Floor()).structure
       },
       dropped
     );
@@ -588,11 +602,11 @@ describe('a dropped Transporter (#1007)', () => {
 /// Two takeable objects that are not Transporters, to stand ahead of slot 66.
 const AHEAD = ['object-slot-8', 'object-slot-14'];
 
-const intoVoid = (
+const intoVoid = async (
   saved: DamoclesSaveSnapshot,
   using = content
-): DamoclesSession => {
-  const session = near69(0, SOUTH, {}, saved, using);
+): Promise<DamoclesSession> => {
+  const session = await near69(0, SOUTH, {}, saved, using);
   session.advance(1 / 50);
   expect(session.inTransporter).toBe(true);
   expect(session.transporterKey(2)).toEqual({ kind: 'hopped' });
@@ -601,8 +615,8 @@ const intoVoid = (
 };
 
 describe('a carried Transporter’s digit (#1017)', () => {
-  test('hops into VOID, into its own cube on the carried column, and stays', () => {
-    const session = intoVoid(carrying66(atSlot69Floor()));
+  test('hops into VOID, into its own cube on the carried column, and stays', async () => {
+    const session = await intoVoid(carrying66(await atSlot69Floor()));
     // Live: VOID, X 33237, Y 0 + $3F, Z 99100, Cell Readout 00-01, the panel naming VOID.
     expect(session.snapshot.pose.body).toBe('body-30');
     expect(session.snapshot.pose.position).toEqual({
@@ -626,9 +640,9 @@ describe('a carried Transporter’s digit (#1017)', () => {
     expect(session.snapshot.carried[0]).toBe('object-slot-66');
   });
 
-  test('its height follows the stack index, and a digit there hops out', () => {
+  test('its height follows the stack index, and a digit there hops out', async () => {
     // Two takeable objects ahead of it put it at index 2.
-    const session = intoVoid(carrying66(atSlot69Floor(), AHEAD));
+    const session = await intoVoid(carrying66(await atSlot69Floor(), AHEAD));
     // Live at index 2: Y 600 + $3F.
     expect(session.snapshot.pose.position).toEqual({
       x: 33_237,
@@ -646,8 +660,8 @@ describe('a carried Transporter’s digit (#1017)', () => {
     expect(at(session).body).toBe('body-11');
   });
 
-  test('leaving its cube and backing in again runs the ring from the carried slot', () => {
-    const session = intoVoid(carrying66(atSlot69Floor()));
+  test('leaving its cube and backing in again runs the ring from the carried slot', async () => {
+    const session = await intoVoid(carrying66(await atSlot69Floor()));
     session.intent = { ...IDLE, walk: 1 };
     for (let frame = 0; frame < 25; frame += 1) {
       session.advance(1 / 50);
@@ -661,16 +675,16 @@ describe('a carried Transporter’s digit (#1017)', () => {
     walkIn(session, -1);
     // Facing south and backing in steps down from 66, to Eris slot 65.
     expect(at(session).body).toBe('body-11');
-    const eris = near69(0, SOUTH);
+    const eris = await near69(0, SOUTH);
     eris.advance(1 / 50);
     eris.transporterKey(1);
     eris.advance(1 / 50);
     expect(session.snapshot.pose.position).toEqual(eris.snapshot.pose.position);
   });
 
-  test('one left in the BRIEFCASE hops to the column past the wrap', () => {
-    const saved = atSlot69Floor();
-    const session = intoVoid({
+  test('one left in the BRIEFCASE hops to the column past the wrap', async () => {
+    const saved = await atSlot69Floor();
+    const session = await intoVoid({
       ...saved,
       briefcaseStore: ['object-slot-66'],
       residence: saved.residence.filter(
@@ -688,8 +702,8 @@ describe('a carried Transporter’s digit (#1017)', () => {
     expect(session.inTransporter).toBe(true);
   });
 
-  test('a Save made in VOID restores into the carried cube without firing', () => {
-    const session = intoVoid(carrying66(atSlot69Floor()));
+  test('a Save made in VOID restores into the carried cube without firing', async () => {
+    const session = await intoVoid(carrying66(await atSlot69Floor()));
     const identity = damoclesSaveIdentity(catalogue, 'test');
     const decoded = decodeDamoclesSave(
       encodeDamoclesSave({
@@ -702,7 +716,7 @@ describe('a carried Transporter’s digit (#1017)', () => {
       identity,
       { catalogue, poses: content.poses, strings: content.strings }
     );
-    const restored = new DamoclesSession(content, decoded.snapshot);
+    const restored = await DamoclesSession.create(content, decoded.snapshot);
     expect(restored.snapshot.pose.body).toBe('body-30');
     expect(restored.snapshot.pose.position).toEqual({
       x: 33_237,
@@ -757,8 +771,8 @@ const room = (session: DamoclesSession) =>
   )!;
 
 describe('VOID’s rooms (#1022)', () => {
-  test('a carried Transporter lands on its index’s Floor of the INVENTORY room', () => {
-    const session = intoVoid(carrying66(atSlot69Floor(), AHEAD));
+  test('a carried Transporter lands on its index’s Floor of the INVENTORY room', async () => {
+    const session = await intoVoid(carrying66(await atSlot69Floor(), AHEAD));
     for (let frame = 0; frame < 10; frame += 1) {
       session.advance(1 / 50);
     }
@@ -771,8 +785,8 @@ describe('VOID’s rooms (#1022)', () => {
     });
   });
 
-  test('Floor 0 is the yellow-ceilinged room the live run shows', () => {
-    const session = intoVoid(carrying66(atSlot69Floor()));
+  test('Floor 0 is the yellow-ceilinged room the live run shows', async () => {
+    const session = await intoVoid(carrying66(await atSlot69Floor()));
     session.advance(1 / 50);
     expect(at(session)).toEqual({ body: 'body-30', cell: '0-1', floor: 0 });
     expect(room(session).selection!.background).toEqual({
@@ -781,9 +795,9 @@ describe('VOID’s rooms (#1022)', () => {
     });
   });
 
-  test('each carried object is drawn on its own Floor and nowhere else', () => {
+  test('each carried object is drawn on its own Floor and nowhere else', async () => {
     const [first, second] = AHEAD;
-    const session = intoVoid(carrying66(atSlot69Floor(), AHEAD));
+    const session = await intoVoid(carrying66(await atSlot69Floor(), AHEAD));
     for (let frame = 0; frame < 10; frame += 1) {
       session.advance(1 / 50);
     }
@@ -815,9 +829,9 @@ describe('VOID’s rooms (#1022)', () => {
     }
   });
 
-  test('one left in the BRIEFCASE lands in the BRIEFCASE room', () => {
-    const saved = atSlot69Floor();
-    const session = intoVoid({
+  test('one left in the BRIEFCASE lands in the BRIEFCASE room', async () => {
+    const saved = await atSlot69Floor();
+    const session = await intoVoid({
       ...saved,
       briefcaseStore: ['object-slot-66'],
       residence: saved.residence.filter(
@@ -833,14 +847,17 @@ describe('VOID’s rooms (#1022)', () => {
 
   test('while the room streams in, the walk is held, and a Save made then lands on its Floor', async () => {
     const { content: streaming, models } = delayed('structure-010d0c');
-    const session = intoVoid(carrying66(atSlot69Floor(), AHEAD), streaming);
+    const session = await intoVoid(
+      carrying66(await atSlot69Floor(), AHEAD),
+      streaming
+    );
     expect(session.snapshot.structure).toBeNull();
     const landed = session.snapshot.pose.position;
 
     // The Save holds no structure. Restored with every Model, it binds Floor 2 of the room.
     const resume = session.captureResume();
     expect(resume.structure).toBeNull();
-    const restored = new DamoclesSession(content, resume);
+    const restored = await DamoclesSession.create(content, resume);
     expect(at(restored)).toEqual({ body: 'body-30', cell: '0-1', floor: 2 });
     expect(restored.inTransporter).toBe(true);
 
@@ -865,21 +882,25 @@ describe('VOID’s rooms (#1022)', () => {
     );
   });
 
-  test('the room’s walls stop the walk where the live run stopped', () => {
+  test('the room’s walls stop the walk where the live run stopped', async () => {
     // East and west from the column, long enough to cross the room twice over.
-    const ends = [Math.PI / 2, -Math.PI / 2].map(heading => {
-      const resumed = intoVoid(carrying66(atSlot69Floor())).captureResume();
-      const walker = new DamoclesSession(content, {
-        ...resumed,
-        pose: { ...resumed.pose, heading }
-      });
-      walker.intent = { ...IDLE, walk: 1 };
-      for (let frame = 0; frame < 400; frame += 1) {
-        walker.advance(1 / 50);
-      }
-      expect(walker.snapshot.pose.body).toBe('body-30');
-      return walker.snapshot.pose.position.x;
-    });
+    const ends = await Promise.all(
+      [Math.PI / 2, -Math.PI / 2].map(async heading => {
+        const resumed = (
+          await intoVoid(carrying66(await atSlot69Floor()))
+        ).captureResume();
+        const walker = await DamoclesSession.create(content, {
+          ...resumed,
+          pose: { ...resumed.pose, heading }
+        });
+        walker.intent = { ...IDLE, walk: 1 };
+        for (let frame = 0; frame < 400; frame += 1) {
+          walker.advance(1 / 50);
+        }
+        expect(walker.snapshot.pose.body).toBe('body-30');
+        return walker.snapshot.pose.position.x;
+      })
+    );
     // Region 0's clamp, X 0–900 local less 11 each side: live, X 32779–33656.
     expect(Math.min(...ends)).toBeCloseTo(32_768 + 11, -1);
     expect(Math.max(...ends)).toBeCloseTo(32_768 + 888, -1);

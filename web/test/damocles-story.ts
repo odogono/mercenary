@@ -2,7 +2,8 @@ import { NOISE_WORDS, initialGameplayState } from '../src/damocles/gameplay.ts';
 import type { DamoclesSaveSnapshot, TalkRecord } from '../src/damocles/save.ts';
 import {
   DamoclesGameplaySession,
-  type DamoclesContent
+  type DamoclesContent,
+  type DamoclesWorld
 } from '../src/damocles/session.ts';
 import type { Story } from '../src/damocles/story.ts';
 import type { DialogueSnapshot } from '../src/damocles/talk/display.ts';
@@ -49,10 +50,21 @@ export const initialDamoclesSaveScript = () =>
 export class ObservedSession extends DamoclesGameplaySession<TalkRecord> {
   readonly dispatched: Set<number>;
   private readonly observed: Story<TalkRecord>;
-  constructor(content: DamoclesContent, saved?: DamoclesSaveSnapshot) {
+  static create(
+    content: DamoclesContent,
+    saved?: DamoclesSaveSnapshot
+  ): Promise<ObservedSession> {
+    return this.construct(world => new ObservedSession(world, content, saved));
+  }
+  private constructor(
+    ecs: DamoclesWorld,
+    content: DamoclesContent,
+    saved?: DamoclesSaveSnapshot
+  ) {
     const dispatched = new Set<number>();
     let observed!: Story<TalkRecord>;
     super(
+      ecs,
       content,
       {
         ...engine,

@@ -43,7 +43,10 @@ const spaceport = (): ErisPlacement =>
 
 /// On foot beside Capital Spaceport carrying KEY- V.I.P. LIMO (slot 183, authored class 4),
 /// standing at a capture's `$7AB2`/`$7ABA`.
-const carryingKeyAt = (x: number, z: number): DamoclesSession => {
+const carryingKeyAt = async (
+  x: number,
+  z: number
+): Promise<DamoclesSession> => {
   const parent = spaceport();
   const pose = {
     body: 'body-11',
@@ -51,7 +54,7 @@ const carryingKeyAt = (x: number, z: number): DamoclesSession => {
     pitch: 0,
     position: { x, y: loaded.doc.eye.heightUnits, z }
   };
-  return new DamoclesSession(loaded, {
+  return DamoclesSession.create(loaded, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -122,20 +125,24 @@ describe('the placement class a direct Drop writes (#356)', () => {
     });
   });
 
-  test('outside Capital Spaceport a surface Drop writes 0 over the authored 4', () => {
+  test('outside Capital Spaceport a surface Drop writes 0 over the authored 4', async () => {
     // limo-key-reverse-surface: dropped at $0047714B, $00886648 with the Spaceport bound, and
     // Association A's final byte went from 4 to 0. eris-spaceport-onfoot ($004770B1,
     // $00886C2D) is outside the rectangle too, but the port selects INTERSTELLARSHIP (slot 7)
     // there, so its Drop is a support attempt rather than a direct placement.
-    expect(droppedKeyClass(carryingKeyAt(0x47_71_4b, 0x88_66_48))).toBe(0);
+    expect(droppedKeyClass(await carryingKeyAt(0x47_71_4b, 0x88_66_48))).toBe(
+      0
+    );
     expect(
       placementZone({ x: 0x47_70_b1, y: 0, z: 0x88_6c_2d }, spaceport())
     ).toBe(0);
   });
 
-  test('interior-window is inside it and writes 4', () => {
+  test('interior-window is inside it and writes 4', async () => {
     // interior-window: $7AB2 = $004780C9, $7ABA = $008886C5, $7A39 = 4.
-    expect(droppedKeyClass(carryingKeyAt(0x47_80_c9, 0x88_86_c5))).toBe(4);
+    expect(droppedKeyClass(await carryingKeyAt(0x47_80_c9, 0x88_86_c5))).toBe(
+      4
+    );
   });
 
   test('reproduces every Capital Spaceport capture zone', () => {

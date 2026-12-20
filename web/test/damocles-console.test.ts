@@ -57,7 +57,7 @@ const contentOf = async (): Promise<DamoclesContent> => {
 };
 
 const sessionOf = async (): Promise<DamoclesSession> =>
-  new DamoclesSession(await contentOf());
+  DamoclesSession.create(await contentOf());
 
 const host = (session: DamoclesSession) => ({
   openAtlas: () => undefined,
@@ -163,7 +163,7 @@ const standingAt = async (
   }
   const shared = await contentOf();
   const saved = session.captureResume();
-  return new DamoclesSession(shared, {
+  return DamoclesSession.create(shared, {
     ...saved,
     pose: {
       ...saved.pose,
@@ -403,7 +403,7 @@ describe('Damocles console clocks', () => {
           { rate, start: body.turn }
         )
       ).toBe(saved.bodyTurn);
-      const restored = new DamoclesSession(content, saved);
+      const restored = await DamoclesSession.create(content, saved);
       expect(run(restored, 'time')).toBe(run(session, 'time'));
     }
     expect(session.captureResume().elapsed).toBe(before.elapsed);
@@ -424,7 +424,7 @@ describe('Damocles console clocks', () => {
 
   test('carries the shared Body clock through a console switch and Atlas Travel', async () => {
     const content = await contentOf();
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     run(session, 'time 12:00');
     const chosen = session.captureResume();
     const eris = content.catalogue.craft!.bodies[11]!;
@@ -449,14 +449,14 @@ describe('Damocles console clocks', () => {
     expect(session.travelToAtlas(destination)).toEqual({ kind: 'travelled' });
     expect(session.snapshot.bodyTurn).toBe(expected!);
     expect(session.snapshot.impact).toEqual(
-      new DamoclesSession(content, chosen).snapshot.impact
+      (await DamoclesSession.create(content, chosen)).snapshot.impact
     );
   });
 
   test('reads and sets impact independently, retaining MORE TIME and saving the result', async () => {
     const content = await contentOf();
     const saved = (await sessionOf()).captureResume();
-    const session = new DamoclesSession(content, {
+    const session = await DamoclesSession.create(content, {
       ...saved,
       clockAnchor: { clock: saved.elapsed, elapsed: saved.elapsed },
       clockLevel: 8
@@ -472,7 +472,10 @@ describe('Damocles console clocks', () => {
       'impact 02-03-04 since impact'
     );
     expect(session.captureResume().impactPassed).toBe(true);
-    const restored = new DamoclesSession(content, session.captureResume());
+    const restored = await DamoclesSession.create(
+      content,
+      session.captureResume()
+    );
     expect(run(restored, 'impact')).toBe('impact 02-03-04 since impact');
     restored.advance(4);
     expect(run(restored, 'impact')).toBe('impact 02-03-05 since impact');
@@ -496,7 +499,7 @@ describe('Damocles console clocks', () => {
     const system = readGammaSystem(
       await Bun.file('../payload/damocles/system.json').json()
     );
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     expect(run(session, 'impact +0:00:02')).toBe(
       'impact 00-00-02 since impact'
     );
@@ -511,7 +514,7 @@ describe('Damocles console clocks', () => {
         passed: session.snapshot.impactPassed
       })
     ).not.toBeNull();
-    const restored = new DamoclesSession(content, saved);
+    const restored = await DamoclesSession.create(content, saved);
     expect(restored.snapshot.impact).toEqual({ fraction: 0, seconds: 2 });
     expect(restored.snapshot.impactPassed).toBe(true);
     session.advance(1);
@@ -522,8 +525,8 @@ describe('Damocles console clocks', () => {
 
   test('rate changes Body rotation and impact together and survives a Save', async () => {
     const content = await contentOf();
-    const normal = new DamoclesSession(content);
-    const changed = new DamoclesSession(content);
+    const normal = await DamoclesSession.create(content);
+    const changed = await DamoclesSession.create(content);
     expect(run(changed, 'rate')).toBe('rate 1x');
     expect(run(changed, 'rate 0.25')).toBe('rate 0.25x');
     const turn = changed.snapshot.bodyTurn;
@@ -536,7 +539,10 @@ describe('Damocles console clocks', () => {
       Math.floor(321 / 4) * 200
     );
     expect(normal.snapshot.bodyTurn - normalTurn).toBe(321 * 200);
-    const restored = new DamoclesSession(content, changed.captureResume());
+    const restored = await DamoclesSession.create(
+      content,
+      changed.captureResume()
+    );
     expect(run(restored, 'rate')).toBe('rate 0.25x');
     changed.advance(4);
     restored.advance(4);
@@ -557,7 +563,7 @@ describe('Damocles console clocks', () => {
 
   test('rate changes preserve the clock reading and keep Body Time through travel', async () => {
     const content = await contentOf();
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     run(session, 'time 12:00');
     run(session, 'rate 0.25');
     expect(run(session, 'time')).toBe('time 12:00:00');
@@ -582,14 +588,14 @@ describe('Damocles console clocks', () => {
 
   test("rate preserves other Bodies' sky phases across travel and restore", async () => {
     const content = await contentOf();
-    const source = new DamoclesSession(content);
+    const source = await DamoclesSession.create(content);
     run(source, 'time 12:00');
     const saved = source.captureResume();
-    const normal = new DamoclesSession(content, saved);
+    const normal = await DamoclesSession.create(content, saved);
     normal.switchToPose('gaea-ur-city-4-2');
     const expected = normal.snapshot.bodyTurn;
     for (const multiplier of [2, 0.25, 64, 0.0625]) {
-      const changed = new DamoclesSession(content, saved);
+      const changed = await DamoclesSession.create(content, saved);
       run(changed, `rate ${multiplier}`);
       const identity = damoclesSaveIdentity(
         content.catalogue,
@@ -606,7 +612,7 @@ describe('Damocles console clocks', () => {
         catalogue: content.catalogue,
         strings: content.strings
       }).snapshot;
-      const restored = new DamoclesSession(content, decoded);
+      const restored = await DamoclesSession.create(content, decoded);
       for (const session of [changed, restored]) {
         expect(session.switchToPose('gaea-ur-city-4-2').kind).toBe('switched');
         expect(session.snapshot.bodyTurn).toBe(expected);
@@ -621,7 +627,7 @@ describe('Damocles console clocks', () => {
 
   test('refuses corrupt rotation origins', async () => {
     const content = await contentOf();
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     const identity = damoclesSaveIdentity(
       content.catalogue,
       content.presentationSha256

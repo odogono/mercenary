@@ -84,14 +84,14 @@ interface Setup {
 }
 
 /// A player at `pose` (ERIS's spaceport by default) carrying `carried`, from a Save.
-const session = (setup: Setup = {}): DamoclesSession => {
-  const first = new DamoclesSession(content);
+const session = async (setup: Setup = {}): Promise<DamoclesSession> => {
+  const first = await DamoclesSession.create(content);
   if (setup.pose !== undefined) {
     expect(first.switchToPose(setup.pose).kind).toBe('switched');
   }
   const saved = first.captureResume();
   const held = setup.carried ?? [];
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     carried: held,
     headCommands:
@@ -159,8 +159,8 @@ const bombAt = (
 };
 
 /// A Geiger-ready player: the counter carried and on, the bomb `distance` away on `body`.
-const geiger = (distance: number, body = ERIS, switches = 0x80) => {
-  const probe = session();
+const geiger = async (distance: number, body = ERIS, switches = 0x80) => {
+  const probe = await session();
   return session({
     carried: [GEIGER_COUNTER],
     residence: [bombAt(probe, body, distance)],
@@ -196,8 +196,11 @@ describe('the GHETTOBLASTER and GEIGER COUNTER switch rows (#1213)', () => {
     expect(PORTED_SWITCH_BITS).toBe(0xfb);
   });
 
-  test("the GHETTOBLASTER's `+` sets bit 1 without the click, and `-` clears it with one", () => {
-    const s = session({ carried: [GHETTOBLASTER], open: GHETTOBLASTER_SLOT });
+  test("the GHETTOBLASTER's `+` sets bit 1 without the click, and `-` clears it with one", async () => {
+    const s = await session({
+      carried: [GHETTOBLASTER],
+      open: GHETTOBLASTER_SLOT
+    });
     s.drainEffects();
     expect(s.headCommand('next').kind).toBe('switched');
     expect(s.snapshot.switches).toBe(0x02);
@@ -207,8 +210,8 @@ describe('the GHETTOBLASTER and GEIGER COUNTER switch rows (#1213)', () => {
     expect(cues(s.drainEffects(), 'throttle')).toBe(1);
   });
 
-  test('while the GHETTOBLASTER is on, no switch clicks', () => {
-    const s = session({
+  test('while the GHETTOBLASTER is on, no switch clicks', async () => {
+    const s = await session({
       carried: [GEIGER_COUNTER],
       open: GEIGER_COUNTER_SLOT,
       switches: 0x02
@@ -219,8 +222,11 @@ describe('the GHETTOBLASTER and GEIGER COUNTER switch rows (#1213)', () => {
     expect(cues(s.drainEffects(), 'throttle')).toBe(0);
   });
 
-  test("the GEIGER COUNTER's `+` sets bit 7 and clicks", () => {
-    const s = session({ carried: [GEIGER_COUNTER], open: GEIGER_COUNTER_SLOT });
+  test("the GEIGER COUNTER's `+` sets bit 7 and clicks", async () => {
+    const s = await session({
+      carried: [GEIGER_COUNTER],
+      open: GEIGER_COUNTER_SLOT
+    });
     s.drainEffects();
     expect(s.headCommand('next').kind).toBe('switched');
     expect(s.snapshot.switches).toBe(0x80);
@@ -229,8 +235,11 @@ describe('the GHETTOBLASTER and GEIGER COUNTER switch rows (#1213)', () => {
 });
 
 describe('the GHETTOBLASTER music gate `$0594A4` (#1213)', () => {
-  test('plays while switched on and carried', () => {
-    const s = session({ carried: [GHETTOBLASTER], open: GHETTOBLASTER_SLOT });
+  test('plays while switched on and carried', async () => {
+    const s = await session({
+      carried: [GHETTOBLASTER],
+      open: GHETTOBLASTER_SLOT
+    });
     expect(music(vbls(s, 10))).toEqual([]);
     s.headCommand('next');
     expect(music(vbls(s, 10))).toEqual([true]);
@@ -238,8 +247,8 @@ describe('the GHETTOBLASTER music gate `$0594A4` (#1213)', () => {
     expect(music(vbls(s, 10))).toEqual([false]);
   });
 
-  test('a drop stops it and leaves the switch on; carrying it again plays at once', () => {
-    const s = session({
+  test('a drop stops it and leaves the switch on; carrying it again plays at once', async () => {
+    const s = await session({
       carried: [GHETTOBLASTER],
       pose: 'dion-2-3',
       switches: 0x02
@@ -253,45 +262,49 @@ describe('the GHETTOBLASTER music gate `$0594A4` (#1213)', () => {
     expect(music(vbls(s, 10))).toEqual([true]);
   });
 
-  test('switched on but not carried, it stays silent', () => {
-    expect(music(vbls(session({ switches: 0x02 }), 20))).toEqual([]);
+  test('switched on but not carried, it stays silent', async () => {
+    expect(music(vbls(await session({ switches: 0x02 }), 20))).toEqual([]);
   });
 });
 
 describe('the Geiger rate `$04C814` and tick `$051D26` (#1213)', () => {
-  test('a bomb 64 units away is rate 3, as the #1208 live run read', () => {
-    const s = geiger(64);
+  test('a bomb 64 units away is rate 3, as the #1208 live run read', async () => {
+    const s = await geiger(64);
     vbls(s, WARM);
     expect(s.snapshot.geigerRate).toBe(3);
   });
 
-  test('the rate is 3 plus the squared distance exponent past 16, squared past 20 from 25', () => {
+  test('the rate is 3 plus the squared distance exponent past 16, squared past 20 from 25', async () => {
     // 512² = 2^18: e 18, 3 + 2.
-    expect(rateOf(geiger(512))).toBe(5);
+    expect(rateOf(await geiger(512))).toBe(5);
     // 2^20 squared is 2^40: 3 + 24 = 27, which is (27 − 20)².
-    expect(rateOf(geiger(2 ** 20))).toBe(49);
+    expect(rateOf(await geiger(2 ** 20))).toBe(49);
     // 2^19 squared is 2^38: 3 + 22 = 25, the first squared.
-    expect(rateOf(geiger(2 ** 19))).toBe(25);
+    expect(rateOf(await geiger(2 ** 19))).toBe(25);
     // Just short of it, 24.
-    expect(rateOf(geiger(2 ** 19 - 4096))).toBe(24);
+    expect(rateOf(await geiger(2 ** 19 - 4096))).toBe(24);
   });
 
-  test('silent unless carried, switched on and on the bomb’s Body', () => {
+  test('silent unless carried, switched on and on the bomb’s Body', async () => {
     const rate = rateOf;
-    expect(rate(geiger(64, GAEA))).toBe(0);
-    expect(rate(geiger(64, ERIS, 0))).toBe(0);
-    const probe = session();
+    expect(rate(await geiger(64, GAEA))).toBe(0);
+    expect(rate(await geiger(64, ERIS, 0))).toBe(0);
+    const probe = await session();
     expect(
-      rate(session({ residence: [bombAt(probe, ERIS, 64)], switches: 0x80 }))
+      rate(
+        await session({ residence: [bombAt(probe, ERIS, 64)], switches: 0x80 })
+      )
     ).toBe(0);
     expect(
-      rate(session({ carried: [GEIGER_COUNTER, NOVABOMB], switches: 0x80 }))
+      rate(
+        await session({ carried: [GEIGER_COUNTER, NOVABOMB], switches: 0x80 })
+      )
     ).toBe(0);
   });
 
-  test('clicks and draws two noise words a VBL while it runs', () => {
-    const quiet = geiger(64, ERIS, 0);
-    const ticking = geiger(64);
+  test('clicks and draws two noise words a VBL while it runs', async () => {
+    const quiet = await geiger(64, ERIS, 0);
+    const ticking = await geiger(64);
     vbls(quiet, WARM);
     vbls(ticking, WARM);
     const before = [quiet, ticking].map(
@@ -308,8 +321,8 @@ describe('the Geiger rate `$04C814` and tick `$051D26` (#1213)', () => {
     expect(clicks).toBeGreaterThan(0);
   });
 
-  test('a sound request holds the tick off while its programme starts', () => {
-    const s = geiger(64);
+  test('a sound request holds the tick off while its programme starts', async () => {
+    const s = await geiger(64);
     vbls(s, WARM);
     const start = s.captureResume().script.gameplay.noise;
     // A switch thrown is the key click `$054848`: 3, then the effect programme's `$0F`.
@@ -317,7 +330,7 @@ describe('the Geiger rate `$04C814` and tick `$051D26` (#1213)', () => {
     vbls(s, 1);
     const held =
       (s.captureResume().script.gameplay.noise - start + 2048) % 2048;
-    const quiet = geiger(64, ERIS, 0);
+    const quiet = await geiger(64, ERIS, 0);
     vbls(quiet, WARM);
     const quietStart = quiet.captureResume().script.gameplay.noise;
     vbls(quiet, 1);
@@ -338,8 +351,8 @@ describe('the A TO Z COMPUTER (#1213)', () => {
     expect(aToZ.groups.size).toBe(23);
   });
 
-  test('opens on the head, ignores every key, and draws CAPITAL SPACEPORT at the spaceport', () => {
-    const s = session({ carried: [A_TO_Z] });
+  test('opens on the head, ignores every key, and draws CAPITAL SPACEPORT at the spaceport', async () => {
+    const s = await session({ carried: [A_TO_Z] });
     expect(s.headCommand('open').kind).toBe('opened');
     expect(s.snapshot.centreBox.to?.item).toBeNull();
     vbls(s, TRANSITION_VBLS);
@@ -359,7 +372,7 @@ describe('the A TO Z COMPUTER (#1213)', () => {
     const doc = readDamoclesPanelDocument(
       await Bun.file('../payload/damocles/panel.json').json()
     );
-    const s = session({ carried: [A_TO_Z] });
+    const s = await session({ carried: [A_TO_Z] });
     s.headCommand('open');
     vbls(s, TRANSITION_VBLS);
     const { pixels } = drawDamoclesPanel(
@@ -391,8 +404,8 @@ describe('the A TO Z COMPUTER (#1213)', () => {
     expect(mismatches).toBe(0);
   });
 
-  test('reads OUT OF RANGE in space', () => {
-    const s = launchedIntoSpace(content, saved => ({
+  test('reads OUT OF RANGE in space', async () => {
+    const s = await launchedIntoSpace(content, saved => ({
       ...saved,
       carried: [...saved.carried, A_TO_Z],
       headCommands: {
@@ -413,9 +426,11 @@ describe('the A TO Z COMPUTER (#1213)', () => {
 });
 
 describe('SIGHTS (#1213)', () => {
-  test('is drawn while carried', () => {
-    expect(session().snapshot.screen.sights).toBe(false);
-    expect(session({ carried: [SIGHTS] }).snapshot.screen.sights).toBe(true);
+  test('is drawn while carried', async () => {
+    expect((await session()).snapshot.screen.sights).toBe(false);
+    expect((await session({ carried: [SIGHTS] })).snapshot.screen.sights).toBe(
+      true
+    );
   });
 
   test('two 8-by-2 bars about the view’s centre in colour 12, `$777`', () => {
@@ -461,9 +476,9 @@ const decoded = (text: string): DamoclesSaveSnapshot =>
   }).snapshot;
 
 describe('the Damocles Save carries the new switches (#1213)', () => {
-  test('both switches round-trip', () => {
+  test('both switches round-trip', async () => {
     expect(DAMOCLES_SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(31);
-    const saved = session({ switches: 0x82 }).captureResume();
+    const saved = (await session({ switches: 0x82 })).captureResume();
     expect(decoded(encoded(saved)).switches).toBe(0x82);
   });
 });

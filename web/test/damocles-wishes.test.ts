@@ -59,17 +59,17 @@ const SANDWICH = 'object-slot-219';
 const IMPACT = 15;
 
 /// A player on GAEA carrying the BOOK open at `page`, and the crystal unless `crystal` is false.
-const reading = (
+const reading = async (
   page: number,
   options: {
     readonly accepted?: boolean;
     readonly crystal?: boolean;
     readonly with?: (saved: DamoclesSaveSnapshot) => DamoclesSaveSnapshot;
   } = {}
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const accepted = options.accepted ?? true;
   const crystal = options.crystal ?? true;
-  const first = new DamoclesSession(content);
+  const first = await DamoclesSession.create(content);
   expect(first.switchToPose('gaea-ur-city-4-2').kind).toBe('switched');
   const saved = first.captureResume();
   const carried = crystal ? [BOOK, CRYSTAL] : [BOOK];
@@ -103,7 +103,7 @@ const reading = (
       }
     }
   };
-  return new DamoclesSession(content, options.with?.(snapshot) ?? snapshot);
+  return DamoclesSession.create(content, options.with?.(snapshot) ?? snapshot);
 };
 
 /// Advance in single frames, collecting each message as it begins, until `done` or `seconds`.
@@ -138,15 +138,15 @@ const readPage = (session: DamoclesSession): string[] => {
 const turned = (from: number, to: number) => (to - from) >>> 0;
 
 /// The session carried on at `deadline - 2`, as the probe pokes the clock.
-const nearZero = (session: DamoclesSession): DamoclesSession =>
-  new DamoclesSession(content, {
+const nearZero = async (session: DamoclesSession): Promise<DamoclesSession> =>
+  DamoclesSession.create(content, {
     ...session.captureResume(),
     elapsed: content.doc.time.impactDeadlineSeconds - 2
   });
 
 describe('BOOK page 5, SAVE BOTH ERIS AND DAMOCLES', () => {
-  test('arms the drift at once, then Lloyds and the State President pay', () => {
-    const session = reading(5);
+  test('arms the drift at once, then Lloyds and the State President pay', async () => {
+    const session = await reading(5);
     readPage(session);
     expect(session.snapshot.drift).toBe(WISH_DRIFT);
     expect(session.snapshot.drift).toBe(-4660);
@@ -183,11 +183,11 @@ describe('BOOK page 5, SAVE BOTH ERIS AND DAMOCLES', () => {
     });
   }, 30_000);
 
-  test('then at zero nothing is destroyed, the latch rises and no trigger fires', () => {
-    const session = reading(5);
+  test('then at zero nothing is destroyed, the latch rises and no trigger fires', async () => {
+    const session = await reading(5);
     readPage(session);
     play(session, 60);
-    const later = nearZero(session);
+    const later = await nearZero(session);
     const shown = play(later, 8);
     const saved = later.captureResume();
     expect(saved.destroyedBodies).toEqual([]);
@@ -199,8 +199,8 @@ describe('BOOK page 5, SAVE BOTH ERIS AND DAMOCLES', () => {
 });
 
 describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
-  test('destroys DAMOCLES at once, then the State President pays the reward', () => {
-    const session = reading(3);
+  test('destroys DAMOCLES at once, then the State President pays the reward', async () => {
+    const session = await reading(3);
     readPage(session);
     const saved = session.captureResume();
     expect(saved.destroyedBodies).toEqual(['body-29']);
@@ -224,8 +224,8 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
     expect(cashReadout(session.snapshot.balance)).toBe('010,009,000.00');
   });
 
-  test('without the offer accepted, the President cannot understand', () => {
-    const session = reading(3, { accepted: false });
+  test('without the offer accepted, the President cannot understand', async () => {
+    const session = await reading(3, { accepted: false });
     readPage(session);
     const shown = play(session, 40);
     expect(shown.slice(-3)).toEqual([
@@ -236,11 +236,11 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
     expect(session.snapshot.balance).toBe(NEW_GAME_BALANCE);
   });
 
-  test('then at zero ERIS survives, the latch stays clear and nothing fires', () => {
-    const session = reading(3);
+  test('then at zero ERIS survives, the latch stays clear and nothing fires', async () => {
+    const session = await reading(3);
     readPage(session);
     play(session, 40);
-    const later = nearZero(session);
+    const later = await nearZero(session);
     const shown = play(later, 8);
     const saved = later.captureResume();
     expect(saved.destroyedBodies).toEqual(['body-29']);
@@ -251,8 +251,8 @@ describe('BOOK page 3, SAVE ERIS FROM DAMOCLES', () => {
 });
 
 describe('the deferred Read and its guards', () => {
-  test('a Read without the crystal only reads the page', () => {
-    const session = reading(5, { crystal: false });
+  test('a Read without the crystal only reads the page', async () => {
+    const session = await reading(5, { crystal: false });
     readPage(session);
     play(session, 2);
     expect(session.snapshot.drift).toBeNull();
@@ -260,8 +260,8 @@ describe('the deferred Read and its guards', () => {
     expect(session.dispatched.has(60)).toBe(false);
   });
 
-  test('the page action waits for the body, and a second Read is refused meanwhile', () => {
-    const session = reading(5);
+  test('the page action waits for the body, and a second Read is refused meanwhile', async () => {
+    const session = await reading(5);
     expect(session.headCommand('read').kind).toBe('read');
     session.advance(1 / 50);
     expect(session.line).toBe(`document-${BOOK_SLOT}-5`);
@@ -275,8 +275,8 @@ describe('the deferred Read and its guards', () => {
     expect(session.snapshot.drift).toBe(WISH_DRIFT);
   });
 
-  test('a crystal dropped before the body ends buys nothing', () => {
-    const session = reading(5);
+  test('a crystal dropped before the body ends buys nothing', async () => {
+    const session = await reading(5);
     expect(session.headCommand('read').kind).toBe('read');
     session.advance(1 / 50);
     // Rotate the crystal to the head and put it down while the body presents.
@@ -289,15 +289,15 @@ describe('the deferred Read and its guards', () => {
     expect(session.dispatched.has(60)).toBe(false);
   });
 
-  test('pages 3 and 5 keep the crystal once a Body is gone or the drift is armed', () => {
-    const drifted = reading(3, {
+  test('pages 3 and 5 keep the crystal once a Body is gone or the drift is armed', async () => {
+    const drifted = await reading(3, {
       with: saved => ({ ...saved, drift: WISH_DRIFT })
     });
     readPage(drifted);
     expect(drifted.captureResume().destroyedBodies).toEqual([]);
     expect(drifted.snapshot.carried).toContain(CRYSTAL);
     expect(drifted.dispatched.has(23)).toBe(false);
-    const gone = reading(5, {
+    const gone = await reading(5, {
       with: saved => ({ ...saved, destroyedBodies: ['body-11'] })
     });
     readPage(gone);
@@ -306,8 +306,8 @@ describe('the deferred Read and its guards', () => {
     expect(gone.dispatched.has(60)).toBe(false);
   });
 
-  test('the TITLE has no action and keeps the crystal', () => {
-    const session = reading(0);
+  test('the TITLE has no action and keeps the crystal', async () => {
+    const session = await reading(0);
     readPage(session);
     play(session, 1);
     expect(session.snapshot.carried).toEqual([BOOK, CRYSTAL]);
@@ -319,8 +319,8 @@ describe('the deferred Read and its guards', () => {
 });
 
 describe('the other pages', () => {
-  test('page 1 gives the CHEESE SANDWICH at the head and takes the crystal first', () => {
-    const session = reading(1);
+  test('page 1 gives the CHEESE SANDWICH at the head and takes the crystal first', async () => {
+    const session = await reading(1);
     readPage(session);
     expect(session.snapshot.carried).toEqual([SANDWICH, BOOK]);
     expect(session.snapshot.removedResidents).toContain(CRYSTAL);
@@ -335,16 +335,16 @@ describe('the other pages', () => {
     expect(cues.slice(-2)).toEqual(['take', 'spell']);
   });
 
-  test('page 2 pays a million credits after the grant line', () => {
-    const session = reading(2);
+  test('page 2 pays a million credits after the grant line', async () => {
+    const session = await reading(2);
     readPage(session);
     expect(session.dispatched.has(22)).toBe(true);
     play(session, 6);
     expect(cashReadout(session.snapshot.balance)).toBe('001,009,000.00');
   });
 
-  test('page 4 runs the clock four times slower, and a Save keeps the rate', () => {
-    const session = reading(4);
+  test('page 4 runs the clock four times slower, and a Save keeps the rate', async () => {
+    const session = await reading(4);
     readPage(session);
     expect(session.captureResume().clockLevel).toBe(8);
     const before = session.snapshot.impact.seconds;
@@ -368,15 +368,15 @@ describe('the other pages', () => {
       { catalogue: content.catalogue, strings: content.strings }
     );
     expect(decoded.snapshot.clockLevel).toBe(8);
-    const restored = new DamoclesSession(content, decoded.snapshot);
+    const restored = await DamoclesSession.create(content, decoded.snapshot);
     const resumed = restored.snapshot.impact.seconds;
     restored.advance(4);
     expect(restored.snapshot.impact.seconds - resumed).toBe(1);
   });
 
-  test('page 4 moves the Body a quarter as fast', () => {
-    const quick = reading(0);
-    const slow = reading(4);
+  test('page 4 moves the Body a quarter as fast', async () => {
+    const quick = await reading(0);
+    const slow = await reading(4);
     readPage(quick);
     readPage(slow);
     const quickStart = quick.snapshot.bodyTurn;
@@ -392,15 +392,15 @@ describe('the other pages', () => {
     ).toBeLessThanOrEqual(200);
   });
 
-  test('page 6 makes the universe more colourful', () => {
-    const session = reading(6);
+  test('page 6 makes the universe more colourful', async () => {
+    const session = await reading(6);
     readPage(session);
     expect(session.snapshot.screen.mask).toBe(COLOURFUL_MASK);
     expect(session.dispatched.has(21)).toBe(true);
   });
 
-  test("page 7 tells how to use the author's computer", () => {
-    const session = reading(7);
+  test("page 7 tells how to use the author's computer", async () => {
+    const session = await reading(7);
     readPage(session);
     const shown = play(session, 10);
     expect(shown.slice(0, 2)).toEqual([
@@ -409,8 +409,8 @@ describe('the other pages', () => {
     ]);
   });
 
-  test('page 8 refuses a miracle with the bump and still takes the crystal', () => {
-    const session = reading(8);
+  test('page 8 refuses a miracle with the bump and still takes the crystal', async () => {
+    const session = await reading(8);
     readPage(session);
     expect(session.line).toBe(
       presentedText(content.strings, 'script25-inline-1')!

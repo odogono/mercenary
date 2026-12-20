@@ -7,12 +7,12 @@ import { ObservedSession as DamoclesSession } from './damocles-story.ts';
 /// EAGLE NINE S E boarded on ERIS, flown up and launched until the craft reaches space, then
 /// restored from its own Save with `change` applied. Shared by the endgame tests that need a
 /// player in space (#627, #628).
-export const launchedIntoSpace = (
+export const launchedIntoSpace = async (
   content: DamoclesContent,
   change: (saved: DamoclesSaveSnapshot) => DamoclesSaveSnapshot
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const EAGLE = 'object-slot-3';
-  const first = new DamoclesSession(content);
+  const first = await DamoclesSession.create(content);
   const at = first.snapshot.surface.placements.find(
     item => item.id === EAGLE
   )!.position;
@@ -21,7 +21,7 @@ export const launchedIntoSpace = (
   const saved = first.captureResume();
   // With no saved structure the restore binds whatever the new cell holds.
   const { structure: _, ...rest } = saved;
-  const s = new DamoclesSession(content, {
+  const s = await DamoclesSession.create(content, {
     ...rest,
     carried: [key],
     pose: {
@@ -57,5 +57,5 @@ export const launchedIntoSpace = (
     s.advance(pass);
   }
   expect(s.snapshot.craft?.space).not.toBeNull();
-  return new DamoclesSession(content, change(s.captureResume()));
+  return DamoclesSession.create(content, change(s.captureResume()));
 };

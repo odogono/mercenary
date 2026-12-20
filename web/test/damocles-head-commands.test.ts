@@ -62,11 +62,11 @@ beforeAll(async () => {
 });
 
 /// A session on foot at the origin carrying `carried`, head first.
-const carrying = (
+const carrying = async (
   carried: readonly string[],
   overrides: Partial<DamoclesSaveSnapshot> = {}
-): DamoclesSession =>
-  new DamoclesSession(loaded, {
+): Promise<DamoclesSession> =>
+  DamoclesSession.create(loaded, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -174,8 +174,8 @@ describe('the Damocles documents payload', () => {
 });
 
 describe('Open', () => {
-  test('opens the head’s document at item 0 and scrolls it in over 64 VBLs', () => {
-    const session = carrying([DAMOCLES_FILE, LIMO_KEY]);
+  test('opens the head’s document at item 0 and scrolls it in over 64 VBLs', async () => {
+    const session = await carrying([DAMOCLES_FILE, LIMO_KEY]);
     expect(session.headCommand('open')).toEqual({ kind: 'opened' });
     expect(session.snapshot.headCommands.open).toEqual({
       index: 0,
@@ -213,8 +213,8 @@ describe('Open', () => {
     });
   });
 
-  test('ignores every keypad key until the transition ends', () => {
-    const session = carrying([DAMOCLES_FILE]);
+  test('ignores every keypad key until the transition ends', async () => {
+    const session = await carrying([DAMOCLES_FILE]);
     session.headCommand('open');
     vbls(session, TRANSITION_VBLS - 1);
     expect(session.headCommand('next')).toEqual({ kind: 'ignored' });
@@ -223,21 +223,23 @@ describe('Open', () => {
     expect(session.headCommand('next')).toEqual({ kind: 'paged' });
   });
 
-  test('does nothing for a head that opens no document, or for no head', () => {
-    expect(carrying([LIMO_KEY]).headCommand('open')).toEqual({
+  test('does nothing for a head that opens no document, or for no head', async () => {
+    expect((await carrying([LIMO_KEY])).headCommand('open')).toEqual({
       kind: 'ignored'
     });
-    expect(carrying([]).headCommand('open')).toEqual({ kind: 'ignored' });
+    expect((await carrying([])).headCommand('open')).toEqual({
+      kind: 'ignored'
+    });
   });
 
-  test('refuses the NOVAGEN SAFE, whose gate only an explosion sets', () => {
-    const session = carrying([NOVAGEN_SAFE]);
+  test('refuses the NOVAGEN SAFE, whose gate only an explosion sets', async () => {
+    const session = await carrying([NOVAGEN_SAFE]);
     expect(session.headCommand('open')).toEqual({ kind: 'ignored' });
     expect(session.snapshot.headCommands.open).toBeNull();
   });
 
-  test('closes the document already open, as the #595 Accommodation for Enter', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('closes the document already open, as the #595 Accommodation for Enter', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     expect(session.headCommand('open')).toEqual({ kind: 'closed' });
     expect(session.snapshot.headCommands.open).toBeNull();
     vbls(session, TRANSITION_VBLS);
@@ -247,8 +249,8 @@ describe('Open', () => {
     });
   });
 
-  test('clicks for each command that acts, and not for one ignored', () => {
-    const session = carrying([DAMOCLES_FILE]);
+  test('clicks for each command that acts, and not for one ignored', async () => {
+    const session = await carrying([DAMOCLES_FILE]);
     session.headCommand('open');
     const clicks = () =>
       session.drainEffects().filter(effect => effect.type === 'sound-request')
@@ -260,23 +262,23 @@ describe('Open', () => {
 });
 
 describe('the pointer’s hover cue', () => {
-  test('says Open acts only on a head with a document', () => {
-    expect(carrying([DAMOCLES_FILE, LIMO_KEY]).headOpens).toBe(true);
-    expect(carrying([LIMO_KEY, DAMOCLES_FILE]).headOpens).toBe(false);
-    expect(carrying([NOVAGEN_SAFE]).headOpens).toBe(false);
-    expect(carrying([]).headOpens).toBe(false);
+  test('says Open acts only on a head with a document', async () => {
+    expect((await carrying([DAMOCLES_FILE, LIMO_KEY])).headOpens).toBe(true);
+    expect((await carrying([LIMO_KEY, DAMOCLES_FILE])).headOpens).toBe(false);
+    expect((await carrying([NOVAGEN_SAFE])).headOpens).toBe(false);
+    expect((await carrying([])).headOpens).toBe(false);
   });
 
-  test('follows the head as the stack rotates', () => {
-    const session = carrying([LIMO_KEY, DAMOCLES_FILE]);
+  test('follows the head as the stack rotates', async () => {
+    const session = await carrying([LIMO_KEY, DAMOCLES_FILE]);
     session.rotateForward();
     expect(session.headOpens).toBe(true);
   });
 });
 
 describe('Next and Previous', () => {
-  test('step the item and wrap at both ends, the index to 8 on a backward wrap', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('step the item and wrap at both ends, the index to 8 on a backward wrap', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     const last = fileItems().length - 1;
     session.headCommand('next');
     expect(session.snapshot.headCommands.open).toMatchObject({
@@ -304,8 +306,8 @@ describe('Next and Previous', () => {
     });
   });
 
-  test('page the open document after the stack rotates it away from the head', () => {
-    const session = opened(carrying([DAMOCLES_FILE, LIMO_KEY]));
+  test('page the open document after the stack rotates it away from the head', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE, LIMO_KEY]));
     expect(session.rotateForward()).toEqual({ kind: 'rotated' });
     expect(session.snapshot.carried[0]).toBe(LIMO_KEY);
     expect(session.headCommand('next')).toEqual({ kind: 'paged' });
@@ -315,8 +317,8 @@ describe('Next and Previous', () => {
     });
   });
 
-  test('do nothing with no document open', () => {
-    const session = carrying([DAMOCLES_FILE]);
+  test('do nothing with no document open', async () => {
+    const session = await carrying([DAMOCLES_FILE]);
     expect(session.headCommand('next')).toEqual({ kind: 'ignored' });
     expect(session.headCommand('previous')).toEqual({ kind: 'ignored' });
     expect(session.headCommand('read')).toEqual({ kind: 'ignored' });
@@ -324,8 +326,8 @@ describe('Next and Previous', () => {
 });
 
 describe('Read', () => {
-  test('queues the item body as a message in plane 1, 48 cells a block', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('queues the item body as a message in plane 1, 48 cells a block', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     session.headCommand('next');
     session.drainEffects();
     expect(session.headCommand('read')).toEqual({ kind: 'read' });
@@ -364,8 +366,8 @@ describe('Read', () => {
     expect(session.snapshot.displayCells.cells).toBe(body.slice(48, 96));
   });
 
-  test('holds the block that reads the terminator for 50 frames', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('holds the block that reads the terminator for 50 frames', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     session.headCommand('read');
     const body = fileItems()[0]!.body;
     const blocks = Math.ceil(body.length / 48);
@@ -383,8 +385,8 @@ describe('Read', () => {
     });
   });
 
-  test('is ignored while a Read is still waiting to present', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('is ignored while a Read is still waiting to present', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     expect(session.headCommand('read')).toEqual({ kind: 'read' });
     session.headCommand('next');
     expect(session.headCommand('read')).toEqual({ kind: 'ignored' });
@@ -394,8 +396,8 @@ describe('Read', () => {
 });
 
 describe('closing', () => {
-  test('dropping the open object closes it and scrolls the logo back', () => {
-    const session = opened(carrying([DAMOCLES_FILE, LIMO_KEY]));
+  test('dropping the open object closes it and scrolls the logo back', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE, LIMO_KEY]));
     expect(session.drop()).toEqual({ kind: 'dropped' });
     expect(session.snapshot.headCommands.open).toBeNull();
     expect(session.snapshot.headCommands.box).toMatchObject({
@@ -406,8 +408,8 @@ describe('closing', () => {
     });
   });
 
-  test('dropping another object leaves the document open', () => {
-    const session = opened(carrying([DAMOCLES_FILE, LIMO_KEY]));
+  test('dropping another object leaves the document open', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE, LIMO_KEY]));
     session.rotateForward();
     // A rotation scrolls the inventory label, and a drop waits for it.
     vbls(session, 16);
@@ -415,8 +417,8 @@ describe('closing', () => {
     expect(session.snapshot.headCommands.open?.slot).toBe(FILE_SLOT);
   });
 
-  test('Escape’s close is the drop’s, without dropping anything', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('Escape’s close is the drop’s, without dropping anything', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     expect(session.documentOpen).toBe(true);
     expect(session.closeDocument()).toEqual({ kind: 'closed' });
     expect(session.documentOpen).toBe(false);
@@ -426,8 +428,8 @@ describe('closing', () => {
 });
 
 describe('the world while a document is open', () => {
-  test('keeps its clock running through the transition and the read', () => {
-    const session = carrying([DAMOCLES_FILE]);
+  test('keeps its clock running through the transition and the read', async () => {
+    const session = await carrying([DAMOCLES_FILE]);
     const before = session.snapshot.elapsed;
     opened(session);
     session.headCommand('read');
@@ -476,8 +478,8 @@ const edited = (
 };
 
 describe('the Save', () => {
-  test('carries the open document, its index after a wrap and a body mid-block', () => {
-    const session = opened(carrying([DAMOCLES_FILE, LIMO_KEY]));
+  test('carries the open document, its index after a wrap and a body mid-block', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE, LIMO_KEY]));
     session.headCommand('previous');
     session.headCommand('read');
     vbls(session, 250);
@@ -489,7 +491,7 @@ describe('the Save', () => {
     });
     expect(saved.snapshot.script.display.message).toMatchObject({ offset: 48 });
     // A restored session goes on exactly as the uninterrupted one does.
-    const restored = new DamoclesSession(loaded, saved.snapshot);
+    const restored = await DamoclesSession.create(loaded, saved.snapshot);
     vbls(session, 300);
     vbls(restored, 300);
     for (const key of ['display', 'message', 'headCommands'] as const) {
@@ -497,8 +499,8 @@ describe('the Save', () => {
     }
   });
 
-  test('carries the centre box mid-transition', () => {
-    const session = carrying([DAMOCLES_FILE]);
+  test('carries the centre box mid-transition', async () => {
+    const session = await carrying([DAMOCLES_FILE]);
     session.headCommand('open');
     vbls(session, 40);
     const saved = decoded(encoded(session));
@@ -510,12 +512,12 @@ describe('the Save', () => {
     });
   });
 
-  test('carries the run toggle', () => {
-    const session = opened(carrying([DAMOCLES_FILE]));
+  test('carries the run toggle', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE]));
     session.toggleRunning();
     const saved = decoded(encoded(session)).snapshot;
     expect(saved.running).toBeTrue();
-    expect(new DamoclesSession(loaded, saved).running).toBeTrue();
+    expect((await DamoclesSession.create(loaded, saved)).running).toBeTrue();
 
     expect(() =>
       decoded(
@@ -526,8 +528,8 @@ describe('the Save', () => {
     ).toThrow(/running is not a boolean/);
   });
 
-  test('refuses a document state no play reaches', () => {
-    const session = opened(carrying([DAMOCLES_FILE, LIMO_KEY]));
+  test('refuses a document state no play reaches', async () => {
+    const session = opened(await carrying([DAMOCLES_FILE, LIMO_KEY]));
     expect(() =>
       decoded(
         edited(session, record => {

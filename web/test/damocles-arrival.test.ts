@@ -104,8 +104,8 @@ const encodedSaveOf = (session: DamoclesSession): string =>
     where: damoclesWhere(session.snapshot)
   });
 
-const makeHandoverHarness = () => {
-  const session = new DamoclesSession(content);
+const makeHandoverHarness = async () => {
+  const session = await DamoclesSession.create(content);
   const arrival = freshDirector();
   const clock = new FixedStepClock();
   let sessionSteps = 0;
@@ -155,7 +155,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     ]);
   });
 
-  test('moving the runway sequence moves its cues and leaves independent lines alone', () => {
+  test('moving the runway sequence moves its cues and leaves independent lines alone', async () => {
     const flight = {
       ...arrivalMoments,
       rest: arrivalMoments.rest + 5,
@@ -171,7 +171,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
       }
     }
     const arrival = freshDirector(flight);
-    const base = new DamoclesSession(content).snapshot;
+    const base = (await DamoclesSession.create(content)).snapshot;
     arrival.step(flight.touchdown - ARRIVAL_VBL_SECONDS);
     expect(arrival.present(base, 'authentic').craft?.contact).toBe(0);
     expect(arrival.present(base, 'authentic').pose.position.z).toBeLessThan(
@@ -221,9 +221,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     ).toThrow(/line 14.*line 15.*2.000s available/);
   });
 
-  test('the craft reaches the runway rest point before the player steps out', () => {
+  test('the craft reaches the runway rest point before the player steps out', async () => {
     const arrival = freshDirector();
-    const base = new DamoclesSession(content).snapshot;
+    const base = (await DamoclesSession.create(content)).snapshot;
     arrival.step((ARRIVAL_REST_VBL - 1) * ARRIVAL_VBL_SECONDS);
     expect(arrival.present(base, 'authentic').pose.position.z).toBeLessThan(
       8_940_589
@@ -265,14 +265,14 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(arrival.drainEffects()).toEqual([]);
   });
 
-  test('every scroll starts on its boundary and carries its intended timestamp across large advances', () => {
+  test('every scroll starts on its boundary and carries its intended timestamp across large advances', async () => {
     const times = [
       0.2, 3.22, 7.32, 12.5, 15.54, 18.66, 19.78, 22.84, 30.24, 33.26, 40.66,
       59.82, 66.12, 69.12, 72.2, 75.26, 78.34, 83.82, 92.04, 102.74, 139.82,
       146.64
     ];
     const arrival = freshDirector();
-    const base = new DamoclesSession(content).snapshot;
+    const base = (await DamoclesSession.create(content)).snapshot;
     let previous = 0;
     for (const at of times) {
       arrival.step(at - previous - 0.001);
@@ -342,8 +342,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     }
   });
 
-  test('a visible stall is capped and a pause discards suspended time', () => {
-    const { arrival, host, tickFrame } = makeHandoverHarness();
+  test('a visible stall is capped and a pause discards suspended time', async () => {
+    const { arrival, host, tickFrame } = await makeHandoverHarness();
     tickFrame(0);
     expect(tickFrame(5000).steps).toBe(12);
     expect(arrival.vbl).toBe(12);
@@ -358,13 +358,13 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
 
   test.each([25, 60, 120, 144])(
     'watching and skipping at %i Hz produce identical New Game Save Snapshots',
-    hz => {
+    async hz => {
       const frameMs = 1000 / hz;
       // Drive the exact `FixedStepClock` + `stepDamoclesFrame` / `skipDamoclesArrival` handover
       // boundary `boot.ts` uses, including multi-substep browser frames straddling the final hold.
 
       // Path A: watch the full Arrival via frame ticks until handover.
-      const watched = makeHandoverHarness();
+      const watched = await makeHandoverHarness();
       let handoverFrames = 0;
       while (watched.arrival.isActive()) {
         const result = watched.tickFrame(frameMs);
@@ -396,7 +396,7 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
 
       // Path B: skip immediately, mid-descent, mid-space, mid-approach and mid-landing.
       for (const seconds of [0, 4, 22, 80, 142, 148]) {
-        const skipped = makeHandoverHarness();
+        const skipped = await makeHandoverHarness();
         skipped.tickFrame(0);
         for (let index = 0; index < seconds * hz; index += 1) {
           skipped.tickFrame(frameMs);
@@ -426,8 +426,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     }
   );
 
-  test('plays all 15 script070110 briefing messages in order and clears before handover', () => {
-    const base = new DamoclesSession(content).snapshot;
+  test('plays all 15 script070110 briefing messages in order and clears before handover', async () => {
+    const base = (await DamoclesSession.create(content)).snapshot;
     const arrival = freshDirector();
     const expected = ARRIVAL_SCRIPT_MESSAGES.map(id =>
       (presentedText(content.strings, id) ?? '').trim()
@@ -485,8 +485,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     );
   });
 
-  test('walks through descent, space, approach, landing and done with recovered clocks and audio cues', () => {
-    const base = new DamoclesSession(content).snapshot;
+  test('walks through descent, space, approach, landing and done with recovered clocks and audio cues', async () => {
+    const base = (await DamoclesSession.create(content)).snapshot;
     const arrival = freshDirector();
 
     const phases: DamoclesArrivalPhase[] = [arrival.phase];
@@ -559,8 +559,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(cues.get('descent-end')).toBe(1);
   });
 
-  test('the craft parked at handover is not drawn while the player is aboard it', () => {
-    const base = new DamoclesSession(content).snapshot;
+  test('the craft parked at handover is not drawn while the player is aboard it', async () => {
+    const base = (await DamoclesSession.create(content)).snapshot;
     const craft = 'object-slot-7';
     // The handover surface parks it at the runway rest point.
     expect(
@@ -587,11 +587,11 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
   });
 
   for (const hz of [60, 120, 144]) {
-    test(`samples the approach between fields at ${hz} Hz without advancing cues or play`, () => {
-      const { arrival, session, tickFrame } = makeHandoverHarness();
+    test(`samples the approach between fields at ${hz} Hz without advancing cues or play`, async () => {
+      const { arrival, session, tickFrame } = await makeHandoverHarness();
       const base = session.snapshot;
       // Repeated NorthTalk saves differ. Compare the first save of each session.
-      const save = encodedSaveOf(new DamoclesSession(content));
+      const save = encodedSaveOf(await DamoclesSession.create(content));
       tickFrame(0);
       arrival.step(arrivalMoments.bodyLanding);
       arrival.drainEffects();
@@ -617,8 +617,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
   for (const preset of ['authentic', 'enhanced'] as const) {
     test.each([50, 120])(
       `${preset} changes flight and instruments together at the four Eris boundaries at %i Hz`,
-      hz => {
-        const { arrival, session, tickFrame } = makeHandoverHarness();
+      async hz => {
+        const { arrival, session, tickFrame } = await makeHandoverHarness();
         const base = session.snapshot;
         tickFrame(0);
         let now = 0;
@@ -668,9 +668,9 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     );
   }
 
-  test('the Haze thins high in Eris atmosphere and is ordinary on the runway', () => {
+  test('the Haze thins high in Eris atmosphere and is ordinary on the runway', async () => {
     const arrival = freshDirector();
-    const base = new DamoclesSession(content).snapshot;
+    const base = (await DamoclesSession.create(content)).snapshot;
     const haze = () =>
       arrivalHazeScale(arrival.present(base, 'enhanced').pose.position.y);
     arrival.step(ARRIVAL_VBL_SECONDS * (ARRIVAL_ERIS_LANDING_VBL + 1));
@@ -681,8 +681,8 @@ describe('DamoclesArrivalDirector (ADR 0099)', () => {
     expect(arrivalHazeScale(0x8_00_00)).toBe(4);
   });
 
-  test('done entry bypasses the Arrival completely', () => {
-    const base = new DamoclesSession(content).snapshot;
+  test('done entry bypasses the Arrival completely', async () => {
+    const base = (await DamoclesSession.create(content)).snapshot;
     const bypassed = new DamoclesArrivalDirector({
       doc: content.doc,
       entry: 'done',

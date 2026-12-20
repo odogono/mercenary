@@ -84,15 +84,16 @@ interface Setup {
   readonly residence?: readonly Placement[];
 }
 
-const fresh = (): DamoclesSession => new DamoclesSession(content);
+const fresh = async (): Promise<DamoclesSession> =>
+  DamoclesSession.create(content);
 
 /// A player on ERIS's spaceport with the TIMED DETONATOR carried behind `carried`.
-const session = (setup: Setup = {}): DamoclesSession => {
-  const saved = fresh().captureResume();
+const session = async (setup: Setup = {}): Promise<DamoclesSession> => {
+  const saved = (await fresh()).captureResume();
   const held = [...(setup.carried ?? [object(75)]), DETONATOR];
   const residence = setup.residence ?? [];
   const moved = new Set([...held, ...residence.map(item => item.instance)]);
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     carried: held,
     headCommands:
@@ -114,17 +115,17 @@ const session = (setup: Setup = {}): DamoclesSession => {
 };
 
 /// An EXPLOSIVE in `slot` already armed where `residence` puts it, going off in `fuse` seconds.
-const armed = (
+const armed = async (
   slot: number,
   residence: readonly Placement[],
   detonator: Partial<TimedDetonator> = {},
   fuse = 2
-): DamoclesSession =>
+): Promise<DamoclesSession> =>
   session({
     carried: [],
     detonator: {
       armed: true,
-      deadline: Math.floor(fresh().captureResume().elapsed) + fuse,
+      deadline: Math.floor((await fresh()).captureResume().elapsed) + fuse,
       fuse,
       slot,
       ...detonator
@@ -133,9 +134,12 @@ const armed = (
     residence
   });
 
-const player = () => fresh().snapshot.pose.position;
+const player = async () => (await fresh()).snapshot.pose.position;
 /// Far enough from the player that no charge below 9 reaches it.
-const away = () => ({ x: player().x + 0x4_00_00, z: player().z });
+const away = async () => ({
+  x: (await player()).x + 0x4_00_00,
+  z: (await player()).z
+});
 
 const vbls = (s: DamoclesSession, count: number) => {
   for (let vbl = 0; vbl < count; vbl += 1) {
@@ -144,8 +148,8 @@ const vbls = (s: DamoclesSession, count: number) => {
 };
 
 describe('the TIMED DETONATOR panel', () => {
-  test('a digit sets the charge and + and - step the fuse by 5 s from 0 to 595 s', () => {
-    const s = session();
+  test('a digit sets the charge and + and - step the fuse by 5 s from 0 to 595 s', async () => {
+    const s = await session();
     expect(s.keypadDigit(7).kind).toBe('computed');
     expect(s.headCommand('previous').kind).toBe('computed');
     expect(s.snapshot.timedDetonator).toMatchObject({ charge: 7, fuse: 0 });
@@ -161,8 +165,8 @@ describe('the TIMED DETONATOR panel', () => {
     });
   });
 
-  test('* arms the head EXPLOSIVE with the deadline on the clock second', () => {
-    const s = session();
+  test('* arms the head EXPLOSIVE with the deadline on the clock second', async () => {
+    const s = await session();
     s.headCommand('next');
     s.headCommand('next');
     expect(s.headCommand('read').kind).toBe('computed');
@@ -174,8 +178,8 @@ describe('the TIMED DETONATOR panel', () => {
     });
   });
 
-  test('once armed only * acts, and on the armed EXPLOSIVE it disarms it', () => {
-    const s = session();
+  test('once armed only * acts, and on the armed EXPLOSIVE it disarms it', async () => {
+    const s = await session();
     s.keypadDigit(2);
     s.headCommand('next');
     s.headCommand('read');
@@ -189,14 +193,14 @@ describe('the TIMED DETONATOR panel', () => {
     expect(s.snapshot.removedResidents).not.toContain(object(75));
   });
 
-  test('* raises string 13 on a head that is not an EXPLOSIVE, or is not the armed one', () => {
-    const wrongHead = session({ carried: [] });
+  test('* raises string 13 on a head that is not an EXPLOSIVE, or is not the armed one', async () => {
+    const wrongHead = await session({ carried: [] });
     expect(wrongHead.headCommand('read').kind).toBe('ignored');
     expect(wrongHead.snapshot.message?.id).toBe('system-string-13');
-    const other = session({
+    const other = await session({
       carried: [object(76)],
       detonator: { armed: true, deadline: 100, fuse: 50, slot: 75 },
-      residence: [placed(75, away().x, away().z)]
+      residence: [placed(75, (await away()).x, (await away()).z)]
     });
     expect(other.headCommand('read').kind).toBe('ignored');
     expect(other.snapshot.message?.id).toBe('system-string-13');
@@ -206,8 +210,8 @@ describe('the TIMED DETONATOR panel', () => {
     });
   });
 
-  test('* raises string 13 while the inventory label scrolls', () => {
-    const s = session({ changes: { scrollCounter: 16 } });
+  test('* raises string 13 while the inventory label scrolls', async () => {
+    const s = await session({ changes: { scrollCounter: 16 } });
     expect(s.headCommand('read').kind).toBe('ignored');
     expect(s.snapshot.message?.id).toBe('system-string-13');
     expect(s.snapshot.timedDetonator.armed).toBe(false);
@@ -215,9 +219,9 @@ describe('the TIMED DETONATOR panel', () => {
 });
 
 describe('the countdown and the blast', () => {
-  test('$786A counts the seconds left, and the blast waits for the next main-loop pass', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z)], { charge: 1 }, 3);
+  test('$786A counts the seconds left, and the blast waits for the next main-loop pass', async () => {
+    const { x, z } = await away();
+    const s = await armed(76, [placed(76, x, z)], { charge: 1 }, 3);
     const seen = new Set<number>();
     let pending = false;
     for (let vbl = 0; vbl < 250 && !pending; vbl += 1) {
@@ -236,9 +240,9 @@ describe('the countdown and the blast', () => {
     expect(s.snapshot.screen.dead).toBe(false);
   });
 
-  test('the reach is a box on every axis, not a sphere', () => {
-    const { x, z } = away();
-    const s = armed(
+  test('the reach is a box on every axis, not a sphere', async () => {
+    const { x, z } = await away();
+    const s = await armed(
       76,
       [
         placed(76, x, z),
@@ -252,19 +256,19 @@ describe('the countdown and the blast', () => {
     expect(s.snapshot.removedResidents).not.toContain(object(78));
   });
 
-  test('a placed blast that reaches the player kills with string 35', () => {
-    const { x, y, z } = player();
-    const s = armed(76, [placed(76, x, z, y)], { charge: 1 });
+  test('a placed blast that reaches the player kills with string 35', async () => {
+    const { x, y, z } = await player();
+    const s = await armed(76, [placed(76, x, z, y)], { charge: 1 });
     s.advance(4);
     expect(s.snapshot.screen.dead).toBe(true);
     expect(s.snapshot.message?.id).toBe('system-string-35');
   });
 
-  test('a carried EXPLOSIVE blows the player up with string 34', () => {
-    const s = session({
+  test('a carried EXPLOSIVE blows the player up with string 34', async () => {
+    const s = await session({
       detonator: {
         armed: true,
-        deadline: Math.floor(fresh().captureResume().elapsed) + 2,
+        deadline: Math.floor((await fresh()).captureResume().elapsed) + 2,
         fuse: 2,
         slot: 75
       },
@@ -277,10 +281,10 @@ describe('the countdown and the blast', () => {
     expect(s.snapshot.message?.id).toBe('system-string-34');
   });
 
-  test('eight stacked EXPLOSIVEs destroy the Body and seven do not (#626)', () => {
+  test('eight stacked EXPLOSIVEs destroy the Body and seven do not (#626)', async () => {
     for (const count of [7, 8]) {
-      const { x, z } = away();
-      const s = armed(
+      const { x, z } = await away();
+      const s = await armed(
         75,
         Array.from({ length: count }, (_, index) => placed(75 + index, x, z)),
         { charge: 9 }
@@ -290,9 +294,9 @@ describe('the countdown and the blast', () => {
     }
   });
 
-  test('the #626 seven and eight stack runs leave the player on GAEA alive', () => {
+  test('the #626 seven and eight stack runs leave the player on GAEA alive', async () => {
     for (const count of [7, 8]) {
-      const s = armed(
+      const s = await armed(
         75,
         Array.from({ length: count }, (_, index) => placed(75 + index, 0, 0)),
         { charge: 9 }
@@ -304,14 +308,16 @@ describe('the countdown and the blast', () => {
     }
   });
 
-  test('a small blast opens the NOVAGEN SAFE rather than clearing it', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z), placed(102, x, z)], { charge: 3 });
+  test('a small blast opens the NOVAGEN SAFE rather than clearing it', async () => {
+    const { x, z } = await away();
+    const s = await armed(76, [placed(76, x, z), placed(102, x, z)], {
+      charge: 3
+    });
     s.advance(4);
     expect(s.snapshot.safeGate).toBe(true);
     expect(s.snapshot.removedResidents).not.toContain(object(102));
     const saved = s.captureResume();
-    const safe = new DamoclesSession(content, {
+    const safe = await DamoclesSession.create(content, {
       ...saved,
       carried: [object(102), DETONATOR],
       residence: saved.residence
@@ -321,9 +327,9 @@ describe('the countdown and the blast', () => {
     expect(safe.headOpens).toBe(true);
   });
 
-  test('a larger blast clears the safe and an AUTHORS COMPUTER in reach', () => {
-    const { x, z } = away();
-    const s = armed(
+  test('a larger blast clears the safe and an AUTHORS COMPUTER in reach', async () => {
+    const { x, z } = await away();
+    const s = await armed(
       76,
       [placed(76, x, z), placed(101, x, z), placed(102, x, z)],
       { charge: 4 }
@@ -334,7 +340,7 @@ describe('the countdown and the blast', () => {
     expect(s.snapshot.unravelling).toBe(true);
   });
 
-  test('with $7A5A set, a structure resident in the blast cell goes whatever the distance', () => {
+  test('with $7A5A set, a structure resident in the blast cell goes whatever the distance', async () => {
     // Slots 42 and 43 are residents of Bare Island's structure 56, in cell 86 (catalogue).
     // The EXPLOSIVE stands where 43 does, 108 units from 42 on Z, past a charge 0 reach of 64.
     const inStructure: Placement = {
@@ -350,7 +356,7 @@ describe('the countdown and the blast', () => {
       }
     };
     for (const regionBlast of [false, true]) {
-      const s = armed(76, [inStructure], { charge: 0, regionBlast });
+      const s = await armed(76, [inStructure], { charge: 0, regionBlast });
       s.advance(4);
       expect(s.snapshot.removedResidents).toContain(object(76));
       expect(s.snapshot.removedResidents.includes(object(42))).toBe(
@@ -392,23 +398,26 @@ const record = (s: DamoclesSession) =>
 const decoded = (value: unknown) =>
   decodeDamoclesSave(JSON.stringify(value), identity(), content).snapshot;
 describe('the Save', () => {
-  test('resumes an armed EXPLOSIVE, its region test and the safe gate', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z)], { charge: 4, regionBlast: true });
+  test('resumes an armed EXPLOSIVE, its region test and the safe gate', async () => {
+    const { x, z } = await away();
+    const s = await armed(76, [placed(76, x, z)], {
+      charge: 4,
+      regionBlast: true
+    });
     const saved = decoded({
       ...record(s),
       snapshot: { ...record(s).snapshot, safeGate: true }
     });
     expect(saved.timedDetonator).toEqual(s.snapshot.timedDetonator);
     expect(saved.safeGate).toBe(true);
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     resumed.advance(4);
     expect(resumed.snapshot.removedResidents).toContain(object(76));
   });
 
-  test('resumes a pending blast, $7834 = −1', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z)], { charge: 1 }, 1);
+  test('resumes a pending blast, $7834 = −1', async () => {
+    const { x, z } = await away();
+    const s = await armed(76, [placed(76, x, z)], { charge: 1 }, 1);
     for (let vbl = 0; vbl < 200; vbl += 1) {
       s.advance(1 / 50);
       if (s.snapshot.debrisPasses === BLAST_PENDING) {
@@ -417,21 +426,21 @@ describe('the Save', () => {
     }
     const saved = decoded(record(s));
     expect(saved.debrisPasses).toBe(BLAST_PENDING);
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     vbls(resumed, 20);
     expect(resumed.snapshot.removedResidents).toContain(object(76));
   });
 
-  test('a Save without the detonator or the safe gate is refused', () => {
+  test('a Save without the detonator or the safe gate is refused', async () => {
     for (const field of ['timedDetonator', 'safeGate']) {
-      const incomplete = record(session());
+      const incomplete = record(await session());
       delete incomplete.snapshot[field];
       expect(() => decoded(incomplete)).toThrow(`snapshot.${field}`);
     }
   });
 
-  test('an armed detonator must name its EXPLOSIVE', () => {
-    const bad = record(session());
+  test('an armed detonator must name its EXPLOSIVE', async () => {
+    const bad = record(await session());
     bad.snapshot['timedDetonator'] = {
       ...initialTimedDetonator(),
       armed: true
@@ -444,18 +453,18 @@ describe('the Save', () => {
 
 /// A player at arrival Pose `pose` carrying the armed EXPLOSIVE 75 and the TIMED DETONATOR, the
 /// EXPLOSIVE going off in 3 s, with `changes` over the Pose's own record.
-const posed = (
+const posed = async (
   pose: string,
   detonator: Partial<TimedDetonator>,
   changes: (
     saved: DamoclesSaveSnapshot
   ) => Partial<DamoclesSaveSnapshot> = () => ({})
-): DamoclesSession => {
-  const start = fresh();
+): Promise<DamoclesSession> => {
+  const start = await fresh();
   expect(start.switchToPose(pose).kind).toBe('switched');
   const saved = start.captureResume();
   const held = [object(75), DETONATOR];
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     carried: held,
     residence: [
@@ -490,9 +499,9 @@ const flashes = (s: DamoclesSession, count: number): string => {
 const bits = (word: number) => word.toString(2).padStart(16, '0');
 
 describe("the structure damage table, against #649's runs", () => {
-  test('a dropped charge 7 on dion-2-3 sets $7A5A and adds 02 32 0000 00 00; charge 6 adds none', () => {
+  test('a dropped charge 7 on dion-2-3 sets $7A5A and adds 02 32 0000 00 00; charge 6 adds none', async () => {
     for (const charge of [6, 7]) {
-      const s = posed('dion-2-3', { charge });
+      const s = await posed('dion-2-3', { charge });
       expect(s.drop().kind).toBe('dropped');
       expect(s.snapshot.timedDetonator.regionBlast).toBe(charge === 7);
       s.advance(5);
@@ -505,9 +514,9 @@ describe("the structure damage table, against #649's runs", () => {
     }
   });
 
-  test('on gaea-ur-city-4-2 charge 7 adds none, and charge 8 removes cell $24 and keeps its ground', () => {
+  test('on gaea-ur-city-4-2 charge 7 adds none, and charge 8 removes cell $24 and keeps its ground', async () => {
     for (const charge of [7, 8]) {
-      const s = posed('gaea-ur-city-4-2', { charge });
+      const s = await posed('gaea-ur-city-4-2', { charge });
       const before = s.snapshot.surface.placements;
       expect(s.drop().kind).toBe('dropped');
       s.advance(5);
@@ -526,8 +535,8 @@ describe("the structure damage table, against #649's runs", () => {
     }
   });
 
-  test('a carried charge 4 in dion-transporter takes $7A5A from the proxy and adds 02 E3', () => {
-    const s = posed('dion-transporter', { charge: 4 });
+  test('a carried charge 4 in dion-transporter takes $7A5A from the proxy and adds 02 E3', async () => {
+    const s = await posed('dion-transporter', { charge: 4 });
     s.advance(5);
     expect(s.snapshot.message?.id).toBe('system-string-34');
     expect(s.snapshot.timedDetonator.regionBlast).toBe(true);
@@ -537,12 +546,12 @@ describe("the structure damage table, against #649's runs", () => {
     expect(placementIds(s).has('dion-surface-e3')).toBe(false);
   });
 
-  test('the proxy carries $7B5D, so a player indoors in the blast cell dies at any distance', () => {
+  test('the proxy carries $7B5D, so a player indoors in the blast cell dies at any distance', async () => {
     // The EXPLOSIVE stands where slot 34 does, in region 3 of cell $E3, as in #649's capture run.
     const at = content.catalogue.instances.find(
       item => item.id === object(34)
     )!.placement!;
-    const s = posed('dion-transporter', {}, saved => ({
+    const s = await posed('dion-transporter', {}, saved => ({
       carried: [DETONATOR],
       residence: [
         ...saved.residence.filter(
@@ -598,8 +607,8 @@ describe("the structure damage table, against #649's runs", () => {
     expect(s.snapshot.message?.id).toBe('system-string-35');
   });
 
-  test('the blast walks object slots only: no structure or ground is cleared', () => {
-    const s = posed('dion-2-3', { charge: 9 });
+  test('the blast walks object slots only: no structure or ground is cleared', async () => {
+    const s = await posed('dion-2-3', { charge: 9 });
     expect(s.drop().kind).toBe('dropped');
     s.advance(5);
     expect(
@@ -607,13 +616,13 @@ describe("the structure damage table, against #649's runs", () => {
     ).toBe(true);
   });
 
-  test('the table survives a Save, and every workspace load replays it', () => {
-    const s = posed('gaea-ur-city-4-2', { charge: 8 });
+  test('the table survives a Save, and every workspace load replays it', async () => {
+    const s = await posed('gaea-ur-city-4-2', { charge: 8 });
     s.drop();
     s.advance(5);
     const saved = decoded(record(s));
     expect(saved.structureDamage).toEqual(s.snapshot.structureDamage);
-    const resumed = new DamoclesSession(content, {
+    const resumed = await DamoclesSession.create(content, {
       ...saved,
       structureDamage: saved.structureDamage!
     });
@@ -622,7 +631,7 @@ describe("the structure damage table, against #649's runs", () => {
     expect(resumed.switchToPose('gaea-ur-city-4-2').kind).toBe('switched');
     expect(placementIds(resumed).has('gaea-ur-city-surface-24')).toBe(false);
     expect(placementIds(resumed).has('gaea-ur-city-surface-23')).toBe(
-      placementIds(fresh()).has('gaea-ur-city-surface-23') ||
+      placementIds(await fresh()).has('gaea-ur-city-surface-23') ||
         content.catalogue.instances.some(
           item => item.id === 'gaea-ur-city-surface-23'
         )
@@ -635,11 +644,11 @@ describe("the structure damage table, against #649's runs", () => {
 const AUTHORS_HOUSE = 'dion-surface-de';
 
 /// A player in Authors House's keyed door's Proximity Box, carrying `held` over `changes`.
-const atAuthorsHouseDoor = (
+const atAuthorsHouseDoor = async (
   held: readonly string[],
   changes: Partial<DamoclesSaveSnapshot> = {}
-): DamoclesSession => {
-  const start = fresh();
+): Promise<DamoclesSession> => {
+  const start = await fresh();
   expect(start.switchToPose('dion-2-3').kind).toBe('switched');
   const placement = start.snapshot.surface.placements.find(
     item => item.id === AUTHORS_HOUSE
@@ -648,7 +657,7 @@ const atAuthorsHouseDoor = (
     item => item.keyIndex !== undefined
   )!.proximityBox;
   const saved = start.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     carried: [...held],
     pose: {
@@ -695,13 +704,13 @@ const DOOR_ENTRY: StructureDamage = {
 };
 
 describe('the door entry', () => {
-  test('a charge 3 dropped in a keyed door takes $7A56/$7A58 and adds a door entry', () => {
-    const s = atAuthorsHouseDoor([object(75), DETONATOR], {
+  test('a charge 3 dropped in a keyed door takes $7A56/$7A58 and adds a door entry', async () => {
+    const s = await atAuthorsHouseDoor([object(75), DETONATOR], {
       timedDetonator: {
         ...initialTimedDetonator(),
         armed: true,
         charge: 3,
-        deadline: Math.floor(fresh().captureResume().elapsed) + 3,
+        deadline: Math.floor((await fresh()).captureResume().elapsed) + 3,
         fuse: 3,
         slot: 75
       }
@@ -719,19 +728,19 @@ describe('the door entry', () => {
     expect(placementIds(s).has(AUTHORS_HOUSE)).toBe(true);
   });
 
-  test('fetching the armed EXPLOSIVE into a keyed door takes $7A56/$7A58 as a Drop does', () => {
-    const saved = atAuthorsHouseDoor([DETONATOR]).captureResume();
-    const s = new DamoclesSession(content, {
+  test('fetching the armed EXPLOSIVE into a keyed door takes $7A56/$7A58 as a Drop does', async () => {
+    const saved = (await atAuthorsHouseDoor([DETONATOR])).captureResume();
+    const s = await DamoclesSession.create(content, {
       ...saved,
       residence: [
         ...saved.residence.filter(item => item.instance !== object(75)),
-        placed(75, away().x, away().z)
+        placed(75, (await away()).x, (await away()).z)
       ],
       timedDetonator: {
         ...initialTimedDetonator(),
         armed: true,
         charge: 3,
-        deadline: Math.floor(fresh().captureResume().elapsed) + 3,
+        deadline: Math.floor((await fresh()).captureResume().elapsed) + 3,
         fuse: 3,
         slot: 75
       }
@@ -746,11 +755,13 @@ describe('the door entry', () => {
     expect(s.snapshot.carried).toEqual([DETONATOR]);
   });
 
-  test('the door then opens without its key and says nothing', () => {
-    const locked = atAuthorsHouseDoor([]);
+  test('the door then opens without its key and says nothing', async () => {
+    const locked = await atAuthorsHouseDoor([]);
     locked.advance(2);
     expect(doorUnits(locked)).toBe(0);
-    const blown = atAuthorsHouseDoor([], { structureDamage: [DOOR_ENTRY] });
+    const blown = await atAuthorsHouseDoor([], {
+      structureDamage: [DOOR_ENTRY]
+    });
     blown.advance(2);
     expect(doorUnits(blown)).toBeGreaterThan(0);
     expect(blown.snapshot.message?.id).not.toBe('system-string-0');
@@ -813,34 +824,34 @@ describe('the entry rules', () => {
 });
 
 describe('the flash by charge', () => {
-  test("a blast on the player's Body flashes the code word its charge reads", () => {
+  test("a blast on the player's Body flashes the code word its charge reads", async () => {
     for (const [charge, word] of [
       [4, 0xff_fa],
       [0, 0x70_08]
     ] as const) {
-      const { x, z } = away();
-      const s = armed(76, [placed(76, x, z)], { charge });
+      const { x, z } = await away();
+      const s = await armed(76, [placed(76, x, z)], { charge });
       expect(flashes(s, 250)).toContain(bits(word).replace(/^0+/, ''));
       expect(s.snapshot.screen.dead).toBe(false);
     }
   });
 
-  test('a blast on another Body does not flash', () => {
-    const s = armed(76, [placed(76, 0, 0)], { charge: 4 });
+  test('a blast on another Body does not flash', async () => {
+    const s = await armed(76, [placed(76, 0, 0)], { charge: 4 });
     expect(s.switchToPose('gaea-ur-city-4-2').kind).toBe('switched');
     expect(flashes(s, 250)).not.toContain('1');
   });
 
-  test('the marker flashes $CA00 for a Body it destroys', () => {
-    const s = fresh();
+  test('the marker flashes $CA00 for a Body it destroys', async () => {
+    const s = await fresh();
     s.destroyBody('body-4');
     expect(flashes(s, 16)).toBe(bits(0xca_00));
   });
 });
 
 describe('EXPLOSIVE-ARMED!', () => {
-  test('* swaps model 257 in and out, and the label reads its name', () => {
-    const s = session();
+  test('* swaps model 257 in and out, and the label reads its name', async () => {
+    const s = await session();
     expect(s.snapshot.inventoryLabel).toBe('EXPLOSIVE');
     expect(s.headCommand('read').kind).toBe('computed');
     expect(s.snapshot.inventoryLabel).toBe('EXPLOSIVE-ARMED!');
@@ -849,16 +860,21 @@ describe('EXPLOSIVE-ARMED!', () => {
     expect(s.snapshot.inventoryLabel).toBe('EXPLOSIVE');
   });
 
-  test('a placed armed EXPLOSIVE is drawn in the armed model, which a restore re-arms', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z), placed(77, x, z)], { charge: 1 }, 5);
+  test('a placed armed EXPLOSIVE is drawn in the armed model, which a restore re-arms', async () => {
+    const { x, z } = await away();
+    const s = await armed(
+      76,
+      [placed(76, x, z), placed(77, x, z)],
+      { charge: 1 },
+      5
+    );
     expect(modelOf(s, 76)).toBe(ARMED_EXPLOSIVE_MODEL);
     expect(modelOf(s, 77)).toBe(EXPLOSIVE_MODEL);
   });
 
-  test('a restore with the blast pending has reset the model ($058E60)', () => {
-    const { x, z } = away();
-    const s = armed(76, [placed(76, x, z)], { charge: 1 }, 1);
+  test('a restore with the blast pending has reset the model ($058E60)', async () => {
+    const { x, z } = await away();
+    const s = await armed(76, [placed(76, x, z)], { charge: 1 }, 1);
     for (let vbl = 0; vbl < 200; vbl += 1) {
       s.advance(1 / 50);
       if (s.snapshot.debrisPasses === BLAST_PENDING) {
@@ -867,26 +883,26 @@ describe('EXPLOSIVE-ARMED!', () => {
     }
     // The deadline leaves model 257 in; the Load's reset takes it out.
     expect(modelOf(s, 76)).toBe(ARMED_EXPLOSIVE_MODEL);
-    const resumed = new DamoclesSession(content, s.captureResume());
+    const resumed = await DamoclesSession.create(content, s.captureResume());
     expect(modelOf(resumed, 76)).toBe(EXPLOSIVE_MODEL);
   });
 });
 
 describe('the Save', () => {
-  test('resumes the door $05A928 found', () => {
+  test('resumes the door $05A928 found', async () => {
     const door = { key: 30, level: 0, slot: 0x3_fc };
-    const s = session({ detonator: { door } });
+    const s = await session({ detonator: { door } });
     expect(decoded(record(s)).timedDetonator?.door).toEqual(door);
   });
 
-  test('refuses a missing table, a stray word or a tenth entry', () => {
-    const missing = record(session());
+  test('refuses a missing table, a stray word or a tenth entry', async () => {
+    const missing = record(await session());
     delete missing.snapshot['structureDamage'];
     expect(() => decoded(missing)).toThrow('snapshot.structureDamage');
-    const stray = record(session());
+    const stray = record(await session());
     stray.snapshot['structureDamage'] = [{ ...DOOR_ENTRY, word: 0x12 }];
     expect(() => decoded(stray)).toThrow('neither 0 nor a door');
-    const full = record(session());
+    const full = record(await session());
     full.snapshot['structureDamage'] = Array.from(
       { length: 10 },
       () => DOOR_ENTRY

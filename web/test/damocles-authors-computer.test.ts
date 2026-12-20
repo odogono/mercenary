@@ -93,13 +93,13 @@ const play = (s: DamoclesSession, seconds: number): string[] => {
 
 /// A player at DION's transporter carrying the computer, seated on the chair unless `seated`
 /// is false, with the first offer accepted.
-const atTheComputer = (
+const atTheComputer = async (
   options: {
     readonly seated?: boolean;
     readonly with?: (saved: DamoclesSaveSnapshot) => DamoclesSaveSnapshot;
   } = {}
-): DamoclesSession => {
-  const first = new DamoclesSession(content);
+): Promise<DamoclesSession> => {
+  const first = await DamoclesSession.create(content);
   expect(first.switchToPose('dion-transporter').kind).toBe('switched');
   const saved = first.captureResume();
   const seated = options.seated ?? true;
@@ -132,7 +132,7 @@ const atTheComputer = (
       }
     }
   };
-  return new DamoclesSession(content, options.with?.(snapshot) ?? snapshot);
+  return DamoclesSession.create(content, options.with?.(snapshot) ?? snapshot);
 };
 
 /// Open the computer and wait for its panel to scroll in.
@@ -190,12 +190,12 @@ describe('the AUTHORS COMPUTER options', () => {
 });
 
 describe('the computer in play', () => {
-  test('opens only from the chair, firing the warning $2A', () => {
-    const off = atTheComputer({ seated: false });
+  test('opens only from the chair, firing the warning $2A', async () => {
+    const off = await atTheComputer({ seated: false });
     expect(off.headCommand('open').kind).toBe('ignored');
     expect(off.dispatched.has(0x2a)).toBe(false);
     expect(off.headOpens).toBe(false);
-    const on = atTheComputer();
+    const on = await atTheComputer();
     expect(on.headOpens).toBe(true);
     opened(on);
     expect(on.dispatched.has(0x2a)).toBe(true);
@@ -214,8 +214,8 @@ describe('the computer in play', () => {
     ]);
   });
 
-  test('walks the #626 key sequence: every option applies its value', () => {
-    const s = opened(atTheComputer());
+  test('walks the #626 key sequence: every option applies its value', async () => {
+    const s = opened(await atTheComputer());
     // `+,-x2`: 328 then 326, the world mask `$0017` then `$0001`.
     press(s, '+');
     expect(s.snapshot.screen.mask).toBe(0x17);
@@ -251,8 +251,8 @@ describe('the computer in play', () => {
     expect(s.snapshot.computer.option).toBe(0);
   });
 
-  test('option 4 value 1 destroys ICARUS in time: the drift, $10 and the reward', () => {
-    const s = opened(atTheComputer());
+  test('option 4 value 1 destroys ICARUS in time: the drift, $10 and the reward', async () => {
+    const s = opened(await atTheComputer());
     // The warning runs first; an ending fired behind it would wait in `$7A88`.
     play(s, 10);
     s.keypadDigit(4);
@@ -266,9 +266,9 @@ describe('the computer in play', () => {
     expect(s.dispatched.has(0x10)).toBe(true);
   });
 
-  test('option 4 value 29 destroys DAMOCLES and fires $12', () => {
+  test('option 4 value 29 destroys DAMOCLES and fires $12', async () => {
     const s = opened(
-      atTheComputer({
+      await atTheComputer({
         with: saved => ({
           ...saved,
           computer: { option: 4, values: [327, 139, 8, 6, 29] }
@@ -294,13 +294,13 @@ describe('the computer in play', () => {
     expect(s.dispatched.has(0x12)).toBe(true);
   });
 
-  test('`*` does nothing outside option 4, and an open computer works off the chair', () => {
-    const s = opened(atTheComputer());
+  test('`*` does nothing outside option 4, and an open computer works off the chair', async () => {
+    const s = opened(await atTheComputer());
     press(s, '*');
     expect(s.snapshot.destroyedBodies).toEqual([]);
     // Opened from the chair and restored on foot: `$04D268` gates Open alone.
     const saved = s.captureResume();
-    const off = atTheComputer({
+    const off = await atTheComputer({
       seated: false,
       with: snapshot => ({ ...snapshot, headCommands: saved.headCommands })
     });
@@ -313,11 +313,11 @@ describe('the computer in play', () => {
 
 /// A player on ERIS's spaceport on foot with the AUTHORS COMPUTER gone, as the probe pokes
 /// `$753C` to 0.
-const unravelling = (
+const unravelling = async (
   change: (saved: DamoclesSaveSnapshot) => DamoclesSaveSnapshot = saved => saved
-): DamoclesSession => {
-  const saved = new DamoclesSession(content).captureResume();
-  return new DamoclesSession(
+): Promise<DamoclesSession> => {
+  const saved = (await DamoclesSession.create(content)).captureResume();
+  return DamoclesSession.create(
     content,
     change({ ...saved, removedResidents: [COMPUTER] })
   );
@@ -343,8 +343,8 @@ const destructions = (
 };
 
 describe('the unravelling', () => {
-  test('fires $01, then destroys DAMOCLES and each Body down to the player, 64 passes apart', () => {
-    const s = unravelling();
+  test('fires $01, then destroys DAMOCLES and each Body down to the player, 64 passes apart', async () => {
+    const s = await unravelling();
     expect(s.snapshot.unravelling).toBe(true);
     // The first main-loop pass, eight ticks on foot.
     s.advance(8 / 50);
@@ -364,8 +364,8 @@ describe('the unravelling', () => {
     expect(s.snapshot.unravelCursor).toBe(10);
   }, 30_000);
 
-  test('the first lines present, and a Body already gone costs one pass', () => {
-    const s = unravelling(saved => ({
+  test('the first lines present, and a Body already gone costs one pass', async () => {
+    const s = await unravelling(saved => ({
       ...saved,
       destroyedBodies: ['body-28']
     }));
@@ -392,8 +392,8 @@ describe('the unravelling', () => {
     ]);
   }, 30_000);
 
-  test('a Save mid-unravelling resumes with the cursor where it was', () => {
-    const s = unravelling();
+  test('a Save mid-unravelling resumes with the cursor where it was', async () => {
+    const s = await unravelling();
     destructions(s, it => it.snapshot.destroyedBodies.length < 3, 5000);
     const identity = damoclesSaveIdentity(content.catalogue, 'test');
     const text = encodeDamoclesSave({
@@ -411,7 +411,7 @@ describe('the unravelling', () => {
     }).snapshot;
     expect(restored.unravelCursor).toBe(26);
     expect(restored.removedResidents).toContain(COMPUTER);
-    const resumed = new DamoclesSession(content, restored);
+    const resumed = await DamoclesSession.create(content, restored);
     const next = destructions(
       resumed,
       it => it.snapshot.destroyedBodies.length < 4,
@@ -420,19 +420,19 @@ describe('the unravelling', () => {
     expect(next.map(item => item.body)).toEqual(['body-26']);
   }, 30_000);
 
-  test('destroying DION with the computer on it starts it, and fires no $1B', () => {
-    const s = new DamoclesSession(content);
+  test('destroying DION with the computer on it starts it, and fires no $1B', async () => {
+    const s = await DamoclesSession.create(content);
     s.dispatchDestruction(DION);
     expect(s.snapshot.removedResidents).toContain(COMPUTER);
     expect(s.snapshot.unravelling).toBe(true);
     expect(s.dispatched.has(0x1b)).toBe(false);
     // Taking it is not enough.
-    const taken = atTheComputer({ seated: false });
+    const taken = await atTheComputer({ seated: false });
     expect(taken.snapshot.unravelling).toBe(false);
   });
 
-  test('in space it destroys all thirty and fires $1A, whose second part waits 4,500 frames', () => {
-    const s = launchedIntoSpace(content, saved => ({
+  test('in space it destroys all thirty and fires $1A, whose second part waits 4,500 frames', async () => {
+    const s = await launchedIntoSpace(content, saved => ({
       ...saved,
       removedResidents: [COMPUTER]
     }));
@@ -461,9 +461,9 @@ describe('the unravelling', () => {
 });
 
 describe('system messages while a script waits (#628)', () => {
-  test('the death message presents though an ending is waiting between its lines', () => {
+  test('the death message presents though an ending is waiting between its lines', async () => {
     // `$0E` waits 250 frames before its first line; the carried bomb then goes off on ERIS.
-    const s = new DamoclesSession(content);
+    const s = await DamoclesSession.create(content);
     s.dispatchDestruction('body-8');
     expect(s.snapshot.message).toBeNull();
     expect(s.dispatched.has(0x0e)).toBeTrue();
@@ -497,8 +497,8 @@ const decoded = (text: string) =>
   }).snapshot;
 
 describe('the computer Save', () => {
-  test('carries the open computer, its records, both masks, the exponent and the level', () => {
-    const s = opened(atTheComputer());
+  test('carries the open computer, its records, both masks, the exponent and the level', async () => {
+    const s = opened(await atTheComputer());
     s.keypadDigit(1);
     press(s, '+', 5);
     s.keypadDigit(2);
@@ -514,12 +514,12 @@ describe('the computer Save', () => {
     expect(saved.panelMask).toBe(0x33);
     expect(saved.viewExponent).toBe(9);
     expect(saved.clockLevel).toBe(8);
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     expect(centreBoxView(resumed.snapshot.centreBox).panel?.item).toBe('328');
   });
 
-  test('refuses a value past its maximum', () => {
-    const saved = atTheComputer().captureResume();
+  test('refuses a value past its maximum', async () => {
+    const saved = (await atTheComputer()).captureResume();
     expect(() =>
       decoded(
         encoded({

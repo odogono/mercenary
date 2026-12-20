@@ -90,8 +90,8 @@ interface Setup {
 }
 
 /// A player at `pose` (ERIS's spaceport by default) with a Save's worth of endgame state.
-const session = (setup: Setup = {}): DamoclesSession => {
-  const first = new DamoclesSession(content);
+const session = async (setup: Setup = {}): Promise<DamoclesSession> => {
+  const first = await DamoclesSession.create(content);
   if (setup.pose !== undefined) {
     expect(first.switchToPose(setup.pose).kind).toBe('switched');
   }
@@ -130,11 +130,11 @@ const session = (setup: Setup = {}): DamoclesSession => {
     },
     switches: setup.switches ?? 0
   };
-  return new DamoclesSession(content, snapshot);
+  return DamoclesSession.create(content, snapshot);
 };
 
 /// Three detonators on and the SIDEBOARD open, so one `+` sets the fourth.
-const primed = (setup: Setup = {}): DamoclesSession =>
+const primed = async (setup: Setup = {}): Promise<DamoclesSession> =>
   session({
     open: true,
     switches: 0x70,
@@ -169,8 +169,8 @@ const cues = (s: DamoclesSession): string[] =>
     .flatMap(effect => (effect.type === 'sound-request' ? [effect.cue] : []));
 
 describe('the NOVA TRIGGER switches', () => {
-  test('each detonator opens its panel, and + and - set and clear its bit of $7872', () => {
-    const s = session({ carried: DETONATORS });
+  test('each detonator opens its panel, and + and - set and clear its bit of $7872', async () => {
+    const s = await session({ carried: DETONATORS });
     const opened = (): void => {
       expect(s.headCommand('open').kind).toBe('opened');
       vbls(s, TRANSITION_VBLS);
@@ -210,8 +210,8 @@ describe('the NOVA TRIGGER switches', () => {
     }
   });
 
-  test('keys wait for the panel to scroll in', () => {
-    const s = session({ carried: DETONATORS });
+  test('keys wait for the panel to scroll in', async () => {
+    const s = await session({ carried: DETONATORS });
     s.headCommand('open');
     vbls(s, TRANSITION_VBLS - 1);
     expect(s.headCommand('next').kind).toBe('ignored');
@@ -219,8 +219,8 @@ describe('the NOVA TRIGGER switches', () => {
     expect(s.headCommand('next').kind).toBe('switched');
   });
 
-  test('a bit outlives its switch: dropping it closes the panel and leaves the bit set', () => {
-    const s = session({ carried: [DETONATORS[1]!], pose: 'dion-2-3' });
+  test('a bit outlives its switch: dropping it closes the panel and leaves the bit set', async () => {
+    const s = await session({ carried: [DETONATORS[1]!], pose: 'dion-2-3' });
     s.headCommand('open');
     vbls(s, TRANSITION_VBLS);
     s.headCommand('next');
@@ -229,8 +229,8 @@ describe('the NOVA TRIGGER switches', () => {
     expect(s.snapshot.switches).toBe(0x10);
   });
 
-  test('the fourth switch with the bomb where it starts destroys GAEA and fires $0E', () => {
-    const s = session({ carried: DETONATORS });
+  test('the fourth switch with the bomb where it starts destroys GAEA and fires $0E', async () => {
+    const s = await session({ carried: DETONATORS });
     for (let index = 0; index < 4; index += 1) {
       s.headCommand('open');
       vbls(s, TRANSITION_VBLS);
@@ -256,8 +256,8 @@ describe('the NOVA TRIGGER switches', () => {
 });
 
 describe('detonating the NOVABOMB', () => {
-  test('placed on DAMOCLES, it saves ERIS: $12 and the promised reward', () => {
-    const s = primed({ accepted: true, residence: [bombOn(DAMOCLES)] });
+  test('placed on DAMOCLES, it saves ERIS: $12 and the promised reward', async () => {
+    const s = await primed({ accepted: true, residence: [bombOn(DAMOCLES)] });
     s.headCommand('next');
     expect(s.snapshot.destroyedBodies).toEqual([DAMOCLES]);
     expect(s.snapshot.removedResidents).toContain(NOVABOMB);
@@ -271,7 +271,7 @@ describe('detonating the NOVABOMB', () => {
     // 9,000 and the promised 10 million.
     expect(s.snapshot.balance).toBe(1_000_900_000);
     // DAMOCLES is gone, so zero on the clock destroys nothing and ERIS stands.
-    const after = new DamoclesSession(content, {
+    const after = await DamoclesSession.create(content, {
       ...s.captureResume(),
       elapsed: content.doc.time.impactDeadlineSeconds + 5
     });
@@ -280,16 +280,16 @@ describe('detonating the NOVABOMB', () => {
     expect(after.snapshot.impactPassed).toBe(false);
   });
 
-  test('on DIALIS it reads as no bomb and never goes off', () => {
-    const s = primed({ residence: [bombOn('body-0')] });
+  test('on DIALIS it reads as no bomb and never goes off', async () => {
+    const s = await primed({ residence: [bombOn('body-0')] });
     expect(s.headCommand('next').kind).toBe('switched');
     expect(s.snapshot.switches).toBe(0x78);
     expect(s.snapshot.destroyedBodies).toEqual([]);
     expect(s.snapshot.removedResidents).not.toContain(NOVABOMB);
   });
 
-  test('carried on ERIS, it destroys ERIS and kills the player with $23', () => {
-    const s = primed({ carried: [NOVABOMB] });
+  test('carried on ERIS, it destroys ERIS and kills the player with $23', async () => {
+    const s = await primed({ carried: [NOVABOMB] });
     cues(s);
     s.headCommand('next');
     const saved = s.captureResume();
@@ -305,15 +305,15 @@ describe('detonating the NOVABOMB', () => {
     expect(saved.debrisPasses).toBe(0);
   });
 
-  test('the bomb explodes from anywhere: placed on GAEA while the player stands on ERIS', () => {
-    const s = primed({ residence: [bombOn(GAEA)] });
+  test('the bomb explodes from anywhere: placed on GAEA while the player stands on ERIS', async () => {
+    const s = await primed({ residence: [bombOn(GAEA)] });
     s.headCommand('next');
     expect(s.snapshot.destroyedBodies).toEqual([GAEA]);
     expect(s.snapshot.screen.dead).toBe(false);
   });
 
-  test('a second detonation finds no bomb', () => {
-    const s = primed({ residence: [bombOn(GAEA)] });
+  test('a second detonation finds no bomb', async () => {
+    const s = await primed({ residence: [bombOn(GAEA)] });
     s.headCommand('next');
     s.headCommand('previous');
     s.headCommand('next');
@@ -322,8 +322,8 @@ describe('detonating the NOVABOMB', () => {
 });
 
 describe('the body-destruction dispatcher $04C8D2', () => {
-  test('ICARUS with at least 5,990 s left arms the drift from the clock and fires $10', () => {
-    const s = session({ accepted: true, before: ICARUS_SECONDS_LEFT });
+  test('ICARUS with at least 5,990 s left arms the drift from the clock and fires $10', async () => {
+    const s = await session({ accepted: true, before: ICARUS_SECONDS_LEFT });
     expect(s.snapshot.impact.seconds).toBe(-ICARUS_SECONDS_LEFT);
     s.dispatchDestruction(ICARUS);
     expect(s.snapshot.destroyedBodies).toEqual([ICARUS]);
@@ -345,8 +345,11 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     expect(s.snapshot.balance).toBe(3_500_900_000);
   });
 
-  test('ICARUS a second later is too late: $11, and no drift', () => {
-    const s = session({ accepted: true, before: ICARUS_SECONDS_LEFT - 1 });
+  test('ICARUS a second later is too late: $11, and no drift', async () => {
+    const s = await session({
+      accepted: true,
+      before: ICARUS_SECONDS_LEFT - 1
+    });
     s.dispatchDestruction(ICARUS);
     expect(s.snapshot.drift).toBeNull();
     expect(s.dispatched.has(0x10)).toBe(false);
@@ -358,15 +361,15 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     ]);
   });
 
-  test('$11 says nothing to a player who never accepted the offer', () => {
-    const s = session({ before: 100 });
+  test('$11 says nothing to a player who never accepted the offer', async () => {
+    const s = await session({ before: 100 });
     s.dispatchDestruction(ICARUS);
     expect(s.dispatched.has(0x11)).toBe(true);
     expect(play(s, 10)).toEqual([]);
   });
 
-  test('ICARUS in time with ERIS gone arms the drift and fires nothing', () => {
-    const s = session({
+  test('ICARUS in time with ERIS gone arms the drift and fires nothing', async () => {
+    const s = await session({
       before: 7000,
       destroyed: [ERIS],
       pose: 'gaea-ur-city-4-2'
@@ -376,12 +379,12 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     expect(s.dispatched.has(0x10)).toBe(false);
   });
 
-  test('ICARUS with DAMOCLES gone or the drift armed is only marked', () => {
+  test('ICARUS with DAMOCLES gone or the drift armed is only marked', async () => {
     for (const setup of [
       { destroyed: [DAMOCLES] },
       { drift: -4660 }
     ] satisfies Setup[]) {
-      const s = session({ before: 7000, ...setup });
+      const s = await session({ before: 7000, ...setup });
       s.dispatchDestruction(ICARUS);
       expect(s.snapshot.destroyedBodies).toContain(ICARUS);
       expect(s.snapshot.drift).toBe(setup.drift ?? null);
@@ -390,29 +393,29 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     }
   });
 
-  test('DAMOCLES fires $12 only with ERIS alive, no drift and the clock negative', () => {
-    const fired = (setup: Setup) => {
-      const s = session({ pose: 'gaea-ur-city-4-2', ...setup });
+  test('DAMOCLES fires $12 only with ERIS alive, no drift and the clock negative', async () => {
+    const fired = async (setup: Setup) => {
+      const s = await session({ pose: 'gaea-ur-city-4-2', ...setup });
       s.dispatchDestruction(DAMOCLES);
       expect(s.snapshot.destroyedBodies).toContain(DAMOCLES);
       return s.dispatched.has(0x12);
     };
-    expect(fired({ before: 1 })).toBe(true);
-    expect(fired({ before: 1, destroyed: [ERIS] })).toBe(false);
-    expect(fired({ before: 1, drift: -4660 })).toBe(false);
-    expect(fired({ before: 0 })).toBe(false);
+    expect(await fired({ before: 1 })).toBe(true);
+    expect(await fired({ before: 1, destroyed: [ERIS] })).toBe(false);
+    expect(await fired({ before: 1, drift: -4660 })).toBe(false);
+    expect(await fired({ before: 0 })).toBe(false);
   });
 
-  test('ERIS fires $13 with DAMOCLES alive and no drift', () => {
-    const fired = (setup: Setup) => {
-      const s = session({ pose: 'gaea-ur-city-4-2', ...setup });
+  test('ERIS fires $13 with DAMOCLES alive and no drift', async () => {
+    const fired = async (setup: Setup) => {
+      const s = await session({ pose: 'gaea-ur-city-4-2', ...setup });
       s.dispatchDestruction(ERIS);
       return s.dispatched.has(0x13);
     };
-    expect(fired({})).toBe(true);
-    expect(fired({ destroyed: [DAMOCLES] })).toBe(false);
-    expect(fired({ drift: -4660 })).toBe(false);
-    const s = session({ pose: 'gaea-ur-city-4-2' });
+    expect(await fired({})).toBe(true);
+    expect(await fired({ destroyed: [DAMOCLES] })).toBe(false);
+    expect(await fired({ drift: -4660 })).toBe(false);
+    const s = await session({ pose: 'gaea-ur-city-4-2' });
     s.dispatchDestruction(ERIS);
     expect(play(s, 25)).toEqual([
       presentedText(content.strings, 'script19-inline-1')!,
@@ -423,17 +426,17 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     ]);
   });
 
-  test('GAEA always fires $0E, and DION $1B unless the AUTHORS COMPUTER rests there', () => {
-    const gaea = session();
+  test('GAEA always fires $0E, and DION $1B unless the AUTHORS COMPUTER rests there', async () => {
+    const gaea = await session();
     gaea.dispatchDestruction(GAEA);
     expect(gaea.dispatched.has(0x0e)).toBe(true);
     // The computer starts on DION (`$753C` = `$102000DE`).
-    const dion = session();
+    const dion = await session();
     dion.dispatchDestruction(DION);
     expect(dion.snapshot.destroyedBodies).toEqual([DION]);
     expect(dion.dispatched.has(0x1b)).toBe(false);
     expect(dion.snapshot.removedResidents).toContain(AUTHORS_COMPUTER);
-    const taken = session({ carried: [AUTHORS_COMPUTER] });
+    const taken = await session({ carried: [AUTHORS_COMPUTER] });
     taken.dispatchDestruction(DION);
     expect(taken.dispatched.has(0x1b)).toBe(true);
     expect(play(taken, 25)).toEqual([
@@ -445,20 +448,22 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     ]);
   });
 
-  test('a Body already destroyed is left alone', () => {
-    const s = session({ destroyed: [GAEA] });
+  test('a Body already destroyed is left alone', async () => {
+    const s = await session({ destroyed: [GAEA] });
     s.dispatchDestruction(GAEA);
     expect(s.snapshot.destroyedBodies).toEqual([GAEA]);
     expect(s.dispatched.has(0x0e)).toBe(false);
   });
 
-  test('the 30th destruction kills a player on its Body before $1A can present', () => {
+  test('the 30th destruction kills a player on its Body before $1A can present', async () => {
     const others = Array.from(
       { length: 30 },
       (_, index) => `body-${index}`
     ).filter(id => id !== ERIS);
     // MIDAS last but one, since it fires nothing that would hold the message row.
-    const s = session({ destroyed: others.filter(id => id !== 'body-2') });
+    const s = await session({
+      destroyed: others.filter(id => id !== 'body-2')
+    });
     s.dispatchDestruction('body-2');
     expect(s.snapshot.destroyedBodies).toHaveLength(29);
     expect(s.dispatched.has(0x1a)).toBe(false);
@@ -468,8 +473,8 @@ describe('the body-destruction dispatcher $04C8D2', () => {
     expect(s.dispatched.has(0x1a)).toBe(false);
   });
 
-  test('stacked EXPLOSIVEs destroy the blast Body only when seven others go with the armed one', () => {
-    const s = session({ pose: 'gaea-ur-city-4-2' });
+  test('stacked EXPLOSIVEs destroy the blast Body only when seven others go with the armed one', async () => {
+    const s = await session({ pose: 'gaea-ur-city-4-2' });
     s.explosiveBlast(ERIS, 6);
     expect(s.snapshot.destroyedBodies).toEqual([]);
     s.explosiveBlast(ERIS, 7);
@@ -478,14 +483,14 @@ describe('the body-destruction dispatcher $04C8D2', () => {
   });
 });
 
-const inSpace = (
+const inSpace = async (
   change: (saved: DamoclesSaveSnapshot) => DamoclesSaveSnapshot
-): DamoclesSession => launchedIntoSpace(content, change);
+): Promise<DamoclesSession> => launchedIntoSpace(content, change);
 
-const armedInSpace = (
+const armedInSpace = async (
   held: readonly string[],
   destroyed: readonly string[] = []
-): DamoclesSession =>
+): Promise<DamoclesSession> =>
   inSpace(saved => ({
     ...saved,
     carried: [...held, ...saved.carried],
@@ -500,8 +505,8 @@ const armedInSpace = (
   }));
 
 describe('in space', () => {
-  test('a carried bomb destroys no Body and kills the player with $22', () => {
-    const s = armedInSpace([`object-slot-${SIDEBOARD}`, NOVABOMB]);
+  test('a carried bomb destroys no Body and kills the player with $22', async () => {
+    const s = await armedInSpace([`object-slot-${SIDEBOARD}`, NOVABOMB]);
     expect(s.headCommand('next').kind).toBe('switched');
     expect(s.snapshot.destroyedBodies).toEqual([]);
     expect(s.snapshot.removedResidents).toContain(NOVABOMB);
@@ -509,12 +514,12 @@ describe('in space', () => {
     expect(s.captureResume().encounter?.dead).toBe(true);
   });
 
-  test('a placed bomb still goes off, and the 30th Body fires $1A to a player who survives', () => {
+  test('a placed bomb still goes off, and the 30th Body fires $1A to a player who survives', async () => {
     const others = Array.from(
       { length: 30 },
       (_, index) => `body-${index}`
     ).filter(id => id !== GAEA);
-    const s = armedInSpace([`object-slot-${SIDEBOARD}`], others);
+    const s = await armedInSpace([`object-slot-${SIDEBOARD}`], others);
     s.headCommand('next');
     expect(s.snapshot.destroyedBodies).toHaveLength(30);
     expect(s.snapshot.screen.dead).toBe(false);
@@ -540,8 +545,8 @@ describe('in space', () => {
 });
 
 describe('zero on the clock after the dispatcher', () => {
-  test('with ERIS gone, the comet passes: nothing more is destroyed, $0F stays armed, $7A82 latches', () => {
-    const s = session({
+  test('with ERIS gone, the comet passes: nothing more is destroyed, $0F stays armed, $7A82 latches', async () => {
+    const s = await session({
       before: 2,
       destroyed: [ERIS],
       pose: 'gaea-ur-city-4-2'
@@ -579,8 +584,8 @@ const decoded = (text: string) =>
   }).snapshot;
 
 describe('the NOVABOMB Save', () => {
-  test('carries the switch bits, an open switch and the detonated bomb', () => {
-    const s = primed({ residence: [bombOn(GAEA)] });
+  test('carries the switch bits, an open switch and the detonated bomb', async () => {
+    const s = await primed({ residence: [bombOn(GAEA)] });
     const before = decoded(encoded(s.captureResume()));
     expect(before.switches).toBe(0x70);
     expect(before.headCommands.open).toEqual({
@@ -588,7 +593,7 @@ describe('the NOVABOMB Save', () => {
       item: 0,
       slot: SIDEBOARD
     });
-    const restored = new DamoclesSession(content, before);
+    const restored = await DamoclesSession.create(content, before);
     restored.headCommand('next');
     const after = decoded(encoded(restored.captureResume()));
     expect(after.switches).toBe(0x78);
@@ -596,8 +601,8 @@ describe('the NOVABOMB Save', () => {
     expect(after.removedResidents).toContain(NOVABOMB);
   });
 
-  test('refuses switch bits no ported switch sets', () => {
-    const saved = session().captureResume();
+  test('refuses switch bits no ported switch sets', async () => {
+    const saved = (await session()).captureResume();
     expect(() => decoded(encoded({ ...saved, switches: 0x04 }))).toThrow(
       'switch bits name a switch the port does not open'
     );
