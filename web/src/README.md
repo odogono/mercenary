@@ -13,10 +13,8 @@ Find the entry point in the page’s HTML under [web/](../). Look for a `///` ow
 
 ### Damocles
 
-- [Session creation](damocles/session.ts) opens one ECS World before synchronous play. The [replacement coordinator](shell/replacement.ts) guards Load, New Game, takeover and Atlas Travel. [Atlas marker moves](damocles/atlasMove.ts) close their temporary World under the ownership lock (ADR 0106).
-
 - [Browser Shell](damocles/boot.ts) for [damocles.html](../damocles.html) and [Arrival](damocles/arrival.ts) (ADR 0099). The shared [Presentation Timeline](shell/presentationTimeline.ts) resolves briefing cues against flight moments (ADR 0102). [Panel data](damocles/panelDocument.ts), [writer](damocles/panelWriter.ts), [view](damocles/panelView.ts) and [element](damocles/panelElement.ts) handle the recovered panel and accessible readouts. The authored Targ/Flyover rendition lives in [the shell](shell/) (ADR 0071).
-- [Gameplay Session](damocles/session.ts) coordinates the [sky](damocles/sky.ts), [comet](damocles/comet.ts), [craft data](damocles/craftProgram.ts), [landing policy](damocles/spacePolicy.ts), [Trading Post](damocles/tradingPost.ts), [Carried Stack bytes](damocles/stackBytes.ts), [documents](damocles/documents.ts), [encounter](damocles/encounter.ts), [timed detonator](damocles/timedDetonator.ts) and [sound](damocles/sound.ts). [Gameplay state](damocles/gameplay.ts) holds the balance, extra carried flags, encounter gate and noise cursor.
+- [Gameplay Session](damocles/session.ts) opens one ECS World before synchronous play. It coordinates the [sky](damocles/sky.ts), [comet](damocles/comet.ts), [craft data](damocles/craftProgram.ts), [landing policy](damocles/spacePolicy.ts), [Trading Post](damocles/tradingPost.ts), [Carried Stack bytes](damocles/stackBytes.ts), [documents](damocles/documents.ts), [encounter](damocles/encounter.ts), [timed detonator](damocles/timedDetonator.ts) and [sound](damocles/sound.ts). [Gameplay state](damocles/gameplay.ts) holds the balance, extra carried flags, encounter gate and noise cursor.
 - [Story interface](damocles/story.ts), [Talk Scripts and adapters](damocles/talk/), [display timing, document blocks and deferred BOOK actions](damocles/messages.ts). The [original interpreter](../test/damocles-original/) runs in comparison tests.
 
 ### Mercenary III (Dion)
@@ -34,7 +32,7 @@ For manual Saves, start with [slot persistence](shell/saves.ts). For Session Res
 | Damocles      | [damocles/save.ts](damocles/save.ts)           | [damocles/saves.ts](damocles/saves.ts)        | [damocles/resume.ts](damocles/resume.ts)                                   |
 | Mercenary III | [dion/tourcraftSave.ts](dion/tourcraftSave.ts) | `createTourcraftSavePersistence` in the codec | `readTourcraftSession` and `createTourcraftResumePersistence` in the codec |
 
-Targ coordinates Load, New Game and takeover through [session replacement](shell/replacement.ts) ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.md)). For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
+Targ ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.md)) and Damocles ([ADR 0106](../../docs/adr/0106-replace-damocles-gameplay-sessions-atomically.md)) coordinate Load, New Game and takeover through [session replacement](shell/replacement.ts). Damocles also uses it for Atlas Travel. [Atlas marker moves](damocles/atlasMove.ts) close their temporary World under the ownership lock. For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
 
 ## Engine shared by titles
 

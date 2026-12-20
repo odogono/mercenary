@@ -117,3 +117,61 @@ test('failed Load and New Game preserve the playable session and checkpoint', as
   const elapsed = await frame.getAttribute('data-elapsed');
   await expect.poll(() => frame.getAttribute('data-elapsed')).not.toBe(elapsed);
 });
+
+test('retirement failure is reported separately from a successful Load', async ({
+  page
+}) => {
+  await page.goto('/damocles');
+  await ready(page);
+  expect(await run(page, 'save 1')).toContain('saved slot 1');
+  await page.evaluate(async () => {
+    const { DamoclesSession } = await import('../src/damocles/session.ts');
+    const close = DamoclesSession.prototype.close;
+    DamoclesSession.prototype.close = async function () {
+      DamoclesSession.prototype.close = close;
+      await close.call(this);
+      throw new Error('retirement failed');
+    };
+  });
+  const reported = page.waitForEvent('pageerror');
+  expect(await run(page, 'load 1')).toContain('restored slot 1');
+  expect((await reported).message).toContain('Could not close ECS World');
+  await expect(page.locator('#console-log')).not.toContainText('load refused');
+});
+
+test('takeover closes the fallback session and protects an invalid record', async ({
+  context,
+  page
+}) => {
+  const owner = await context.newPage();
+  await owner.goto('/damocles');
+  await ready(owner);
+  await owner.keyboard.press('Escape');
+  await page.goto('/damocles');
+  await expect(page.locator('#page-ownership')).toBeVisible();
+  await page.evaluate(async key => {
+    const { DamoclesSession } = await import('../src/damocles/session.ts');
+    const create = DamoclesSession.create.bind(DamoclesSession);
+    DamoclesSession.create = async (...args) => {
+      const candidate = await create(...args);
+      const close = candidate.close.bind(candidate);
+      candidate.close = async () => {
+        await close();
+        document.documentElement.dataset['candidateClosed'] = 'yes';
+      };
+      return candidate;
+    };
+    localStorage.setItem(key, 'invalid resume');
+  }, DAMOCLES_RESUME_KEY);
+  await page.locator('#take-over').click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-candidate-closed',
+    'yes'
+  );
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-layer',
+    'menu'
+  );
+  await expect(page.locator('#status')).toContainText('COULD NOT RESUME');
+  expect(await checkpoint(page)).toBe('invalid resume');
+});

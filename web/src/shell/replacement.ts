@@ -1,8 +1,8 @@
 import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 
-/// ADR 0105. Only the current request can publish a candidate. A tab can
-/// lose and regain ownership during one await, so checking the lock alone
-/// is insufficient.
+/// Only the current request can publish a candidate (ADRs 0105 and 0106).
+/// A tab can lose and regain ownership during one await, so checking the
+/// lock alone is insufficient.
 export class SessionReplacement {
   private request: object | undefined;
 

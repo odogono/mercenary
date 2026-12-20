@@ -613,13 +613,11 @@ try {
       storage: ownership.mayPersist() ? storage : undefined
     });
   let resumePersistence = makeResumePersistence();
+  const sessionAvailable = (): boolean =>
+    !replacement.pending && !atlasBusy && ownership.mayAdvance();
+  const mayMutateSession = (): boolean => sessionAvailable() && !protectResume;
   commitAction = (action: () => unknown): void => {
-    if (
-      replacement.pending ||
-      atlasBusy ||
-      protectResume ||
-      !ownership.mayAdvance()
-    ) {
+    if (!mayMutateSession()) {
       return;
     }
     action();
@@ -648,11 +646,7 @@ try {
   };
   checkpointOnExit = flushResume;
   const canAdvancePlay = (): boolean =>
-    menu.layer() === 'none' &&
-    !replacement.pending &&
-    !atlasBusy &&
-    !protectResume &&
-    ownership.mayAdvance();
+    menu.layer() === 'none' && mayMutateSession();
   const completeArrival = (): void => {
     if (document.activeElement === arrivalSkip) {
       arrivalSkip.blur();
@@ -752,12 +746,7 @@ try {
 
   const persistence = createDamoclesSavePersistence({
     capture: () => {
-      if (
-        replacement.pending ||
-        atlasBusy ||
-        !ownership.mayAdvance() ||
-        protectResume
-      ) {
+      if (!mayMutateSession()) {
         throw new Error('Load a Save or choose New Game before saving.');
       }
       return {
@@ -796,12 +785,7 @@ try {
   installSaveChooser({ page: chrome.pages.saves, persistence });
 
   const openAtlas = async (): Promise<void> => {
-    if (
-      replacement.pending ||
-      atlasBusy ||
-      protectResume ||
-      !ownership.mayPersist()
-    ) {
+    if (!mayMutateSession() || !ownership.mayPersist()) {
       atlasNotice =
         'Atlas unavailable: restore or start a game in the owning tab first.';
       return;
@@ -986,9 +970,7 @@ try {
     banner: DAMOCLES_CONSOLE_BANNER,
     execute: (command, deps) => {
       if (
-        replacement.pending ||
-        !ownership.mayAdvance() ||
-        atlasBusy ||
+        !sessionAvailable() ||
         (protectResume && command.kind !== 'load' && command.kind !== 'help')
       ) {
         return ['Restore a Save or choose New Game before continuing.'];
@@ -1165,13 +1147,13 @@ try {
                 'takeover'
               );
           return () => {
-            notices.dismiss();
             if (install === undefined) {
               protectResume = true;
               void next.close().catch(reportWorldCleanupFailure);
             } else {
               install();
             }
+            notices.dismiss();
             if (read.kind === 'restored') {
               notices.resumed();
             }

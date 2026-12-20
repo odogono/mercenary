@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { ready } from './damocles-play.ts';
+import { DAMOCLES_RESUME_KEY, ready } from './damocles-play.ts';
 
 test('menu opens at the player; a pin travels across Bodies once', async ({
   page
@@ -168,6 +168,74 @@ test('tapping replaces the pin, positions its marker, and survives reload; dragg
   await expect(page.locator('#atlas-pin')).toBeFocused();
 });
 
+/// Hold the initial content response until the session module is instrumented.
+/// Track only the candidate built after destination preparation starts.
+const observeArrival = (page: Page, steal = false) =>
+  page.route(
+    '**/damocles/eris.json',
+    async route => {
+      await page.evaluate(async steal => {
+        const { DamoclesSession } = await import('../src/damocles/session.ts');
+        const { damoclesTitle } = await import('../src/damocles/title.ts');
+        const prepare =
+          DamoclesSession.prepareAtlasTravel.bind(DamoclesSession);
+        DamoclesSession.prepareAtlasTravel = async (...args) => {
+          DamoclesSession.prepareAtlasTravel = prepare;
+          await prepare(...args);
+          const create = DamoclesSession.create.bind(DamoclesSession);
+          DamoclesSession.create = async (...args) => {
+            DamoclesSession.create = create;
+            const candidate = await create(...args);
+            const close = candidate.close.bind(candidate);
+            candidate.close = async () => {
+              await close();
+              document.documentElement.dataset['candidateClosed'] = 'yes';
+            };
+            if (steal) {
+              await navigator.locks.request(
+                damoclesTitle.storage.lock,
+                { steal: true },
+                () => {}
+              );
+            }
+            return candidate;
+          };
+        };
+      }, steal);
+      await route.continue();
+    },
+    { times: 1 }
+  );
+
+test('losing ownership during Atlas Travel discards the candidate and preserves the request', async ({
+  page
+}) => {
+  await page.goto('/damocles');
+  await ready(page);
+  await page.keyboard.press('Escape');
+  await page.goto(pinnedVesta);
+  const original = await page.evaluate(
+    key => localStorage.getItem(key),
+    DAMOCLES_RESUME_KEY
+  );
+  expect(original).not.toBeNull();
+  await observeArrival(page, true);
+  await page.locator('#travel-here').click();
+  await expect(page.locator('#page-ownership')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-candidate-closed',
+    'yes'
+  );
+  await expect(page.locator('#frame')).toHaveAttribute('data-body', 'body-11');
+  expect(
+    await page.evaluate(key => localStorage.getItem(key), DAMOCLES_RESUME_KEY)
+  ).toBe(original);
+  await expect(page).toHaveURL(/atlasTravel=/);
+  await page.locator('#take-over').click();
+  await expect(page.locator('#frame')).toHaveAttribute('data-body', 'body-14');
+  await expect(page).toHaveURL('/damocles');
+});
+
 test('sea travel is refused without moving the resumed player', async ({
   page
 }) => {
@@ -175,8 +243,13 @@ test('sea travel is refused without moving the resumed player', async ({
   await ready(page);
   const x = await page.locator('#frame').getAttribute('data-x');
   await page.goto('/damocles/atlas?body=eris&pinBody=eris&pinX=0&pinZ=0');
+  await observeArrival(page);
   await page.locator('#travel-here').click();
   await ready(page);
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-candidate-closed',
+    'yes'
+  );
   await expect(page.locator('#status')).toContainText('at sea');
   await expect(page.locator('#frame')).toHaveAttribute('data-x', x!);
 });
@@ -214,8 +287,13 @@ test('failed arrival persistence retains the original resume and position', asyn
       return setItem.call(this, key, value);
     };
   });
+  await observeArrival(page);
   await page.locator('#travel-here').click();
   await ready(page);
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-candidate-closed',
+    'yes'
+  );
   await expect(page.locator('#status')).toContainText(
     'Arrival could not be saved'
   );
