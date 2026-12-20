@@ -64,8 +64,8 @@ const eye = () => content.doc.eye.heightUnits;
 ///
 /// The point is the recovered region's own centre, placed through the placement. The State
 /// Office is drawn unturned and this document keeps model Z, so the frames agree on sign.
-const standingIn = (index: number): DamoclesSession => {
-  const ground = new DamoclesSession(content);
+const standingIn = async (index: number): Promise<DamoclesSession> => {
+  const ground = await DamoclesSession.create(content);
   const placement = content.surface.placements.find(
     item => item.id === STATE_OFFICE
   )!;
@@ -75,7 +75,7 @@ const standingIn = (index: number): DamoclesSession => {
   const [x, z] = placement.selection!.structure.regions[index]!.bounds;
   const [x0, x1] = x!;
   const [z0, z1] = z!;
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     pose: {
       ...saved.pose,
@@ -89,8 +89,8 @@ const standingIn = (index: number): DamoclesSession => {
   });
 };
 
-const inLift = (): DamoclesSession => {
-  const session = standingIn(4);
+const inLift = async (): Promise<DamoclesSession> => {
+  const session = await standingIn(4);
   const region = content.surface.placements.find(
     item => item.id === STATE_OFFICE
   )!.selection!.structure.regions[4]!;
@@ -114,16 +114,16 @@ const boundSlot = (session: DamoclesSession): number | undefined => {
 };
 
 describe('the lift admits its keys only where the player is in one', () => {
-  test('in the hall the key is not the lift’s, and nothing changes', () => {
-    const session = standingIn(0);
+  test('in the hall the key is not the lift’s, and nothing changes', async () => {
+    const session = await standingIn(0);
     expect(session.inLift).toBeFalse();
     const before = session.captureResume();
     expect(session.rideLift(2)).toEqual({ kind: 'noLift' });
     expect(comparable(session.captureResume())).toEqual(comparable(before));
   });
 
-  test('outside any structure there is no lift', () => {
-    const session = new DamoclesSession(content);
+  test('outside any structure there is no lift', async () => {
+    const session = await DamoclesSession.create(content);
     const { cellsPerAxis } = content.surface.grid;
     for (let x = 0; x < cellsPerAxis; x += 1) {
       for (let z = 0; z < cellsPerAxis; z += 1) {
@@ -163,12 +163,12 @@ const LIFT_DOOR = 0x03_f4;
 
 /// In the lift car having walked in through its doorway, region 2, whose door `$3F4` stands
 /// open around the player, as it does in the State Office capture.
-const throughTheDoor = (): DamoclesSession => {
-  const saved = inLift().captureResume();
+const throughTheDoor = async (): Promise<DamoclesSession> => {
+  const saved = (await inLift()).captureResume();
   const door = content.surface.placements
     .find(item => item.id === STATE_OFFICE)!
     .selection!.structure.attachments.find(item => item.slot === LIFT_DOOR)!;
-  const session = new DamoclesSession(content, {
+  const session = await DamoclesSession.create(content, {
     ...saved,
     structure: {
       ...saved.structure!,
@@ -204,8 +204,8 @@ const DOOR_TRAVEL = 32;
 const DOOR_LATCH_VBLS = DOOR_TRAVEL + 1;
 
 describe('a ride in the State Office lift', () => {
-  test('G, 2, B, 1 and back to G, with X and Z kept', () => {
-    const session = inLift();
+  test('G, 2, B, 1 and back to G, with X and Z kept', async () => {
+    const session = await inLift();
     const start = session.snapshot.pose.position;
     const route = [
       { floor: 2, slot: 78 },
@@ -228,8 +228,8 @@ describe('a ride in the State Office lift', () => {
     }
   });
 
-  test('Floors 3 to 9 are never bound, from any Floor', () => {
-    const session = inLift();
+  test('Floors 3 to 9 are never bound, from any Floor', async () => {
+    const session = await inLift();
     for (const floor of [0, 1, 2, 10]) {
       if (floor !== session.snapshot.structure?.floor) {
         ride(session, floor);
@@ -242,8 +242,8 @@ describe('a ride in the State Office lift', () => {
     }
   });
 
-  test('the Floor the label shows is refused and changes nothing', () => {
-    const session = inLift();
+  test('the Floor the label shows is refused and changes nothing', async () => {
+    const session = await inLift();
     const ground = session.captureResume();
     expect(session.rideLift(0)).toEqual({ kind: 'refused' });
     expect(comparable(session.captureResume())).toEqual(comparable(ground));
@@ -255,8 +255,8 @@ describe('a ride in the State Office lift', () => {
 });
 
 describe('the ride as #472 recovered it', () => {
-  test('G to 1: the door shuts, the label steps 25 VBLs later, and 25 more bring the arrival', () => {
-    const session = throughTheDoor();
+  test('G to 1: the door shuts, the label steps 25 VBLs later, and 25 more bring the arrival', async () => {
+    const session = await throughTheDoor();
     const before = session.snapshot;
     expect(session.rideLift(1)).toEqual({ kind: 'admitted' });
     expect(riding(session)).toEqual({
@@ -317,8 +317,8 @@ describe('the ride as #472 recovered it', () => {
     expect(openUnits(session)).toBe(11);
   });
 
-  test('2 to B steps the label through 1 and G, 25 VBLs apart', () => {
-    const session = throughTheDoor();
+  test('2 to B steps the label through 1 and G, 25 VBLs apart', async () => {
+    const session = await throughTheDoor();
     ride(session, 2);
     vblsUntil(session, () => openUnits(session) === 32);
     expect(session.rideLift(10)).toEqual({ kind: 'admitted' });
@@ -343,8 +343,8 @@ describe('the ride as #472 recovered it', () => {
     expect(session.snapshot.pose.position.y).toBe(10 * STOREY + eye());
   });
 
-  test('a key mid-ride replaces the destination; the Floor the label shows is refused', () => {
-    const session = throughTheDoor();
+  test('a key mid-ride replaces the destination; the Floor the label shows is refused', async () => {
+    const session = await throughTheDoor();
     expect(session.rideLift(2)).toEqual({ kind: 'admitted' });
     vblsUntil(session, () => session.labelFloor === 1);
     expect(session.rideLift(1)).toEqual({ kind: 'refused' });
@@ -354,8 +354,8 @@ describe('the ride as #472 recovered it', () => {
     expect(session.snapshot.structure?.floor).toBe(10);
   });
 
-  test('the region holds for the whole ride', () => {
-    const session = throughTheDoor();
+  test('the region holds for the whole ride', async () => {
+    const session = await throughTheDoor();
     session.rideLift(1);
     session.intent = intent({ walk: 1 });
     vblsUntil(session, () => {
@@ -364,13 +364,13 @@ describe('the ride as #472 recovered it', () => {
     });
   });
 
-  test('a ride saved part-way resumes where it was', () => {
-    const played = throughTheDoor();
+  test('a ride saved part-way resumes where it was', async () => {
+    const played = await throughTheDoor();
     played.rideLift(2);
     vblsUntil(played, () => played.labelFloor === 1);
     const saved = played.captureResume();
     expect(saved.structure?.ride).toMatchObject({ destination: 2, label: 1 });
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     expect(vblsUntil(resumed, () => riding(resumed) === null)).toBe(
       vblsUntil(played, () => riding(played) === null)
     );
@@ -378,31 +378,30 @@ describe('the ride as #472 recovered it', () => {
     expect(resumed.snapshot.structure?.floor).toBe(2);
   });
 
-  test('a saved ride outside a lift is refused', () => {
-    const saved = standingIn(0).captureResume();
-    expect(
-      () =>
-        new DamoclesSession(content, {
-          ...saved,
-          structure: {
-            ...saved.structure!,
-            ride: { countdown: 25, destination: 1, label: 0 }
-          }
-        })
-    ).toThrow('saved lift ride does not match the bound structure');
+  test('a saved ride outside a lift is refused', async () => {
+    const saved = (await standingIn(0)).captureResume();
+    await expect(
+      DamoclesSession.create(content, {
+        ...saved,
+        structure: {
+          ...saved.structure!,
+          ride: { countdown: 25, destination: 1, label: 0 }
+        }
+      })
+    ).rejects.toThrow('saved lift ride does not match the bound structure');
   });
 
-  test('with no doorway crossed there is no door to wait on', () => {
-    const session = inLift();
+  test('with no doorway crossed there is no door to wait on', async () => {
+    const session = await inLift();
     expect(session.snapshot.structure?.doorway).toBeNull();
     expect(ride(session, 1)).toBe(50);
   });
 
-  test('a key with the door already shut still waits a pass for its latch', () => {
+  test('a key with the door already shut still waits a pass for its latch', async () => {
     // `$055B0A` sets the latch moving on admission, so a door that is already shut takes one
     // pass to clear it again, and that pass raises the door tone for one tick.
-    const saved = throughTheDoor().captureResume();
-    const session = new DamoclesSession(content, {
+    const saved = (await throughTheDoor()).captureResume();
+    const session = await DamoclesSession.create(content, {
       ...saved,
       structure: {
         ...saved.structure!,
@@ -440,12 +439,12 @@ const localEye = (session: DamoclesSession) => {
 };
 
 /// `session` with its eye turned to `heading` and walking, where π/2 is local +X.
-const walking = (
+const walking = async (
   session: DamoclesSession,
   heading: number
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const saved = session.captureResume();
-  const turned = new DamoclesSession(content, {
+  const turned = await DamoclesSession.create(content, {
     ...saved,
     pose: { ...saved.pose, heading }
   });
@@ -458,8 +457,8 @@ const walking = (
 /// eye stands whatever the neighbour's gate. Past the region's own edge, with no region it may
 /// select there, it is clamped to that edge less one.
 describe('the eye at a region edge (#517)', () => {
-  test('a ride holds the eye at the car’s doorway, its edge less one', () => {
-    const session = walking(throughTheDoor(), Math.PI / 2);
+  test('a ride holds the eye at the car’s doorway, its edge less one', async () => {
+    const session = await walking(await throughTheDoor(), Math.PI / 2);
     expect(session.rideLift(1)).toEqual({ kind: 'admitted' });
     const held: number[] = [];
     vblsUntil(session, () => {
@@ -473,13 +472,13 @@ describe('the eye at a region edge (#517)', () => {
     expect(held.filter(x => x === -611).length).toBeGreaterThan(40);
   });
 
-  test('walls with no region beyond hold the eye at the inset during a ride', () => {
+  test('walls with no region beyond hold the eye at the inset during a ride', async () => {
     for (const [heading, axis, stop] of [
       [-Math.PI / 2, 'x', -879],
       [0, 'z', 88],
       [Math.PI, 'z', -84]
     ] as const) {
-      const session = walking(throughTheDoor(), heading);
+      const session = await walking(await throughTheDoor(), heading);
       session.rideLift(1);
       vblsUntil(session, () => riding(session) === null);
       expect(localEye(session)[axis]).toBeCloseTo(stop, 6);
@@ -487,15 +486,15 @@ describe('the eye at a region edge (#517)', () => {
     }
   });
 
-  test('with no ride the hall holds the eye at door $3FC until its latch is open', () => {
+  test('with no ride the hall holds the eye at door $3FC until its latch is open', async () => {
     const HALL_DOOR = 0x03_fc;
-    const hall = standingIn(0);
+    const hall = await standingIn(0);
     const saved = hall.captureResume();
     const placement = content.surface.placements.find(
       item => item.id === STATE_OFFICE
     )!;
-    const session = walking(
-      new DamoclesSession(content, {
+    const session = await walking(
+      await DamoclesSession.create(content, {
         ...saved,
         pose: {
           ...saved.pose,
@@ -563,16 +562,16 @@ const tones = (session: DamoclesSession, settle: number): string[] => {
 };
 
 describe('the door tones (#499)', () => {
-  test('a door opening asks for one start and one stop, and closing the same again', () => {
-    const session = inLift();
+  test('a door opening asks for one start and one stop, and closing the same again', async () => {
+    const session = await inLift();
     expect(openUnits(session)).toBe(0);
     // Standing in the car, its door opens around the player and then stands open.
     expect(tones(session, 100)).toEqual(['door-start', 'door-stop']);
     expect(openUnits(session)).toBe(32);
 
     // In the hall the same door, left open, shuts.
-    const hall = standingIn(0).captureResume();
-    const away = new DamoclesSession(content, {
+    const hall = (await standingIn(0)).captureResume();
+    const away = await DamoclesSession.create(content, {
       ...hall,
       structure: {
         ...hall.structure!,
@@ -584,8 +583,8 @@ describe('the door tones (#499)', () => {
     expect(openUnits(away)).toBe(0);
   });
 
-  test('a ride: start and stop as the door shuts, nothing while the label steps, the arrival, then the new door', () => {
-    const session = throughTheDoor();
+  test('a ride: start and stop as the door shuts, nothing while the label steps, the arrival, then the new door', async () => {
+    const session = await throughTheDoor();
     expect(session.rideLift(1)).toEqual({ kind: 'admitted' });
     // Long enough for the new Floor's door to open and stand open a while.
     const heard = heardUntil(session, vbls => vbls === 400);
@@ -603,14 +602,14 @@ describe('the door tones (#499)', () => {
     ]);
   });
 
-  test('the edge survives a Save: a door saved moving does not start again', () => {
-    const session = throughTheDoor();
+  test('the edge survives a Save: a door saved moving does not start again', async () => {
+    const session = await throughTheDoor();
     session.rideLift(1);
     session.advance(VBL);
     expect(cuesOf(session)).toEqual(['door-start']);
     const saved = session.captureResume();
     expect(saved.doorsMoving).toBeTrue();
-    const resumed = new DamoclesSession(content, saved);
+    const resumed = await DamoclesSession.create(content, saved);
     expect(heardUntil(resumed, () => latchOf(resumed) === 'closed')).toEqual(
       []
     );
@@ -621,7 +620,7 @@ describe('the door tones (#499)', () => {
 
 describe('the ride heard (#508)', () => {
   test('the door tone and burst, silence while the label steps, then the arrival effect and the new door', async () => {
-    const session = throughTheDoor();
+    const session = await throughTheDoor();
     expect(session.rideLift(1)).toEqual({ kind: 'admitted' });
     const heard = heardUntil(session, vbls => vbls === 400);
     // The cues go through the processor as the boot presents them: each VBL's at its end.
@@ -669,8 +668,8 @@ const thuds = (heard: readonly string[]) =>
 /// The thud `$04C630` on the rising edge of a refused step (#521,
 /// docs/research/damocles-sound-programmes.md): once as contact starts, not once a frame.
 describe('the wall thud (#521)', () => {
-  test('holding the stick into a wall asks for one thud; stepping back and in again, another', () => {
-    const session = walking(inLift(), -Math.PI / 2);
+  test('holding the stick into a wall asks for one thud; stepping back and in again, another', async () => {
+    const session = await walking(await inLift(), -Math.PI / 2);
     // The car's back wall has no region beyond, so the inset holds the eye at X −879.
     expect(thuds(heardFor(session, 200))).toBe(1);
     expect(localEye(session).x).toBeCloseTo(-879, 6);
@@ -683,15 +682,15 @@ describe('the wall thud (#521)', () => {
     expect(thuds(heardFor(session, 100))).toBe(1);
   });
 
-  test('a wall the eye rests against, with the stick released, asks for nothing', () => {
-    const session = walking(inLift(), -Math.PI / 2);
+  test('a wall the eye rests against, with the stick released, asks for nothing', async () => {
+    const session = await walking(await inLift(), -Math.PI / 2);
     heardFor(session, 200);
     session.intent = intent({});
     expect(thuds(heardFor(session, 50))).toBe(0);
   });
 
   test('the thud is presented as the recorded noise, a 0.26 s decay', async () => {
-    const session = walking(inLift(), -Math.PI / 2);
+    const session = await walking(await inLift(), -Math.PI / 2);
     const heard = heardUntil(session, vbls => vbls === 200);
     const [at] = heard.find(([, cue]) => cue === 'thud')!;
     const processor = await damoclesProcessor();
@@ -706,14 +705,14 @@ describe('the wall thud (#521)', () => {
 });
 
 describe('outside a lift', () => {
-  test('aboard there is no lift', () => {
-    const session = inLift();
+  test('aboard there is no lift', async () => {
+    const session = await inLift();
     // The board gate itself refuses in a region without bit 14, so the craft is restored aboard.
     const saved = session.captureResume();
     const craft = catalogue.instances.find(
       item => item.boarding?.admission === 'unkeyed'
     )!;
-    const aboard = new DamoclesSession(content, {
+    const aboard = await DamoclesSession.create(content, {
       ...saved,
       occupancy: { instance: craft.id, kind: 'aboard' },
       residence: [
@@ -732,8 +731,8 @@ describe('outside a lift', () => {
   });
 });
 
-test('Atlas Travel cancels a lift journey even within the same structure', () => {
-  const session = inLift();
+test('Atlas Travel cancels a lift journey even within the same structure', async () => {
+  const session = await inLift();
   const start = session.snapshot.pose;
   expect(session.rideLift(2).kind).toBe('admitted');
   session.advance(1 / 50);
@@ -751,7 +750,10 @@ test('Atlas Travel cancels a lift journey even within the same structure', () =>
     ride: null
   });
   expect(session.snapshot.pose.position.y).toBe(eye());
-  const restored = new DamoclesSession(content, session.captureResume());
+  const restored = await DamoclesSession.create(
+    content,
+    session.captureResume()
+  );
   expect(restored.snapshot.structure?.ride).toBeNull();
 });
 
@@ -776,7 +778,7 @@ test('after Atlas Travel into the car, the lift reads its Floors and arrives wit
     z: (placement.position.z + (z0 + z1) / 2) / cellUnits
   };
   await DamoclesSession.prepareAtlasTravel(lazy, target);
-  const session = new DamoclesSession(lazy);
+  const session = await DamoclesSession.create(lazy);
   expect(session.travelToAtlas(target)).toEqual({ kind: 'travelled' });
   expect(session.inLift).toBeTrue();
 
@@ -792,12 +794,12 @@ test('after Atlas Travel into the car, the lift reads its Floors and arrives wit
 });
 
 /// `session` with its eye turned to `heading` and sidestepping, right for positive `strafe`.
-const strafing = (
+const strafing = async (
   session: DamoclesSession,
   heading: number,
   strafe = 1
-): DamoclesSession => {
-  const turned = walking(session, heading);
+): Promise<DamoclesSession> => {
+  const turned = await walking(session, heading);
   turned.intent = intent({ strafe });
   return turned;
 };
@@ -815,39 +817,42 @@ const tilted = (session: DamoclesSession): DamoclesSession => {
 /// A sidestep right from a heading is the walk from a quarter turn clockwise, so each wall below
 /// is met from the heading a quarter turn anticlockwise of the one that walks into it.
 describe('Strafe and Free Look in the State Office', () => {
-  test('a sidestep meets the walls a walk does during a ride, and the ride’s clamp', () => {
+  test('a sidestep meets the walls a walk does during a ride, and the ride’s clamp', async () => {
     for (const [heading, axis, stop] of [
       [-Math.PI / 2, 'x', -879],
       [0, 'z', 88],
       [Math.PI, 'z', -84]
     ] as const) {
-      const session = strafing(throughTheDoor(), heading - Math.PI / 2);
+      const session = await strafing(
+        await throughTheDoor(),
+        heading - Math.PI / 2
+      );
       session.rideLift(1);
       vblsUntil(session, () => riding(session) === null);
       expect(localEye(session)[axis]).toBeCloseTo(stop, 6);
       expect(session.snapshot.structure?.regionIndex).toBe(4);
     }
     // Left is right negated: from the opposite heading a sidestep left meets the back wall.
-    const left = strafing(throughTheDoor(), 0, -1);
+    const left = await strafing(await throughTheDoor(), 0, -1);
     expect(left.rideLift(1)).toEqual({ kind: 'admitted' });
     vblsUntil(left, () => riding(left) === null);
     expect(localEye(left).x).toBeCloseTo(-879, 6);
   });
 
-  test('a sidestep into the car’s back wall is refused, and thuds once', () => {
-    const session = strafing(inLift(), -Math.PI);
+  test('a sidestep into the car’s back wall is refused, and thuds once', async () => {
+    const session = await strafing(await inLift(), -Math.PI);
     expect(thuds(heardFor(session, 200))).toBe(1);
     expect(localEye(session).x).toBeCloseTo(-879, 6);
   });
 
-  test('the hall’s door holds a sidestep until its latch is open, and the region gate then admits it', () => {
+  test('the hall’s door holds a sidestep until its latch is open, and the region gate then admits it', async () => {
     const HALL_DOOR = 0x03_fc;
-    const saved = standingIn(0).captureResume();
+    const saved = (await standingIn(0)).captureResume();
     const placement = content.surface.placements.find(
       item => item.id === STATE_OFFICE
     )!;
-    const session = strafing(
-      new DamoclesSession(content, {
+    const session = await strafing(
+      await DamoclesSession.create(content, {
         ...saved,
         pose: {
           ...saved.pose,
@@ -875,8 +880,8 @@ describe('Strafe and Free Look in the State Office', () => {
     expect(heldWhileShut).toBeGreaterThan(20);
   });
 
-  test('Free Look tilts the Pose at the fixed rate, to the limit, and holds', () => {
-    const session = standingIn(0);
+  test('Free Look tilts the Pose at the fixed rate, to the limit, and holds', async () => {
+    const session = await standingIn(0);
     const level = session.snapshot.pose.pitch;
     session.intent = intent({ look: 1 });
     for (let vbl = 0; vbl < 25; vbl += 1) {
@@ -902,31 +907,33 @@ describe('Strafe and Free Look in the State Office', () => {
     expect(session.snapshot.pose.pitch).toBe(level);
   });
 
-  test('a Save carries no Free Look, and a restored session starts level', () => {
-    const session = tilted(standingIn(0));
+  test('a Save carries no Free Look, and a restored session starts level', async () => {
+    const session = tilted(await standingIn(0));
     const saved = session.captureResume();
     expect(saved.pose.pitch).toBe(0);
-    expect(new DamoclesSession(content, saved).snapshot.pose.pitch).toBe(0);
+    expect(
+      (await DamoclesSession.create(content, saved)).snapshot.pose.pitch
+    ).toBe(0);
   });
 
-  test('a Floor change levels it, and the lift’s arrival writes its own pitch over a level view', () => {
-    const floored = tilted(standingIn(0));
+  test('a Floor change levels it, and the lift’s arrival writes its own pitch over a level view', async () => {
+    const floored = tilted(await standingIn(0));
     expect(floored.changeFloor(1)).toEqual({ kind: 'moved' });
     expect(floored.snapshot.pose.pitch).toBe(0);
 
-    const riddenUp = tilted(throughTheDoor());
+    const riddenUp = tilted(await throughTheDoor());
     ride(riddenUp, 1);
     expect(riddenUp.snapshot.pose.pitch).toBe(
       pitchFromWord(0x01_ff, content.doc.orientation)
     );
   });
 
-  test('a move to another cell or Body levels it', () => {
-    const moved = tilted(standingIn(0));
+  test('a move to another cell or Body levels it', async () => {
+    const moved = tilted(await standingIn(0));
     moved.teleportToCell(3, 3);
     expect(moved.snapshot.pose.pitch).toBe(0);
 
-    const switched = tilted(standingIn(0));
+    const switched = tilted(await standingIn(0));
     expect(switched.switchToPose('dion-transporter').kind).toBe('switched');
     expect(switched.snapshot.pose.pitch).toBe(0);
   });

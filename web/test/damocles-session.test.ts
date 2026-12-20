@@ -48,17 +48,17 @@ const content = async (): Promise<DamoclesContent> => {
   };
 };
 
-const atSpaceport = (
+const atSpaceport = async (
   loaded: DamoclesContent,
   x: number,
   z: number,
   heading = 0,
   entranceOpenUnits = 0
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const entrance = loaded.surface.placements.find(
     placement => placement.id === 'eris-surface-87'
   )!;
-  return new DamoclesSession(loaded, {
+  return DamoclesSession.create(loaded, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -118,16 +118,16 @@ const restingLatch = (
 const firstAttachmentUnits = (session: DamoclesSession): number =>
   session.snapshot.structure?.attachments[0]?.openUnits ?? 0;
 
-const atStructure = (
+const atStructure = async (
   loaded: DamoclesContent,
   instanceId: string,
   x: number,
   z: number,
   heading = 0,
   firstOpenUnits = 0
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const placement = loaded.surface.placements.find(p => p.id === instanceId)!;
-  return new DamoclesSession(loaded, {
+  return DamoclesSession.create(loaded, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -191,7 +191,7 @@ const memoryStorage = (): ResumeStorage & {
 
 describe('the Damocles Gameplay Session', () => {
   test('opens on foot in the spaceport cell and hands out immutable snapshots', async () => {
-    const session = new DamoclesSession(await content());
+    const session = await DamoclesSession.create(await content());
     const first = session.snapshot;
     expect(first.occupancy).toEqual({ kind: 'onFoot' });
     expect(first.cell).toEqual({ x: 7, z: 8 });
@@ -208,10 +208,10 @@ describe('the Damocles Gameplay Session', () => {
   });
 
   test('steps long frames in bounded pieces', async () => {
-    const stepped = new DamoclesSession(await content());
+    const stepped = await DamoclesSession.create(await content());
     stepped.intent = intent({ walk: 1 });
     const whole = stepped.advance(1);
-    const pieces = new DamoclesSession(await content());
+    const pieces = await DamoclesSession.create(await content());
     pieces.intent = intent({ walk: 1 });
     for (let i = 0; i < 60; i += 1) {
       pieces.advance(1 / 60);
@@ -229,12 +229,12 @@ describe('the Damocles Gameplay Session', () => {
     const entrance = loaded.surface.placements.find(
       placement => placement.id === 'eris-surface-87'
     )!;
-    const facade = atSpaceport(loaded, 1000, -1000);
+    const facade = await atSpaceport(loaded, 1000, -1000);
     facade.intent = intent({ running: true, walk: 1 });
     const afterFacade = facade.advance(1);
     expect(afterFacade.pose.position.z).toBeLessThan(entrance.position.z - 760);
 
-    const turning = atSpaceport(loaded, 1000, -820);
+    const turning = await atSpaceport(loaded, 1000, -820);
     turning.intent = intent({ turn: 1, walk: 1 });
     turning.advance(0.03);
     expect(turning.snapshot.pose.heading).toBeGreaterThan(0);
@@ -242,7 +242,7 @@ describe('the Damocles Gameplay Session', () => {
       entrance.position.z - 800
     );
 
-    const window = atSpaceport(loaded, 700, 0, Math.PI / 2);
+    const window = await atSpaceport(loaded, 700, 0, Math.PI / 2);
     window.intent = intent({ running: true, walk: 1 });
     window.advance(1);
     expect(window.snapshot.pose.position.x).toBeLessThan(
@@ -252,7 +252,7 @@ describe('the Damocles Gameplay Session', () => {
 
   test('opens over time, admits the doorway only at the endpoint, and re-closes on retreat', async () => {
     const loaded = await content();
-    const opening = atSpaceport(loaded, 1400, -1000);
+    const opening = await atSpaceport(loaded, 1400, -1000);
     expect(firstAttachmentUnits(opening)).toBe(0);
     opening.advance(1);
     expect(firstAttachmentUnits(opening)).toBeGreaterThan(0);
@@ -260,7 +260,7 @@ describe('the Damocles Gameplay Session', () => {
     opening.advance(2);
     expect(firstAttachmentUnits(opening)).toBe(92);
 
-    const session = atSpaceport(loaded, 1400, -820, 0, 90);
+    const session = await atSpaceport(loaded, 1400, -820, 0, 90);
     session.intent = intent({ walk: 1 });
     session.advance(0.03);
     const entrance = loaded.surface.placements.find(
@@ -274,7 +274,7 @@ describe('the Damocles Gameplay Session', () => {
       entrance.position.z - 800
     );
 
-    const retreat = atSpaceport(loaded, 1400, -1300, 0, 92);
+    const retreat = await atSpaceport(loaded, 1400, -1300, 0, 92);
     retreat.advance(1);
     expect(firstAttachmentUnits(retreat)).toBeGreaterThan(0);
     expect(firstAttachmentUnits(retreat)).toBeLessThan(92);
@@ -295,7 +295,7 @@ describe('the Damocles Gameplay Session', () => {
     });
     expect(attachmentOpenLimit(attachment)).toBe(52);
 
-    const opening = atStructure(
+    const opening = await atStructure(
       loaded,
       office.id,
       330,
@@ -314,7 +314,7 @@ describe('the Damocles Gameplay Session', () => {
       office.position.x + 290
     );
 
-    const retreat = atStructure(loaded, office.id, 550, -100, 0, 52);
+    const retreat = await atStructure(loaded, office.id, 550, -100, 0, 52);
     retreat.advance(2);
     expect(firstAttachmentUnits(retreat)).toBe(0);
   });
@@ -326,7 +326,7 @@ describe('the Damocles Gameplay Session', () => {
       loaded.catalogue,
       loaded.presentationSha256
     );
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     session.intent = intent({ turn: -1, walk: 1 });
     session.advance(3);
     writeDamoclesResume(storage, identity, session);
@@ -342,7 +342,7 @@ describe('the Damocles Gameplay Session', () => {
     );
     const read = readDamoclesResume(storage, identity);
     expect(read.kind).toBe('restored');
-    const restored = new DamoclesSession(
+    const restored = await DamoclesSession.create(
       loaded,
       read.kind === 'restored' ? read.snapshot : undefined
     );
@@ -371,7 +371,7 @@ describe('the Damocles Gameplay Session', () => {
     );
     expect(readDamoclesResume(storage, identity).kind).toBe('invalid');
     expect(readDamoclesResume(undefined, identity).kind).toBe('unavailable');
-    const fresh = new DamoclesSession(loaded);
+    const fresh = await DamoclesSession.create(loaded);
     expect(fresh.snapshot.cell).toEqual({ x: 7, z: 8 });
   });
 
@@ -384,7 +384,11 @@ describe('the Damocles Gameplay Session', () => {
       loaded.catalogue,
       loaded.presentationSha256
     );
-    writeDamoclesResume(storage, identity, new DamoclesSession(loaded));
+    writeDamoclesResume(
+      storage,
+      identity,
+      await DamoclesSession.create(loaded)
+    );
     const record = JSON.parse(storage.map.get(DAMOCLES_RESUME_STORAGE_KEY)!);
     expect(record.snapshot.structure.instanceId).toBe('eris-surface-87');
     record.snapshot.structure.instanceId = 'gaea-surface-25';
@@ -399,11 +403,13 @@ describe('the Damocles Gameplay Session', () => {
     });
     expect(storage.map.size).toBe(1);
 
-    expect(kept.session.snapshot).toEqual(new DamoclesSession(loaded).snapshot);
+    expect(kept.session.snapshot).toEqual(
+      (await DamoclesSession.create(loaded)).snapshot
+    );
   });
 
   test('teleports to an Eris cell centre without changing heading', async () => {
-    const session = new DamoclesSession(await content());
+    const session = await DamoclesSession.create(await content());
     const heading = session.snapshot.pose.heading;
     session.teleportToCell(3, 4);
     expect(session.snapshot.cell).toEqual({ x: 3, z: 4 });
@@ -413,7 +419,7 @@ describe('the Damocles Gameplay Session', () => {
   });
 
   test('publishes where the player stands against land and sea', async () => {
-    const session = new DamoclesSession(await content());
+    const session = await DamoclesSession.create(await content());
     // The arrival stands in CAPITAL SPACEPORT, inside CAPITAL CITY's authored core box.
     expect(session.snapshot.landSea).toBe('core');
     expect(session.snapshot.island?.areaName).toBe('CAPITAL CITY');

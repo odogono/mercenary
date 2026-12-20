@@ -212,9 +212,9 @@ describe('body-aware Object Residence', () => {
     );
   });
 
-  test('generated observed/derived fixtures execute Take and every support class on every admitted Body', () => {
+  test('generated observed/derived fixtures execute Take and every support class on every admitted Body', async () => {
     const matrix = generateAcceptanceMatrix(catalogue, arrivalPoses);
-    const arrived = new DamoclesSession(content);
+    const arrived = await DamoclesSession.create(content);
     expect(arrived.switchToPose('midas').kind).toBe('switched');
     const midasBound = arrived.captureResume().structure;
     for (const row of matrix.rows) {
@@ -259,21 +259,25 @@ describe('body-aware Object Residence', () => {
               }
             : null
       };
-      const session = new DamoclesGameplaySession(isolated, original, {
-        ...base,
-        carried: [],
-        residence: [
-          {
-            instance: row.instance,
-            residence: {
-              body: row.residentBody,
-              kind: 'surface',
-              placementClass: row.residence.placementClass,
-              position: { x: 0, y: 0, z: 0 }
+      const session = await DamoclesGameplaySession.withEngine(
+        isolated,
+        original,
+        {
+          ...base,
+          carried: [],
+          residence: [
+            {
+              instance: row.instance,
+              residence: {
+                body: row.residentBody,
+                kind: 'surface',
+                placementClass: row.residence.placementClass,
+                position: { x: 0, y: 0, z: 0 }
+              }
             }
-          }
-        ]
-      });
+          ]
+        }
+      );
       expect({
         body: row.body,
         instance: row.instance,
@@ -287,32 +291,36 @@ describe('body-aware Object Residence', () => {
         expect(session.snapshot.carried[0]).toBe(row.instance);
       }
       for (const drop of row.drops) {
-        const dropping = new DamoclesGameplaySession(isolated, original, {
-          ...base,
-          carried: [row.instance],
-          residence: [
-            {
-              instance: row.instance,
-              residence: {
-                kind: 'carried',
-                placementClass: row.residence.placementClass
-              }
-            },
-            ...(drop.support === null
-              ? []
-              : [
-                  {
-                    instance: drop.support,
-                    residence: {
-                      body: row.body,
-                      kind: 'surface' as const,
-                      placementClass: drop.supportClass!,
-                      position: { x: 20, y: 0, z: 0 }
+        const dropping = await DamoclesGameplaySession.withEngine(
+          isolated,
+          original,
+          {
+            ...base,
+            carried: [row.instance],
+            residence: [
+              {
+                instance: row.instance,
+                residence: {
+                  kind: 'carried',
+                  placementClass: row.residence.placementClass
+                }
+              },
+              ...(drop.support === null
+                ? []
+                : [
+                    {
+                      instance: drop.support,
+                      residence: {
+                        body: row.body,
+                        kind: 'surface' as const,
+                        placementClass: drop.supportClass!,
+                        position: { x: 20, y: 0, z: 0 }
+                      }
                     }
-                  }
-                ])
-          ]
-        });
+                  ])
+            ]
+          }
+        );
         expect({
           body: row.body,
           instance: row.instance,
@@ -393,7 +401,7 @@ describe('a resident is exposed by its own insertion pairs', () => {
     const drawn = new Map<string, string>();
     for (let x = 0; x < 16; x += 1) {
       for (let z = 0; z < 16; z += 1) {
-        const session = new DamoclesSession(content);
+        const session = await DamoclesSession.create(content);
         expect(session.switchToPose('dion-2-3').kind).toBe('switched');
         session.teleportToCell(x, z);
         for (const item of session.snapshot.residents) {
@@ -416,7 +424,7 @@ describe('a resident is exposed by its own insertion pairs', () => {
     /// exposed in regions 1, 3, 4, 5, 7 and 8. Walking south-west crosses into region 6's box and
     /// the resident appears — which is the difference between "placed" and "reachable", and the
     /// reason the sweep above is a floor rather than a count.
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('dion-2-3').kind).toBe('switched');
     session.teleportToCell(0, 10);
     expect(
@@ -574,7 +582,7 @@ describe('placed resident reachability', () => {
     ).toEqual(rows(surface));
   });
 
-  test('upper-Floor starts still enter at the arrival Pose after inspecting the ground Floor', () => {
+  test('upper-Floor starts still enter at the arrival Pose after inspecting the ground Floor', async () => {
     let checked = 0;
     for (const structure of admitted.structures) {
       for (const { floor, region } of structure.starts) {
@@ -582,7 +590,7 @@ describe('placed resident reachability', () => {
           continue;
         }
         const enter = structure.enter.get(`${floor}:${region}`)!;
-        expect(enter().snapshot.structure).toMatchObject({
+        expect((await enter()).snapshot.structure).toMatchObject({
           floor,
           instanceId: structure.ground.id,
           regionIndex: region
@@ -617,10 +625,10 @@ describe('placed resident reachability', () => {
   ];
   test.each(WALKED)(
     'a walked session from the surface stands in selection range of object slot %i',
-    slot => {
+    async slot => {
       const id = `object-slot-${slot}`;
       const reach = surface.reach.get(id)!;
-      const session = walkToResident(
+      const session = await walkToResident(
         content,
         admitted.structures,
         id,
@@ -640,10 +648,10 @@ describe('placed resident reachability', () => {
     60_000
   );
 
-  test('a walked hop from BACCHUS by digit 4 lands in Vesta Parliament, and its lift reaches object slot 215 without key 34', () => {
+  test('a walked hop from BACCHUS by digit 4 lands in Vesta Parliament, and its lift reaches object slot 215 without key 34', async () => {
     expect(admitted.transporters.surface[0]).toBe(72);
     const id = 'object-slot-215';
-    const session = walkToResident(
+    const session = await walkToResident(
       content,
       admitted.structures,
       id,
@@ -656,7 +664,7 @@ describe('placed resident reachability', () => {
     expect(session.snapshot.structure?.floor).toBe(0);
   }, 60_000);
 
-  test('every structure an upper-Floor Pose stands in is reached by a walked lift ride', () => {
+  test('every structure an upper-Floor Pose stands in is reached by a walked lift ride', async () => {
     // Without Transporters the surface count reaches upper Floors only by lift; walk one
     // upper-Floor resident of each structure an arrival Pose stands above the ground in, from
     // the ground, since a hop may land on its Floor without a ride.
@@ -679,7 +687,7 @@ describe('placed resident reachability', () => {
       if (resident === undefined) {
         continue;
       }
-      const session = walkToResident(
+      const session = await walkToResident(
         content,
         admitted.structures,
         resident.id,

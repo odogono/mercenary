@@ -1,6 +1,5 @@
 import { createCore } from '@northtalk/ts/lean';
 
-import { DamoclesSession } from '../src/damocles/session.ts';
 import { damoclesTitle } from '../src/damocles/title.ts';
 import { dionTitle } from '../src/dion/title.ts';
 import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
@@ -10,12 +9,7 @@ import type { SaveSnapshot } from '../src/session/save.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
-import {
-  combatWorkload,
-  replacements,
-  residentWorkload,
-  sweep
-} from './targ-benchmark.ts';
+import { combatWorkload, residentWorkload, sweep } from './targ-benchmark.ts';
 
 const core = createCore();
 const required = async (path: string) => {
@@ -91,40 +85,74 @@ const workload = async <S extends Session, R>(
     },
     createMs,
     async finish() {
-      const captureMs = measure(16, () => capture(session));
-      const record = capture(session);
-      const before = performance.now();
-      const copies = [];
-      for (let i = 0; i < 5; i++) {
-        copies.push(await create(record));
+      const copies: S[] = [];
+      try {
+        const captureMs = measure(16, () => capture(session));
+        const record = capture(session);
+        const before = performance.now();
+        for (let i = 0; i < 5; i++) {
+          copies.push(await create(record));
+        }
+        const restoreMs = (performance.now() - before) / 5;
+        const restored = copies[0]!;
+        for (let i = 0; i < hz; i++) {
+          advance(session);
+          advance(restored);
+        }
+        return {
+          actual: comparable(capture(restored)),
+          captureMs,
+          expected: comparable(capture(session)),
+          restoreMs
+        };
+      } finally {
+        await Promise.all([session, ...copies].map(copy => copy.close?.()));
       }
-      const restoreMs = (performance.now() - before) / 5;
-      const restored = copies[0]!;
-      for (let i = 0; i < hz; i++) {
-        advance(session);
-        advance(restored);
+    }
+  };
+};
+
+/// Hold both sessions until CDP samples the overlap. Time only construction.
+const replacements = async <S extends Session, R>(
+  create: (saved?: R) => S | Promise<S>,
+  capture: (session: S) => R
+) => {
+  let current = await create();
+  const saved = capture(current);
+  let next: S | undefined;
+  return {
+    async build(load: boolean) {
+      const start = performance.now();
+      next = await create(load ? saved : undefined);
+      return performance.now() - start;
+    },
+    async close() {
+      await next?.close?.();
+      await current.close?.();
+    },
+    async commit() {
+      if (!next) {
+        throw new Error('No candidate');
       }
-      const result = {
-        actual: comparable(capture(restored)),
-        captureMs,
-        expected: comparable(capture(session)),
-        restoreMs
-      };
-      for (const copy of [session, ...copies]) {
-        await copy.close?.();
-      }
-      return result;
+      const old = current;
+      current = next;
+      next = undefined;
+      await old.close?.();
     }
   };
 };
 
 const prepare = async () => {
   const title = location.search.slice(1);
-  if (title === 'damocles') {
+  if (title === 'damocles' || title === 'damocles-replacement') {
     const content = await damoclesTitle.load(read);
+    const create = (saved?: Parameters<typeof damoclesTitle.create>[1]) =>
+      damoclesTitle.create(content, saved);
+    if (title === 'damocles-replacement') {
+      return replacements(create, s => s.captureResume());
+    }
     return workload(
-      (saved?: Parameters<typeof damoclesTitle.create>[1]) =>
-        new DamoclesSession(content, saved),
+      create,
       s => s.captureResume(),
       s => s.drainEffects()
     );
@@ -151,7 +179,11 @@ const prepare = async () => {
   const settings = requiredSettings(await required('/settings.json'));
   const rules = bundle.endgame.combat.siteDestruction;
   if (title === 'replacement') {
-    return replacements(bundle, settings);
+    return replacements(
+      async (saved?: SaveSnapshot) =>
+        (await createWalkabout(bundle, settings, saved)).session,
+      s => s.captureSaveSnapshot()
+    );
   }
   const targ = await workload(
     async (saved?: SaveSnapshot) =>

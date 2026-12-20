@@ -59,7 +59,7 @@ beforeAll(async () => {
   };
 });
 
-const besideKey = (soundPermitted = true): DamoclesSession => {
+const besideKey = async (soundPermitted = true): Promise<DamoclesSession> => {
   const parent = loaded.surface.placements.find(
     placement => placement.id === 'eris-surface-87'
   )!;
@@ -67,7 +67,7 @@ const besideKey = (soundPermitted = true): DamoclesSession => {
     instance => instance.id === 'object-slot-183'
   )!;
   const [x, _y, z] = key.placement!.position;
-  return new DamoclesSession(
+  return DamoclesSession.create(
     loaded,
     {
       angleBytes: [],
@@ -127,12 +127,12 @@ const carriedResidence = (instance: string) => ({
   }
 });
 
-const dynamicAtOrigin = (
+const dynamicAtOrigin = async (
   instance: string,
   carried: readonly string[] = [],
   content = loaded
-): DamoclesSession =>
-  new DamoclesSession(content, {
+): Promise<DamoclesSession> =>
+  DamoclesSession.create(content, {
     angleBytes: [],
     bodyTurn: 0,
     briefcaseStore: [],
@@ -182,11 +182,11 @@ const dynamicAtOrigin = (
   });
 
 describe('ordinary Eris limo-key take and drop', () => {
-  test('observed: restoring an elevated Pose preserves the height used by direct placement', () => {
-    const saved = dynamicAtOrigin('object-slot-151', [
-      'object-slot-92'
-    ]).captureResume();
-    const session = new DamoclesSession(loaded, {
+  test('observed: restoring an elevated Pose preserves the height used by direct placement', async () => {
+    const saved = (
+      await dynamicAtOrigin('object-slot-151', ['object-slot-92'])
+    ).captureResume();
+    const session = await DamoclesSession.create(loaded, {
       ...saved,
       pose: { ...saved.pose, position: { x: 0, y: 380, z: 0 } }
     });
@@ -202,8 +202,8 @@ describe('ordinary Eris limo-key take and drop', () => {
       }
     });
   });
-  test('derived: support height compares world Y before returning parent-local residence', () => {
-    const saved = besideKey().captureResume();
+  test('derived: support height compares world Y before returning parent-local residence', async () => {
+    const saved = (await besideKey()).captureResume();
     const key = loaded.catalogue.instances.find(
       instance => instance.id === 'object-slot-183'
     )!;
@@ -232,7 +232,7 @@ describe('ordinary Eris limo-key take and drop', () => {
           )
         }
       };
-      const session = new DamoclesSession(content, {
+      const session = await DamoclesSession.create(content, {
         ...saved,
         carried: ['object-slot-92', 'object-slot-39'],
         residence: ['object-slot-92', 'object-slot-39'].map(carriedResidence)
@@ -257,15 +257,15 @@ describe('ordinary Eris limo-key take and drop', () => {
       }
     }
   });
-  test('derived: slot 74 is drawn but never selected', () => {
-    const session = dynamicAtOrigin('object-slot-74');
+  test('derived: slot 74 is drawn but never selected', async () => {
+    const session = await dynamicAtOrigin('object-slot-74');
     expect(session.snapshot.residents.map(resident => resident.id)).toContain(
       'object-slot-74'
     );
     expect(session.snapshot.selection).toEqual({ kind: 'none' });
     expect(session.take()).toEqual({ kind: 'refused' });
   });
-  test('derived: support uses the native top and refuses unknown or rejected model forms', () => {
+  test('derived: support uses the native top and refuses unknown or rejected model forms', async () => {
     const supportModel = loaded.catalogue.instances.find(
       instance => instance.id === 'object-slot-151'
     )!.model;
@@ -285,7 +285,7 @@ describe('ordinary Eris limo-key take and drop', () => {
           })
         }
       };
-      const session = dynamicAtOrigin(
+      const session = await dynamicAtOrigin(
         'object-slot-151',
         ['object-slot-92'],
         content
@@ -307,7 +307,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       }
     }
   });
-  test('observed: overflow contents stay hidden at their Catalogue placement', () => {
+  test('observed: overflow contents stay hidden at their Catalogue placement', async () => {
     const carried = [
       'object-slot-108',
       'object-slot-92',
@@ -321,8 +321,8 @@ describe('ordinary Eris limo-key take and drop', () => {
       'object-slot-204',
       'object-slot-183'
     ];
-    const session = new DamoclesSession(loaded, {
-      ...besideKey().captureResume(),
+    const session = await DamoclesSession.create(loaded, {
+      ...(await besideKey()).captureResume(),
       carried,
       residence: carried.map(carriedResidence),
       script: initialDamoclesSaveScript()
@@ -338,7 +338,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       instance: 'object-slot-183'
     });
   });
-  test('observed: the live slot-0 flag bypasses both take refusal bits', () => {
+  test('observed: the live slot-0 flag bypasses both take refusal bits', async () => {
     const content = {
       ...loaded,
       catalogue: {
@@ -361,14 +361,18 @@ describe('ordinary Eris limo-key take and drop', () => {
         ]
       }
     };
-    expect(dynamicAtOrigin('object-slot-156', [], content).take()).toEqual({
+    expect(
+      (await dynamicAtOrigin('object-slot-156', [], content)).take()
+    ).toEqual({
       kind: 'took'
     });
-    expect(dynamicAtOrigin('object-slot-3', [], content).take()).toEqual({
+    expect(
+      (await dynamicAtOrigin('object-slot-3', [], content)).take()
+    ).toEqual({
       kind: 'took'
     });
   });
-  test('derived: slot 39 bypasses zero supply and zero requirement as well as rank comparison', () => {
+  test('derived: slot 39 bypasses zero supply and zero requirement as well as rank comparison', async () => {
     const content = {
       ...loaded,
       catalogue: {
@@ -387,20 +391,20 @@ describe('ordinary Eris limo-key take and drop', () => {
         )
       }
     };
-    const zeroSupply = dynamicAtOrigin(
+    const zeroSupply = await dynamicAtOrigin(
       'object-slot-151',
       ['object-slot-92', 'object-slot-39'],
       content
     );
     expect(zeroSupply.drop()).toEqual({ kind: 'dropped' });
-    const zeroRequirement = dynamicAtOrigin('object-slot-151', [
+    const zeroRequirement = await dynamicAtOrigin('object-slot-151', [
       'object-slot-215',
       'object-slot-39'
     ]);
     expect(zeroRequirement.drop()).toEqual({ kind: 'dropped' });
   });
-  test('takes the selected key atomically and launches slot 2 once', () => {
-    const session = besideKey();
+  test('takes the selected key atomically and launches slot 2 once', async () => {
+    const session = await besideKey();
     expect(session.snapshot.selection).toEqual({
       inRange: true,
       instance: 'object-slot-183',
@@ -433,8 +437,8 @@ describe('ordinary Eris limo-key take and drop', () => {
     expect(session.drainEffects()).toEqual([]);
   });
 
-  test('gates the opposite action until the inventory label finishes', () => {
-    const session = besideKey();
+  test('gates the opposite action until the inventory label finishes', async () => {
+    const session = await besideKey();
     session.take();
     expect(session.drop()).toEqual({ kind: 'refused' });
     session.advance(8 / 50);
@@ -450,12 +454,12 @@ describe('ordinary Eris limo-key take and drop', () => {
     ]);
   });
 
-  test('presents the missing-group refusal only after slot 2 has parked', () => {
-    const pending = besideKey();
+  test('presents the missing-group refusal only after slot 2 has parked', async () => {
+    const pending = await besideKey();
     pending.take();
     pending.advance(16 / 50);
     const pendingSnapshot = pending.captureResume();
-    const inRegion2 = new DamoclesSession(loaded, {
+    const inRegion2 = await DamoclesSession.create(loaded, {
       ...pendingSnapshot,
       structure: { ...pendingSnapshot.structure!, regionIndex: 1 }
     });
@@ -464,7 +468,7 @@ describe('ordinary Eris limo-key take and drop', () => {
 
     pending.advance((1000 - 16) / 50);
     const parkedSnapshot = pending.captureResume();
-    const parkedInRegion2 = new DamoclesSession(loaded, {
+    const parkedInRegion2 = await DamoclesSession.create(loaded, {
       ...parkedSnapshot,
       structure: { ...parkedSnapshot.structure!, regionIndex: 1 }
     });
@@ -477,20 +481,20 @@ describe('ordinary Eris limo-key take and drop', () => {
     expect(parkedInRegion2.drainEffects()).toEqual([shown('system-string-9')]);
   });
 
-  test('keeps state changes when the recovered sound guard refuses', () => {
-    const session = besideKey(false);
+  test('keeps state changes when the recovered sound guard refuses', async () => {
+    const session = await besideKey(false);
     expect(session.take()).toEqual({ kind: 'took' });
     expect(session.snapshot.carried).toEqual(['object-slot-183']);
     // `$7A0C` guards the take's cue, not the tone of the message the take launches.
     expect(session.drainEffects()).toEqual([shown('script2-inline-1')]);
   });
 
-  test('takes a non-key surface resident and keeps it at the Carried Stack head', () => {
+  test('takes a non-key surface resident and keeps it at the Carried Stack head', async () => {
     const sunshade = loaded.catalogue.instances.find(
       instance => instance.id === 'object-slot-92'
     )!;
     const [x, _y, z] = sunshade.location!.position;
-    const session = new DamoclesSession(loaded, {
+    const session = await DamoclesSession.create(loaded, {
       angleBytes: [],
       bodyTurn: 0,
       briefcaseStore: [],
@@ -536,8 +540,8 @@ describe('ordinary Eris limo-key take and drop', () => {
     ]);
   });
 
-  test('rotates the head and drops the newly selected object', () => {
-    const session = new DamoclesSession(loaded, {
+  test('rotates the head and drops the newly selected object', async () => {
+    const session = await DamoclesSession.create(loaded, {
       angleBytes: [],
       bodyTurn: 0,
       briefcaseStore: [],
@@ -596,7 +600,7 @@ describe('ordinary Eris limo-key take and drop', () => {
   });
 
   test('derives capacity and round-trips the BRIEFCASE overflow store', async () => {
-    const session = dynamicAtOrigin('object-slot-108', [
+    const session = await dynamicAtOrigin('object-slot-108', [
       'object-slot-92',
       'object-slot-178'
     ]);
@@ -626,7 +630,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       'object-slot-230',
       'object-slot-234'
     ];
-    const overflow = new DamoclesSession(loaded, {
+    const overflow = await DamoclesSession.create(loaded, {
       angleBytes: [],
       bodyTurn: 0,
       briefcaseStore: [],
@@ -661,7 +665,7 @@ describe('ordinary Eris limo-key take and drop', () => {
       loaded.presentationSha256
     );
     const saved = decodeDamoclesSave(encoded, identity, loaded).snapshot;
-    const manual = new DamoclesSession(loaded, saved);
+    const manual = await DamoclesSession.create(loaded, saved);
     const resumed = await openDamoclesResume(
       readDamoclesResume(
         resumeStorage(DAMOCLES_RESUME_STORAGE_KEY, encoded),
@@ -680,61 +684,63 @@ describe('ordinary Eris limo-key take and drop', () => {
     expect(overflow.drainEffects()).toEqual([shown('system-string-1')]);
     expect(resumed.session.drainEffects()).toEqual([]);
     expect(manual.drainEffects()).toEqual([]);
-    const continuations = sessions.map(current => {
-      expect(current.captureResume().pendingBriefcaseDrop).toEqual({
-        head: 'object-slot-108',
-        residence: {
-          body: 'body-11',
-          kind: 'surface',
-          placementClass: 0,
-          position: { x: 0, y: 0, z: 0 }
-        }
-      });
-      current.intent = { ...current.intent, walk: 1 };
-      current.advance(200 / 50);
-      current.intent = { ...current.intent, walk: 0 };
-      const movedPose = current.snapshot.pose.position;
-      expect(movedPose.z).toBeGreaterThan(0);
+    const continuations = await Promise.all(
+      sessions.map(async current => {
+        expect(current.captureResume().pendingBriefcaseDrop).toEqual({
+          head: 'object-slot-108',
+          residence: {
+            body: 'body-11',
+            kind: 'surface',
+            placementClass: 0,
+            position: { x: 0, y: 0, z: 0 }
+          }
+        });
+        current.intent = { ...current.intent, walk: 1 };
+        current.advance(200 / 50);
+        current.intent = { ...current.intent, walk: 0 };
+        const movedPose = current.snapshot.pose.position;
+        expect(movedPose.z).toBeGreaterThan(0);
 
-      // Let each label finish scrolling before the next command.
-      expect(current.rotateForward()).toEqual({ kind: 'rotated' });
-      expect(current.snapshot.carried).toEqual([
-        ...carried.slice(1),
-        carried[0]!
-      ]);
-      current.advance(16 / 50);
-      expect(current.snapshot.inventoryLabel).toBe('SUNSHADE');
-      expect(current.rotateBackward()).toEqual({ kind: 'rotated' });
-      expect(current.snapshot.carried).toEqual(carried);
-      current.advance(16 / 50);
-      expect(current.snapshot.inventoryLabel).toBe('BRIEFCASE');
+        // Let each label finish scrolling before the next command.
+        expect(current.rotateForward()).toEqual({ kind: 'rotated' });
+        expect(current.snapshot.carried).toEqual([
+          ...carried.slice(1),
+          carried[0]!
+        ]);
+        current.advance(16 / 50);
+        expect(current.snapshot.inventoryLabel).toBe('SUNSHADE');
+        expect(current.rotateBackward()).toEqual({ kind: 'rotated' });
+        expect(current.snapshot.carried).toEqual(carried);
+        current.advance(16 / 50);
+        expect(current.snapshot.inventoryLabel).toBe('BRIEFCASE');
 
-      expect(current.drop()).toEqual({ kind: 'dropped' });
-      expect(current.snapshot.residence).toContainEqual({
-        instance: 'object-slot-108',
-        residence: {
-          body: 'body-11',
-          kind: 'surface',
-          placementClass: 0,
-          position: { x: movedPose.x, y: 0, z: movedPose.z }
-        }
-      });
-      expect(current.snapshot.carried).toEqual(carried.slice(1, 10));
-      expect(current.snapshot.briefcaseStore).toEqual(carried.slice(10));
-      const split = current.captureResume();
-      expect(
-        new DamoclesSession(loaded, split).snapshot.briefcaseStore
-      ).toEqual(carried.slice(10));
-      current.advance(16 / 50);
-      expect(current.take()).toEqual({ kind: 'took' });
-      expect(current.snapshot.carried).toEqual(carried);
-      expect(current.snapshot.briefcaseStore).toEqual([]);
-      return {
-        after: comparable(current.captureResume()),
-        effects: current.drainEffects(),
-        split: comparable(split)
-      };
-    });
+        expect(current.drop()).toEqual({ kind: 'dropped' });
+        expect(current.snapshot.residence).toContainEqual({
+          instance: 'object-slot-108',
+          residence: {
+            body: 'body-11',
+            kind: 'surface',
+            placementClass: 0,
+            position: { x: movedPose.x, y: 0, z: movedPose.z }
+          }
+        });
+        expect(current.snapshot.carried).toEqual(carried.slice(1, 10));
+        expect(current.snapshot.briefcaseStore).toEqual(carried.slice(10));
+        const split = current.captureResume();
+        expect(
+          (await DamoclesSession.create(loaded, split)).snapshot.briefcaseStore
+        ).toEqual(carried.slice(10));
+        current.advance(16 / 50);
+        expect(current.take()).toEqual({ kind: 'took' });
+        expect(current.snapshot.carried).toEqual(carried);
+        expect(current.snapshot.briefcaseStore).toEqual([]);
+        return {
+          after: comparable(current.captureResume()),
+          effects: current.drainEffects(),
+          split: comparable(split)
+        };
+      })
+    );
     expect(continuations[0]!.effects).toEqual([
       { cue: 'take', type: 'sound-request' },
       { cue: 'take', type: 'sound-request' },
@@ -746,12 +752,14 @@ describe('ordinary Eris limo-key take and drop', () => {
     }
   });
 
-  test('uses the live ANTIGRAV residence only for the bit-five bypass', () => {
-    const refused = dynamicAtOrigin('object-slot-3');
+  test('uses the live ANTIGRAV residence only for the bit-five bypass', async () => {
+    const refused = await dynamicAtOrigin('object-slot-3');
     expect(refused.take()).toEqual({ kind: 'refused' });
     expect(refused.snapshot.message?.id).toBe('system-string-2');
 
-    const accepted = dynamicAtOrigin('object-slot-3', ['object-slot-157']);
+    const accepted = await dynamicAtOrigin('object-slot-3', [
+      'object-slot-157'
+    ]);
     expect(accepted.take()).toEqual({ kind: 'took' });
     expect(accepted.snapshot.carried).toEqual([
       'object-slot-3',
@@ -772,12 +780,18 @@ describe('ordinary Eris limo-key take and drop', () => {
         )
       }
     };
-    const listedNotStacked = dynamicAtOrigin('object-slot-3', [], liveHandling);
+    const listedNotStacked = await dynamicAtOrigin(
+      'object-slot-3',
+      [],
+      liveHandling
+    );
     expect(listedNotStacked.take()).toEqual({ kind: 'took' });
   });
 
-  test('forces a nearby support placement and refuses a failed rank without ground fallback', () => {
-    const supported = dynamicAtOrigin('object-slot-151', ['object-slot-92']);
+  test('forces a nearby support placement and refuses a failed rank without ground fallback', async () => {
+    const supported = await dynamicAtOrigin('object-slot-151', [
+      'object-slot-92'
+    ]);
     expect(supported.drop()).toEqual({ kind: 'dropped' });
     expect(supported.snapshot.residence).toContainEqual({
       instance: 'object-slot-92',
@@ -790,7 +804,9 @@ describe('ordinary Eris limo-key take and drop', () => {
       }
     });
 
-    const refused = dynamicAtOrigin('object-slot-151', ['object-slot-202']);
+    const refused = await dynamicAtOrigin('object-slot-151', [
+      'object-slot-202'
+    ]);
     expect(refused.drop()).toEqual({ kind: 'refused' });
     expect(refused.snapshot.carried).toEqual(['object-slot-202']);
     expect(refused.snapshot.message?.id).toBe('system-string-9');
@@ -798,12 +814,12 @@ describe('ordinary Eris limo-key take and drop', () => {
 });
 
 /// `session` with `instance` placed on the surface far from the player at the origin.
-const awayFrom = (
+const awayFrom = async (
   session: DamoclesSession,
   instance: string
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const saved = session.captureResume();
-  return new DamoclesSession(loaded, {
+  return DamoclesSession.create(loaded, {
     ...saved,
     residence: [
       ...saved.residence.filter(item => item.instance !== instance),
@@ -827,14 +843,16 @@ const residenceOf = (session: DamoclesSession, instance: string) =>
     ?.residence;
 
 describe('console fetch', () => {
-  test('places a far object where a Drop would, leaving the Carried Stack alone', () => {
-    const dropped = dynamicAtOrigin('object-slot-202', ['object-slot-92']);
+  test('places a far object where a Drop would, leaving the Carried Stack alone', async () => {
+    const dropped = await dynamicAtOrigin('object-slot-202', [
+      'object-slot-92'
+    ]);
     // Nothing for SUNSHADE to rest on: move the origin resident away before dropping.
-    const clear = awayFrom(dropped, 'object-slot-202');
+    const clear = await awayFrom(dropped, 'object-slot-202');
     expect(clear.drop()).toEqual({ kind: 'dropped' });
 
-    const fetching = awayFrom(
-      dynamicAtOrigin('object-slot-92'),
+    const fetching = await awayFrom(
+      await dynamicAtOrigin('object-slot-92'),
       'object-slot-92'
     );
     expect(fetching.fetchObject(92)).toEqual({ kind: 'fetched', slot: 92 });
@@ -848,9 +866,12 @@ describe('console fetch', () => {
     ]);
   });
 
-  test('never takes the fetched object as its own support', () => {
-    const near = dynamicAtOrigin('object-slot-92');
-    const far = awayFrom(dynamicAtOrigin('object-slot-92'), 'object-slot-92');
+  test('never takes the fetched object as its own support', async () => {
+    const near = await dynamicAtOrigin('object-slot-92');
+    const far = await awayFrom(
+      await dynamicAtOrigin('object-slot-92'),
+      'object-slot-92'
+    );
     expect(near.fetchObject(92).kind).toBe('fetched');
     expect(far.fetchObject(92).kind).toBe('fetched');
     expect(residenceOf(near, 'object-slot-92')).toEqual(
@@ -858,9 +879,9 @@ describe('console fetch', () => {
     );
   });
 
-  test('rests on a nearby support, or reports no room in the console only', () => {
-    const supportedWorld = awayFrom(
-      dynamicAtOrigin('object-slot-151'),
+  test('rests on a nearby support, or reports no room in the console only', async () => {
+    const supportedWorld = await awayFrom(
+      await dynamicAtOrigin('object-slot-151'),
       'object-slot-92'
     );
     expect(supportedWorld.fetchObject(92)).toEqual({
@@ -874,8 +895,8 @@ describe('console fetch', () => {
       position: { x: 0, y: 2, z: 0 }
     });
 
-    const refused = awayFrom(
-      dynamicAtOrigin('object-slot-151'),
+    const refused = await awayFrom(
+      await dynamicAtOrigin('object-slot-151'),
       'object-slot-202'
     );
     const before = residenceOf(refused, 'object-slot-202');
@@ -885,21 +906,25 @@ describe('console fetch', () => {
     expect(refused.drainEffects()).toEqual([]);
   });
 
-  test('moves a heavy object, but not a carried one or while the label scrolls', () => {
-    const heavy = awayFrom(dynamicAtOrigin('object-slot-3'), 'object-slot-3');
+  test('moves a heavy object, but not a carried one or while the label scrolls', async () => {
+    const heavy = await awayFrom(
+      await dynamicAtOrigin('object-slot-3'),
+      'object-slot-3'
+    );
     expect(heavy.fetchObject(3)).toEqual({ kind: 'fetched', slot: 3 });
 
-    const holding = dynamicAtOrigin('object-slot-202', ['object-slot-92']);
+    const holding = await dynamicAtOrigin('object-slot-202', [
+      'object-slot-92'
+    ]);
     expect(holding.fetchObject(92)).toEqual({
       kind: 'alreadyCarried',
       slot: 92
     });
     expect(holding.snapshot.carried).toEqual(['object-slot-92']);
 
-    const scrolling = new DamoclesSession(loaded, {
-      ...awayFrom(
-        dynamicAtOrigin('object-slot-3'),
-        'object-slot-3'
+    const scrolling = await DamoclesSession.create(loaded, {
+      ...(
+        await awayFrom(await dynamicAtOrigin('object-slot-3'), 'object-slot-3')
       ).captureResume(),
       scrollCounter: 16
     });
@@ -909,13 +934,16 @@ describe('console fetch', () => {
     });
   });
 
-  test('a fetched object keeps its new Residence across a Save', () => {
-    const session = awayFrom(
-      dynamicAtOrigin('object-slot-92'),
+  test('a fetched object keeps its new Residence across a Save', async () => {
+    const session = await awayFrom(
+      await dynamicAtOrigin('object-slot-92'),
       'object-slot-92'
     );
     expect(session.fetchObject(92).kind).toBe('fetched');
-    const restored = new DamoclesSession(loaded, session.captureResume());
+    const restored = await DamoclesSession.create(
+      loaded,
+      session.captureResume()
+    );
     expect(residenceOf(restored, 'object-slot-92')).toEqual(
       residenceOf(session, 'object-slot-92')
     );

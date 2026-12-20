@@ -9,6 +9,8 @@ import {
   type WeatherState
 } from '../enhanced/weather.ts';
 import { readGammaSystem } from '../flyover/documents.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
+import { SessionReplacement } from '../shell/replacement.ts';
 import { sitePath } from '../shell/sitePath.ts';
 import { DAMOCLES_CELL_UNITS } from './residence.ts';
 import { inOneFrame } from './world.ts';
@@ -194,6 +196,13 @@ const requiredJson = async (pathname: string): Promise<PayloadDocument> => {
 
 let animation: number | undefined;
 let running = true;
+let disposeSession = (): void => {};
+const replacement = new SessionReplacement();
+let ownershipGeneration = 0;
+const invalidate = () => {
+  ownershipGeneration++;
+  replacement.invalidate();
+};
 let stopSound = (): void => {};
 
 const fail = (error: unknown): void => {
@@ -201,6 +210,7 @@ const fail = (error: unknown): void => {
     return;
   }
   running = false;
+  disposeSession();
   if (animation !== undefined) {
     cancelAnimationFrame(animation);
   }
@@ -293,7 +303,7 @@ try {
         : `${reason}. Load a Save or start a New Game.`
     );
   };
-  let handleOwnershipLost = (): void => {};
+  let handleOwnershipLost = invalidate;
   const browserLocks =
     navigator.locks === undefined
       ? undefined
@@ -303,7 +313,23 @@ try {
     name: keys.lock,
     onLost: () => handleOwnershipLost()
   });
-  const ownershipOutcome = await ownership.claim();
+  let retired = false;
+  disposeSession = () => {
+    retired = true;
+    invalidate();
+    ownership.release();
+  };
+  window.addEventListener('pagehide', () => disposeSession(), { once: true });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      location.reload();
+    }
+  });
+  let ownershipOutcome = await ownership.claim();
+  if (retired) {
+    ownership.release();
+    throw new Error('Page closed during startup');
+  }
   const decodedResume =
     ownershipOutcome.kind === 'owned'
       ? readDamoclesResume(storage, identity, {
@@ -313,7 +339,34 @@ try {
           strings: content.strings
         })
       : ({ kind: 'empty' } as const);
-  const opened = await openDamoclesResume(decodedResume, content);
+  let opened = await openDamoclesResume(decodedResume, content);
+  if (
+    ownershipOutcome.kind === 'owned' &&
+    !ownership.mayPersist() &&
+    !retired
+  ) {
+    await opened.session.close().catch(reportWorldCleanupFailure);
+    ownershipOutcome = { kind: 'blocked' };
+    opened = await openDamoclesResume({ kind: 'empty' }, content);
+  }
+  let session = opened.session;
+  if (retired) {
+    await session.close().catch(reportWorldCleanupFailure);
+    throw new Error('Page closed during startup');
+  }
+  let checkpointOnExit = (): void => {};
+  disposeSession = () => {
+    if (retired) {
+      return;
+    }
+    retired = true;
+    invalidate();
+    if (running) {
+      checkpointOnExit();
+    }
+    ownership.release();
+    void session.close().catch(reportWorldCleanupFailure);
+  };
   const resumeRead = opened.read;
 
   let protectResume =
@@ -338,7 +391,6 @@ try {
     storage,
     surface
   });
-  let session = opened.session;
   const noiseWords = content.catalogue.craft?.noise.words ?? new Uint16Array();
   const makeArrival = (entry: DamoclesArrivalEntry): DamoclesArrivalDirector =>
     new DamoclesArrivalDirector({
@@ -562,7 +614,12 @@ try {
     });
   let resumePersistence = makeResumePersistence();
   commitAction = (action: () => unknown): void => {
-    if (atlasBusy || protectResume || !ownership.mayAdvance()) {
+    if (
+      replacement.pending ||
+      atlasBusy ||
+      protectResume ||
+      !ownership.mayAdvance()
+    ) {
       return;
     }
     action();
@@ -573,7 +630,12 @@ try {
     publish();
   };
   const checkpointChangedResume = (force = true): void => {
-    if (protectResume || arrival.isActive() || !ownership.mayPersist()) {
+    if (
+      replacement.pending ||
+      protectResume ||
+      arrival.isActive() ||
+      !ownership.mayPersist()
+    ) {
       return;
     }
     resumePersistence.dirty();
@@ -584,8 +646,10 @@ try {
       resumePersistence.checkpoint(true);
     }
   };
+  checkpointOnExit = flushResume;
   const canAdvancePlay = (): boolean =>
     menu.layer() === 'none' &&
+    !replacement.pending &&
     !atlasBusy &&
     !protectResume &&
     ownership.mayAdvance();
@@ -645,34 +709,55 @@ try {
     menu.show('ownership');
   }
 
-  const replaceSession = (
-    next: DamoclesSession = new DamoclesSession(content),
-    arrivalEntry: DamoclesArrivalEntry = 'done'
-  ): void => {
-    if (protectResume) {
-      notices.dismiss();
-    }
-    if (protectResume && travelToken !== null) {
-      travelToken = null;
-      const url = new URL(location.href);
-      url.searchParams.delete('atlasTravel');
-      history.replaceState(null, '', url.pathname + url.search);
-    }
-    protectResume = false;
-    atlasNotice = '';
-    session = next;
-    arrival = makeArrival(arrivalEntry);
-    views.reset();
-    snapshot = session.snapshot;
-    // No tone the old session started survives it, the GHETTOBLASTER's included.
-    sound.reset(arrival.isActive() ? 0 : snapshot.elapsed);
-    musicPlaying = false;
-    checkpointChangedResume();
+  /// All fallible session reads precede a durable Atlas write or New Game
+  /// deletion. Publish synchronously and retire the previous World afterwards.
+  const prepareSession = (
+    next: DamoclesSession,
+    entry: DamoclesArrivalEntry,
+    source: 'atlas' | 'load' | 'new' | 'takeover'
+  ): (() => void) => {
+    const nextArrival = makeArrival(entry);
+    const nextSnapshot = next.snapshot;
+    return () => {
+      const previous = session;
+      session = next;
+      arrival = nextArrival;
+      snapshot = nextSnapshot;
+      void previous.close().catch(reportWorldCleanupFailure);
+      if (protectResume) {
+        notices.dismiss();
+        if (source !== 'takeover' && travelToken !== null) {
+          clearTravelToken();
+        }
+      }
+      protectResume = false;
+      atlasNotice = '';
+      views.reset();
+      sound.reset(arrival.isActive() ? 0 : snapshot.elapsed);
+      musicPlaying = false;
+      if (source === 'load' && ownership.mayPersist()) {
+        resumePersistence.dirty();
+        resumePersistence.checkpoint(true);
+      }
+    };
+  };
+
+  const clearTravelToken = () => {
+    travelToken = null;
+    atlasBusy = false;
+    const url = new URL(location.href);
+    url.searchParams.delete('atlasTravel');
+    history.replaceState(null, '', url.pathname + url.search);
   };
 
   const persistence = createDamoclesSavePersistence({
     capture: () => {
-      if (protectResume) {
+      if (
+        replacement.pending ||
+        atlasBusy ||
+        !ownership.mayAdvance() ||
+        protectResume
+      ) {
         throw new Error('Load a Save or choose New Game before saving.');
       }
       return {
@@ -685,31 +770,24 @@ try {
     identity,
     poses: content.poses,
     release,
-    restore: saved => {
-      const loaded = (): void => {
-        replaceSession(new DamoclesSession(content, saved));
-        snapshot = session.snapshot;
-        shellConsole.write(['— LOADED SLOT —']);
-        menu.show('none');
-        publish();
-      };
-      // A session cannot bind a structure it has no Model for (ADR 0048). Usually everything
-      // the Save stands on is in hand and it loads at once, refusing as it always has; a Save on
-      // an island not read yet loads once that island has been.
-      if (DamoclesSession.missingModels(content, saved).length === 0) {
-        loaded();
-        return;
-      }
-      void DamoclesSession.prepare(content, saved).then(() => {
-        try {
-          loaded();
-        } catch (error) {
-          shellConsole.write([
-            `LOAD REFUSED: ${error instanceof Error ? error.message : String(error)}`
-          ]);
+    restore: saved =>
+      replacement.run(
+        () => !atlasBusy && ownership.mayAdvance(),
+        async () => {
+          release();
+          await DamoclesSession.prepare(content, saved);
+          return { session: await DamoclesSession.create(content, saved) };
+        },
+        candidate => {
+          const install = prepareSession(candidate.session, 'done', 'load');
+          return () => {
+            install();
+            shellConsole.write(['— LOADED SLOT —']);
+            menu.show('none');
+            publish();
+          };
         }
-      });
-    },
+      ),
     slotKey: keys.save,
     storage,
     strings: content.strings
@@ -718,7 +796,12 @@ try {
   installSaveChooser({ page: chrome.pages.saves, persistence });
 
   const openAtlas = async (): Promise<void> => {
-    if (atlasBusy || protectResume || !ownership.mayPersist()) {
+    if (
+      replacement.pending ||
+      atlasBusy ||
+      protectResume ||
+      !ownership.mayPersist()
+    ) {
       atlasNotice =
         'Atlas unavailable: restore or start a game in the owning tab first.';
       return;
@@ -780,6 +863,8 @@ try {
       return;
     }
     const token = travelToken;
+    const generation = ownershipGeneration;
+    atlasBusy = true;
     release();
     try {
       if (protectResume || !ownership.mayPersist()) {
@@ -794,61 +879,50 @@ try {
         );
       }
       atlasNotice = 'Preparing Atlas destination…';
-      const departingSession = session;
-      await DamoclesSession.prepareAtlasTravel(content, target);
-      if (session !== departingSession) {
-        throw new Error('The Gameplay Session changed while preparing travel.');
-      }
-      if (!ownership.mayPersist()) {
+      await replacement.run(
+        ownership.mayPersist,
+        async () => {
+          const saved = session.captureResume();
+          await DamoclesSession.prepareAtlasTravel(content, target);
+          return { session: await DamoclesSession.create(content, saved) };
+        },
+        ({ session: candidate }) => {
+          const outcome = candidate.travelToAtlas(target);
+          if (outcome.kind === 'declined') {
+            throw new Error(outcome.reason);
+          }
+          const install = prepareSession(candidate, 'done', 'atlas');
+          if (!handoff.consume(token)) {
+            throw new Error('This travel request has expired.');
+          }
+          try {
+            writeDamoclesResume(storage, identity, candidate);
+          } catch (error) {
+            protectResume = true;
+            throw new Error(
+              `Arrival could not be saved. Reload to resume your previous game. ${error instanceof Error ? error.message : String(error)}`
+            );
+          }
+          return () => {
+            install();
+            atlasNotice = 'Arrived at Atlas pin.';
+          };
+        }
+      );
+    } catch (error) {
+      if (generation !== ownershipGeneration) {
         return;
       }
-      // Stage the authored action before publication. localStorage.setItem is atomic: if it
-      // throws, the original session and its durable resume are both still intact.
-      const candidate = new DamoclesSession(content, session.captureResume());
-      const outcome = candidate.travelToAtlas(target);
-      if (outcome.kind === 'declined') {
-        throw new Error(outcome.reason);
-      }
-      // Consume before the durable commit: a reload can never replay a committed request.
-      if (!handoff.consume(token)) {
-        throw new Error('This travel request has expired.');
-      }
-      try {
-        writeDamoclesResume(storage, identity, candidate);
-      } catch (error) {
-        // Keep the old record: the ordinary checkpoint helper intentionally removes stale
-        // records on failure, which would destroy this transaction's recovery point.
-        protectResume = true;
-        throw new Error(
-          `Arrival could not be saved. Reload to resume your previous game. ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-      session = candidate;
-      arrival = makeArrival('done');
-      views.reset();
-      snapshot = session.snapshot;
-      sound.reset(snapshot.elapsed);
-      atlasNotice = 'Arrived at Atlas pin.';
-    } catch (error) {
       atlasNotice = `Atlas travel refused: ${error instanceof Error ? error.message : String(error)}`;
       menu.show('menu');
     } finally {
-      if (
-        ownership.mayPersist() ||
-        protectResume ||
-        ownershipOutcome.kind === 'unsupported'
-      ) {
-        // Keep the recovery entry point on an unreadable resume: reloading must not turn an
-        // explicit refusal into the ordinary boot path's automatic fresh session.
+      if (generation === ownershipGeneration) {
         if (!protectResume) {
-          travelToken = null;
-          const url = new URL(location.href);
-          url.searchParams.delete('atlasTravel');
-          history.replaceState(null, '', url.pathname + url.search);
+          clearTravelToken();
         }
         atlasBusy = false;
+        publish();
       }
-      publish();
     }
   };
 
@@ -886,6 +960,7 @@ try {
     openAtlas: () => {
       void openAtlas();
     },
+    report: lines => writeConsole(lines),
     // Damocles object slots run 1 through 255, sparsely. Targ's contiguous `objects.length`
     // has no counterpart here, so the bound is the slot byte's range.
     objectSlots: () => 256,
@@ -911,6 +986,8 @@ try {
     banner: DAMOCLES_CONSOLE_BANNER,
     execute: (command, deps) => {
       if (
+        replacement.pending ||
+        !ownership.mayAdvance() ||
         atlasBusy ||
         (protectResume && command.kind !== 'load' && command.kind !== 'help')
       ) {
@@ -926,7 +1003,6 @@ try {
         command.kind === 'floor' ||
         command.kind === 'getObject' ||
         command.kind === 'gotoCell' ||
-        command.kind === 'load' ||
         command.kind === 'save' ||
         command.kind === 'setTime' ||
         command.kind === 'setImpact' ||
@@ -945,6 +1021,7 @@ try {
   writeConsole = shellConsole.write;
 
   handleOwnershipLost = () => {
+    invalidate();
     sound.reset(snapshot.elapsed);
     sound.suspend();
     release();
@@ -995,15 +1072,34 @@ try {
   });
 
   const newGame = createNewGameAction(() => {
-    release();
-    if (ownership.mayPersist()) {
-      removeDamoclesResume(storage);
-    }
-    replaceSession(new DamoclesSession(content), 'fresh');
-    snapshot = session.snapshot;
-    shellConsole.write(['— NEW GAME —']);
-    menu.show('none');
-    publish();
+    const generation = ownershipGeneration;
+    void replacement
+      .run(
+        () => !atlasBusy && ownership.mayAdvance(),
+        async () => {
+          release();
+          return { session: await DamoclesSession.create(content) };
+        },
+        candidate => {
+          const install = prepareSession(candidate.session, 'fresh', 'new');
+          if (ownership.mayPersist()) {
+            removeDamoclesResume(storage);
+          }
+          return () => {
+            install();
+            shellConsole.write(['— NEW GAME —']);
+            menu.show('none');
+            publish();
+          };
+        }
+      )
+      .catch((error: unknown) => {
+        if (generation === ownershipGeneration) {
+          notices.failed(
+            error instanceof Error ? error.message : String(error)
+          );
+        }
+      });
   });
   const refreshNewGame = (): void => {
     chrome.newGame.textContent = newGame.armed()
@@ -1022,47 +1118,88 @@ try {
 
   chrome.takeOver.addEventListener('click', async () => {
     chrome.takeOver.disabled = true;
-    const yielded = await takeover.requestCooperativeTakeover();
-    let outcome = yielded
-      ? await ownership.claim()
-      : await ownership.takeOver();
-    if (outcome.kind === 'blocked') {
-      outcome = await ownership.takeOver();
-    }
-    if (outcome.kind === 'owned') {
-      resumePersistence = makeResumePersistence();
-      const decoded = readDamoclesResume(storage, identity, {
-        catalogue: content.catalogue,
-        documents: content.documents,
-        poses: content.poses,
-        strings: content.strings
-      });
-      const reopened = await openDamoclesResume(decoded, content);
-      const recovered = reopened.read;
-      protectResume =
-        recovered.kind === 'invalid' ||
-        (travelToken !== null && recovered.kind === 'unavailable');
-      notices.dismiss();
-      if (recovered.kind === 'restored') {
-        replaceSession(reopened.session, 'done');
-        notices.resumed();
-      } else {
-        if (!protectResume) {
-          replaceSession(new DamoclesSession(content), 'fresh');
-        }
-        if (recovered.kind === 'invalid') {
-          showResumeFailure(recovered.reason);
-        } else if (recovered.kind === 'unavailable') {
-          notices.failed(recovered.reason);
-        }
+    const generation = ownershipGeneration;
+    try {
+      const yielded = await takeover.requestCooperativeTakeover();
+      if (retired || generation !== ownershipGeneration) {
+        return;
       }
-      chrome.pages.ownership.querySelector<HTMLElement>(
-        '.chrome-title'
-      )!.textContent = 'SESSION ACTIVE IN ANOTHER TAB';
-      menu.show(protectResume ? 'menu' : 'none');
-      await applyAtlasTravel();
+      let outcome = yielded
+        ? await ownership.claim()
+        : await ownership.takeOver();
+      if (
+        outcome.kind === 'blocked' &&
+        !retired &&
+        generation === ownershipGeneration
+      ) {
+        outcome = await ownership.takeOver();
+      }
+      if (retired || generation !== ownershipGeneration) {
+        ownership.release();
+        return;
+      }
+      if (outcome.kind !== 'owned') {
+        return;
+      }
+      resumePersistence = makeResumePersistence();
+      await replacement.run(
+        ownership.mayPersist,
+        () => {
+          const decoded = readDamoclesResume(storage, identity, {
+            catalogue: content.catalogue,
+            documents: content.documents,
+            poses: content.poses,
+            strings: content.strings
+          });
+          return openDamoclesResume(decoded, content);
+        },
+        ({ read, session: next }) => {
+          const protectedRecord =
+            read.kind === 'invalid' ||
+            (travelToken !== null && read.kind === 'unavailable');
+          const install = protectedRecord
+            ? undefined
+            : prepareSession(
+                next,
+                read.kind === 'restored' ? 'done' : 'fresh',
+                'takeover'
+              );
+          return () => {
+            notices.dismiss();
+            if (install === undefined) {
+              protectResume = true;
+              void next.close().catch(reportWorldCleanupFailure);
+            } else {
+              install();
+            }
+            if (read.kind === 'restored') {
+              notices.resumed();
+            }
+            if (read.kind === 'invalid') {
+              showResumeFailure(read.reason);
+            }
+            if (read.kind === 'unavailable') {
+              notices.failed(read.reason);
+            }
+            chrome.pages.ownership.querySelector<HTMLElement>(
+              '.chrome-title'
+            )!.textContent = 'SESSION ACTIVE IN ANOTHER TAB';
+            menu.show(protectResume ? 'menu' : 'none');
+          };
+        }
+      );
+      if (generation === ownershipGeneration) {
+        await applyAtlasTravel();
+      }
+    } catch (error) {
+      if (generation === ownershipGeneration) {
+        ownership.release();
+        handleOwnershipLost();
+        notices.failed(error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      chrome.takeOver.disabled = false;
     }
-    chrome.takeOver.disabled = false;
   });
 
   const routerState = (): RouterState => ({
@@ -1081,7 +1218,7 @@ try {
       state.console === 'closed' &&
       state.layer === 'none' &&
       state.opening === 'none' &&
-      ownership.mayAdvance()
+      canAdvancePlay()
     );
   };
 
@@ -1220,6 +1357,9 @@ try {
         event.preventDefault();
         return;
       case 'game':
+        if (!canAdvancePlay()) {
+          return;
+        }
         if (arrival.isActive()) {
           if (event.code === SKIP_MESSAGE_CODE && !event.repeat) {
             skipArrival();
@@ -1246,17 +1386,7 @@ try {
       flushResume();
     }
   });
-  window.addEventListener('pagehide', () => {
-    flushResume();
-    ownership.release();
-    takeover.close();
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      // A cached document relinquished ownership on exit; restore the latest Resume.
-      location.reload();
-    }
-  });
+  window.addEventListener('pagehide', () => takeover.close());
 
   const paintNotices = (): void => {
     const save = persistence.message('');
@@ -1670,10 +1800,13 @@ try {
   publish = draw;
   draw();
   await applyAtlasTravel();
+  if (retired) {
+    throw new Error('Page closed during Atlas Travel');
+  }
   canvas.dataset['state'] = 'ready';
   let padSkipHeld = false;
   const frame = (timestamp: number): void => {
-    if (!running) {
+    if (!running || retired) {
       return;
     }
     try {
@@ -1682,7 +1815,7 @@ try {
       // no other way there.
       const pads = connectedPads(navigator);
       const padRoute = routePad(routerState());
-      if (controls.pollPads(pads, padRoute)) {
+      if (!replacement.pending && controls.pollPads(pads, padRoute)) {
         menu.show('menu');
       }
       if (padRoute === 'skip') {
@@ -1722,7 +1855,12 @@ try {
           paintNotices();
         }
       }
-      if (!protectResume && !arrival.isActive()) {
+      if (
+        !replacement.pending &&
+        !protectResume &&
+        !arrival.isActive() &&
+        ownership.mayPersist()
+      ) {
         resumePersistence.checkpoint(false);
       }
       animation = requestAnimationFrame(frame);

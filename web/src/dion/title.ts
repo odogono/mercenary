@@ -21,15 +21,16 @@ const requiredBytes = async (pathname: string): Promise<Uint8Array> => {
 
 /// One Dion Gameplay Session from the coherent prison opening to on-foot TOLOSA.
 /// Destination and shell storage remain METIS throughout the Body change.
-export const dionTitle: TitleRuntime<
-  DionSnapshot,
-  TourcraftContent,
-  DionResumeRecord,
-  DionPanelView
-> = {
-  create: (content, restore) => new TourcraftSession(content, restore),
+export const dionTitle = {
+  create: (content, restore?: DionResumeRecord) =>
+    new TourcraftSession(content, restore),
   load: fetch => loadTourcraftContent(fetch, requiredBytes),
   panelViewModel: tourcraftPanelView,
   slug: DION_TITLE,
   storage: DION_STORAGE
-};
+} satisfies TitleRuntime<
+  DionSnapshot,
+  TourcraftContent,
+  DionResumeRecord,
+  DionPanelView
+>;

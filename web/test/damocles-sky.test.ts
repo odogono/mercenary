@@ -337,10 +337,10 @@ const planOf = (
   );
 };
 
-const onMetis = (longitude: number): DamoclesSession => {
-  const session = new DamoclesSession(content);
+const onMetis = async (longitude: number): Promise<DamoclesSession> => {
+  const session = await DamoclesSession.create(content);
   expect(session.switchToPose('metis-transporter').kind).toBe('switched');
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...session.captureResume(),
     bodyTurn: turnFor('metis-transporter', longitude)
   });
@@ -358,8 +358,8 @@ const pixels = (plan: EnhancedFramePlan, id: string) => {
 };
 
 describe('the frame from a METIS pose', () => {
-  test('Free Look keeps ERIS visible below the centre row down to the tilted horizon', () => {
-    const session = onMetis(768);
+  test('Free Look keeps ERIS visible below the centre row down to the tilted horizon', async () => {
+    const session = await onMetis(768);
     expect(pixels(planOf(session), 'eris').drawn).toBe(true);
     session.intent = intent({ look: 1 });
     session.advance(0.25);
@@ -380,8 +380,8 @@ describe('the frame from a METIS pose', () => {
 
   test.each([0.05, -0.25])(
     'Free Look clips sky Bodies at the horizon after %s seconds',
-    seconds => {
-      const session = onMetis(768);
+    async seconds => {
+      const session = await onMetis(768);
       session.intent = intent({ look: seconds > 0 ? 1 : -1 });
       session.advance(Math.abs(seconds));
       session.intent = IDLE;
@@ -398,8 +398,8 @@ describe('the frame from a METIS pose', () => {
     }
   );
 
-  test('shows ERIS where the pinned frame has it, and VESTA under the horizon', () => {
-    const plan = planOf(onMetis(768));
+  test('shows ERIS where the pinned frame has it, and VESTA under the horizon', async () => {
+    const plan = planOf(await onMetis(768));
     const eris = pixels(plan, 'eris');
     // #528's model matches its frames to within a pixel. The port's camera reads the yaw word
     // exactly, where the ST's table is half a step on, which is under a pixel at 256.
@@ -418,9 +418,9 @@ describe('the frame from a METIS pose', () => {
     expect(colours(plan.skyVertices)).toEqual(new Set(['#000066', '#000000']));
   });
 
-  test('every emitted sky vertex lies at or above the horizon row', () => {
+  test('every emitted sky vertex lies at or above the horizon row', async () => {
     for (const longitude of [768, 832, 896]) {
-      const plan = planOf(onMetis(longitude));
+      const plan = planOf(await onMetis(longitude));
       expect(plan.skyVertices.length).toBeGreaterThan(0);
       for (let i = 0; i < plan.skyVertices.length; i += FLOATS_PER_VERTEX) {
         expect(plan.skyVertices[i + 1]!).toBeGreaterThanOrEqual(0);
@@ -428,8 +428,8 @@ describe('the frame from a METIS pose', () => {
     }
   });
 
-  test('in flight (`$042C74 = $88`) nothing is cut at the centre row', () => {
-    const plan = planOf(onMetis(768), false);
+  test('in flight (`$042C74 = $88`) nothing is cut at the centre row', async () => {
+    const plan = planOf(await onMetis(768), false);
     // VESTA lies wholly under row 68, so on foot it has no row; aboard the ground covers it.
     expect(pixels(plan, 'vesta').drawn).toBe(true);
     let lowest = Infinity;
@@ -439,8 +439,8 @@ describe('the frame from a METIS pose', () => {
     expect(lowest).toBeLessThan(0);
   });
 
-  test('advancing the Body turn moves the Bodies across the sky', () => {
-    const session = onMetis(768);
+  test('advancing the Body turn moves the Bodies across the sky', async () => {
+    const session = await onMetis(768);
     const before = pixels(planOf(session), 'eris');
     // A sixteenth of a turn of longitude, `$40` steps, as the pinned frames step.
     const rate = catalogue.bodies.find(body => body.id === 'body-15')!
@@ -453,8 +453,8 @@ describe('the frame from a METIS pose', () => {
     expect(Math.abs(after.y - 84.7)).toBeLessThan(3);
   });
 
-  test('a Save and resume restores the same sky', () => {
-    const session = onMetis(832);
+  test('a Save and resume restores the same sky', async () => {
+    const session = await onMetis(832);
     session.advance(3);
     const identity = damoclesSaveIdentity(catalogue, 'test');
     const encoded = encodeDamoclesSave({
@@ -464,7 +464,7 @@ describe('the frame from a METIS pose', () => {
       snapshot: session.captureResume(),
       where: 'METIS 15-06'
     });
-    const restored = new DamoclesSession(
+    const restored = await DamoclesSession.create(
       content,
       decodeDamoclesSave(encoded, identity, {
         catalogue,
@@ -685,9 +685,12 @@ const midasPlan = (
 
 /// A METIS Session at a sky longitude and an impact clock. At longitude 96 the comet is in
 /// METIS's sky through the middle of the countdown.
-const onMetisAt = (longitude: number, time: ImpactTime): DamoclesSession =>
-  new DamoclesSession(content, {
-    ...onMetis(longitude).captureResume(),
+const onMetisAt = async (
+  longitude: number,
+  time: ImpactTime
+): Promise<DamoclesSession> =>
+  DamoclesSession.create(content, {
+    ...(await onMetis(longitude)).captureResume(),
     elapsed: elapsedAt(time)
   });
 
@@ -762,8 +765,8 @@ describe('the frame from the MIDAS pose at the pinned clock', () => {
 });
 
 describe('the comet in a Session', () => {
-  test('Free Look lets the comet extend below the centre row to the tilted horizon', () => {
-    const session = onMetisAt(96, COMET_CLOCK);
+  test('Free Look lets the comet extend below the centre row to the tilted horizon', async () => {
+    const session = await onMetisAt(96, COMET_CLOCK);
     session.intent = intent({ look: 1 });
     session.advance(0.25);
     session.intent = IDLE;
@@ -778,8 +781,8 @@ describe('the comet in a Session', () => {
     }
   });
 
-  test('moves as the impact clock advances', () => {
-    const session = onMetisAt(96, COMET_CLOCK);
+  test('moves as the impact clock advances', async () => {
+    const session = await onMetisAt(96, COMET_CLOCK);
     const before = pixels(planOf(session), 'damocles');
     expect(before.drawn).toBe(true);
     const from = cometCentre(
@@ -796,7 +799,7 @@ describe('the comet in a Session', () => {
     // Put the sky back where it was, so only the clock has moved the comet.
     const after = pixels(
       planOf(
-        new DamoclesSession(content, {
+        await DamoclesSession.create(content, {
           ...session.captureResume(),
           bodyTurn: turnFor('metis-transporter', 96)
         })
@@ -809,8 +812,8 @@ describe('the comet in a Session', () => {
     );
   });
 
-  test('a Save and resume restores the comet', () => {
-    const session = onMetisAt(96, COMET_CLOCK);
+  test('a Save and resume restores the comet', async () => {
+    const session = await onMetisAt(96, COMET_CLOCK);
     session.advance(7);
     const identity = damoclesSaveIdentity(catalogue, 'test');
     const encoded = encodeDamoclesSave({
@@ -820,7 +823,7 @@ describe('the comet in a Session', () => {
       snapshot: session.captureResume(),
       where: 'METIS 15-06'
     });
-    const restored = new DamoclesSession(
+    const restored = await DamoclesSession.create(
       content,
       decodeDamoclesSave(encoded, identity, {
         catalogue,

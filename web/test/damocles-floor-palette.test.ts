@@ -44,12 +44,12 @@ beforeAll(async () => {
   };
 });
 
-const onFloor = (
+const onFloor = async (
   pose: string,
   instance: string,
   floor: number
-): ErisPlacement => {
-  const session = new DamoclesSession(content);
+): Promise<ErisPlacement> => {
+  const session = await DamoclesSession.create(content);
   expect(session.switchToPose(pose).kind).toBe('switched');
   expect(session.snapshot.structure?.instanceId).toBe(instance);
   expect(session.changeFloor(floor)).toEqual({ kind: 'moved' });
@@ -89,8 +89,8 @@ const paletteEntry = (word: number): number | undefined =>
   (word & 0x80_80) === 0x80_80 ? (word & 0x7e) >> 1 : undefined;
 
 describe('a Floor is coloured through the palette its alias record binds', () => {
-  test("Metis Floor 9's region 4 floor face draws #444444, not slot 58's own #882222", () => {
-    const placement = onFloor('metis-transporter', DOOBERRYS, 9);
+  test("Metis Floor 9's region 4 floor face draws #444444, not slot 58's own #882222", async () => {
+    const placement = await onFloor('metis-transporter', DOOBERRYS, 9);
     const region = placement.selection!.structure.regions[4]!;
     const first = region.queue[0]!;
     expect(first.kind).toBe('face');
@@ -103,8 +103,8 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
     ).toBe('#882222');
   });
 
-  test('its scene colours come from the same palette', () => {
-    const placement = onFloor('metis-transporter', DOOBERRYS, 9);
+  test('its scene colours come from the same palette', async () => {
+    const placement = await onFloor('metis-transporter', DOOBERRYS, 9);
     expect(structureModel(58).sceneColours!.map(entry => entry.colour)).toEqual(
       ['#eeeeee', '#882222']
     );
@@ -114,7 +114,7 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
     });
   });
 
-  test('Vesta draws each Floor in its per-level palette', () => {
+  test('Vesta draws each Floor in its per-level palette', async () => {
     const alias = catalogue.models.find(
       model => model.kind === 'structure' && model.slots[0] === 70
     )!;
@@ -133,7 +133,7 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
       const palette = binding.palettes!.find(
         item => item.paletteIndex === entry.paletteIndex
       )!;
-      const placement = onFloor(
+      const placement = await onFloor(
         'vesta-parliament-4-6',
         PARLIAMENT,
         entry.level
@@ -145,7 +145,7 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
         );
       }
       if (entry.level === 2) {
-        const one = onFloor('vesta-parliament-4-6', PARLIAMENT, 1);
+        const one = await onFloor('vesta-parliament-4-6', PARLIAMENT, 1);
         for (const [
           index,
           face
@@ -165,7 +165,7 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
     expect(differ.size).toBeGreaterThan(0);
   });
 
-  test("a Floor's day half replaces the bound structure's own (#497)", () => {
+  test("a Floor's day half replaces the bound structure's own (#497)", async () => {
     // Palette 66 has two halves, 24 bytes apart. The Floor's `dayColours` stand in for slot
     // 58's own `dayColour`, which belongs to slot 58's palette 28.
     const alias = catalogue.models.find(
@@ -175,7 +175,7 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
       item => item.paletteIndex === 66
     )!;
     expect(palette.dayColours).toBeDefined();
-    const placement = onFloor('metis-transporter', DOOBERRYS, 9);
+    const placement = await onFloor('metis-transporter', DOOBERRYS, 9);
     for (const [drawn, own] of drawnBeside(placement, 58)) {
       if (paletteEntry(drawn.sourceColour) === undefined) {
         expect(drawn.dayColour).toBe(own.dayColour);
@@ -202,8 +202,8 @@ describe('a Floor is coloured through the palette its alias record binds', () =>
     expect(lit).toBeGreaterThan(0);
   });
 
-  test("a Floor's selector keeps its identity however often it is bound", () => {
-    const session = new DamoclesSession(content);
+  test("a Floor's selector keeps its identity however often it is bound", async () => {
+    const session = await DamoclesSession.create(content);
     session.switchToPose('metis-transporter');
     const ground = session.snapshot.surface.placements.find(
       item => item.id === DOOBERRYS

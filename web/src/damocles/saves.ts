@@ -27,7 +27,10 @@ export interface DamoclesSavePersistenceOptions {
   readonly now?: () => Date;
   readonly poses?: ArrivalPoses;
   readonly release: () => void;
-  readonly restore: (snapshot: DamoclesSaveSnapshot, slot: SaveSlot) => void;
+  readonly restore: (
+    snapshot: DamoclesSaveSnapshot,
+    slot: SaveSlot
+  ) => void | Promise<void>;
   readonly slotKey: (slot: SaveSlot) => string;
   readonly storage: SlotStorage | undefined;
   readonly strings?: DamoclesStrings;

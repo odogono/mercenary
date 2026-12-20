@@ -13,65 +13,68 @@ const primed = async (page: Page): Promise<void> => {
     timeout: 20_000
   });
   const encoded = await page.evaluate(async () => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession, NOVABOMB } =
-      await import('../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    const saved = new DamoclesSession(content).captureResume();
-    const sideboard = 84;
-    const snapshot = {
-      ...saved,
-      carried: [`object-slot-${sideboard}`],
-      headCommands: {
-        ...saved.headCommands,
-        box: { from: sideboard, fromItem: null, steps: 0, to: sideboard },
-        open: { index: 0, item: 0, slot: sideboard }
-      },
-      residence: [
-        ...saved.residence,
-        {
-          instance: `object-slot-${sideboard}`,
-          residence: { kind: 'carried' as const, placementClass: 4 }
+    const { withSessions } = await import('../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../src/damocles/title.ts');
+      const { DamoclesSession, NOVABOMB } =
+        await import('../src/damocles/session.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        encodeDamoclesSave
+      } = await import('../src/damocles/save.ts');
+      const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      const saved = (await create(content)).captureResume();
+      const sideboard = 84;
+      const snapshot = {
+        ...saved,
+        carried: [`object-slot-${sideboard}`],
+        headCommands: {
+          ...saved.headCommands,
+          box: { from: sideboard, fromItem: null, steps: 0, to: sideboard },
+          open: { index: 0, item: 0, slot: sideboard }
         },
-        {
-          instance: NOVABOMB,
-          residence: {
-            body: 'body-29',
-            kind: 'surface' as const,
-            placementClass: 1,
-            position: { x: 0, y: 0, z: 0 }
+        residence: [
+          ...saved.residence,
+          {
+            instance: `object-slot-${sideboard}`,
+            residence: { kind: 'carried' as const, placementClass: 4 }
+          },
+          {
+            instance: NOVABOMB,
+            residence: {
+              body: 'body-29',
+              kind: 'surface' as const,
+              placementClass: 1,
+              position: { x: 0, y: 0, z: 0 }
+            }
           }
-        }
-      ],
-      script: {
-        ...saved.script,
-        gameplay: {
-          ...saved.script.gameplay,
-          assignmentCredits: 10_000_000,
-          carried: [38]
-        }
-      },
-      stackBytes: stackBytesUnder(saved.stackBytes!, [sideboard]),
-      switches: 0x70
-    };
-    return encodeDamoclesSave({
-      identity: damoclesSaveIdentity(
-        content.catalogue,
-        content.presentationSha256
-      ),
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      snapshot,
-      where: 'ERIS'
+        ],
+        script: {
+          ...saved.script,
+          gameplay: {
+            ...saved.script.gameplay,
+            assignmentCredits: 10_000_000,
+            carried: [38]
+          }
+        },
+        stackBytes: stackBytesUnder(saved.stackBytes!, [sideboard]),
+        switches: 0x70
+      };
+      return encodeDamoclesSave({
+        identity: damoclesSaveIdentity(
+          content.catalogue,
+          content.presentationSha256
+        ),
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot,
+        where: 'ERIS'
+      });
     });
   });
   await page.addInitScript(

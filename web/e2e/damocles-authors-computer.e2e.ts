@@ -12,72 +12,74 @@ const seated = async (page: Page): Promise<void> => {
     timeout: 20_000
   });
   const encoded = await page.evaluate(async () => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    const pose = 'dion-transporter';
-    let session = new DamoclesSession(content);
-    if (session.switchToPose(pose).kind !== 'switched') {
-      throw new Error(`no ${pose}`);
-    }
-    await DamoclesSession.prepare(content, {
-      ...session.captureResume(),
-      structure: null
-    });
-    session = new DamoclesSession(content);
-    if (session.switchToPose(pose).kind !== 'switched') {
-      throw new Error(`no ${pose}`);
-    }
-    const saved = session.captureResume();
-    // Seated, the Pose moves to the chair, so the structure is bound afresh from there.
-    const { structure: _, ...rest } = saved;
-    const snapshot = {
-      ...rest,
-      carried: ['object-slot-101'],
-      occupancy: { instance: 'object-slot-14', kind: 'aboard' as const },
-      residence: [
-        ...saved.residence,
-        {
-          instance: 'object-slot-101',
-          residence: { kind: 'carried' as const, placementClass: 4 }
+    const { withSessions } = await import('../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../src/damocles/title.ts');
+      const { DamoclesSession } = await import('../src/damocles/session.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        encodeDamoclesSave
+      } = await import('../src/damocles/save.ts');
+      const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      const pose = 'dion-transporter';
+      let session = await create(content);
+      if (session.switchToPose(pose).kind !== 'switched') {
+        throw new Error(`no ${pose}`);
+      }
+      await DamoclesSession.prepare(content, {
+        ...session.captureResume(),
+        structure: null
+      });
+      session = await create(content);
+      if (session.switchToPose(pose).kind !== 'switched') {
+        throw new Error(`no ${pose}`);
+      }
+      const saved = session.captureResume();
+      // Seated, the Pose moves to the chair, so the structure is bound afresh from there.
+      const { structure: _, ...rest } = saved;
+      const snapshot = {
+        ...rest,
+        carried: ['object-slot-101'],
+        occupancy: { instance: 'object-slot-14', kind: 'aboard' as const },
+        residence: [
+          ...saved.residence,
+          {
+            instance: 'object-slot-101',
+            residence: { kind: 'carried' as const, placementClass: 4 }
+          },
+          {
+            instance: 'object-slot-14',
+            residence: { kind: 'occupied' as const, placementClass: 4 }
+          }
+        ],
+        script: {
+          ...saved.script,
+          gameplay: {
+            ...saved.script.gameplay,
+            assignmentCredits: 10_000_000,
+            carried: [38]
+          }
         },
-        {
-          instance: 'object-slot-14',
-          residence: { kind: 'occupied' as const, placementClass: 4 }
-        }
-      ],
-      script: {
-        ...saved.script,
-        gameplay: {
-          ...saved.script.gameplay,
-          assignmentCredits: 10_000_000,
-          carried: [38]
-        }
-      },
-      stackBytes: stackBytesUnder(saved.stackBytes!, [101])
-    };
-    return encodeDamoclesSave({
-      identity: damoclesSaveIdentity(
-        content.catalogue,
-        content.presentationSha256
-      ),
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      // A session seats the player and writes the craft words a record aboard carries.
-      snapshot: new DamoclesSession(
-        content,
-        snapshot as unknown as typeof saved
-      ).captureResume(),
-      where: 'DION'
+        stackBytes: stackBytesUnder(saved.stackBytes!, [101])
+      };
+      return encodeDamoclesSave({
+        identity: damoclesSaveIdentity(
+          content.catalogue,
+          content.presentationSha256
+        ),
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        // A session seats the player and writes the craft words a record aboard carries.
+        snapshot: (
+          await create(content, snapshot as unknown as typeof saved)
+        ).captureResume(),
+        where: 'DION'
+      });
     });
   });
   await page.addInitScript(

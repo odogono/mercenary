@@ -97,12 +97,12 @@ describe('Damocles aboard', () => {
     };
   });
 
-  test('on foot there is no pass to draw between', () => {
-    expect(new DamoclesSession(content).passPhase()).toBeNull();
+  test('on foot there is no pass to draw between', async () => {
+    expect((await DamoclesSession.create(content)).passPhase()).toBeNull();
   });
 
-  test('aboard, counts a craft pass every four ticks', () => {
-    const session = launchedIntoSpace(content, saved => saved);
+  test('aboard, counts a craft pass every four ticks', async () => {
+    const session = await launchedIntoSpace(content, saved => saved);
     const ticks = content.doc.time.ticksPerPass;
     let last = session.passPhase()!;
     let passes = 0;
@@ -121,9 +121,9 @@ describe('Damocles aboard', () => {
     expect(passes).toBe((4 * content.doc.time.vblHertz) / ticks);
   });
 
-  test('reading the phase leaves the Save byte-identical', () => {
-    const read = launchedIntoSpace(content, saved => saved);
-    const unread = launchedIntoSpace(content, saved => saved);
+  test('reading the phase leaves the Save byte-identical', async () => {
+    const read = await launchedIntoSpace(content, saved => saved);
+    const unread = await launchedIntoSpace(content, saved => saved);
     for (let step = 0; step < 120; step += 1) {
       read.advance(STEP);
       read.passPhase(STEP / 2);

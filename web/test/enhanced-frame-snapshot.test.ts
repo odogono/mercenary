@@ -90,10 +90,10 @@ const digest = (plan: EnhancedFramePlan): string => {
   return hash.digest('hex');
 };
 
-const frames = (): Record<string, string> => {
+const frames = async (): Promise<Record<string, string>> => {
   const found: Record<string, string> = {};
   for (const arrival of content.poses.poses) {
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     if (session.switchToPose(arrival.id).kind !== 'switched') {
       continue;
     }
@@ -142,7 +142,7 @@ describe('the Damocles Enhanced frame', () => {
   test.skipIf(!onRecordingLibm)(
     'is unchanged at every arrival Pose',
     async () => {
-      const found = frames();
+      const found = await frames();
       expect(Object.keys(found).length).toBeGreaterThan(0);
       if (process.env['UPDATE_ENHANCED_SNAPSHOT'] === '1') {
         await Bun.write(FIXTURE, `${JSON.stringify(found, null, 2)}\n`);

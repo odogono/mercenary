@@ -16,71 +16,74 @@ const withTheBook = async (page: Page, bookPage: number): Promise<void> => {
     timeout: 20_000
   });
   const encoded = await page.evaluate(async pageIndex => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    let session = new DamoclesSession(content);
-    const pose = 'gaea-ur-city-4-2';
-    if (session.switchToPose(pose).kind !== 'switched') {
-      throw new Error(`no ${pose}`);
-    }
-    await DamoclesSession.prepare(content, {
-      ...session.captureResume(),
-      structure: null
-    });
-    session = new DamoclesSession(content);
-    if (session.switchToPose(pose).kind !== 'switched') {
-      throw new Error(`no ${pose}`);
-    }
-    const saved = session.captureResume();
-    if (saved.stackBytes === undefined) {
-      throw new Error('the captured Resume has no Carried Stack bytes');
-    }
-    const carried = ['object-slot-131', 'object-slot-95'];
-    const snapshot = {
-      ...saved,
-      carried,
-      headCommands: {
-        ...saved.headCommands,
-        box: { from: 131, fromItem: null, steps: 0, to: 131 },
-        open: { index: pageIndex, item: pageIndex, slot: 131 }
-      },
-      residence: [
-        ...saved.residence,
-        ...carried.map(instance => ({
-          instance,
-          residence: { kind: 'carried' as const, placementClass: 4 }
-        }))
-      ],
-      script: {
-        ...saved.script,
-        gameplay: {
-          ...saved.script.gameplay,
-          assignmentCredits: 10_000_000,
-          carried: [38]
-        }
-      },
-      // The Carried Stack's bytes stand under the carried slots, or the Resume is refused.
-      stackBytes: stackBytesUnder(saved.stackBytes, [131, 95])
-    };
-    return encodeDamoclesSave({
-      identity: damoclesSaveIdentity(
-        content.catalogue,
-        content.presentationSha256
-      ),
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      snapshot,
-      where: 'GAEA'
+    const { withSessions } = await import('../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../src/damocles/title.ts');
+      const { DamoclesSession } = await import('../src/damocles/session.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        encodeDamoclesSave
+      } = await import('../src/damocles/save.ts');
+      const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      let session = await create(content);
+      const pose = 'gaea-ur-city-4-2';
+      if (session.switchToPose(pose).kind !== 'switched') {
+        throw new Error(`no ${pose}`);
+      }
+      await DamoclesSession.prepare(content, {
+        ...session.captureResume(),
+        structure: null
+      });
+      session = await create(content);
+      if (session.switchToPose(pose).kind !== 'switched') {
+        throw new Error(`no ${pose}`);
+      }
+      const saved = session.captureResume();
+      if (saved.stackBytes === undefined) {
+        throw new Error('the captured Resume has no Carried Stack bytes');
+      }
+      const carried = ['object-slot-131', 'object-slot-95'];
+      const snapshot = {
+        ...saved,
+        carried,
+        headCommands: {
+          ...saved.headCommands,
+          box: { from: 131, fromItem: null, steps: 0, to: 131 },
+          open: { index: pageIndex, item: pageIndex, slot: 131 }
+        },
+        residence: [
+          ...saved.residence,
+          ...carried.map(instance => ({
+            instance,
+            residence: { kind: 'carried' as const, placementClass: 4 }
+          }))
+        ],
+        script: {
+          ...saved.script,
+          gameplay: {
+            ...saved.script.gameplay,
+            assignmentCredits: 10_000_000,
+            carried: [38]
+          }
+        },
+        // The Carried Stack's bytes stand under the carried slots, or the Resume is refused.
+        stackBytes: stackBytesUnder(saved.stackBytes, [131, 95])
+      };
+      return encodeDamoclesSave({
+        identity: damoclesSaveIdentity(
+          content.catalogue,
+          content.presentationSha256
+        ),
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot,
+        where: 'GAEA'
+      });
     });
   }, bookPage);
   await page.addInitScript(

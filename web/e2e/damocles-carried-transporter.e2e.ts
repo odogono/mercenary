@@ -17,56 +17,58 @@ test('a carried Transporter’s digit hops into VOID’s room, and the ring hops
     timeout: 20_000
   });
   const encoded = await page.evaluate(async () => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    const session = new DamoclesSession(content);
-    if (session.switchToPose('eris-transporter-11-8').kind !== 'switched') {
-      throw new Error('no eris-transporter-11-8');
-    }
-    const saved = session.captureResume();
-    // Slot 69, the Floor 10 Transporter at Capital City 11-08, as the session draws it.
-    const slot69 = { x: 4_945_724, y: 1100, z: 8_944_934 };
-    const instance = content.catalogue.instances.find(
-      item => item.id === 'object-slot-66'
-    )!;
-    const snapshot = {
-      ...saved,
-      carried: ['object-slot-66', ...saved.carried],
-      pose: {
-        ...saved.pose,
-        position: { x: slot69.x, y: slot69.y + 63, z: slot69.z }
-      },
-      residence: [
-        ...saved.residence.filter(item => item.instance !== instance.id),
-        {
-          instance: instance.id,
-          residence: {
-            kind: 'carried' as const,
-            placementClass: instance.placementClass ?? 0
+    const { withSessions } = await import('../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../src/damocles/title.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        encodeDamoclesSave
+      } = await import('../src/damocles/save.ts');
+      const { stackBytesUnder } = await import('../src/damocles/stackBytes.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
+      });
+      const session = await create(content);
+      if (session.switchToPose('eris-transporter-11-8').kind !== 'switched') {
+        throw new Error('no eris-transporter-11-8');
+      }
+      const saved = session.captureResume();
+      // Slot 69, the Floor 10 Transporter at Capital City 11-08, as the session draws it.
+      const slot69 = { x: 4_945_724, y: 1100, z: 8_944_934 };
+      const instance = content.catalogue.instances.find(
+        item => item.id === 'object-slot-66'
+      )!;
+      const snapshot = {
+        ...saved,
+        carried: ['object-slot-66', ...saved.carried],
+        pose: {
+          ...saved.pose,
+          position: { x: slot69.x, y: slot69.y + 63, z: slot69.z }
+        },
+        residence: [
+          ...saved.residence.filter(item => item.instance !== instance.id),
+          {
+            instance: instance.id,
+            residence: {
+              kind: 'carried' as const,
+              placementClass: instance.placementClass ?? 0
+            }
           }
-        }
-      ],
-      stackBytes: stackBytesUnder(saved.stackBytes!, [66])
-    };
-    return encodeDamoclesSave({
-      identity: damoclesSaveIdentity(
-        content.catalogue,
-        content.presentationSha256
-      ),
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      snapshot,
-      where: 'ERIS'
+        ],
+        stackBytes: stackBytesUnder(saved.stackBytes!, [66])
+      };
+      return encodeDamoclesSave({
+        identity: damoclesSaveIdentity(
+          content.catalogue,
+          content.presentationSha256
+        ),
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot,
+        where: 'ERIS'
+      });
     });
   });
   await page.addInitScript(

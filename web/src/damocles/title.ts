@@ -49,12 +49,9 @@ const labelled = <T>(pathname: string, read: () => T): T => {
 ///
 /// Loads only Damocles's Data Payload and its authored presentation, never Targ's; a visit to
 /// `/damocles` costs a Targ player nothing and the other way round.
-export const damoclesTitle: TitleRuntime<
-  DamoclesSnapshot,
-  DamoclesContent,
-  DamoclesSaveSnapshot
-> = {
-  create: (content, restore) => new DamoclesSession(content, restore),
+export const damoclesTitle = {
+  create: (content, restore?: DamoclesSaveSnapshot) =>
+    DamoclesSession.create(content, restore),
   load: async fetch => {
     // The Catalogue is its shared document and one file per Model (ADR 0048). Only the
     // document is read here; Models are read by id as a Body needs them.
@@ -126,4 +123,8 @@ export const damoclesTitle: TitleRuntime<
     damoclesPanelViewModel(snapshot, content.doc),
   slug: 'damocles',
   storage: titleStorageKeys('damocles')
-};
+} satisfies TitleRuntime<
+  DamoclesSnapshot,
+  DamoclesContent,
+  DamoclesSaveSnapshot
+>;

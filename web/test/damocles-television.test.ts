@@ -49,8 +49,8 @@ beforeAll(async () => {
 const TV_CONTROL = 'object-slot-93';
 
 /// A player at the spaceport carrying the TV CONTROL, its panel open and at rest.
-const holding = (): DamoclesSession => {
-  const saved = new DamoclesSession(content).captureResume();
+const holding = async (): Promise<DamoclesSession> => {
+  const saved = (await DamoclesSession.create(content)).captureResume();
   const snapshot: DamoclesSaveSnapshot = {
     ...saved,
     carried: [TV_CONTROL],
@@ -62,7 +62,7 @@ const holding = (): DamoclesSession => {
       }
     ]
   };
-  const session = new DamoclesSession(content, snapshot);
+  const session = await DamoclesSession.create(content, snapshot);
   expect(session.headCommand('open').kind).toBe('opened');
   for (let vbl = 0; vbl < TRANSITION_VBLS; vbl += 1) {
     session.advance(1 / 50);
@@ -77,8 +77,8 @@ const passes = (session: DamoclesSession, count: number) =>
   );
 
 describe('the TV CONTROL', () => {
-  test('opens its switch panel, and + and - set and clear bit 0', () => {
-    const session = holding();
+  test('opens its switch panel, and + and - set and clear bit 0', async () => {
+    const session = await holding();
     expect(centreBoxView(session.snapshot.centreBox).panel).toMatchObject({
       item: 'OFF',
       kind: 'switch',
@@ -91,8 +91,8 @@ describe('the TV CONTROL', () => {
     expect(session.snapshot.switches).toBe(0);
   });
 
-  test('fades the television in a step a pass while it is on, and out while it is off', () => {
-    const session = holding();
+  test('fades the television in a step a pass while it is on, and out while it is off', async () => {
+    const session = await holding();
     session.headCommand('next');
     const entries: number[] = [];
     for (let pass = 0; pass < 6; pass += 1) {
@@ -128,8 +128,8 @@ describe('the TV CONTROL', () => {
     );
   });
 
-  test('a Save keeps the switch on', () => {
-    const session = holding();
+  test('a Save keeps the switch on', async () => {
+    const session = await holding();
     session.headCommand('next');
     const identity = damoclesSaveIdentity(content.catalogue, 'test');
     const decoded = decodeDamoclesSave(

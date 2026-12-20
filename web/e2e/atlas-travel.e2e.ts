@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { ready } from './damocles-play.ts';
 
@@ -357,6 +357,16 @@ test('an open pin menu survives destination availability loading', async ({
   await expect(page.locator('#pin-menu')).toBeVisible();
 });
 
+const observeTemporarySession = (page: Page) =>
+  page.evaluate(async () => {
+    const { DamoclesSession } = await import('../src/damocles/session.ts');
+    const close = DamoclesSession.prototype.close;
+    DamoclesSession.prototype.close = async function () {
+      await close.call(this);
+      document.documentElement.dataset['worldClosed'] = 'yes';
+    };
+  });
+
 test('dragging the player travels to the drop point without panning the map', async ({
   page
 }) => {
@@ -367,6 +377,7 @@ test('dragging the player travels to the drop point without panning the map', as
   await page.locator('#menu-atlas').click();
   const player = page.locator('#atlas-player');
   await expect(player).toBeVisible();
+  await observeTemporarySession(page);
   const box = (await player.boundingBox())!;
   const map = (await page.locator('#range-body').boundingBox())!;
   const atlasUrl = page.url();
@@ -384,6 +395,10 @@ test('dragging the player travels to the drop point without panning the map', as
   await page.mouse.up();
   await expect(page.locator('#pin-status')).toContainText(
     'Player position updated'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-world-closed',
+    'yes'
   );
   await expect(page).toHaveURL(atlasUrl);
   expect((await player.boundingBox())!.x).toBeCloseTo(box.x + 20, 1);
@@ -471,43 +486,67 @@ for (const cancellation of ['Escape', 'outside', 'pointercancel']) {
   });
 }
 
-test('a failed player drag save keeps the Atlas and original position intact', async ({
-  page
-}) => {
-  await page.goto('/damocles');
-  await ready(page);
-  await page.keyboard.press('Escape');
-  await page.locator('#menu-atlas').click();
-  const player = page.locator('#atlas-player');
-  await expect(player).toBeVisible();
-  const box = (await player.boundingBox())!;
-  const url = page.url();
-  const original = await page.evaluate(() =>
-    localStorage.getItem('mercenary.browser-shell.damocles.session-resume.v1')
-  );
-  await page.evaluate(() => {
-    const setItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === 'mercenary.browser-shell.damocles.session-resume.v1') {
-        throw new Error('Storage full');
-      }
-      setItem.call(this, key, value);
-    };
-  });
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2, {
-    steps: 5
-  });
-  await page.mouse.up();
-  await expect(page.locator('#pin-status')).toContainText(
-    'Player move refused'
-  );
-  await expect(page).toHaveURL(url);
-  expect((await player.boundingBox())!.x).toBeCloseTo(box.x, 1);
-  expect(
-    await page.evaluate(() =>
+for (const fault of ['failed write', 'lost ownership']) {
+  test(`a player drag with ${fault} keeps the Atlas and original position intact`, async ({
+    page
+  }) => {
+    await page.goto('/damocles');
+    await ready(page);
+    await page.keyboard.press('Escape');
+    await page.locator('#menu-atlas').click();
+    const player = page.locator('#atlas-player');
+    await expect(player).toBeVisible();
+    await observeTemporarySession(page);
+    const box = (await player.boundingBox())!;
+    const url = page.url();
+    const original = await page.evaluate(() =>
       localStorage.getItem('mercenary.browser-shell.damocles.session-resume.v1')
-    )
-  ).toBe(original);
-});
+    );
+    await page.evaluate(async fault => {
+      if (fault === 'lost ownership') {
+        const { DamoclesSession } = await import('../src/damocles/session.ts');
+        const { damoclesTitle } = await import('../src/damocles/title.ts');
+        const create = DamoclesSession.create.bind(DamoclesSession);
+        DamoclesSession.create = async (...args) => {
+          const session = await create(...args);
+          await navigator.locks.request(
+            damoclesTitle.storage.lock,
+            { steal: true },
+            () => {}
+          );
+          return session;
+        };
+        return;
+      }
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'mercenary.browser-shell.damocles.session-resume.v1') {
+          throw new Error('Storage full');
+        }
+        setItem.call(this, key, value);
+      };
+    }, fault);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2, {
+      steps: 5
+    });
+    await page.mouse.up();
+    await expect(page.locator('#pin-status')).toContainText(
+      'Player move refused'
+    );
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-world-closed',
+      'yes'
+    );
+    await expect(page).toHaveURL(url);
+    expect((await player.boundingBox())!.x).toBeCloseTo(box.x, 1);
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem(
+          'mercenary.browser-shell.damocles.session-resume.v1'
+        )
+      )
+    ).toBe(original);
+  });
+}

@@ -1,3 +1,5 @@
+import { createWorld } from '@odgn/ecs/world';
+
 import {
   instanceById,
   modelSummaryById,
@@ -51,6 +53,7 @@ import { switchValue } from '../interaction/headCommands.ts';
 import type { HeadCommand } from '../interaction/index.ts';
 import { walk, type WalkRules } from '../onFoot/index.ts';
 import type { Vector3 } from '../orientation/index.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import type { TitleSession } from '../shell/title.ts';
 import {
   bodyDays,
@@ -795,6 +798,9 @@ const surfaceOriginFor = (
 /// A position on a Body as `$7AB2` holds it, masked to the surface's 28 bits (`$058F64`).
 const surfaceLong = (value: number): number => (value >>> 0) & 0x0f_ff_ff_ff;
 
+const openDamoclesWorld = () => createWorld([]);
+export type DamoclesWorld = Awaited<ReturnType<typeof openDamoclesWorld>>;
+
 /// The single owner of Damocles's Session State.
 ///
 /// Time reaches it as seconds and is stepped at no more than the shared `MAXIMUM_STEP`, so a
@@ -1031,7 +1037,38 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private headCommands: HeadCommandState;
   private scrollCounter: number;
 
-  constructor(
+  /// Construction may fail after opening the World, before a caller has a
+  /// session it could close. Keep that ownership transfer in one place.
+  protected static async construct<T>(
+    build: (world: DamoclesWorld) => T
+  ): Promise<T> {
+    const world = await openDamoclesWorld();
+    try {
+      return build(world);
+    } catch (error) {
+      await world.close().catch(reportWorldCleanupFailure);
+      throw error;
+    }
+  }
+
+  static withEngine<T>(
+    content: DamoclesContent,
+    scripting: Engine<T>,
+    restore?: DamoclesSaveSnapshot<T>
+  ): Promise<DamoclesGameplaySession<T>> {
+    return this.construct(
+      world => new DamoclesGameplaySession(world, content, scripting, restore)
+    );
+  }
+
+  private closing?: Promise<void>;
+
+  close(): Promise<void> {
+    return (this.closing ??= this.ecs.close());
+  }
+
+  protected constructor(
+    private readonly ecs: DamoclesWorld,
     content: DamoclesContent,
     scripting: Engine<S>,
     restore?: DamoclesSaveSnapshot<S>,
@@ -1355,7 +1392,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     void (async () => {
       for (const wave of waves) {
         await this.content.models.prefetch(wave);
-        if (this.surface.body.id !== body) {
+        if (this.closing || this.surface.body.id !== body) {
           return;
         }
         this.wavesLanded += 1;
@@ -6423,11 +6460,22 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 }
 
 export class DamoclesSession extends DamoclesGameplaySession<TalkRecord> {
-  constructor(
+  static create(
+    content: DamoclesContent,
+    restore?: DamoclesSaveSnapshot,
+    options?: { readonly soundPermitted?: () => boolean }
+  ): Promise<DamoclesSession> {
+    return this.construct(
+      world => new DamoclesSession(world, content, restore, options)
+    );
+  }
+
+  private constructor(
+    world: DamoclesWorld,
     content: DamoclesContent,
     restore?: DamoclesSaveSnapshot,
     options: { readonly soundPermitted?: () => boolean } = {}
   ) {
-    super(content, engine, restore, options);
+    super(world, content, engine, restore, options);
   }
 }

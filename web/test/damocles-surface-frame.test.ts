@@ -46,13 +46,13 @@ beforeAll(async () => {
 });
 
 describe('the Damocles Pose frame', () => {
-  test('restores a Save from before the frame standing at Key West across the wrap', () => {
+  test('restores a Save from before the frame standing at Key West across the wrap', async () => {
     const newton = content.surface.placements.find(
       placement => placement.id === 'eris-key-west-surface-77'
     )!;
-    const resume = new DamoclesSession(content).captureResume();
+    const resume = (await DamoclesSession.create(content)).captureResume();
     // Saved unbound, as the session before ADR 0095 left it after the short flight.
-    const restored = new DamoclesSession(content, {
+    const restored = await DamoclesSession.create(content, {
       ...resume,
       pose: {
         ...resume.pose,

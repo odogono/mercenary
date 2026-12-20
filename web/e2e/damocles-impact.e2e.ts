@@ -13,46 +13,49 @@ const nearZero = async (
     timeout: 20_000
   });
   const encoded = await page.evaluate(async poseName => {
-    const { damoclesTitle } = await import('../src/damocles/title.ts');
-    const { DamoclesSession } = await import('../src/damocles/session.ts');
-    const {
-      DAMOCLES_SAVE_SCHEMA_VERSION,
-      damoclesSaveIdentity,
-      encodeDamoclesSave
-    } = await import('../src/damocles/save.ts');
-    const content = await damoclesTitle.load(async pathname => {
-      const text = await (await fetch(pathname)).text();
-      return { text, value: JSON.parse(text) };
-    });
-    let session = new DamoclesSession(content);
-    if (poseName !== 'eris-spaceport-onfoot') {
-      const outcome = session.switchToPose(poseName);
-      if (outcome.kind !== 'switched') {
-        throw new Error(outcome.reason);
-      }
-      await DamoclesSession.prepare(content, {
-        ...session.captureResume(),
-        structure: null
+    const { withSessions } = await import('../e2e/damocles-sessions.ts');
+    return withSessions(async create => {
+      const { damoclesTitle } = await import('../src/damocles/title.ts');
+      const { DamoclesSession } = await import('../src/damocles/session.ts');
+      const {
+        DAMOCLES_SAVE_SCHEMA_VERSION,
+        damoclesSaveIdentity,
+        encodeDamoclesSave
+      } = await import('../src/damocles/save.ts');
+      const content = await damoclesTitle.load(async pathname => {
+        const text = await (await fetch(pathname)).text();
+        return { text, value: JSON.parse(text) };
       });
-      session = new DamoclesSession(content);
-      const prepared = session.switchToPose(poseName);
-      if (prepared.kind !== 'switched') {
-        throw new Error(prepared.reason);
+      let session = await create(content);
+      if (poseName !== 'eris-spaceport-onfoot') {
+        const outcome = session.switchToPose(poseName);
+        if (outcome.kind !== 'switched') {
+          throw new Error(outcome.reason);
+        }
+        await DamoclesSession.prepare(content, {
+          ...session.captureResume(),
+          structure: null
+        });
+        session = await create(content);
+        const prepared = session.switchToPose(poseName);
+        if (prepared.kind !== 'switched') {
+          throw new Error(prepared.reason);
+        }
       }
-    }
-    const snapshot = {
-      ...session.captureResume(),
-      elapsed: content.doc.time.impactDeadlineSeconds - 2
-    };
-    return encodeDamoclesSave({
-      identity: damoclesSaveIdentity(
-        content.catalogue,
-        content.presentationSha256
-      ),
-      savedAt: new Date().toISOString(),
-      schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
-      snapshot,
-      where: poseName
+      const snapshot = {
+        ...session.captureResume(),
+        elapsed: content.doc.time.impactDeadlineSeconds - 2
+      };
+      return encodeDamoclesSave({
+        identity: damoclesSaveIdentity(
+          content.catalogue,
+          content.presentationSha256
+        ),
+        savedAt: new Date().toISOString(),
+        schemaVersion: DAMOCLES_SAVE_SCHEMA_VERSION,
+        snapshot,
+        where: poseName
+      });
     });
   }, pose);
   await page.addInitScript(

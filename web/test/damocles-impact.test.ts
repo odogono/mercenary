@@ -37,16 +37,16 @@ beforeAll(async () => {
   };
 });
 
-const beforeImpact = (
+const beforeImpact = async (
   body: 'gaea-ur-city-4-2' | 'eris-spaceport-onfoot',
   accepted = false
 ) => {
-  const first = new DamoclesSession(content);
+  const first = await DamoclesSession.create(content);
   if (body !== 'eris-spaceport-onfoot') {
     expect(first.switchToPose(body)).toEqual({ kind: 'switched', pose: body });
   }
   const saved = first.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     elapsed: content.doc.time.impactDeadlineSeconds - 2,
     script: {
@@ -61,8 +61,8 @@ const beforeImpact = (
 };
 
 describe('zero on the Damocles impact clock', () => {
-  test('destroys ERIS and DAMOCLES once and runs the accepted too-late script', () => {
-    const session = beforeImpact('gaea-ur-city-4-2', true);
+  test('destroys ERIS and DAMOCLES once and runs the accepted too-late script', async () => {
+    const session = await beforeImpact('gaea-ur-city-4-2', true);
     session.advance(3);
     const saved = session.captureResume();
     expect(saved.destroyedBodies).toEqual(['body-29', 'body-11']);
@@ -81,7 +81,7 @@ describe('zero on the Damocles impact clock', () => {
       presentedText(content.strings, 'script15-inline-1')!
     );
     expect(session.snapshot.screen.dead).toBe(false);
-    const restored = new DamoclesSession(content, saved);
+    const restored = await DamoclesSession.create(content, saved);
     restored.advance(1);
     expect(restored.captureResume().destroyedBodies).toEqual([
       'body-29',
@@ -104,13 +104,13 @@ describe('zero on the Damocles impact clock', () => {
     });
     expect(decoded.snapshot.destroyedBodies).toEqual(['body-29', 'body-11']);
     expect(decoded.snapshot.impactPassed).toBe(true);
-    const afterLoad = new DamoclesSession(content, decoded.snapshot);
+    const afterLoad = await DamoclesSession.create(content, decoded.snapshot);
     afterLoad.advance(1);
     expect(afterLoad.captureResume().destroyedBodies).toHaveLength(2);
   });
 
-  test('kills a player standing on ERIS and names the Body VOID', () => {
-    const session = beforeImpact('eris-spaceport-onfoot');
+  test('kills a player standing on ERIS and names the Body VOID', async () => {
+    const session = await beforeImpact('eris-spaceport-onfoot');
     session.advance(3);
     expect(session.captureResume().destroyedBodies).toEqual([
       'body-29',
@@ -128,8 +128,8 @@ describe('zero on the Damocles impact clock', () => {
     expect(session.snapshot.elapsed).toBe(stopped);
   });
 
-  test('runs the unaccepted too-late branch without a reward', () => {
-    const session = beforeImpact('gaea-ur-city-4-2');
+  test('runs the unaccepted too-late branch without a reward', async () => {
+    const session = await beforeImpact('gaea-ur-city-4-2');
     session.advance(6);
     expect(session.line).toBe(
       presentedText(content.strings, 'script15-inline-6')!

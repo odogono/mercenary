@@ -1,4 +1,6 @@
-import { beforeAll, describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, spyOn, test } from 'bun:test';
+
+import { World } from '@odgn/ecs/world';
 
 import { modelPath, type AssembledCatalogue } from '../src/catalogue/data.ts';
 import { ModelStore } from '../src/catalogue/modelStore.ts';
@@ -75,7 +77,7 @@ describe('a Body read progressively', () => {
       await gate;
       return readPayloadJson(path);
     });
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     session.advance(0);
     expect(session.snapshot.surface.placements).toEqual([]);
     expect(session.snapshot.surface.islands.length).toBeGreaterThan(0);
@@ -83,7 +85,7 @@ describe('a Body read progressively', () => {
     release();
     await landed(session, content);
     expect(placementIds(session)).toEqual(
-      placementIds(new DamoclesSession(whole))
+      placementIds(await DamoclesSession.create(whole))
     );
   });
 
@@ -94,7 +96,7 @@ describe('a Body read progressively', () => {
       reads.push(path);
       return readPayloadJson(path);
     });
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     await landed(session, content);
     reads.length = 0;
     expect(session.switchToPose('gaea-ur-city-4-2').kind).toBe('switched');
@@ -127,12 +129,12 @@ describe('a Body read progressively', () => {
         ? Promise.reject(new Error('HTTP 404'))
         : readPayloadJson(path)
     );
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     await landed(session, content);
     const drawn = placementIds(session);
     expect(drawn).not.toContain('eris-surface-87');
     expect(drawn.length).toBe(
-      placementIds(new DamoclesSession(whole)).filter(
+      placementIds(await DamoclesSession.create(whole)).filter(
         id =>
           catalogue.instances.find(instance => instance.id === id)!.model !==
           spaceport.model
@@ -144,7 +146,7 @@ describe('a Body read progressively', () => {
 describe('an arrival above Floor 0 read progressively', () => {
   test('waits unbound for its structure and its Floor, then lands on Floor 10', async () => {
     const content = reading();
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     await landed(session, content);
     expect(session.switchToPose('vesta-transporter').kind).toBe('switched');
     // Nothing of Vesta is in hand yet, so nothing binds, and in particular not Floor 0.
@@ -167,18 +169,24 @@ describe('an arrival above Floor 0 read progressively', () => {
 
 describe('a restore read progressively', () => {
   test('binds its saved structure once prepared, on another Body', async () => {
-    const away = new DamoclesSession(whole);
+    const away = await DamoclesSession.create(whole);
     expect(away.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
     const saved = away.captureResume();
     expect(saved.structure).not.toBeNull();
 
-    expect(() => new DamoclesSession(reading(), saved)).toThrow(
-      'saved structure does not match the current cell'
-    );
+    const close = spyOn(World.prototype, 'close');
+    try {
+      await expect(DamoclesSession.create(reading(), saved)).rejects.toThrow(
+        'saved structure does not match the current cell'
+      );
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      close.mockRestore();
+    }
 
     const content = reading();
     await DamoclesSession.prepare(content, saved);
-    const restored = new DamoclesSession(content, saved);
+    const restored = await DamoclesSession.create(content, saved);
     expect(restored.snapshot.structure?.instanceId).toBe(
       saved.structure!.instanceId
     );

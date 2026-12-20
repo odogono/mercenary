@@ -1,4 +1,4 @@
-import { reportWorldCleanupFailure } from '../session/index.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 
 /// ADR 0105. Only the current request can publish a candidate. A tab can
 /// lose and regain ownership during one await, so checking the lock alone

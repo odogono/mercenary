@@ -188,7 +188,7 @@ describe('the frame clock', () => {
     const doc = readErisPresentation(
       await Bun.file('damocles/eris.json').json()
     );
-    const session = new DamoclesSession({
+    const session = await DamoclesSession.create({
       catalogue,
       doc,
       documents: await damoclesDocuments(),

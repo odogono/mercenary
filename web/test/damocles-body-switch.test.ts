@@ -62,10 +62,10 @@ beforeAll(async () => {
 /// The position comes from the session's own Session Snapshot, so it is the recovered placement
 /// rather than a number this suite chose. Rebuilding through `captureResume` is the same idiom
 /// the take/drop suite uses; nothing here moves the object.
-const standingAt = (
+const standingAt = async (
   session: DamoclesSession,
   instance: string
-): DamoclesSession => {
+): Promise<DamoclesSession> => {
   const resident = session.snapshot.residents.find(
     item => item.id === instance
   );
@@ -73,7 +73,7 @@ const standingAt = (
     throw new Error(`${instance} is not drawn`);
   }
   const saved = session.captureResume();
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...saved,
     pose: {
       ...saved.pose,
@@ -171,8 +171,8 @@ describe('addressing a Pose', () => {
 });
 
 describe('the authored body switch', () => {
-  test('moves Body, Pose and workspace binding together', () => {
-    const session = new DamoclesSession(content);
+  test('moves Body, Pose and workspace binding together', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.snapshot.pose.body).toBe('body-11');
     expect(session.switchToPose('vesta-parliament-4-6')).toEqual({
       kind: 'switched',
@@ -186,9 +186,9 @@ describe('the authored body switch', () => {
     expect(session.snapshot.cell).toEqual({ x: 4, z: 6 });
   });
 
-  test('a declined switch leaves the session untouched', () => {
+  test('a declined switch leaves the session untouched', async () => {
     for (const name of ['tharsis', 'vesta', 'damocles', 'object-slot-183']) {
-      const session = new DamoclesSession(content);
+      const session = await DamoclesSession.create(content);
       const before = JSON.stringify(comparable(session.captureResume()));
       const outcome = session.switchToPose(name);
       expect(outcome.kind).toBe('declined');
@@ -196,8 +196,8 @@ describe('the authored body switch', () => {
     }
   });
 
-  test('declines name the reason', () => {
-    const session = new DamoclesSession(content);
+  test('declines name the reason', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.switchToPose('tharsis')).toEqual({
       kind: 'declined',
       reason: "no Body or Pose named 'tharsis'"
@@ -213,10 +213,10 @@ describe('the authored body switch', () => {
     );
   });
 
-  test('does not touch the Carried Stack, residence or the Damocles Script', () => {
-    const opened = new DamoclesSession(content);
+  test('does not touch the Carried Stack, residence or the Damocles Script', async () => {
+    const opened = await DamoclesSession.create(content);
     opened.teleportToCell(7, 8);
-    const session = standingAt(opened, 'object-slot-183');
+    const session = await standingAt(opened, 'object-slot-183');
     expect(session.take().kind).toBe('took');
     const carried = [...session.snapshot.carried];
     expect(carried).toEqual(['object-slot-183']);
@@ -237,10 +237,10 @@ describe('the authored body switch', () => {
     );
   });
 
-  test('names the Body it reached, everywhere a location is put into words', () => {
+  test('names the Body it reached, everywhere a location is put into words', async () => {
     // The console `where`, the Session Resume and the Save slot line all go through
     // `damoclesWhere`, which used to spell ERIS whatever Body the player stood on.
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     expect(session.snapshot.bodyName).toBe('ERIS');
     expect(damoclesWhere(session.snapshot)).toBe('ERIS 07-08');
     expect(session.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
@@ -252,8 +252,8 @@ describe('the authored body switch', () => {
     expect(damoclesWhere(session.snapshot)).toBe('GAEA 04-02');
   });
 
-  test('a Body never visited has no session state', () => {
-    const session = new DamoclesSession(content);
+  test('a Body never visited has no session state', async () => {
+    const session = await DamoclesSession.create(content);
     expect(session.captureResume().residence).toEqual([]);
     session.switchToPose('dion-2-3');
     // Residence materialises lazily: the Catalogue is the authority for everything unmoved, so
@@ -263,13 +263,13 @@ describe('the authored body switch', () => {
 });
 
 describe('an arrival Pose lands on its captured Floor', () => {
-  test('the Vesta and Eris transporter captures land on Floor 10 at their own height', () => {
+  test('the Vesta and Eris transporter captures land on Floor 10 at their own height', async () => {
     // `$7AA4` is 10 in both captures: storey 317 at Vesta, 110 at Eris (#505).
     for (const [name, structure, y] of [
       ['vesta-transporter', 'vesta-surface-64', 3233],
       ['eris-transporter-11-8', 'eris-surface-8b', 1163]
     ] as const) {
-      const session = new DamoclesSession(content);
+      const session = await DamoclesSession.create(content);
       expect(session.switchToPose(name).kind).toBe('switched');
       expect(session.snapshot.structure).toMatchObject({
         floor: 10,
@@ -280,7 +280,7 @@ describe('an arrival Pose lands on its captured Floor', () => {
     }
   });
 
-  test('an upper-Floor Pose stands in the region its capture held', () => {
+  test('an upper-Floor Pose stands in the region its capture held', async () => {
     // `$7AFC`, the region the queue assembler reads, in each capture above Floor 0. The port
     // draws an upper Floor in the frame of the instance that binds it (#531): at Eris 11,8
     // Floor 10 the instance is 3x3 and the Floor's own slot 1x1, and read at its own scale the
@@ -294,7 +294,7 @@ describe('an arrival Pose lands on its captured Floor', () => {
       ['logos-transporter', 4, 10],
       ['pan', 1, 3]
     ] as const) {
-      const session = new DamoclesSession(content);
+      const session = await DamoclesSession.create(content);
       expect(session.switchToPose(name).kind).toBe('switched');
       const structure = session.snapshot.structure!;
       expect(structure.floor).toBe(floor);
@@ -302,17 +302,17 @@ describe('an arrival Pose lands on its captured Floor', () => {
     }
   });
 
-  test('every admitted Pose lands on the Floor its capture stood on', () => {
+  test('every admitted Pose lands on the Floor its capture stood on', async () => {
     for (const pose of admittedPoses(poses)) {
-      const session = new DamoclesSession(content);
+      const session = await DamoclesSession.create(content);
       expect(session.switchToPose(pose.id).kind).toBe('switched');
       expect(session.snapshot.structure?.floor ?? 0).toBe(pose.floor);
       expect(session.snapshot.pose.position.y).toBe(pose.position.y);
     }
   });
 
-  test('a Floor the structure in its cell does not bind is declined', () => {
-    const session = new DamoclesSession({
+  test('a Floor the structure in its cell does not bind is declined', async () => {
+    const session = await DamoclesSession.create({
       ...content,
       poses: {
         ...poses,
@@ -337,12 +337,12 @@ describe('the cross-body trace', () => {
       catalogue,
       content.presentationSha256
     );
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
 
     // Stand on Vesta and drop something there.
     expect(session.switchToPose('vesta-parliament-4-6').kind).toBe('switched');
     const vestaKey = 'object-slot-92';
-    const dropped = new DamoclesSession(content, {
+    const dropped = await DamoclesSession.create(content, {
       ...session.captureResume(),
       carried: [vestaKey],
       residence: [
@@ -369,7 +369,7 @@ describe('the cross-body trace', () => {
     // Switch to Eris and take the limo key there.
     expect(dropped.switchToPose('eris-spaceport-onfoot').kind).toBe('switched');
     dropped.teleportToCell(7, 8);
-    const onEris = standingAt(dropped, 'object-slot-183');
+    const onEris = await standingAt(dropped, 'object-slot-183');
     expect(onEris.take().kind).toBe('took');
     expect(onEris.snapshot.carried).toEqual(['object-slot-183']);
 
@@ -404,8 +404,8 @@ describe('the cross-body trace', () => {
     });
     const sessions = [
       onEris,
-      new DamoclesSession(content, decoded.snapshot),
-      new DamoclesSession(content, fresh.snapshot),
+      await DamoclesSession.create(content, decoded.snapshot),
+      await DamoclesSession.create(content, fresh.snapshot),
       resumed.session
     ];
     for (const current of sessions) {
@@ -438,12 +438,12 @@ describe('the cross-body trace', () => {
 });
 
 describe('a Save names a Body an admitted Pose or a landing reaches', () => {
-  test('a Body neither anchors is refused, and one only a landing reaches is not (#567)', () => {
+  test('a Body neither anchors is refused, and one only a landing reaches is not (#567)', async () => {
     const identity = damoclesSaveIdentity(
       catalogue,
       content.presentationSha256
     );
-    const session = new DamoclesSession(content);
+    const session = await DamoclesSession.create(content);
     const snapshot = session.captureResume();
     const on = (body: string, where: string) => ({
       identity,
@@ -558,8 +558,8 @@ describe('the Session Snapshot publishes the workspace it stands on', () => {
   // Counts include the line records' strokes, four triangles a segment (#806), and leave out
   // objects past their reach, one cell on any axis by default (#817).
   for (const arrival of arrivals) {
-    test(`${arrival.pose} draws its own Body's workspace`, () => {
-      const session = new DamoclesSession(content);
+    test(`${arrival.pose} draws its own Body's workspace`, async () => {
+      const session = await DamoclesSession.create(content);
       if (arrival.pose !== 'eris-spaceport-onfoot') {
         expect(session.switchToPose(arrival.pose).kind).toBe('switched');
       }
@@ -609,12 +609,12 @@ describe('the Session Snapshot publishes the workspace it stands on', () => {
     });
   }
 
-  test('a Save restored onto another Body publishes that Body’s workspace', () => {
+  test('a Save restored onto another Body publishes that Body’s workspace', async () => {
     const identity = damoclesSaveIdentity(
       catalogue,
       content.presentationSha256
     );
-    const away = new DamoclesSession(content);
+    const away = await DamoclesSession.create(content);
     expect(away.switchToPose('dion-2-3').kind).toBe('switched');
     const decoded = decodeDamoclesSave(
       encodeDamoclesSave({
@@ -629,7 +629,8 @@ describe('the Session Snapshot publishes the workspace it stands on', () => {
     );
     // The restore path builds its surface in the constructor rather than through a switch, so
     // it is asserted separately: this is the boot the browser performs on a resumed session.
-    const restored = new DamoclesSession(content, decoded.snapshot).snapshot;
+    const restored = (await DamoclesSession.create(content, decoded.snapshot))
+      .snapshot;
     expect(restored.surface.body.id).toBe('body-4');
     expect(restored.surface.grid.origin).toEqual(
       away.snapshot.surface.grid.origin
@@ -648,9 +649,9 @@ describe('the Session Snapshot publishes the workspace it stands on', () => {
 
 describe('Atlas Travel', () => {
   test('travels to exact fractional Body Coordinates and preserves session continuity', async () => {
-    const opened = new DamoclesSession(content);
+    const opened = await DamoclesSession.create(content);
     opened.teleportToCell(7, 8);
-    const session = standingAt(opened, 'object-slot-183');
+    const session = await standingAt(opened, 'object-slot-183');
     expect(session.take().kind).toBe('took');
     session.advance(1 / 50);
     const before = session.captureResume();
@@ -672,8 +673,8 @@ describe('Atlas Travel', () => {
     expect(after.elapsed).toBe(before.elapsed);
   });
 
-  test('refuses unplayable Bodies and non-finite coordinates atomically', () => {
-    const session = new DamoclesSession(content);
+  test('refuses unplayable Bodies and non-finite coordinates atomically', async () => {
+    const session = await DamoclesSession.create(content);
     const before = session.captureResume();
     for (const target of [
       { bodyId: 'body-unknown', x: 0, z: 0 },
@@ -686,12 +687,12 @@ describe('Atlas Travel', () => {
     }
   });
 
-  test('carries an occupied object across Bodies and leaves it there after reload', () => {
-    const initial = new DamoclesSession(content).captureResume();
+  test('carries an occupied object across Bodies and leaves it there after reload', async () => {
+    const initial = (await DamoclesSession.create(content)).captureResume();
     const instance = catalogue.instances.find(
       item => item.boarding?.boardable && item.boarding.admission !== null
     )!;
-    const session = new DamoclesSession(content, {
+    const session = await DamoclesSession.create(content, {
       ...initial,
       occupancy: { instance: instance.id, kind: 'aboard' },
       residence: [
@@ -707,7 +708,10 @@ describe('Atlas Travel', () => {
     expect(
       session.travelToAtlas({ bodyId: 'body-14', x: 1087.1, z: 313.1 }).kind
     ).toBe('travelled');
-    const restored = new DamoclesSession(content, session.captureResume());
+    const restored = await DamoclesSession.create(
+      content,
+      session.captureResume()
+    );
     expect(restored.leave().kind).toBe('left');
     expect(
       restored

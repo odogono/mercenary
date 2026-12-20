@@ -130,30 +130,6 @@ export const combatWorkload = async (bundle: Bundle, settings: Settings) => {
   };
 };
 
-/// Pause with both Walkabouts reachable so CDP can sample the overlap.
-export const replacements = async (bundle: Bundle, settings: Settings) => {
-  let current = await createWalkabout(bundle, settings);
-  const saved = current.session.captureSaveSnapshot();
-  let next: typeof current | undefined;
-  return {
-    async build(load: boolean) {
-      next = await createWalkabout(bundle, settings, load ? saved : undefined);
-    },
-    async close() {
-      await current.session.close();
-    },
-    async commit() {
-      if (!next) {
-        throw new Error('No candidate');
-      }
-      const old = current;
-      current = next;
-      next = undefined;
-      await old.session.close();
-    }
-  };
-};
-
 /// Time each command separately, outside setup and validation. Each Drop
 /// leaves the same object available for the next Take.
 export const residentWorkload = async (bundle: Bundle, settings: Settings) => {

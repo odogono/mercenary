@@ -113,6 +113,56 @@ Investigate the Step increase by repeating the five pairs with only `surfaceFlyb
 
 The slowest simulation Step across all five runs took 3.7 ms on the baseline and 1.8 ms on #1357. Both stayed within 16.7 ms. The median animation frame interval was 8.3 ms on both revisions. Both had occasional longer intervals, up to 41.7 and 34.3 ms respectively. Median live heap after 50 replacements rose from 14.88 to 14.97 MB. These measurements support proceeding with the per-frame cost under observation.
 
+### Damocles Resident migration
+
+Split [#1358](https://github.com/odogono/mercenary/issues/1358) into two independently verifiable changes. First deliver [#1363](https://github.com/odogono/mercenary/issues/1363) under [ADR 0106](../adr/0106-replace-damocles-gameplay-sessions-atomically.md). Replace direct construction throughout play, tests, tools and benchmarks with asynchronous factories. Open the World asynchronously and keep play synchronous once ready. Preserve [Atlas Travel](../adr/0050-travel-from-a-sessionless-atlas.md), including the durable Session Resume write before the Atlas moves its marker. Verify the lifecycle before moving Resident state.
+
+Reuse the [replacement coordinator](../../web/src/shell/replacement.ts) and move its cleanup reporting out of Targ. Allow the shared Title interface to accept synchronous or asynchronous creation. Keep Mercenary III synchronous until [#1359](https://github.com/odogono/mercenary/issues/1359). Report Load success to the menu and Shell Console only after installation.
+
+In #1358 create one persistent Resident per Catalogue instance with handling data (241 in the current payload). Key each by instance ID, including unplaced objects and reusable pool slots. Keep fixed scenery in the Catalogue and preserve its removal records when a Body is destroyed. Move Object Residence, removal, the Carried Stack, the BRIEFCASE Store and Pending BRIEFCASE Drop into the World. Keep Occupancy, trading, hazards, explosives, Transporters and campaign progression with their existing owners and coordinate compound operations across them.
+
+Share transaction handling, stable identity lookup and ordered entity references where Targ and Damocles agree. Preserve Title-specific placement, stack history and effects, and the [shared sequel interaction rules](../adr/0075-port-dion-object-interaction-by-rule-not-by-admitted-object.md).
+
+#### Damocles state ownership
+
+Keep Catalogue defaults immutable. Store subsequent placements, placement classes and removal in the World. Preserve occupied status, island-relative surface positions, structure offsets, Floors and Insertion Groups. Project sparse departures and removals into Saves in their original order. Destroying a Body can suppress an existing departure without erasing it. A script can return the same Resident later. Keep pool positions and counters with the encounter system.
+
+Resolve the carried flag independently of stack membership. A script override takes precedence until a Take or Drop clears it. Otherwise consult the explicit departure, then the BRIEFCASE Store, then the Catalogue default. A stored Resident counts as carried for flag checks while remaining outside the active stack.
+
+Ordered entity references determine membership of the Carried Stack and BRIEFCASE Store. Keep the historical bytes outside their live ranges. Reconstruct the 21-byte buffer with carried slots from offset zero and stored slots from offset ten. Run the existing byte shifts against the previous buffer so a final Drop retains its Stale Head and a scripted removal can shift a different slot into the head.
+
+A Sale commits the credit and Offered Object before the placement attempt. A subsequent refusal or warning preserves that Sale. Retrying must not credit it twice. A Purchase commits the debit and acquisition together.
+
+Correct the Save decoder as part of #1358. Rotation can move the BRIEFCASE away from the head while its warning remains pending. Accept this state when the case remains in the eligible stack, preserve the warning without replaying it and require the case at the head for completion. Cancel the continuation when the case leaves the stack or the carried count falls to ten or fewer. Recheck trading and placement at the current location before completing it. Test manual Save and Session Resume between rotations.
+
+#### Damocles verification gates
+
+Verify each PR independently against its parent. Check compatible Saves, Session Resume and browser delivery in development and under the Published Site base path. Record active engineering effort separately from unattended runs for each PR.
+
+- **#1363** — Exercise boot, replacement failures, overlapping requests, loss and reacquisition of ownership, and cleanup of abandoned, temporary and retired Worlds. Check both Atlas Travel and marker moves under refusal and failed writes. Measure startup, replacement latency and retained memory.
+- **#1358** — Compare both allocation orders against the unchanged Phase 2 fixtures. Check cross-Body placements, stack history, refused actions, BRIEFCASE continuations, trading, removal and script returns. Inject failures between writes and verify rollback, ordered effects, synchronous reads and protection of the last good checkpoint. Run the affected Solution Playthroughs including Unbroken Runs. Apply the [Phase 1 performance criteria](ecs-site-ledger-verification.md) and measure ordinary Take and Drop separately from bulk placement and restoration.
+
+#### Damocles lifecycle measurements, 20 December 2026
+
+Compare `e460d7f2` and #1363 in five alternating pairs, baseline first, on the same host and browser as the Targ measurements above. Copy [the benchmark](../../web/e2e/ecs-benchmark.ts), [its driver](../../web/e2e/ecs-benchmark.bench.ts) and [the Targ workloads](../../web/e2e/targ-benchmark.ts) into a temporary export of the baseline, using its synchronous Damocles constructor. Run `PORT=<free> bun run bench:ecs --grep ' (damocles|damocles-replacement|Damocles startup)$'` in each revision’s `web/`. Each value is the median of five observations or five run medians in milliseconds. No pair showed an increase above 10% for these metrics.
+
+| Work | Baseline | #1363 |
+| --- | ---: | ---: |
+| Navigation to ready frame | 244.6 | 248.3 |
+| Initial construction after content load | 24.6 | 24.3 |
+| New Game candidate | 9.9 | 9.9 |
+| Load candidate | 11.8 | 11.9 |
+| Walk and turn Step | 0.25167 | 0.25667 |
+| Session Snapshot | 0.24836 | 0.25149 |
+| Save capture | 1.025 | 1.031 |
+| Save restoration | 10.26 | 10.34 |
+
+The slowest Step took 0.5 ms on both revisions. Each replacement run alternated 25 fresh and 25 restored sessions with content already loaded. Candidate timings exclude garbage collection, presentation and storage. The median live JavaScript heap after 50 replacements rose from 17.19 to 17.29 MB. From replacement 20 to 50 both grew by about 0.07 MB. The largest overlap sample with both sessions live was 18.12 MB on the baseline and 18.05 MB on #1363. These samples exclude browser process memory.
+
+The [replacement tests](../../web/e2e/damocles-replacement.e2e.ts) cover overlap, failed construction and a delayed Load across two ownership transfers. The [Atlas tests](../../web/e2e/atlas-travel.e2e.ts) check that a failed write or stolen lock leaves the marker and checkpoint intact and closes the temporary World. Save and Load passed in both development and published delivery. All 15 Published Site tests passed. The full check on almere passed 3,800 unit tests and 14 tool tests, with six Blender tests skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally.
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 15 minutes of active agent work on the lifecycle implementation, tests and verification notes, excluding design discussion and review. The full check and five paired benchmark runs each took about four minutes unattended, overlapping other work.
+
 ## First production change
 
 Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's Gameplay Session](../../web/src/session/index.ts). Give each of the 256 cells a stable identity. A Faction Reaction spends its identifier, so that identifier cannot identify the Site. Keep both faction counters independently of current destruction. The Anti Time Bomb can restore a Site without reversing the count.

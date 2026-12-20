@@ -120,14 +120,29 @@ export const run = async (page: Page, line: string): Promise<string> => {
     await expect(input).toBeFocused();
   }
   await input.fill(line);
-  // Console commands execute synchronously. Read the appended nodes in the same browser
-  // turn: the bounded transcript stops growing at 400 rows, and old rows are removed.
-  const lines = await input.evaluate(field => {
+  // Read only new rows as the transcript rolls over at 400. Load can finish later.
+  const lines = await input.evaluate(async field => {
     const log = document.getElementById('console-log')!;
     const before = log.lastElementChild;
+    const loading = /^load [1-3]$/i.test((field as HTMLInputElement).value);
     field.dispatchEvent(
       new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' })
     );
+    if (loading && log.lastElementChild?.textContent?.startsWith('] ')) {
+      await new Promise<void>(resolve => {
+        const observer = new MutationObserver(() => {
+          if (
+            /restored slot|load refused/.test(
+              log.lastElementChild?.textContent ?? ''
+            )
+          ) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        observer.observe(log, { childList: true });
+      });
+    }
     const lines: string[] = [];
     for (
       let node =

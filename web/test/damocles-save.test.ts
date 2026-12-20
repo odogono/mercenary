@@ -60,7 +60,7 @@ const sha256 = async (text: string): Promise<string> => {
 describe('Damocles Saves', () => {
   test('restores a pending briefcase Drop and its stored contents exactly', async () => {
     const loaded = await load();
-    const initial = new DamoclesSession(loaded).captureResume();
+    const initial = (await DamoclesSession.create(loaded)).captureResume();
     const carried = [
       'object-slot-108',
       'object-slot-92',
@@ -74,7 +74,7 @@ describe('Damocles Saves', () => {
       'object-slot-204',
       'object-slot-215'
     ];
-    const original = new DamoclesSession(loaded, {
+    const original = await DamoclesSession.create(loaded, {
       ...initial,
       carried,
       pendingBriefcaseDrop: {
@@ -103,8 +103,8 @@ describe('Damocles Saves', () => {
       })),
       structure: null
     });
-    const roundTrip = (session: DamoclesSession) =>
-      new DamoclesSession(
+    const roundTrip = async (session: DamoclesSession) =>
+      DamoclesSession.create(
         loaded,
         decodeDamoclesSave(
           encodeDamoclesSave({
@@ -118,7 +118,7 @@ describe('Damocles Saves', () => {
           { catalogue: loaded.catalogue }
         ).snapshot
       );
-    const restored = roundTrip(original);
+    const restored = await roundTrip(original);
     expect(comparable(restored.captureResume())).toEqual(
       comparable(original.captureResume())
     );
@@ -130,7 +130,7 @@ describe('Damocles Saves', () => {
     expect(restored.captureResume().briefcaseStore).toEqual([
       'object-slot-215'
     ]);
-    const stored = roundTrip(restored);
+    const stored = await roundTrip(restored);
     expect(comparable(stored.captureResume())).toEqual(
       comparable(restored.captureResume())
     );
@@ -146,7 +146,7 @@ describe('Damocles Saves', () => {
 
   test('round-trip the same envelope Session Resume uses', async () => {
     const loaded = await load();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     session.teleportToCell(2, 3);
     const record = {
       identity: loaded.identity,
@@ -168,7 +168,7 @@ describe('Damocles Saves', () => {
     expect(() =>
       decodeDamoclesSave('{"schemaVersion":1}', loaded.identity)
     ).toThrow(/schema 1/);
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const encoded = encodeDamoclesSave({
       identity: loaded.identity,
       savedAt: '2026-09-12T08:00:00.000Z',
@@ -217,7 +217,7 @@ describe('Damocles Saves', () => {
 
   test('round-trips a suspended response without replaying effects', async () => {
     const loaded = await load();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const initial = session.captureResume();
     const suspended = {
       ...initial,
@@ -243,13 +243,12 @@ describe('Damocles Saves', () => {
     ).toEqual(record);
     const stale = JSON.parse(encodeDamoclesSave(record));
     stale.snapshot.script.talk.group = 'AAAA';
-    expect(
-      () =>
-        new DamoclesSession(
-          loaded,
-          decodeDamoclesSave(JSON.stringify(stale), loaded.identity).snapshot
-        )
-    ).toThrow('New Game');
+    await expect(
+      DamoclesSession.create(
+        loaded,
+        decodeDamoclesSave(JSON.stringify(stale), loaded.identity).snapshot
+      )
+    ).rejects.toThrow('New Game');
     const foreignResidence = {
       ...record,
       snapshot: {
@@ -279,7 +278,7 @@ describe('Damocles Saves', () => {
         { catalogue: loaded.catalogue }
       )
     ).toThrow(/Catalogue/);
-    const restored = new DamoclesSession(loaded, suspended);
+    const restored = await DamoclesSession.create(loaded, suspended);
     expect(restored.drainEffects()).toEqual([]);
     restored.advance(190 / 50);
     expect(restored.captureResume().script.display.text).toBe(
@@ -326,7 +325,7 @@ describe('Damocles Saves', () => {
       }
     };
     const keys = titleStorageKeys('damocles');
-    let session = new DamoclesSession(loaded);
+    let session = await DamoclesSession.create(loaded);
     session.teleportToCell(1, 1);
     const persistence = createDamoclesSavePersistence({
       capture: () => ({
@@ -336,18 +335,21 @@ describe('Damocles Saves', () => {
       catalogue: loaded.catalogue,
       identity: loaded.identity,
       release: () => undefined,
-      restore: snapshot => {
-        session = new DamoclesSession(loaded, snapshot);
+      restore: async snapshot => {
+        session = await DamoclesSession.create(loaded, snapshot);
       },
       slotKey: keys.save,
       storage
     });
     expect(persistence.save(1).kind).toBe('done');
+    let started: Promise<DamoclesSession> | undefined;
     const newGame = createNewGameAction(() => {
-      session = new DamoclesSession(loaded);
+      started = DamoclesSession.create(loaded);
     });
     expect(newGame.press().kind).toBe('armed');
     expect(newGame.press().kind).toBe('started');
+    await session.close();
+    session = await started!;
     expect(session.snapshot.cell).toEqual({ x: 7, z: 8 });
     expect(persistence.describe(1).state).toBe('saved');
     expect(keys.save(1)).not.toBe(titleStorageKeys('targ').save(1));
@@ -355,7 +357,7 @@ describe('Damocles Saves', () => {
 
   test('a Resume write failure is reported, not swallowed', async () => {
     const loaded = await load();
-    const session = new DamoclesSession(loaded);
+    const session = await DamoclesSession.create(loaded);
     const failures: string[] = [];
     const persistence = createDamoclesResumePersistence({
       identity: loaded.identity,

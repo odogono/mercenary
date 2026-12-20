@@ -75,16 +75,18 @@ const damocles = async (): Promise<AttitudeAdapter> => {
     Bun.file('../payload/damocles/strings.json').json()
   ]);
   const doc = readErisPresentation(presentation);
-  const snapshot = new DamoclesSession({
-    catalogue,
-    doc,
-    documents: await damoclesDocuments(),
-    models: modelsOf(catalogue),
-    poses: await arrivalPoses(),
-    presentationSha256: 'test-presentation',
-    strings: parseDamoclesStrings(strings),
-    surface: erisSurfaceFrom(catalogue, modelsOf(catalogue), doc)
-  }).snapshot;
+  const snapshot = (
+    await DamoclesSession.create({
+      catalogue,
+      doc,
+      documents: await damoclesDocuments(),
+      models: modelsOf(catalogue),
+      poses: await arrivalPoses(),
+      presentationSha256: 'test-presentation',
+      strings: parseDamoclesStrings(strings),
+      surface: erisSurfaceFrom(catalogue, modelsOf(catalogue), doc)
+    })
+  ).snapshot;
   return (heading, pitch) =>
     attitudeOf(
       damoclesPanelViewModel(

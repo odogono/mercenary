@@ -43,8 +43,8 @@ beforeAll(async () => {
 });
 
 /// A session at the middle of POSTOFFICE SORTING's region `index`, carrying the CLIPBOARD.
-const inSorting = (index: number): DamoclesSession => {
-  const resume = new DamoclesSession(content).captureResume();
+const inSorting = async (index: number): Promise<DamoclesSession> => {
+  const resume = (await DamoclesSession.create(content)).captureResume();
   const bound = content.surface.placements.find(item => item.id === SORTING)!;
   const structure = bound.selection!.structure;
   const [xs, zs] = structure.regions[index]!.bounds;
@@ -53,7 +53,7 @@ const inSorting = (index: number): DamoclesSession => {
   const z = ((zs![0] + zs![1]) / 2) * (negate ? -1 : 1);
   const cos = Math.cos(bound.heading);
   const sin = Math.sin(bound.heading);
-  return new DamoclesSession(content, {
+  return DamoclesSession.create(content, {
     ...resume,
     carried: [CLIPBOARD],
     pose: {
@@ -121,8 +121,8 @@ test("a resident moved to another structure is drawn by that structure's group",
 });
 
 describe('a Drop inside POSTOFFICE SORTING', () => {
-  test('is placed in region 7, at Insertion Group 7', () => {
-    const session = inSorting(6);
+  test('is placed in region 7, at Insertion Group 7', async () => {
+    const session = await inSorting(6);
     expect(session.drop()).toEqual({ kind: 'dropped' });
     expect(residenceOf(session)).toMatchObject({
       insertionGroup: 7,
@@ -131,8 +131,8 @@ describe('a Drop inside POSTOFFICE SORTING', () => {
     });
   });
 
-  test('is refused in doorway region 3, which no group numbers', () => {
-    const session = inSorting(2);
+  test('is refused in doorway region 3, which no group numbers', async () => {
+    const session = await inSorting(2);
     expect(session.drop()).toEqual({ kind: 'refused' });
     expect(session.snapshot.message?.id).toBe('system-string-9');
     expect(residenceOf(session)?.kind).toBe('carried');
