@@ -405,6 +405,9 @@ describe('the cross-body trace', () => {
     const sessions = [
       onEris,
       await DamoclesSession.create(content, decoded.snapshot),
+      await DamoclesSession.create(content, decoded.snapshot, {
+        allocationOrder: 'reverse'
+      }),
       await DamoclesSession.create(content, fresh.snapshot),
       resumed.session
     ];

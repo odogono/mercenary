@@ -8,8 +8,8 @@ import type { Catalogue } from '../catalogue/data.ts';
 /// shift bytes rather than clear them, so the bytes past the count keep slots the stack held
 /// earlier. The quote reads `$61CE` without testing the count, so with empty hands it prices the
 /// Stale Head (CONTEXT.md): the object the last Drop left there, or whatever a scripted removal
-/// shifted in. The session keeps the whole buffer so that every writer leaves the bytes the
-/// original's would, and the buffer's live part always equals the Carried Stack's slots.
+/// shifted in. Residents retain the historical bytes and overlay the live slots from the
+/// Carried Stack and BRIEFCASE Store before each shift or Save.
 export type StackBytes = readonly number[];
 
 /// Twenty live bytes at most (ten carried and ten in the BRIEFCASE) and the byte after them,

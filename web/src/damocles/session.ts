@@ -1,5 +1,3 @@
-import { createWorld } from '@odgn/ecs/world';
-
 import {
   instanceById,
   modelSummaryById,
@@ -43,17 +41,13 @@ import {
   freeLook,
   type Intent
 } from '../gameCore/index.ts';
-import {
-  briefcaseDrop,
-  rotateBackward,
-  rotateForward,
-  takeRefusal
-} from '../interaction/carriedStack.ts';
+import { takeRefusal } from '../interaction/carriedStack.ts';
 import { switchValue } from '../interaction/headCommands.ts';
 import type { HeadCommand } from '../interaction/index.ts';
 import { walk, type WalkRules } from '../onFoot/index.ts';
 import type { Vector3 } from '../orientation/index.ts';
 import { reportWorldCleanupFailure } from '../session/cleanup.ts';
+import { GameplayState } from '../session/gameplayWorld.ts';
 import type { TitleSession } from '../shell/title.ts';
 import {
   bodyDays,
@@ -211,6 +205,11 @@ import {
   type ResidenceDeparture
 } from './residence.ts';
 import {
+  DamoclesResidents,
+  openDamoclesWorld,
+  type DamoclesWorld
+} from './residents.ts';
+import {
   NEW_GAME_FORM_CLOCK,
   validateOccupancy,
   type BoundStructureSnapshot,
@@ -220,17 +219,6 @@ import {
   type TalkRecord
 } from './save.ts';
 import { landsOn } from './spacePolicy.ts';
-import {
-  dropFromStack,
-  newGameStackBytes,
-  removeFromStack,
-  stackBytesAgree,
-  stackBytesUnder,
-  takeBriefcaseIntoStack,
-  takeIntoStack,
-  withLiveSlots,
-  type StackBytes
-} from './stackBytes.ts';
 import type { Effect, Engine, ScriptRules, Story } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import { engine } from './talk/engine.ts';
@@ -300,6 +288,8 @@ import {
   type ErisSurface,
   type Pose
 } from './world.ts';
+
+export type { DamoclesWorld } from './residents.ts';
 
 /// What the Damocles Gameplay Session can say about itself in this slice.
 ///
@@ -798,8 +788,10 @@ const surfaceOriginFor = (
 /// A position on a Body as `$7AB2` holds it, masked to the surface's 28 bits (`$058F64`).
 const surfaceLong = (value: number): number => (value >>> 0) & 0x0f_ff_ff_ff;
 
-const openDamoclesWorld = () => createWorld([]);
-export type DamoclesWorld = Awaited<ReturnType<typeof openDamoclesWorld>>;
+interface SessionOptions {
+  readonly allocationOrder?: 'reverse';
+  readonly soundPermitted?: () => boolean;
+}
 
 /// The single owner of Damocles's Session State.
 ///
@@ -845,24 +837,30 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     readonly surface: ErisSurface;
     readonly under: ErisSurface;
   } | null = null;
-  private briefcaseStore: string[];
+  private readonly residents: DamoclesResidents;
+  private stopped?: Error;
+
+  get failure() {
+    return this.stopped;
+  }
+
+  private ensureRunning() {
+    if (this.stopped) {
+      throw this.stopped;
+    }
+  }
   /// The current Body's rotation accumulator, advanced by its rate every VBL (`$051E4E`). The
   /// clock every Body shares is carried to each destination, on a switch or landing (#567).
   private bodyTurn: number;
   /// `$79BE` as the last landing wrote it, or null where no landing has since the session
   /// started or last switched: the terminator then reads the Body's captured or derived word.
   private subStellar: number | null = null;
-  private carried: string[];
-  /// `$61CE`-`$61E2`, the Carried Stack's bytes with the stale ones past its count (#1035). Its
-  /// live part is always the Carried Stack's slots; with empty hands its head is the Stale Head.
-  private stackBytes: StackBytes;
   /// `$5A9D9`: whether any door moved on the last pass, which the next pass compares with.
   private doorsMoving: boolean;
   private elapsed: number;
   private destroyedBodies: string[] = [];
   private blastCentre: DamoclesSnapshot['blastCentre'] = null;
   private debrisPasses = 0;
-  private removedResidents = new Set<string>();
   private drift: number | null = null;
   private impactPassed = false;
   /// `$7C1C`, the clock rate level `$04D616` last set: 6 from the reset, 8 after MORE TIME. A
@@ -981,10 +979,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// the Catalogue residence. Atlas Travel validates the destination Leave residence before
   /// moving an occupied object, so authored travel never reaches this fallback.
   private boardedFrom: Residence | undefined;
-  private pendingBriefcaseDrop: {
-    readonly head: string;
-    readonly residence: PlacedResidence;
-  } | null = null;
   private pose: Pose;
   /// Free Look's share of the Pose's pitch on foot (ADR 0059), an Extension. It is written into
   /// the Pose, so drawing and picking both see it, but no Save or Session Resume carries it. It
@@ -994,7 +988,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// The Pose's own pitch while Free Look tilts it, so levelling gives back exactly that.
   private levelPitch = 0;
   private regionIndex: number | null = null;
-  private residence = new Map<string, Residence>();
   /// `$7882`: the Transporter slot the player stood in at the last frame, or 0 (#998).
   private standingIn = 0;
   /// `$7884`: the slot the player entered, held until a frame finds them in no cube.
@@ -1072,7 +1065,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     content: DamoclesContent,
     scripting: Engine<S>,
     restore?: DamoclesSaveSnapshot<S>,
-    options: { readonly soundPermitted?: () => boolean } = {}
+    options: SessionOptions = {}
   ) {
     this.content = content;
     this.surface = content.surface;
@@ -1131,7 +1124,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.destroyedBodies = [...(restore?.destroyedBodies ?? [])];
     this.blastCentre = restore?.blastCentre ?? null;
     this.debrisPasses = restore?.debrisPasses ?? 0;
-    this.removedResidents = new Set(restore?.removedResidents ?? []);
     this.drift = restore?.drift ?? null;
     this.impactPassed = restore?.impactPassed ?? false;
     this.bodyTurnOrigins =
@@ -1154,21 +1146,19 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.viewExponent = restore?.viewExponent ?? NEW_GAME_VIEW_EXPONENT;
     this.unravelCursor = restore?.unravelCursor ?? COMET_BODY;
     this.bodyTurn = restore?.bodyTurn ?? content.doc.start.bodyTurn;
-    this.briefcaseStore = [...(restore?.briefcaseStore ?? [])];
-    this.pendingBriefcaseDrop = restore?.pendingBriefcaseDrop ?? null;
-    this.carried = [...(restore?.carried ?? [])];
-    // Directly built starts may omit stack bytes. The Save decoder checks
-    // the bytes against the carried slots before restoring a player record.
-    const carriedSlots = this.carried.map(item => this.slotOf(item));
-    const storedSlots = this.briefcaseStore.map(item => this.slotOf(item));
-    const newGame = newGameStackBytes(content.catalogue);
-    this.stackBytes =
-      restore === undefined
-        ? newGame
-        : restore.stackBytes !== undefined &&
-            stackBytesAgree(restore.stackBytes, carriedSlots, storedSlots)
-          ? restore.stackBytes
-          : stackBytesUnder(newGame, carriedSlots, storedSlots);
+    const state = new GameplayState(ecs, cause => {
+      this.stopped ??= new Error(
+        `Damocles ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
+        { cause }
+      );
+      throw this.stopped;
+    });
+    this.residents = new DamoclesResidents(
+      state,
+      content.catalogue,
+      restore,
+      options.allocationOrder
+    );
     this.doorsMoving = restore?.doorsMoving ?? false;
     this.frameAccumulator = restore?.frameAccumulator ?? 0;
     const { vbls, ...formClock } = restore?.formClock ?? NEW_GAME_FORM_CLOCK;
@@ -1203,9 +1193,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       restore?.script
     );
     this.headCommands = restore?.headCommands ?? initialHeadCommands();
-    this.residence = new Map(
-      restore?.residence?.map(item => [item.instance, item.residence]) ?? []
-    );
     this.occupied =
       restore?.occupancy.kind === 'aboard' ? restore.occupancy.instance : null;
     this.angleBytes = new Map(
@@ -1873,23 +1860,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private quoteInTradingRoom(): void {
     this.tradingPost = quoteHead(
       this.tradingPost,
-      this.stackBytes[0]!,
+      this.residents.bytes[0]!,
       this.basePriceOf
     );
-  }
-
-  /// `$04DCE4`, and `$054266`-`$054282` first for the BRIEFCASE: a Take or a gift puts the
-  /// object at the head of the Carried Stack's bytes.
-  private takeIntoStackBytes(instance: string): void {
-    const count = this.carried.length;
-    this.stackBytes =
-      instance === 'object-slot-108' && this.briefcaseStore.length > 0
-        ? takeBriefcaseIntoStack(
-            this.stackBytes,
-            count,
-            this.briefcaseStore.length
-          )
-        : takeIntoStack(this.stackBytes, count, this.slotOf(instance));
   }
 
   /// `$05A3B0`: the region scanner quotes on entering the trading room and calls `$054F52` on
@@ -1977,14 +1950,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// Where `instanceId` resides. A surface residence on the Body in hand is read in the Pose
   /// frame (ADR 0095), whether it came from the Catalogue or a Save made before the frame.
   private residenceFor(instanceId: string): Residence | undefined {
-    if (this.removedResidents.has(instanceId)) {
+    if (this.residents.isRemoved(instanceId)) {
       return undefined;
     }
-    const departure = this.residence.get(instanceId);
+    const departure = this.residents.departure(instanceId);
     if (departure !== undefined) {
       return this.framedResidence(departure);
     }
-    if (this.briefcaseStore.includes(instanceId)) {
+    if (this.residents.isStored(instanceId)) {
       return undefined;
     }
     const instance = this.instanceFor(instanceId);
@@ -2190,7 +2163,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // from it: a craft parked in the State Office lobby stays below Floor 10.
     const enclosed = region !== undefined && regionIsEnclosed(region);
     for (const instance of this.content.catalogue.instances) {
-      const departure = this.residence.get(instance.id);
+      const departure = this.residents.departure(instance.id);
       // In VOID a carried object is drawn on its Floor of the INVENTORY or BRIEFCASE room.
       const residence = this.drawnResidence(instance.id);
       if (
@@ -2310,7 +2283,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   private inventoryLabel(): string {
-    const head = this.carried[0];
+    const head = this.residents.head;
     if (head === undefined) {
       return this.scrollCounter > 0
         ? ''.padEnd(Math.max(0, this.scrollCounter), ' ')
@@ -2427,6 +2400,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// Elapsed, scripts and the Impact Clock stay put. Other Bodies' turns are derived through
   /// turnOnClock from this one, so choosing its rate's congruence keeps them together.
   setBodyTime(secondsOfDay: number): void {
+    this.ensureRunning();
     const subStellar = this.solarLongitude();
     if (this.space !== null || subStellar === undefined) {
       throw new Error('time needs a Body underfoot');
@@ -2450,7 +2424,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   private capacity(): number {
-    return this.carried.includes('object-slot-108') ? 20 : 10;
+    return this.residents.capacity;
   }
 
   private liveCarriedInstance(instanceId: string): boolean {
@@ -2458,11 +2432,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (this.gameplay.carried.includes(this.slotOf(instanceId))) {
       return true;
     }
-    const departure = this.residence.get(instanceId);
+    const departure = this.residents.departure(instanceId);
     if (departure !== undefined) {
       return departure.kind === 'carried';
     }
-    if (this.briefcaseStore.includes(instanceId)) {
+    if (this.residents.isStored(instanceId)) {
       return true;
     }
     return this.instanceFor(instanceId)?.handling?.carried === true;
@@ -2550,9 +2524,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       blastCentre: this.blastCentre,
       bodyName: this.bodyName(),
       bodyTurn: this.bodyTurn,
-      briefcaseStore: [...this.briefcaseStore],
+      briefcaseStore: this.residents.stored,
       capacity: this.capacity(),
-      carried: [...this.carried],
+      carried: this.residents.carried,
       cell: cellOf(this.pose.position, this.surface.grid),
       centreBox: this.centreBox(),
       computer: this.computer,
@@ -2602,11 +2576,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       panelMask: this.panelMask,
       pose: this.pose,
       quote: this.tradingPost.quote,
-      removedResidents: [...this.removedResidents],
-      residence: [...this.residence].map(([instance, residence]) => ({
-        instance,
-        residence
-      })),
+      removedResidents: [...this.residents.removed],
+      residence: this.residents.departures,
       residents: this.visibleResidents(),
       safeGate: this.safeGate,
       screen: this.screen(),
@@ -2642,6 +2613,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// After-impact settings latch the waypoint without replaying past consequences. A
   /// countdown left before zero reaches tickImpact through ordinary Session advancement.
   setImpactTime(seconds: number): void {
+    this.ensureRunning();
     const time = this.content.doc.time;
     this.clockAnchor = {
       clock:
@@ -2661,6 +2633,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// recovered counter adjustment. The new rotation origins keep all Bodies on one VBL clock
   /// at the changed rates, including after travel and Save restoration.
   setTimeRate(multiplier: number): void {
+    this.ensureRunning();
     const level = clockLevelAtRate(multiplier);
     if (level === this.clockLevel) {
       return;
@@ -2715,23 +2688,30 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       !this.destroyedBodies.includes(ERIS_BODY) &&
       !this.destroyedBodies.includes(DAMOCLES_BODY) &&
       this.drift === null;
+    if (page === 1) {
+      // `$04D838`: the crystal first, so the gift always has room, then the take path.
+      this.exchangeCrystal();
+      this.armWishSound('spell');
+      this.fireEnding(21);
+      return;
+    }
+    if (page < 2 || page > 8 || ((page === 3 || page === 5) && !ending)) {
+      return;
+    }
+    // Reserve the whole change before publishing a wish or its effects.
+    this.residents.commit(() => {
+      if (page === 3) {
+        this.removeBodyResidents(DAMOCLES_BODY);
+      }
+      this.residents.takeAway(`object-slot-${MAGIC_CRYSTAL_SLOT}`);
+    });
     switch (page) {
-      case 1:
-        // `$04D838`: the crystal first, so the gift always has room, then the take path.
-        this.takeAway(MAGIC_CRYSTAL_SLOT);
-        this.gift(CHEESE_SANDWICH_SLOT);
-        this.armWishSound('spell');
-        this.fireEnding(21);
-        return;
       case 2:
         this.wish(22);
         return;
       case 3:
-        if (!ending) {
-          return;
-        }
         // `$04D87E`: the marker itself, so the dispatcher's own `$12` never fires.
-        this.destroyBody(DAMOCLES_BODY);
+        this.publishMarker(DAMOCLES_BODY);
         this.wish(23);
         return;
       case 4:
@@ -2739,9 +2719,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         this.wish(21);
         return;
       case 5:
-        if (!ending) {
-          return;
-        }
         this.drift = WISH_DRIFT;
         this.wish(60);
         return;
@@ -2755,7 +2732,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       case 8:
         // `$04D8D0`: the refusal, then the crystal, and the bump in place of the spell.
         this.fireEnding(25);
-        this.takeAway(MAGIC_CRYSTAL_SLOT);
+        this.gameplay = settleCarried(this.gameplay, MAGIC_CRYSTAL_SLOT);
         this.armWishSound('bump');
         return;
       default:
@@ -2766,7 +2743,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// `$04D8F0`, the tail most pages share: the trigger, the crystal, the spell.
   private wish(trigger: number): void {
     this.fireEnding(trigger);
-    this.takeAway(MAGIC_CRYSTAL_SLOT);
+    this.gameplay = settleCarried(this.gameplay, MAGIC_CRYSTAL_SLOT);
     this.armWishSound('spell');
   }
 
@@ -2784,42 +2761,19 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.effects.push({ cue, type: 'sound-request' });
   }
 
-  /// `$04CAF4`: the carried flag, Association B and the byte before the record are cleared and
-  /// the slot leaves the Carried Stack. The object is nowhere afterwards, as a resident the
-  /// marker removed is.
-  private takeAway(slot: number): void {
-    const instance = `object-slot-${slot}`;
-    this.stackBytes = removeFromStack(
-      this.stackBytes,
-      this.carried.length,
-      slot
-    );
-    this.carried = this.carried.filter(item => item !== instance);
-    this.residence.delete(instance);
-    this.removedResidents.add(instance);
-    this.gameplay = settleCarried(this.gameplay, slot);
-  }
-
   /// `$0541E0`: into the take path at `$054240`, past every test of reach, support and the
   /// scroll. A full Carried Stack refuses silently. The port leaves an object already carried
   /// where it is rather than stacking it twice.
-  private gift(slot: number): void {
-    const instance = `object-slot-${slot}`;
-    if (
-      this.carried.length === this.capacity() ||
-      this.carried.includes(instance) ||
-      this.briefcaseStore.includes(instance)
-    ) {
+  private exchangeCrystal(): void {
+    const given = this.residents.exchange(
+      `object-slot-${MAGIC_CRYSTAL_SLOT}`,
+      `object-slot-${CHEESE_SANDWICH_SLOT}`
+    );
+    this.gameplay = settleCarried(this.gameplay, MAGIC_CRYSTAL_SLOT);
+    if (!given) {
       return;
     }
-    this.removedResidents.delete(instance);
-    this.takeIntoStackBytes(instance);
-    this.carried = [instance, ...this.carried];
-    this.residence.set(instance, {
-      kind: 'carried',
-      placementClass: this.instanceFor(instance)?.placementClass ?? 0
-    });
-    this.gameplay = settleCarried(this.gameplay, slot);
+    this.gameplay = settleCarried(this.gameplay, CHEESE_SANDWICH_SLOT);
     this.scrollCounter = -16;
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -2853,6 +2807,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// select its option and click, and a higher digit does nothing. On the TIMED DETONATOR's any
   /// digit sets the charge `$7866` (`$04D6BC`), until an EXPLOSIVE is armed.
   keypadDigit(digit: number): { readonly kind: 'computed' | 'ignored' } {
+    this.ensureRunning();
     if (
       this.death !== null ||
       this.headCommands.box.steps !== 0 ||
@@ -2903,7 +2858,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// is armed, it presents system string 13 instead.
   private armExplosive(): 'computed' | 'ignored' {
     const detonator = this.timedDetonator;
-    const head = this.carried[0];
+    const head = this.residents.head;
     const slot = head === undefined ? null : this.slotOf(head);
     if (
       this.scrollCounter !== 0 ||
@@ -3067,46 +3022,66 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// with no spray and no death test. Otherwise the spray starts, and a player the blast caught
   /// dies with string 35 (`$04CBAE`).
   private detonate(): void {
-    this.debrisPasses = 0;
     const { charge, slot } = this.timedDetonator;
     if (slot === null) {
       return;
     }
     const source = `object-slot-${slot}`;
     const player = this.playerProxy();
-    let blast: ExplosiveBlast | null = null;
-    // `$04CC16` clears the proxy a carried EXPLOSIVE goes off at, so `$7A7A` reads 0.
-    const atPlayer = this.carried.includes(source);
+    // Compute the reach before publishing removal, the countdown or its effects.
+    const atPlayer = this.residents.carried.includes(source);
+    const target = atPlayer ? player : this.blastTarget(source);
+    const blast =
+      target?.body == null ? null : { ...target, body: target.body, source };
+    const detonator = atPlayer
+      ? {
+          ...this.timedDetonator,
+          door: this.doorAround(),
+          regionBlast: this.regionBlastHere(player.region)
+        }
+      : this.timedDetonator;
+    const reach =
+      blast === null
+        ? undefined
+        : this.blastReach(
+            blast,
+            charge,
+            atPlayer ? null : player,
+            detonator.regionBlast
+          );
+    const destroysBody =
+      charge === 9 &&
+      reach !== undefined &&
+      reach.cleared >= PLANET_KILL_EXPLOSIVES;
+    const destroy =
+      atPlayer || blast !== null
+        ? this.residents.commit(() => {
+            this.residents.clearBlast(source, atPlayer, reach?.removed ?? []);
+            return destroysBody && blast !== null
+              ? this.stageDestruction(blast.body)
+              : undefined;
+          })
+        : undefined;
+    this.debrisPasses = 0;
     if (atPlayer) {
-      this.takeAway(slot);
-      this.timedDetonator = {
-        ...this.timedDetonator,
-        door: this.doorAround(),
-        regionBlast: this.regionBlastHere(player.region)
-      };
+      this.gameplay = settleCarried(this.gameplay, slot);
+      this.timedDetonator = detonator;
       this.effects.push({ cue: 'blown-up', type: 'sound-request' });
       this.presentSystem('system-string-34');
-      blast =
-        player.body === null ? null : { ...player, body: player.body, source };
-    } else {
-      const target = this.blastTarget(source);
-      if (target !== undefined && target.body !== null) {
-        this.residence.delete(source);
-        this.removedResidents.add(source);
-        blast = { ...target, body: target.body, source };
-      }
     }
     // An EXPLOSIVE nowhere in play, packed in the briefcase or removed already, reaches nothing.
     let caught = atPlayer;
-    if (blast !== null) {
+    if (blast !== null && reach !== undefined) {
       this.blastCentre = { body: blast.body, ...blast.position };
       // `$04CBEC`: on the player's Body, the flash word by charge, which reads code (#649).
       if (this.space === null && this.pose.body === blast.body) {
         this.flashWord = BLAST_FLASH_WORDS[charge]!;
       }
-      const reach = this.clearBlast(blast, charge, atPlayer ? null : player);
-      if (charge === 9 && reach.cleared >= PLANET_KILL_EXPLOSIVES) {
-        this.explosiveBlast(blast.body, reach.cleared);
+      if (reach.opened) {
+        this.safeGate = true;
+      }
+      if (destroysBody) {
+        destroy?.();
         return;
       }
       caught ||= reach.player;
@@ -3144,13 +3119,13 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// (`$0541BA`). A NOVAGEN SAFE caught at `SAFE_GATE_CHARGE` or less is left in place and sets
   /// the safe gate `$7A60`. The player proxy, where given, is tested with the
   /// objects.
-  private clearBlast(
+  private blastReach(
     blast: ExplosiveBlast,
     charge: number,
-    player: BlastTarget | null
-  ): { readonly cleared: number; readonly player: boolean } {
+    player: BlastTarget | null,
+    regionBlast: boolean
+  ) {
     const radius = blastRadius(charge);
-    const { regionBlast } = this.timedDetonator;
     const inReach = (target: BlastTarget): boolean =>
       target.body === blast.body &&
       (target.region !== 0 && regionBlast
@@ -3164,6 +3139,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
             radius
           ));
     let cleared = 0;
+    const removed: string[] = [];
+    let opened = false;
     for (const { id } of this.content.catalogue.instances) {
       // The test walks object slots `$FF` down to 0: structures and ground are not among them.
       if (
@@ -3179,16 +3156,20 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         continue;
       }
       if (id === NOVAGEN_SAFE && charge <= SAFE_GATE_CHARGE) {
-        this.safeGate = true;
+        opened = true;
         continue;
       }
-      this.residence.delete(id);
-      this.removedResidents.add(id);
+      removed.push(id);
       if (isExplosiveSlot(this.slotOf(id))) {
         cleared += 1;
       }
     }
-    return { cleared, player: player !== null && inReach(player) };
+    return {
+      cleared,
+      opened,
+      player: player !== null && inReach(player),
+      removed
+    };
   }
 
   /// `$04CCD2` consumes 192 noise words to seed 64 particles, then `$7834` holds their remaining
@@ -3232,7 +3213,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// Whether the unravelling runs: `$753C`'s high word is 0 once the marker has removed the
   /// AUTHORS COMPUTER, with DION or in a blast. Taking it is not enough.
   private unravelling(): boolean {
-    return this.removedResidents.has(AUTHORS_COMPUTER);
+    return this.residents.isRemoved(AUTHORS_COMPUTER);
   }
 
   /// `$04BEEE`, once a main-loop pass: `$01` is fired every pass, which re-queues it behind a
@@ -3303,10 +3284,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (switches === this.switches) {
       return 'ignored';
     }
+    const detonate =
+      on || bit !== GHETTOBLASTER_BIT
+        ? this.detonationTest(switches)
+        : undefined;
     this.switches = switches;
-    if (on || bit !== GHETTOBLASTER_BIT) {
-      this.detonationTest();
-    }
+    detonate?.();
     if (!this.switchOn(GHETTOBLASTER_BIT)) {
       this.click();
     }
@@ -3616,8 +3599,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// is no distance test. `$7634`'s first byte is the Body it rests on, `$78` while carried, and 0
   /// once it is gone, so a bomb on DIALIS reads as no bomb. The port reads Association B off the
   /// bomb's Residence; one packed in the briefcase has none, and it is not known to go off.
-  private detonationTest(): void {
-    if ((this.switches & DETONATOR_BITS) !== DETONATOR_BITS) {
+  private detonationTest(switches: number): (() => void) | undefined {
+    if ((switches & DETONATOR_BITS) !== DETONATOR_BITS) {
       return;
     }
     const residence = this.residenceFor(NOVABOMB);
@@ -3625,12 +3608,17 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       // `$04D46E`: out of the stack, the player's Body through the dispatcher unless in space
       // (`$7AA6` negative) or VOID, then the death with `$22`. On a Body the marker has already
       // asked for `$23`, so `$22` finds the request taken and is dropped.
-      this.takeAway(NOVABOMB_SLOT);
-      if (this.space === null && this.pose.body !== VOID_BODY) {
-        this.dispatchDestruction(this.pose.body);
-      }
-      this.blowUp('system-string-34');
-      return;
+      const destroy = this.residents.commit(() => {
+        this.residents.takeAway(NOVABOMB);
+        return this.space === null && this.pose.body !== VOID_BODY
+          ? this.stageDestruction(this.pose.body)
+          : undefined;
+      });
+      return () => {
+        this.gameplay = settleCarried(this.gameplay, NOVABOMB_SLOT);
+        destroy?.();
+        this.blowUp('system-string-34');
+      };
     }
     if (
       (residence?.kind !== 'surface' && residence?.kind !== 'structure') ||
@@ -3639,9 +3627,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       return;
     }
     // `$04D460`: the association is cleared, so the bomb is nowhere, then `$04D492`.
-    this.residence.delete(NOVABOMB);
-    this.removedResidents.add(NOVABOMB);
-    this.dispatchDestruction(residence.body);
+    return this.residents.commit(() => {
+      this.residents.remove([NOVABOMB]);
+      return this.stageDestruction(residence.body);
+    });
   }
 
   /// `$04C8D2`, the body-destruction dispatcher, which the NOVABOMB, the AUTHORS COMPUTER's
@@ -3659,12 +3648,20 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// before that, but the death loop holds the Script before its first wait ends (#626), so the
   /// port leaves it unlaunched.
   dispatchDestruction(bodyId: string): void {
+    this.ensureRunning();
+    this.stageDestruction(bodyId)?.();
+  }
+
+  /// A blast can clear its source, other objects and the Body in one savepoint.
+  /// Publish the drift, ending and marker only after all Resident writes succeed.
+  private stageDestruction(bodyId: string): (() => void) | undefined {
     if (this.destroyedBodies.includes(bodyId)) {
       return;
     }
     const destroyed = new Set(this.destroyedBodies);
     const clock = this.impact().seconds;
     let ending: number | null = null;
+    let drift = this.drift;
     switch (bodyId) {
       case ICARUS_BODY:
         if (!destroyed.has(DAMOCLES_BODY) && this.drift === null) {
@@ -3672,7 +3669,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
             ending = 0x11;
           } else {
             // `$04C8FC`: the drift is armed whether or not ERIS is there to be saved.
-            this.drift = clock;
+            drift = clock;
             ending = !destroyed.has(ERIS_BODY) ? 0x10 : null;
           }
         }
@@ -3699,16 +3696,21 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         break;
       }
     }
-    if (ending !== null && !this.killsPlayer(bodyId)) {
-      this.fireEnding(ending);
-    }
-    this.destroyBody(bodyId);
+    this.removeBodyResidents(bodyId);
+    return () => {
+      this.drift = drift;
+      if (ending !== null && !this.killsPlayer(bodyId)) {
+        this.fireEnding(ending);
+      }
+      this.publishMarker(bodyId);
+    };
   }
 
   /// `$04CAD2`: an armed EXPLOSIVE going off at size digit 9 whose blast cleared `cleared` other
   /// EXPLOSIVEs (slots `$4B`-`$53`). Seven or more destroy the blast's Body through the
   /// dispatcher. The TIMED DETONATOR's blast calls this when its charge is 9.
   explosiveBlast(bodyId: string, cleared: number): void {
+    this.ensureRunning();
     if (cleared >= PLANET_KILL_EXPLOSIVES) {
       this.dispatchDestruction(bodyId);
     }
@@ -3736,9 +3738,16 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// request for the same Body changes nothing. Association B is represented by the current
   /// placed Residence, with Catalogue Residence as its fallback.
   destroyBody(bodyId: string): boolean {
+    this.ensureRunning();
     if (this.destroyedBodies.includes(bodyId)) {
       return false;
     }
+    this.removeBodyResidents(bodyId);
+    this.publishMarker(bodyId);
+    return true;
+  }
+
+  private removeBodyResidents(bodyId: string): void {
     if (
       !this.content.catalogue.craft?.bodies.some(
         (_, index) => `body-${index}` === bodyId
@@ -3746,14 +3755,19 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     ) {
       throw new Error(`cannot destroy unknown Body ${bodyId}`);
     }
+    const removed: string[] = [];
     for (const instance of this.content.catalogue.instances) {
       const residence = this.residenceFor(instance.id);
       if (residence?.kind === 'surface' || residence?.kind === 'structure') {
         if (residence.body === bodyId) {
-          this.removedResidents.add(instance.id);
+          removed.push(instance.id);
         }
       }
     }
+    this.residents.remove(removed, true);
+  }
+
+  private publishMarker(bodyId: string): void {
     this.destroyedBodies.push(bodyId);
     const lethal = this.killsPlayer(bodyId);
     if (this.destroyedBodies.length === LAST_BODY_COUNT && !lethal) {
@@ -3782,7 +3796,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     } else {
       this.startDebris();
     }
-    return true;
   }
 
   /// `$051F42`: only the live, undeflected pair reaches the marker. `$7A82` then latches the
@@ -3798,8 +3811,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // With ERIS already gone the comet passes as a drifted one does: nothing is destroyed and
     // nothing fires, but `$7A82` still latches.
     if (this.drift === null && !this.destroyedBodies.includes(ERIS_BODY)) {
-      this.destroyBody('body-29');
-      this.destroyBody('body-11');
+      this.residents.commit(() => {
+        this.removeBodyResidents(DAMOCLES_BODY);
+        this.removeBodyResidents(ERIS_BODY);
+      });
+      this.publishMarker(DAMOCLES_BODY);
+      this.publishMarker(ERIS_BODY);
       if (this.death === null) {
         this.story.ending(15);
       }
@@ -3808,6 +3825,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   advance(seconds: number): DamoclesSnapshot {
+    this.ensureRunning();
     return this.story.step(() => this.advanceWorld(seconds));
   }
 
@@ -3914,6 +3932,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Aboard, the occupied instance's departure is `occupied` and the Pose is the seated view.
   captureResume(): DamoclesSaveSnapshot<S> {
+    this.ensureRunning();
     const pose = this.pose;
     return {
       angleBytes: [...this.angleBytes].map(([instance, byte]) => ({
@@ -3924,8 +3943,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       bodyTurn: this.bodyTurn,
       bodyTurnOrigins:
         this.bodyTurnOrigins === null ? null : [...this.bodyTurnOrigins],
-      briefcaseStore: [...this.briefcaseStore],
-      carried: [...this.carried],
+      briefcaseStore: this.residents.stored,
+      carried: this.residents.carried,
       clockAnchor: this.clockAnchor,
       clockLevel: this.clockLevel,
       computer: this.computer,
@@ -3947,11 +3966,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       occupancy: this.occupancy,
       paletteMask: this.paletteMask,
       panelMask: this.panelMask,
-      pendingBriefcaseDrop: this.pendingBriefcaseDrop,
+      pendingBriefcaseDrop: this.residents.pending,
       // The island the next question reads: the original searched on Body entry, where this
       // session waits for the first question. Space holds none; landing searches afresh.
       selectedIsland: this.selectedIsland()?.id ?? null,
-      stackBytes: [...this.stackBytes],
+      stackBytes: this.residents.bytes,
       // The bank is the craft's roll, which `craft` carries. Free Look is never saved.
       pose: {
         body: pose.body,
@@ -3959,11 +3978,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         pitch: this.freeLookPitch === 0 ? pose.pitch : this.levelPitch,
         position: pose.position
       },
-      removedResidents: [...this.removedResidents],
-      residence: [...this.residence].map(([instance, residence]) => ({
-        instance,
-        residence
-      })),
+      removedResidents: [...this.residents.removed],
+      residence: this.residents.departures,
       running: this.runMode,
       safeGate: this.safeGate,
       script: this.story.capture(),
@@ -4036,19 +4052,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         this.modelIdOf(instanceId, instance.model)
       )?.name ?? instanceId
     );
-  }
-
-  /// Put the occupied instance back where boarding found it: its departure, or its Catalogue
-  /// residence where it had none.
-  private restoreBoardedFrom(
-    residence: Map<string, Residence>,
-    instance: string
-  ): void {
-    if (this.boardedFrom === undefined) {
-      residence.delete(instance);
-    } else {
-      residence.set(instance, this.boardedFrom);
-    }
   }
 
   /// What the player is inside. Cheap, for a Control Profile that asks on every key.
@@ -4643,6 +4646,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// presents system string 21 for a craft that cannot fly in space. A launch asks for the key
   /// effect `$054848`.
   launchCraft(): void {
+    this.ensureRunning();
     const program = this.craftProgram;
     const craft = this.craft;
     if (
@@ -4694,6 +4698,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// A visible question can accept a make code during the scroll. Tell
   /// the shell about the change even if the next frame has yet to run.
   keyMake(code: number): boolean {
+    this.ensureRunning();
     return this.story.keyMake(code);
   }
 
@@ -4702,6 +4707,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// `$054848`; the same value again writes nothing. A write clears the launch swing `$7B0C`.
   /// The trim `$7A1C` it clears is not modelled.
   throttleKey(scancode: number): void {
+    this.ensureRunning();
     const program = this.craftProgram;
     const craft = this.craft;
     if (program === null || craft === null || this.death !== null) {
@@ -4723,6 +4729,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// The pad's shoulder buttons aboard (ADR 0059): the throttle key a notch down or up, pressed.
   throttleNotchStep(direction: -1 | 1): void {
+    this.ensureRunning();
     const program = this.craftProgram;
     const craft = this.craft;
     if (program === null || craft === null) {
@@ -4736,6 +4743,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// `-` and `=` aboard (`$05575E`, `$055798`): the throttle scaled down or up a step.
   throttleScale(direction: -1 | 1): void {
+    this.ensureRunning();
     const program = this.craftProgram;
     const craft = this.craft;
     if (program === null || craft === null || this.death !== null) {
@@ -4754,6 +4762,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// (docs/design/damocles-boarding-admission.md). The first that fails decides; every refusal
   /// but the key test's is silent and changes nothing.
   board(): { readonly kind: 'boarded' | 'refused' } {
+    this.ensureRunning();
     // From a zap on, the main loop reads no key but the death loop's.
     if (this.death !== null) {
       return { kind: 'refused' };
@@ -4808,12 +4817,13 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // consume the Vehicle Key.
     const previous = this.residenceFor(instance.id);
     // Free Look does not come aboard: the seat takes the view's own pitch.
-    this.recentreLook();
-    this.boardedFrom = this.residence.get(instance.id);
-    this.residence.set(instance.id, {
+    const from = this.residents.departure(instance.id);
+    this.residents.place(instance.id, {
       kind: 'occupied',
       placementClass: previous?.placementClass ?? instance.placementClass ?? 0
     });
+    this.recentreLook();
+    this.boardedFrom = from;
     this.occupied = instance.id;
     // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
     // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
@@ -4847,6 +4857,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// `L`: the leave path `$05449C`–`$05450E`. Its four tests refuse silently.
   leave(): { readonly kind: 'left' | 'refused' } {
+    this.ensureRunning();
     // 1. Aboard.
     const instance = this.occupied;
     if (instance === null || this.death !== null) {
@@ -4862,23 +4873,23 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     ) {
       return { kind: 'refused' };
     }
-    const occupied = this.residence.get(instance);
     // Leave takes the region at the seat before the residence is written: L on the AUTHOR'S
     // CHAIR rebound `$7AFC` from 27 to 32, the chair's own (#1047), and the chair went back to
     // its residence there.
     this.bindAt(this.pose);
-    this.enterRegion(this.regionAt(this.pose));
-    const placed = this.directResidence();
+    const region = this.regionAt(this.pose);
+    const placed = this.directResidence(this.pose, this.boundPlacement, region);
     if (
       placed.kind === 'structure' &&
       !validStructureResidence(this.content.catalogue, placed)
     ) {
       // Authored: a structure placement the session cannot hold would lose the object, so it
       // returns where boarding found it, however far it was driven.
-      this.restoreBoardedFrom(this.residence, instance);
+      this.residents.place(instance, this.boardedFrom);
     } else {
-      this.residence.set(instance, placed);
+      this.residents.place(instance, placed);
     }
+    this.enterRegion(region);
     // The stop preset runs and roll and pitch are levelled ($0544C2-$0544CC). The instance angle
     // byte takes the yaw ÷ 4 ($0544FA).
     if (this.craft !== null) {
@@ -4905,6 +4916,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   take(): { readonly kind: 'refused' | 'took' } {
+    this.ensureRunning();
     // Authored: no capture shows a Take completing aboard (#407).
     if (this.occupied !== null || this.death !== null) {
       return { kind: 'refused' };
@@ -4924,13 +4936,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// skips only the selection and its range, while the handling byte, the Carried Stack limit
   /// and the pickup triggers still apply as a Take's do.
   takeObject(slot: number): DamoclesTakeObjectOutcome {
+    this.ensureRunning();
     const id = `object-slot-${slot}`;
     const instance = this.instanceFor(id);
     if (slot === 0 || instance === undefined) {
       return { kind: 'missing', slot };
     }
     const residence = this.residenceFor(id);
-    if (this.carried.includes(id) || residence?.kind === 'carried') {
+    if (this.residents.carried.includes(id) || residence?.kind === 'carried') {
       return { kind: 'alreadyCarried', slot };
     }
     if (
@@ -4955,13 +4968,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// fixed in place stands — weight, capacity and the pickup triggers do not — and the Drop's
   /// own placement decides whether there is room. Nothing scrolls, so neither does the label.
   fetchObject(slot: number): DamoclesFetchObjectOutcome {
+    this.ensureRunning();
     const id = `object-slot-${slot}`;
     const instance = this.instanceFor(id);
     if (slot === 0 || instance === undefined) {
       return { kind: 'missing', slot };
     }
     const residence = this.residenceFor(id);
-    if (this.carried.includes(id) || residence?.kind === 'carried') {
+    if (this.residents.carried.includes(id) || residence?.kind === 'carried') {
       return { kind: 'alreadyCarried', slot };
     }
     if (
@@ -4993,7 +5007,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (placed === undefined) {
       return { kind: 'noRoom', slot };
     }
-    this.placeResident(id, placed);
+    this.residents.place(id, placed);
+    this.placeDetonator(id, placed);
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'drop', type: 'sound-request' });
     }
@@ -5021,7 +5036,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const refusal = takeRefusal(
       handling.byte,
       held => this.liveCarriedSlot(held),
-      this.carried.length,
+      this.residents.count,
       this.capacity()
     );
     if (refusal === 'tooHeavy') {
@@ -5034,43 +5049,26 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       return { kind: refusal, slot };
     }
     // `$05424A`, test 10: the Offered Object is taken only in its trading room, as a Purchase.
+    let bought: ReturnType<typeof purchase> | undefined;
     if (slot === this.tradingPost.offered) {
       if (!this.tradingRoomHere()) {
         return { kind: 'notForSale', slot };
       }
-      const bought = purchase(this.tradingPost, slot, this.gameplay.balance);
+      bought = purchase(this.tradingPost, slot, this.gameplay.balance);
       if (bought.kind === 'unaffordable') {
         this.presentSystem('system-string-12');
         return { kind: 'unaffordable', slot };
       }
-      if (bought.kind === 'bought') {
-        this.tradingPost = bought.state;
-        this.gameplay = { ...this.gameplay, balance: bought.balance };
-      }
     }
     const previous = this.residenceFor(instanceId);
-    const carriedResidence: Residence = {
-      kind: 'carried',
-      placementClass: previous?.placementClass ?? instance?.placementClass ?? 0
-    };
-    this.takeIntoStackBytes(instanceId);
-    this.carried = [instanceId, ...this.carried];
-    if (instanceId === 'object-slot-108' && this.briefcaseStore.length > 0) {
-      this.carried = [
-        instanceId,
-        ...this.carried.slice(1),
-        ...this.briefcaseStore
-      ];
-      for (const stored of this.briefcaseStore) {
-        const storedInstance = this.instanceFor(stored);
-        this.residence.set(stored, {
-          kind: 'carried',
-          placementClass: storedInstance?.placementClass ?? 0
-        });
-      }
-      this.briefcaseStore = [];
+    this.residents.take(
+      instanceId,
+      previous?.placementClass ?? instance?.placementClass ?? 0
+    );
+    if (bought?.kind === 'bought') {
+      this.tradingPost = bought.state;
+      this.gameplay = { ...this.gameplay, balance: bought.balance };
     }
-    this.residence.set(instanceId, carriedResidence);
     this.gameplay = settleCarried(this.gameplay, this.slotOf(instanceId));
     this.scrollCounter = -16;
     // $0543D2 walks the object-to-trigger table for every committed pickup, not just the key.
@@ -5099,19 +5097,13 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private rotateStack(direction: 1 | -1): {
     readonly kind: 'refused' | 'rotated';
   } {
+    this.ensureRunning();
     if (this.death !== null) {
       return { kind: 'refused' };
     }
-    const moves = this.scrollCounter === 0 && this.carried.length > 0;
+    const moves = this.scrollCounter === 0 && this.residents.count > 0;
     if (moves) {
-      this.carried =
-        direction === 1
-          ? rotateForward(this.carried)
-          : rotateBackward(this.carried);
-      this.stackBytes = withLiveSlots(
-        this.stackBytes,
-        this.carried.map(item => this.slotOf(item))
-      );
+      this.residents.rotate(direction);
       this.scrollCounter = 16 * direction;
       if (this.soundPermitted()) {
         this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -5137,10 +5129,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       | 'read'
       | 'switched';
   } {
+    this.ensureRunning();
     if (this.death !== null) {
       return { kind: 'ignored' };
     }
-    const head = this.carried[0];
+    const head = this.residents.head;
     const headSlot = head === undefined ? undefined : this.slotOf(head);
     // `$04D262`: Open on the computer from the chair fires the warning first, whether or not the
     // computer is already open.
@@ -5210,7 +5203,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Whether Open would act on the Carried Stack's head, which is the pointer's hover cue (#599).
   get headOpens(): boolean {
-    const head = this.carried[0];
+    const head = this.residents.head;
     return (
       this.death === null &&
       opensHead(
@@ -5229,12 +5222,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// The run key: latch running on, or off again.
   toggleRunning(): void {
+    this.ensureRunning();
     this.runMode = !this.runMode;
   }
 
   /// Level the view Free Look tilted: the recentre control, and turning Extended Controls off.
   /// The Pose keeps whatever pitch it had of its own.
   recentreLook(): void {
+    this.ensureRunning();
     if (this.freeLookPitch !== 0) {
       this.pose = { ...this.pose, pitch: this.levelPitch };
       this.freeLookPitch = 0;
@@ -5263,6 +5258,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// no key for this: Escape uses it first, before a second Escape opens the System Menu, which
   /// is one of the #595 Accommodations.
   closeDocument(): { readonly kind: 'closed' | 'ignored' } {
+    this.ensureRunning();
     if (this.headCommands.open === null) {
       return { kind: 'ignored' };
     }
@@ -5438,8 +5434,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   /// The part of a Drop that follows the object rather than the Carried Stack.
-  private placeResident(id: string, residence: Residence): void {
-    this.residence.set(id, residence);
+  private placeDetonator(id: string, residence: Residence): void {
     // `$054722`: dropping the armed EXPLOSIVE takes `$7A5A` where the player stands.
     const detonator = this.timedDetonator;
     if (detonator.armed && this.slotOf(id) === detonator.slot) {
@@ -5454,24 +5449,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   private finishDrop(head: string, residence: Residence): void {
-    // `$05465A` counts a BRIEFCASE dropped from more than ten as ten, so its contents stay.
-    this.stackBytes = dropFromStack(
-      this.stackBytes,
-      head === 'object-slot-108'
-        ? Math.min(this.carried.length, 10)
-        : this.carried.length
-    );
-    if (head === 'object-slot-108') {
-      const { carried, stored } = briefcaseDrop(this.carried);
-      this.carried = carried;
-      this.briefcaseStore = stored;
-      for (const stored of this.briefcaseStore) {
-        this.residence.delete(stored);
-      }
-    } else {
-      this.carried = this.carried.slice(1);
-    }
-    this.placeResident(head, residence);
+    this.residents.drop(head, residence);
+    this.placeDetonator(head, residence);
     this.gameplay = settleCarried(this.gameplay, this.slotOf(head));
     this.scrollCounter = 16;
     // `$054662` writes -1 over `$7882` and the latch `$7884`, so a Transporter dropped round the
@@ -5513,7 +5492,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   drop(): { readonly kind: 'dropped' | 'refused' } {
-    const head = this.carried[0];
+    this.ensureRunning();
+    const head = this.residents.head;
     if (
       head === undefined ||
       this.pose.body === VOID_BODY ||
@@ -5522,8 +5502,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     ) {
       return { kind: 'refused' };
     }
-    if (this.pendingBriefcaseDrop !== null) {
-      if (this.story.busy || this.pendingBriefcaseDrop.head !== head) {
+    const pending = this.residents.pending;
+    if (pending !== null) {
+      if (this.story.busy || pending.head !== head) {
         return { kind: 'refused' };
       }
       // The warning may outlive movement or a workspace change. Its saved placement
@@ -5540,7 +5521,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       if (residence === undefined) {
         return { kind: 'refused' };
       }
-      this.pendingBriefcaseDrop = null;
       this.finishDrop(head, residence);
       return { kind: 'dropped' };
     }
@@ -5551,8 +5531,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (residence === undefined) {
       return { kind: 'refused' };
     }
-    if (head === 'object-slot-108' && this.carried.length > 10) {
-      this.pendingBriefcaseDrop = { head, residence };
+    if (head === 'object-slot-108' && this.residents.count > 10) {
+      this.residents.warn(residence);
       this.presentSystem('system-string-1');
       return { kind: 'refused' };
     }
@@ -5580,6 +5560,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   ):
     | { readonly kind: 'declined'; readonly reason: string }
     | { readonly kind: 'switched'; readonly pose: string } {
+    this.ensureRunning();
     // Authored: a switch would carry the player away from an object resident nowhere (#407).
     if (this.occupied !== null) {
       return { kind: 'declined', reason: 'the player is aboard; leave first' };
@@ -5698,6 +5679,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   ):
     | { readonly kind: 'travelled' }
     | { readonly kind: 'declined'; readonly reason: string } {
+    this.ensureRunning();
     if (![target.x, target.z].every(Number.isFinite)) {
       return decline('The pin must have finite Body Coordinates.');
     }
@@ -5818,6 +5800,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Land at an Eris cell's centre, keeping heading and the walk eye height.
   teleportToCell(x: number, z: number): void {
+    this.ensureRunning();
     // Authored, as the Body switch is: aboard, the occupied object is resident nowhere (#407).
     if (this.occupied !== null) {
       throw new Error('the player is aboard; leave first');
@@ -5897,8 +5880,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// group 1, on the Floor of the index's last digit (#1022). Undefined for an object that is
   /// neither, or while the room is not in the Catalogue.
   private parkedResidence(id: string): Residence | undefined {
-    const carried = this.carried.indexOf(id);
-    const stored = this.briefcaseStore.indexOf(id);
+    const carried = this.residents.carried.indexOf(id);
+    const stored = this.residents.stored.indexOf(id);
     const index =
       carried !== -1 ? carried : stored !== -1 ? 10 + stored : undefined;
     if (index === undefined) {
@@ -6066,6 +6049,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   transporterKey(digit: number): {
     readonly kind: 'hopped' | 'ignored' | 'refused';
   } {
+    this.ensureRunning();
     if (!this.inTransporter) {
       return { kind: 'ignored' };
     }
@@ -6266,6 +6250,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   rideLift(floor: number): {
     readonly kind: 'admitted' | 'noLift' | 'refused';
   } {
+    this.ensureRunning();
     if (!this.inLift) {
       return { kind: 'noLift' };
     }
@@ -6420,6 +6405,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   ):
     | { readonly kind: 'moved' }
     | { readonly kind: 'refused'; readonly reason: string } {
+    this.ensureRunning();
     // Authored, as the Body switch is: aboard, the occupied object is resident nowhere (#407).
     if (this.occupied !== null) {
       return { kind: 'refused', reason: 'the player is aboard; leave first' };
@@ -6463,7 +6449,7 @@ export class DamoclesSession extends DamoclesGameplaySession<TalkRecord> {
   static create(
     content: DamoclesContent,
     restore?: DamoclesSaveSnapshot,
-    options?: { readonly soundPermitted?: () => boolean }
+    options?: SessionOptions
   ): Promise<DamoclesSession> {
     return this.construct(
       world => new DamoclesSession(world, content, restore, options)
@@ -6474,7 +6460,7 @@ export class DamoclesSession extends DamoclesGameplaySession<TalkRecord> {
     world: DamoclesWorld,
     content: DamoclesContent,
     restore?: DamoclesSaveSnapshot,
-    options: { readonly soundPermitted?: () => boolean } = {}
+    options: SessionOptions = {}
   ) {
     super(world, content, engine, restore, options);
   }

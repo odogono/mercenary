@@ -222,8 +222,10 @@ export const verifyEcsBrowserDelivery = async (
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
     for (const [command, response] of [
+      ['get 92', 'took object 92'],
       ['save 1', 'saved slot 1'],
-      ['load 1', 'restored slot 1']
+      ['load 1', 'restored slot 1'],
+      ['get 92', 'already carried']
     ] as const) {
       await input.fill(command);
       await input.press('Enter');

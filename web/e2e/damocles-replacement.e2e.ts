@@ -175,3 +175,36 @@ test('takeover closes the fallback session and protects an invalid record', asyn
   await expect(page.locator('#status')).toContainText('COULD NOT RESUME');
   expect(await checkpoint(page)).toBe('invalid resume');
 });
+
+test('a Resident write fault protects Session Resume and permits recovery from a Save', async ({
+  page
+}) => {
+  await page.goto('/damocles');
+  await ready(page);
+  expect(await run(page, 'save 1')).toContain('saved slot 1');
+  const previous = await checkpoint(page);
+  expect(previous).not.toBeNull();
+  await page.evaluate(async () => {
+    const { World } = await import('@odgn/ecs/world');
+    const flush = World.prototype.flush;
+    World.prototype.flush = function () {
+      World.prototype.flush = flush;
+      flush.call(this);
+      throw new Error('failed Resident write');
+    };
+  });
+  expect(await run(page, 'get 92')).toContain('Damocles ECS stopped');
+  expect(await checkpoint(page)).toBe(previous);
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-layer',
+    'menu'
+  );
+  await page.keyboard.press('Escape');
+  await page.locator('button[data-goto="saves"]').click();
+  await page.locator('.slot-row[data-slot="1"] [data-action="load"]').click();
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-layer',
+    'none'
+  );
+  expect(await run(page, 'get 92')).toContain('took object 92');
+});

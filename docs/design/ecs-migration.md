@@ -113,17 +113,34 @@ Investigate the Step increase by repeating the five pairs with only `surfaceFlyb
 
 The slowest simulation Step across all five runs took 3.7 ms on the baseline and 1.8 ms on #1357. Both stayed within 16.7 ms. The median animation frame interval was 8.3 ms on both revisions. Both had occasional longer intervals, up to 41.7 and 34.3 ms respectively. Median live heap after 50 replacements rose from 14.88 to 14.97 MB. These measurements support proceeding with the per-frame cost under observation.
 
-### Damocles session lifecycle
+### Damocles Resident migration
 
 Split [#1358](https://github.com/odogono/mercenary/issues/1358) into two independently verifiable changes. First deliver [#1363](https://github.com/odogono/mercenary/issues/1363) under [ADR 0106](../adr/0106-replace-damocles-gameplay-sessions-atomically.md). Replace direct construction throughout play, tests, tools and benchmarks with asynchronous factories. Open the World asynchronously and keep play synchronous once ready. Preserve [Atlas Travel](../adr/0050-travel-from-a-sessionless-atlas.md), including the durable Session Resume write before the Atlas moves its marker. Verify the lifecycle before moving Resident state.
 
 Reuse the [replacement coordinator](../../web/src/shell/replacement.ts) and move its cleanup reporting out of Targ. Allow the shared Title interface to accept synchronous or asynchronous creation. Keep Mercenary III synchronous until [#1359](https://github.com/odogono/mercenary/issues/1359). Report Load success to the menu and Shell Console only after installation.
 
+In #1358 create one persistent Resident per Catalogue instance with handling data (241 in the current payload). Key each by instance ID, including unplaced objects and reusable pool slots. Keep fixed scenery in the Catalogue and preserve its removal records when a Body is destroyed. Move Object Residence, removal, the Carried Stack, the BRIEFCASE Store and Pending BRIEFCASE Drop into the World. Keep Occupancy, trading, hazards, explosives, Transporters and campaign progression with their existing owners and coordinate compound operations across them.
+
+Share transaction handling, stable identity lookup and ordered entity references where Targ and Damocles agree. Preserve Title-specific placement, stack history and effects, and the [shared sequel interaction rules](../adr/0075-port-dion-object-interaction-by-rule-not-by-admitted-object.md).
+
+#### Damocles state ownership
+
+Keep Catalogue defaults immutable. Store subsequent placements, placement classes and removal in the World. Preserve occupied status, island-relative surface positions, structure offsets, Floors and Insertion Groups. Project sparse departures and removals into Saves in their original order. Destroying a Body can suppress an existing departure without erasing it. A script can return the same Resident later. Keep pool positions and counters with the encounter system.
+
+Resolve the carried flag independently of stack membership. A script override takes precedence until a Take or Drop clears it. Otherwise consult the explicit departure, then the BRIEFCASE Store, then the Catalogue default. A stored Resident counts as carried for flag checks while remaining outside the active stack.
+
+Ordered entity references determine membership of the Carried Stack and BRIEFCASE Store. Keep the historical bytes outside their live ranges. Reconstruct the 21-byte buffer with carried slots from offset zero and stored slots from offset ten. Run the existing byte shifts against the previous buffer so a final Drop retains its Stale Head and a scripted removal can shift a different slot into the head.
+
+A Sale commits the credit and Offered Object before the placement attempt. A subsequent refusal or warning preserves that Sale. Retrying must not credit it twice. A Purchase commits the debit and acquisition together.
+
+Correct the Save decoder as part of #1358. Rotation can move the BRIEFCASE away from the head while its warning remains pending. Accept this state when the case remains in the eligible stack, preserve the warning without replaying it and require the case at the head for completion. Cancel the continuation when the case leaves the stack or the carried count falls to ten or fewer. Recheck trading and placement at the current location before completing it. Test manual Save and Session Resume between rotations.
+
 #### Damocles verification gates
 
-Verify #1363 against its parent. Check compatible Saves, Session Resume and browser delivery in development and under the Published Site base path. Record active engineering effort separately from unattended runs.
+Verify each PR independently against its parent. Check compatible Saves, Session Resume and browser delivery in development and under the Published Site base path. Record active engineering effort separately from unattended runs for each PR.
 
-Exercise boot, replacement failures, overlapping requests, loss and reacquisition of ownership, and cleanup of abandoned, temporary and retired Worlds. Check both Atlas Travel and marker moves under refusal and failed writes. Measure startup, replacement latency and retained memory.
+- **#1363** — Exercise boot, replacement failures, overlapping requests, loss and reacquisition of ownership, and cleanup of abandoned, temporary and retired Worlds. Check both Atlas Travel and marker moves under refusal and failed writes. Measure startup, replacement latency and retained memory.
+- **#1358** — Compare both allocation orders against the unchanged Phase 2 fixtures. Check cross-Body placements, stack history, refused actions, BRIEFCASE continuations, trading, removal and script returns. Inject failures between writes and verify rollback, ordered effects, synchronous reads and protection of the last good checkpoint. Run the affected Solution Playthroughs including Unbroken Runs. Apply the [Phase 1 performance criteria](ecs-site-ledger-verification.md) and measure ordinary Take and Drop separately from bulk placement and restoration.
 
 #### Damocles lifecycle measurements, 20 December 2026
 
@@ -145,6 +162,37 @@ The slowest Step took 0.5 ms on both revisions. Each replacement run alternated 
 The [replacement tests](../../web/e2e/damocles-replacement.e2e.ts) cover overlap, failed construction and a delayed Load across two ownership transfers. The [Atlas tests](../../web/e2e/atlas-travel.e2e.ts) check that a failed write or stolen lock leaves the marker and checkpoint intact and closes the temporary World. Save and Load passed in both development and published delivery. All 15 Published Site tests passed. The full check on almere passed 3,800 unit tests and 14 tool tests, with six Blender tests skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally.
 
 For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 15 minutes of active agent work on the lifecycle implementation, tests and verification notes, excluding design discussion and review. The full check and five paired benchmark runs each took about four minutes unattended, overlapping other work.
+
+#### Damocles Resident measurements, 20 December 2026
+
+Compare `4637e1fb` and #1358 in five alternating pairs on the lifecycle test host, parent first. Copy [the benchmark](../../web/e2e/ecs-benchmark.ts), [its driver](../../web/e2e/ecs-benchmark.bench.ts) and [the Damocles workload](../../web/e2e/damocles-benchmark.ts) into a temporary parent export. Run `PORT=<free> bun run bench:ecs --grep ' (damocles|damocles-replacement|Damocles startup|damocles-residents)$'` in each revision’s `web/`. Follow the [Phase 1 criteria](ecs-site-ledger-verification.md). Times are milliseconds, reporting the median of run medians and of within-run p95s. For a single measurement per run, report the median and maximum. Count pairs where the median or single measurement increased by more than 10%.
+
+| Work | Parent median / p95 | #1358 median / p95 | Pairs above 10% |
+| --- | ---: | ---: | ---: |
+| Navigation to ready frame | 257 / 294.7 | 266.8 / 363.1 | 2 |
+| Initial construction after content load | 25 / 26.6 | 27 / 28.4 | 1 |
+| New Game candidate | 10.4 / 11.8 | 10.9 / 11.8 | 2 |
+| Load candidate | 12 / 13.6 | 12.7 / 13.4 | 2 |
+| Walk and turn Step | 0.25833 / 0.27333 | 0.25833 / 0.28000 | 0 |
+| Slowest Step per batch | 0.4 / 0.5 | 0.4 / 0.5 | 0 |
+| Session Snapshot | 0.25115 / 0.25894 | 0.25547 / 0.26860 | 1 |
+| Save capture | 1.050 / 1.144 | 1.019 / 1.175 | 0 |
+| Save restoration | 10.80 / 11.86 | 11.36 / 12.84 | 2 |
+| Take | 0.15313 / 0.17500 | 0.18125 / 0.20000 | 3 |
+| Drop | 0.15000 / 0.18125 | 0.18125 / 0.20625 | 4 |
+| 16 placements | 2.4 / 2.6 | 2.7 / 3.0 | 3 |
+
+The largest individual Step on #1358 took 1.2 ms against a 16.7 ms budget. An early implementation read World components repeatedly during each Catalogue scan and took about 0.39 ms per Step. Indexing membership until the next write brought the median back to the parent value. Placement values still come from the live components.
+
+Drop crossed the investigation threshold. Take and Drop p95 increased by more than 10% in five and four pairs respectively. To isolate savepoint cost, repeat the command workload in five pairs, first bypassing only the outer `inSavepoint` in a temporary export while retaining writes and flush, then running #1358 unchanged. Take measured 0.175 ms in both, Drop 0.172 and 0.169 ms, and 16 placements 2.60 and 2.65 ms. Removing rollback protection did not explain the increase. Keep the protected writes given the measured cost of about 0.03 ms extra per ordinary command. These timings exclude label scrolling and movement between cells.
+
+Median initial JavaScript heap rose from 16.49 to 16.74 MB. After 50 replacements the median retained heap rose from 17.29 to 17.67 MB. On #1358 it grew by 0.08 MB between replacements 20 and 50. The largest two-session sample was 18.66 MB. These measurements exclude browser process memory.
+
+The [Resident tests](../../web/test/damocles-take-drop.test.ts) exercise both allocation orders against existing Saves, including a rotated warning through Save and Session Resume. Fault injection covers partial unpacking, the BOOK exchange, NOVABOMB and Body removal, Purchase, Boarding, Leave, stack operations and [browser recovery](../../web/e2e/damocles-replacement.e2e.ts). All 128 development browser tests selected for Damocles, Atlas Travel and ECS delivery passed after two test corrections. Check the key’s own drawing and saved Residence across a Body switch, and wait for the door sound to finish before checking that a refused Drop is silent. All 15 Published Site tests passed. The full check on almere passed 3,814 unit and 14 tool tests. Six Blender tests were skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally.
+
+On 20–21 December, 46 of 47 Damocles playthroughs passed together. The Unbroken Run landed on Snow Island without binding the Sorting Office at step 2.2. Repeating it alone from New Game with unchanged code and checks passed all 23 steps through destruction of ICARUS. The combined 45 recorded chapters matched all 123 [ledger outcomes](../research/damocles-solution-playthrough-ledger.json) with no page errors. The two space steering tests passed separately within the same suite. The first landing failure remains unexplained.
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 27 minutes of active agent work for implementation, testing and verification notes, excluding design discussion and review. Unattended runs overlapped other work. Allow about four minutes per full check, four minutes for five benchmark pairs, 17 minutes per development browser pass, 2.8 hours for the playthrough suite and 37 minutes for the Unbroken Run retry. An earlier playthrough run stopped after ten minutes to include the compound destruction changes.
 
 ## First production change
 

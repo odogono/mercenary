@@ -1326,7 +1326,7 @@ export const decodeDamoclesSave = (
     const placement = residenceOf(pending['residence']);
     if (
       pending['head'] !== 'object-slot-108' ||
-      carried[0] !== pending['head'] ||
+      !carried.includes(pending['head']) ||
       carried.length <= 10 ||
       placement.kind === 'carried' ||
       placement.kind === 'occupied' ||

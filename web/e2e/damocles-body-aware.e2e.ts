@@ -222,18 +222,33 @@ test('a carried object and a dropped one survive a round trip between Bodies', a
   expect(await run(page, 'switch vesta-parliament-4-6')).toContain('switched');
   await closeConsole(page);
   await expect(inventory(page)).toHaveText('KEY- V.I.P. LIMO');
-  const vestaDrawn = Number(await frame.getAttribute('data-triangles'));
+  const key = /\bobject-slot-183\b/;
+  await expect(frame).not.toHaveAttribute('data-drawn', key);
   await page.keyboard.press('d');
   await expect(inventory(page)).toHaveText('EMPTY');
-  const vestaWithKey = Number(await frame.getAttribute('data-triangles'));
-  expect(vestaWithKey).toBeGreaterThan(vestaDrawn);
+  await expect(frame).toHaveAttribute('data-drawn', key);
+  const savedKey = async (number: 1 | 2) => {
+    expect(await run(page, `save ${number}`)).toContain(`saved slot ${number}`);
+    await closeConsole(page);
+    return page.evaluate(slot => {
+      const record = JSON.parse(localStorage.getItem(slot)!) as {
+        snapshot: { residence: { instance: string; residence: unknown }[] };
+      };
+      return record.snapshot.residence.filter(
+        item => item.instance === 'object-slot-183'
+      );
+    }, damoclesSaveSlot(number));
+  };
+  const dropped = await savedKey(1);
+  expect(dropped).toMatchObject([{ residence: { body: 'body-14' } }]);
 
-  // Go away and come back: it is still where it was left, and Eris has not gained a copy.
+  // Track the key itself. Other geometry can change between frames.
   expect(await run(page, 'switch dion-2-3')).toContain('switched');
   await closeConsole(page);
   expect(await run(page, 'switch vesta-parliament-4-6')).toContain('switched');
   await closeConsole(page);
-  await expect(frame).toHaveAttribute('data-triangles', String(vestaWithKey));
+  await expect(frame).toHaveAttribute('data-drawn', key);
+  expect(await savedKey(2)).toEqual(dropped);
   await expect(inventory(page)).toHaveText('EMPTY');
   expect(errors).toEqual([]);
 });

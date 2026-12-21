@@ -241,7 +241,7 @@ describe('body-aware Save Snapshot admission', () => {
     }
   });
 
-  test('rejects a pending Drop without a carried briefcase head', () => {
+  test('rejects a pending Drop without a carried BRIEFCASE', () => {
     const value = record();
     value.snapshot.pendingBriefcaseDrop = {
       head: 'object-slot-108',

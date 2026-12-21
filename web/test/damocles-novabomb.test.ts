@@ -256,6 +256,29 @@ describe('the NOVA TRIGGER switches', () => {
 });
 
 describe('detonating the NOVABOMB', () => {
+  test('a failed Body removal restores the NOVABOMB and leaves the final switch off', async () => {
+    const s = await primed({ accepted: true, residence: [bombOn(DAMOCLES)] });
+    try {
+      const before = s.snapshot;
+      s.drainEffects();
+      const residents = s['residents'];
+      const remove = residents.remove.bind(residents);
+      residents.remove = (keys, preserve) => {
+        remove(keys, preserve);
+        if (preserve) {
+          expect(residents.isRemoved(NOVABOMB)).toBe(true);
+          throw new Error('interrupted Body removal');
+        }
+      };
+      expect(() => s.headCommand('next')).toThrow('interrupted Body removal');
+      expect(s.snapshot).toEqual(before);
+      expect(s.dispatched.has(0x12)).toBe(false);
+      expect(s.drainEffects()).toEqual([]);
+    } finally {
+      await s.close();
+    }
+  });
+
   test('placed on DAMOCLES, it saves ERIS: $12 and the promised reward', async () => {
     const s = await primed({ accepted: true, residence: [bombOn(DAMOCLES)] });
     s.headCommand('next');

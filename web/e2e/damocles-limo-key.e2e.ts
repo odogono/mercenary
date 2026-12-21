@@ -400,6 +400,11 @@ test('a drop in the doorway region after the response has parked is refused', as
   );
   await stepIntoDoorway(page);
 
+  // The doorway can admit the player before its opening sound finishes.
+  await expect(frame(page)).toHaveAttribute(
+    'data-damocles-cues',
+    /\bdoor-stop:1\b/
+  );
   // The drop is refused, the key stays carried, and the parked host presents the refusal.
   const cues = await soundCues(page);
   await page.keyboard.press('d');

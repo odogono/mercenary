@@ -749,3 +749,28 @@ describe('the Trading Post rules at Chaldea', () => {
     expect(quoteHead(twentySix, GOLD, basePriceOf).quote).toBe(4_500_000);
   });
 });
+
+test(
+  'a failed Purchase leaves the balance, Offered Object and stack together',
+  async () => {
+    const session = await inTradingRoom();
+    try {
+      const before = session.snapshot;
+      const offered = words(session);
+      session.drainEffects();
+      const world = session['ecs'];
+      const flush = world.flush.bind(world);
+      world.flush = () => {
+        flush();
+        throw new Error('Purchase failed');
+      };
+      expect(() => session.takeObject(FRIDGE)).toThrow('Purchase failed');
+      expect(session.snapshot).toEqual(before);
+      expect(session['tradingPost']).toEqual(offered);
+      expect(session.drainEffects()).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  },
+  WALKS
+);

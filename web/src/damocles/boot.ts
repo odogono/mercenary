@@ -616,13 +616,32 @@ try {
   const sessionAvailable = (): boolean =>
     !replacement.pending && !atlasBusy && ownership.mayAdvance();
   const mayMutateSession = (): boolean => sessionAvailable() && !protectResume;
+  // An ECS fault leaves the previous checkpoint as the recovery point.
+  // Keep Load and New Game available even when it happened outside a frame.
+  const recoverFault = (error: unknown): boolean => {
+    if (session.failure === undefined || error !== session.failure) {
+      return false;
+    }
+    protectResume = true;
+    release();
+    menu.show('menu');
+    notices.couldNotResume(session.failure.message);
+    return true;
+  };
   commitAction = (action: () => unknown): void => {
     if (!mayMutateSession()) {
       return;
     }
-    action();
+    try {
+      action();
+      snapshot = session.snapshot;
+    } catch (error) {
+      if (recoverFault(error)) {
+        return;
+      }
+      throw error;
+    }
     drainEffects();
-    snapshot = session.snapshot;
     resumePersistence.dirty();
     resumePersistence.checkpoint(true);
     publish();
@@ -975,9 +994,21 @@ try {
       ) {
         return ['Restore a Save or choose New Game before continuing.'];
       }
-      const lines = executeDamoclesConsoleCommand(command, deps);
+      let lines: readonly string[];
+      try {
+        lines = executeDamoclesConsoleCommand(command, deps);
+        if (protectResume) {
+          // Help and asynchronous Load need no reads from a stopped World.
+          return lines;
+        }
+        snapshot = session.snapshot;
+      } catch (error) {
+        if (recoverFault(error)) {
+          return [session.failure!.message];
+        }
+        throw error;
+      }
       drainEffects();
-      snapshot = session.snapshot;
       views.reset();
       if (
         command.kind === 'dropObject' ||
@@ -1792,6 +1823,10 @@ try {
       return;
     }
     try {
+      // Persistence can catch an ECS read failure while reporting a failed Save.
+      if (session.failure && !protectResume) {
+        recoverFault(session.failure);
+      }
       // The pads are read before the steps, as a key event arrives before them, and Start is
       // Escape from play: it opens the System Menu even with a document open, as the pad has
       // no other way there.
@@ -1847,7 +1882,11 @@ try {
       }
       animation = requestAnimationFrame(frame);
     } catch (error) {
-      fail(error);
+      if (recoverFault(error)) {
+        animation = requestAnimationFrame(frame);
+      } else {
+        fail(error);
+      }
     }
   };
   animation = requestAnimationFrame(frame);
