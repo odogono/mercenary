@@ -3,6 +3,7 @@ import { createWorld } from '@odgn/ecs/world';
 
 import { instanceById, type Catalogue } from '../catalogue/data.ts';
 import {
+  BASE_STACK_CAPACITY,
   briefcaseDrop,
   rotateBackward,
   rotateForward
@@ -15,19 +16,20 @@ import {
 import type { PlacedResidence, Residence } from './residence.ts';
 import type { DamoclesSaveSnapshot } from './save.ts';
 import {
+  BRIEFCASE,
   BRIEFCASE_STORE_OFFSET,
   dropFromStack,
   newGameStackBytes,
   removeFromStack,
   stackBytesAgree,
   stackBytesUnder,
+  stackCapacity,
   takeBriefcaseIntoStack,
   takeIntoStack,
   type StackBytes
 } from './stackBytes.ts';
 import { residentSlot } from './world.ts';
 
-const BRIEFCASE = 'object-slot-108';
 const resident = defineComponent({
   id: 'resident',
   schema: { instance: s.string(), where: s.json<Residence | 'catalogue'>() }
@@ -163,7 +165,7 @@ export class DamoclesResidents {
   }
 
   get capacity() {
-    return this.carried.includes(BRIEFCASE) ? 20 : 10;
+    return stackCapacity(this.carried);
   }
 
   get count() {
@@ -243,6 +245,15 @@ export class DamoclesResidents {
   }
 
   place(key: string, where?: Residence) {
+    if (
+      where?.kind === 'carried' ||
+      this.carried.includes(key) ||
+      this.isStored(key)
+    ) {
+      throw new Error(
+        `Direct placement cannot change stack membership for ${key}`
+      );
+    }
     this.commit(() => this.write(key, where));
   }
 
@@ -264,6 +275,18 @@ export class DamoclesResidents {
     });
   }
 
+  private rebase(bytes: StackBytes) {
+    this.inventory.history = history(
+      bytes,
+      this.count,
+      this.inventory.stored.length
+    );
+  }
+
+  private placementClass(key: string) {
+    return instanceById(this.catalogue, key)?.placementClass ?? 0;
+  }
+
   /// The BOOK removes the crystal before checking room for its gift.
   exchange(key: string, gift: string): boolean {
     return this.commit(() => {
@@ -276,7 +299,7 @@ export class DamoclesResidents {
       ) {
         return false;
       }
-      this.take(gift, instanceById(this.catalogue, gift)?.placementClass ?? 0);
+      this.take(gift, this.placementClass(gift));
       return true;
     });
   }
@@ -295,12 +318,8 @@ export class DamoclesResidents {
       const bytes = removeFromStack(this.bytes, this.count, slot(key));
       const ref = this.index.require(key).id;
       this.stack.members = this.stack.members.filter(id => id !== ref);
-      this.inventory.history = history(
-        bytes,
-        this.count,
-        this.inventory.stored.length
-      );
-      if (key === BRIEFCASE || this.count <= 10) {
+      this.rebase(bytes);
+      if (key === BRIEFCASE || this.count <= BASE_STACK_CAPACITY) {
         this.inventory.warning = false;
       }
       this.remove([key]);
@@ -327,18 +346,13 @@ export class DamoclesResidents {
         const instance = this.key(id);
         this.write(instance, {
           kind: 'carried',
-          placementClass:
-            instanceById(this.catalogue, instance)?.placementClass ?? 0
+          placementClass: this.placementClass(instance)
         });
       }
       if (unpack.length) {
         this.inventory.stored = [];
       }
-      this.inventory.history = history(
-        bytes,
-        this.count,
-        this.inventory.stored.length
-      );
+      this.rebase(bytes);
       this.write(key, { kind: 'carried', placementClass });
     });
   }
@@ -362,7 +376,9 @@ export class DamoclesResidents {
     this.commit(() => {
       const bytes = dropFromStack(
         this.bytes,
-        head === BRIEFCASE ? Math.min(this.count, 10) : this.count
+        head === BRIEFCASE
+          ? Math.min(this.count, BASE_STACK_CAPACITY)
+          : this.count
       );
       if (head === BRIEFCASE) {
         const { carried, stored } = briefcaseDrop(this.stack.members);
@@ -375,11 +391,7 @@ export class DamoclesResidents {
       } else {
         this.stack.members = this.stack.members.slice(1);
       }
-      this.inventory.history = history(
-        bytes,
-        this.count,
-        this.inventory.stored.length
-      );
+      this.rebase(bytes);
       this.write(head, where);
     });
   }

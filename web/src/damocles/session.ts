@@ -41,7 +41,10 @@ import {
   freeLook,
   type Intent
 } from '../gameCore/index.ts';
-import { takeRefusal } from '../interaction/carriedStack.ts';
+import {
+  BASE_STACK_CAPACITY,
+  takeRefusal
+} from '../interaction/carriedStack.ts';
 import { switchValue } from '../interaction/headCommands.ts';
 import type { HeadCommand } from '../interaction/index.ts';
 import { walk, type WalkRules } from '../onFoot/index.ts';
@@ -219,6 +222,7 @@ import {
   type TalkRecord
 } from './save.ts';
 import { landsOn } from './spacePolicy.ts';
+import { BRIEFCASE, BRIEFCASE_STORE_OFFSET } from './stackBytes.ts';
 import type { Effect, Engine, ScriptRules, Story } from './story.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import { engine } from './talk/engine.ts';
@@ -1148,7 +1152,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.bodyTurn = restore?.bodyTurn ?? content.doc.start.bodyTurn;
     const state = new GameplayState(ecs, cause => {
       this.stopped ??= new Error(
-        `Damocles ECS stopped: ${String(cause)}. Load a Save or start a New Game.`,
+        `Damocles session stopped: ${String(cause)}. Load a Save or start a New Game.`,
         { cause }
       );
       throw this.stopped;
@@ -5531,7 +5535,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (residence === undefined) {
       return { kind: 'refused' };
     }
-    if (head === 'object-slot-108' && this.residents.count > 10) {
+    if (head === BRIEFCASE && this.residents.count > BASE_STACK_CAPACITY) {
       this.residents.warn(residence);
       this.presentSystem('system-string-1');
       return { kind: 'refused' };
@@ -5883,7 +5887,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const carried = this.residents.carried.indexOf(id);
     const stored = this.residents.stored.indexOf(id);
     const index =
-      carried !== -1 ? carried : stored !== -1 ? 10 + stored : undefined;
+      carried !== -1
+        ? carried
+        : stored !== -1
+          ? BRIEFCASE_STORE_OFFSET + stored
+          : undefined;
     if (index === undefined) {
       return undefined;
     }

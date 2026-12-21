@@ -1024,6 +1024,50 @@ describe('Damocles Resident World', () => {
     }
   });
 
+  test('direct placement cannot bypass the stack or BRIEFCASE Store', async () => {
+    const { snapshot } = await briefcaseWarningFixture();
+    const session = await DamoclesSession.create(loaded, snapshot);
+    try {
+      const residents = session['residents'];
+      const before = session.captureResume();
+      expect(() => residents.place(residents.head!)).toThrow(
+        'stack membership'
+      );
+      expect(() =>
+        residents.place('object-slot-95', {
+          kind: 'carried',
+          placementClass: 0
+        })
+      ).toThrow('stack membership');
+      expect(comparable(session.captureResume())).toEqual(comparable(before));
+      session.advance(4);
+      expect(session.drop().kind).toBe('dropped');
+      const split = session.captureResume();
+      expect(() => residents.place(residents.stored[0]!)).toThrow(
+        'stack membership'
+      );
+      expect(comparable(session.captureResume())).toEqual(comparable(split));
+    } finally {
+      await session.close();
+    }
+  });
+
+  test('a domain failure inside a transaction stops play and preserves its cause', async () => {
+    const session = await DamoclesSession.create(loaded);
+    try {
+      const cause = new Error('invalid Body data');
+      expect(() =>
+        session['residents'].commit(() => {
+          throw cause;
+        })
+      ).toThrow('Damocles session stopped: Error: invalid Body data');
+      expect(session.failure?.cause).toBe(cause);
+      expect(() => session.captureResume()).toThrow(session.failure!);
+    } finally {
+      await session.close();
+    }
+  });
+
   test('scripted removal cancels the warning at ten items or when the case leaves', async () => {
     const { snapshot } = await briefcaseWarningFixture();
     for (const slots of [[108], [92, 178, 151, 157, 158]]) {
@@ -1141,9 +1185,15 @@ describe('Damocles Resident World', () => {
         expect(session.snapshot).toEqual(before);
         expect(session['residents'].bytes).toEqual(bytes!);
         expect(session.drainEffects()).toEqual([]);
-        expect(() => session.advance(1 / 60)).toThrow('Damocles ECS stopped');
-        expect(() => session.captureResume()).toThrow('Damocles ECS stopped');
-        expect(() => session.rotateForward()).toThrow('Damocles ECS stopped');
+        expect(() => session.advance(1 / 60)).toThrow(
+          'Damocles session stopped'
+        );
+        expect(() => session.captureResume()).toThrow(
+          'Damocles session stopped'
+        );
+        expect(() => session.rotateForward()).toThrow(
+          'Damocles session stopped'
+        );
         persistence.dirty();
         expect(persistence.checkpoint(true).kind).toBe('failed');
         expect(record).toBe(good);

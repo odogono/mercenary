@@ -245,9 +245,15 @@ test('a carried object and a dropped one survive a round trip between Bodies', a
   // Track the key itself. Other geometry can change between frames.
   expect(await run(page, 'switch dion-2-3')).toContain('switched');
   await closeConsole(page);
+  await expect(frame).not.toHaveAttribute('data-drawn', key);
   expect(await run(page, 'switch vesta-parliament-4-6')).toContain('switched');
   await closeConsole(page);
   await expect(frame).toHaveAttribute('data-drawn', key);
+  expect(
+    (await frame.getAttribute('data-drawn'))
+      ?.split(' ')
+      .filter(id => id === 'object-slot-183')
+  ).toHaveLength(1);
   expect(await savedKey(2)).toEqual(dropped);
   await expect(inventory(page)).toHaveText('EMPTY');
   expect(errors).toEqual([]);

@@ -4,6 +4,8 @@
 /// and both split it the same way when the BRIEFCASE is dropped. Each Title keeps its own
 /// identities, Residence, messages and effects.
 
+export const BASE_STACK_CAPACITY = 10;
+
 export type TakeRefusal = 'fixedInPlace' | 'handsFull' | 'tooHeavy';
 
 /// Slot 0 held lifts both handling bits; POWERGLOVE (157) or ANTIGRAV (158) lifts only bit 5.
@@ -36,6 +38,6 @@ export const rotateBackward = <T>(stack: readonly T[]): T[] =>
 export const briefcaseDrop = <T>(
   stack: readonly T[]
 ): { readonly carried: T[]; readonly stored: T[] } => ({
-  carried: stack.slice(1, 10),
-  stored: stack.slice(10)
+  carried: stack.slice(1, BASE_STACK_CAPACITY),
+  stored: stack.slice(BASE_STACK_CAPACITY)
 });

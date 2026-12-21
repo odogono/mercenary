@@ -1,4 +1,5 @@
 import type { Catalogue } from '../catalogue/data.ts';
+import { BASE_STACK_CAPACITY } from '../interaction/carriedStack.ts';
 import {
   HIGHEST_FLOOR,
   LIFT_STEP_TICKS,
@@ -51,7 +52,12 @@ import {
   type ResidenceDeparture
 } from './residence.ts';
 import { landsOn } from './spacePolicy.ts';
-import { stackBytesAgree, type StackBytes } from './stackBytes.ts';
+import {
+  BRIEFCASE,
+  stackBytesAgree,
+  stackCapacity,
+  type StackBytes
+} from './stackBytes.ts';
 import { presentedText, type DamoclesStrings } from './strings.ts';
 import type { DamoclesTalkSnapshot } from './talk/host.ts';
 import type { TalkGameplayState } from './talk/worldPort.ts';
@@ -1186,7 +1192,7 @@ export const decodeDamoclesSave = (
       ? value
       : fail('Carried Stack member is invalid')
   );
-  const capacity = carried.includes('object-slot-108') ? 20 : 10;
+  const capacity = stackCapacity(carried);
   if (carried.length > capacity || new Set(carried).size !== carried.length) {
     return fail('Carried Stack is over capacity or duplicated');
   }
@@ -1297,20 +1303,19 @@ export const decodeDamoclesSave = (
       : fail('briefcaseStore member is invalid')
   );
   if (
-    briefcaseStore.length > 10 ||
+    briefcaseStore.length > BASE_STACK_CAPACITY ||
     new Set(briefcaseStore).size !== briefcaseStore.length ||
     briefcaseStore.some(
       instance =>
-        instance === 'object-slot-108' ||
+        instance === BRIEFCASE ||
         carried.includes(instance) ||
         residence.some(item => item.instance === instance)
     ) ||
     (briefcaseStore.length > 0 &&
-      (carried.includes('object-slot-108') ||
+      (carried.includes(BRIEFCASE) ||
         !residence.some(
           item =>
-            item.instance === 'object-slot-108' &&
-            item.residence.kind !== 'carried'
+            item.instance === BRIEFCASE && item.residence.kind !== 'carried'
         )))
   ) {
     return fail(
@@ -1325,9 +1330,9 @@ export const decodeDamoclesSave = (
     );
     const placement = residenceOf(pending['residence']);
     if (
-      pending['head'] !== 'object-slot-108' ||
+      pending['head'] !== BRIEFCASE ||
       !carried.includes(pending['head']) ||
-      carried.length <= 10 ||
+      carried.length <= BASE_STACK_CAPACITY ||
       placement.kind === 'carried' ||
       placement.kind === 'occupied' ||
       briefcaseStore.length !== 0

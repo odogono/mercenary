@@ -193,7 +193,7 @@ test('a Resident write fault protects Session Resume and permits recovery from a
       throw new Error('failed Resident write');
     };
   });
-  expect(await run(page, 'get 92')).toContain('Damocles ECS stopped');
+  expect(await run(page, 'get 92')).toContain('Damocles session stopped');
   expect(await checkpoint(page)).toBe(previous);
   await expect(page.locator('#game-surface')).toHaveAttribute(
     'data-layer',
