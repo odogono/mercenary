@@ -189,3 +189,59 @@ export const installSessionTakeoverChannel = (options: {
     }
   };
 };
+
+/// A restored page needs a new ownership claim and a new Gameplay Session.
+export const installSessionPageLifecycle = (retire: () => void): void => {
+  window.addEventListener('pagehide', retire, { once: true });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      location.reload();
+    }
+  });
+};
+
+/// A tab may lose ownership and regain it while the previous request is still
+/// waiting. Only the originating generation can install or report a failure.
+export const installSessionTakeover = (options: {
+  button: HTMLButtonElement;
+  channel: SessionTakeoverChannel;
+  generation: () => number;
+  onFailure: (error: unknown) => void;
+  onOwned: (generation: number) => Promise<void>;
+  ownership: SessionOwnership;
+  retired: () => boolean;
+}): void => {
+  const { button, channel, ownership } = options;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const generation = options.generation();
+    const current = () =>
+      !options.retired() && generation === options.generation();
+    try {
+      const yielded = await channel.requestCooperativeTakeover();
+      if (!current()) {
+        return;
+      }
+      let outcome = yielded
+        ? await ownership.claim()
+        : await ownership.takeOver();
+      if (outcome.kind === 'blocked' && current()) {
+        outcome = await ownership.takeOver();
+      }
+      if (!current()) {
+        ownership.release();
+        return;
+      }
+      if (outcome.kind === 'owned') {
+        await options.onOwned(generation);
+      }
+    } catch (error) {
+      if (current()) {
+        ownership.release();
+        options.onFailure(error);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+};

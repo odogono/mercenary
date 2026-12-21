@@ -301,3 +301,47 @@ test('damocles-residents', async ({ page }) => {
     }) + '\n'
   );
 });
+
+test('Dion menu replacement', async ({ page }) => {
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await expect
+    .poll(async () => Number(await screen.getAttribute('data-tick')))
+    .toBeGreaterThan(10);
+  const saves = async () => {
+    await page.keyboard.press('Escape');
+    await page.locator('button[data-goto="saves"]').click();
+  };
+  await saves();
+  const slot = '.slot-row[data-slot="1"]';
+  await page.locator(slot + ' [data-action="save"]').click();
+  await page.keyboard.press('Escape');
+  // The observer runs after the installation task has drawn the prepared frame.
+  // Start inside the page to exclude automation and button actionability waits.
+  const time = (selector: string) =>
+    page.evaluate(selector => {
+      const surface = document.querySelector<HTMLElement>('#game-surface')!;
+      const button = document.querySelector<HTMLButtonElement>(selector)!;
+      return new Promise<number>(resolve => {
+        const observer = new MutationObserver(() => {
+          if (surface.dataset['layer'] === 'none') {
+            const elapsed = performance.now() - start;
+            observer.disconnect();
+            resolve(elapsed);
+          }
+        });
+        observer.observe(surface, { attributeFilter: ['data-layer'] });
+        const start = performance.now();
+        button.click();
+      });
+    }, selector);
+  await page.locator('#new-game').click();
+  await expect(page.locator('#new-game')).toHaveText('CONFIRM NEW GAME');
+  const newGameMs = await time('#new-game');
+  await saves();
+  const loadMs = await time(slot + ' [data-action="load"]');
+  process.stdout.write(
+    JSON.stringify({ loadMs, newGameMs, title: 'Dion menu replacement' }) + '\n'
+  );
+});

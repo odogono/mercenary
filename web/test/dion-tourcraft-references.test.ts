@@ -115,3 +115,43 @@ test('schema 24 refuses nonempty interpreter state and inconsistent clocks', asy
     );
   }
 });
+
+test('a decoded record that fails during frame reconstruction stays protected', async () => {
+  const session = await TourcraftSession.create(content);
+  session.advance(1);
+  const encoded = encodeTourcraftRecord(
+    content,
+    session.captureResume(),
+    'METIS'
+  );
+  await session.close();
+  const plan = spyOn(TourcraftSession.prototype, 'planFrame');
+  try {
+    plan.mockImplementationOnce(() => {
+      throw new Error('Cannot rebuild saved view');
+    });
+    const result = await readTourcraftSession(
+      {
+        getItem: () => encoded,
+        removeItem: () => {
+          throw new Error('unexpected removal');
+        },
+        setItem: () => {
+          throw new Error('unexpected write');
+        }
+      },
+      content
+    );
+    expect(result.reason).toBe('Cannot rebuild saved view');
+    expect(result.session.snapshot.tick).toBe(0);
+    await result.session.close();
+    plan.mockImplementationOnce(() => {
+      throw new Error('Cannot build opening view');
+    });
+    await expect(readTourcraftSession(undefined, content)).rejects.toThrow(
+      'Cannot build opening view'
+    );
+  } finally {
+    plan.mockRestore();
+  }
+});

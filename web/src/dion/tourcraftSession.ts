@@ -405,6 +405,9 @@ const gameplayContent = (
   };
 };
 
+/// The World opened, but the session could not reconstruct a decoded Save.
+export class DionRestoreError extends Error {}
+
 const openDionWorld = () => createWorld([]);
 type DionWorld = Awaited<ReturnType<typeof openDionWorld>>;
 
@@ -449,6 +452,14 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       return new this(world, content, saved);
     } catch (error) {
       await world.close().catch(reportWorldCleanupFailure);
+      // The World opened successfully. Only a failure while applying saved
+      // state can be recovered by trying a fresh session.
+      if (saved) {
+        throw new DionRestoreError(
+          error instanceof Error ? error.message : String(error),
+          { cause: error }
+        );
+      }
       throw error;
     }
   }

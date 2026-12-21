@@ -23,6 +23,8 @@ import {
 } from '../shell/menu.ts';
 import {
   createSessionOwnership,
+  installSessionPageLifecycle,
+  installSessionTakeover,
   installSessionTakeoverChannel
 } from '../shell/ownership.ts';
 import {
@@ -184,14 +186,9 @@ const boot = async (): Promise<void> => {
     storage = undefined;
   }
   let checkpointOnExit = noop;
-  window.addEventListener('pagehide', () => {
+  installSessionPageLifecycle(() => {
     checkpointOnExit();
     retire();
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      location.reload();
-    }
   });
   const promoted = await dionTitle.load(requiredJson);
   if (!running) {
@@ -239,6 +236,10 @@ const boot = async (): Promise<void> => {
   });
   const replacement = new SessionReplacement();
   let generation = 0;
+  const invalidate = () => {
+    generation++;
+    replacement.invalidate();
+  };
   let retireSession = noop;
   let closeChannel = noop;
   retire = () => {
@@ -246,8 +247,7 @@ const boot = async (): Promise<void> => {
       return;
     }
     running = false;
-    generation++;
-    replacement.invalidate();
+    invalidate();
     ownership.release();
     audio.dispose();
     closeChannel();
@@ -385,8 +385,7 @@ const boot = async (): Promise<void> => {
     surface
   });
   handleOwnershipLost = () => {
-    generation++;
-    replacement.invalidate();
+    invalidate();
     release();
     audio.suspend();
     shellConsole.close();
@@ -494,8 +493,16 @@ const boot = async (): Promise<void> => {
     );
   const persistence = createTourcraftSavePersistence({
     capture: () => {
-      if (!mayPlay() || !ownership.mayPersist()) {
-        throw new Error('Session unavailable for saving');
+      if (!ownership.mayPersist()) {
+        throw new Error('This session is active in another tab');
+      }
+      if (!available()) {
+        throw new Error(
+          'Wait for session replacement to finish before saving.'
+        );
+      }
+      if (protectResume) {
+        throw new Error('Load a Save or choose New Game before saving.');
       }
       return {
         snapshot: session.captureResume(),
@@ -717,6 +724,11 @@ const boot = async (): Promise<void> => {
 
   const newGame = createNewGameAction(() => {
     if (!available()) {
+      notice(
+        replacement.pending
+          ? 'Session replacement in progress.'
+          : 'This session is active in another tab.'
+      );
       return;
     }
     const request = generation;
@@ -927,38 +939,18 @@ const boot = async (): Promise<void> => {
     }
   });
   chrome.takeOver.hidden = ownership.mayAdvance();
-  chrome.takeOver.addEventListener('click', async () => {
-    chrome.takeOver.disabled = true;
-    const request = generation;
-    try {
-      const cooperative = await takeover.requestCooperativeTakeover();
-      if (!running || request !== generation) {
-        return;
-      }
-      let outcome = cooperative
-        ? await ownership.claim()
-        : await ownership.takeOver();
-      if (outcome.kind === 'blocked' && running && request === generation) {
-        outcome = await ownership.takeOver();
-      }
-      if (!running || request !== generation) {
-        ownership.release();
-        return;
-      }
-      if (outcome.kind === 'owned') {
-        await replace('takeover', () =>
-          readTourcraftSession(storage, promoted)
-        );
-      }
-    } catch (error) {
-      if (request === generation) {
-        ownership.release();
-        handleOwnershipLost();
-        notice(`Takeover failed: ${String(error)}`);
-      }
-    } finally {
-      chrome.takeOver.disabled = false;
-    }
+  installSessionTakeover({
+    button: chrome.takeOver,
+    channel: takeover,
+    generation: () => generation,
+    onFailure: error => {
+      handleOwnershipLost();
+      notice(`Takeover failed: ${String(error)}`);
+    },
+    onOwned: () =>
+      replace('takeover', () => readTourcraftSession(storage, promoted)),
+    ownership,
+    retired: () => !running
   });
   closeChannel = () => takeover.close();
   checkpointOnExit = flush;

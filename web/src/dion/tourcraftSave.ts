@@ -3,10 +3,7 @@ import {
   type SessionResumeStorage
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
-import {
-  TALK_SAVE_CODE_UNIT_LIMIT,
-  TalkSaveRefusedError
-} from '../talk/save.ts';
+import { TALK_SAVE_CODE_UNIT_LIMIT } from '../talk/save.ts';
 import { ridingTaxi } from './buses.ts';
 import { int, record } from './read.ts';
 import {
@@ -19,7 +16,7 @@ import type { DionResumeRecord } from './session.ts';
 import { readTourcraftResume, type TourcraftResume } from './talk/engine.ts';
 import type { TourcraftContent } from './tourcraftContent.ts';
 import { bodyName } from './tourcraftIslands.ts';
-import { TourcraftSession } from './tourcraftSession.ts';
+import { DionRestoreError, TourcraftSession } from './tourcraftSession.ts';
 
 /// Schema 24 already stores the NorthTalk continuation. Moving the retired
 /// interpreter fields out of live state leaves the Save format unchanged,
@@ -187,12 +184,12 @@ export const readTourcraftSession = async (
   } catch (error) {
     reason = error instanceof Error ? error.message : String(error);
   }
-  // Restoring the NorthTalk Group can still refuse a decoded record.
+  // Rebuilding session state can still refuse a decoded record.
   // World construction failures must reach the caller, including on takeover.
   try {
     return { reason, session: await TourcraftSession.create(content, saved) };
   } catch (error) {
-    if (!saved || !(error instanceof TalkSaveRefusedError)) {
+    if (!saved || !(error instanceof DionRestoreError)) {
       throw error;
     }
     return {
