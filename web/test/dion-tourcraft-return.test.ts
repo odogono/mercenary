@@ -56,16 +56,16 @@ const fly = (s: TourcraftSession) => {
   return s.snapshot.clock.seconds - launchClock;
 };
 
-const onTolosa = () => {
-  const s = new ClockSession(content);
+const onTolosa = async () => {
+  const s = await ClockSession.create(content);
   s.advance(11 / 50);
   expect(s.switchToBody('tolosa')).toMatchObject({ kind: 'switched' });
   expect(s.snapshot.location).toBe(TOLOSA);
   return s;
 };
 
-test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-00', () => {
-  const s = onTolosa();
+test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-00', async () => {
+  const s = await onTolosa();
   // Let the running script finish, as before B in the original (flags `$0000A000`).
   until(s, () => !s.snapshot.narrative.flags[6], 2000);
   const cash = s.snapshot.cash;
@@ -78,9 +78,9 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
   s.setClock(14_877, 947 + 11 * 32);
   press(s, 'board');
   // From B to the automatic exit a Save loads (#1257).
-  expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-    s.snapshot
-  );
+  expect(
+    (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+  ).toEqual(s.snapshot);
   until(s, () => flight(s) !== null, 5);
   expect(flight(s)!.stream).toBe('$66E4E');
   const launchClock = 14_877;
@@ -103,7 +103,7 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
     if (landed === null && s.snapshot.location === METIS) {
       landed = flight(s)!.frameWord;
       expect(
-        new TourcraftSession(content, restore(s).snapshot).snapshot
+        (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
       ).toEqual(s.snapshot);
     }
     if (flight(s)!.frameWord === 856 && flight(s)!.mode !== 'foot') {
@@ -145,8 +145,8 @@ test('the return lands on METIS and sets the player down at METIS SPACEPORT 02-0
   expect(() => restore(s)).not.toThrow();
 });
 
-test('a second outward flight from the return’s exit lands on TOLOSA as the first did', () => {
-  const s = onTolosa();
+test('a second outward flight from the return’s exit lands on TOLOSA as the first did', async () => {
+  const s = await onTolosa();
   const arrival = {
     cell: s.snapshot.cell,
     eye: s.snapshot.eye,
@@ -173,15 +173,15 @@ test('a second outward flight from the return’s exit lands on TOLOSA as the fi
 
 /// #1257: a Save at each phase of the return resumes to the uninterrupted run's first on-foot
 /// frame on METIS, Session State for Session State.
-test('Save and Resume on the return: after B on TOLOSA, in space, after the METIS Body Landing and in the descent', () => {
-  const r = new Resumes(content, onTolosa());
+test('Save and Resume on the return: after B on TOLOSA, in space, after the METIS Body Landing and in the descent', async () => {
+  const r = new Resumes(content, await onTolosa());
   const s = r.run;
   until(s, () => !s.snapshot.narrative.flags[6], 2000);
   s.setClock(14_877, 947 + 11 * 32);
   press(s, 'board');
   expect(s.snapshot.tourcraft!.armed).toBe(true);
   expect(flight(s)).toBeNull();
-  r.save();
+  await r.save();
   const step = (until: (x: TourcraftSession) => boolean) =>
     r.play(x => {
       for (let n = 0; n < 1200 && !until(x); n += 1) {
@@ -197,10 +197,10 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
   expect(() => readTourcraftResume(inSpace, content)).toThrow(
     'unknown card destination'
   );
-  r.save();
+  await r.save();
   step(x => x.snapshot.location === METIS);
   expect(flight(s)!.frameWord).toBe(352);
-  r.save();
+  await r.save();
   // Landed on METIS, a flight in space contradicts its Body.
   s.deliverEvents(() => true);
   const landed = structuredClone(s.captureResume());
@@ -210,7 +210,7 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
   );
   step(x => flight(x)!.frameWord >= 700);
   expect(flight(s)!.mode).toBe('surface');
-  r.save();
+  await r.save();
   step(x => flight(x)!.mode === 'foot');
   expect(s.snapshot.cell).toBe(SPACEPORT);
   expect([s.snapshot.clock.seconds, s.snapshot.clock.accumulator]).toEqual([
@@ -222,8 +222,8 @@ test('Save and Resume on the return: after B on TOLOSA, in space, after the METI
 /// #1273: after the return, waiting on foot on METIS runs the default election and mining
 /// chains as on TOLOSA, and leaves the state the original continues from
 /// (docs/research/mercenary-iii-campaign-after-return.md, #1255).
-test('waiting on METIS after the return runs the election and mining: flags, availability, zero cash, and B refused', () => {
-  const s = onTolosa();
+test('waiting on METIS after the return runs the election and mining: flags, availability, zero cash, and B refused', async () => {
+  const s = await onTolosa();
   fly(s);
   expect(s.snapshot.location).toBe(METIS);
   expect(s.snapshot.clock.seconds).toBeLessThan(32_400);

@@ -54,11 +54,13 @@ describe('Map 5 Batch 5 — MIDAS ($70C0 uniform repeating field) and 31-Body pa
     );
   });
 
-  test('MIDAS switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', () => {
-    assertBodiesSwitchRenderAndSave(content, [{ name: 'MIDAS', offset: 8 }]);
+  test('MIDAS switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', async () => {
+    await assertBodiesSwitchRenderAndSave(content, [
+      { name: 'MIDAS', offset: 8 }
+    ]);
   });
 
-  test('$70C0 uniform field replicates slot 68, wraps via $55E92, anchors regions/doors, doubles $7000 templates, resolves $83..$86, and assigns $59E68 zones', () => {
+  test('$70C0 uniform field replicates slot 68, wraps via $55E92, anchors regions/doors, doubles $7000 templates, resolves $83..$86, and assigns $59E68 zones', async () => {
     const world = tourcraftFrameWorld(content, 56, [], 8);
     expect(world.uniformField).toBe(true);
     expect(world.cells).toHaveLength(256);
@@ -76,7 +78,7 @@ describe('Map 5 Batch 5 — MIDAS ($70C0 uniform repeating field) and 31-Body pa
     const expectedWrappedCell =
       (((cellZ - 938) & 15) << 4) | ((cellX - 1729) & 15);
 
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     frames(session);
     expect(session.placeAtObject(177).kind).toBe('placed');
     const saved = session.captureResume();
@@ -85,7 +87,7 @@ describe('Map 5 Batch 5 — MIDAS ($70C0 uniform repeating field) and 31-Body pa
     // of the wrapped copy at (358, 3493), then step so `$55E92`, regions, and doors all run.
     // Start with a mismatched cell (0) so stepping proves `TourcraftSession.cellAt` itself
     // wraps the negative X offset (-1371) and positive Z offset (+2555) to `expectedWrappedCell`.
-    const distant = new TourcraftSession(content, {
+    const distant = await TourcraftSession.create(content, {
       ...saved,
       snapshot: {
         ...saved.snapshot,
@@ -215,8 +217,8 @@ describe('Map 5 Batch 5 — MIDAS ($70C0 uniform repeating field) and 31-Body pa
     }
   });
 
-  test('MIDAS residents at 56:$69 (RED BEACON 177, COFFEE TABLE 118) can be visited and taken', () => {
-    const session = new TourcraftSession(content);
+  test('MIDAS residents at 56:$69 (RED BEACON 177, COFFEE TABLE 118) can be visited and taken', async () => {
+    const session = await TourcraftSession.create(content);
     frames(session);
 
     const placedBeacon = session.placeAtObject(177);

@@ -6,8 +6,8 @@ import { loadTestTourcraftContent } from './dion-journey.ts';
 
 const content = await loadTestTourcraftContent();
 
-test('samples the full fractional METIS phase and keeps coordinate caches through restore', () => {
-  const initial = new TourcraftSession(content);
+test('samples the full fractional METIS phase and keeps coordinate caches through restore', async () => {
+  const initial = await TourcraftSession.create(content);
   // One frame in: the opening's restore checks every Body's phase against the fresh game.
   initial.advance(11 / 50);
   initial.deliverEvents(() => true);
@@ -17,7 +17,7 @@ test('samples the full fractional METIS phase and keeps coordinate caches throug
   expect(dionDay({ ...sky, phase })).toBe(true);
   expect(dionDay({ ...sky, phase: phase + 0x3_b0 })).toBe(false);
   const metis = record.snapshot.location / 4;
-  const uninterrupted = new TourcraftSession(content, {
+  const uninterrupted = await TourcraftSession.create(content, {
     ...record,
     snapshot: {
       ...record.snapshot,
@@ -35,7 +35,10 @@ test('samples the full fractional METIS phase and keeps coordinate caches throug
   expect(uninterrupted.snapshot.phase).toBe(phase + 0x3_b0);
   expect(uninterrupted.snapshot.day).toBe(true); // the sampled frame has not run.
   uninterrupted.deliverEvents(() => true);
-  const restored = new TourcraftSession(content, uninterrupted.captureResume());
+  const restored = await TourcraftSession.create(
+    content,
+    uninterrupted.captureResume()
+  );
   uninterrupted.advance(10 / 50);
   restored.advance(10 / 50);
   uninterrupted.deliverEvents(() => true);

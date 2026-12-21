@@ -238,7 +238,7 @@ const differs = (a: Uint8Array, b: Uint8Array): boolean =>
 describe('the Mercenary III panel attitude (#715)', () => {
   test('carries the heading and pitch words to the panel', async () => {
     const content = await loadTestTourcraftContent();
-    const snapshot = new TourcraftSession(content).snapshot;
+    const snapshot = (await TourcraftSession.create(content)).snapshot;
     const view = tourcraftPanelView(
       { ...snapshot, heading: 0x1_23, pitch: 0x0_45 },
       content
@@ -249,7 +249,7 @@ describe('the Mercenary III panel attitude (#715)', () => {
 
   test('moves the compass strip with the heading and the pitch strip with the pitch', async () => {
     const content = await loadTestTourcraftContent();
-    const snapshot = new TourcraftSession(content).snapshot;
+    const snapshot = (await TourcraftSession.create(content)).snapshot;
     const drawn = (heading: number, pitch: number): Uint8Array =>
       drawDionPanel(
         content.legacy.panel,

@@ -91,9 +91,9 @@ class ClothoSession extends TourcraftSession {
 }
 
 /// A Save through the codec, restored as a Load would.
-const restore = (s: TourcraftSession) => {
+const restore = async (s: TourcraftSession) => {
   s.deliverEvents(() => true);
-  return new ClothoSession(
+  return ClothoSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -122,8 +122,8 @@ const bus16 = (s: TourcraftSession) => {
   };
 };
 
-test('the recorded route lands the EAGLE on CLOTHO, 1,036 cells west of the original, with group 50 and bus 16 bound', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on CLOTHO, 1,036 cells west of the original, with group 50 and bus 16 bound', async () => {
+  const s = await TourcraftSession.create(content);
   const { boarded, landingFrame, landingSystem, trace } = CLOTHO_ROUTE;
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
@@ -140,7 +140,7 @@ test('the recorded route lands the EAGLE on CLOTHO, 1,036 cells west of the orig
   const [lx, ly, lz] = trace.get(landingFrame)!;
   expect(s.snapshot.eye).toEqual([(lx - CLOTHO_CADENCE_SHIFT) >>> 0, ly, lz]);
   expect(flight.priorPose).toEqual(s.snapshot.eye);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 3; word += 1) {
     given = replayRoute(s, aboard(word), given, CLOTHO_ROUTE);
     // CLOTHO turns 5,546 a tick: under ADR 0058 Dion is 3,057 ticks ahead, shifting X 1,036
@@ -166,11 +166,11 @@ test('the recorded route lands the EAGLE on CLOTHO, 1,036 cells west of the orig
     model: 319
   });
   expect(tourcraftWhere(s)).toMatch(/^CLOTHO .* · EAGLE$/);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('CLOTHO NEW TOWN binds via console switch and goto, and bus 16 matches the original trace', () => {
-  const s = new ClothoSession(content);
+test('CLOTHO NEW TOWN binds via console switch and goto, and bus 16 matches the original trace', async () => {
+  const s = await ClothoSession.create(content);
   frames(s);
   const host: DionConsoleHost = {
     persistence: {
@@ -217,15 +217,15 @@ test('CLOTHO NEW TOWN binds via console switch and goto, and bus 16 matches the 
       .padStart(4, '0')}`;
     expect(inCell, `inCell at frame ${capture.frame}`).toBe(capture.inCell);
   }
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
   frames(s, 40);
   frames(resumed, 40);
   expect(resumed.snapshot).toEqual(s.snapshot);
 });
 
-test('walking south through PCB POWERGEN’s keyless door 596 enters indoor region 22, and EXPLOSIVE 76 is a free Take', () => {
-  const s = new ClothoSession(content);
+test('walking south through PCB POWERGEN’s keyless door 596 enters indoor region 22, and EXPLOSIVE 76 is a free Take', async () => {
+  const s = await ClothoSession.create(content);
   frames(s);
   expect(s.switchToBody('clotho')).toEqual({
     body: 'CLOTHO',
@@ -268,11 +268,11 @@ test('walking south through PCB POWERGEN’s keyless door 596 enters indoor regi
   });
   expect(s.snapshot.cash).toBe(cashBefore);
   expect(s.drainNotes()).toEqual([]);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('CLOTHO’s other residents work by existing rules, and BIL INDUSTRIES Floor 0 runs trigger 140', () => {
-  const s = new ClothoSession(content);
+test('CLOTHO’s other residents work by existing rules, and BIL INDUSTRIES Floor 0 runs trigger 140', async () => {
+  const s = await ClothoSession.create(content);
   frames(s);
   s.drainNotes();
   // Entering BIL INDUSTRIES (50:01 Floor 0) hits admitted Location Trigger script 140 ($8C):
@@ -309,11 +309,11 @@ test('CLOTHO’s other residents work by existing rules, and BIL INDUSTRIES Floo
   press(s, 'plus');
   frames(s, 5);
   expect(s.drainNotes()).toEqual([]);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('CLOTHO’s airless black sky, 5-Body sky draw list and presentation match the original in Authentic and Enhanced', () => {
-  const s = new ClothoSession(content);
+test('CLOTHO’s airless black sky, 5-Body sky draw list and presentation match the original in Authentic and Enhanced', async () => {
+  const s = await ClothoSession.create(content);
   frames(s);
   expect(s.switchToBody('clotho')).toEqual({
     body: 'CLOTHO',

@@ -25,7 +25,7 @@ const content = await loadTourcraftContent(
   },
   async pathname => new Uint8Array(await (await fetch(pathname)).arrayBuffer())
 );
-let session = new TourcraftSession(content);
+let session = await TourcraftSession.create(content);
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;
 const image = context.createImageData(320, 200);
@@ -66,14 +66,16 @@ const panelPixels = (current: TourcraftSession): string =>
     drawDionPanel(current.promoted.legacy.panel, current.panelView()).pixels
   );
 const api = {
-  checkpoint: (name: string, spaceport = false) => {
+  checkpoint: async (name: string, spaceport = false) => {
     if (name === 'opening') {
-      session = new TourcraftSession(content);
+      await session.close();
+      session = await TourcraftSession.create(content);
     } else if (name === 'reveal') {
       press(session, 'activate');
       session.advance(16 / 50);
     } else if (name === 'boarding') {
-      session = new TourcraftSession(content);
+      await session.close();
+      session = await TourcraftSession.create(content);
       boardOpeningTaxi(session);
     } else if (name === 'selection') {
       press(session, 'plus');
@@ -101,15 +103,15 @@ const api = {
     return draw();
   },
   pixels: () => Array.from(image.data),
-  verifyPersistence: () => {
-    const controls = dionControlCaptures(content);
+  verifyPersistence: async () => {
+    const controls = await dionControlCaptures(content);
     let comparisons = 0;
     for (const { index, name, operations, record } of controls) {
-      const uninterrupted = new TourcraftSession(content);
+      const uninterrupted = await TourcraftSession.create(content);
       for (const op of operations.slice(0, index)) {
         applyDionControl(uninterrupted, op);
       }
-      const saved = new TourcraftSession(
+      const saved = await TourcraftSession.create(
         content,
         decodeTourcraftRecord(
           encodeTourcraftRecord(content, uninterrupted.captureResume(), name),
@@ -126,7 +128,7 @@ const api = {
       });
       resume.dirty();
       resume.checkpoint(true);
-      const read = readTourcraftSession(localStorage, content);
+      const read = await readTourcraftSession(localStorage, content);
       if (read.reason !== null) {
         throw new Error(`${name}: ${read.reason}`);
       }
@@ -163,6 +165,11 @@ const api = {
           comparisons += 1;
         }
       }
+      await Promise.all([
+        uninterrupted.close(),
+        saved.close(),
+        resumed.close()
+      ]);
     }
     localStorage.removeItem(DION_STORAGE.resume);
     return { comparisons, controls: controls.length };

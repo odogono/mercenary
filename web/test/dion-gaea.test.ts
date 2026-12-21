@@ -75,9 +75,9 @@ class GaeaSession extends TourcraftSession {
 }
 
 /// A Save through the codec, restored as a Load would.
-const restore = (s: TourcraftSession) => {
+const restore = async (s: TourcraftSession) => {
   s.deliverEvents(() => true);
-  return new GaeaSession(
+  return GaeaSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -94,8 +94,8 @@ const taxis = (s: TourcraftSession) =>
     z: b.position[2]
   }));
 
-test('the recorded route lands the EAGLE on GAEA, 116 cells west of the original, with UR CITY bound', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on GAEA, 116 cells west of the original, with UR CITY bound', async () => {
+  const s = await TourcraftSession.create(content);
   const { boarded, landingFrame, landingSystem, trace } = GAEA_ROUTE;
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
@@ -112,7 +112,7 @@ test('the recorded route lands the EAGLE on GAEA, 116 cells west of the original
   const [lx, ly, lz] = trace.get(landingFrame)!;
   expect(s.snapshot.eye).toEqual([(lx - GAEA_CADENCE_SHIFT) >>> 0, ly, lz]);
   expect(flight.priorPose).toEqual(s.snapshot.eye);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
     given = replayRoute(s, aboard(word), given, GAEA_ROUTE);
     // GAEA turns 690 a tick: under ADR 0058 Dion is 2,796 ticks ahead, shifting X 116 cells
@@ -130,11 +130,11 @@ test('the recorded route lands the EAGLE on GAEA, 116 cells west of the original
   expect(s.snapshot.tourcraft!.buses!.group).toBe(UR_CITY);
   expect(s.snapshot.tourcraft!.buses!.buses).toEqual([]);
   expect(tourcraftWhere(s)).toMatch(/^GAEA .* · EAGLE$/);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('all three GAEA islands, their taxis and passengers, console switch, and TRANSPORTER a (70) bind cleanly', () => {
-  const s = new GaeaSession(content);
+test('all three GAEA islands, their taxis and passengers, console switch, and TRANSPORTER a (70) bind cleanly', async () => {
+  const s = await GaeaSession.create(content);
   frames(s);
   const host: DionConsoleHost = {
     persistence: {
@@ -181,7 +181,7 @@ test('all three GAEA islands, their taxis and passengers, console switch, and TR
   expect(vulcanService.passengers).toEqual([]);
   expect(s.snapshot.tourcraft!.buses!.group).toBe(VULCAN_ISLAND);
   expect(s.snapshot.tourcraft!.buses!.buses).toEqual([]);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 
   // CHALDEA METROPOLIS (group 15): 4 passenger rows, 10 taxis, 0 buses.
   expect(run(`goto object ${EXPLOSIVE_5}`)).toEqual([
@@ -219,7 +219,7 @@ test('all three GAEA islands, their taxis and passengers, console switch, and TR
   const taxisBefore = taxis(s);
   frames(s, 40);
   expect(taxis(s)).not.toEqual(taxisBefore);
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
   frames(s, 40);
   frames(resumed, 40);
@@ -244,8 +244,8 @@ test('all three GAEA islands, their taxis and passengers, console switch, and TR
   expect(s.inTransporter).toBe(true);
 });
 
-test('PYROTECH SUPPLIES 1 & 2 open keyless and EXPLOSIVEs 78 & 79 are free Takes', () => {
-  const s = new GaeaSession(content);
+test('PYROTECH SUPPLIES 1 & 2 open keyless and EXPLOSIVEs 78 & 79 are free Takes', async () => {
+  const s = await GaeaSession.create(content);
   frames(s);
   expect(s.switchToBody('gaea')).toEqual({
     body: 'GAEA',
@@ -306,10 +306,10 @@ test('PYROTECH SUPPLIES 1 & 2 open keyless and EXPLOSIVEs 78 & 79 are free Takes
     expect(s.snapshot.cash).toBe(cashBefore);
     expect(s.drainNotes()).toEqual([]);
   }
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('placeAtObject reaches CHALDEA METROPOLIS upper-Floor objects from another Body and GAEA documents open', () => {
+test('placeAtObject reaches CHALDEA METROPOLIS upper-Floor objects from another Body and GAEA documents open', async () => {
   // Jumping from METIS directly to upper-Floor residents on GAEA's secondary island
   // CHALDEA METROPOLIS (group 15) must resolve Floor height from group 15's workspace.
   for (const [slot, floor] of [
@@ -318,7 +318,7 @@ test('placeAtObject reaches CHALDEA METROPOLIS upper-Floor objects from another 
     [LAND_PROSPECTUS, 9],
     [DOCUMENT_IN_TRAY, 9]
   ] as const) {
-    const s = new GaeaSession(content);
+    const s = await GaeaSession.create(content);
     frames(s);
     expect(s.placeAtObject(slot)).toMatchObject({
       body: 'GAEA',
@@ -343,8 +343,8 @@ test('placeAtObject reaches CHALDEA METROPOLIS upper-Floor objects from another 
   }
 });
 
-test('GAEA’s breathable atmosphere, sky, 4-Body draw list and three island palettes match in Authentic and Enhanced', () => {
-  const s = new GaeaSession(content);
+test('GAEA’s breathable atmosphere, sky, 4-Body draw list and three island palettes match in Authentic and Enhanced', async () => {
+  const s = await GaeaSession.create(content);
   frames(s);
   expect(s.switchToBody('gaea')).toEqual({
     body: 'GAEA',

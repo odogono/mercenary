@@ -21,8 +21,8 @@ const before = (word: number) => (w: number, given: number) =>
 const aboard = (word: number) => (w: number, given: number) =>
   given >= boarded && w === word;
 
-test('the recorded route takes KEY181, boards the EAGLE and leaves METIS on the original’s frames', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route takes KEY181, boards the EAGLE and leaves METIS on the original’s frames', async () => {
+  const s = await TourcraftSession.create(content);
   // Backed up to the prison's rear wall: eye Z 70,290,288 at frame 75.
   let given = replayRoute(s, before(75));
   expect(s.snapshot.eye).toEqual([165_773_321, 63, 70_290_288]);
@@ -44,8 +44,8 @@ test('the recorded route takes KEY181, boards the EAGLE and leaves METIS on the 
   expect(s.snapshot.tourcraft!.flight!.mode).toBe('space');
 });
 
-test('the recorded route lands the EAGLE on ERIS, and the Body Landing Resumes', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on ERIS, and the Body Landing Resumes', async () => {
+  const s = await TourcraftSession.create(content);
   const given = replayRoute(s, aboard(landingFrame - 1));
   // The original's loop top before Body Landing, in System units.
   expect(s.snapshot.eye).toEqual([...trace.get(landingFrame - 1)!]);
@@ -70,26 +70,26 @@ test('the recorded route lands the EAGLE on ERIS, and the Body Landing Resumes',
   expect(flight.priorPose).toEqual(s.snapshot.eye);
   expect(s.snapshot.tourcraft!.owners['location']!['group']).toBe(18);
   expect(s.snapshot.tourcraft!.carry.stack).toContain(181);
-  expect(new TourcraftSession(content, s.captureResume()).snapshot).toEqual(
-    s.snapshot
-  );
+  expect(
+    (await TourcraftSession.create(content, s.captureResume())).snapshot
+  ).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
     replayRoute(s, aboard(word), ERIS_ROUTE.inputs.length);
     // Subsequent surface passes match the original's loop tops but for Eris's turn.
     const [x, y, z] = trace.get(word)!;
     expect(s.snapshot.eye).toEqual([x - CADENCE_SHIFT, y, z]);
   }
-  expect(new TourcraftSession(content, s.captureResume()).snapshot).toEqual(
-    s.snapshot
-  );
+  expect(
+    (await TourcraftSession.create(content, s.captureResume())).snapshot
+  ).toEqual(s.snapshot);
 });
 
-test('a Save made in space Resumes to the same Body Landing on ERIS', () => {
-  const s = new TourcraftSession(content);
+test('a Save made in space Resumes to the same Body Landing on ERIS', async () => {
+  const s = await TourcraftSession.create(content);
   // Between the second and third legs of the crossing, under throttle 9.
   const given = replayRoute(s, aboard(720));
   expect(s.snapshot.location).toBe(65_535);
-  const resumed = new TourcraftSession(content, s.captureResume());
+  const resumed = await TourcraftSession.create(content, s.captureResume());
   expect(resumed.snapshot).toEqual(s.snapshot);
   replayRoute(s, aboard(landingFrame), given);
   replayRoute(resumed, aboard(landingFrame), given);

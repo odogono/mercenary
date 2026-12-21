@@ -33,7 +33,7 @@ describe('the Mercenary III panel', () => {
   test('preserves pixels across the shared writer extraction (#741)', async () => {
     const content = await loadTestTourcraftContent();
     const view = tourcraftPanelView(
-      new TourcraftSession(content).snapshot,
+      (await TourcraftSession.create(content)).snapshot,
       content
     );
     // The opening view, its centre box mid-reveal (#1280); D1's opened on the settled logo.
@@ -54,7 +54,7 @@ describe('the Mercenary III panel', () => {
   test('names METIS, the grid cell and the opening cash', async () => {
     const content = await loadTestTourcraftContent();
     const view = tourcraftPanelView(
-      new TourcraftSession(content).snapshot,
+      (await TourcraftSession.create(content)).snapshot,
       content
     );
     expect(view.location).toBe('METIS');
@@ -62,7 +62,7 @@ describe('the Mercenary III panel', () => {
     expect(view.cash).toBe('005100900000');
     expect(view.inventory.trim()).toBe('TAXICARD');
     expect(view.centre).toMatchObject({ kind: 'panel', reveal: 49 });
-    const session = settled(new TourcraftSession(content));
+    const session = settled(await TourcraftSession.create(content));
     expect(tourcraftPanelView(session.snapshot, content).centre).toEqual({
       kind: 'logo'
     });
@@ -70,7 +70,7 @@ describe('the Mercenary III panel', () => {
 
   test('changes the clock and opening message as game time passes', async () => {
     const content = await loadTestTourcraftContent();
-    const session = settled(new TourcraftSession(content));
+    const session = settled(await TourcraftSession.create(content));
     const start = session.snapshot.clock.seconds;
     const before = drawDionPanel(
       content.legacy.panel,
@@ -94,7 +94,7 @@ describe('the Mercenary III panel', () => {
   test('shows the card text over the TAXICARD art when a card is up', async () => {
     const content = await loadTestTourcraftContent();
     const view = tourcraftPanelView(
-      new TourcraftSession(content).snapshot,
+      (await TourcraftSession.create(content)).snapshot,
       content
     );
     const logo = drawDionPanel(content.legacy.panel, view);
@@ -117,7 +117,7 @@ describe('the Mercenary III panel', () => {
 test('keeps logo colours during scroll-out, swaps on the black midpoint, then reveals the card', async () => {
   const content = await loadTestTourcraftContent();
   const view = tourcraftPanelView(
-    new TourcraftSession(content).snapshot,
+    (await TourcraftSession.create(content)).snapshot,
     content
   );
   const draw = (remaining: number) =>

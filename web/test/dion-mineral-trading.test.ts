@@ -46,8 +46,8 @@ class TradingSession extends TourcraftSession {
   }
 }
 
-const restore = (s: TourcraftSession) =>
-  new TradingSession(
+const restore = async (s: TourcraftSession) =>
+  TradingSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -163,8 +163,8 @@ const availability = (s: TourcraftSession, id: number) =>
 
 /// Arrive at MINERAL TRADING (`18:FF`), optionally carrying PULVIN ORE (127), with 0 cash
 /// as a player arriving from DAMOCLES Chapter 4 holds, before triggering `$5B6BE`.
-const atMineralTrading = (withPulvin: boolean) => {
-  const s = new TradingSession(content);
+const atMineralTrading = async (withPulvin: boolean) => {
+  const s = await TradingSession.create(content);
   frames(s);
   if (withPulvin) {
     expect(s.placeAtObject(PULVIN_ORE).kind).toBe('placed');
@@ -188,14 +188,14 @@ const atMineralTrading = (withPulvin: boolean) => {
 };
 
 /// Walk north from exterior region 17 through door 596 into MINERAL TRADING to trigger `$5B6BE`.
-const inMineralTrading = (withPulvin: boolean) => {
-  const s = atMineralTrading(withPulvin);
+const inMineralTrading = async (withPulvin: boolean) => {
+  const s = await atMineralTrading(withPulvin);
   walkIntoMineralTrading(s);
   return s;
 };
 
-test('entering MINERAL TRADING without PULVIN ORE greets and exits without an offer', () => {
-  const s = inMineralTrading(false);
+test('entering MINERAL TRADING without PULVIN ORE greets and exits without an offer', async () => {
+  const s = await inMineralTrading(false);
   expect(availability(s, SCRIPT_ID)).toBe(0x20);
   const seen = messages(s, 600);
   expect(seen).toContain('HELLO - MINERAL TRADING AT YOUR SERVICE');
@@ -205,15 +205,15 @@ test('entering MINERAL TRADING without PULVIN ORE greets and exits without an of
   expect(s.snapshot.narrative.flags[6]).toBe(false);
 });
 
-test('Y accepts the PULVIN ORE rights offer, credits 250M, and survives Save/Resume', () => {
-  const s = inMineralTrading(true);
+test('Y accepts the PULVIN ORE rights offer, credits 250M, and survives Save/Resume', async () => {
+  const s = await inMineralTrading(true);
   const asked = until(s, QUESTION);
   expect(asked).toContain('HELLO - MINERAL TRADING AT YOUR SERVICE');
   expect(asked).toContain("REPORTS SAY YOU'VE FOUND PULVIN ON DAMOCLES");
   expect(asked).toContain('CONGRATULATIONS');
   expect(asked).toContain("I'LL GIVE YOU 250 MILLION FOR ALL RIGHTS");
   // Save while `$9D` is waiting on the Key Latch: the restored session accepts identically.
-  const loaded = restore(s);
+  const loaded = await restore(s);
   expect(loaded.snapshot).toEqual(s.snapshot);
   for (const session of [s, loaded]) {
     session.latchKey(Y);
@@ -225,11 +225,11 @@ test('Y accepts the PULVIN ORE rights offer, credits 250M, and survives Save/Res
     expect(session.snapshot.cash).toBe('025000000000');
   }
   expect(loaded.snapshot).toEqual(s.snapshot);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('O also accepts the PULVIN ORE rights offer', () => {
-  const s = inMineralTrading(true);
+test('O also accepts the PULVIN ORE rights offer', async () => {
+  const s = await inMineralTrading(true);
   until(s, QUESTION);
   s.latchKey(O);
   const reply = messages(s, 900);
@@ -238,8 +238,8 @@ test('O also accepts the PULVIN ORE rights offer', () => {
   expect(s.snapshot.cash).toBe('025000000000');
 });
 
-test('N declines the offer, leaves cash unchanged, and still invites into the trading room', () => {
-  const s = inMineralTrading(true);
+test('N declines the offer, leaves cash unchanged, and still invites into the trading room', async () => {
+  const s = await inMineralTrading(true);
   until(s, QUESTION);
   s.latchKey(N);
   const reply = messages(s, 900);
@@ -249,8 +249,8 @@ test('N declines the offer, leaves cash unchanged, and still invites into the tr
   expect(s.snapshot.cash).toBe('000000000000');
 });
 
-test('MINERAL TRADING speaks once: availability $A0 clears bit 7 on first entry', () => {
-  const s = inMineralTrading(true);
+test('MINERAL TRADING speaks once: availability $A0 clears bit 7 on first entry', async () => {
+  const s = await inMineralTrading(true);
   until(s, QUESTION);
   s.latchKey(N);
   messages(s, 900);
@@ -268,8 +268,8 @@ test('MINERAL TRADING speaks once: availability $A0 clears bit 7 on first entry'
   );
 });
 
-test('EXPLOSIVE 77 at MINERAL TRADING costs 3,600.00 credits, refuses short cash, and buys from proceeds', () => {
-  const s = atMineralTrading(true);
+test('EXPLOSIVE 77 at MINERAL TRADING costs 3,600.00 credits, refuses short cash, and buys from proceeds', async () => {
+  const s = await atMineralTrading(true);
   // Entering MINERAL TRADING (`18:FF`, alias slot 274 -> Trading Post `0x52`, `keyByte = $3E`)
   // loads EXPLOSIVE 77 (`association: 9`) as its Offered Object at Base Price 22,500 * Buy Rate 16
   // = 360,000 hundredths (`'000000360000'`, displayed as 3,600.00 credits).
@@ -303,7 +303,7 @@ test('EXPLOSIVE 77 at MINERAL TRADING costs 3,600.00 credits, refuses short cash
   // Walk south from the center of region 9 to select EXPLOSIVE 77 naturally, then Save/Resume
   // and buy it from the proceeds.
   approachExplosive(s);
-  const loaded = restore(s);
+  const loaded = await restore(s);
   expect(loaded.snapshot).toEqual(s.snapshot);
   for (const session of [s, loaded]) {
     session.press('take');
@@ -321,11 +321,11 @@ test('EXPLOSIVE 77 at MINERAL TRADING costs 3,600.00 credits, refuses short cash
     });
   }
   expect(loaded.snapshot).toEqual(s.snapshot);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('declining the offer leaves 0 cash and trying to buy EXPLOSIVE 77 reports insufficient funds', () => {
-  const s = inMineralTrading(true);
+test('declining the offer leaves 0 cash and trying to buy EXPLOSIVE 77 reports insufficient funds', async () => {
+  const s = await inMineralTrading(true);
   until(s, QUESTION);
   s.latchKey(N);
   messages(s, 900);

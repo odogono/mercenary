@@ -183,8 +183,8 @@ class PawnSession extends TourcraftSession {
   }
 }
 
-const shopSession = () => {
-  const session = new PawnSession(content);
+const shopSession = async () => {
+  const session = await PawnSession.create(content);
   frames(session, 2);
   session.ready();
   session.target(74);
@@ -192,8 +192,8 @@ const shopSession = () => {
   return session;
 };
 
-test('the session credits the recovered TAXICARD price and restores the same reclaim future', () => {
-  const session = shopSession();
+test('the session credits the recovered TAXICARD price and restores the same reclaim future', async () => {
+  const session = await shopSession();
   session.press('drop');
   frames(session, 3);
   expect(session.snapshot.cash).toBe('000000000125');
@@ -203,7 +203,7 @@ test('the session credits the recovered TAXICARD price and restores the same rec
     slot: 104
   });
   session.drainSound();
-  const restored = new PawnSession(
+  const restored = await PawnSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, session.captureResume(), 'pawn'),
@@ -224,8 +224,8 @@ test('the session credits the recovered TAXICARD price and restores the same rec
   expect(restored.captureResume()).toEqual(session.captureResume());
 });
 
-test('short cash shows message 12 without changing the pawn, stack or resident', () => {
-  const session = shopSession();
+test('short cash shows message 12 without changing the pawn, stack or resident', async () => {
+  const session = await shopSession();
   session.press('drop');
   frames(session, 3);
   session.ready();
@@ -245,8 +245,8 @@ test('short cash shows message 12 without changing the pawn, stack or resident',
   );
 });
 
-test('pawn Save validation refuses malformed prices and unknown slots', () => {
-  const session = shopSession();
+test('pawn Save validation refuses malformed prices and unknown slots', async () => {
+  const session = await shopSession();
   session.press('drop');
   frames(session, 3);
   session.drainSound();
@@ -261,12 +261,14 @@ test('pawn Save validation refuses malformed prices and unknown slots', () => {
   ]) {
     const resume = structuredClone(session.captureResume());
     Object.assign(resume.snapshot.tourcraft!.pawn, change);
-    expect(() => new TourcraftSession(content, resume)).toThrow(/pawn/);
+    await expect(TourcraftSession.create(content, resume)).rejects.toThrow(
+      /pawn/
+    );
   }
 });
 
-test('head rotation changes the empty counter quote, then an offer freezes its price', () => {
-  const session = shopSession();
+test('head rotation changes the empty counter quote, then an offer freezes its price', async () => {
+  const session = await shopSession();
   frames(session);
   expect(session.snapshot.tourcraft!.pawn.price).toBe('000000000025');
   session.press('forward');
@@ -339,7 +341,7 @@ test('workspace reload finds the highest matching pawn resident and restores its
   ).toBe(pawn);
 });
 
-test('per-cell Trading Post rates ($20C84..$20D04) bind from cell.key for DION Trading Posts and ERIS $54 (#1162)', () => {
+test('per-cell Trading Post rates ($20C84..$20D04) bind from cell.key for DION Trading Posts and ERIS $54 (#1162)', async () => {
   expect(content.head.pawn.rates.size).toBe(64);
   expect(content.head.pawn.rates.get(0x48)).toEqual({
     buyRate: 25,
@@ -372,7 +374,7 @@ test('per-cell Trading Post rates ($20C84..$20D04) bind from cell.key for DION T
     [75, '000000270000', '000000000015'],
     [129, '000003750000', '000000000015']
   ] as const) {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     frames(session, 1);
     expect(session.placeAtObject(slot)).toEqual({
       body: 'DION',

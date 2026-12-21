@@ -16,9 +16,9 @@ const content = await loadTestTourcraftContent();
 
 /// A session resumed from `session`'s Session State, its pending Event batches delivered first
 /// as a Save delivers them.
-const resume = (session: TourcraftSession): TourcraftSession => {
+const resume = async (session: TourcraftSession): Promise<TourcraftSession> => {
   session.deliverEvents(() => true);
-  return new TourcraftSession(content, session.captureResume());
+  return TourcraftSession.create(content, session.captureResume());
 };
 
 /// METIS's taxi, slot 16 of the TOURCRAFT fleet (#1263), and the fleet's ride.
@@ -42,7 +42,7 @@ describe('live METIS opening journeys', () => {
     [2, 507, [0x09_e1_80_00, 63, 0x04_2a_80_80], false]
   ] as const) {
     test(`plays to ${destination}, rejects early L, and exits at settled dwell`, async () => {
-      const s = new TourcraftSession(content);
+      const s = await TourcraftSession.create(content);
       const balance = s.snapshot.cash;
       boardOpeningTaxi(s);
       press(s, 'plus');
@@ -92,7 +92,7 @@ describe('live METIS opening journeys', () => {
     });
   }
   test('refuses reveal input for 64 ticks, then permits a call with busy unrelated text', async () => {
-    const s = new TourcraftSession(content);
+    const s = await TourcraftSession.create(content);
     until(s, () => s.snapshot.narrative.message.busy);
     press(s, 'activate');
     expect(s.snapshot.reveal).toBe(64);
@@ -105,7 +105,7 @@ describe('live METIS opening journeys', () => {
     expect(taxi(s).call).toBe(true);
   });
   test('arms ten admission passes and refuses the nearer prison occupant', async () => {
-    const s = new TourcraftSession(content);
+    const s = await TourcraftSession.create(content);
     press(s, 'board');
     expect(s.snapshot.admission).toBe(9);
     expect(s.snapshot.candidate?.slot).toBe(10);
@@ -117,13 +117,13 @@ describe('live METIS opening journeys', () => {
 
 // All 530 full session restores can take over a minute on a CI runner.
 test('restores at every frame through taxi cell transitions and descent', async () => {
-  const session = new TourcraftSession(content);
+  const session = await TourcraftSession.create(content);
   boardOpeningTaxi(session);
   press(session, 'plus');
   press(session, 'plus');
   press(session, 'star');
   for (let frame = 0; frame < 530; frame += 1) {
-    const restored = resume(session);
+    const restored = await resume(session);
     frames(session);
     frames(restored);
     restored.deliverEvents(() => true);
@@ -133,7 +133,7 @@ test('restores at every frame through taxi cell transitions and descent', async 
 }, 120_000);
 
 test('preserves unconsumed B and retries the render-selected candidate for ten frames', async () => {
-  const session = new TourcraftSession(content);
+  const session = await TourcraftSession.create(content);
   until(session, () => session.snapshot.reveal === 0);
   press(session, 'activate');
   session.advance(64 / 50);
@@ -148,13 +148,13 @@ test('preserves unconsumed B and retries the render-selected candidate for ten f
     () => session.snapshot.eye[2] <= taxi(session).position[2] + 400
   );
   session.press('board');
-  const saved = resume(session);
+  const saved = await resume(session);
   saved.intent = session.intent;
   frames(session);
   frames(saved);
   expect(session.snapshot.admission).toBe(9);
   expect(taxi(session).passenger).toBe(false);
-  const pending = resume(session);
+  const pending = await resume(session);
   pending.intent = session.intent;
   let retries = 0;
   while (!taxi(session).passenger && retries < 9) {
@@ -177,10 +177,10 @@ test('preserves unconsumed B and retries the render-selected candidate for ten f
 });
 
 test('opens the prison door one unit per substep and latches after the extra step', async () => {
-  const original = new TourcraftSession(content);
+  const original = await TourcraftSession.create(content);
   original.advance(11 / 50);
   const record = original.captureResume();
-  const session = new TourcraftSession(content, {
+  const session = await TourcraftSession.create(content, {
     ...record,
     snapshot: {
       ...record.snapshot,
@@ -192,7 +192,7 @@ test('opens the prison door one unit per substep and latches after the extra ste
     latch: 'moving',
     openUnits: 136
   });
-  const saved = resume(session);
+  const saved = await resume(session);
   frames(session);
   frames(saved);
   expect([...session.snapshot.doors.values()][0]).toEqual({
@@ -205,14 +205,14 @@ test('opens the prison door one unit per substep and latches after the extra ste
 });
 
 test('refuses exponent ten, then admits at exponent nine within the retry window', async () => {
-  const s = new TourcraftSession(content);
+  const s = await TourcraftSession.create(content);
   boardOpeningTaxi(s);
   s.deliverEvents(() => true);
   const r = s.captureResume();
   const eye = [r.snapshot.eye[0], 63, r.snapshot.eye[2] - 1130] as const;
   const heading = 1536;
   const { owners } = r.snapshot.tourcraft!;
-  const session = new TourcraftSession(content, {
+  const session = await TourcraftSession.create(content, {
     ...r,
     snapshot: {
       ...r.snapshot,
@@ -258,7 +258,7 @@ test('refuses exponent ten, then admits at exponent nine within the retry window
   press(session, 'board');
   expect(taxi(session).passenger).toBe(false);
   expect(session.snapshot.admission).toBe(9);
-  const saved = resume(session);
+  const saved = await resume(session);
   saved.intent = session.intent;
   for (let f = 0; f < 9 && !taxi(session).passenger; f += 1) {
     frames(session);

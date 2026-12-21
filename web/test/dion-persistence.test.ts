@@ -42,11 +42,11 @@ const state = (session: TourcraftSession) => ({
 describe('restore-complete MIII Saves and Session Resume', () => {
   test('all 33 controls on six trajectories preserve the same future and full panel', async () => {
     const content = await loadTestTourcraftContent();
-    const captures = dionControlCaptures(content);
+    const captures = await dionControlCaptures(content);
     expect(captures.length).toBe(33);
     for (const { index, name, operations, record } of captures) {
       // The control replays actual browser inputs from New Game; it is never restored.
-      const uninterrupted = new TourcraftSession(content);
+      const uninterrupted = await TourcraftSession.create(content);
       for (const operation of operations.slice(0, index)) {
         applyDionControl(uninterrupted, operation);
       }
@@ -59,7 +59,7 @@ describe('restore-complete MIII Saves and Session Resume', () => {
         name,
         '2026-10-01T00:00:00Z'
       );
-      const saved = new TourcraftSession(
+      const saved = await TourcraftSession.create(
         content,
         decodeTourcraftRecord(encoded, content).snapshot
       );
@@ -73,7 +73,7 @@ describe('restore-complete MIII Saves and Session Resume', () => {
       resume.dirty();
       expect(resume.checkpoint(true)).toEqual({ kind: 'written' });
       expect(storage.getItem(DION_STORAGE.resume)).not.toBeNull();
-      const { reason, session: resumed } = readTourcraftSession(
+      const { reason, session: resumed } = await readTourcraftSession(
         storage,
         content
       );
@@ -100,7 +100,7 @@ describe('restore-complete MIII Saves and Session Resume', () => {
   }, 60_000);
   test('rejects malformed state and other schema, Destination and baseline identities', async () => {
     const content = await loadTestTourcraftContent();
-    const s = new TourcraftSession(content);
+    const s = await TourcraftSession.create(content);
     const record = JSON.parse(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s))
     );

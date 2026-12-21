@@ -74,8 +74,8 @@ describe('the continuous sky angles', () => {
 });
 
 describe('the Enhanced scene between frames', () => {
-  test('the sky Bodies move on every tick, not on the sampled step', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('the sky Bodies move on every tick, not on the sampled step', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const places = new Set<string>();
     const sampled = new Set<number>();
     let ticks = 0;
@@ -91,8 +91,8 @@ describe('the Enhanced scene between frames', () => {
     expect(places.size).toBeGreaterThan(90);
   });
 
-  test('the drawn eye places the Bodies for itself', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('the drawn eye places the Bodies for itself', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const scene = session.enhancedScene();
     expect(scene.skyBodiesAt).toBeDefined();
     expect(scene.skyBodiesAt!(scene.pose)).toEqual(scene.sky!.bodies);
@@ -114,8 +114,8 @@ describe('the Enhanced scene between frames', () => {
     expect(drawn.sky!.bodies).not.toEqual(scene.sky!.bodies);
   });
 
-  test('a door the frame moved opens part way', () => {
-    const scene = new TourcraftSession(tourcraft).enhancedScene();
+  test('a door the frame moved opens part way', async () => {
+    const scene = (await TourcraftSession.create(tourcraft)).enhancedScene();
     const at = (openUnits: number): DionEnhancedScene => ({
       ...scene,
       doors: new Map([[4, { latch: 'moving', openUnits }]])
@@ -124,8 +124,8 @@ describe('the Enhanced scene between frames', () => {
     expect(dionDoorsBetween(at(16), at(16), 0.25)).toBeNull();
   });
 
-  test('the view draws a door between the frames that moved it', () => {
-    const scene = new TourcraftSession(tourcraft).enhancedScene();
+  test('the view draws a door between the frames that moved it', async () => {
+    const scene = (await TourcraftSession.create(tourcraft)).enhancedScene();
     const at = (openUnits: number): DionEnhancedScene => ({
       ...scene,
       doors: new Map([[4, { latch: 'moving', openUnits }]])

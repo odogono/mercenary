@@ -138,8 +138,8 @@ class Batch2Session extends TourcraftSession {
   }
 }
 
-const eagleInSpace = (): Batch2Session => {
-  const s = new Batch2Session(content);
+const eagleInSpace = async (): Promise<Batch2Session> => {
+  const s = await Batch2Session.create(content);
   s.target(181);
   press(s, 'take');
   s.target(3);
@@ -161,9 +161,9 @@ const eagleInSpace = (): Batch2Session => {
   return s;
 };
 
-const landOnBody = (offset: number): Batch2Session => {
+const landOnBody = async (offset: number): Promise<Batch2Session> => {
   const body = content.system.bodies.find(b => b.offset === offset)!;
-  const s = eagleInSpace();
+  const s = await eagleInSpace();
   s.moveInSpace(body.centre[0], body.centre[1], body.centre[2] + 32);
   frames(s, 4);
   expect(s.snapshot.location).toBe(offset);
@@ -184,8 +184,8 @@ const waitNarrativeIdle = (s: Batch2Session): void => {
   expect(s.snapshot.narrative.message.busy).toBe(false);
 };
 
-const restore = (s: TourcraftSession) =>
-  new Batch2Session(
+const restore = async (s: TourcraftSession) =>
+  Batch2Session.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -257,8 +257,8 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
   });
 
   for (const spec of GAS_GIANTS) {
-    test(`${spec.name} (${spec.id}, offset ${spec.offset}) is landable from space at Y=$01800000, renders, and survives Save/Resume`, () => {
-      const s = landOnBody(spec.offset);
+    test(`${spec.name} (${spec.id}, offset ${spec.offset}) is landable from space at Y=$01800000, renders, and survives Save/Resume`, async () => {
+      const s = await landOnBody(spec.offset);
       const flight = s.snapshot.tourcraft!.flight!;
       expect(flight.mode).toBe('surface');
       expect(flight.craft.y >>> 16).toBeGreaterThan(256);
@@ -280,13 +280,13 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
         enhancedSky!.night.sourceColour
       ]).toEqual([spec.skyDay, spec.skyNight]);
 
-      const resumed = restore(s);
+      const resumed = await restore(s);
       expect(resumed.snapshot).toEqual(s.snapshot);
       expect(resumed.world.opening.groupOrigin).toEqual(spec.origin);
     });
 
-    test(`${spec.name} stays safe at alt_hi=${spec.safeAltHi} (64) and auto-escapes at alt_hi=${spec.escapeAltHi} (65) with message $08 even while carrying ACME UNIVERSAL`, () => {
-      const s = landOnBody(spec.offset);
+    test(`${spec.name} stays safe at alt_hi=${spec.safeAltHi} (64) and auto-escapes at alt_hi=${spec.escapeAltHi} (65) with message $08 even while carrying ACME UNIVERSAL`, async () => {
+      const s = await landOnBody(spec.offset);
       // Confirm ACME UNIVERSAL (slot 135) is carried — it must NOT bypass pressure auto-escape.
       expect(s.snapshot.tourcraft!.carry.stack).toContain(135);
 
@@ -400,8 +400,8 @@ describe('Map 5 Batch 2 — TRITON and JUNO gas giants & atmospheric pressure au
     expect(eligible.state.craft.swing).toBe(true);
   });
 
-  test('Dion Console switch declines TRITON and JUNO cleanly without throwing or placing the player on foot', () => {
-    const s = new Batch2Session(content);
+  test('Dion Console switch declines TRITON and JUNO cleanly without throwing or placing the player on foot', async () => {
+    const s = await Batch2Session.create(content);
     frames(s);
     const startLocation = s.snapshot.location;
     const host = {

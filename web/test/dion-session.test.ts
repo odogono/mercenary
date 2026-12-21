@@ -6,8 +6,8 @@ import { loadTestTourcraftContent } from './dion-journey.ts';
 
 const content = await loadTestTourcraftContent();
 
-const afterFirstFrame = (): DionResumeRecord => {
-  const session = new TourcraftSession(content);
+const afterFirstFrame = async (): Promise<DionResumeRecord> => {
+  const session = await TourcraftSession.create(content);
   session.advance(11 / 50);
   return session.captureResume();
 };
@@ -17,7 +17,7 @@ const afterFirstFrame = (): DionResumeRecord => {
 
 describe('the Mercenary III session', () => {
   test('opens at the recovered fresh game in the prison cell', async () => {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     const { snapshot } = session;
     expect(snapshot.cell).toBe(0x62);
     expect(snapshot.region).toBe(1);
@@ -29,8 +29,8 @@ describe('the Mercenary III session', () => {
   });
 
   test('runs a frame every eleven ticks whatever the step size', async () => {
-    const coarse = new TourcraftSession(content);
-    const fine = new TourcraftSession(content);
+    const coarse = await TourcraftSession.create(content);
+    const fine = await TourcraftSession.create(content);
     coarse.advance(1);
     for (let index = 0; index < 600; index += 1) {
       fine.advance(1 / 600);
@@ -42,7 +42,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('counts the first second on the twenty-first tick, then every fifty', async () => {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     session.advance(20 / 50);
     expect(session.snapshot.clock.seconds).toBe(0);
     session.advance(1 / 50);
@@ -54,7 +54,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('walks 48 units a frame toward the door on the shared foot step', async () => {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     session.intent = { ...session.intent, walk: 1 };
     // Heading `$400` faces −Z, the prison door: one frame is eight substeps of 6 units.
     session.advance(11 / 50);
@@ -67,11 +67,11 @@ describe('the Mercenary III session', () => {
   test('holds the eye in the room while the door is shut', async () => {
     // Let the officer finish before removing the key, so the opening
     // cannot hand it back to the player while walking.
-    const before = new TourcraftSession(content);
+    const before = await TourcraftSession.create(content);
     before.advance(110);
     before.drainSound();
     const held = before.captureResume();
-    const keyless = new TourcraftSession(content, {
+    const keyless = await TourcraftSession.create(content, {
       ...held,
       snapshot: {
         ...held.snapshot,
@@ -93,7 +93,7 @@ describe('the Mercenary III session', () => {
   });
 
   test('turns two heading units a substep', async () => {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     session.intent = { ...session.intent, turn: 1 };
     session.advance(11 / 50);
     expect(session.snapshot.heading).toBe(0x4_00 + 16);
@@ -103,8 +103,8 @@ describe('the Mercenary III session', () => {
   });
 
   test('walks the same whatever the step size', async () => {
-    const coarse = new TourcraftSession(content);
-    const fine = new TourcraftSession(content);
+    const coarse = await TourcraftSession.create(content);
+    const fine = await TourcraftSession.create(content);
     for (const session of [coarse, fine]) {
       session.intent = { ...session.intent, turn: 0.5, walk: 1 };
     }
@@ -117,9 +117,12 @@ describe('the Mercenary III session', () => {
   });
 
   test('restores the same playable moment and tick phase', async () => {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     session.advance(3.147);
-    const restored = new TourcraftSession(content, session.captureResume());
+    const restored = await TourcraftSession.create(
+      content,
+      session.captureResume()
+    );
     expect(restored.snapshot).toEqual(session.snapshot);
     session.advance(0.153);
     restored.advance(0.153);
@@ -128,20 +131,20 @@ describe('the Mercenary III session', () => {
 });
 
 test('loads the first head-turn count before toggling and restarts repeated selectors', async () => {
-  const fresh = afterFirstFrame();
-  const create = (selector: number) =>
-    new TourcraftSession(content, {
+  const fresh = await afterFirstFrame();
+  const create = async (selector: number) =>
+    TourcraftSession.create(content, {
       ...fresh,
       snapshot: {
         ...fresh.snapshot,
         narrative: { ...fresh.snapshot.narrative, cabin: selector }
       }
     });
-  const session = create(0x4_07);
+  const session = await create(0x4_07);
   session.advance(11 / 50);
   expect(session.snapshot.narrative.cabin).toBe(0);
   expect(session.snapshot.driver.profile).toBe(true);
-  const saved = new TourcraftSession(content, session.captureResume());
+  const saved = await TourcraftSession.create(content, session.captureResume());
   for (let frame = 0; frame < 7; frame += 1) {
     session.advance(11 / 50);
     saved.advance(11 / 50);
@@ -151,7 +154,7 @@ test('loads the first head-turn count before toggling and restarts repeated sele
   session.advance(11 / 50);
   expect(session.snapshot.driver.profile).toBe(false);
   const record = session.captureResume();
-  const repeated = new TourcraftSession(content, {
+  const repeated = await TourcraftSession.create(content, {
     ...record,
     snapshot: {
       ...record.snapshot,

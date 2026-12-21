@@ -93,10 +93,7 @@ const track = (
     }
   });
 
-export const dionControlCaptures = (
-  content: TourcraftContent,
-  create: () => TourcraftSession = () => new TourcraftSession(content)
-) => {
+export const dionControlCaptures = async (content: TourcraftContent) => {
   const captures: {
     index: number;
     name: string;
@@ -105,102 +102,109 @@ export const dionControlCaptures = (
   }[] = [];
   for (const [route, names] of Object.entries(checkpoints)) {
     const operations: DionControlOperation[] = [];
-    const s = track(create(), operations);
-    const capture = (name: string) => {
-      if (names.includes(name as never)) {
-        captures.push({
-          index: operations.length,
-          name: `${route}/${name}`,
-          operations,
-          record: s.captureResume()
-        });
+    const s = track(await TourcraftSession.create(content), operations);
+    try {
+      const capture = (name: string) => {
+        if (names.includes(name as never)) {
+          captures.push({
+            index: operations.length,
+            name: `${route}/${name}`,
+            operations,
+            record: s.captureResume()
+          });
+        }
+      };
+      until(s, () => s.snapshot.reveal === 0);
+      press(s, 'activate');
+      s.advance(11 / 50);
+      capture('mid-reveal');
+      s.advance(64 / 50);
+      press(s, 'star');
+      capture('called');
+      while (taxiRide(s).counter !== 2) {
+        frames(s);
       }
-    };
-    until(s, () => s.snapshot.reveal === 0);
-    press(s, 'activate');
-    s.advance(11 / 50);
-    capture('mid-reveal');
-    s.advance(64 / 50);
-    press(s, 'star');
-    capture('called');
-    while (taxiRide(s).counter !== 2) {
+      capture('waiting');
+      s.intent = { ...IDLE, walk: 1 };
+      frames(s, 25);
+      capture('mid-walk');
+      s.intent = IDLE;
+      capture('B-pre');
+      s.press('board');
+      capture('B-post');
       frames(s);
-    }
-    capture('waiting');
-    s.intent = { ...IDLE, walk: 1 };
-    frames(s, 25);
-    capture('mid-walk');
-    s.intent = IDLE;
-    capture('B-pre');
-    s.press('board');
-    capture('B-post');
-    frames(s);
-    // Control a deferred failed attempt before continuing the real approach.
-    capture('admission-first');
-    frames(s);
-    capture('admission-second');
-    // Complete the same uninterrupted opening after the failed early B.
-    s.intent = { ...IDLE, walk: 1 };
-    while (s.snapshot.eye[2] > metisTaxi(s).position[2] - 500) {
+      // Control a deferred failed attempt before continuing the real approach.
+      capture('admission-first');
       frames(s);
-    }
-    s.intent = IDLE;
-    press(s, 'board');
-    while (s.snapshot.narrative.flags[6] || s.snapshot.narrative.message.busy) {
-      frames(s);
-    }
-    press(s, 'plus');
-    if (route.startsWith('sp')) {
+      capture('admission-second');
+      // Complete the same uninterrupted opening after the failed early B.
+      s.intent = { ...IDLE, walk: 1 };
+      while (s.snapshot.eye[2] > metisTaxi(s).position[2] - 500) {
+        frames(s);
+      }
+      s.intent = IDLE;
+      press(s, 'board');
+      while (
+        s.snapshot.narrative.flags[6] ||
+        s.snapshot.narrative.message.busy
+      ) {
+        frames(s);
+      }
       press(s, 'plus');
-    }
-    capture('selected');
-    capture('Start-pre');
-    if (route.endsWith('nostart')) {
-      frames(s, 300);
-      capture('stationary');
-      continue;
-    }
-    press(s, 'star');
-    frames(s, 1);
-    capture('departure');
-    frames(s, 7);
-    capture('driver');
-    frames(s, 6);
-    capture('scroll');
-    const target = route.startsWith('sp') ? 507 : 112;
-    const startFrame = s.snapshot.frame - 14;
-    while (s.snapshot.frame - startFrame < 111) {
+      if (route.startsWith('sp')) {
+        press(s, 'plus');
+      }
+      capture('selected');
+      capture('Start-pre');
+      if (route.endsWith('nostart')) {
+        frames(s, 300);
+        capture('stationary');
+        continue;
+      }
+      press(s, 'star');
+      frames(s, 1);
+      capture('departure');
+      frames(s, 7);
+      capture('driver');
+      frames(s, 6);
+      capture('scroll');
+      const target = route.startsWith('sp') ? 507 : 112;
+      const startFrame = s.snapshot.frame - 14;
+      while (s.snapshot.frame - startFrame < 111) {
+        frames(s);
+      }
+      capture('clear-pre');
+      capture('turn-pre');
       frames(s);
-    }
-    capture('clear-pre');
-    capture('turn-pre');
-    frames(s);
-    capture('turn-post');
-    frames(s, 5);
-    capture('descending');
-    if (route.startsWith('sp')) {
-      frames(s, 150);
-      capture('travel');
+      capture('turn-post');
+      frames(s, 5);
+      capture('descending');
+      if (route.startsWith('sp')) {
+        frames(s, 150);
+        capture('travel');
+        press(s, 'leave');
+        capture('L-post');
+      }
+      while (taxiRide(s).destination !== 0) {
+        frames(s);
+      }
+      capture('clear');
+      while (taxiRide(s).counter !== 2) {
+        frames(s);
+      }
+      capture('dwell');
+      capture('arrived');
+      if (route === 'sp-early') {
+        continue;
+      }
+      capture('exit-pre');
       press(s, 'leave');
-      capture('L-post');
-    }
-    while (taxiRide(s).destination !== 0) {
-      frames(s);
-    }
-    capture('clear');
-    while (taxiRide(s).counter !== 2) {
-      frames(s);
-    }
-    capture('dwell');
-    capture('arrived');
-    if (route === 'sp-early') {
-      continue;
-    }
-    capture('exit-pre');
-    press(s, 'leave');
-    capture('exit-post');
-    if (s.snapshot.frame - startFrame < target + 22) {
-      throw new Error('Journey ended before descent');
+      capture('exit-post');
+      if (s.snapshot.frame - startFrame < target + 22) {
+        throw new Error('Journey ended before descent');
+      }
+    } finally {
+      await s.close();
     }
   }
   return captures;

@@ -233,6 +233,23 @@ export const verifyEcsBrowserDelivery = async (
     }
   }
 
+  if (routePath.replace(/\/$/, '') === `${basePrefix}/dion`) {
+    await expect(page.locator('#screen')).toHaveAttribute(
+      'data-state',
+      'ready'
+    );
+    await page.keyboard.press('`');
+    const input = page.locator('#console-input');
+    for (const [command, response] of [
+      ['save 1', 'saved slot 1'],
+      ['load 1', 'restored slot 1']
+    ] as const) {
+      await input.fill(command);
+      await input.press('Enter');
+      await expect(page.locator('#console-log')).toContainText(response);
+    }
+  }
+
   expect(failures).toEqual([]);
   expect(ecsPaths.has(`${expectedPrefix}index.js`)).toBe(true);
   expect(ecsPaths.has(`${expectedPrefix}world/index.js`)).toBe(true);

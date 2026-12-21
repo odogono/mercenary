@@ -76,7 +76,7 @@ class Seed extends TourcraftSession {
 
 // Board the EAGLE on METIS and fly it into space in the session, as the unit tests do; the
 // state over Eris is set from #1065's landing entry (synthetic admission, ADR 0075).
-const seed = new Seed(content);
+const seed = await Seed.create(content);
 for (const [slot, action] of [
   [181, 'take'],
   [3, 'board']

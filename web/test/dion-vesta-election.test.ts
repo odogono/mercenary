@@ -50,8 +50,8 @@ class ElectionSession extends TourcraftSession {
   }
 }
 
-const restore = (s: TourcraftSession) =>
-  new ElectionSession(content, s.captureResume());
+const restore = async (s: TourcraftSession) =>
+  ElectionSession.create(content, s.captureResume());
 const narrative = (s: TourcraftSession) =>
   s.snapshot.narrative as typeof s.snapshot.narrative & {
     readonly name: string;
@@ -82,8 +82,8 @@ const typeName = (s: TourcraftSession, name: string) => {
 };
 
 /// Standing at the CANDIDATE'S LOG on the registrar's Floor 1, it taken and opened.
-const atTheLog = () => {
-  const s = new ElectionSession(content);
+const atTheLog = async () => {
+  const s = await ElectionSession.create(content);
   frames(s);
   expect(s.placeAtObject(89).kind).toBe('placed');
   s.target(89);
@@ -96,8 +96,8 @@ const atTheLog = () => {
   return s;
 };
 
-test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and script $0F', () => {
-  const s = atTheLog();
+test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and script $0F', async () => {
+  const s = await atTheLog();
   typeName(s, 'ACAR');
   expect(narrative(s)).toMatchObject({ name: 'ACAR      ', nameCursor: 4 });
   // The card shows the name typed so far in its field (`$4DF82`).
@@ -106,7 +106,7 @@ test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and s
     kind: 'panel'
   });
   // A Save while typing keeps the name and where the cursor stands.
-  const typing = restore(s);
+  const typing = await restore(s);
   expect(typing.snapshot).toEqual(s.snapshot);
   expect(typing.registrationOpen).toBe(true);
   // Backspace rubs out the last letter, and another types over it.
@@ -120,7 +120,7 @@ test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and s
   const seen = messages(s, 3000);
   expect(seen).toContain('THANK YOU FOR ENTERING THE ELECTION');
   expect(seen).toContain('NEW ELECTION CANDIDATE - ACAR');
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   // Dropping the log on VESTA puts it back in the registrar, off the Carried Stack.
   press(s, 'drop');
   messages(s, 40);
@@ -128,11 +128,11 @@ test('the REGISTRATION CARD takes a name, and Return registers it: flag 10 and s
   expect(
     s.snapshot.tourcraft!.residents.find(r => r.slot === 89)
   ).toMatchObject({ bodyOffset: 56, state: 0x04 });
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('walking on the registrar’s Floor 1 re-scans its regions, and the receptionist speaks once', () => {
-  const s = new ElectionSession(content);
+test('walking on the registrar’s Floor 1 re-scans its regions, and the receptionist speaks once', async () => {
+  const s = await ElectionSession.create(content);
   frames(s);
   s.placeAtObject(89);
   // A stand runs no re-scan, as the original's object-destination stand runs no reader.
@@ -154,11 +154,11 @@ test('walking on the registrar’s Floor 1 re-scans its regions, and the recepti
   expect(
     seen.filter(m => m.startsWith('IF YOU ARE A PROSPECTIVE')).length
   ).toBe(1);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('a registered candidate who loses the poll: the 9-hour result defeats the challenge', () => {
-  const s = atTheLog();
+test('a registered candidate who loses the poll: the 9-hour result defeats the challenge', async () => {
+  const s = await atTheLog();
   typeName(s, 'ACAR');
   s.registrationKey(0x1c);
   messages(s, 400);
@@ -167,11 +167,11 @@ test('a registered candidate who loses the poll: the 9-hour result defeats the c
   expect(seen).toContain('CHALLENGE TO BIL DEFEATED');
   expect(s.snapshot.narrative.flags[0x17]).toBe(true);
   expect(s.snapshot.narrative.flags[10]).toBe(false);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
 test('a registered candidate who wins the poll is appointed president, with DOOR KEY A by its held bit', async () => {
-  const s = atTheLog();
+  const s = await atTheLog();
   typeName(s, 'ACAR');
   s.registrationKey(0x1c);
   messages(s, 400);
@@ -186,23 +186,23 @@ test('a registered candidate who wins the poll is appointed president, with DOOR
   expect(key.state & 0x80).toBe(0x80);
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(34);
   const encoded = await residentSave('dion-vesta-election');
-  const fresh = new TourcraftSession(
+  const fresh = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), 'VESTA'),
       content
     ).snapshot
   );
-  const manual = new TourcraftSession(
+  const manual = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(encoded, content).snapshot
   );
-  const resumed = readTourcraftSession(
+  const resumed = await readTourcraftSession(
     resumeStorage(DION_STORAGE.resume, encoded),
     content
   );
   expect(resumed.reason).toBeNull();
-  const sessions = [s, restore(s), fresh, manual, resumed.session];
+  const sessions = [s, await restore(s), fresh, manual, resumed.session];
   for (const current of sessions.slice(1)) {
     expect(current.snapshot).toEqual(s.snapshot);
   }

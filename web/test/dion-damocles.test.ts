@@ -82,8 +82,8 @@ class DamoclesSession extends TourcraftSession {
 }
 
 /// A Save through the codec, restored as a Load would.
-const restore = (s: TourcraftSession) =>
-  new DamoclesSession(
+const restore = async (s: TourcraftSession) =>
+  DamoclesSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -114,8 +114,8 @@ const take = (s: DamoclesSession, slot: number) => {
   expect(s.snapshot.tourcraft!.carry.stack[0]).toBe(slot);
 };
 
-test('the recorded route lands the EAGLE on DAMOCLES, 64 cells west of the original', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on DAMOCLES, 64 cells west of the original', async () => {
+  const s = await TourcraftSession.create(content);
   const { boarded, landingFrame, landingSystem, trace } = DAMOCLES_ROUTE;
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
@@ -132,7 +132,7 @@ test('the recorded route lands the EAGLE on DAMOCLES, 64 cells west of the origi
   const [lx, ly, lz] = trace.get(landingFrame)!;
   expect(s.snapshot.eye).toEqual([(lx - DAMOCLES_CADENCE_SHIFT) >>> 0, ly, lz]);
   expect(flight.priorPose).toEqual(s.snapshot.eye);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 3; word += 1) {
     given = replayRoute(s, aboard(word), given, DAMOCLES_ROUTE);
     // DAMOCLES has turned 16 steps of R further by Dion's fixed cadence, 64 cells of X; every
@@ -145,11 +145,11 @@ test('the recorded route lands the EAGLE on DAMOCLES, 64 cells west of the origi
   expect(s.snapshot.tourcraft!.owners['location']!['group']).toBe(0);
   expect(s.snapshot.tourcraft!.buses!.buses).toEqual([]);
   expect(tourcraftWhere(s)).toMatch(/^DAMOCLES .* · EAGLE$/);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('on DAMOCLES’s surface the player walks the open ground by the PULVIN ORE', () => {
-  const s = new DamoclesSession(content);
+test('on DAMOCLES’s surface the player walks the open ground by the PULVIN ORE', async () => {
+  const s = await DamoclesSession.create(content);
   frames(s);
   expect(s.placeAtObject(ORE)).toMatchObject({
     body: 'DAMOCLES',
@@ -163,7 +163,7 @@ test('on DAMOCLES’s surface the player walks the open ground by the PULVIN ORE
   frames(s);
   expect(s.snapshot.eye).not.toEqual(start);
   expect(s.snapshot.eye[1]).toBe(start[1]);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
 /// RED BEACON 179's drawn primitives on eight consecutive frames, seen from the ore facing
@@ -189,11 +189,11 @@ const beaconFrames = (s: DamoclesSession): string[] => {
   return seen;
 };
 
-test('the RED BEACON on DAMOCLES stays dark without its locator, and flashes four frames lit, four dark, with it', () => {
-  const bare = new DamoclesSession(content);
+test('the RED BEACON on DAMOCLES stays dark without its locator, and flashes four frames lit, four dark, with it', async () => {
+  const bare = await DamoclesSession.create(content);
   frames(bare);
   expect(new Set(beaconFrames(bare)).size).toBe(1);
-  const carried = new DamoclesSession(content);
+  const carried = await DamoclesSession.create(content);
   frames(carried);
   take(carried, LOCATOR);
   expect(carried.expandedFrameState().beaconGates?.get(4)).toBe(true);
@@ -214,8 +214,8 @@ test('the RED BEACON on DAMOCLES stays dark without its locator, and flashes fou
   expect(seen[lit.indexOf(false)]).toBe(beaconFrames(bare)[0]);
 });
 
-test('DAMOCLES’s sky is its own `$0001`, in the Authentic and Enhanced planners alike', () => {
-  const s = new DamoclesSession(content);
+test('DAMOCLES’s sky is its own `$0001`, in the Authentic and Enhanced planners alike', async () => {
+  const s = await DamoclesSession.create(content);
   frames(s);
   s.placeAtObject(ORE);
   frames(s);
@@ -227,8 +227,8 @@ test('DAMOCLES’s sky is its own `$0001`, in the Authentic and Enhanced planner
   expect([sky!.day.sourceColour, sky!.night.sourceColour]).toEqual([1, 1]);
 });
 
-test('taking the PULVIN ORE unregistered: the Pulvin find, P C BIL flees, and the Mercenary is a state hero', () => {
-  const s = new DamoclesSession(content);
+test('taking the PULVIN ORE unregistered: the Pulvin find, P C BIL flees, and the Mercenary is a state hero', async () => {
+  const s = await DamoclesSession.create(content);
   frames(s);
   take(s, ORE);
   const seen = messages(s, 2500);
@@ -242,11 +242,11 @@ test('taking the PULVIN ORE unregistered: the Pulvin find, P C BIL flees, and th
     false,
     false
   ]);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('taking the PULVIN ORE as a registered candidate wins the election on Bil’s default', () => {
-  const s = new DamoclesSession(content);
+test('taking the PULVIN ORE as a registered candidate wins the election on Bil’s default', async () => {
+  const s = await DamoclesSession.create(content);
   frames(s);
   s.registered('ACAR');
   take(s, ORE);
@@ -255,5 +255,5 @@ test('taking the PULVIN ORE as a registered candidate wins the election on Bil�
   expect(seen).toContain('MESSAGE RECEIVED FROM EX PRESIDENT MARGARET:');
   expect(s.snapshot.narrative.flags[10]).toBe(false);
   expect(s.snapshot.narrative.flags[9]).toBe(true);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });

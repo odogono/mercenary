@@ -85,8 +85,8 @@ class DeviceSession extends TourcraftSession {
 }
 
 for (const slot of [103, 46]) {
-  test(`mode-5 card ${slot} ignores keypad keys as the original dispatcher does`, () => {
-    const session = new DeviceSession(content);
+  test(`mode-5 card ${slot} ignores keypad keys as the original dispatcher does`, async () => {
+    const session = await DeviceSession.create(content);
     session.open(slot);
     for (const action of ['plus', 'minus', 'star'] as const) {
       session.press(action);
@@ -96,8 +96,8 @@ for (const slot of [103, 46]) {
   });
 }
 
-test('ELECTROMAGNET + does not set its switch bit when no slot machine is running', () => {
-  const session = new DeviceSession(content);
+test('ELECTROMAGNET + does not set its switch bit when no slot machine is running', async () => {
+  const session = await DeviceSession.create(content);
   session.open(131);
   session.press('plus');
   frames(session);
@@ -105,8 +105,8 @@ test('ELECTROMAGNET + does not set its switch bit when no slot machine is runnin
   expect(session.drainNotes()).toEqual([]);
 });
 
-test('PULVIN DETECTOR changes its ON/OFF field', () => {
-  const session = new DeviceSession(content);
+test('PULVIN DETECTOR changes its ON/OFF field', async () => {
+  const session = await DeviceSession.create(content);
   session.open(149);
   const off = drawDionPanel(content.legacy.panel, session.panelView()).pixels;
   session.press('plus');
@@ -137,8 +137,8 @@ test('PULVIN DETECTOR changes its ON/OFF field', () => {
   );
 });
 
-test('a switch lamp waits for the centre-box reveal to finish', () => {
-  const session = new DeviceSession(content);
+test('a switch lamp waits for the centre-box reveal to finish', async () => {
+  const session = await DeviceSession.create(content);
   session.open(149);
   session.press('plus');
   frames(session);
@@ -151,8 +151,8 @@ test('a switch lamp waits for the centre-box reveal to finish', () => {
   );
 });
 
-test('BUS PASS has its two recovered lines and A TO Z follows location without keys', () => {
-  const session = new DeviceSession(content);
+test('BUS PASS has its two recovered lines and A TO Z follows location without keys', async () => {
+  const session = await DeviceSession.create(content);
   session.open(103);
   let centre = session.panelView().centre;
   expect(centre.kind === 'panel' && centre.lines).toEqual([
@@ -193,8 +193,8 @@ test('ELECTROMAGNET stops only running reels and consumes the rotated source wor
   expect(electromagnet(allStopped)).toBe(allStopped);
 });
 
-test('Space at the selected FRUIT MACHINE starts a paid game on foot', () => {
-  const session = new DeviceSession(content);
+test('Space at the selected FRUIT MACHINE starts a paid game on foot', async () => {
+  const session = await DeviceSession.create(content);
   frames(session, 6);
   const cash = BigInt(session.snapshot.cash);
   session.target(146);
@@ -295,8 +295,8 @@ test('detector random/counter pauses for priority sound and survives the word wr
   expect(wrapped.state.randomCursor).toBe(0);
 });
 
-test('a carried detector emits its recovered B envelope and resumes the same sound future', () => {
-  const session = new DeviceSession(content);
+test('a carried detector emits its recovered B envelope and resumes the same sound future', async () => {
+  const session = await DeviceSession.create(content);
   frames(session, 6);
   session.target(149);
   session.press('take');
@@ -309,7 +309,7 @@ test('a carried detector emits its recovered B envelope and resumes the same sou
   expect(session.drainSound().flatMap(b => b.registers)).toContainEqual([
     11, 64
   ]);
-  const restored = new TourcraftSession(
+  const restored = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, session.captureResume(), 'detector'),
@@ -338,15 +338,15 @@ test('a carried detector emits its recovered B envelope and resumes the same sou
   ]);
 });
 
-test('active machine, switch lamp and random future restore without reseeding', () => {
-  const session = new DeviceSession(content);
+test('active machine, switch lamp and random future restore without reseeding', async () => {
+  const session = await DeviceSession.create(content);
   frames(session, 6);
   session.open(131);
   session.machine();
   session.press('plus');
   frames(session);
   session.drainSound();
-  const restored = new TourcraftSession(
+  const restored = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, session.captureResume(), 'devices'),

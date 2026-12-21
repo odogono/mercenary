@@ -14,8 +14,8 @@ const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
-test('ordinary free waiting fires election and mining thresholds with complete Resume futures', () => {
-  const control = new TourcraftSession(content);
+test('ordinary free waiting fires election and mining thresholds with complete Resume futures', async () => {
+  const control = await TourcraftSession.create(content);
   const waitTo = (seconds: number) => {
     while (control.snapshot.clock.seconds < seconds) {
       control.advance(Math.min(60, seconds - control.snapshot.clock.seconds));
@@ -24,7 +24,7 @@ test('ordinary free waiting fires election and mining thresholds with complete R
   };
   waitTo(32_399);
   expect(control.snapshot.narrative.flags[9]).toBe(false);
-  const election = new TourcraftSession(
+  const election = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(
@@ -43,7 +43,7 @@ test('ordinary free waiting fires election and mining thresholds with complete R
   }
   expect(control.snapshot.narrative.flags[9]).toBe(true);
   waitTo(61_199);
-  const mining = new TourcraftSession(
+  const mining = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, control.captureResume(), 'before mining'),

@@ -74,6 +74,7 @@ export interface DionConsoleHost extends ConsoleSettingHost {
   /// The browser's pads, for `pads`.
   readonly pads?: () => readonly (PadDescription | null)[];
   readonly persistence: SavePersistence;
+  readonly report?: (lines: readonly string[]) => void;
   readonly session: () => TourcraftSession;
   /// The presentation-only Weather override (ADR 0090), and the `weather` reply.
   readonly setWeather?: (weather: WeatherState | null) => void;
@@ -199,7 +200,7 @@ export const executeDionConsoleCommand = (
     case 'save':
       return saveToSlot(host.persistence, command.slot, command.confirm);
     case 'load':
-      return loadFromSlot(host.persistence, command.slot);
+      return loadFromSlot(host.persistence, command.slot, host.report);
     case 'setTime':
       session.setBodyTime(command.secondsOfDay);
       return [`time ${formatTargTime(session.bodyTime())}`];

@@ -28,7 +28,7 @@ class Seed extends TourcraftSession {
     };
   }
 }
-const seed = new Seed(content);
+const seed = await Seed.create(content);
 for (const [slot, action] of [
   [181, 'take'],
   [3, 'board']

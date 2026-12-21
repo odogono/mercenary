@@ -105,8 +105,8 @@ class Batch1Session extends TourcraftSession {
 }
 
 /// Launch EAGLE 9SE from METIS into space using real takeoff/launch inputs.
-const eagleInSpace = (): Batch1Session => {
-  const s = new Batch1Session(content);
+const eagleInSpace = async (): Promise<Batch1Session> => {
+  const s = await Batch1Session.create(content);
   s.target(181);
   press(s, 'take');
   s.target(3);
@@ -128,8 +128,8 @@ const eagleInSpace = (): Batch1Session => {
   return s;
 };
 
-const restore = (s: TourcraftSession) =>
-  new Batch1Session(
+const restore = async (s: TourcraftSession) =>
+  Batch1Session.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -182,9 +182,9 @@ describe('Map 5 Batch 1 — AURORA, JASON, SAPPHIRE, shared group 0, and DIALIS 
   });
 
   for (const spec of BATCH_1_BODIES) {
-    test(`${spec.name} (${spec.id}, offset ${spec.offset}) is landable from space, binds group 0 bare terrain, renders, and survives Save/Resume`, () => {
+    test(`${spec.name} (${spec.id}, offset ${spec.offset}) is landable from space, binds group 0 bare terrain, renders, and survives Save/Resume`, async () => {
       const body = content.system.bodies.find(b => b.offset === spec.offset)!;
-      const s = eagleInSpace();
+      const s = await eagleInSpace();
       // Place EAGLE 9SE inside the Body's arrival radius (32 units off centre:
       // distance exponent 5, well below `extent_exp - 7` for every Gamma System Body).
       s.moveInSpace(body.centre[0], body.centre[1], body.centre[2] + 32);
@@ -211,13 +211,13 @@ describe('Map 5 Batch 1 — AURORA, JASON, SAPPHIRE, shared group 0, and DIALIS 
       ]).toEqual([0x00_01, 0x00_01]);
 
       // Survives Save/Resume round-trip identically.
-      const resumed = restore(s);
+      const resumed = await restore(s);
       expect(resumed.snapshot).toEqual(s.snapshot);
       expect(resumed.world.opening.groupOrigin).toEqual(spec.origin);
     });
 
-    test(`console switch moves to ${spec.name} on foot, allows walking on bare ground, and survives Save/Resume`, () => {
-      const s = new Batch1Session(content);
+    test(`console switch moves to ${spec.name} on foot, allows walking on bare ground, and survives Save/Resume`, async () => {
+      const s = await Batch1Session.create(content);
       frames(s);
       expect(s.switchToBody(spec.name)).toEqual({
         body: spec.name,
@@ -234,11 +234,11 @@ describe('Map 5 Batch 1 — AURORA, JASON, SAPPHIRE, shared group 0, and DIALIS 
       frames(s);
       expect(s.snapshot.eye).not.toEqual(start);
       expect(s.snapshot.eye[1]).toBe(start[1]);
-      expect(restore(s).snapshot).toEqual(s.snapshot);
+      expect((await restore(s)).snapshot).toEqual(s.snapshot);
     });
   }
 
-  test('approaching DIALIS (body-00, offset 0) deep inside its arrival radius never latches landing and keeps craft in space', () => {
+  test('approaching DIALIS (body-00, offset 0) deep inside its arrival radius never latches landing and keeps craft in space', async () => {
     // Matches live Hatari probe `dialis-approach-e4a5z3x3` (ROM `$53F54`):
     // space position `(0, 0, 1000)` is deep inside DIALIS's arrival radius
     // (`extent = $00161388`), yet `nearest === 0` must never latch Body Landing
@@ -268,7 +268,7 @@ describe('Map 5 Batch 1 — AURORA, JASON, SAPPHIRE, shared group 0, and DIALIS 
     }
 
     // Same check through a full TourcraftSession: stays in space, alive, no landing.
-    const s = eagleInSpace();
+    const s = await eagleInSpace();
     s.moveInSpace(0, 0, 1000);
     frames(s, 20);
     expect(s.snapshot.location).toBe(65_535);

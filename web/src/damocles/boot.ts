@@ -55,6 +55,8 @@ import {
 } from '../shell/menu.ts';
 import {
   createSessionOwnership,
+  installSessionPageLifecycle,
+  installSessionTakeover,
   installSessionTakeoverChannel,
   type BrowserLockManager
 } from '../shell/ownership.ts';
@@ -319,12 +321,7 @@ try {
     invalidate();
     ownership.release();
   };
-  window.addEventListener('pagehide', () => disposeSession(), { once: true });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      location.reload();
-    }
-  });
+  installSessionPageLifecycle(() => disposeSession());
   let ownershipOutcome = await ownership.claim();
   if (retired) {
     ownership.release();
@@ -1129,31 +1126,15 @@ try {
     refreshNewGame();
   });
 
-  chrome.takeOver.addEventListener('click', async () => {
-    chrome.takeOver.disabled = true;
-    const generation = ownershipGeneration;
-    try {
-      const yielded = await takeover.requestCooperativeTakeover();
-      if (retired || generation !== ownershipGeneration) {
-        return;
-      }
-      let outcome = yielded
-        ? await ownership.claim()
-        : await ownership.takeOver();
-      if (
-        outcome.kind === 'blocked' &&
-        !retired &&
-        generation === ownershipGeneration
-      ) {
-        outcome = await ownership.takeOver();
-      }
-      if (retired || generation !== ownershipGeneration) {
-        ownership.release();
-        return;
-      }
-      if (outcome.kind !== 'owned') {
-        return;
-      }
+  installSessionTakeover({
+    button: chrome.takeOver,
+    channel: takeover,
+    generation: () => ownershipGeneration,
+    onFailure: error => {
+      handleOwnershipLost();
+      notices.failed(error instanceof Error ? error.message : String(error));
+    },
+    onOwned: async generation => {
       resumePersistence = makeResumePersistence();
       await replacement.run(
         ownership.mayPersist,
@@ -1204,17 +1185,10 @@ try {
       if (generation === ownershipGeneration) {
         await applyAtlasTravel();
       }
-    } catch (error) {
-      if (generation === ownershipGeneration) {
-        ownership.release();
-        handleOwnershipLost();
-        notices.failed(error instanceof Error ? error.message : String(error));
-      }
-    } finally {
-      chrome.takeOver.disabled = false;
-    }
+    },
+    ownership,
+    retired: () => retired
   });
-
   const routerState = (): RouterState => ({
     chromeFocus: document.activeElement?.closest('[data-shell-chrome]') != null,
     console: shellConsole.isOpen() ? 'open' : 'closed',

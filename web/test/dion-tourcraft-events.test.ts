@@ -14,8 +14,8 @@ const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
-test('a declined ordered delivery survives Save and repeated R13 retriggers retain identity', () => {
-  const control = new TourcraftSession(content);
+test('a declined ordered delivery survives Save and repeated R13 retriggers retain identity', async () => {
+  const control = await TourcraftSession.create(content);
   until(control, () => control.snapshot.reveal === 0);
   control.press('activate');
   control.advance(11 / 50);
@@ -27,7 +27,7 @@ test('a declined ordered delivery survives Save and repeated R13 retriggers reta
   expect(comparableResume(control.captureResume())).toEqual(
     comparableResume(before)
   );
-  const restored = new TourcraftSession(
+  const restored = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, before, 'pending'),

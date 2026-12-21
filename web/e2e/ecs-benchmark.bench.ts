@@ -82,7 +82,11 @@ for (const title of ['targ', 'damocles', 'dion']) {
   });
 }
 
-for (const title of ['replacement', 'damocles-replacement']) {
+for (const title of [
+  'replacement',
+  'damocles-replacement',
+  'dion-replacement'
+]) {
   test(title, async ({ page }) => {
     const client = await page.context().newCDPSession(page);
     const heap = async () => {
@@ -140,29 +144,31 @@ for (const title of ['replacement', 'damocles-replacement']) {
     );
   });
 }
-test('Damocles startup', async ({ page }) => {
-  await page.addInitScript(() => {
-    const observer = new MutationObserver(() => {
-      if (document.querySelector('#frame[data-state="ready"]')) {
-        performance.mark('openingReady');
-        observer.disconnect();
-      }
+for (const [title, path] of [
+  ['Damocles startup', '/damocles'],
+  ['Dion startup', '/dion']
+] as const) {
+  test(title, async ({ page }) => {
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (document.querySelector('canvas[data-state="ready"]')) {
+          performance.mark('openingReady');
+          observer.disconnect();
+        }
+      });
+      observer.observe(document, {
+        attributeFilter: ['data-state'],
+        subtree: true
+      });
     });
-    observer.observe(document, {
-      attributeFilter: ['data-state'],
-      subtree: true
-    });
+    await page.goto(path);
+    await expect(page.locator('canvas[data-state="ready"]')).toHaveCount(1);
+    const coldMs = await page.evaluate(
+      () => performance.getEntriesByName('openingReady')[0]!.startTime
+    );
+    process.stdout.write(JSON.stringify({ coldMs, title }) + '\n');
   });
-  await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
-  const coldMs = await page.evaluate(
-    () => performance.getEntriesByName('openingReady')[0]!.startTime
-  );
-  process.stdout.write(
-    JSON.stringify({ coldMs, title: 'Damocles startup' }) + '\n'
-  );
-});
-
+}
 test('interactive Targ loading', async ({ page }) => {
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {
@@ -293,5 +299,49 @@ test('damocles-residents', async ({ page }) => {
       takeMs: stats(samples.map(sample => sample.takeMs)),
       title: 'damocles-residents'
     }) + '\n'
+  );
+});
+
+test('Dion menu replacement', async ({ page }) => {
+  await page.goto('/dion');
+  const screen = page.locator('#screen');
+  await expect(screen).toHaveAttribute('data-state', 'ready');
+  await expect
+    .poll(async () => Number(await screen.getAttribute('data-tick')))
+    .toBeGreaterThan(10);
+  const saves = async () => {
+    await page.keyboard.press('Escape');
+    await page.locator('button[data-goto="saves"]').click();
+  };
+  await saves();
+  const slot = '.slot-row[data-slot="1"]';
+  await page.locator(slot + ' [data-action="save"]').click();
+  await page.keyboard.press('Escape');
+  // The observer runs after the installation task has drawn the prepared frame.
+  // Start inside the page to exclude automation and button actionability waits.
+  const time = (selector: string) =>
+    page.evaluate(selector => {
+      const surface = document.querySelector<HTMLElement>('#game-surface')!;
+      const button = document.querySelector<HTMLButtonElement>(selector)!;
+      return new Promise<number>(resolve => {
+        const observer = new MutationObserver(() => {
+          if (surface.dataset['layer'] === 'none') {
+            const elapsed = performance.now() - start;
+            observer.disconnect();
+            resolve(elapsed);
+          }
+        });
+        observer.observe(surface, { attributeFilter: ['data-layer'] });
+        const start = performance.now();
+        button.click();
+      });
+    }, selector);
+  await page.locator('#new-game').click();
+  await expect(page.locator('#new-game')).toHaveText('CONFIRM NEW GAME');
+  const newGameMs = await time('#new-game');
+  await saves();
+  const loadMs = await time(slot + ' [data-action="load"]');
+  process.stdout.write(
+    JSON.stringify({ loadMs, newGameMs, title: 'Dion menu replacement' }) + '\n'
   );
 });

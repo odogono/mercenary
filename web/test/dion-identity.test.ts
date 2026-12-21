@@ -41,8 +41,8 @@ const memory = (entries: Record<string, string>): Storage => {
 const content: TourcraftContent = await loadTestTourcraftContent();
 
 /// A New Game's record as the Save codec writes it.
-const newGameRecord = (): Record<string, unknown> => {
-  const session = new TourcraftSession(content);
+const newGameRecord = async (): Promise<Record<string, unknown>> => {
+  const session = await TourcraftSession.create(content);
   return JSON.parse(
     encodeTourcraftRecord(
       content,
@@ -52,7 +52,7 @@ const newGameRecord = (): Record<string, unknown> => {
     )
   );
 };
-const identity = newGameRecord()['identity'] as Record<string, unknown>;
+const identity = (await newGameRecord())['identity'] as Record<string, unknown>;
 
 const decode = (encoded: string) => () =>
   decodeTourcraftRecord(encoded, content);
@@ -129,8 +129,8 @@ describe('the Mercenary III Title identity', () => {
     expect(decode(dionRecord(identity))).toThrow('Invalid Save envelope');
   });
 
-  test('is refused by the Damocles and Targ decoders', () => {
-    const record = JSON.stringify(newGameRecord());
+  test('is refused by the Damocles and Targ decoders', async () => {
+    const record = JSON.stringify(await newGameRecord());
     expect(() =>
       decodeDamoclesSave(record, {
         catalogueProgramSha256:
@@ -143,8 +143,8 @@ describe('the Mercenary III Title identity', () => {
     expect(() => decodeSave(record, {} as SaveEnvironment)).toThrow();
   });
 
-  test('describes its own slots, saves and restores only Mercenary III', () => {
-    let session = new TourcraftSession(content);
+  test('describes its own slots, saves and restores only Mercenary III', async () => {
+    let session = await TourcraftSession.create(content);
     const storage = memory({
       [DION_STORAGE.save(2)]: JSON.stringify({
         identity: { title: 'damocles' }
@@ -158,8 +158,8 @@ describe('the Mercenary III Title identity', () => {
       }),
       content,
       release: () => {},
-      restore: record => {
-        session = new TourcraftSession(content, record);
+      restore: async record => {
+        session = await TourcraftSession.create(content, record);
       },
       storage
     });
@@ -171,7 +171,10 @@ describe('the Mercenary III Title identity', () => {
     expect(persistence.save(1)).toEqual({ kind: 'done' });
     expect(storage.getItem(DION_STORAGE.save(1))).not.toBeNull();
     session.advance(2);
-    expect(persistence.load(1)).toEqual({ kind: 'done' });
+    const load = persistence.load(1);
+    expect(load.kind === 'pending' && (await load.completed)).toEqual({
+      kind: 'done'
+    });
     expect(session.snapshot).toEqual(saved);
 
     const old = JSON.stringify({

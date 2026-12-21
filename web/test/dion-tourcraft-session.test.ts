@@ -13,8 +13,8 @@ const content = await loadTourcraftContent(async path => {
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
 
-test('starts from the coherent expanded opening with NorthTalk ready for the first frame', () => {
-  const session = new TourcraftSession(content);
+test('starts from the coherent expanded opening with NorthTalk ready for the first frame', async () => {
+  const session = await TourcraftSession.create(content);
   expect(session.snapshot.clock).toEqual({
     accumulator: 672,
     day: 0,
@@ -28,8 +28,8 @@ test('starts from the coherent expanded opening with NorthTalk ready for the fir
   ]);
 });
 
-test('refuses Enter through the opening logo reveal, then opens the TAXICARD', () => {
-  const session = new TourcraftSession(content);
+test('refuses Enter through the opening logo reveal, then opens the TAXICARD', async () => {
+  const session = await TourcraftSession.create(content);
   for (let frame = 0; frame < 4; frame++) {
     session.press('activate');
     session.advance(11 / 50);
@@ -52,8 +52,8 @@ test('refuses Enter through the opening logo reveal, then opens the TAXICARD', (
   expect(session.snapshot.reveal).toBe(64);
 });
 
-test('samples the passenger zone after each refreshed METIS cell binding', () => {
-  const session = new TourcraftSession(content);
+test('samples the passenger zone after each refreshed METIS cell binding', async () => {
+  const session = await TourcraftSession.create(content);
   boardOpeningTaxi(session);
   press(session, 'plus');
   press(session, 'plus');
@@ -87,8 +87,8 @@ test('samples the passenger zone after each refreshed METIS cell binding', () =>
   expect([...seen]).toEqual([...crossings.keys()]);
 });
 
-test('continues the real spaceport taxi exit to a position-based TOURCRAFT admission', () => {
-  const session = new TourcraftSession(content);
+test('continues the real spaceport taxi exit to a position-based TOURCRAFT admission', async () => {
+  const session = await TourcraftSession.create(content);
   boardOpeningTaxi(session);
   press(session, 'plus');
   press(session, 'plus');
@@ -219,11 +219,11 @@ test('continues the real spaceport taxi exit to a position-based TOURCRAFT admis
 
 // These are explicitly perturbed guard probes of the ordinary approach checkpoint,
 // matching R6's controls; they are not a synthetic route to the service.
-test('eligibility precedes the cash longword guard and a busy bar drops its refusal', () => {
-  const control = new TourcraftSession(content);
+test('eligibility precedes the cash longword guard and a busy bar drops its refusal', async () => {
+  const control = await TourcraftSession.create(content);
   boardOpeningTaxi(control);
   let near: ReturnType<TourcraftSession['captureResume']> | undefined;
-  continueTourcraft(control, op => {
+  await continueTourcraft(control, op => {
     if (
       op.kind === 'press' &&
       op.action === 'board' &&
@@ -235,7 +235,7 @@ test('eligibility precedes the cash longword guard and a busy bar drops its refu
   expect(near).toBeDefined();
   for (const cash of ['000000000000', '000000000001']) {
     const record = structuredClone(near!);
-    const session = new TourcraftSession(content, {
+    const session = await TourcraftSession.create(content, {
       ...record,
       snapshot: { ...record.snapshot, cash }
     });
@@ -252,7 +252,7 @@ test('eligibility precedes the cash longword guard and a busy bar drops its refu
   }
   const record = structuredClone(near!);
   const e = record.snapshot.tourcraft!;
-  const session = new TourcraftSession(content, {
+  const session = await TourcraftSession.create(content, {
     ...record,
     snapshot: {
       ...record.snapshot,

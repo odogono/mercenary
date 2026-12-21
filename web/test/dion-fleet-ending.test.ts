@@ -159,8 +159,8 @@ const collectMessages = (s: TourcraftSession, count: number): string[] => {
   return seen;
 };
 
-const boardEagle = (): FleetTestSession => {
-  const s = new FleetTestSession(content);
+const boardEagle = async (): Promise<FleetTestSession> => {
+  const s = await FleetTestSession.create(content);
   frames(s, 1);
   s.idleNarrative();
   s.target(181);
@@ -174,15 +174,15 @@ const boardEagle = (): FleetTestSession => {
   return s;
 };
 
-const roundTrip = (s: TourcraftSession): TourcraftSession => {
+const roundTrip = async (s: TourcraftSession): Promise<TourcraftSession> => {
   const encoded = encodeTourcraftRecord(content, s.captureResume(), 'test');
   const decoded = decodeTourcraftRecord(encoded, content);
-  return new TourcraftSession(content, decoded.snapshot);
+  return TourcraftSession.create(content, decoded.snapshot);
 };
 
 describe('PAN, THALIA, PERSEUS admission and full 90-craft fleet counter (#1201)', () => {
-  test('initial pairBytes sums to exactly 90 craft (30 passive + 60 hostile) across all 13 groups', () => {
-    const s = new FleetTestSession(content);
+  test('initial pairBytes sums to exactly 90 craft (30 passive + 60 hostile) across all 13 groups', async () => {
+    const s = await FleetTestSession.create(content);
     const pairs = s.snapshot.tourcraft!.encounter.pairBytes;
     expect(pairs.length).toBeGreaterThanOrEqual(52);
     expect(fleetRemaining(pairs)).toBe(90);
@@ -196,7 +196,7 @@ describe('PAN, THALIA, PERSEUS admission and full 90-craft fleet counter (#1201)
     expect(hostile).toBe(60);
   });
 
-  test('PAN (80), THALIA (84), and PERSEUS (104) are admitted whole and raise Body-Entry encounter requests', () => {
+  test('PAN (80), THALIA (84), and PERSEUS (104) are admitted whole and raise Body-Entry encounter requests', async () => {
     const cases = [
       {
         bodyOffset: 80,
@@ -229,7 +229,7 @@ describe('PAN, THALIA, PERSEUS admission and full 90-craft fleet counter (#1201)
 
     for (const c of cases) {
       expect(bodyEntryEncounterRequest(c.bodyOffset)).toBe(c.expectedReq);
-      const s = new FleetTestSession(content);
+      const s = await FleetTestSession.create(content);
       frames(s, 1);
       s.idleNarrative();
       const outcome = s.switchToBody(c.expectedName);
@@ -251,9 +251,9 @@ describe('PAN, THALIA, PERSEUS admission and full 90-craft fleet counter (#1201)
 });
 
 describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', () => {
-  test('refused on foot and indoors, works in EAGLE 9SE and tourcraft with 3-projectile cap and cooldown 1', () => {
+  test('refused on foot and indoors, works in EAGLE 9SE and tourcraft with 3-projectile cap and cooldown 1', async () => {
     // 1. On foot (outdoors) refuses firing.
-    const onFoot = new FleetTestSession(content);
+    const onFoot = await FleetTestSession.create(content);
     onFoot.idleNarrative();
     onFoot.fire(true);
     frames(onFoot, 4);
@@ -262,7 +262,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     ).toBe(0);
 
     // 2. Indoors (`!aboard && region > 0`) refuses firing even when `fire(true)` is held.
-    const indoor = new FleetTestSession(content);
+    const indoor = await FleetTestSession.create(content);
     indoor.idleNarrative();
     indoor.enterIndoorRegion();
     indoor.fire(true);
@@ -272,7 +272,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     ).toBe(0);
 
     // 3. Piloting the tourcraft (`pilot === 'tourcraft'`, `mode !== 'foot'`) can fire.
-    const tourcraft = new FleetTestSession(content);
+    const tourcraft = await FleetTestSession.create(content);
     frames(tourcraft, 1);
     tourcraft.idleNarrative();
     tourcraft.target(13);
@@ -288,7 +288,7 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     tourcraft.fire(false);
 
     // 4. Piloting EAGLE 9SE: cooldown 1 fires every 2nd pass up to 3 active Player Projectiles (slots 50..52).
-    const s = boardEagle();
+    const s = await boardEagle();
     s.fire(true);
     frames(s, 1);
     expect(activePlayerProjectileCount(s.snapshot.tourcraft!.encounter)).toBe(
@@ -325,8 +325,8 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     );
   });
 
-  test('Player Projectiles bounce off the ground at Y <= 200 on a Body, but not in space', () => {
-    const s = new FleetTestSession(content);
+  test('Player Projectiles bounce off the ground at Y <= 200 on a Body, but not in space', async () => {
+    const s = await FleetTestSession.create(content);
     const enc = s.snapshot.tourcraft!.encounter;
     const downwardProjectile: TourcraftEncounter = {
       ...enc,
@@ -380,8 +380,8 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
     expect(unbounced.incrementY | 0).toBe(-100);
   });
 
-  test('firing while registered as a candidate (flag $0A) fires one-shot Script $12 (-6% poll)', () => {
-    const s = boardEagle();
+  test('firing while registered as a candidate (flag $0A) fires one-shot Script $12 (-6% poll)', async () => {
+    const s = await boardEagle();
     s.setNarrative({
       flags: [[FLAG_CANDIDATE, true]],
       name: 'MERCENARY ',
@@ -403,8 +403,8 @@ describe('Player Projectile firing, stepping, bounce and Script $12 (#1201)', ()
 });
 
 describe('Hit detection, passive-to-hostile promotion, passive-only expiry and Script $81 (#1201)', () => {
-  test('Player Projectile hit destroys craft within $180 box, flashes $AA00, decrements fleet and shows message $31', () => {
-    const s = boardEagle();
+  test('Player Projectile hit destroys craft within $180 box, flashes $AA00, decrements fleet and shows message $31', async () => {
+    const s = await boardEagle();
     const eye = s.snapshot.tourcraft!.flight!.craft;
     // Place an active hostile ATTACK SHIP directly in front of the player at hit distance.
     s.setEncounter(enc => ({
@@ -464,8 +464,8 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     expect(enc.actors.find(a => a.slot === 50)!.state).toBe(0);
   });
 
-  test('passive-to-hostile promotion (TOLOSA prog 0) and passive-only expiry (ERIS prog 40)', () => {
-    const s = new FleetTestSession(content);
+  test('passive-to-hostile promotion (TOLOSA prog 0) and passive-only expiry (ERIS prog 40)', async () => {
+    const s = await FleetTestSession.create(content);
     const base = s.snapshot.tourcraft!.encounter;
     // TOLOSA prog 0: 1 passive OBSERVER left -> destroying it promotes immediately to hostile $FF (7 craft).
     const tolosaPairs = [...base.pairBytes];
@@ -519,8 +519,8 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     expect(activeEncounterCraftCount(expired.encounter)).toBe(0);
   });
 
-  test('wiping out the final Battle Craft (1 -> 0) fires Script $81 Hero branch (flag $14 + $16 + model_swap_b)', () => {
-    const s = boardEagle();
+  test('wiping out the final Battle Craft (1 -> 0) fires Script $81 Hero branch (flag $14 + $16 + model_swap_b)', async () => {
+    const s = await boardEagle();
     const eye = s.snapshot.tourcraft!.flight!.craft;
     s.setEncounter(enc => {
       const pairs = [...enc.pairBytes];
@@ -589,8 +589,8 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     ).toBeNull();
   });
 
-  test('Candidate-default branch (flag $0A = 1): firing runs Script $12 and final kill queues Script $81', () => {
-    const s = boardEagle();
+  test('Candidate-default branch (flag $0A = 1): firing runs Script $12 and final kill queues Script $81', async () => {
+    const s = await boardEagle();
     s.setNarrative({
       flags: [[FLAG_CANDIDATE, true]],
       name: 'MERCENARY ',
@@ -679,7 +679,7 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     expect(s.snapshot.tourcraft!.dead).toBe(false);
   });
 
-  test('all 5 un-gated Location Triggers (136, 137, 140, 142, 143) activate their encounter programmes', () => {
+  test('all 5 un-gated Location Triggers (136, 137, 140, 142, 143) activate their encounter programmes', async () => {
     const cases = [
       { cell: 0xa9, group: 18, indoor: false, programme: 40 },
       { cell: 0x39, group: 7, indoor: false, programme: 44 },
@@ -689,7 +689,7 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     ] as const;
 
     for (const c of cases) {
-      const s = new FleetTestSession(content);
+      const s = await FleetTestSession.create(content);
       s.idleNarrative();
       if (c.indoor) {
         s.triggerIndoor(c.group, c.cell, 0);
@@ -701,8 +701,8 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     }
   });
 
-  test('mine-site Script $79 arms programme 16 without setting flag $16, and space launch preserves pairBytes on re-trigger', () => {
-    const s = new FleetTestSession(content);
+  test('mine-site Script $79 arms programme 16 without setting flag $16, and space launch preserves pairBytes on re-trigger', async () => {
+    const s = await FleetTestSession.create(content);
     s.idleNarrative();
     expect(fleetRemaining(s.snapshot.tourcraft!.encounter.pairBytes)).toBe(
       FLEET_TOTAL
@@ -761,8 +761,8 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
     expect(s.snapshot.tourcraft!.encounter.pairBytes[18]).toBe(4);
   });
 
-  test('Player Projectile hit clears an active encounter craft slot even when request === 0', () => {
-    const s = new FleetTestSession(content);
+  test('Player Projectile hit clears an active encounter craft slot even when request === 0', async () => {
+    const s = await FleetTestSession.create(content);
     const enc = s.snapshot.tourcraft!.encounter;
     const staleCraft: TourcraftEncounter = {
       ...enc,
@@ -811,9 +811,9 @@ describe('Hit detection, passive-to-hostile promotion, passive-only expiry and S
 });
 
 describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)', () => {
-  test('Save/Resume v18 preserves active Player Projectiles, fireCooldown, debris burst, shot flag, and pairBytes', () => {
+  test('Save/Resume v18 preserves active Player Projectiles, fireCooldown, debris burst, shot flag, and pairBytes', async () => {
     expect(TOURCRAFT_SAVE_SCHEMA_VERSION).toBe(24);
-    const s = boardEagle();
+    const s = await boardEagle();
     s.fire(true);
     frames(s, 1);
     s.fire(false);
@@ -822,15 +822,15 @@ describe('Save/Resume v18 mid-combat persistence and validation (#1201, #1224)',
     );
     expect(s.snapshot.tourcraft!.encounter.fireCooldown).toBe(1);
 
-    const resumed = roundTrip(s);
+    const resumed = await roundTrip(s);
     expect(resumed.snapshot).toEqual(s.snapshot);
     frames(s, 3);
     frames(resumed, 3);
     expect(resumed.snapshot).toEqual(s.snapshot);
   });
 
-  test('Save v18 decoder rejects invalid fireCooldown, projectile state > 6, unsupported programme, invalid debris/shot, and schema v17', () => {
-    const s = boardEagle();
+  test('Save v18 decoder rejects invalid fireCooldown, projectile state > 6, unsupported programme, invalid debris/shot, and schema v17', async () => {
+    const s = await boardEagle();
     const valid = encodeTourcraftRecord(content, s.captureResume(), 'test');
 
     const badSchema = JSON.parse(valid) as Record<string, unknown>;
@@ -970,8 +970,8 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
     expect(Math.max(...chip.chip.render(960).map(Math.abs))).toBe(0);
   });
 
-  test('firing in EAGLE requests $4CA40 shot sound (priority 3) instead of key_click', () => {
-    const s = boardEagle();
+  test('firing in EAGLE requests $4CA40 shot sound (priority 3) instead of key_click', async () => {
+    const s = await boardEagle();
     s.fire(true);
     frames(s, 1);
     s.fire(false);
@@ -991,8 +991,8 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
     expect(s.snapshot.sound.registers[13]).toBe(0x09);
   });
 
-  test('destroying an encounter craft triggers $4CF6E debris burst, decays over 64 passes, renders in Authentic & Enhanced views, and round-trips through Save v18', () => {
-    const s = boardEagle();
+  test('destroying an encounter craft triggers $4CF6E debris burst, decays over 64 passes, renders in Authentic & Enhanced views, and round-trips through Save v18', async () => {
+    const s = await boardEagle();
     const flight = s.snapshot.tourcraft!.flight!;
     const eye: readonly [number, number, number] = [
       flight.craft.x,
@@ -1080,7 +1080,7 @@ describe('Authentic combat sound ($4CA40) and explosion debris burst ($4CF6E) (#
     );
 
     // Save/Resume v18 preserves active debris burst and identical future decay.
-    const resumed = roundTrip(s);
+    const resumed = await roundTrip(s);
     expect(resumed.snapshot.tourcraft!.debris).toEqual(debris);
 
     frames(s, 1);

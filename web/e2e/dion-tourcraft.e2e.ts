@@ -17,7 +17,7 @@ const content = await loadTourcraftContent(async path => {
   const text = readFileSync(new URL(`../..${path}`, import.meta.url), 'utf8');
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
-const control = new TourcraftSession(content);
+const control = await TourcraftSession.create(content);
 const operations: DionControlOperation[] = [];
 const prefix = new Proxy(control, {
   get(target, key) {
@@ -58,7 +58,7 @@ const boundaries = new Map<
     z: number;
   }
 >();
-continueTourcraft(control, op => {
+await continueTourcraft(control, op => {
   operations.push(op);
   const s = control.snapshot,
     f = s.tourcraft!.flight;
@@ -216,6 +216,10 @@ test('production keyboard journey, flight Save/Load and reload Resume through au
         expect(saved.schemaVersion).toBe(TOURCRAFT_SAVE_SCHEMA_VERSION);
         expect(saved.snapshot.snapshot.tourcraft.flight.frameWord).toBe(256);
         await page.locator('[data-slot="1"] [data-action="load"]').click();
+        await expect(page.locator('#game-surface')).toHaveAttribute(
+          'data-layer',
+          'none'
+        );
         await expect(screen).toHaveAttribute('data-tick', String(target));
         await page.evaluate(() => window.dionClock.step(0));
         loaded = true;

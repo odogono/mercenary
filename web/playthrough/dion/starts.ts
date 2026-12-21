@@ -283,251 +283,260 @@ export const startFrom = async (
         };
       }
     }
-    const session = new Seed(content);
-    const fetched: Record<number, { x: number; z: number }> = {};
-    for (const step of start.actions) {
-      if (step.action === 'activate') {
-        session.press('activate');
-        session.advance(10 * (11 / 50));
-        continue;
-      }
-      if (step.action === 'settle') {
-        const isSettled = () =>
-          session.snapshot.narrative.queued === null &&
-          !session.snapshot.narrative.flags[6] &&
-          !session.snapshot.narrative.message.busy &&
-          (!step.timed || !session.hasTimedContinuation) &&
-          session.snapshot.tourcraft!.carry.scroll === 0;
-        const limit = step.timed ? 8000 : 4000;
-        for (let i = 0; i < limit; i += 1) {
-          if (isSettled()) {
-            break;
+    const session = await Seed.create(content);
+    try {
+      const fetched: Record<number, { x: number; z: number }> = {};
+      for (const step of start.actions) {
+        if (step.action === 'activate') {
+          session.press('activate');
+          session.advance(10 * (11 / 50));
+          continue;
+        }
+        if (step.action === 'settle') {
+          const isSettled = () =>
+            session.snapshot.narrative.queued === null &&
+            !session.snapshot.narrative.flags[6] &&
+            !session.snapshot.narrative.message.busy &&
+            (!step.timed || !session.hasTimedContinuation) &&
+            session.snapshot.tourcraft!.carry.scroll === 0;
+          const limit = step.timed ? 8000 : 4000;
+          for (let i = 0; i < limit; i += 1) {
+            if (isSettled()) {
+              break;
+            }
+            session.advance(11 / 50);
+            session.drainSound();
+          }
+          if (!isSettled()) {
+            throw new Error("the built start's settle did not finish");
+          }
+          continue;
+        }
+        if (step.action === 'register') {
+          if (!session.registrationOpen) {
+            throw new Error(
+              "the built start's register found no open REGISTRATION CARD"
+            );
+          }
+          for (const c of step.name) {
+            session.registrationKey(ST_SCANCODES[`Key${c}`]!);
+          }
+          session.registrationKey(0x1c);
+          session.advance(11 / 50);
+          if (!session.snapshot.narrative.flags[10]) {
+            throw new Error("the built start's register did not set flag 10");
+          }
+          continue;
+        }
+        if (step.action === 'body') {
+          session.advance(11 / 50);
+          const outcome = session.switchToBody(step.name);
+          if (outcome.kind === 'declined') {
+            throw new Error(
+              `the built start's body ${step.name} was declined: ${outcome.reason}`
+            );
           }
           session.advance(11 / 50);
-          session.drainSound();
+          continue;
         }
-        if (!isSettled()) {
-          throw new Error("the built start's settle did not finish");
+        if (step.action === 'fleet') {
+          session.setFleetPairs(step.pairs);
+          continue;
         }
-        continue;
-      }
-      if (step.action === 'register') {
-        if (!session.registrationOpen) {
-          throw new Error(
-            "the built start's register found no open REGISTRATION CARD"
-          );
-        }
-        for (const c of step.name) {
-          session.registrationKey(ST_SCANCODES[`Key${c}`]!);
-        }
-        session.registrationKey(0x1c);
-        session.advance(11 / 50);
-        if (!session.snapshot.narrative.flags[10]) {
-          throw new Error("the built start's register did not set flag 10");
-        }
-        continue;
-      }
-      if (step.action === 'body') {
-        session.advance(11 / 50);
-        const outcome = session.switchToBody(step.name);
-        if (outcome.kind === 'declined') {
-          throw new Error(
-            `the built start's body ${step.name} was declined: ${outcome.reason}`
-          );
-        }
-        session.advance(11 / 50);
-        continue;
-      }
-      if (step.action === 'fleet') {
-        session.setFleetPairs(step.pairs);
-        continue;
-      }
-      if (step.action === 'cell') {
-        session.advance(11 / 50);
-        const outcome = session.teleportToCell(step.x, step.z);
-        if (outcome.kind === 'refused') {
-          throw new Error(
-            `the built start's cell ${step.x}-${step.z} was refused: ${outcome.reason}`
-          );
-        }
-        session.advance(11 / 50);
-        continue;
-      }
-      if (step.action === 'clock') {
-        session.advance(11 / 50);
-        session.setPanelClock(step.seconds);
-        session.advance(11 / 50);
-        continue;
-      }
-      if (step.action === 'floor') {
-        session.advance(11 / 50);
-        const outcome = session.changeFloor(step.floor);
-        if (outcome.kind === 'refused') {
-          throw new Error(
-            `the built start's floor ${step.floor} was refused: ${outcome.reason}`
-          );
-        }
-        session.advance(11 / 50);
-        continue;
-      }
-      if (step.action === 'region') {
-        session.advance(11 / 50);
-        const outcome = session.gotoRegion(step.region);
-        if (outcome.kind === 'refused') {
-          throw new Error(
-            `the built start's region ${step.region} was refused: ${outcome.reason}`
-          );
-        }
-        session.advance(11 / 50);
-        continue;
-      }
-      if (step.action === 'walk') {
-        session.intent = { ...IDLE, turn: 1 };
-        for (let i = 0; i < 80; i += 1) {
-          const diff =
-            ((session.snapshot.heading - step.heading + 512) & 1023) - 512;
-          if (Math.abs(diff) <= 8) {
-            break;
+        if (step.action === 'cell') {
+          session.advance(11 / 50);
+          const outcome = session.teleportToCell(step.x, step.z);
+          if (outcome.kind === 'refused') {
+            throw new Error(
+              `the built start's cell ${step.x}-${step.z} was refused: ${outcome.reason}`
+            );
           }
           session.advance(11 / 50);
-          session.drainSound();
+          continue;
         }
-        session.intent = { ...IDLE, walk: 1 };
-        for (let i = 0; i < 60; i += 1) {
-          if (session.snapshot.region === step.into) {
-            break;
+        if (step.action === 'clock') {
+          session.advance(11 / 50);
+          session.setPanelClock(step.seconds);
+          session.advance(11 / 50);
+          continue;
+        }
+        if (step.action === 'floor') {
+          session.advance(11 / 50);
+          const outcome = session.changeFloor(step.floor);
+          if (outcome.kind === 'refused') {
+            throw new Error(
+              `the built start's floor ${step.floor} was refused: ${outcome.reason}`
+            );
           }
           session.advance(11 / 50);
-          session.drainSound();
+          continue;
         }
-        session.intent = IDLE;
-        if (session.snapshot.region !== step.into) {
-          throw new Error(
-            `the built start's walk did not reach region ${step.into} (ended in ${session.snapshot.region})`
-          );
-        }
-        continue;
-      }
-      if (step.action === 'answer') {
-        const scancode = ST_SCANCODES[step.key];
-        if (scancode === undefined) {
-          throw new Error(
-            `the built start's answer key ${step.key} is unknown`
-          );
-        }
-        let seen = false;
-        for (let i = 0; i < 2000; i += 1) {
-          if (session.snapshot.narrative.message.text.includes(step.prompt)) {
-            seen = true;
-            break;
+        if (step.action === 'region') {
+          session.advance(11 / 50);
+          const outcome = session.gotoRegion(step.region);
+          if (outcome.kind === 'refused') {
+            throw new Error(
+              `the built start's region ${step.region} was refused: ${outcome.reason}`
+            );
           }
           session.advance(11 / 50);
-          session.drainSound();
+          continue;
         }
-        if (!seen) {
-          throw new Error(
-            `the built start's answer never saw prompt "${step.prompt}"`
-          );
-        }
-        session.latchKey(scancode);
-        session.advance(11 / 50);
-        session.drainSound();
-        continue;
-      }
-      if (step.action === 'rotate') {
-        const stack = session.snapshot.tourcraft!.carry.stack;
-        if (!stack.includes(step.slot)) {
-          throw new Error(
-            `the built start's rotate of slot ${step.slot} failed: it is not carried`
-          );
-        }
-        for (let i = 0; i < stack.length; i += 1) {
-          if (session.snapshot.tourcraft!.carry.stack[0] === step.slot) {
-            break;
+        if (step.action === 'walk') {
+          session.intent = { ...IDLE, turn: 1 };
+          for (let i = 0; i < 80; i += 1) {
+            const diff =
+              ((session.snapshot.heading - step.heading + 512) & 1023) - 512;
+            if (Math.abs(diff) <= 8) {
+              break;
+            }
+            session.advance(11 / 50);
+            session.drainSound();
           }
-          session.press('forward');
+          session.intent = { ...IDLE, walk: 1 };
+          for (let i = 0; i < 60; i += 1) {
+            if (session.snapshot.region === step.into) {
+              break;
+            }
+            session.advance(11 / 50);
+            session.drainSound();
+          }
+          session.intent = IDLE;
+          if (session.snapshot.region !== step.into) {
+            throw new Error(
+              `the built start's walk did not reach region ${step.into} (ended in ${session.snapshot.region})`
+            );
+          }
+          continue;
+        }
+        if (step.action === 'answer') {
+          const scancode = ST_SCANCODES[step.key];
+          if (scancode === undefined) {
+            throw new Error(
+              `the built start's answer key ${step.key} is unknown`
+            );
+          }
+          let seen = false;
+          for (let i = 0; i < 2000; i += 1) {
+            if (session.snapshot.narrative.message.text.includes(step.prompt)) {
+              seen = true;
+              break;
+            }
+            session.advance(11 / 50);
+            session.drainSound();
+          }
+          if (!seen) {
+            throw new Error(
+              `the built start's answer never saw prompt "${step.prompt}"`
+            );
+          }
+          session.latchKey(scancode);
+          session.advance(11 / 50);
+          session.drainSound();
+          continue;
+        }
+        if (step.action === 'rotate') {
+          const stack = session.snapshot.tourcraft!.carry.stack;
+          if (!stack.includes(step.slot)) {
+            throw new Error(
+              `the built start's rotate of slot ${step.slot} failed: it is not carried`
+            );
+          }
+          for (let i = 0; i < stack.length; i += 1) {
+            if (session.snapshot.tourcraft!.carry.stack[0] === step.slot) {
+              break;
+            }
+            session.press('forward');
+            session.advance(44 * (11 / 50));
+          }
+          continue;
+        }
+        if (step.action === 'drop' && step.slot === undefined) {
+          const dropped = session.snapshot.tourcraft!.carry.stack[0];
+          session.facing(null);
+          session.press('drop');
           session.advance(44 * (11 / 50));
+          if (
+            dropped === undefined ||
+            session.snapshot.tourcraft!.carry.stack.includes(dropped)
+          ) {
+            throw new Error(
+              `the built start's direct Drop of slot ${dropped} was refused`
+            );
+          }
+          continue;
         }
-        continue;
-      }
-      if (step.action === 'drop' && step.slot === undefined) {
-        const dropped = session.snapshot.tourcraft!.carry.stack[0];
-        session.facing(null);
-        session.press('drop');
-        session.advance(44 * (11 / 50));
+        const { action, slot } = step;
+        if (action === 'place' || action === 'fetch') {
+          // The console's actions wait for the opening's first frame.
+          session.advance(11 / 50);
+          const outcome =
+            action === 'place'
+              ? session.placeAtObject(slot)
+              : session.fetchObject(slot);
+          if (outcome.kind !== 'placed' && outcome.kind !== 'fetched') {
+            throw new Error(
+              `the built start's ${action} of slot ${slot} was refused: ${JSON.stringify(outcome)}`
+            );
+          }
+          session.advance(11 / 50);
+          if (action === 'fetch') {
+            const resident = session.snapshot.tourcraft!.residents.find(
+              r => r.slot === slot
+            )!;
+            fetched[slot] = {
+              x: resident.position[0]!,
+              z: resident.position[2]!
+            };
+          }
+          continue;
+        }
+        session.facing(slot!);
+        session.press(action);
+        // A Take or Drop scrolls the carried label, and the next is refused until it settles.
+        session.advance(
+          (action === 'take' || action === 'drop' ? 44 : 1) * (11 / 50)
+        );
         if (
-          dropped === undefined ||
-          session.snapshot.tourcraft!.carry.stack.includes(dropped)
+          action === 'take' &&
+          !session.snapshot.tourcraft!.carry.stack.includes(slot)
         ) {
           throw new Error(
-            `the built start's direct Drop of slot ${dropped} was refused`
+            `the built start's Take of slot ${slot} was refused: it is not carried`
           );
         }
-        continue;
       }
-      const { action, slot } = step;
-      if (action === 'place' || action === 'fetch') {
-        // The console's actions wait for the opening's first frame.
-        session.advance(11 / 50);
-        const outcome =
-          action === 'place'
-            ? session.placeAtObject(slot)
-            : session.fetchObject(slot);
-        if (outcome.kind !== 'placed' && outcome.kind !== 'fetched') {
-          throw new Error(
-            `the built start's ${action} of slot ${slot} was refused: ${JSON.stringify(outcome)}`
-          );
-        }
-        session.advance(11 / 50);
-        if (action === 'fetch') {
-          const resident = session.snapshot.tourcraft!.residents.find(
-            r => r.slot === slot
-          )!;
-          fetched[slot] = {
-            x: resident.position[0]!,
-            z: resident.position[2]!
-          };
-        }
-        continue;
-      }
-      session.facing(slot!);
-      session.press(action);
-      // A Take or Drop scrolls the carried label, and the next is refused until it settles.
-      session.advance(
-        (action === 'take' || action === 'drop' ? 44 : 1) * (11 / 50)
+      session.drainSound();
+      const encoded = encodeTourcraftRecord(
+        content,
+        session.captureResume(),
+        tourcraftWhere(session)
       );
-      if (
-        action === 'take' &&
-        !session.snapshot.tourcraft!.carry.stack.includes(slot)
-      ) {
-        throw new Error(
-          `the built start's Take of slot ${slot} was refused: it is not carried`
-        );
+      // Refused here, with the codec's own reason, rather than silently on the reload, where a
+      // refused record starts a New Game.
+      const restored = await TourcraftSession.create(
+        content,
+        decodeTourcraftRecord(encoded, content).snapshot
+      );
+      try {
+        const flight = restored.snapshot.tourcraft!.flight;
+        return {
+          cash: restored.snapshot.cash,
+          encoded,
+          fetched,
+          flags: [...restored.snapshot.narrative.flags],
+          key: DION_STORAGE.resume,
+          pilot:
+            flight === null || flight.mode === 'foot' ? 'none' : flight.pilot,
+          x: restored.snapshot.eye[0]!,
+          z: restored.snapshot.eye[2]!
+        };
+      } finally {
+        await restored.close();
       }
+    } finally {
+      await session.close();
     }
-    session.drainSound();
-    const encoded = encodeTourcraftRecord(
-      content,
-      session.captureResume(),
-      tourcraftWhere(session)
-    );
-    // Refused here, with the codec's own reason, rather than silently on the reload, where a
-    // refused record starts a New Game.
-    const restored = new TourcraftSession(
-      content,
-      decodeTourcraftRecord(encoded, content).snapshot
-    );
-    const flight = restored.snapshot.tourcraft!.flight;
-    return {
-      cash: restored.snapshot.cash,
-      encoded,
-      fetched,
-      flags: [...restored.snapshot.narrative.flags],
-      key: DION_STORAGE.resume,
-      pilot: flight === null || flight.mode === 'foot' ? 'none' : flight.pilot,
-      x: restored.snapshot.eye[0]!,
-      z: restored.snapshot.eye[2]!
-    };
   }, start);
   // One init script, so nothing else can run between clearing and seeding. It seeds once: the
   // page's own Session Resume writes must stand after that.

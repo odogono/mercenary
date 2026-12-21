@@ -208,12 +208,12 @@ const blueBeaconFrames = (s: BeaconSession): string[] => {
 
 test('the BLUE BEACON on TOLOSA stays dark without its locator, and flashes four frames lit, four dark, with it', async () => {
   const content = await admitted();
-  const bare = new BeaconSession(content);
+  const bare = await BeaconSession.create(content);
   frames(bare);
   expect(bare.expandedFrameState().beaconGates?.get(5)).toBe(false);
   expect(new Set(blueBeaconFrames(bare)).size).toBe(1);
 
-  const carried = new BeaconSession(content);
+  const carried = await BeaconSession.create(content);
   frames(carried);
   carried.target(40);
   press(carried, 'take');
@@ -264,7 +264,7 @@ test('empty workspace cells report exterior region flags so on-foot Drop is perm
   const empty = logos.structures.get(0)!.get('1,1')!;
   expect(empty.regions[0]!.flags & REGION_EXTERIOR_BIT).not.toBe(0);
 
-  const session = new TourcraftSession(content);
+  const session = await TourcraftSession.create(content);
   frames(session);
   expect(session.switchToBody('LOGOS')).toMatchObject({ kind: 'switched' });
   expect(session.teleportToCell(2, 3)).toEqual({ kind: 'moved' });

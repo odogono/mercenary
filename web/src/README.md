@@ -19,7 +19,7 @@ Find the entry point in the page’s HTML under [web/](../). Look for a `///` ow
 
 ### Mercenary III (Dion)
 
-- [Browser Shell](dion/boot.ts) for [dion.html](../dion.html) runs [TourcraftSession](dion/tourcraftSession.ts). The [Dion map](../../docs/agents/dion.md) pairs feature owners with exporters, Damocles counterparts and focused tests.
+- [Browser Shell](dion/boot.ts) for [dion.html](../dion.html) runs [TourcraftSession](dion/tourcraftSession.ts), which opens one ECS World before synchronous play. The [Dion map](../../docs/agents/dion.md) pairs feature owners with exporters, Damocles counterparts and focused tests.
 - [NorthTalk](dion/talk/engine.ts) runs the live scripts. The [original interpreter](../test/dion-original/) runs in comparison tests.
 
 ## Saves and Session Resume
@@ -32,7 +32,7 @@ For manual Saves, start with [slot persistence](shell/saves.ts). For Session Res
 | Damocles      | [damocles/save.ts](damocles/save.ts)           | [damocles/saves.ts](damocles/saves.ts)        | [damocles/resume.ts](damocles/resume.ts)                                   |
 | Mercenary III | [dion/tourcraftSave.ts](dion/tourcraftSave.ts) | `createTourcraftSavePersistence` in the codec | `readTourcraftSession` and `createTourcraftResumePersistence` in the codec |
 
-Targ ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.md)) and Damocles ([ADR 0106](../../docs/adr/0106-replace-damocles-gameplay-sessions-atomically.md)) coordinate Load, New Game and takeover through [session replacement](shell/replacement.ts). Damocles also uses it for Atlas Travel. [Atlas marker moves](damocles/atlasMove.ts) close their temporary World under the ownership lock. For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
+Targ ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.md)), Damocles ([ADR 0106](../../docs/adr/0106-replace-damocles-gameplay-sessions-atomically.md)) and Mercenary III ([ADR 0107](../../docs/adr/0107-replace-mercenary-iii-gameplay-sessions-atomically.md)) coordinate Load, New Game and takeover through [session replacement](shell/replacement.ts). Damocles also uses it for Atlas Travel. [Atlas marker moves](damocles/atlasMove.ts) close their temporary World under the ownership lock. For startup or recovery after a refused record, follow the Title's Browser Shell above. Shared tests cover [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [ownership](../test/session-ownership.test.ts).
 
 ## Engine shared by titles
 

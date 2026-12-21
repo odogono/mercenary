@@ -272,8 +272,8 @@ describe('a Taxi Call', () => {
 });
 
 describe('TOLOSA ENTERPRISE BASE', () => {
-  test('from the TOURCRAFT arrival, the free taxi rides to P C BIL HQ BUILDING by points 1 to 6', () => {
-    const s = new RideSession(content);
+  test('from the TOURCRAFT arrival, the free taxi rides to P C BIL HQ BUILDING by points 1 to 6', async () => {
+    const s = await RideSession.create(content);
     frames(s);
     expect(switchTo(s, 'tolosa')[0]).toBe('switched to TOLOSA');
     expect(s.snapshot.cell).toBe(0x01);
@@ -322,8 +322,8 @@ describe('TOLOSA ENTERPRISE BASE', () => {
 });
 
 describe('VESTA Politburo City', () => {
-  test('a call from (7,4) halts all three taxis; slot 17 admits, eight destinations wrap, and the ride to ELECTION REGISTRAR exits on foot', () => {
-    const s = new RideSession(content);
+  test('a call from (7,4) halts all three taxis; slot 17 admits, eight destinations wrap, and the ride to ELECTION REGISTRAR exits on foot', async () => {
+    const s = await RideSession.create(content);
     frames(s);
     expect(switchTo(s, 'vesta')[0]).toBe('switched to VESTA');
     s.standIn(VESTA, POLITBURO_CITY, 0x47);
@@ -349,9 +349,9 @@ describe('VESTA Politburo City', () => {
     frames(s, 20);
     expect(fleet(s).buses.map(b => b.position)).toEqual(halted);
     // A Save with the call set loads (#1257).
-    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-      s.snapshot
-    );
+    expect(
+      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+    ).toEqual(s.snapshot);
 
     approach(s, 17);
     press(s, 'board');
@@ -422,15 +422,15 @@ describe('VESTA Politburo City', () => {
     frames(s, 3);
     s.intent = IDLE;
     expect(s.snapshot.eye).not.toEqual(eye);
-    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-      s.snapshot
-    );
+    expect(
+      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+    ).toEqual(s.snapshot);
   });
 });
 
 /// On foot in CHALDEA METROPOLIS at (3,4), the TAXICARD shown.
-const chaldea = () => {
-  const s = new RideSession(content);
+const chaldea = async () => {
+  const s = await RideSession.create(content);
   frames(s);
   expect(switchTo(s, 'gaea')[0]).toBe('switched to GAEA');
   s.standIn(GAEA, CHALDEA, 0x43);
@@ -441,8 +441,8 @@ const chaldea = () => {
 };
 
 describe('CHALDEA METROPOLIS', () => {
-  test('slot 16 rides with a Fare of 211.51 a tick', () => {
-    const s = chaldea();
+  test('slot 16 rides with a Fare of 211.51 a tick', async () => {
+    const s = await chaldea();
     s.standIn(GAEA, CHALDEA, 0x70);
     frames(s);
     // Call as slot 16 comes round to its point 0, (0,7).
@@ -471,8 +471,8 @@ describe('CHALDEA METROPOLIS', () => {
     expect(cents(cash) - cents(s.snapshot.cash)).toBe(21_151n * BigInt(aboard));
   });
 
-  test('slot 20 stops for a call and refuses B; slots 18 and 19 board with no destination', () => {
-    const s = chaldea();
+  test('slot 20 stops for a call and refuses B; slots 18 and 19 board with no destination', async () => {
+    const s = await chaldea();
     // The call holds the fleet at its stop, whoever answered it.
     press(s, 'star');
     until(s, () => fleet(s).counter === TAXI_WAIT, 4000);
@@ -500,9 +500,9 @@ describe('CHALDEA METROPOLIS', () => {
     press(s, 'leave');
     expect(fleet(s).ride.passenger).toBe(0);
     expect(s.snapshot.eye).toEqual(where);
-    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-      s.snapshot
-    );
+    expect(
+      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+    ).toEqual(s.snapshot);
   });
 
   test('slots 21 to 25 never stop for a call', () => {
@@ -529,8 +529,8 @@ describe('CHALDEA METROPOLIS', () => {
     }
   });
 
-  test('when the Fare would take the cash below zero the player is set down where the taxi is', () => {
-    const s = chaldea();
+  test('when the Fare would take the cash below zero the player is set down where the taxi is', async () => {
+    const s = await chaldea();
     s.standIn(GAEA, CHALDEA, 0x70);
     frames(s);
     until(s, () => taxi(s, 16).routeIndex === 95, 6000);
@@ -561,18 +561,18 @@ describe('CHALDEA METROPOLIS', () => {
     expect(s.snapshot.cell).not.toBe(0x70);
     // On foot with a destination still chosen, as the original leaves `$6EBC`, a Save loads.
     expect(fleet(s).ride.destination).not.toBe(0);
-    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-      s.snapshot
-    );
+    expect(
+      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+    ).toEqual(s.snapshot);
     // The fleet drives on without its passenger.
     frames(s, 10);
     expect(taxi(s, 16).position).not.toEqual(where);
   });
 
-  test('set down past step 5 of the driver turning their head, a Save on foot loads', () => {
+  test('set down past step 5 of the driver turning their head, a Save on foot loads', async () => {
     // #1262: `$59` and the robot chatter install the driver's sequence `$0440`, eight
     // steps long, which keeps running after the player is set down.
-    const s = chaldea();
+    const s = await chaldea();
     s.standIn(GAEA, CHALDEA, 0x70);
     frames(s);
     until(s, () => taxi(s, 16).routeIndex === 95, 6000);
@@ -592,9 +592,9 @@ describe('CHALDEA METROPOLIS', () => {
     frames(s);
     expect(s.aboard).toBe(false);
     expect(s.snapshot.driver.index).toBeGreaterThan(5);
-    expect(new TourcraftSession(content, restore(s).snapshot).snapshot).toEqual(
-      s.snapshot
-    );
+    expect(
+      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+    ).toEqual(s.snapshot);
   });
 });
 
@@ -602,8 +602,8 @@ describe('a Location Trigger aboard a taxi', () => {
   // #1268: the surface reader runs at each cell a taxi carries the player into, as on a bus
   // (docs/research/mercenary-iii-taxi-location-triggers.md). CHALDEA's `$89` at (7,7) is
   // the observed case but stays gated (#1131); LOGOS's (2,3) row starts `$8A`, admitted.
-  test('LOGOS slot 16 to (2,5) starts script $8A at (2,3) with the player aboard', () => {
-    const s = new RideSession(content);
+  test('LOGOS slot 16 to (2,5) starts script $8A at (2,3) with the player aboard', async () => {
+    const s = await RideSession.create(content);
     frames(s);
     expect(switchTo(s, 'logos')[0]).toBe('switched to LOGOS');
     expect(s.snapshot.tourcraft!.owners['location']!['group']).toBe(LOGOS);
@@ -649,8 +649,8 @@ const ride = (v: DionResumeRecord) => saved(v, 'tourcraft', 'buses', 'ride');
 /// #1257: a Save at each point of a taxi ride resumes to the uninterrupted run's on-foot
 /// endpoint, Session State for Session State.
 describe('Save and Resume aboard a taxi', () => {
-  test('VESTA slot 17: at the call’s dwell, after boarding and mid-ride with the Fare charged', () => {
-    const r = new Resumes(content, new RideSession(content));
+  test('VESTA slot 17: at the call’s dwell, after boarding and mid-ride with the Fare charged', async () => {
+    const r = new Resumes(content, await RideSession.create(content));
     r.play(s => {
       frames(s);
       switchTo(s, 'vesta');
@@ -666,13 +666,13 @@ describe('Save and Resume aboard a taxi', () => {
       until(s, () => fleet(s).counter === TAXI_WAIT, 2000);
     });
     expect(fleet(r.run).ride.call).toBe(true);
-    r.save();
+    await r.save();
     r.play(s => {
       approach(s, 17);
       press(s, 'board');
     });
     expect(fleet(r.run).ride).toMatchObject({ fare: 0x1_11_11, passenger: 17 });
-    r.save();
+    await r.save();
     r.play(s => {
       press(s, 'plus');
       press(s, 'plus');
@@ -685,7 +685,7 @@ describe('Save and Resume aboard a taxi', () => {
     expect(r.run.snapshot.cash).not.toBe(cash);
     expect(r.run.aboard).toBe(true);
     expect(fleet(r.run).ride.start).toBe(true);
-    r.save();
+    await r.save();
     r.play(s => {
       until(
         s,
@@ -697,7 +697,7 @@ describe('Save and Resume aboard a taxi', () => {
     // Arrived: the destination is cleared, and the TAXICARD keeps the cell until L.
     expect(fleet(r.run).ride.destination).toBe(0);
     expect(r.run.snapshot.cardDestination).toBe(0x45);
-    r.save();
+    await r.save();
     r.play(s => {
       press(s, 'leave');
       frames(s, 5);
@@ -707,10 +707,10 @@ describe('Save and Resume aboard a taxi', () => {
     r.expectSame();
   });
 
-  test('CHALDEA slot 16: mid-ride with the robot chatter\u2019s timed continuation pending', () => {
+  test('CHALDEA slot 16: mid-ride with the robot chatter\u2019s timed continuation pending', async () => {
     const arrived = (s: TourcraftSession) =>
       fleet(s).ride.destination === 0 && fleet(s).counter === TAXI_WAIT;
-    const r = new Resumes(content, chaldea());
+    const r = new Resumes(content, await chaldea());
     // Ride (0,7) to (8,8), then on from there to VESTA LINK SPACEPORT (0,7), whose Start
     // plays the robot chatter on its ring (#1262).
     r.play(s => {
@@ -740,7 +740,7 @@ describe('Save and Resume aboard a taxi', () => {
     expect(r.run.aboard).toBe(true);
     expect(fleet(r.run).ride.fare).toBe(0x2_11_51);
     expect(r.run.hasTimedContinuation).toBe(true);
-    r.save();
+    await r.save();
     // CHALDEA's list holds taxis past slot 19, and B admits only those below 20.
     r.run.deliverEvents(() => true);
     const unboardable = structuredClone(r.run.captureResume());
@@ -758,8 +758,8 @@ describe('Save and Resume aboard a taxi', () => {
     r.expectSame();
   }, 30_000);
 
-  test('a ride whose fields disagree is refused by name', () => {
-    const s = new RideSession(content);
+  test('a ride whose fields disagree is refused by name', async () => {
+    const s = await RideSession.create(content);
     frames(s);
     switchTo(s, 'vesta');
     s.standIn(VESTA, POLITBURO_CITY, 0x47);

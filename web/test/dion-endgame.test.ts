@@ -77,8 +77,8 @@ const stepFrames = (session: TourcraftSession, frames: number): string[] => {
   return messages;
 };
 
-const settledBase = (() => {
-  const session = new TourcraftSession(content);
+const settledBase = await (async () => {
+  const session = await TourcraftSession.create(content);
   for (let i = 0; i < 800; i++) {
     session.advance(11 / 50);
     session.drainSound();
@@ -110,8 +110,13 @@ const openDetonator = (session: TourcraftSession): void => {
   stepFrames(session, 8);
 };
 
-const createDionSession = (slots: readonly number[]): TourcraftSession => {
-  const session = new TourcraftSession(content, structuredClone(settledBase));
+const createDionSession = async (
+  slots: readonly number[]
+): Promise<TourcraftSession> => {
+  const session = await TourcraftSession.create(
+    content,
+    structuredClone(settledBase)
+  );
   for (const slot of slots) {
     const got = session.takeObject(slot);
     expect(got.kind).toBe('took');
@@ -172,8 +177,8 @@ const armDropAndDetonate = (
 };
 
 describe('Mercenary III endgame (#1173)', () => {
-  test('Timed Detonator: charge, fuse, clean single-slot arm/disarm, panel readout, and reusability', () => {
-    const session = createDionSession([145, 75, 76]);
+  test('Timed Detonator: charge, fuse, clean single-slot arm/disarm, panel readout, and reusability', async () => {
+    const session = await createDionSession([145, 75, 76]);
     openDetonator(session);
     expect(session.snapshot.tourcraft!.head.open?.slot).toBe(145);
 
@@ -240,8 +245,8 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBe(76);
   });
 
-  test('Carried detonation kills player with $22 then $21', () => {
-    const session = createDionSession([145, 75]);
+  test('Carried detonation kills player with $22 then $21', async () => {
+    const session = await createDionSession([145, 75]);
     placeOnDion(session, MINE_SITES[0]!.safeEye);
     openDetonator(session);
     expect(session.keypadDigit(4)).toBe(true);
@@ -266,8 +271,8 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBe(true);
   });
 
-  test('Too-close dropped detonation kills player with $23 while still destroying mine site', () => {
-    const session = createDionSession([145, 75]);
+  test('Too-close dropped detonation kills player with $23 while still destroying mine site', async () => {
+    const session = await createDionSession([145, 75]);
     const msgs = armDropAndDetonate(session, 75, MINE_SITES[0]!, 4, true);
     expect(session.snapshot.tourcraft!.dead).toBe(true);
     expect(session.snapshot.tourcraft!.mineSitesRemaining).toBe(5);
@@ -276,8 +281,8 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBe(true);
   });
 
-  test('Mine site 1 destruction: immediate scene removal, deduplication, and Script $79 without pursuit', () => {
-    const session = createDionSession([145, 75, 76]);
+  test('Mine site 1 destruction: immediate scene removal, deduplication, and Script $79 without pursuit', async () => {
+    const session = await createDionSession([145, 75, 76]);
     // Verify initial $57DA entry 0 is 8:$32 and mine site 1 structure is present
     expect(session.snapshot.tourcraft!.structureDamage).toEqual([
       { cell: 0x32, door: 0, group: 8, level: 0, word: 0 }
@@ -310,8 +315,8 @@ describe('Mercenary III endgame (#1173)', () => {
     expect(session.snapshot.tourcraft!.mineSitesRemaining).toBe(5);
   });
 
-  test("2nd mine site triggers Bil's hostile pursuit, incoming shots/SHIELD, space-launch clear, and re-trigger on 3rd site", () => {
-    const session = createDionSession([145, 75, 76, 77, 193]);
+  test("2nd mine site triggers Bil's hostile pursuit, incoming shots/SHIELD, space-launch clear, and re-trigger on 3rd site", async () => {
+    const session = await createDionSession([145, 75, 76, 77, 193]);
     // Destroy site 1 (sets flag $19, no pursuit)
     armDropAndDetonate(session, 75, MINE_SITES[0]!, 4, false);
     expect(session.snapshot.tourcraft!.mineSitesRemaining).toBe(5);
@@ -339,7 +344,7 @@ describe('Mercenary III endgame (#1173)', () => {
       session.captureResume(),
       tourcraftWhere(session)
     );
-    const restored = new TourcraftSession(
+    const restored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(encoded, content).snapshot
     );
@@ -371,7 +376,7 @@ describe('Mercenary III endgame (#1173)', () => {
       y: py,
       z: pz
     });
-    const shieldSession = new TourcraftSession(content, hitResume);
+    const shieldSession = await TourcraftSession.create(content, hitResume);
     // Incoming shot in slot 53 is included in both drawn residents and frame-state poses for interpolation
     const [shotWorld, shotFrameState] = shieldSession.frameInputs();
     const drawnShot = shotWorld.residents.find(r => r.slot === 53);
@@ -398,7 +403,10 @@ describe('Mercenary III endgame (#1173)', () => {
         }
       }
     };
-    const lethalSession = new TourcraftSession(content, noShieldResume);
+    const lethalSession = await TourcraftSession.create(
+      content,
+      noShieldResume
+    );
     const lethalMsgs = stepFrames(lethalSession, 3);
     expect(lethalSession.snapshot.tourcraft!.dead).toBe(true);
     expect(lethalSession.snapshot.tourcraft!.encounter.request).toBe(0);
@@ -426,7 +434,7 @@ describe('Mercenary III endgame (#1173)', () => {
       group: 27,
       position: [ex, 0, ez]
     });
-    const eagleSession = new TourcraftSession(content, {
+    const eagleSession = await TourcraftSession.create(content, {
       ...eagleResume,
       snapshot: {
         ...eagleResume.snapshot,
@@ -487,9 +495,11 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBe(2);
   });
 
-  test('6th mine site triggers Blow it up ending (Hero branch), model_swap_b, and flag $16 encounter suppression', () => {
+  test('6th mine site triggers Blow it up ending (Hero branch), model_swap_b, and flag $16 encounter suppression', async () => {
     // Carry BRIEFCASE (108) for capacity 20 and CLOAKING DEVICE (153) so Bil's craft don't zap us mid-test
-    const session = createDionSession([108, 145, 75, 76, 77, 78, 79, 80, 153]);
+    const session = await createDionSession([
+      108, 145, 75, 76, 77, 78, 79, 80, 153
+    ]);
     for (let i = 0; i < 5; i++) {
       armDropAndDetonate(session, 75 + i, MINE_SITES[i]!, 4, false);
     }
@@ -540,7 +550,7 @@ describe('Mercenary III endgame (#1173)', () => {
       session.captureResume(),
       tourcraftWhere(session)
     );
-    const restored = new TourcraftSession(
+    const restored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(encoded, content).snapshot
     );
@@ -555,8 +565,10 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBeNull();
   });
 
-  test('6th mine site Election Default branch (flag $0A) + Script $11 candidate newsflash', () => {
-    const session = createDionSession([108, 145, 75, 76, 77, 78, 79, 80, 153]);
+  test('6th mine site Election Default branch (flag $0A) + Script $11 candidate newsflash', async () => {
+    const session = await createDionSession([
+      108, 145, 75, 76, 77, 78, 79, 80, 153
+    ]);
     // Register as election candidate (flag $0A = 10, name "ALEX      ")
     const captured = session.captureResume();
     const n = captured.snapshot.narrative as TourcraftScriptState;
@@ -574,7 +586,10 @@ describe('Mercenary III endgame (#1173)', () => {
         } as TourcraftScriptState
       }
     };
-    const candidateSession = new TourcraftSession(content, candidateResume);
+    const candidateSession = await TourcraftSession.create(
+      content,
+      candidateResume
+    );
 
     // First detonation fires Script $11 (VANDAL CANDIDATE SHOCK HORROR)
     const msgs1 = armDropAndDetonate(
@@ -621,10 +636,10 @@ describe('Mercenary III endgame (#1173)', () => {
     ).toBe(true);
   });
 
-  test('Keyed-door blast captures blastDoor at Drop and unkeys the door via $5AF26', () => {
+  test('Keyed-door blast captures blastDoor at Drop and unkeys the door via $5AF26', async () => {
     // Clear keyA (DOOR KEY A / $26) so cell 0x62's door 0x254 is locked before the blast
     const noKeyBase = structuredClone(settledBase);
-    const session = new TourcraftSession(content, {
+    const session = await TourcraftSession.create(content, {
       ...noKeyBase,
       snapshot: {
         ...noKeyBase.snapshot,
@@ -692,9 +707,9 @@ describe('Mercenary III endgame (#1173)', () => {
     expect(session.snapshot.doors.get(0x2_54)?.openUnits).toBeGreaterThan(0);
   });
 
-  test('Save/Resume preserves mid-countdown detonator, blastPending, dead, shieldCharges, safeGate, and rejects inconsistent saves', () => {
+  test('Save/Resume preserves mid-countdown detonator, blastPending, dead, shieldCharges, safeGate, and rejects inconsistent saves', async () => {
     // 1. Mid-countdown armed timedDetonator (deadline, regionBlast, door) preserves exact future
-    const session = createDionSession([145, 75, 193]);
+    const session = await createDionSession([145, 75, 193]);
     placeOnDion(session, MINE_SITES[0]!.dropEye);
     openDetonator(session);
     expect(session.keypadDigit(4)).toBe(true);
@@ -712,7 +727,7 @@ describe('Mercenary III endgame (#1173)', () => {
       session.captureResume(),
       tourcraftWhere(session)
     );
-    const midRestored = new TourcraftSession(
+    const midRestored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(midEncoded, content).snapshot
     );
@@ -738,7 +753,7 @@ describe('Mercenary III endgame (#1173)', () => {
       midRestored.captureResume(),
       tourcraftWhere(midRestored)
     );
-    const pendingRestored = new TourcraftSession(
+    const pendingRestored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(pendingEncoded, content).snapshot
     );
@@ -762,7 +777,7 @@ describe('Mercenary III endgame (#1173)', () => {
       stateResume,
       tourcraftWhere(session)
     );
-    const stateRestored = new TourcraftSession(
+    const stateRestored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(stateEncoded, content).snapshot
     );
@@ -777,9 +792,9 @@ describe('Mercenary III endgame (#1173)', () => {
       r => r.slot === 76
     )!;
     Object.assign(exp76, { model: DION_EXPLOSIVE_ARMED_MODEL });
-    expect(() => new TourcraftSession(content, badModelDisarmed)).toThrow(
-      'Wrong resident binding'
-    );
+    await expect(
+      TourcraftSession.create(content, badModelDisarmed)
+    ).rejects.toThrow('Wrong resident binding');
 
     // (b) EXPLOSIVE-ARMED! (model 257) on wrong slot while another slot is armed
     const badModelWrongSlot = structuredClone(
@@ -789,16 +804,18 @@ describe('Mercenary III endgame (#1173)', () => {
       r => r.slot === 76
     )!;
     Object.assign(exp76Armed, { model: DION_EXPLOSIVE_ARMED_MODEL });
-    expect(() => new TourcraftSession(content, badModelWrongSlot)).toThrow(
-      'Wrong resident binding'
-    );
+    await expect(
+      TourcraftSession.create(content, badModelWrongSlot)
+    ).rejects.toThrow('Wrong resident binding');
 
     // (c) mineSitesRemaining disagrees with structureDamage mine-site entries
     const badMineCount = structuredClone(session.captureResume());
     Object.assign(badMineCount.snapshot.tourcraft!, {
       mineSitesRemaining: 6
     });
-    expect(() => new TourcraftSession(content, badMineCount)).toThrow(
+    await expect(
+      TourcraftSession.create(content, badMineCount)
+    ).rejects.toThrow(
       'mineSitesRemaining disagrees with structureDamage mine-site entries'
     );
   });
