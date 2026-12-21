@@ -276,3 +276,22 @@ test('interactive Targ loading', async ({ page }) => {
     }) + '\n'
   );
 });
+
+test('damocles-residents', async ({ page }) => {
+  await page.goto('/e2e/ecs-benchmark.html?damocles-residents');
+  const samples = await page.evaluate(async () => {
+    const bench = await window.benchmark;
+    if (!('commands' in bench)) {
+      throw new Error('Expected Resident commands');
+    }
+    return bench.commands();
+  });
+  process.stdout.write(
+    JSON.stringify({
+      bulkPlacementMs: stats(samples.map(sample => sample.bulkPlacementMs)),
+      dropMs: stats(samples.map(sample => sample.dropMs)),
+      takeMs: stats(samples.map(sample => sample.takeMs)),
+      title: 'damocles-residents'
+    }) + '\n'
+  );
+});

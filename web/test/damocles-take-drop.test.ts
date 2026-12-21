@@ -4,6 +4,8 @@ import { readErisPresentation } from '../src/damocles/documents.ts';
 import { initialHeadCommands } from '../src/damocles/headCommands.ts';
 import {
   DAMOCLES_RESUME_STORAGE_KEY,
+  createDamoclesResumePersistence,
+  encodeDamoclesResumeRecord,
   openDamoclesResume,
   readDamoclesResume
 } from '../src/damocles/resume.ts';
@@ -675,7 +677,10 @@ describe('ordinary Eris limo-key take and drop', () => {
       loaded
     );
     expect(resumed.read.kind).toBe('restored');
-    const sessions = [overflow, manual, resumed.session];
+    const reversed = await DamoclesSession.create(loaded, saved, {
+      allocationOrder: 'reverse'
+    });
+    const sessions = [overflow, manual, resumed.session, reversed];
     for (const current of sessions) {
       expect(comparable(current.captureResume())).toEqual(comparable(saved));
       expect(current.snapshot.carried).toEqual(carried);
@@ -947,5 +952,318 @@ describe('console fetch', () => {
     expect(residenceOf(restored, 'object-slot-92')).toEqual(
       residenceOf(session, 'object-slot-92')
     );
+  });
+});
+
+const briefcaseWarningFixture = async () => {
+  const identity = damoclesSaveIdentity(
+    loaded.catalogue,
+    loaded.presentationSha256
+  );
+  const { snapshot } = decodeDamoclesSave(
+    await residentSave('damocles-resident'),
+    identity,
+    loaded
+  );
+  return { identity, snapshot };
+};
+
+describe('Damocles Resident World', () => {
+  test('Save and Resume between rotations preserve a pending BRIEFCASE Drop', async () => {
+    const { identity, snapshot } = await briefcaseWarningFixture();
+    const live = await DamoclesSession.create(loaded, snapshot);
+    const sessions = [live];
+    try {
+      expect(live.rotateForward().kind).toBe('rotated');
+      live.advance(16 / 50);
+      expect(live.drop().kind).toBe('refused');
+      const encoded = encodeDamoclesResumeRecord(identity, live);
+      const rotated = decodeDamoclesSave(encoded, identity, loaded).snapshot;
+      expect(rotated.carried.at(-1)).toBe('object-slot-108');
+      expect(rotated.pendingBriefcaseDrop).toEqual(
+        snapshot.pendingBriefcaseDrop
+      );
+      sessions.push(
+        await DamoclesSession.create(loaded, rotated, {
+          allocationOrder: 'reverse'
+        })
+      );
+      const resumed = await openDamoclesResume(
+        readDamoclesResume(
+          resumeStorage(DAMOCLES_RESUME_STORAGE_KEY, encoded),
+          identity,
+          loaded
+        ),
+        loaded
+      );
+      sessions.push(resumed.session);
+      expect(resumed.read.kind).toBe('restored');
+      live.drainEffects();
+      for (const session of sessions) {
+        expect(session.drainEffects()).toEqual([]);
+        expect(session.drop().kind).toBe('refused');
+        expect(session.rotateBackward().kind).toBe('rotated');
+        session.advance(4);
+        expect(session.drop().kind).toBe('dropped');
+        const split = session.captureResume();
+        expect(split.pendingBriefcaseDrop).toBeNull();
+        expect(split.briefcaseStore).toEqual(snapshot.carried.slice(10));
+        expect(split.carried).toEqual(snapshot.carried.slice(1, 10));
+        expect(session.drainEffects()).toEqual([
+          { cue: 'take', type: 'sound-request' },
+          { cue: 'drop', type: 'sound-request' }
+        ]);
+      }
+      for (const copy of sessions.slice(1)) {
+        expect(comparable(copy.captureResume())).toEqual(
+          comparable(live.captureResume())
+        );
+      }
+    } finally {
+      await Promise.all(sessions.map(session => session.close()));
+    }
+  });
+
+  test('direct placement cannot bypass the stack or BRIEFCASE Store', async () => {
+    const { snapshot } = await briefcaseWarningFixture();
+    const session = await DamoclesSession.create(loaded, snapshot);
+    try {
+      const residents = session['residents'];
+      const before = session.captureResume();
+      expect(() => residents.place(residents.head!)).toThrow(
+        'stack membership'
+      );
+      expect(() =>
+        residents.place('object-slot-95', {
+          kind: 'carried',
+          placementClass: 0
+        })
+      ).toThrow('stack membership');
+      expect(comparable(session.captureResume())).toEqual(comparable(before));
+      session.advance(4);
+      expect(session.drop().kind).toBe('dropped');
+      const split = session.captureResume();
+      expect(() => residents.place(residents.stored[0]!)).toThrow(
+        'stack membership'
+      );
+      expect(comparable(session.captureResume())).toEqual(comparable(split));
+    } finally {
+      await session.close();
+    }
+  });
+
+  test('a domain failure inside a transaction stops play and preserves its cause', async () => {
+    const session = await DamoclesSession.create(loaded);
+    try {
+      const cause = new Error('invalid Body data');
+      expect(() =>
+        session['residents'].commit(() => {
+          throw cause;
+        })
+      ).toThrow('Damocles session stopped: Error: invalid Body data');
+      expect(session.failure?.cause).toBe(cause);
+      expect(() => session.captureResume()).toThrow(session.failure!);
+    } finally {
+      await session.close();
+    }
+  });
+
+  test('scripted removal cancels the warning at ten items or when the case leaves', async () => {
+    const { snapshot } = await briefcaseWarningFixture();
+    for (const slots of [[108], [92, 178, 151, 157, 158]]) {
+      const session = await DamoclesSession.create(loaded, snapshot);
+      try {
+        for (const slot of slots) {
+          session['residents'].takeAway(`object-slot-${slot}`);
+        }
+        expect(session.captureResume().pendingBriefcaseDrop).toBeNull();
+      } finally {
+        await session.close();
+      }
+    }
+  });
+
+  test('removal preserves the entity, its departure and fixed scenery order across restoration', async () => {
+    const session = await DamoclesSession.create(loaded);
+    try {
+      const world = session['ecs'];
+      const keys = () =>
+        world
+          .queryAll({ with: ['resident'] })
+          .map(row => row.resident.instance);
+      const expected = loaded.catalogue.instances
+        .filter(item => item.handling !== null)
+        .map(item => item.id);
+      expect(expected.length).toBe(241);
+      expect(new Set(keys())).toEqual(new Set(expected));
+      const id = 'object-slot-92';
+      session.teleportToCell(0, 0);
+      expect(session.fetchObject(92).kind).toBe('fetched');
+      const before = session.snapshot.residence;
+      expect(session.destroyBody('body-11')).toBe(true);
+      const saved = session.captureResume();
+      expect(saved.removedResidents).toContain(id);
+      expect(saved.removedResidents?.some(key => !expected.includes(key))).toBe(
+        true
+      );
+      expect(saved.residence).toEqual(before);
+      expect(new Set(keys())).toEqual(new Set(expected));
+      const copy = await DamoclesSession.create(loaded, saved, {
+        allocationOrder: 'reverse'
+      });
+      try {
+        expect(copy.snapshot.removedResidents).toEqual(saved.removedResidents!);
+        expect(copy.snapshot.residence).toEqual(before);
+        expect(copy['residenceFor'](id)).toBeUndefined();
+      } finally {
+        await copy.close();
+      }
+    } finally {
+      await session.close();
+    }
+  });
+
+  test.each([
+    'Take',
+    'Drop',
+    'rotation',
+    'BRIEFCASE split',
+    'Body destruction'
+  ])(
+    '%s rolls back on a failed flush and protects the checkpoint',
+    async operation => {
+      const { identity, snapshot } = await briefcaseWarningFixture();
+      const session =
+        operation === 'Take' || operation === 'Drop'
+          ? await dynamicAtOrigin('object-slot-92')
+          : await DamoclesSession.create(loaded, snapshot);
+      try {
+        if (operation === 'Drop') {
+          expect(session.take().kind).toBe('took');
+          session.advance(0.5);
+        }
+        if (operation === 'BRIEFCASE split') {
+          session.advance(4);
+        }
+        const before = session.snapshot;
+        const bytes = session.captureResume().stackBytes;
+        session.drainEffects();
+        let record = '';
+        const persistence = createDamoclesResumePersistence({
+          identity,
+          session: () => session,
+          storage: {
+            getItem: () => record,
+            removeItem: () => {
+              record = '';
+            },
+            setItem: (_, value) => {
+              record = value;
+            }
+          }
+        });
+        persistence.dirty();
+        expect(persistence.checkpoint(true).kind).toBe('written');
+        const good = record;
+        const world = session['ecs'];
+        const flush = world.flush.bind(world);
+        world.flush = () => {
+          flush();
+          throw new Error('injected flush failure');
+        };
+        expect(() => {
+          if (operation === 'Take') {
+            session.take();
+          } else if (operation === 'rotation') {
+            session.rotateBackward();
+          } else if (operation === 'Body destruction') {
+            session.destroyBody('body-11');
+          } else {
+            session.drop();
+          }
+        }).toThrow('injected flush failure');
+        expect(session.snapshot).toEqual(before);
+        expect(session['residents'].bytes).toEqual(bytes!);
+        expect(session.drainEffects()).toEqual([]);
+        expect(() => session.advance(1 / 60)).toThrow(
+          'Damocles session stopped'
+        );
+        expect(() => session.captureResume()).toThrow(
+          'Damocles session stopped'
+        );
+        expect(() => session.rotateForward()).toThrow(
+          'Damocles session stopped'
+        );
+        persistence.dirty();
+        expect(persistence.checkpoint(true).kind).toBe('failed');
+        expect(record).toBe(good);
+      } finally {
+        await session.close();
+      }
+    }
+  );
+
+  test('BOOK returns the same gift Resident and rolls back an interrupted exchange', async () => {
+    for (const interrupted of [false, true]) {
+      const session = await DamoclesSession.create(loaded);
+      try {
+        const residents = session['residents'];
+        const gift = 'object-slot-219';
+        const entity = () =>
+          session['ecs']
+            .queryAll({ with: ['resident'] })
+            .find(row => row.resident.instance === gift)!.id;
+        const original = entity();
+        residents.remove([gift]);
+        residents.take('object-slot-95', 0);
+        const before = session.snapshot;
+        const bytes = residents.bytes;
+        if (interrupted) {
+          residents.take = () => {
+            throw new Error('interrupted gift');
+          };
+          expect(() => session['exchangeCrystal']()).toThrow(
+            'interrupted gift'
+          );
+          expect(session.snapshot).toEqual(before);
+          expect(residents.bytes).toEqual(bytes);
+          expect(session.drainEffects()).toEqual([]);
+        } else {
+          session['exchangeCrystal']();
+          expect(residents.carried).toEqual([gift]);
+          expect(residents.isRemoved(gift)).toBe(false);
+          expect(residents.isRemoved('object-slot-95')).toBe(true);
+          expect(entity()).toBe(original);
+        }
+      } finally {
+        await session.close();
+      }
+    }
+  });
+
+  test('a failure halfway through unpacking the BRIEFCASE rolls back every restored object', async () => {
+    const { snapshot } = await briefcaseWarningFixture();
+    const session = await DamoclesSession.create(loaded, snapshot);
+    try {
+      session.advance(4);
+      expect(session.drop().kind).toBe('dropped');
+      session.advance(0.5);
+      session.drainEffects();
+      const before = session.snapshot;
+      const residents = session['residents'];
+      const write = residents['write'].bind(residents);
+      let writes = 0;
+      residents['write'] = (...args) => {
+        write(...args);
+        if (++writes === 2) {
+          throw new Error('interrupted unpack');
+        }
+      };
+      expect(() => session.take()).toThrow('interrupted unpack');
+      expect(session.snapshot).toEqual(before);
+      expect(session.drainEffects()).toEqual([]);
+    } finally {
+      await session.close();
+    }
   });
 });

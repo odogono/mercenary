@@ -9,6 +9,7 @@ import type { SaveSnapshot } from '../src/session/save.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
+import { residentCommands } from './damocles-benchmark.ts';
 import { combatWorkload, residentWorkload, sweep } from './targ-benchmark.ts';
 
 const core = createCore();
@@ -144,6 +145,10 @@ const replacements = async <S extends Session, R>(
 
 const prepare = async () => {
   const title = location.search.slice(1);
+  if (title === 'damocles-residents') {
+    const content = await damoclesTitle.load(read);
+    return { commands: () => residentCommands(content) };
+  }
   if (title === 'damocles' || title === 'damocles-replacement') {
     const content = await damoclesTitle.load(read);
     const create = (saved?: Parameters<typeof damoclesTitle.create>[1]) =>

@@ -1,4 +1,10 @@
 import type { Catalogue } from '../catalogue/data.ts';
+import { BASE_STACK_CAPACITY } from '../interaction/carriedStack.ts';
+
+export const BRIEFCASE = 'object-slot-108';
+
+export const stackCapacity = (carried: readonly string[]) =>
+  carried.includes(BRIEFCASE) ? 2 * BASE_STACK_CAPACITY : BASE_STACK_CAPACITY;
 
 /// The Carried Stack's byte buffer `$61CE`-`$61E2` (#1035,
 /// docs/research/damocles-trading-post-prices.md#the-stale-head).
@@ -8,8 +14,8 @@ import type { Catalogue } from '../catalogue/data.ts';
 /// shift bytes rather than clear them, so the bytes past the count keep slots the stack held
 /// earlier. The quote reads `$61CE` without testing the count, so with empty hands it prices the
 /// Stale Head (CONTEXT.md): the object the last Drop left there, or whatever a scripted removal
-/// shifted in. The session keeps the whole buffer so that every writer leaves the bytes the
-/// original's would, and the buffer's live part always equals the Carried Stack's slots.
+/// shifted in. Residents retain the historical bytes and overlay the live slots from the
+/// Carried Stack and BRIEFCASE Store before each shift or Save.
 export type StackBytes = readonly number[];
 
 /// Twenty live bytes at most (ten carried and ten in the BRIEFCASE) and the byte after them,
@@ -17,7 +23,7 @@ export type StackBytes = readonly number[];
 export const STACK_BYTES_LENGTH = 21;
 
 /// Where the BRIEFCASE's contents start while it is down: `$61D8`.
-export const BRIEFCASE_STORE_OFFSET = 10;
+export const BRIEFCASE_STORE_OFFSET = BASE_STACK_CAPACITY;
 
 /// The buffer at a fresh start, with nothing carried: the Data Payload's `newGameStackBytes`,
 /// read from the first-world capture `observe-first-world-20260818T101013Z-c5a32b7d`, whose head

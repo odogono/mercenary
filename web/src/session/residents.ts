@@ -1,5 +1,6 @@
 import { OUT_OF_THE_WORLD, SURFACE_ROOM } from '../interaction/index.ts';
 import type { ObjectPlacement, Residence } from '../world/index.ts';
+import { ResidentIndex } from './gameplayWorld.ts';
 import type { SaveSnapshot } from './save.ts';
 import type { Entity, TargState } from './targWorld.ts';
 
@@ -31,8 +32,7 @@ const carried = Object.freeze({ kind: 'carried' } as const);
 const gone = Object.freeze({ kind: 'gone' } as const);
 
 export class TargResidents {
-  private readonly bySlot: Map<number, Row>;
-  private readonly byId = new Map<number, Row>();
+  private readonly index = new ResidentIndex<number, Row>();
 
   private readonly inventory: Entity['carriedStack'];
 
@@ -69,30 +69,23 @@ export class TargResidents {
       const { id, objectFlags, placement, resident } = entity;
       const row = { id, objectFlags, placement, resident };
       rows.push([slot, row]);
-      this.byId.set(entity.id, row);
     }
-    this.bySlot = new Map(order === 'reverse' ? rows.reverse() : rows);
+    for (const [slot, row] of order === 'reverse' ? rows.reverse() : rows) {
+      this.index.add(slot, row);
+    }
     const stack = saved?.carriedStack ?? held.sort((a, b) => a - b);
-    this.inventory.members = stack.map(slot => this.require(slot).id);
+    this.inventory.members = stack.map(slot => this.index.require(slot).id);
     state.world.flush();
-  }
-
-  private require(slot: number): Row {
-    const entity = this.bySlot.get(slot);
-    if (entity === undefined) {
-      throw new Error(`Unknown Resident slot ${slot}`);
-    }
-    return entity;
   }
 
   get stack(): number[] {
     return this.state.access(() =>
-      this.inventory.members.map(id => this.byId.get(id)!.resident.slot)
+      this.inventory.members.map(id => this.index.resolve(id).resident.slot)
     );
   }
 
   carries(slot: number): boolean {
-    const entity = this.bySlot.get(slot);
+    const entity = this.index.byKey.get(slot);
     return (
       entity !== undefined &&
       this.state.access(() => this.inventory.members.includes(entity.id))
@@ -105,7 +98,7 @@ export class TargResidents {
     visit: (slot: number, at: ObjectPlacement['origin']) => void
   ): void {
     this.state.access(() => {
-      for (const [slot, entity] of this.bySlot) {
+      for (const [slot, entity] of this.index.byKey) {
         const where = entity.placement.where;
         if (where.kind === 'surface') {
           visit(slot, where.at ?? this.objects.get(slot)!.origin);
@@ -115,7 +108,7 @@ export class TargResidents {
   }
 
   where(slot: number): Residence | undefined {
-    const entity = this.bySlot.get(slot);
+    const entity = this.index.byKey.get(slot);
     return this.state.access(() =>
       this.carries(slot) ? carried : entity?.placement.where
     );
@@ -124,7 +117,7 @@ export class TargResidents {
   flags(slot: number): number {
     return this.state.access(
       () =>
-        (this.bySlot.get(slot)?.objectFlags.bits ?? 0) |
+        (this.index.byKey.get(slot)?.objectFlags.bits ?? 0) |
         (this.carries(slot) ? this.mask : 0)
     );
   }
@@ -134,7 +127,7 @@ export class TargResidents {
       const residence = new Map<number, Residence>();
       const objectFlags = new Map<number, number>();
       const members = this.inventory.members;
-      for (const [slot, entity] of this.bySlot) {
+      for (const [slot, entity] of this.index.byKey) {
         const held = members.includes(entity.id);
         residence.set(slot, held ? carried : entity.placement.where);
         objectFlags.set(slot, entity.objectFlags.bits | (held ? this.mask : 0));
@@ -145,13 +138,13 @@ export class TargResidents {
 
   setFlags(slot: number, flags: number): void {
     this.state.commit(() => {
-      this.require(slot).objectFlags.bits = flags & ~this.mask;
+      this.index.require(slot).objectFlags.bits = flags & ~this.mask;
     });
   }
 
   take(slot: number): void {
     this.state.commit(() => {
-      const entity = this.require(slot);
+      const entity = this.index.require(slot);
       const stack = this.inventory;
       if (stack.members.includes(entity.id)) {
         return;
@@ -163,7 +156,7 @@ export class TargResidents {
 
   place(slot: number, where: Placement): void {
     this.state.commit(() => {
-      const entity = this.require(slot);
+      const entity = this.index.require(slot);
       const stack = this.inventory;
       if (stack.members.includes(entity.id)) {
         stack.members = stack.members.filter(id => id !== entity.id);

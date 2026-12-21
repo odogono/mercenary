@@ -2177,3 +2177,30 @@ describe('Free Look and Occupancy', () => {
     expect(session.snapshot.pose.pitch).toBe(tilted);
   });
 });
+
+test.each(['Board', 'Leave'])(
+  '%s publishes no Occupancy transition when placement fails',
+  async action => {
+    const session = await beside(LIMO, [LIMO_KEY]);
+    try {
+      if (action === 'Leave') {
+        expect(session.board().kind).toBe('boarded');
+      }
+      const before = session.snapshot;
+      session.drainEffects();
+      const world = session['ecs'];
+      const flush = world.flush.bind(world);
+      world.flush = () => {
+        flush();
+        throw new Error('placement failed');
+      };
+      expect(() =>
+        action === 'Board' ? session.board() : session.leave()
+      ).toThrow('placement failed');
+      expect(session.snapshot).toEqual(before);
+      expect(session.drainEffects()).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  }
+);
