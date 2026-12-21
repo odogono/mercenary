@@ -33,7 +33,7 @@ class Seed extends TourcraftSession {
   }
 }
 
-const seed = new Seed(content);
+const seed = await Seed.create(content);
 seed.advance(11 / 50);
 seed.placeAtObject(89);
 seed.target(89);

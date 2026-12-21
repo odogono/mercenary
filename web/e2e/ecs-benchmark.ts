@@ -2,7 +2,6 @@ import { createCore } from '@northtalk/ts/lean';
 
 import { damoclesTitle } from '../src/damocles/title.ts';
 import { dionTitle } from '../src/dion/title.ts';
-import { TourcraftSession } from '../src/dion/tourcraftSession.ts';
 import { intent, type Intent } from '../src/gameCore/index.ts';
 import { fetchAssets, fetchReader, load } from '../src/payload/load.ts';
 import type { SaveSnapshot } from '../src/session/save.ts';
@@ -162,11 +161,15 @@ const prepare = async () => {
       s => s.drainEffects()
     );
   }
-  if (title === 'dion') {
+  if (title === 'dion' || title === 'dion-replacement') {
     const content = await dionTitle.load(read);
+    const create = (saved?: Parameters<typeof dionTitle.create>[1]) =>
+      dionTitle.create(content, saved);
+    if (title === 'dion-replacement') {
+      return replacements(create, s => s.captureResume());
+    }
     return workload(
-      (saved?: Parameters<typeof dionTitle.create>[1]) =>
-        new TourcraftSession(content, saved),
+      create,
       s => s.captureResume(),
       s => {
         s.drainNotes();

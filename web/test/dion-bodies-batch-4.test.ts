@@ -134,8 +134,8 @@ describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)',
     expect(floorCount(6, 0x63)).toBe(5);
   });
 
-  test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', () => {
-    assertBodiesSwitchRenderAndSave(content, BATCH_4_BODIES);
+  test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', async () => {
+    await assertBodiesSwitchRenderAndSave(content, BATCH_4_BODIES);
   });
 
   test('negative-origin LUCAN island (group 35, [-100, -173]) resolves via nearestPromotedIsland and renders Authentic & Enhanced', () => {
@@ -165,8 +165,8 @@ describe('Map 5 Batch 4 — ACHERON, LACHESIS, CYCLOPES, LUCAN, MENTOR (#1228)',
     expect(enhanced.surface.islands).toHaveLength(12);
   });
 
-  test('KARAOKE MACHINE (94 inside IDI PALACE OF FUN on CYCLOPES) can be visited and taken', () => {
-    const session = new TourcraftSession(content);
+  test('KARAOKE MACHINE (94 inside IDI PALACE OF FUN on CYCLOPES) can be visited and taken', async () => {
+    const session = await TourcraftSession.create(content);
     frames(session);
     const placed = session.placeAtObject(94);
     expect(placed).toEqual({ body: 'CYCLOPES', kind: 'placed', slot: 94 });

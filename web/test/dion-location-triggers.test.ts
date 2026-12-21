@@ -92,8 +92,8 @@ class TriggerSession extends TourcraftSession {
   }
 }
 
-const restore = (s: TourcraftSession) =>
-  new TriggerSession(
+const restore = async (s: TourcraftSession) =>
+  TriggerSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -129,8 +129,8 @@ const until = (s: TourcraftSession, text: string, limit = 1500): string[] => {
 
 // Play the opening once. Each trigger starts with its own copy of the
 // simulation and NorthTalk continuation at the first foreground release.
-const idleResume = (() => {
-  const s = new TriggerSession(content);
+const idleResume = await (async () => {
+  const s = await TriggerSession.create(content);
   for (let i = 0; i < 950; i += 1) {
     messages(s, 1);
     if (!s.snapshot.narrative.flags[6]) {
@@ -141,8 +141,8 @@ const idleResume = (() => {
   return s.captureResume();
 })();
 
-const idleSession = () =>
-  new TriggerSession(content, structuredClone(idleResume));
+const idleSession = async () =>
+  TriggerSession.create(content, structuredClone(idleResume));
 
 const scriptState = (s: TourcraftSession) =>
   s.snapshot.narrative as TourcraftScriptState;
@@ -150,8 +150,8 @@ const scriptState = (s: TourcraftSession) =>
 const availability = (s: TourcraftSession, id: number) =>
   new Map(scriptState(s).availabilityBytes).get(id);
 
-test('availability table is exported by rule and all Location Triggers are admitted', () => {
-  const s = new TriggerSession(content);
+test('availability table is exported by rule and all Location Triggers are admitted', async () => {
+  const s = await TriggerSession.create(content);
   const table = new Map(scriptState(s).availabilityBytes);
   // 41 admitted Location Triggers + implicit script $10 (16) + 11 base/opening/trip/return/pickup/registration scripts + 2 ballot scripts ($02, $03) + 6 endgame scripts ($11, $12, $76, $79, $7A, $81) + 61 further taxi Driver Scripts (#1262) = 122.
   expect(table.size).toBe(122);
@@ -176,8 +176,8 @@ test('availability table is exported by rule and all Location Triggers are admit
   expect(content.programmes['gatedLocationTriggers']).toEqual([]);
 });
 
-test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y accepts after Save/Resume', () => {
-  const s = idleSession();
+test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y accepts after Save/Resume', async () => {
+  const s = await idleSession();
   // Candidate (flag 10) with 20 million cash, and 'Y' already latched in `$71FB` before entry.
   s.given([10], '002000000000');
   s.latch(Y);
@@ -196,7 +196,7 @@ test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y
   expect(s.snapshot.narrative.flags[2]).toBe(false);
 
   // Save/Resume while waiting on `if_key`, then press Y to accept.
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(scriptState(resumed).lastKey).toBe(0xff);
   resumed.latch(Y);
   const reply = until(resumed, 'EXCELLENT -  - WELL DONE!');
@@ -209,9 +209,9 @@ test('op $1C clears the key latch $71FB before ERIS TELEVISION asks (OK?), and Y
   expect(scriptState(resumed).poll).toEqual([0x33, 0x67]);
 });
 
-test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/218 and clears fixed bits across Save/Resume', () => {
+test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/218 and clears fixed bits across Save/Resume', async () => {
   // Without key 32 (`$20`): script 117 consumes availability and branches over `$27`.
-  const withoutKey = idleSession();
+  const withoutKey = await idleSession();
   expect(
     withoutKey.triggerAt(23, { cell: 18, floor: 10, region: 11 })
   ).toBeNull();
@@ -227,7 +227,7 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
     expect(residents.get(224)!.state).toBe(30);
   };
   checkPreSwap(withoutKey);
-  checkPreSwap(restore(withoutKey));
+  checkPreSwap(await restore(withoutKey));
 
   // Refuses an incoherent partial swap after no-key script 117 (only table 224 unfixed).
   const partialNoKey = encodeTourcraftRecord(
@@ -253,7 +253,7 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
   ).toThrow('Wrong HQ model-swap resident state');
 
   // With key 32 (`$20`) held: script 117 executes `$27` (`model_swap_a`).
-  const withKey = idleSession();
+  const withKey = await idleSession();
   withKey.given([], '000000000000', [32]);
   expect(withKey.triggerAt(23, { cell: 18, floor: 10, region: 11 })).toBeNull();
   messages(withKey, 20);
@@ -274,7 +274,7 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
   };
 
   checkSwapped(withKey);
-  checkSwapped(restore(withKey));
+  checkSwapped(await restore(withKey));
 
   // Later Model-B swap after Model-A (flag 22 set, PCB 218 model -> null, chair 97 and table 224 stay unfixed).
   const afterAB = encodeTourcraftRecord(
@@ -296,7 +296,7 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
   abParsed.snapshot.snapshot.tourcraft.residents.find(
     r => r.slot === 218
   )!.model = null;
-  const restoredAB = new TriggerSession(
+  const restoredAB = await TriggerSession.create(
     content,
     decodeTourcraftRecord(JSON.stringify(abParsed), content).snapshot
   );
@@ -309,8 +309,8 @@ test('op $27 (script 117) skips swap without key 32, and with key 32 swaps 97/21
   expect(resAB.get(224)!.state).toBe(14);
 });
 
-test('buying all six ERIS advertising campaigns queues script $10 and drops the poll by 20%', () => {
-  const s = idleSession();
+test('buying all six ERIS advertising campaigns queues script $10 and drops the poll by 20%', async () => {
+  const s = await idleSession();
   // Candidate (flag 10) with ample cash so all six ERIS advertising agencies succeed.
   s.given([10], '010000000000');
 
@@ -373,61 +373,61 @@ test('buying all six ERIS advertising campaigns queues script $10 and drops the 
   ).toBe(true);
   expect(scriptState(s).poll).toEqual([0x36, 0x64]);
   expect(availability(s, 0x10)).toBe(0x20);
-  expect(scriptState(restore(s)).poll).toEqual([0x36, 0x64]);
+  expect(scriptState(await restore(s)).poll).toEqual([0x36, 0x64]);
 });
 
-test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run and survive Save/Resume', () => {
+test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run and survive Save/Resume', async () => {
   // METIS group 3 cell 96 Floor 1 -> script 30 (`$1E`, Dooberrys Solicitors).
-  const metis = idleSession();
+  const metis = await idleSession();
   expect(metis.triggerAt(3, { cell: 96, floor: 1, region: 0 })).toBeNull();
   const metisSeen = until(metis, "HELLO: I'M YOUNG MR DOOBERRY'S CHIEF CLERK");
   expect(metisSeen).toContain("HELLO: I'M YOUNG MR DOOBERRY'S CHIEF CLERK");
   expect(availability(metis, 30)).toBe(0x20);
-  expect(availability(restore(metis), 30)).toBe(0x20);
+  expect(availability(await restore(metis), 30)).toBe(0x20);
 
   // TOLOSA group 23 cell 18 Floor 10 region 14 -> script 153 (`$99`, P C Bil HQ).
-  const tolosa = idleSession();
+  const tolosa = await idleSession();
   expect(tolosa.triggerAt(23, { cell: 18, floor: 10, region: 14 })).toBeNull();
   const tolosaSeen = messages(tolosa, 60);
   expect(tolosaSeen.length).toBeGreaterThan(0);
   expect(availability(tolosa, 153)).toBe(0x20);
-  expect(availability(restore(tolosa), 153)).toBe(0x20);
+  expect(availability(await restore(tolosa), 153)).toBe(0x20);
 
   // ERIS group 18 cell 233 Floor 0 -> script 130 (`$82`, reception/direction notice).
-  const eris = idleSession();
+  const eris = await idleSession();
   expect(eris.triggerAt(18, { cell: 233, floor: 0, region: 0 })).toBeNull();
   const erisSeen = messages(eris, 60);
   expect(erisSeen.length).toBeGreaterThan(0);
   // Script 130 starts at `$80` (bit 6 clear, bit 5 clear), so it clears bit 7 to `$00`.
   expect(availability(eris, 130)).toBe(0x00);
-  expect(availability(restore(eris), 130)).toBe(0x00);
+  expect(availability(await restore(eris), 130)).toBe(0x00);
 
   // GAEA CHALDEA METROPOLIS (group 15) cell $86 Floor 0 -> script 132 (`$84`, C ROOKE AGENCIES).
-  const gaea132 = idleSession();
+  const gaea132 = await idleSession();
   expect(gaea132.triggerAt(15, { cell: 0x86, floor: 0, region: 1 })).toBeNull();
   expect(until(gaea132, 'PLEASE GO TO RECEPTION ON THE NINTH FLOOR')).toContain(
     'PLEASE GO TO RECEPTION ON THE NINTH FLOOR'
   );
-  expect(restore(gaea132).snapshot).toEqual(gaea132.snapshot);
+  expect((await restore(gaea132)).snapshot).toEqual(gaea132.snapshot);
 
   // GAEA CHALDEA METROPOLIS (group 15) cell $66 Floor 0 region 7 -> script 151 (`$97`, BANK OF GAEA HQ).
-  const gaea151 = idleSession();
+  const gaea151 = await idleSession();
   expect(gaea151.triggerAt(15, { cell: 0x66, floor: 0, region: 7 })).toBeNull();
   expect(until(gaea151, 'WELCOME TO THE BANK OF GAEA')).toContain(
     'WELCOME TO THE BANK OF GAEA'
   );
-  expect(restore(gaea151).snapshot).toEqual(gaea151.snapshot);
+  expect((await restore(gaea151)).snapshot).toEqual(gaea151.snapshot);
 
   // DION BIRMINGHAM ISLAND (group 2) cell $EF Floor 1 -> script 156 (`$9C`, LAND REGISTRY polling station).
-  const dion156 = idleSession();
+  const dion156 = await idleSession();
   expect(dion156.triggerAt(2, { cell: 0xef, floor: 1, region: 0 })).toBeNull();
   const dion156Seen = until(dion156, 'THE LAND REGISTRY IS ON THE TOP FLOOR');
   expect(dion156Seen).toContain('THIS FIRST FLOOR ROOM IS A POLLING STATION');
   expect(availability(dion156, 156)).toBe(0x20);
-  expect(restore(dion156).snapshot).toEqual(dion156.snapshot);
+  expect((await restore(dion156)).snapshot).toEqual(dion156.snapshot);
 
   // DION BIRMINGHAM ISLAND (group 2) cell $EF Floor 9 -> script 114 (`$72`, LAND REGISTRY registrar).
-  const dion114 = idleSession();
+  const dion114 = await idleSession();
   expect(dion114.triggerAt(2, { cell: 0xef, floor: 9, region: 0 })).toBeNull();
   const dion114Seen = until(
     dion114,
@@ -436,10 +436,10 @@ test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run a
   expect(dion114Seen).toContain("THIS IS THE LAND REGISTRAR'S OFFICE");
   // Script 114 keeps bit 6 set (`$E0`), remaining re-enterable until deeds are registered.
   expect(availability(dion114, 114)).toBe(0xe0);
-  expect(restore(dion114).snapshot).toEqual(dion114.snapshot);
+  expect((await restore(dion114)).snapshot).toEqual(dion114.snapshot);
 
   // DION BIRMINGHAM ISLAND (group 2) cell $70 Floor 0 -> script 152 (`$98`, LAWSON BANK).
-  const dion152 = idleSession();
+  const dion152 = await idleSession();
   expect(dion152.triggerAt(2, { cell: 0x70, floor: 0, region: 0 })).toBeNull();
   const dion152Seen = until(
     dion152,
@@ -447,10 +447,10 @@ test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run a
   );
   expect(dion152Seen).toContain('WELCOME TO LAWSON BANK');
   expect(availability(dion152, 152)).toBe(0x20);
-  expect(restore(dion152).snapshot).toEqual(dion152.snapshot);
+  expect((await restore(dion152)).snapshot).toEqual(dion152.snapshot);
 
   // DION BIRMINGHAM ISLAND (group 2) cell $B1 Floor 0 region 7 -> script 151 (`$97`, GAEA BANK).
-  const dion151 = idleSession();
+  const dion151 = await idleSession();
   expect(dion151.triggerAt(2, { cell: 0xb1, floor: 0, region: 7 })).toBeNull();
   const dion151Seen = until(
     dion151,
@@ -458,12 +458,12 @@ test('representative METIS, TOLOSA, ERIS, GAEA, and DION Location Triggers run a
   );
   expect(dion151Seen).toContain('WELCOME TO THE BANK OF GAEA');
   expect(availability(dion151, 151)).toBe(0x20);
-  expect(restore(dion151).snapshot).toEqual(dion151.snapshot);
+  expect((await restore(dion151)).snapshot).toEqual(dion151.snapshot);
 });
 
-test('formerly gated $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) now execute and request their encounter programmes', () => {
+test('formerly gated $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION) now execute and request their encounter programmes', async () => {
   // ERIS group 18 surface cell 169 -> script 136 (`$88`), programme 40 (`$FFD7`, ATC Alert).
-  const s136 = idleSession();
+  const s136 = await idleSession();
   expect(s136.surfaceTriggerAt(18, 169)).toBeNull();
   const m136 = messages(s136, 80);
   expect(m136).toContain('NEWSFLASH - AIR TRAFFIC CONTROL ALERT!');
@@ -471,7 +471,7 @@ test('formerly gated $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION)
   expect(s136.snapshot.narrative.flags[0x23]).toBe(true);
 
   // GAEA UR CITY (7:39) -> script 137 (`$89`), programme 44 (`$FFD3`, Air Activity).
-  const s137 = idleSession();
+  const s137 = await idleSession();
   expect(s137.surfaceTriggerAt(7, 0x39)).toBeNull();
   const m137 = messages(s137, 80);
   expect(m137).toContain('NEWSFLASH - EXCEPTIONAL AIR ACTIVITY OVER GAEA');
@@ -479,19 +479,19 @@ test('formerly gated $2A triggers ($88 ERIS, $89 GAEA, $8C CLOTHO, $8E/$8F DION)
   expect(s137.snapshot.narrative.flags[0x24]).toBe(true);
 
   // CLOTHO group 50 indoor cell 1 Floor 0 -> script 140 (`$8C`), programme 28 (`$FFE3`).
-  const s140 = idleSession();
+  const s140 = await idleSession();
   expect(s140.triggerAt(50, { cell: 1, floor: 0, region: 0 })).toBeNull();
   messages(s140, 20);
   expect(s140.snapshot.tourcraft!.encounter.programme).toBe(28);
 
   // DION BIRMINGHAM ISLAND (2:AB) -> script 142 (`$8E`), programme 24 (`$FFE7`).
-  const s142 = idleSession();
+  const s142 = await idleSession();
   expect(s142.surfaceTriggerAt(2, 0xab)).toBeNull();
   messages(s142, 20);
   expect(s142.snapshot.tourcraft!.encounter.programme).toBe(24);
 
   // DION EAST (28:44) -> script 143 (`$8F`), programme 20 (`$FFEB`).
-  const s143 = idleSession();
+  const s143 = await idleSession();
   expect(s143.surfaceTriggerAt(28, 0x44)).toBeNull();
   messages(s143, 20);
   expect(s143.snapshot.tourcraft!.encounter.programme).toBe(20);

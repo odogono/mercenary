@@ -27,8 +27,8 @@ describe('Mercenary III', async () => {
     return { text, value: JSON.parse(text) };
   }, payloadBytes);
 
-  test('counts a pass every eleven ticks, and the fraction of one run since', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('counts a pass every eleven ticks, and the fraction of one run since', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const start = session.passPhase();
     expect(start.pass).toBe(Math.floor(session.snapshot.tick / 11));
     let passes = 0;
@@ -58,9 +58,9 @@ describe('Mercenary III', async () => {
     );
   });
 
-  test('reading the phase leaves the session byte-identical', () => {
-    const read = new TourcraftSession(tourcraft);
-    const unread = new TourcraftSession(tourcraft);
+  test('reading the phase leaves the session byte-identical', async () => {
+    const read = await TourcraftSession.create(tourcraft);
+    const unread = await TourcraftSession.create(tourcraft);
     for (const session of [read, unread]) {
       session.intent = { ...session.intent, turn: 1, walk: 1 };
     }

@@ -91,7 +91,7 @@ The **Resident** that must be in the **Carried Stack** for a particular Damocles
 _Avoid_: Unlock, craft key, permission, key flag
 
 **Object Residence**:
-Where one object currently is: on a surface, in an interior, carried by the player, or out of the world, including the place it was left after being moved. In Targ an interior is a Room; in Damocles a placed object belongs to a Body and, where applicable, a structure region, independently of which Body or structure the player currently occupies.
+Where one object currently is: on a surface, in an interior, carried by the player, or out of the world, including the place it was left after being moved. In Targ an interior is a **Room**. In Damocles and Mercenary III a placed object belongs to a **Body** and, where applicable, a structure region, independently of where the player is.
 _Avoid_: Object position, inventory flag, room membership
 
 **Insertion Group**:
@@ -102,12 +102,16 @@ _Avoid_: Association group, region group
 The ordered **Residents** the player carries. Targ keeps the oldest Resident first and adds each new Take at the end. A Drop removes the newest Resident by default or the selected Resident, preserving the order of the rest. In Damocles and Mercenary III, a Take puts the Resident at the head. The player can rotate the stack to choose which Resident the panel names and a Drop removes.
 _Avoid_: Ordered inventory, carry order, inventory list
 
+**Held Bit**:
+The Mercenary III flag that tells a rule whether the player holds a **Resident**. Objects in the **BRIEFCASE Store** remain held, and winning the election on VESTA can grant DOOR KEY A its Held Bit without adding it to the **Carried Stack**.
+_Avoid_: Stack membership, physical possession
+
 **BRIEFCASE Store**:
-The ordered Residents left inside the BRIEFCASE when the player drops it in Damocles with more than ten Residents in the **Carried Stack**. The player keeps the next nine. The rest appear in the BRIEFCASE room of **VOID**. They leave the Carried Stack but still count as carried for some gameplay rules. Taking the BRIEFCASE again returns them to the end of the stack in order.
+The ordered Residents left inside the BRIEFCASE when the player drops it in Damocles or Mercenary III with more than ten Residents in the **Carried Stack**. The player keeps the next nine. The rest appear in the BRIEFCASE room of **VOID**. They leave the Carried Stack but still count as carried for some gameplay rules. Taking the BRIEFCASE again returns them to the end of the stack in order.
 _Avoid_: Second inventory, removed objects
 
 **Pending BRIEFCASE Drop**:
-The interval after Damocles warns that dropping the BRIEFCASE will leave objects inside it. The player can move or rotate the **Carried Stack** without losing the warning. The warning lapses if the BRIEFCASE leaves the stack or the player carries ten or fewer Residents. Completing the Drop requires the BRIEFCASE at the head and a valid placement where the player now stands.
+In Damocles, the interval after the game warns that dropping the BRIEFCASE will leave objects inside it. The player can move or rotate the **Carried Stack** without losing the warning. The warning lapses if the BRIEFCASE leaves the stack or the player carries ten or fewer Residents. Completing the Drop requires the BRIEFCASE at the head and a valid placement where the player now stands.
 _Avoid_: Reserved placement, automatic Drop
 
 **Trading Post**:

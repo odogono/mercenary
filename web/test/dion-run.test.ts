@@ -19,15 +19,15 @@ const content = await loadTourcraftContent(async path => {
 }, payloadBytes);
 
 /// The opening session once the logo has revealed, so input reaches play.
-const opened = (): TourcraftSession => {
-  const session = new TourcraftSession(content);
+const opened = async (): Promise<TourcraftSession> => {
+  const session = await TourcraftSession.create(content);
   until(session, () => session.snapshot.reveal === 0);
   return session;
 };
 
 /// How far the eye moves and the heading turns over a few frames of one Intent.
-const travel = (running: boolean, intent: Partial<typeof IDLE>) => {
-  const session = opened();
+const travel = async (running: boolean, intent: Partial<typeof IDLE>) => {
+  const session = await opened();
   if (running) {
     session.toggleRunning();
   }
@@ -42,19 +42,19 @@ const travel = (running: boolean, intent: Partial<typeof IDLE>) => {
 };
 
 describe('Mercenary III’s run mode (`$50F22`)', () => {
-  test('walks 5/3 as far and turns 3/2 as fast, as R latches `$71CE` and `$71D2`', () => {
-    const walked = travel(false, { walk: 1 });
-    const ran = travel(true, { walk: 1 });
+  test('walks 5/3 as far and turns 3/2 as fast, as R latches `$71CE` and `$71D2`', async () => {
+    const walked = await travel(false, { walk: 1 });
+    const ran = await travel(true, { walk: 1 });
     expect(walked.distance).toBeGreaterThan(0);
     expect(ran.distance / walked.distance).toBeCloseTo(5 / 3, 1);
-    const turned = travel(false, { turn: 1 });
-    const spun = travel(true, { turn: 1 });
+    const turned = await travel(false, { turn: 1 });
+    const spun = await travel(true, { turn: 1 });
     expect(turned.turn).toBeGreaterThan(0);
     expect(spun.turn / turned.turn).toBeCloseTo(3 / 2, 1);
   });
 
-  test('clears the run lamp’s plane 1 while running, and nothing else', () => {
-    const session = opened();
+  test('clears the run lamp’s plane 1 while running, and nothing else', async () => {
+    const session = await opened();
     const walking = drawDionPanel(content.legacy.panel, session.panelView());
     session.toggleRunning();
     const running = drawDionPanel(content.legacy.panel, session.panelView());
@@ -70,22 +70,24 @@ describe('Mercenary III’s run mode (`$50F22`)', () => {
     expect(changed.every(([, y]) => y >= 186 && y <= 192)).toBe(true);
   });
 
-  test('keeps the toggle through a Save and a Resume', () => {
-    const session = opened();
+  test('keeps the toggle through a Save and a Resume', async () => {
+    const session = await opened();
     session.toggleRunning();
     const record = decodeTourcraftRecord(
       encodeTourcraftRecord(content, session.captureResume(), 'METIS'),
       content
     );
-    expect(new TourcraftSession(content, record.snapshot).running).toBe(true);
+    expect(
+      (await TourcraftSession.create(content, record.snapshot)).running
+    ).toBe(true);
     session.toggleRunning();
     expect(session.running).toBe(false);
   });
 });
 
 describe('the panel controls’ cues', () => {
-  test('say the TAXICARD opens, and its panel is open once Open has acted', () => {
-    const session = opened();
+  test('say the TAXICARD opens, and its panel is open once Open has acted', async () => {
+    const session = await opened();
     expect(session.headOpens).toBe(true);
     expect(session.documentOpen).toBe(false);
     session.press('activate');

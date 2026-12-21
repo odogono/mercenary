@@ -58,16 +58,16 @@ class TransporterSession extends TourcraftSession {
   }
 }
 
-const booted = (): TransporterSession => {
-  const session = new TransporterSession(content);
+const booted = async (): Promise<TransporterSession> => {
+  const session = await TransporterSession.create(content);
   // Advance past the opening frame so console shortcuts and Saves are valid.
   frames(session, 1);
   return session;
 };
 
 describe('Mercenary III Transporters (#1055)', () => {
-  test('digit hop between METIS (67, Floor 9) and TOLOSA (64, Floor 10) works both ways', () => {
-    const session = booted();
+  test('digit hop between METIS (67, Floor 9) and TOLOSA (64, Floor 10) works both ways', async () => {
+    const session = await booted();
     expect(session.placeAtObject(67)).toEqual({
       body: 'METIS',
       kind: 'placed',
@@ -106,8 +106,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.heard).toEqual(['cut', 'transporter']);
   });
 
-  test("digit 6 in slot 67 hops to GAEA's TRANSPORTER a (70, Floor 1)", () => {
-    const session = booted();
+  test("digit 6 in slot 67 hops to GAEA's TRANSPORTER a (70, Floor 1)", async () => {
+    const session = await booted();
     expect(session.placeAtObject(67)).toEqual({
       body: 'METIS',
       kind: 'placed',
@@ -124,8 +124,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.heard).toEqual(['cut', 'transporter']);
   });
 
-  test("digit 8 in slot 67 hops to DION's TRANSPORTER a (72, Floor 2)", () => {
-    const session = booted();
+  test("digit 8 in slot 67 hops to DION's TRANSPORTER a (72, Floor 2)", async () => {
+    const session = await booted();
     expect(session.placeAtObject(67)).toEqual({
       body: 'METIS',
       kind: 'placed',
@@ -142,8 +142,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.heard).toEqual(['cut', 'transporter']);
   });
 
-  test('walking into slot 67 (METIS) ring-hops up to VESTA (68) or down to ERIS (66)', () => {
-    const upSession = booted();
+  test('walking into slot 67 (METIS) ring-hops up to VESTA (68) or down to ERIS (66)', async () => {
+    const upSession = await booted();
     // Heading 0 ($000) walking forwards steps up the ring: 67 → 68 (VESTA, Floor 10).
     upSession.standNearSlot(67, 0, 80, 0);
     expect(upSession.inTransporter).toBe(false);
@@ -163,7 +163,7 @@ describe('Mercenary III Transporters (#1055)', () => {
     frames(upSession, 3);
     expect(upSession.snapshot.location).toBe(56);
 
-    const downSession = booted();
+    const downSession = await booted();
     // Heading 512 ($200) walking forwards steps down the ring: 67 → 66 (ERIS, Floor 1).
     downSession.standNearSlot(67, 0, -80, 512);
     downSession.intent = { ...IDLE, walk: 1 };
@@ -178,8 +178,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(eris.tourcraft!.encounter.request).toBe(0);
   });
 
-  test('digit 1 and ring hop from TOLOSA reach admitted BACCHUS (slot 65), and unadmitted Bodies refuse at the port boundary', () => {
-    const session = booted();
+  test('digit 1 and ring hop from TOLOSA reach admitted BACCHUS (slot 65), and unadmitted Bodies refuse at the port boundary', async () => {
+    const session = await booted();
     expect(session.placeAtObject(67).kind).toBe('placed');
     session.drainNotes();
 
@@ -224,8 +224,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.snapshot.location).toBe(60);
   });
 
-  test('carrying a Transporter defers VOID at the port boundary and Drop latches -1', () => {
-    const session = booted();
+  test('carrying a Transporter defers VOID at the port boundary and Drop latches -1', async () => {
+    const session = await booted();
     // Powerglove is slot 157 (on ERIS); take it, let the carry label scroll finish, then take 66.
     expect(session.takeObject(157).kind).toBe('took');
     frames(session, 30);
@@ -250,8 +250,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.inTransporter).toBe(true);
   });
 
-  test('Save and Session Resume round-trip both sides of the METIS ↔ TOLOSA hop', () => {
-    const session = booted();
+  test('Save and Session Resume round-trip both sides of the METIS ↔ TOLOSA hop', async () => {
+    const session = await booted();
     expect(session.placeAtObject(67).kind).toBe('placed');
     expect(session.transporterKey(0)).toEqual({ kind: 'hop', slot: 64 });
 
@@ -262,7 +262,7 @@ describe('Mercenary III Transporters (#1055)', () => {
       session.captureResume(),
       'tolosa-immediate'
     );
-    const restoredImmediate = new TransporterSession(
+    const restoredImmediate = await TransporterSession.create(
       content,
       decodeTourcraftRecord(encodedImmediate, content).snapshot
     );
@@ -281,7 +281,7 @@ describe('Mercenary III Transporters (#1055)', () => {
       session.captureResume(),
       'tolosa-after-audio'
     );
-    const restoredTolosa = new TransporterSession(
+    const restoredTolosa = await TransporterSession.create(
       content,
       decodeTourcraftRecord(encodedAfterAudio, content).snapshot
     );
@@ -301,7 +301,7 @@ describe('Mercenary III Transporters (#1055)', () => {
       restoredTolosa.captureResume(),
       'metis-f9'
     );
-    const restoredMetis = new TransporterSession(
+    const restoredMetis = await TransporterSession.create(
       content,
       decodeTourcraftRecord(encodedMetis, content).snapshot
     );
@@ -312,15 +312,15 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(restoredMetis.snapshot.location).toBe(60);
   });
 
-  test('preserves a pending cube entry from fetch across immediate Save/Restore', () => {
-    const live = booted();
+  test('preserves a pending cube entry from fetch across immediate Save/Restore', async () => {
+    const live = await booted();
     expect(live.fetchObject(67).kind).toBe('fetched');
     const encoded = encodeTourcraftRecord(
       content,
       live.captureResume(),
       'fetched-67'
     );
-    const restored = new TransporterSession(
+    const restored = await TransporterSession.create(
       content,
       decodeTourcraftRecord(encoded, content).snapshot
     );
@@ -330,8 +330,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(restored.snapshot.location).toBe(live.snapshot.location);
   });
 
-  test('digit dispatch reads live cube occupancy after floor change or Take', () => {
-    const session = booted();
+  test('digit dispatch reads live cube occupancy after floor change or Take', async () => {
+    const session = await booted();
     expect(session.placeAtObject(67).kind).toBe('placed');
     expect(session.inTransporter).toBe(true);
 
@@ -351,8 +351,8 @@ describe('Mercenary III Transporters (#1055)', () => {
     expect(session.transporterKey(0)).toEqual({ kind: 'ignored' });
   });
 
-  test('TOLOSA encounter gate uses bit 15 of region flags ($A000 runs, $0001 holds)', () => {
-    const session = booted();
+  test('TOLOSA encounter gate uses bit 15 of region flags ($A000 runs, $0001 holds)', async () => {
+    const session = await booted();
     expect(session.placeAtObject(67).kind).toBe('placed');
     expect(session.transporterKey(0)).toEqual({ kind: 'hop', slot: 64 });
     expect(session.snapshot.tourcraft!.encounter.request).toBe(0xff_ff);

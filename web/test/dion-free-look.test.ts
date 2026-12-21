@@ -32,9 +32,9 @@ const profile = (session: TourcraftSession, extended = true) =>
     })
   );
 
-test('the right stick looks up and down on foot with Extended Controls enabled', () => {
+test('the right stick looks up and down on foot with Extended Controls enabled', async () => {
   for (const direction of [-1, 1]) {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     const controls = profile(session);
     const level = session.snapshot.pitch;
     const pose = dionPose(session.expandedFrameState());
@@ -52,8 +52,8 @@ test('the right stick looks up and down on foot with Extended Controls enabled',
   }
 });
 
-test('Free Look holds its tilt, stops at both limits and R3 recenters it', () => {
-  const session = new TourcraftSession(content);
+test('Free Look holds its tilt, stops at both limits and R3 recenters it', async () => {
+  const session = await TourcraftSession.create(content);
   const controls = profile(session);
   const level = session.snapshot.pitch;
   for (const direction of [-1, 1]) {
@@ -87,8 +87,8 @@ test('Free Look holds its tilt, stops at both limits and R3 recenters it', () =>
   }
 });
 
-test('Extended Controls off leaves the on-foot view level', () => {
-  const session = new TourcraftSession(content);
+test('Extended Controls off leaves the on-foot view level', async () => {
+  const session = await TourcraftSession.create(content);
   const controls = profile(session, false);
   const level = session.snapshot.pitch;
   controls.pollPads([
@@ -99,9 +99,9 @@ test('Extended Controls off leaves the on-foot view level', () => {
   expect(session.snapshot.pitch).toBe(level);
 });
 
-test('Saves omit the look input and tilt while the live view stays tilted', () => {
-  const session = new TourcraftSession(content);
-  const twin = new TourcraftSession(content);
+test('Saves omit the look input and tilt while the live view stays tilted', async () => {
+  const session = await TourcraftSession.create(content);
+  const twin = await TourcraftSession.create(content);
   session.intent = { ...IDLE, look: 1 };
   for (let i = 0; i < 3; i++) {
     session.advance(11 / 50);
@@ -114,7 +114,7 @@ test('Saves omit the look input and tilt while the live view stays tilted', () =
     encodeTourcraftRecord(content, session.captureResume(), 'METIS'),
     content
   );
-  const restored = new TourcraftSession(content, saved.snapshot);
+  const restored = await TourcraftSession.create(content, saved.snapshot);
   expect(restored.expandedFrameState().pitch).toBe(twin.snapshot.pitch);
   expect(restored.intent.look).toBe(0);
   expect(session.snapshot.pitch).toBe(tilted);
@@ -122,9 +122,9 @@ test('Saves omit the look input and tilt while the live view stays tilted', () =
   expect(session.snapshot).toEqual(twin.snapshot);
 });
 
-test('Free Look follows the simulation cadence at any browser step size', () => {
-  const coarse = new TourcraftSession(content);
-  const fine = new TourcraftSession(content);
+test('Free Look follows the simulation cadence at any browser step size', async () => {
+  const coarse = await TourcraftSession.create(content);
+  const fine = await TourcraftSession.create(content);
   coarse.intent = fine.intent = { ...IDLE, look: 1 };
   coarse.advance(0.66);
   for (let i = 0; i < 66; i++) {
@@ -133,8 +133,8 @@ test('Free Look follows the simulation cadence at any browser step size', () => 
   expect(fine.snapshot).toEqual(coarse.snapshot);
 });
 
-test('walking into another region centers Free Look', () => {
-  const session = new TourcraftSession(content);
+test('walking into another region centers Free Look', async () => {
+  const session = await TourcraftSession.create(content);
   session.intent = { ...IDLE, look: 1 };
   session.advance(11 / 50);
   expect(session.snapshot.pitch).not.toBe(511);

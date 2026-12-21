@@ -232,8 +232,8 @@ const collectMessages = (
 };
 
 describe('BACCHUS admission, structures, services and Location Triggers (#1195)', () => {
-  test('switches to BACCHUS, binds group 24 services and exposes all five residents', () => {
-    const session = new CasinoSession(content);
+  test('switches to BACCHUS, binds group 24 services and exposes all five residents', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     const outcome = session.switchToBody('BACCHUS');
     expect(outcome).toEqual({ body: 'BACCHUS', kind: 'switched' });
@@ -257,12 +257,12 @@ describe('BACCHUS admission, structures, services and Location Triggers (#1195)'
     expect(wheel.cell).toBe(0x31);
   });
 
-  test('BOSHERS BAR ($3E) and UNCLES CASINO ($3F) triggers apply -10% vice scandal when registered', () => {
+  test('BOSHERS BAR ($3E) and UNCLES CASINO ($3F) triggers apply -10% vice scandal when registered', async () => {
     for (const [cell, expectedIntro] of [
       [0x30, 'BOSHERS BAR'],
       [0x31, 'WHEEL OF FORTUNE']
     ] as const) {
-      const session = new CasinoSession(content);
+      const session = await CasinoSession.create(content);
       frames(session, 500);
       session.deliverEvents(() => true);
       session.switchToBody('BACCHUS');
@@ -277,8 +277,8 @@ describe('BACCHUS admission, structures, services and Location Triggers (#1195)'
     }
   });
 
-  test('UNCLES CASINO surface trigger ($8D) activates encounter programme 32 ($DF) and survives Save/Resume', () => {
-    const session = new CasinoSession(content);
+  test('UNCLES CASINO surface trigger ($8D) activates encounter programme 32 ($DF) and survives Save/Resume', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 500);
     session.deliverEvents(() => true);
     session.switchToBody('BACCHUS');
@@ -299,14 +299,14 @@ describe('BACCHUS admission, structures, services and Location Triggers (#1195)'
     );
     const decoded = decodeTourcraftRecord(encoded, content);
     expect(decoded.schemaVersion).toBe(TOURCRAFT_SAVE_SCHEMA_VERSION);
-    const restored = new TourcraftSession(content, decoded.snapshot);
+    const restored = await TourcraftSession.create(content, decoded.snapshot);
     expect(restored.snapshot.tourcraft!.encounter.programme).toBe(32);
   });
 });
 
 describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', () => {
-  test('initial casino bankroll is 150 from head.json and Space enforces 1M stake', () => {
-    const session = new CasinoSession(content);
+  test('initial casino bankroll is 150 from head.json and Space enforces 1M stake', async () => {
+    const session = await CasinoSession.create(content);
     expect(session.snapshot.tourcraft!.devices.machine.credit).toBe(150);
     frames(session, 6);
     session.switchToBody('BACCHUS');
@@ -356,8 +356,8 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
     expect(pulled.machine.credit).toBe(0);
   });
 
-  test('FRUIT MACHINE bankruptcy fires Script $76 Hero branch: flag $10=1, flag $16=0, model_swap_b', () => {
-    const session = new CasinoSession(content);
+  test('FRUIT MACHINE bankruptcy fires Script $76 Hero branch: flag $10=1, flag $16=0, model_swap_b', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.setCash('001000000000');
@@ -404,8 +404,8 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
     expect(residents.find(r => r.slot === 218)?.model).toBeNull();
   });
 
-  test('Script $76 Candidate-default branch (flag $0A=1) wins election on default and leaves flag $16=0', () => {
-    const session = new CasinoSession(content);
+  test('Script $76 Candidate-default branch (flag $0A=1) wins election on default and leaves flag $16=0', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.setCash('001000000000');
@@ -437,8 +437,8 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
     expect(narrative.flags[FLAG_REGISTERED_CANDIDATE]).toBe(false);
   });
 
-  test('Script $76 flag $17=1 guard prints BROKEN THE BANK without setting flag $10 or swapping Bil', () => {
-    const session = new CasinoSession(content);
+  test('Script $76 flag $17=1 guard prints BROKEN THE BANK without setting flag $10 or swapping Bil', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 500);
     session.deliverEvents(() => true);
     session.switchToBody('BACCHUS');
@@ -467,8 +467,8 @@ describe('FRUIT MACHINE (146), ELECTROMAGNET (131) and Script $76 bankruptcy', (
 });
 
 describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resume v16', () => {
-  test('Space starts WHEEL OF FORTUNE (2M stake, credit +2, speed +$1000) and matches Hatari spin trace', () => {
-    const session = new CasinoSession(content);
+  test('Space starts WHEEL OF FORTUNE (2M stake, credit +2, speed +$1000) and matches Hatari spin trace', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.setCash('000100000000'); // 1M < 2M
@@ -599,8 +599,8 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     expect(secondWinTick.state.machine.stage).toBe(0);
   });
 
-  test('WHEEL OF FORTUNE hands off to shared stage 5 payout and triggers Script $76 bankruptcy', () => {
-    const session = new CasinoSession(content);
+  test('WHEEL OF FORTUNE hands off to shared stage 5 payout and triggers Script $76 bankruptcy', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.setCash('001000000000');
@@ -622,8 +622,8 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     expect(session.snapshot.cash).toBe('001200000000');
   });
 
-  test('live casino visuals render rotated WHEEL OF FORTUNE (mode 254) and live reels/readout in Authentic & Enhanced', () => {
-    const session = new CasinoSession(content);
+  test('live casino visuals render rotated WHEEL OF FORTUNE (mode 254) and live reels/readout in Authentic & Enhanced', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.standIndoors(UNCLES_X, UNCLES_Z - 400, 0x31, 1);
@@ -654,8 +654,8 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     expect(planDionFrame(world2, state2).stats.gaps).toEqual([]);
   });
 
-  test('Save/Resume schema v16 preserves mid-spin and mid-payout futures and rejects malformed wheel state', () => {
-    const session = new CasinoSession(content);
+  test('Save/Resume schema v16 preserves mid-spin and mid-payout futures and rejects malformed wheel state', async () => {
+    const session = await CasinoSession.create(content);
     frames(session, 6);
     session.switchToBody('BACCHUS');
     session.setCash('001000000000');
@@ -671,7 +671,7 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
       session.captureResume(),
       tourcraftWhere(session)
     );
-    const midSpinRestored = new TourcraftSession(
+    const midSpinRestored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(midSpinEncoded, content).snapshot
     );
@@ -683,7 +683,7 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
     expect(session.snapshot.tourcraft!.devices.wheel.speed).toBe(0);
 
     // Mid-payout Save/Resume
-    const payoutSession = new CasinoSession(content);
+    const payoutSession = await CasinoSession.create(content);
     frames(payoutSession, 6);
     payoutSession.switchToBody('BACCHUS');
     payoutSession.setCash('001000000000');
@@ -702,7 +702,7 @@ describe('WHEEL OF FORTUNE (147), LUCKY CHARM (192), live visuals and Save/Resum
       payoutSession.captureResume(),
       tourcraftWhere(payoutSession)
     );
-    const midPayoutRestored = new TourcraftSession(
+    const midPayoutRestored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(midPayoutEncoded, content).snapshot
     );

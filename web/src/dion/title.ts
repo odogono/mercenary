@@ -23,7 +23,7 @@ const requiredBytes = async (pathname: string): Promise<Uint8Array> => {
 /// Destination and shell storage remain METIS throughout the Body change.
 export const dionTitle = {
   create: (content, restore?: DionResumeRecord) =>
-    new TourcraftSession(content, restore),
+    TourcraftSession.create(content, restore),
   load: fetch => loadTourcraftContent(fetch, requiredBytes),
   panelViewModel: tourcraftPanelView,
   slug: DION_TITLE,

@@ -38,8 +38,8 @@ class DoorSession extends TourcraftSession {
 }
 
 // Eight substeps a frame at the fixed 11-VBL frame.
-test('opens a keyless two-leaf door in its box, latches a substep late, and closes outside it', () => {
-  const session = new DoorSession(content);
+test('opens a keyless two-leaf door in its box, latches a substep late, and closes outside it', async () => {
+  const session = await DoorSession.create(content);
   // Cell $31's slot $250: leaves X −80..80, box X −100..100, Z 400..1100.
   session.standAt(0x31, 0, 1000);
   frames(session);
@@ -57,8 +57,8 @@ test('opens a keyless two-leaf door in its box, latches a substep late, and clos
   expect(session.door(0x2_50)).toEqual({ latch: 'shut', openUnits: 0 });
 });
 
-test('latches a single leaf on arrival when its high edge falls open', () => {
-  const session = new DoorSession(content);
+test('latches a single leaf on arrival when its high edge falls open', async () => {
+  const session = await DoorSession.create(content);
   // Cell $03's slot $24C: control $4000, leaf X −680..−520, box X −800..−400, Z 2000..2800.
   session.standAt(0x03, -600, 2400);
   frames(session, 18);
@@ -67,8 +67,8 @@ test('latches a single leaf on arrival when its high edge falls open', () => {
   expect(session.door(0x2_4c)).toEqual({ latch: 'open', openUnits: 152 });
 });
 
-test('keeps the prison door shut without DOOR KEY A', () => {
-  const session = new DoorSession(content);
+test('keeps the prison door shut without DOOR KEY A', async () => {
+  const session = await DoorSession.create(content);
   session.standAt(0x62, 0, 0);
   frames(session, 4);
   expect(session.door(0x2_54)).toBeUndefined();

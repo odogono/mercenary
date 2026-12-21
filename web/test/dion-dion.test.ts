@@ -108,9 +108,9 @@ class DionBodySession extends TourcraftSession {
 }
 
 /// A Save through the codec, restored as a Load would.
-const restore = (s: TourcraftSession) => {
+const restore = async (s: TourcraftSession) => {
   s.deliverEvents(() => true);
-  return new DionBodySession(
+  return DionBodySession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -127,8 +127,8 @@ const buses = (s: TourcraftSession) =>
     z: b.position[2]
   }));
 
-test('the recorded route lands the EAGLE on DION, 424 cells west of the original, with DION EAST bound', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on DION, 424 cells west of the original, with DION EAST bound', async () => {
+  const s = await TourcraftSession.create(content);
   const { boarded, landingFrame, landingSystem, trace } = DION_ROUTE;
   const aboard = (word: number) => (w: number, given: number) =>
     given >= boarded && w === word;
@@ -145,7 +145,7 @@ test('the recorded route lands the EAGLE on DION, 424 cells west of the original
   const [lx, ly, lz] = trace.get(landingFrame)!;
   expect(s.snapshot.eye).toEqual([(lx - DION_CADENCE_SHIFT) >>> 0, ly, lz]);
   expect(flight.priorPose).toEqual(s.snapshot.eye);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
     given = replayRoute(s, aboard(word), given, DION_ROUTE);
     // DION turns 2,302 a tick: under ADR 0058 Dion is 3,018 ticks ahead, shifting X 424 cells
@@ -165,7 +165,7 @@ test('the recorded route lands the EAGLE on DION, 424 cells west of the original
   expect(s.snapshot.tourcraft!.buses!.group).toBe(DION_EAST);
   expect(s.snapshot.tourcraft!.buses!.buses).toHaveLength(1);
   expect(tourcraftWhere(s)).toMatch(/^DION .* · EAGLE$/);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
 /// #1291: Mercenary III keeps its Selected Island (`$6F52`) while the island-local cell stays in
@@ -204,8 +204,8 @@ const selectionPaths = (
 ).observations;
 const LAND_SEA = { core: 0, land: 1, sea: 0xff_ff } as const;
 
-const landedOnDion = () => {
-  const s = new DionBodySession(content);
+const landedOnDion = async () => {
+  const s = await DionBodySession.create(content);
   const { boarded, landingFrame } = DION_ROUTE;
   replayRoute(
     s,
@@ -219,8 +219,8 @@ const landedOnDion = () => {
 
 test.each(selectionPaths.map(o => [o.id, o.path] as const))(
   'the craft holds the Selected Island the original held along %s (#1291)',
-  (_, path) => {
-    const s = landedOnDion();
+  async (_, path) => {
+    const s = await landedOnDion();
     for (const step of path) {
       const [x, z] = step.settled.body;
       s.moveCraft(Math.round(x * 65_536), Math.round(z * 65_536));
@@ -258,7 +258,7 @@ test.each(selectionPaths.map(o => [o.id, o.path] as const))(
       );
     }
     // The Save carries it, as the original's Load restores `$6F52` without searching.
-    const resumed = restore(s);
+    const resumed = await restore(s);
     expect(resumed.snapshot).toEqual(s.snapshot);
     frames(s);
     frames(resumed);
@@ -266,8 +266,8 @@ test.each(selectionPaths.map(o => [o.id, o.path] as const))(
   }
 );
 
-test('all three DION islands, their buses and passengers, console switch, and TRANSPORTER a (72) bind cleanly', () => {
-  const s = new DionBodySession(content);
+test('all three DION islands, their buses and passengers, console switch, and TRANSPORTER a (72) bind cleanly', async () => {
+  const s = await DionBodySession.create(content);
   frames(s);
   const host: DionConsoleHost = {
     persistence: {
@@ -296,7 +296,7 @@ test('all three DION islands, their buses and passengers, console switch, and TR
 
   // Verify each of DION's three islands binds its buses (model 319) and passenger rows,
   // and that moving buses advance and survive Save/Resume identically.
-  const verifyIslandServices = (
+  const verifyIslandServices = async (
     group: number,
     expectedBuses: number,
     expectedPassengers: number
@@ -328,7 +328,7 @@ test('all three DION islands, their buses and passengers, console switch, and TR
     const before = buses(s);
     frames(s, 40);
     expect(buses(s)).not.toEqual(before);
-    const resumed = restore(s);
+    const resumed = await restore(s);
     expect(resumed.snapshot).toEqual(s.snapshot);
     frames(s, 40);
     frames(resumed, 40);
@@ -336,7 +336,7 @@ test('all three DION islands, their buses and passengers, console switch, and TR
   };
 
   // BIRMINGHAM ISLAND (group 2): 9 buses, 2 passenger rows.
-  verifyIslandServices(BIRMINGHAM_ISLAND, 9, 2);
+  await verifyIslandServices(BIRMINGHAM_ISLAND, 9, 2);
 
   // DION NORTH (group 27): 1 bus, 1 passenger row.
   expect(run(`goto object ${EXPLOSIVE_2}`)).toEqual([
@@ -344,12 +344,12 @@ test('all three DION islands, their buses and passengers, console switch, and TR
   ]);
   expect(s.snapshot.cell).toBe(0x25);
   expect(tourcraftWhere(s)).toBe('DION 5-2');
-  verifyIslandServices(DION_NORTH, 1, 1);
+  await verifyIslandServices(DION_NORTH, 1, 1);
 
   // DION EAST (group 28): origin (3316, 1298); 1 bus, 1 passenger row.
   s.standFor(3316 << 16, 1298 << 16, 0);
   frames(s);
-  verifyIslandServices(DION_EAST, 1, 1);
+  await verifyIslandServices(DION_EAST, 1, 1);
 
   // TRANSPORTER a (slot 72, VERDANT PARTY HQ 2:E3 Floor 2) in the live Transporter Ring.
   expect(s.placeAtObject(TRANSPORTER_METIS).kind).toBe('placed');
@@ -370,8 +370,8 @@ test('all three DION islands, their buses and passengers, console switch, and TR
   expect(s.inTransporter).toBe(true);
 });
 
-test('Chapter 8 Trading Posts open keyless and sell EXPLOSIVE 81, EXPLOSIVE 75 and JULES TROPHY 129 at exact rates', () => {
-  const s = new DionBodySession(content);
+test('Chapter 8 Trading Posts open keyless and sell EXPLOSIVE 81, EXPLOSIVE 75 and JULES TROPHY 129 at exact rates', async () => {
+  const s = await DionBodySession.create(content);
   frames(s);
   expect(s.switchToBody('dion')).toEqual({
     body: 'DION',
@@ -490,11 +490,11 @@ test('Chapter 8 Trading Posts open keyless and sell EXPLOSIVE 81, EXPLOSIVE 75 a
     }
     expect(s.snapshot.tourcraft!.carry.stack[0]).toBe(TAXICARD);
     expect(s.snapshot.tourcraft!.pawn.price).toBe(sellTaxicard);
-    expect(restore(s).snapshot).toEqual(s.snapshot);
+    expect((await restore(s)).snapshot).toEqual(s.snapshot);
   }
 });
 
-test('placeAtObject reaches upper-Floor residents across all three DION islands from another Body', () => {
+test('placeAtObject reaches upper-Floor residents across all three DION islands from another Body', async () => {
   // Jumping from METIS directly to upper-Floor residents on BIRMINGHAM ISLAND (group 2)
   // and DION NORTH (group 27) must resolve Floor height from that island's workspace.
   for (const [slot, group, cell, floor] of [
@@ -503,7 +503,7 @@ test('placeAtObject reaches upper-Floor residents across all three DION islands 
     [EXPLOSIVE_NORTH_BAR, DION_NORTH, 0x17, 10],
     [SUPERPERSON_SUIT, BIRMINGHAM_ISLAND, 0x09, 1]
   ] as const) {
-    const s = new DionBodySession(content);
+    const s = await DionBodySession.create(content);
     frames(s);
     expect(s.placeAtObject(slot)).toMatchObject({
       body: 'DION',
@@ -521,7 +521,7 @@ test('placeAtObject reaches upper-Floor residents across all three DION islands 
   // DION EAST (group 28)'s four original residents sit on Floor 0, while cell `28:17` has
   // Floor 10; place a test resident on `28:17` Floor 10 so `placeAtObject` also exercises
   // the third workspace's upper-Floor height lookup from METIS.
-  const east = new DionBodySession(content);
+  const east = await DionBodySession.create(content);
   frames(east);
   const eastResidents = east.snapshot.tourcraft!.residents.map(r =>
     r.slot === 188
@@ -559,8 +559,8 @@ test('placeAtObject reaches upper-Floor residents across all three DION islands 
   expect(east.snapshot.eye[1]).toBeGreaterThan(63);
 });
 
-test('DION’s breathable atmosphere, sky, 5-Body draw list and three island palettes match in Authentic and Enhanced', () => {
-  const s = new DionBodySession(content);
+test('DION’s breathable atmosphere, sky, 5-Body draw list and three island palettes match in Authentic and Enhanced', async () => {
+  const s = await DionBodySession.create(content);
   frames(s);
   expect(s.switchToBody('dion')).toEqual({
     body: 'DION',
@@ -662,8 +662,8 @@ test('DION’s breathable atmosphere, sky, 5-Body draw list and three island pal
   }
 });
 
-test('captureDionParts skips malformed unreferenced detail records while preserving valid fallback detail (METIS 3:04 detail 56 record 17)', () => {
-  const s = new DionBodySession(content);
+test('captureDionParts skips malformed unreferenced detail records while preserving valid fallback detail (METIS 3:04 detail 56 record 17)', async () => {
+  const s = await DionBodySession.create(content);
   frames(s);
   s.standFor(165_879_616, 69_893_394, 0);
   frames(s);

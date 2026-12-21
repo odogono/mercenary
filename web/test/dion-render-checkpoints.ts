@@ -14,7 +14,7 @@ import { taxiRide } from './tourcraft-journey.ts';
 export const dionRenderCheckpoints = async function* () {
   const content = await loadTestTourcraftContent();
   for (const spaceport of [false, true]) {
-    const session = new TourcraftSession(content);
+    const session = await TourcraftSession.create(content);
     for (const name of [
       'opening',
       'reveal',

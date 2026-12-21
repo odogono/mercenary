@@ -117,7 +117,7 @@ The slowest simulation Step across all five runs took 3.7 ms on the baseline and
 
 Split [#1358](https://github.com/odogono/mercenary/issues/1358) into two independently verifiable changes. First deliver [#1363](https://github.com/odogono/mercenary/issues/1363) under [ADR 0106](../adr/0106-replace-damocles-gameplay-sessions-atomically.md). Replace direct construction throughout play, tests, tools and benchmarks with asynchronous factories. Open the World asynchronously and keep play synchronous once ready. Preserve [Atlas Travel](../adr/0050-travel-from-a-sessionless-atlas.md), including the durable Session Resume write before the Atlas moves its marker. Verify the lifecycle before moving Resident state.
 
-Reuse the [replacement coordinator](../../web/src/shell/replacement.ts) and move its cleanup reporting out of Targ. Allow the shared Title interface to accept synchronous or asynchronous creation. Keep Mercenary III synchronous until [#1359](https://github.com/odogono/mercenary/issues/1359). Report Load success to the menu and Shell Console only after installation.
+Reuse the [replacement coordinator](../../web/src/shell/replacement.ts) and move its cleanup reporting out of Targ. Allow the shared Title interface to accept synchronous or asynchronous creation. Mercenary III adopts asynchronous creation in [#1366](https://github.com/odogono/mercenary/issues/1366). Report Load success to the menu and Shell Console only after installation.
 
 In #1358 create one persistent Resident per Catalogue instance with handling data (241 in the current payload). Key each by instance ID, including unplaced objects and reusable pool slots. Keep fixed scenery in the Catalogue and preserve its removal records when a Body is destroyed. Move Object Residence, removal, the Carried Stack, the BRIEFCASE Store and Pending BRIEFCASE Drop into the World. Keep Occupancy, trading, hazards, explosives, Transporters and campaign progression with their existing owners and coordinate compound operations across them.
 
@@ -193,6 +193,63 @@ The [Resident tests](../../web/test/damocles-take-drop.test.ts) exercise both al
 On 20–21 December, 46 of 47 Damocles playthroughs passed together. The Unbroken Run landed on Snow Island without binding the Sorting Office at step 2.2. Repeating it alone from New Game with unchanged code and checks passed all 23 steps through destruction of ICARUS. The combined 45 recorded chapters matched all 123 [ledger outcomes](../research/damocles-solution-playthrough-ledger.json) with no page errors. The two space steering tests passed separately within the same suite. The first landing failure remains unexplained.
 
 For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 27 minutes of active agent work for implementation, testing and verification notes, excluding design discussion and review. Unattended runs overlapped other work. Allow about four minutes per full check, four minutes for five benchmark pairs, 17 minutes per development browser pass, 2.8 hours for the playthrough suite and 37 minutes for the Unbroken Run retry. An earlier playthrough run stopped after ten minutes to include the compound destruction changes.
+
+### Mercenary III Resident migration
+
+Split [#1359](https://github.com/odogono/mercenary/issues/1359) into two independently playable changes. Deliver asynchronous session construction and atomic replacement in a separate PR for [#1366](https://github.com/odogono/mercenary/issues/1366) under [ADR 0107](../adr/0107-replace-mercenary-iii-gameplay-sessions-atomically.md). Then migrate Resident state. Preserve the [frame cadence](../adr/0058-run-mercenary-iii-at-50-hz-with-a-confirmed-fixed-frame-cadence.md) at 50 ticks per second, with eleven ticks per frame except for the four-tick EAGLE frames.
+
+Give each of the 232 persistent Residents in the current playable export one entity for the Gameplay Session. Follow [the opening records](../../web/src/dion/tourcraftState.ts) in slot order, excluding slots 50–63. Keep each slot across model replacement, a missing model, temporary removal and Body changes. Leave transient Encounter actors and Effect Slots for Phase 5.
+
+Keep Object Residence, the Held Bit, Carried Stack order and BRIEFCASE Store order independently readable. A Body offset of `0x78` alone cannot establish possession. An occupied EAGLE and unplaced objects can also have that value. DOOR KEY A can be held outside both lists after the VESTA election. Retain the [shared sequel rules](../adr/0075-port-dion-object-interaction-by-rule-not-by-admitted-object.md) and Mercenary III’s own staging and effects. Dropping the BRIEFCASE with more than ten Residents splits the stack immediately in Mercenary III. Pending BRIEFCASE Drop belongs to Damocles.
+
+Route every Resident write through the World, including those initiated by scripts, explosives, pawn transactions, craft and passenger services. Keep movement, Occupancy, economics, combat, service scheduling and campaign decisions with their current owners. Coordinate compound operations across those boundaries under [ADR 0103](../adr/0103-adopt-odgn-ecs-across-the-titles.md).
+
+#### Mercenary III state ownership
+
+Preserve the exact saved placements of carried and stored Residents. Take, Drop and rotation stage objects in VOID according to [the existing rules](../../web/src/dion/carry.ts). Detonating a carried explosive can remove it without restaging the remaining objects. Restoring a Save must preserve those positions until an operation stages them again. Derive capacity and the inventory gauge from the active stack. Preserve the displayed label, incoming label and signed scroll independently.
+
+Movement systems continue to decide the positions of buses, taxis and craft. Commit the resulting Resident placements in the same operation and read placement from the World. Keep service and flight state needed to advance movement. Project any repeated fields required by the current Save format and retain its consistency checks.
+
+A pawn Sale credits the player and registers the offered slot before attempting placement. A refused placement preserves the completed Sale and cannot pay twice. Commit a Purchase debit and acquisition together. Preserve the order of messages, gauge changes, pickup scripts, panel closure and sound in [the session](../../web/src/dion/tourcraftSession.ts).
+
+#### Mercenary III compatibility and selection
+
+Use ordered World-local entity references for the Carried Stack and BRIEFCASE Store. Project stable slot numbers in list order into snapshots and keep the Resident records in opening order. Keep the current Save schema. In [the decoder](../../web/src/dion/tourcraftRestore.ts), require each slot in either list to identify a persistent Resident. For the current export, slots 50–63 have no such Resident. Refuse the whole record with an explanation identifying the list and slot. Preserve the active session and the stored record.
+
+Keep the existing checks for duplicate references, capacity, gauge and Held Bits, including the VESTA exception. Preserve otherwise accepted states that can be represented, including oversized lists and a BRIEFCASE stored inside itself. Take tests capacity by equality. Leave broader validation changes to a separate investigation.
+
+Later reads in the same Step see committed changes immediately. Keyboard and pointer Take still use the preceding frame’s candidate. Preserve it on restoration and refresh it only at the existing selection points. Keep the current Floor filter for interiors and slot zero followed by descending exterior slots for drawing. Allocation order must affect neither selection nor drawing.
+
+#### Mercenary III verification gates
+
+Verify each PR against its parent. Check manual Saves, Session Resume and browser delivery in development and under the Published Site base path. Record active engineering effort separately from unattended runs.
+
+- **Lifecycle prerequisite (#1366)** — Exercise boot, Load, New Game, failed preparation, overlapping requests, ownership loss and reacquisition, protected records and audio recovery. Verify cleanup of abandoned and retired Worlds. Measure startup, replacement latency and retained memory.
+- **#1359** — Run the unchanged [METIS and VESTA fixtures](#phase-2-baseline) with both allocation orders. Compare the first restored frame and subsequent play, including the label, gauge, sound writes and NorthTalk continuation. Test model replacement, cross-Body placement, pawn transactions, malformed references and preservation of unusual accepted records. Inject failures between writes and verify rollback, effect order and protection of the last good checkpoint.
+
+Run all 18 Mercenary III playthroughs together on almere and compare all 48 recorded step identities and outcomes. Mercenary III currently has no Unbroken Run. Measure ordinary Take and Drop separately from bulk placement and restoration. Apply the [Phase 1 performance criteria](ecs-site-ledger-verification.md), including investigation of sustained increases above 10%. Reserve the cross-title comparison and revised estimate for [#1360](https://github.com/odogono/mercenary/issues/1360).
+
+#### Mercenary III lifecycle measurements, 21 December 2026
+
+Compare `46e791aa` and #1366 in five alternating pairs, baseline first, on the same Apple M5 and Chromium build as the Targ measurements. Copy [the benchmark](../../web/e2e/ecs-benchmark.ts) and [its driver](../../web/e2e/ecs-benchmark.bench.ts) into a temporary export of the baseline. Run `PORT=<free> bun run bench:ecs --grep ' (dion|dion-replacement|Dion startup)$'` from each revision’s `web/`. Values are milliseconds, taking the median of five single observations or five run medians. No pair increased by more than 10% for the measures below.
+
+| Work | Baseline | #1366 |
+| --- | ---: | ---: |
+| Navigation to ready frame | 590.5 | 598.1 |
+| Initial construction after content load | 67.7 | 68.5 |
+| New Game candidate | 49.5 | 49.8 |
+| Load candidate | 66.3 | 66.6 |
+| Walk and turn Step | 0.025 | 0.025 |
+| Save capture | 1.550 | 1.588 |
+| Save restoration | 57.94 | 58.50 |
+
+The cached Session Snapshot read was below timer resolution at the median. The slowest individual Step on #1366 took 0.8 ms. The median within-run p95 for New Game went from 51.8 to 54.4 ms and for Load from 70.4 to 72.0 ms. Each run alternated 25 fresh and 25 restored sessions after loading content. Candidate times exclude storage, presentation and garbage collection.
+
+The median live JavaScript heap after 50 replacements rose from 29.37 to 29.46 MB. From replacement 20 to 50 it grew by about 0.20 MB on both revisions. The largest sample with both sessions live rose from 35.20 to 35.29 MB. These measurements exclude browser process memory.
+
+The six [replacement tests](../../web/e2e/dion-replacement.e2e.ts) cover delayed and overlapping requests, ownership loss and reacquisition, takeover recovery, first-frame failure, audio reset and page exit. All 44 development browser tests selected for Mercenary III and ECS delivery passed, including the six [recorded flights](../../web/e2e/dion-eris-route.e2e.ts) on almere and all 33 Save and Session Resume checkpoints. All 15 Published Site tests passed. The full check on almere passed 3,816 unit tests and 14 tool tests. Six Blender tests were skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally.
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 13 minutes of active agent work on implementation, tests and verification notes, excluding design discussion and review. Each full check took about four minutes unattended, the five benchmark pairs took about 90 seconds and the recorded flights took 3.4 minutes. Some runs overlapped other work.
 
 ## First production change
 

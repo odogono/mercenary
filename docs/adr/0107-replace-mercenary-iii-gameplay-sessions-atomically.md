@@ -1,0 +1,7 @@
+# Replace Mercenary III Gameplay Sessions atomically
+
+Under [#1366](https://github.com/odogono/mercenary/issues/1366), Mercenary III will open one in-memory World asynchronously for each Gameplay Session before moving Residents into it under [#1359](https://github.com/odogono/mercenary/issues/1359). Reuse the [replacement coordinator](../../web/src/shell/replacement.ts) for Load, New Game and takeover, accepting the temporary cost of two Worlds so a failed replacement can preserve the current session and its checkpoint. Once ready, the session keeps commands, simulation, reactions and snapshot capture synchronous under [ADR 0103](0103-adopt-odgn-ecs-across-the-titles.md).
+
+Pause simulation, gameplay input, audio delivery and checkpoint writes while preparing the candidate and its first frame. Reject overlap even if the menu closes. Ownership loss or page exit invalidates an in-flight request. Only an installed session can report success or supply the new audio state. On a failed Load or New Game, recover the previous session and its audio without consuming pending sound writes. Close abandoned candidates and retire the old World after a successful swap.
+
+On takeover, distinguish an invalid or unreadable Session Resume from a failure to construct the World. For a record error, retain ownership, protect the record from writes and offer Load or New Game. For a construction failure, release ownership so takeover can be retried. Preserve the [Save and Session Resume recovery contract](0073-drop-pre-release-prototype-save-migration.md).

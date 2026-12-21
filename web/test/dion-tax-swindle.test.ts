@@ -282,29 +282,29 @@ const drainIdle = (s: TourcraftSession, maxFrames = 400): string[] => {
   return seen;
 };
 
-const roundTrip = (s: TaxSwindleSession): TaxSwindleSession => {
+const roundTrip = async (s: TaxSwindleSession): Promise<TaxSwindleSession> => {
   const encoded = encodeTourcraftRecord(
     content,
     s.captureResume(),
     tourcraftWhere(s)
   );
   const decoded = decodeTourcraftRecord(encoded, content);
-  return new TaxSwindleSession(content, decoded.snapshot);
+  return TaxSwindleSession.create(content, decoded.snapshot);
 };
 
-const idleBaseResume = (() => {
-  const s = new TaxSwindleSession(content);
+const idleBaseResume = await (async () => {
+  const s = await TaxSwindleSession.create(content);
   drainIdle(s, 6000);
   expect(narrativeOf(s).flags[6]).toBe(false);
   return s.captureResume();
 })();
 
-const idleSession = (): TaxSwindleSession =>
-  new TaxSwindleSession(content, structuredClone(idleBaseResume));
+const idleSession = async (): Promise<TaxSwindleSession> =>
+  TaxSwindleSession.create(content, structuredClone(idleBaseResume));
 
 describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)', () => {
-  test('1. LOGOS Body landing, TRANSPORTER a (69), LAND DEED (138), island services, and Script $8A encounter $CF', () => {
-    const s = idleSession();
+  test('1. LOGOS Body landing, TRANSPORTER a (69), LAND DEED (138), island services, and Script $8A encounter $CF', async () => {
+    const s = await idleSession();
     // Switch to LOGOS (body-17, offset $44, group 8).
     const switched = s.switchToBody('LOGOS');
     expect(switched).toEqual({ body: 'LOGOS', kind: 'switched' });
@@ -349,7 +349,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(s.snapshot.tourcraft!.encounter.request).toBe(1);
 
     // Save/Resume preserves programme 48 cleanly.
-    const resumed = roundTrip(s);
+    const resumed = await roundTrip(s);
     expect(resumed.snapshot.tourcraft!.encounter.programme).toBe(48);
 
     // Destroy both passive craft (`$51130..$51158`): decrements `pairBytes[48]` (`2 -> 1 -> 0`)
@@ -381,13 +381,13 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(activeHostileCraftCount(resumed.snapshot.tourcraft!.encounter)).toBe(
       2
     );
-    const resumedHostile = roundTrip(resumed);
+    const resumedHostile = await roundTrip(resumed);
     expect(resumedHostile.snapshot.tourcraft!.encounter.programme).toBe(48);
     expect(resumedHostile.snapshot.tourcraft!.encounter.request).toBe(0xfe);
   });
 
-  test('2a. Instant Prison ($6EDE): coordinate-window refusal, missing title ($17), missing permission ($18), and legal build with Save/Resume + DOOR KEY H (37)', () => {
-    const s = idleSession();
+  test('2a. Instant Prison ($6EDE): coordinate-window refusal, missing title ($17), missing permission ($18), and legal build with Save/Resume + DOOR KEY H (37)', async () => {
+    const s = await idleSession();
     // Carry LAND DEED (138), INSTANT PRISON (213), and DOOR KEY H (37).
     s.giveObject(138);
     s.giveObject(213);
@@ -478,7 +478,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
 
     // Save/Resume mid-countdown and continue to completion!
     const midTimer = s.snapshot.tourcraft!.instantPrisonTimer;
-    const resumed = roundTrip(s);
+    const resumed = await roundTrip(s);
     expect(resumed.snapshot.tourcraft!.instantPrisonTimer).toBe(midTimer);
 
     // Advance remaining passes until countdown finishes, checking one tick at a time once
@@ -539,8 +539,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(resumed.hasDoorKey((builtCell.key >> 1) + 0x1d)).toBe(true);
   });
 
-  test('2b. Instant Prison ($6EDE): RED TAPE (126) bypasses both flag $0B and flag $0C and removes 8:$32 even if reordered', () => {
-    const s = idleSession();
+  test('2b. Instant Prison ($6EDE): RED TAPE (126) bypasses both flag $0B and flag $0C and removes 8:$32 even if reordered', async () => {
+    const s = await idleSession();
     s.giveObject(126); // RED TAPE
     s.giveObject(213); // INSTANT PRISON
     // Reorder structureDamage so `8:$32` is no longer entry 0; completion must still remove `8:$32`.
@@ -560,8 +560,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     ]);
   });
 
-  test('3. Exchequer deputisation (Script $9F with P C BIL REPORT 188 -> flag $18) & P C BIL HQ keys 31+32 -> Take PCB SEATED (218, Script $73)', () => {
-    const s = idleSession();
+  test('3. Exchequer deputisation (Script $9F with P C BIL REPORT 188 -> flag $18) & P C BIL HQ keys 31+32 -> Take PCB SEATED (218, Script $73)', async () => {
+    const s = await idleSession();
     s.giveObject(188); // P C BIL REPORT ("Mr Hoover's portfolio")
     s.setCash('000010000000'); // 10M IGC for 6M back-tax fall-through
     expect(narrativeOf(s).flags[FLAG_DEPUTISED]).toBe(false);
@@ -586,8 +586,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(s.snapshot.tourcraft!.carry.stack).toContain(218);
   });
 
-  test('4a. Script $78 silent return when Bil (218) is NOT in LOGOS 8:$32 Floor 0 Region 1', () => {
-    const s = idleSession();
+  test('4a. Script $78 silent return when Bil (218) is NOT in LOGOS 8:$32 Floor 0 Region 1', async () => {
+    const s = await idleSession();
     s.switchToBody('LOGOS');
     s.placeBilInPrison(false);
     s.setFlags({
@@ -603,8 +603,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(narrativeOf(s).flags[FLAG_TAX_SWINDLE]).toBe(false);
   });
 
-  test('4b. Script $78 failure branch (flag $18 == false): authentic flag $16 quirk, 3,000-tick LAWYERS FREE BIL, -12% poll, model_swap_b, Save/Resume', () => {
-    const s = idleSession();
+  test('4b. Script $78 failure branch (flag $18 == false): authentic flag $16 quirk, 3,000-tick LAWYERS FREE BIL, -12% poll, model_swap_b, Save/Resume', async () => {
+    const s = await idleSession();
     s.switchToBody('LOGOS');
     s.placeBilInPrison(true);
     s.setPoll(50);
@@ -626,7 +626,7 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(s.hasTimedContinuation).toBe(true);
 
     // Save/Resume mid-wait during the 3,000-tick continuation.
-    const resumed = roundTrip(s);
+    const resumed = await roundTrip(s);
     expect(resumed.hasTimedContinuation).toBe(true);
 
     // Advance 3,000 ticks (~275 foot frames) + continuation playback.
@@ -651,8 +651,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(narrativeOf(resumed).flags[FLAG_TAX_SWINDLE]).toBe(false);
   });
 
-  test('4c. Script $78 win branch (flag $18 == true): Hero branch + slot 218 fixed bit 4 set', () => {
-    const s = idleSession();
+  test('4c. Script $78 win branch (flag $18 == true): Hero branch + slot 218 fixed bit 4 set', async () => {
+    const s = await idleSession();
     s.switchToBody('LOGOS');
     s.placeBilInPrison(true);
     s.setFlags({
@@ -680,8 +680,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(bil.state & 0x10).toBe(0x10);
   });
 
-  test('4d. Script $78 win branch (flag $18 == true): Candidate-default branch (flag $0A == true)', () => {
-    const s = idleSession();
+  test('4d. Script $78 win branch (flag $18 == true): Candidate-default branch (flag $0A == true)', async () => {
+    const s = await idleSession();
     s.switchToBody('LOGOS');
     s.placeBilInPrison(true);
     s.setFlags({
@@ -704,8 +704,8 @@ describe('Mercenary III LOGOS admission & Discredit / Tax Swindle ending (#1190)
     expect(narrativeOf(s).flags[FLAG_ELECTION_DECLARED]).toBe(true);
   });
 
-  test('5. End-to-end: open 8:$32 keyed door with DOOR KEY H (37), drop PCB SEATED (218) in Region 1, walk out to Region 3 -> Location Trigger fires Script $78', () => {
-    const s = idleSession();
+  test('5. End-to-end: open 8:$32 keyed door with DOOR KEY H (37), drop PCB SEATED (218) in Region 1, walk out to Region 3 -> Location Trigger fires Script $78', async () => {
+    const s = await idleSession();
     s.giveObject(126); // RED TAPE (fast build)
     s.giveObject(213); // INSTANT PRISON
     s.giveObject(37); // DOOR KEY H (key 16 -> 8:$32 prison door)

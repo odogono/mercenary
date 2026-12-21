@@ -63,10 +63,10 @@ const points: readonly (readonly [number, number, number])[] = [
 ];
 
 describe("the shared planner's Pose of a Dion camera", () => {
-  test('turns a level camera onto the same view', () => {
+  test('turns a level camera onto the same view', async () => {
     for (const heading of [0, 1, 255, 256, 511, 700, 1023]) {
       const { cameraAngles, ...level } = dionWalkerFrameState(
-        new TourcraftSession(tourcraft).snapshot
+        (await TourcraftSession.create(tourcraft)).snapshot
       );
       void cameraAngles;
       const state = { ...level, heading };
@@ -79,8 +79,10 @@ describe("the shared planner's Pose of a Dion camera", () => {
     }
   });
 
-  test('turns a pitched and banked camera onto the same view', () => {
-    const base = dionWalkerFrameState(new TourcraftSession(tourcraft).snapshot);
+  test('turns a pitched and banked camera onto the same view', async () => {
+    const base = dionWalkerFrameState(
+      (await TourcraftSession.create(tourcraft)).snapshot
+    );
     for (const [roll, pitch, yaw] of [
       [0, 40, 300],
       [60, 0, 10],
@@ -136,8 +138,8 @@ describe('the Dion Enhanced scene', () => {
     expect(count).toBe(18);
   });
 
-  test('draws the opening TOURCRAFT frame with its structure, residents and sky', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('draws the opening TOURCRAFT frame with its structure, residents and sky', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const scene = session.enhancedScene();
     expect(scene.structure).not.toBeNull();
     expect(scene.surface.placements.some(p => p.kind === 'structure')).toBe(
@@ -160,8 +162,8 @@ describe('the Dion Enhanced scene', () => {
 });
 
 describe('Haze (ADR 0088)', () => {
-  test('the opening Body keeps its recovered Atmosphere, with its authored thickness', () => {
-    const scene = new TourcraftSession(tourcraft).enhancedScene();
+  test('the opening Body keeps its recovered Atmosphere, with its authored thickness', async () => {
+    const scene = (await TourcraftSession.create(tourcraft)).enhancedScene();
     const body = tourcraft.system.bodies.find(
       item => scene.pose.body === `dion-${item.offset}`
     );
@@ -208,7 +210,7 @@ describe('view-fixed models', () => {
     expect(riding).toBeGreaterThan(0);
   });
 
-  test('the TOURCRAFT cab holds to the craft while the passenger looks round it', () => {
+  test('the TOURCRAFT cab holds to the craft while the passenger looks round it', async () => {
     // Synthetic admission (ADR 0075): stand at the TOURCRAFT and board it.
     class Seed extends TourcraftSession {
       boardTourcraft() {
@@ -226,7 +228,7 @@ describe('view-fixed models', () => {
         this.press('board');
       }
     }
-    const session = new Seed(tourcraft);
+    const session = await Seed.create(tourcraft);
     session.boardTourcraft();
     session.advance(1);
     const cab = () => {
@@ -313,8 +315,8 @@ describe('Dion residents through the shared chooser', () => {
     expect(flashing).toBeGreaterThan(0);
   });
 
-  test('picks the form Dion’s own rules draw along the TOURCRAFT journey', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('picks the form Dion’s own rules draw along the TOURCRAFT journey', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     let compared = 0;
     let articulated = 0;
     const check = () => {
@@ -350,7 +352,7 @@ describe('Dion residents through the shared chooser', () => {
     check();
     boardOpeningTaxi(session as never);
     let n = 0;
-    continueTourcraft(session, () => {
+    await continueTourcraft(session, () => {
       n += 1;
       if (n % 150 === 0) {
         check();
@@ -362,8 +364,8 @@ describe('Dion residents through the shared chooser', () => {
 });
 
 describe('the Dion Enhanced scene’s named gaps (#818)', () => {
-  test('no TOURCRAFT frame along the journey names a gap', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('no TOURCRAFT frame along the journey names a gap', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const gaps = new Set<string>();
     const look = () => {
       session.drainSound();
@@ -375,7 +377,7 @@ describe('the Dion Enhanced scene’s named gaps (#818)', () => {
     boardOpeningTaxi(session as never);
     look();
     let n = 0;
-    continueTourcraft(session, () => {
+    await continueTourcraft(session, () => {
       n += 1;
       if (n % 150 === 0) {
         look();

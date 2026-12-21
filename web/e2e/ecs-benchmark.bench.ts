@@ -82,7 +82,11 @@ for (const title of ['targ', 'damocles', 'dion']) {
   });
 }
 
-for (const title of ['replacement', 'damocles-replacement']) {
+for (const title of [
+  'replacement',
+  'damocles-replacement',
+  'dion-replacement'
+]) {
   test(title, async ({ page }) => {
     const client = await page.context().newCDPSession(page);
     const heap = async () => {
@@ -140,29 +144,31 @@ for (const title of ['replacement', 'damocles-replacement']) {
     );
   });
 }
-test('Damocles startup', async ({ page }) => {
-  await page.addInitScript(() => {
-    const observer = new MutationObserver(() => {
-      if (document.querySelector('#frame[data-state="ready"]')) {
-        performance.mark('openingReady');
-        observer.disconnect();
-      }
+for (const [title, path] of [
+  ['Damocles startup', '/damocles'],
+  ['Dion startup', '/dion']
+] as const) {
+  test(title, async ({ page }) => {
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (document.querySelector('canvas[data-state="ready"]')) {
+          performance.mark('openingReady');
+          observer.disconnect();
+        }
+      });
+      observer.observe(document, {
+        attributeFilter: ['data-state'],
+        subtree: true
+      });
     });
-    observer.observe(document, {
-      attributeFilter: ['data-state'],
-      subtree: true
-    });
+    await page.goto(path);
+    await expect(page.locator('canvas[data-state="ready"]')).toHaveCount(1);
+    const coldMs = await page.evaluate(
+      () => performance.getEntriesByName('openingReady')[0]!.startTime
+    );
+    process.stdout.write(JSON.stringify({ coldMs, title }) + '\n');
   });
-  await page.goto('/damocles');
-  await expect(page.locator('#frame')).toHaveAttribute('data-state', 'ready');
-  const coldMs = await page.evaluate(
-    () => performance.getEntriesByName('openingReady')[0]!.startTime
-  );
-  process.stdout.write(
-    JSON.stringify({ coldMs, title: 'Damocles startup' }) + '\n'
-  );
-});
-
+}
 test('interactive Targ loading', async ({ page }) => {
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {

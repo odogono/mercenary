@@ -123,12 +123,12 @@ describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () =
     expect(floorCount(55, 0x21)).toBe(3);
   });
 
-  test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', () => {
-    assertBodiesSwitchRenderAndSave(content, BATCH_3_BODIES);
+  test('each Body switches cleanly via Dion Console, renders Authentic & Enhanced, and survives Save/Resume', async () => {
+    await assertBodiesSwitchRenderAndSave(content, BATCH_3_BODIES);
   });
 
-  test('MUSEUM GUIDE (112 on CRONUS) can be taken and opened as document 12', () => {
-    const session = new TourcraftSession(content);
+  test('MUSEUM GUIDE (112 on CRONUS) can be taken and opened as document 12', async () => {
+    const session = await TourcraftSession.create(content);
     frames(session);
     const placed = session.placeAtObject(112);
     expect(placed).toEqual({ body: 'CRONUS', kind: 'placed', slot: 112 });
@@ -153,8 +153,8 @@ describe('Map 5 Batch 3 — ICARUS, ATROPOS, CRONUS, SOLON, THEON (#1227)', () =
     expect(session.snapshot.narrative.message.text).toContain('WE REGRET');
   });
 
-  test('ANTIGRAV (158 on THEON) can be taken and bypasses TOO HEAVY Take refusal', () => {
-    const session = new TourcraftSession(content);
+  test('ANTIGRAV (158 on THEON) can be taken and bypasses TOO HEAVY Take refusal', async () => {
+    const session = await TourcraftSession.create(content);
     frames(session);
 
     // Without ANTIGRAV, heavy TRANSPORTER a (slot 67 on METIS, state $20) is refused.

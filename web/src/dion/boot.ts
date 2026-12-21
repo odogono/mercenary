@@ -6,6 +6,7 @@ import {
   type WeatherState
 } from '../enhanced/weather.ts';
 import { IDLE } from '../gameCore/index.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import { installShellChrome } from '../shell/chrome.ts';
 import { FixedStepClock } from '../shell/clock.ts';
 import { storedConsoleHistory } from '../shell/consoleHistory.ts';
@@ -35,6 +36,7 @@ import {
   hazeScaleOf,
   titlePreferences
 } from '../shell/preferences.ts';
+import { SessionReplacement } from '../shell/replacement.ts';
 import { routeKey, routePad, type RouterState } from '../shell/router.ts';
 import { installSaveChooser } from '../shell/saveChooser.ts';
 import { installSettingsView } from '../shell/settingsView.ts';
@@ -134,15 +136,19 @@ const chrome = installShellChrome(surface, {
 /// The pointer's slack around the candidate in the Enhanced view, in CSS pixels, as Damocles's.
 const ENHANCED_HIT_SLOP = 12;
 
+const noop = (): void => {};
 let animation: number | undefined;
 let running = true;
+let retire = (): void => {
+  running = false;
+};
 let viewPresentation: ReturnType<typeof installDionPresentation> | undefined;
 
 const fail = (error: unknown): void => {
   if (!running) {
     return;
   }
-  running = false;
+  retire();
   if (animation !== undefined) {
     cancelAnimationFrame(animation);
   }
@@ -168,7 +174,7 @@ const requiredJson = async (pathname: string): Promise<PayloadDocument> => {
   }
 };
 
-try {
+const boot = async (): Promise<void> => {
   assertBrowserDocument(location.pathname, 'dion');
   document.documentElement.dataset['title'] = dionTitle.slug;
   let storage: Storage | undefined;
@@ -177,7 +183,20 @@ try {
   } catch {
     storage = undefined;
   }
+  let checkpointOnExit = noop;
+  window.addEventListener('pagehide', () => {
+    checkpointOnExit();
+    retire();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      location.reload();
+    }
+  });
   const promoted = await dionTitle.load(requiredJson);
+  if (!running) {
+    return;
+  }
   const content = promoted.legacy;
   const logo = dionLogoRgba(content.panel);
   chrome.showLogo(new ImageData(logo.data, logo.width, logo.height));
@@ -197,9 +216,9 @@ try {
   );
   // Mercenary III's own preferences (ADR 0063): its presentation, its audio and Extended
   // Controls, kept apart from Targ's and Damocles's.
-  let applyControlPreferences = (_changed: {
+  let applyControlPreferences: (changed: {
     readonly extendedControls: boolean;
-  }): void => {};
+  }) => void = noop;
   const preferences = createPreferences({
     location: titlePreferences(dionTitle.slug),
     onChange: changed => {
@@ -212,18 +231,48 @@ try {
   });
   audio.setMuted(preferences.current().audioMuted);
   audio.setVolume(preferences.current().audioVolume);
-  let handleOwnershipLost = (): void => {};
+  let handleOwnershipLost = noop;
   const ownership = createSessionOwnership({
     locks: navigator.locks,
     name: DION_STORAGE.lock,
     onLost: () => handleOwnershipLost()
   });
+  const replacement = new SessionReplacement();
+  let generation = 0;
+  let retireSession = noop;
+  let closeChannel = noop;
+  retire = () => {
+    if (!running) {
+      return;
+    }
+    running = false;
+    generation++;
+    replacement.invalidate();
+    ownership.release();
+    audio.dispose();
+    closeChannel();
+    retireSession();
+  };
   await ownership.claim();
-  const opened = readTourcraftSession(storage, promoted);
+  if (!running) {
+    ownership.release();
+    return;
+  }
+  const opened = await readTourcraftSession(storage, promoted);
+  if (!running) {
+    await opened.session.close().catch(reportWorldCleanupFailure);
+    return;
+  }
   let protectResume = opened.reason !== null;
   let session = opened.session;
+  retireSession = () => {
+    void session.close().catch(reportWorldCleanupFailure);
+  };
+  const available = () =>
+    running && !replacement.pending && ownership.mayAdvance();
+  const mayPlay = () => available() && !protectResume;
   applyControlPreferences = changed => {
-    if (!changed.extendedControls) {
+    if (mayPlay() && !changed.extendedControls) {
       session.recentreLook();
     }
   };
@@ -241,6 +290,9 @@ try {
   status.hidden = true;
 
   const act = (action: DionAction): void => {
+    if (!mayPlay()) {
+      return;
+    }
     session.press(action);
     checkpoint();
   };
@@ -333,6 +385,8 @@ try {
     surface
   });
   handleOwnershipLost = () => {
+    generation++;
+    replacement.invalidate();
     release();
     audio.suspend();
     shellConsole.close();
@@ -376,27 +430,72 @@ try {
     storage,
     typefaceKey: DION_STORAGE.typeface
   });
-  const resume = createTourcraftResumePersistence({
-    content: promoted,
-    onFailure: reason => notice(`Session Resume unavailable: ${reason}`),
-    session: () => session,
-    storage
-  });
+  const makeResume = () =>
+    createTourcraftResumePersistence({
+      content: promoted,
+      onFailure: reason => notice(`Session Resume unavailable: ${reason}`),
+      session: () => session,
+      storage
+    });
+  let resume = makeResume();
   const flush = (): void => {
-    if (!protectResume && ownership.mayPersist()) {
+    if (mayPlay() && ownership.mayPersist()) {
       resume.checkpoint(true);
     }
   };
   const checkpoint = (): void => {
-    if (!protectResume && ownership.mayPersist()) {
+    if (mayPlay() && ownership.mayPersist()) {
       resume.dirty();
       resume.checkpoint(true);
     }
   };
+  // Suspension preserves undelivered PSG commands. The first playing frame
+  // resets audio from the installed session's delivered register image.
+  const replace = (
+    source: 'load' | 'new' | 'takeover',
+    build: () => ReturnType<typeof readTourcraftSession>
+  ) =>
+    replacement.run(
+      source === 'new' ? ownership.mayAdvance : ownership.mayPersist,
+      () => {
+        release();
+        audio.suspend();
+        return build();
+      },
+      ({ reason, session: next }) => {
+        const prepared = prepareTourcraftFrame(next);
+        const nextSnapshot = next.snapshot;
+        return () => {
+          const previous = session;
+          audio.clearPending();
+          session = next;
+          snapshot = nextSnapshot;
+          protectResume = reason !== null;
+          void previous.close().catch(reportWorldCleanupFailure);
+          status.hidden = true;
+          chrome.takeOver.hidden = true;
+          if (source === 'takeover') {
+            resume = makeResume();
+          } else if (ownership.mayPersist()) {
+            // Replace the record in one write so a failed New Game write keeps the old one.
+            resume.dirty();
+            resume.checkpoint(true);
+          }
+          if (reason !== null) {
+            notice(
+              `Could not resume: ${reason}. New Game or Load starts a session.`
+            );
+          }
+          views.reset();
+          menu.show(protectResume ? 'menu' : 'none');
+          draw(prepared);
+        };
+      }
+    );
   const persistence = createTourcraftSavePersistence({
     capture: () => {
-      if (!ownership.mayPersist()) {
-        throw new Error('This session is active in another tab');
+      if (!mayPlay() || !ownership.mayPersist()) {
+        throw new Error('Session unavailable for saving');
       }
       return {
         snapshot: session.captureResume(),
@@ -405,32 +504,11 @@ try {
     },
     content: promoted,
     release,
-    restore: record => {
-      if (!ownership.mayPersist()) {
-        throw new Error('This session is active in another tab');
-      }
-      const candidate = new TourcraftSession(promoted, record);
-      const prepared = prepareTourcraftFrame(candidate);
-      session = candidate;
-      snapshot = session.snapshot;
-      protectResume = false;
-      audio.send({
-        at: snapshot.tick / 50,
-        commands: [
-          {
-            kind: 'reset',
-            state: {
-              ...snapshot.sound,
-              registers: session.snapshot.tourcraft!.events.deliveredRegisters
-            }
-          }
-        ]
-      });
-      checkpoint();
-      menu.show('none');
-      views.reset();
-      draw(prepared);
-    },
+    restore: record =>
+      replace('load', async () => ({
+        reason: null,
+        session: await TourcraftSession.create(promoted, record)
+      })),
     storage
   });
   installSaveChooser({ page: chrome.pages.saves, persistence });
@@ -441,6 +519,7 @@ try {
       pads: () => navigator.getGamepads?.() ?? [],
       persistence,
       preferences,
+      report: lines => shellConsole.write(lines),
       session: () => session,
       setWeather: weather => {
         weatherOverride = weather;
@@ -457,6 +536,9 @@ try {
     {
       banner: DION_CONSOLE_BANNER,
       execute: (command, host) => {
+        if (replacement.pending) {
+          return ['Session replacement in progress.'];
+        }
         if (!ownership.mayAdvance()) {
           return ['This session is active in another tab.'];
         }
@@ -495,7 +577,7 @@ try {
 
   let panelPixels: Uint8ClampedArray<ArrayBuffer> | undefined;
   // The panel's controls, laid once the session's actions exist.
-  let drawPanelControls = (): void => {};
+  let drawPanelControls = noop;
   // The scene last drawn, kept for the frames between the session's steps.
   let built: DionEnhancedScene | undefined;
   const currentScene = (): DionEnhancedScene =>
@@ -634,34 +716,18 @@ try {
   };
 
   const newGame = createNewGameAction(() => {
-    release();
-    if (!ownership.mayAdvance()) {
-      notice('This session is active in another tab.');
+    if (!available()) {
       return;
     }
-    const candidate = new TourcraftSession(promoted);
-    const prepared = prepareTourcraftFrame(candidate);
-    protectResume = false;
-    resume.clear();
-    session = candidate;
-    snapshot = session.snapshot;
-    audio.send({
-      at: 0,
-      commands: [
-        {
-          kind: 'reset',
-          state: {
-            ...snapshot.sound,
-            registers: session.snapshot.tourcraft!.events.deliveredRegisters
-          }
-        }
-      ]
+    const request = generation;
+    void replace('new', async () => ({
+      reason: null,
+      session: await TourcraftSession.create(promoted)
+    })).catch(error => {
+      if (generation === request) {
+        notice(`New Game failed: ${String(error)}`);
+      }
     });
-    checkpoint();
-    menu.show('none');
-    status.hidden = true;
-    views.reset();
-    draw(prepared);
   });
   const refreshNewGame = (): void => {
     chrome.newGame.textContent = newGame.armed()
@@ -684,21 +750,24 @@ try {
     layer: menu.layer(),
     opening: 'none'
   });
-  const unlock = (): void => {
-    if (audio.phase === 'locked') {
-      void audio.unlock();
-      audio.send({
-        at: session.snapshot.tick / 50,
-        commands: [
-          {
-            kind: 'reset',
-            state: {
-              ...session.snapshot.sound,
-              registers: session.snapshot.tourcraft!.events.deliveredRegisters
-            }
+  const resetSound = (): void => {
+    audio.send({
+      at: session.snapshot.tick / 50,
+      commands: [
+        {
+          kind: 'reset',
+          state: {
+            ...session.snapshot.sound,
+            registers: session.snapshot.tourcraft!.events.deliveredRegisters
           }
-        ]
-      });
+        }
+      ]
+    });
+  };
+  const unlock = (): void => {
+    if (available() && audio.phase === 'locked') {
+      void audio.unlock();
+      resetSound();
     }
   };
   window.addEventListener('pointerdown', unlock);
@@ -708,7 +777,7 @@ try {
       !state.chromeFocus &&
       state.console === 'closed' &&
       state.layer === 'none' &&
-      ownership.mayAdvance()
+      mayPlay()
     );
   };
   // The pointer Accommodation for the Carried Stack, its panels and the run mode (#599), shared
@@ -791,7 +860,7 @@ try {
       state.chromeFocus ||
       state.console !== 'closed' ||
       state.layer !== 'none' ||
-      !ownership.mayAdvance() ||
+      !mayPlay() ||
       !target()
     ) {
       return;
@@ -806,7 +875,7 @@ try {
     if (
       scancode !== undefined &&
       routeKey(routerState(), event) === 'game' &&
-      ownership.mayAdvance() &&
+      mayPlay() &&
       session.registrationKey(scancode)
     ) {
       event.preventDefault();
@@ -831,7 +900,7 @@ try {
         event.preventDefault();
         return;
       case 'game':
-        if (!ownership.mayAdvance()) {
+        if (!mayPlay()) {
           return;
         }
         if (controls.keyDown(event)) {
@@ -860,55 +929,39 @@ try {
   chrome.takeOver.hidden = ownership.mayAdvance();
   chrome.takeOver.addEventListener('click', async () => {
     chrome.takeOver.disabled = true;
-    const cooperative = await takeover.requestCooperativeTakeover();
-    let outcome = cooperative
-      ? await ownership.claim()
-      : await ownership.takeOver();
-    if (outcome.kind === 'blocked') {
-      outcome = await ownership.takeOver();
-    }
-    if (outcome.kind === 'owned') {
-      release();
-      const read = readTourcraftSession(storage, promoted);
-      if (read.reason !== null) {
-        notice(`Could not resume: ${read.reason}`);
-        chrome.takeOver.disabled = false;
+    const request = generation;
+    try {
+      const cooperative = await takeover.requestCooperativeTakeover();
+      if (!running || request !== generation) {
         return;
       }
-      const prepared = prepareTourcraftFrame(read.session);
-      session = read.session;
-      snapshot = session.snapshot;
-      protectResume = read.reason !== null;
-      chrome.takeOver.hidden = true;
-      status.hidden = true;
-      menu.show(protectResume ? 'menu' : 'none');
-      audio.send({
-        at: snapshot.tick / 50,
-        commands: [
-          {
-            kind: 'reset',
-            state: {
-              ...snapshot.sound,
-              registers: session.snapshot.tourcraft!.events.deliveredRegisters
-            }
-          }
-        ]
-      });
-      views.reset();
-      draw(prepared);
-    }
-    chrome.takeOver.disabled = false;
-  });
-  window.addEventListener('pagehide', () => {
-    flush();
-    ownership.release();
-    audio.suspend();
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      location.reload();
+      let outcome = cooperative
+        ? await ownership.claim()
+        : await ownership.takeOver();
+      if (outcome.kind === 'blocked' && running && request === generation) {
+        outcome = await ownership.takeOver();
+      }
+      if (!running || request !== generation) {
+        ownership.release();
+        return;
+      }
+      if (outcome.kind === 'owned') {
+        await replace('takeover', () =>
+          readTourcraftSession(storage, promoted)
+        );
+      }
+    } catch (error) {
+      if (request === generation) {
+        ownership.release();
+        handleOwnershipLost();
+        notice(`Takeover failed: ${String(error)}`);
+      }
+    } finally {
+      chrome.takeOver.disabled = false;
     }
   });
+  closeChannel = () => takeover.close();
+  checkpointOnExit = flush;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       flush();
@@ -916,7 +969,8 @@ try {
     }
   });
   draw(initialFrame);
-  if (opened.reason !== null) {
+  if (opened.reason !== null && ownership.mayAdvance()) {
+    menu.show('menu');
     notice(
       `Could not resume: ${opened.reason}. New Game or Load starts a session.`
     );
@@ -931,39 +985,27 @@ try {
       return;
     }
     try {
+      if (replacement.pending) {
+        clock.reset();
+        animation = requestAnimationFrame(frame);
+        return;
+      }
       // The pads are read before the steps, as a key event arrives before them, and Start is
       // Escape from play, as it is in Damocles: the pad has no other way to the System Menu.
       // A pad acts in play only while a key would.
       if (
         controls.pollPads(
           connectedPads(navigator),
-          ownership.mayAdvance() ? routePad(routerState()) : 'held'
+          mayPlay() ? routePad(routerState()) : 'held'
         )
       ) {
         menu.show('menu');
       }
       const steps = clock.frame(timestamp, seconds => {
-        if (
-          menu.layer() === 'none' &&
-          ownership.mayAdvance() &&
-          !protectResume &&
-          !document.hidden
-        ) {
+        if (menu.layer() === 'none' && mayPlay() && !document.hidden) {
           if (audio.suspended) {
             audio.resume();
-            audio.send({
-              at: session.snapshot.tick / 50,
-              commands: [
-                {
-                  kind: 'reset',
-                  state: {
-                    ...session.snapshot.sound,
-                    registers:
-                      session.snapshot.tourcraft!.events.deliveredRegisters
-                  }
-                }
-              ]
-            });
+            resetSound();
           }
           session.intent = shellConsole.isOpen() ? IDLE : controls.intent;
           session.fire(!shellConsole.isOpen() && controls.firing);
@@ -1021,6 +1063,5 @@ try {
     }
   };
   animation = requestAnimationFrame(frame);
-} catch (error) {
-  fail(error);
-}
+};
+await boot().catch(fail);

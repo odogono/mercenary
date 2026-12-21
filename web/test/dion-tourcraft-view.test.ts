@@ -32,12 +32,12 @@ test('cabin copy rotates signed scaled tilt and clamps roll using the original Q
     tourcraftView(table, { pitch: 600, roll: 64, yaw: 12 }, 256, true)
   ).toEqual({ pitch: 543, roll: 64, yaw: 268 });
 });
-test('ordinary cabin turns preserve physical playback and restore the copied first view', () => {
-  const session = new TourcraftSession(content);
+test('ordinary cabin turns preserve physical playback and restore the copied first view', async () => {
+  const session = await TourcraftSession.create(content);
   boardOpeningTaxi(session);
   session.drainSound();
   let checked = false;
-  continueTourcraft(session, () => {
+  await continueTourcraft(session, async () => {
     const f = session.snapshot.tourcraft!.flight;
     if (f?.frameWord === 60) {
       session.intent = { ...IDLE, turn: 1 };
@@ -54,7 +54,7 @@ test('ordinary cabin turns preserve physical playback and restore the copied fir
       expect(view['packedHeight']).toBe(craftFloat(-f.craft.y));
       expect(view['drawingHeight']).toBe(craftFloat(-session.snapshot.eye[1]));
       expect(view['drawingHeight']).not.toBe(view['packedHeight']);
-      const restored = new TourcraftSession(
+      const restored = await TourcraftSession.create(
         content,
         decodeTourcraftRecord(
           encodeTourcraftRecord(

@@ -1,4 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+
+import { World } from '@odgn/ecs/world';
 
 import { DION_STORAGE } from '../src/dion/save.ts';
 import {
@@ -11,8 +13,8 @@ import { loadTestTourcraftContent } from './dion-journey.ts';
 
 const content = await loadTestTourcraftContent();
 
-test('schema 24 saves NorthTalk without interpreter addresses and rejects schema 23', () => {
-  const session = new TourcraftSession(content);
+test('schema 24 saves NorthTalk without interpreter addresses and rejects schema 23', async () => {
+  const session = await TourcraftSession.create(content);
   session.advance(11 / 50);
   const saved = JSON.parse(
     encodeTourcraftRecord(content, session.captureResume(), 'METIS')
@@ -44,7 +46,7 @@ test('schema 24 saves NorthTalk without interpreter addresses and rejects schema
   const old = JSON.stringify({ ...saved, schemaVersion: 23 });
   expect(() => decodeTourcraftRecord(old, content)).toThrow('Start a New Game');
   const storage = new Map([[DION_STORAGE.resume, old]]);
-  const result = readTourcraftSession(
+  const result = await readTourcraftSession(
     {
       getItem: key => storage.get(key) ?? null,
       removeItem: key => storage.delete(key),
@@ -56,32 +58,41 @@ test('schema 24 saves NorthTalk without interpreter addresses and rejects schema
   expect(storage.get(DION_STORAGE.resume)).toBe(old);
 });
 
-test('a damaged NorthTalk Group cannot replace the current session', () => {
-  const session = new TourcraftSession(content);
+test('a damaged NorthTalk Group cannot replace the current session', async () => {
+  const session = await TourcraftSession.create(content);
   session.advance(1);
   const saved = JSON.parse(
     encodeTourcraftRecord(content, session.captureResume(), 'METIS')
   );
   saved.snapshot.story.talk.group = 'AAAA';
   const encoded = JSON.stringify(saved);
-  const result = readTourcraftSession(
-    {
-      getItem: () => encoded,
-      removeItem: () => {
-        throw new Error('unexpected removal');
+  const close = spyOn(World.prototype, 'close');
+  try {
+    const result = await readTourcraftSession(
+      {
+        getItem: () => encoded,
+        removeItem: () => {
+          throw new Error('unexpected removal');
+        },
+        setItem: () => {
+          throw new Error('unexpected write');
+        }
       },
-      setItem: () => {
-        throw new Error('unexpected write');
-      }
-    },
-    content
-  );
-  expect(result.reason).toBeTruthy();
-  expect(result.session.snapshot.tick).toBe(0);
+      content
+    );
+    expect(result.reason).toBeTruthy();
+    expect(result.session.snapshot.tick).toBe(0);
+    expect(close).toHaveBeenCalledTimes(1);
+    await Promise.all([result.session.close(), result.session.close()]);
+    expect(close).toHaveBeenCalledTimes(2);
+  } finally {
+    close.mockRestore();
+    await session.close();
+  }
 });
 
-test('schema 24 refuses nonempty interpreter state and inconsistent clocks', () => {
-  const session = new TourcraftSession(content);
+test('schema 24 refuses nonempty interpreter state and inconsistent clocks', async () => {
+  const session = await TourcraftSession.create(content);
   const encoded = encodeTourcraftRecord(
     content,
     session.captureResume(),

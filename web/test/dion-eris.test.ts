@@ -83,13 +83,13 @@ class ErisSession extends TourcraftSession {
   }
 }
 
-const restore = (s: TourcraftSession) =>
-  new ErisSession(content, s.captureResume());
+const restore = async (s: TourcraftSession) =>
+  ErisSession.create(content, s.captureResume());
 const owners = (s: TourcraftSession) => s.snapshot.tourcraft!.owners;
 
 /// A New Game past its opening frame, the EAGLE boarded and flown into space.
-const inSpace = () => {
-  const s = new ErisSession(content);
+const inSpace = async () => {
+  const s = await ErisSession.create(content);
   s.target(181);
   press(s, 'take');
   s.target(3);
@@ -128,8 +128,8 @@ test('the shared landing point over Eris is the original’s', () => {
   expect([point.x, point.z]).toEqual([0x01_cc_00_00, 0x0f_98_00_00]);
 });
 
-test('a manual Body Landing on ERIS publishes the landing point, binds Capital City, and Resumes', () => {
-  const s = inSpace();
+test('a manual Body Landing on ERIS publishes the landing point, binds Capital City, and Resumes', async () => {
+  const s = await inSpace();
   s.overEris();
   frames(s);
   const f = s.snapshot.tourcraft!.flight!;
@@ -141,11 +141,11 @@ test('a manual Body Landing on ERIS publishes the landing point, binds Capital C
   expect(s.snapshot.location).toBe(44);
   expect(owners(s)['location']!['group']).toBe(18);
   expect(owners(s)['craft']!['landBits']).toBe(0xff_ff);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('switching to ERIS stands at the recorded landing; Capital City can be walked and Resumed', () => {
-  const s = new ErisSession(content);
+test('switching to ERIS stands at the recorded landing; Capital City can be walked and Resumed', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   expect(s.switchToBody('eris')).toEqual({ body: 'ERIS', kind: 'switched' });
   expect(s.snapshot.location).toBe(44);
@@ -158,15 +158,15 @@ test('switching to ERIS stands at the recorded landing; Capital City can be walk
   s.intent = IDLE;
   expect(s.snapshot.eye).not.toEqual(before);
   expect(s.snapshot.location).toBe(44);
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
   frames(resumed);
   frames(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
 });
 
-test('an Eris resident on another island can be taken and dropped, and survives a Save', () => {
-  const s = new ErisSession(content);
+test('an Eris resident on another island can be taken and dropped, and survives a Save', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   // COMEDY MASK stands outdoors in Velos City: standing there binds group 17.
   expect(s.placeAtObject(137).kind).toBe('placed');
@@ -176,17 +176,17 @@ test('an Eris resident on another island can be taken and dropped, and survives 
   press(s, 'take');
   frames(s, 40);
   expect(s.snapshot.tourcraft!.carry.stack).toContain(137);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   press(s, 'drop');
   frames(s, 3);
   expect(s.snapshot.tourcraft!.carry.stack).not.toContain(137);
   const dropped = s.snapshot.tourcraft!.residents.find(r => r.slot === 137)!;
   expect(dropped).toMatchObject({ association: 0, bodyOffset: 44, group: 17 });
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('a Body switch names every admitted Body and refuses others', () => {
-  const s = new ErisSession(content);
+test('a Body switch names every admitted Body and refuses others', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   expect(s.switchToBody('tolosa')).toEqual({
     body: 'TOLOSA',
@@ -197,8 +197,8 @@ test('a Body switch names every admitted Body and refuses others', () => {
   expect(s.switchToBody('juno').kind).toBe('declined');
 });
 
-test('Eris draws in both views on every island, naming no gap', () => {
-  const s = new ErisSession(content);
+test('Eris draws in both views on every island, naming no gap', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   s.switchToBody('eris');
   // A resident on each settled island: Capital City, Velos City, Bare Island, Key West
@@ -219,8 +219,8 @@ test('Eris draws in both views on every island, naming no gap', () => {
   }
 });
 
-test('Body Entry on ERIS installs Capital City’s services where the original placed them', () => {
-  const s = inSpace();
+test('Body Entry on ERIS installs Capital City’s services where the original placed them', async () => {
+  const s = await inSpace();
   s.overEris();
   frames(s);
   const residents = new Map(
@@ -245,11 +245,11 @@ test('Body Entry on ERIS installs Capital City’s services where the original p
   }
   expect(residents.get(16)!.model).toBe(319);
   expect(s.snapshot.tourcraft!.buses).toMatchObject({ counter: 35, group: 18 });
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('Eris’s buses drive while the player walks Capital City, and Resume where they were', () => {
-  const s = new ErisSession(content);
+test('Eris’s buses drive while the player walks Capital City, and Resume where they were', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   s.switchToBody('eris');
   s.teleportToCell(8, 3);
@@ -258,7 +258,7 @@ test('Eris’s buses drive while the player walks Capital City, and Resume where
   const after = s.snapshot.tourcraft!.residents.find(r => r.slot === 16)!;
   expect(after.position).not.toEqual(before.position);
   expect(after.bodyOffset).toBe(44);
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
   frames(resumed, 5);
   frames(s, 5);
@@ -272,8 +272,8 @@ test('Eris’s buses drive while the player walks Capital City, and Resume where
   );
 });
 
-test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Save Resumes', () => {
-  const s = inSpace();
+test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Save Resumes', async () => {
+  const s = await inSpace();
   s.overEris();
   frames(s);
   const services = s.snapshot.tourcraft!.buses;
@@ -291,11 +291,11 @@ test('the EAGLE leaves ERIS for space with Eris’s services frozen, and that Sa
   frames(s, 3);
   expect(s.snapshot.tourcraft!.buses).toEqual(frozen);
   expect(frozen?.group).toBe(18);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('walking never moves the Selected Island, so the workspace and services stay bound (#1291)', () => {
-  const s = new ErisSession(content);
+test('walking never moves the Selected Island, so the workspace and services stay bound (#1291)', async () => {
+  const s = await ErisSession.create(content);
   frames(s);
   s.switchToBody('eris');
   s.teleportToCell(8, 3);
@@ -316,11 +316,11 @@ test('walking never moves the Selected Island, so the workspace and services sta
   expect(owners(s)['location']!['group']).toBe(18);
   expect(s.frameInputs()[0].metisGroup).toBe(18);
   expect(s.snapshot.tourcraft!.buses?.group).toBe(18);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('landBits classifies the craft’s pose: sea at the Body Landing, core over Capital City', () => {
-  const s = inSpace();
+test('landBits classifies the craft’s pose: sea at the Body Landing, core over Capital City', async () => {
+  const s = await inSpace();
   s.overEris();
   frames(s);
   expect(owners(s)['craft']!['landBits']).toBe(0xff_ff);

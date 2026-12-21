@@ -89,9 +89,9 @@ const labels = (session: LiftSession, limit = 200) => {
 };
 
 describe('Mercenary III lift (#835)', () => {
-  test('exports every Floor the building binds', () => {
-    const cell = new LiftSession(content).snapshot;
-    const world = new LiftSession(content)['content'].world;
+  test('exports every Floor the building binds', async () => {
+    const cell = (await LiftSession.create(content)).snapshot;
+    const world = (await LiftSession.create(content))['content'].world;
     const entry = world.cells.find(c => c.cell === CELL)!;
     expect([...entry.floors!.keys()]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect([...entry.floors!.values()].map(f => f.baseY)).toEqual(
@@ -101,8 +101,8 @@ describe('Mercenary III lift (#835)', () => {
     expect(world.cells.find(c => c.cell === cell.cell)!.floors).toBeUndefined();
   });
 
-  test('the Floor keys are the lift’s only on foot in a car', () => {
-    const session = new LiftSession(content);
+  test('the Floor keys are the lift’s only on foot in a car', async () => {
+    const session = await LiftSession.create(content);
     session.standAt(CELL, -160, -700);
     expect(session.inLift).toBe(false);
     expect(session.rideLift(3)).toEqual({ kind: 'noLift' });
@@ -112,8 +112,8 @@ describe('Mercenary III lift (#835)', () => {
     expect(session.door()?.latch).toBe('open');
   });
 
-  test('rides G to 3 as the original does, and back', () => {
-    const session = new LiftSession(content);
+  test('rides G to 3 as the original does, and back', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     const [x, z] = session.local;
     session.heard.length = 0;
@@ -155,8 +155,8 @@ describe('Mercenary III lift (#835)', () => {
     expect(session.snapshot.eye[1]).toBe(63);
   });
 
-  test('a later key replaces the destination', () => {
-    const session = new LiftSession(content);
+  test('a later key replaces the destination', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     session.rideLift(3);
     frames(session, 13);
@@ -167,8 +167,8 @@ describe('Mercenary III lift (#835)', () => {
     expect(session.lift.floor).toBe(2);
   });
 
-  test('holds the player in the car for the whole ride', () => {
-    const session = new LiftSession(content);
+  test('holds the player in the car for the whole ride', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     session.rideLift(2);
     session.intent = { ...IDLE, walk: -1 };
@@ -177,8 +177,8 @@ describe('Mercenary III lift (#835)', () => {
     session.intent = IDLE;
   });
 
-  test('a Save part way through a ride resumes it', () => {
-    const session = new LiftSession(content);
+  test('a Save part way through a ride resumes it', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     session.rideLift(4);
     frames(session, 12);
@@ -189,7 +189,7 @@ describe('Mercenary III lift (#835)', () => {
       session.captureResume(),
       'here'
     );
-    const restored = new LiftSession(
+    const restored = await LiftSession.create(
       content,
       decodeTourcraftRecord(encoded, content).snapshot
     );
@@ -200,18 +200,20 @@ describe('Mercenary III lift (#835)', () => {
     expect(restored.lift.floor).toBe(4);
   });
 
-  test('refuses a saved ride outside a lift', () => {
-    const session = new LiftSession(content);
+  test('refuses a saved ride outside a lift', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     session.rideLift(4);
     const record = session.captureResume();
     const moved = structuredClone(record);
     (moved.snapshot as { region: number }).region = 3;
-    expect(() => new LiftSession(content, moved)).toThrow(/lift.ride/);
+    await expect(LiftSession.create(content, moved)).rejects.toThrow(
+      /lift.ride/
+    );
   });
 
-  test('draws the Floor’s structure at its height, with the live Floor Label', () => {
-    const session = new LiftSession(content);
+  test('draws the Floor’s structure at its height, with the live Floor Label', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     session.rideLift(3);
     frames(session, 12);
@@ -237,8 +239,8 @@ describe('Mercenary III lift (#835)', () => {
     );
   });
 
-  test('the console’s floor binds a Floor at once', () => {
-    const session = new LiftSession(content);
+  test('the console’s floor binds a Floor at once', async () => {
+    const session = await LiftSession.create(content);
     session.walkIntoCar();
     const host = {
       persistence: undefined as never,

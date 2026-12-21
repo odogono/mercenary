@@ -24,8 +24,8 @@ const at = (value: unknown, ...path: string[]) =>
 const change = (value: unknown, path: string[], key: string, next: unknown) => {
   record(at(value, ...path), key)[key] = next;
 };
-test('rejects contradictory progressed aliases and active reader/cursor custody before publication', () => {
-  const opening = new TourcraftSession(content);
+test('rejects contradictory progressed aliases and active reader/cursor custody before publication', async () => {
+  const opening = await TourcraftSession.create(content);
   opening.advance(11 / 50);
   opening.drainSound();
   for (const mutation of [
@@ -49,7 +49,7 @@ test('rejects contradictory progressed aliases and active reader/cursor custody 
   boardOpeningTaxi(opening);
   opening.drainSound();
   let first: DionResumeRecord | null = null;
-  continueTourcraft(opening, () => {
+  await continueTourcraft(opening, () => {
     if (first === null && opening.snapshot.tourcraft!.flight?.frameWord === 1) {
       first = structuredClone(opening.captureResume());
     }
@@ -84,8 +84,8 @@ test('rejects contradictory progressed aliases and active reader/cursor custody 
     expect(() => readTourcraftResume(candidate, content)).toThrow();
   }
 });
-test('expanded opening round trips without refreshing its saved candidate or story', () => {
-  const control = new TourcraftSession(content);
+test('expanded opening round trips without refreshing its saved candidate or story', async () => {
+  const control = await TourcraftSession.create(content);
   for (let tick = 0; tick < 10; tick++) {
     control.advance(1 / 50);
     control.drainSound();
@@ -94,7 +94,7 @@ test('expanded opening round trips without refreshing its saved candidate or sto
       control.captureResume(),
       'METIS'
     );
-    const restored = new TourcraftSession(
+    const restored = await TourcraftSession.create(
       content,
       decodeTourcraftRecord(encoded, content).snapshot
     );
@@ -102,10 +102,10 @@ test('expanded opening round trips without refreshing its saved candidate or sto
     expect(restored.planFrame()).toEqual(control.planFrame());
   }
 });
-test('a Save during the opening reveal keeps refusing Enter until the logo arrives', () => {
-  const control = new TourcraftSession(content);
+test('a Save during the opening reveal keeps refusing Enter until the logo arrives', async () => {
+  const control = await TourcraftSession.create(content);
   control.advance(22 / 50);
-  const restored = new TourcraftSession(
+  const restored = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, control.captureResume(), 'METIS'),
@@ -123,8 +123,8 @@ test('a Save during the opening reveal keeps refusing Enter until the logo arriv
   }
 });
 
-test('refuses prototype, foreign references, extension keys and phase inconsistency', () => {
-  const session = new TourcraftSession(content);
+test('refuses prototype, foreign references, extension keys and phase inconsistency', async () => {
+  const session = await TourcraftSession.create(content);
   const encoded = encodeTourcraftRecord(
     content,
     session.captureResume(),
@@ -156,8 +156,8 @@ test('refuses prototype, foreign references, extension keys and phase inconsiste
   }
 });
 
-test('schema 24 checks the clock after the opening and restores a partial tick at midnight', () => {
-  const seed = new TourcraftSession(content);
+test('schema 24 checks the clock after the opening and restores a partial tick at midnight', async () => {
+  const seed = await TourcraftSession.create(content);
   seed.advance(11 / 50);
   seed.drainSound();
   const record = seed.captureResume();
@@ -177,8 +177,8 @@ test('schema 24 checks the clock after the opening and restores a partial tick a
       'Invalid schema 24 narrative clock'
     );
   }
-  const control = new TourcraftSession(content, midnight);
-  const restored = new TourcraftSession(
+  const control = await TourcraftSession.create(content, midnight);
+  const restored = await TourcraftSession.create(
     content,
     decodeTourcraftRecord(encoded, content).snapshot
   );

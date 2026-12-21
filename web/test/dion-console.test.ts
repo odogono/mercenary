@@ -46,8 +46,8 @@ const run = (session: TourcraftSession, line: string) =>
   executeDionConsoleCommand(parseDionConsoleCommand(line)!, host(session))[0];
 
 /// The session resumed from a Save of it, through the codec.
-const resumed = (session: TourcraftSession) =>
-  new TourcraftSession(
+const resumed = async (session: TourcraftSession) =>
+  TourcraftSession.create(
     tourcraft,
     decodeTourcraftRecord(
       encodeTourcraftRecord(tourcraft, session.captureResume(), 'METIS'),
@@ -56,18 +56,18 @@ const resumed = (session: TourcraftSession) =>
   );
 
 describe('Dion console clocks', () => {
-  test('the playable session keeps console clocks through Save/Resume and the next frame', () => {
+  test('the playable session keeps console clocks through Save/Resume and the next frame', async () => {
     for (const [elapsed, time] of [
       [0, '12:00:00'],
       [0, '00:00:00'],
       [1, '12:00:00'],
       [1, '00:00:00']
     ] as const) {
-      const session = new TourcraftSession(tourcraft);
+      const session = await TourcraftSession.create(tourcraft);
       session.advance(elapsed);
       run(session, `time ${time}`);
       run(session, 'clock 9-01-02');
-      const restored = new TourcraftSession(
+      const restored = await TourcraftSession.create(
         tourcraft,
         decodeTourcraftRecord(
           encodeTourcraftRecord(tourcraft, session.captureResume(), 'METIS'),
@@ -86,8 +86,8 @@ describe('Dion console clocks', () => {
     }
   });
 
-  test('sets Body Time and daylight while leaving the panel clock independent', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('sets Body Time and daylight while leaving the panel clock independent', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const clock = session.snapshot.clock;
     for (const value of ['0:00:00', '12:00:00', '23-59-59', '9:01:02']) {
       expect(run(session, `time ${value}`)).toBe(
@@ -97,14 +97,14 @@ describe('Dion console clocks', () => {
       expect(run(session, 'time')).toBe(
         `time ${value.replaceAll('-', ':').padStart(8, '0')}`
       );
-      expect(run(resumed(session), 'time')).toBe(run(session, 'time'));
+      expect(run(await resumed(session), 'time')).toBe(run(session, 'time'));
     }
     run(session, 'time 12:00');
     expect(session.snapshot.day).toBe(true);
     run(session, 'time 0:00');
     expect(session.snapshot.day).toBe(false);
     // Four cells east, a goto apart on a session past its opening frame.
-    const moving = new TourcraftSession(tourcraft);
+    const moving = await TourcraftSession.create(tourcraft);
     moving.advance(11 / 50);
     run(moving, 'goto 1 5');
     const west = moving.bodyTime();
@@ -115,15 +115,15 @@ describe('Dion console clocks', () => {
     );
   });
 
-  test('sets and restores the panel clock, preserving its day, fraction and sky', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('sets and restores the panel clock, preserving its day, fraction and sky', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const before = session.snapshot;
     expect(run(session, 'clock 23-59-59')).toBe('clock 23:59:59');
     expect(run(session, 'clock')).toBe('clock 23:59:59');
     expect(session.snapshot.phase).toBe(before.phase);
     expect(session.snapshot.clock.accumulator).toBe(before.clock.accumulator);
     expect(session.snapshot.clock.day).toBe(before.clock.day);
-    const restored = resumed(session);
+    const restored = await resumed(session);
     session.advance(1);
     restored.advance(1);
     expect(restored.snapshot).toEqual(session.snapshot);
@@ -132,7 +132,7 @@ describe('Dion console clocks', () => {
   });
 
   test('reports the pads the browser lists', async () => {
-    const session = new TourcraftSession(tourcraft);
+    const session = await TourcraftSession.create(tourcraft);
     const pad = {
       axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 16 }, (_, index) => ({
@@ -186,8 +186,8 @@ describe('Dion console clocks', () => {
     }
   });
 
-  test('answers the atlas, rather than doing something adjacent', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('answers the atlas, rather than doing something adjacent', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     expect(run(session, 'atlas')).toBe('The Gamma Atlas belongs to Damocles');
   });
 });
@@ -207,8 +207,8 @@ const stack = (session: TourcraftSession) =>
   session.snapshot.tourcraft!.carry.stack;
 
 describe('Dion console play', () => {
-  test('where and inventory report the opening', () => {
-    const session = new TourcraftSession(tourcraft);
+  test('where and inventory report the opening', async () => {
+    const session = await TourcraftSession.create(tourcraft);
     const where = executeDionConsoleCommand(
       parseDionConsoleCommand('where')!,
       host(session)
@@ -223,8 +223,8 @@ describe('Dion console play', () => {
     ).toEqual(['(104) TAXICARD', '(103) BUS PASS', '(135) ACME UNIVERSAL']);
   });
 
-  test("get and drop press the keys on R1's opening route", () => {
-    const session = new TourcraftSession(tourcraft);
+  test("get and drop press the keys on R1's opening route", async () => {
+    const session = await TourcraftSession.create(tourcraft);
     act(session, 20, 'activate');
     at(session, 80);
     session.intent = { ...IDLE, walk: 1 };
@@ -241,9 +241,9 @@ describe('Dion console play', () => {
     expect(stack(session)).toEqual([104, 103, 135]);
   });
 
-  test('goto, get, fetch and switch move through the session and survive Save/Resume', () => {
-    const restore = (session: TourcraftSession) =>
-      new TourcraftSession(
+  test('goto, get, fetch and switch move through the session and survive Save/Resume', async () => {
+    const restore = async (session: TourcraftSession) =>
+      TourcraftSession.create(
         tourcraft,
         decodeTourcraftRecord(
           encodeTourcraftRecord(tourcraft, session.captureResume(), 'TEST'),
@@ -259,11 +259,11 @@ describe('Dion console play', () => {
 
     // The opening has not run its first frame yet, so a move would leave the
     // opening owners incoherent in a Save.
-    const opening = new TourcraftSession(tourcraft);
+    const opening = await TourcraftSession.create(tourcraft);
     expect(run(opening, 'goto 5 5')).toMatch(/goto refused:/);
     expect(run(opening, 'switch tolosa')).toMatch(/switch declined:/);
 
-    const session = new TourcraftSession(tourcraft);
+    const session = await TourcraftSession.create(tourcraft);
     settled(session);
 
     // goto a cell, at the walk eye height or at a named height.
@@ -279,7 +279,7 @@ describe('Dion console play', () => {
     );
     expect(session.snapshot.eye[1]).toBe(1000);
     expect(run(session, 'goto 5 5')).toBe('moved to cell 05-05');
-    let restored = restore(session);
+    let restored = await restore(session);
     expect(restored.snapshot.cell).toBe(85);
     for (const current of [session, restored]) {
       current.advance(11 / 50);
@@ -292,7 +292,7 @@ describe('Dion console play', () => {
     expect(run(session, 'goto room 3')).toBe('moved to region 3');
     expect(session.snapshot.region).toBe(3);
     expect(run(session, 'goto room 99')).toMatch(/goto refused:/);
-    expect(run(restore(session), 'where')).toMatch(/^METIS 2-6$/);
+    expect(run(await restore(session), 'where')).toMatch(/^METIS 2-6$/);
 
     // goto an object, on this Body and on the other promoted Body.
     expect(run(session, 'goto object 165')).toBe(
@@ -309,7 +309,7 @@ describe('Dion console play', () => {
     );
     expect(session.snapshot.location).toBe(100);
     expect(session.snapshot.cell).toBe(resident(session, 174).cell);
-    restored = restore(session);
+    restored = await restore(session);
     expect(restored.snapshot.location).toBe(100);
     expect(restored.snapshot.cell).toBe(session.snapshot.cell);
 
@@ -321,11 +321,11 @@ describe('Dion console play', () => {
     expect(switched[0]).toBe('switched to METIS');
     expect(session.snapshot.location).toBe(60);
     expect(session.snapshot.tourcraft!.flight).toBeNull();
-    expect(restore(session).snapshot.location).toBe(60);
+    expect((await restore(session)).snapshot.location).toBe(60);
     expect(run(session, 'switch tolosa')).toBe('switched to TOLOSA');
     expect(session.snapshot.tourcraft!.flight?.mode).toBe('foot');
     expect(run(session, 'goto 1 1')).toBe('moved to cell 01-01');
-    restored = restore(session);
+    restored = await restore(session);
     for (const current of [session, restored]) {
       current.advance(11 / 50);
       current.drainSound();
@@ -341,7 +341,9 @@ describe('Dion console play', () => {
     settled(session);
     expect(run(session, 'get 165')).toBe('took object 165');
     expect(stack(session)[0]).toBe(165);
-    expect(restore(session).snapshot.tourcraft!.carry.stack[0]).toBe(165);
+    expect((await restore(session)).snapshot.tourcraft!.carry.stack[0]).toBe(
+      165
+    );
     settled(session);
     expect(run(session, 'get 165')).toBe('object 165 is already carried');
     expect(run(session, 'get 10')).toBe('object 10 is fixed in place');
@@ -356,21 +358,21 @@ describe('Dion console play', () => {
     settled(session);
     expect(stack(session)).toHaveLength(10);
     expect(run(session, 'get 99')).toBe('inventory is full');
-    expect(restore(session).snapshot.tourcraft!.carry.stack).toEqual(
+    expect((await restore(session)).snapshot.tourcraft!.carry.stack).toEqual(
       stack(session)
     );
 
     // An upper Floor does not follow a goto into a cell that binds none.
-    const floored = new TourcraftSession(tourcraft);
+    const floored = await TourcraftSession.create(tourcraft);
     settled(floored);
     expect(run(floored, 'goto 4 0')).toBe('moved to cell 04-00');
     expect(run(floored, 'floor 2')).toBe('moved to Floor 2');
     expect(run(floored, 'goto 5 5')).toBe('moved to cell 05-05');
     expect(floored.snapshot.tourcraft!.lift.floor).toBe(0);
-    expect(restore(floored).snapshot.cell).toBe(85);
+    expect((await restore(floored)).snapshot.cell).toBe(85);
 
     // Fetch brings a resident to the player's feet, without carrying it.
-    const fetching = new TourcraftSession(tourcraft);
+    const fetching = await TourcraftSession.create(tourcraft);
     settled(fetching);
     const eye = fetching.snapshot.eye;
     expect(run(fetching, 'fetch 165')).toBe('fetched object 165');
@@ -382,8 +384,9 @@ describe('Dion console play', () => {
     expect(resident(fetching, 165).cell).toBe(fetching.snapshot.cell);
     expect(stack(fetching)).not.toContain(165);
     expect(
-      restore(fetching).snapshot.tourcraft!.residents.find(r => r.slot === 165)!
-        .position
+      (await restore(fetching)).snapshot.tourcraft!.residents.find(
+        r => r.slot === 165
+      )!.position
     ).toEqual(resident(fetching, 165).position);
     expect(run(fetching, 'fetch 3')).toBe('fetched object 03');
     expect(run(fetching, 'fetch 104')).toBe(
@@ -394,7 +397,7 @@ describe('Dion console play', () => {
     expect(run(fetching, 'fetch 255')).toBe('there is no object 255');
   });
 
-  test('the ported verbs refuse aboard, and floor refuses outside its Floors', () => {
+  test('the ported verbs refuse aboard, and floor refuses outside its Floors', async () => {
     class Aboard extends TourcraftSession {
       boardTaxi() {
         const tourcraft = this.state.tourcraft!;
@@ -408,7 +411,7 @@ describe('Dion console play', () => {
         };
       }
     }
-    const session = new Aboard(tourcraft);
+    const session = await Aboard.create(tourcraft);
     session.advance(11 / 50);
     session.drainSound();
     expect(run(session, 'floor 1')).toMatch(/floor refused:/);

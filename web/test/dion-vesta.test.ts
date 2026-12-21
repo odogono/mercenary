@@ -46,8 +46,8 @@ const ledger = JSON.parse(
 const { boarded, landingFrame, landingSystem, trace } = VESTA_ROUTE;
 const aboard = (word: number) => (w: number, given: number) =>
   given >= boarded && w === word;
-const restore = (s: TourcraftSession) =>
-  new TourcraftSession(content, s.captureResume());
+const restore = async (s: TourcraftSession) =>
+  TourcraftSession.create(content, s.captureResume());
 const taxis = (s: TourcraftSession) =>
   s.snapshot.tourcraft!.buses!.buses.map(b => ({
     slot: b.slot,
@@ -56,8 +56,8 @@ const taxis = (s: TourcraftSession) =>
     z: b.position[2]
   }));
 
-test('the recorded route lands the EAGLE on VESTA, with Politburo City’s services installed', () => {
-  const s = new TourcraftSession(content);
+test('the recorded route lands the EAGLE on VESTA, with Politburo City’s services installed', async () => {
+  const s = await TourcraftSession.create(content);
   const given = replayRoute(s, aboard(landingFrame), 0, VESTA_ROUTE);
   // Body Landing `$5A15E`: the System position the original lands from, and the exact
   // landing point published at `landingFrame` (#1075).
@@ -70,7 +70,7 @@ test('the recorded route lands the EAGLE on VESTA, with Politburo City’s servi
   const [lx, ly, lz] = trace.get(landingFrame)!;
   expect(s.snapshot.eye).toEqual([(lx - VESTA_CADENCE_SHIFT) >>> 0, ly, lz]);
   expect(flight.priorPose).toEqual(s.snapshot.eye);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
   for (let word = landingFrame + 1; word <= landingFrame + 5; word += 1) {
     replayRoute(s, aboard(word), given, VESTA_ROUTE);
     // VESTA has turned further by Dion's fixed cadence; every other value is the original's.
@@ -97,13 +97,13 @@ test('the recorded route lands the EAGLE on VESTA, with Politburo City’s servi
   }
   expect(residents.get(13)).toMatchObject({ bodyOffset: 56, cell: 4 });
   expect(residents.get(14)).toMatchObject({ bodyOffset: 56, cell: 55 });
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('Politburo City’s taxis drive the original’s routes at the original’s pace', () => {
+test('Politburo City’s taxis drive the original’s routes at the original’s pace', async () => {
   // The registration run stood the player at the CANDIDATE'S LOG (89), ELECTION REGISTRAR
   // Floor 1, through the object-destination path; Dion stands there the same way.
-  const s = new TourcraftSession(content);
+  const s = await TourcraftSession.create(content);
   frames(s);
   expect(s.placeAtObject(89).kind).toBe('placed');
   expect(s.snapshot.location).toBe(56);
@@ -128,12 +128,12 @@ test('Politburo City’s taxis drive the original’s routes at the original’s
   }
 });
 
-test('a Save made while Politburo City’s taxis drive Resumes to the same future', () => {
-  const s = new TourcraftSession(content);
+test('a Save made while Politburo City’s taxis drive Resumes to the same future', async () => {
+  const s = await TourcraftSession.create(content);
   frames(s);
   s.placeAtObject(89);
   frames(s, 37);
-  const resumed = restore(s);
+  const resumed = await restore(s);
   expect(resumed.snapshot).toEqual(s.snapshot);
   frames(s, 200);
   frames(resumed, 200);

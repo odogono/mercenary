@@ -151,7 +151,9 @@ describe('the Mercenary III frame', () => {
   });
 
   test('is deterministic for a given snapshot', async () => {
-    const session = new TourcraftSession(await loadTestTourcraftContent());
+    const session = await TourcraftSession.create(
+      await loadTestTourcraftContent()
+    );
     session.advance(3);
     const a = planDionFrame(...session.frameInputs());
     const b = planDionFrame(...session.frameInputs());

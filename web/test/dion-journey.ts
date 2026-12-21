@@ -51,11 +51,11 @@ export const dionBodyConsoleHost = (
     typeface: () => undefined
   }) as unknown as DionConsoleHost;
 
-export const assertBodiesSwitchRenderAndSave = (
+export const assertBodiesSwitchRenderAndSave = async (
   content: TourcraftContent,
   bodies: readonly { readonly name: string; readonly offset: number }[]
-): void => {
-  const session = new TourcraftSession(content);
+): Promise<void> => {
+  const session = await TourcraftSession.create(content);
   frames(session);
   const host = dionBodyConsoleHost(session);
 
@@ -83,7 +83,7 @@ export const assertBodiesSwitchRenderAndSave = (
       ),
       content
     );
-    const restored = new TourcraftSession(content, record.snapshot);
+    const restored = await TourcraftSession.create(content, record.snapshot);
     expect(restored.snapshot.location).toBe(expected.offset);
     expect(restored.snapshot.eye).toEqual(session.snapshot.eye);
   }
@@ -103,18 +103,17 @@ export class Resumes<S extends TourcraftSession> {
   get run(): S {
     return this.runs[0]!;
   }
-  save(): void {
+  async save(): Promise<void> {
     const s = this.run;
     s.deliverEvents(() => true);
     const { snapshot } = decodeTourcraftRecord(
       encodeTourcraftRecord(this.content, s.captureResume(), tourcraftWhere(s)),
       this.content
     );
-    const Run = s.constructor as new (
-      content: TourcraftContent,
-      restore: DionResumeRecord
-    ) => S;
-    const resumed = new Run(this.content, snapshot);
+    const Run = s.constructor as unknown as {
+      create(content: TourcraftContent, restore: DionResumeRecord): Promise<S>;
+    };
+    const resumed = await Run.create(this.content, snapshot);
     expect(resumed.snapshot).toEqual(s.snapshot);
     this.runs.push(resumed);
   }

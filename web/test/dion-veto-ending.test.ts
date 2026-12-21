@@ -99,7 +99,7 @@ const collectMessages = (s: TourcraftSession, count: number): string[] => {
   return seen;
 };
 
-const roundTripSave = (s: TourcraftSession): VetoSession => {
+const roundTripSave = async (s: TourcraftSession): Promise<VetoSession> => {
   const encoded = encodeTourcraftRecord(
     content,
     s.captureResume(),
@@ -107,7 +107,7 @@ const roundTripSave = (s: TourcraftSession): VetoSession => {
     '2026-12-06T20:00:00.000Z'
   );
   const decoded = decodeTourcraftRecord(encoded, content);
-  const resumed = new VetoSession(content, decoded.snapshot);
+  const resumed = await VetoSession.create(content, decoded.snapshot);
   expect(resumed.snapshot).toEqual(s.snapshot);
   return resumed;
 };
@@ -128,8 +128,8 @@ const typeName = (s: TourcraftSession, name: string): void => {
 };
 
 /// Settled registered candidate standing on VESTA after the opening and registration scripts finish.
-const registeredCandidate = (() => {
-  const s = new VetoSession(content);
+const registeredCandidate = await (async () => {
+  const s = await VetoSession.create(content);
   frames(s);
   expect(s.placeAtObject(89).kind).toBe('placed');
   s.target(89);
@@ -161,8 +161,8 @@ const registeredCandidate = (() => {
   return s.captureResume();
 })();
 
-const freshCandidate = () =>
-  new VetoSession(content, structuredClone(registeredCandidate));
+const freshCandidate = async () =>
+  VetoSession.create(content, structuredClone(registeredCandidate));
 
 const walkIntoNosLobby = (s: VetoSession): string[] => {
   // Region 9 is the doorway (`z: [330, 360]`) directly south of region 8 (`NO'S LOBBY`, `z: [360, 1140]`).
@@ -183,9 +183,9 @@ const walkIntoNosLobby = (s: VetoSession): string[] => {
 };
 
 describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
-  test('election deadline at 50% loses to Bil; 51% wins presidency, grants DOOR KEY A bit 7, keeps flag $16 clear, and runs Margaret foil-Bil branch', () => {
+  test('election deadline at 50% loses to Bil; 51% wins presidency, grants DOOR KEY A bit 7, keeps flag $16 clear, and runs Margaret foil-Bil branch', async () => {
     // 50% boundary: strict `$50 < $6EAA` fails, so Bil wins.
-    const loser = freshCandidate();
+    const loser = await freshCandidate();
     loser.setPoll(50);
     loser.setPanelClock(32_399);
     const lossMessages = collectMessages(loser, 2000);
@@ -201,10 +201,10 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(pollDecimal(narrativeOf(loser).poll[0])).toBe(49);
     expect(pollDecimal(narrativeOf(loser).poll[1])).toBe(51);
     expect(loser.hasDoorKey(34)).toBe(false);
-    roundTripSave(loser);
+    await roundTripSave(loser);
 
     // 51% boundary: strictly above `$50`, so player wins Presidency.
-    const winner = freshCandidate();
+    const winner = await freshCandidate();
     winner.setPoll(51);
     winner.setPanelClock(32_399);
     const winMessages = collectMessages(winner, 3500);
@@ -228,11 +228,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(key.state & 0x80).toBe(0x80);
     expect(winner.snapshot.tourcraft!.carry.stack).not.toContain(34);
     expect(winner.hasDoorKey(34)).toBe(true);
-    roundTripSave(winner);
+    await roundTripSave(winner);
   });
 
-  test('buying all 6 advertising agencies (flags $00..$05) triggers Script $10 (-20% overspend penalty)', () => {
-    const s = freshCandidate();
+  test('buying all 6 advertising agencies (flags $00..$05) triggers Script $10 (-20% overspend penalty)', async () => {
+    const s = await freshCandidate();
     s.setPoll(50);
     s.setCash('005000000000');
     // Flags $00..$04 already bought; EUROPRESS PUBLISHING (Script $9B) sets flag $05.
@@ -261,12 +261,12 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     // 50% + 3% (EUROPRESS) - 20% (Script $10) = 33%
     expect(pollDecimal(narrativeOf(s).poll[0])).toBe(33);
     expect(pollDecimal(narrativeOf(s).poll[1])).toBe(67);
-    roundTripSave(s);
+    await roundTripSave(s);
   });
 
-  test('BALLOT PAPER dispatches Script $02 (vote for Bil, -15%) and Script $03 (normal vote, then BALLOT FRAUD disqualification)', () => {
+  test('BALLOT PAPER dispatches Script $02 (vote for Bil, -15%) and Script $03 (normal vote, then BALLOT FRAUD disqualification)', async () => {
     // Branch 1: voting for CHOICE 1 (P C BIL) on BALLOT PAPER 162 dispatches Script $02 (-15%).
-    const bilVoter = freshCandidate();
+    const bilVoter = await freshCandidate();
     bilVoter.setPoll(50);
     expect(bilVoter.takeObject(162).kind).toBe('took');
     frames(bilVoter, 10);
@@ -281,11 +281,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(pollDecimal(narrativeOf(bilVoter).poll[0])).toBe(35);
     expect(narrativeOf(bilVoter).flags[0x08]).toBe(true);
     expect(narrativeOf(bilVoter).flags[0x21]).toBe(true);
-    roundTripSave(bilVoter);
+    await roundTripSave(bilVoter);
 
     // Branch 2: voting for CHOICE 2 (item 1) on BALLOT PAPER 190 dispatches Script $03:
     // 1st vote sets flag $08 with no poll change; 2nd vote disqualifies for BALLOT FRAUD.
-    const fraudVoter = freshCandidate();
+    const fraudVoter = await freshCandidate();
     fraudVoter.setPoll(50);
     expect(fraudVoter.takeObject(190).kind).toBe('took');
     frames(fraudVoter, 10);
@@ -301,7 +301,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(fraudVoter).flags[0x0a]).toBe(true);
     expect(narrativeOf(fraudVoter).flags[0x21]).toBe(false);
     expect(pollDecimal(narrativeOf(fraudVoter).poll[0])).toBe(50);
-    roundTripSave(fraudVoter);
+    await roundTripSave(fraudVoter);
 
     // Second vote triggers BALLOT FRAUD and clears candidate flag $0A.
     fraudVoter.press('star');
@@ -312,11 +312,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(fraudMessages).toContain('MERCENARY DISQUALIFIED FOR MULTIPLE VOTE');
     expect(narrativeOf(fraudVoter).flags[0x21]).toBe(true);
     expect(narrativeOf(fraudVoter).flags[0x0a]).toBe(false);
-    roundTripSave(fraudVoter);
+    await roundTripSave(fraudVoter);
 
     // Branch 3: normal vote ($03, setting flag $08) followed by voting for Bil ($02)
     // hits Script $02's own BALLOT FRAUD branch and clears candidate flag $0A.
-    const bilFraudVoter = freshCandidate();
+    const bilFraudVoter = await freshCandidate();
     bilFraudVoter.setPoll(50);
     expect(bilFraudVoter.takeObject(162).kind).toBe('took');
     frames(bilFraudVoter, 10);
@@ -344,11 +344,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(bilFraudVoter).flags[0x21]).toBe(true);
     expect(narrativeOf(bilFraudVoter).flags[0x0a]).toBe(false);
     expect(pollDecimal(narrativeOf(bilFraudVoter).poll[0])).toBe(50);
-    roundTripSave(bilFraudVoter);
+    await roundTripSave(bilFraudVoter);
   });
 
-  test('BALLOT PAPER vote cast while another script is running queues until the script and bar finish, and survives Save/Resume', () => {
-    const s = freshCandidate();
+  test('BALLOT PAPER vote cast while another script is running queues until the script and bar finish, and survives Save/Resume', async () => {
+    const s = await freshCandidate();
     s.setPoll(50);
     expect(s.takeObject(162).kind).toBe('took');
     frames(s, 10);
@@ -382,7 +382,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(s).flags[6]).toBe(true);
 
     // Save/Resume while the ballot vote is still queued, then drain to completion.
-    const active = roundTripSave(s);
+    const active = await roundTripSave(s);
     seen.push(...collectMessages(active, 2000));
 
     expect(active.snapshot.tourcraft!.pendingBallotScript).toBeNull();
@@ -393,11 +393,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(pollDecimal(narrativeOf(active).poll[0])).toBe(15);
     expect(narrativeOf(active).flags[0x08]).toBe(true);
     expect(narrativeOf(active).flags[0x21]).toBe(true);
-    roundTripSave(active);
+    await roundTripSave(active);
   });
 
-  test("non-President carrying BIL'S BILL into VESTA PARLIAMENT Floor 2 NO'S LOBBY is rejected without setting flag $27 or $16", () => {
-    const s = freshCandidate();
+  test("non-President carrying BIL'S BILL into VESTA PARLIAMENT Floor 2 NO'S LOBBY is rejected without setting flag $27 or $16", async () => {
+    const s = await freshCandidate();
     // Stand at BIL'S BILL (slot 123) on Floor 3 of VESTA PARLIAMENT (`5:$64`) and Take it for free.
     const cashBefore = s.snapshot.cash;
     expect(s.placeAtObject(123).kind).toBe('placed');
@@ -415,11 +415,11 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(s).flags[0x12]).toBe(false);
     expect(narrativeOf(s).flags[0x27]).toBe(false);
     expect(narrativeOf(s).flags[0x16]).toBe(false);
-    roundTripSave(s);
+    await roundTripSave(s);
   });
 
-  test("President carrying BIL'S BILL into NO'S LOBBY triggers Script $70, sets flags $27/$16, runs both 750-tick continuations and $28 model_swap_b, and survives Save/Resume throughout", () => {
-    const s = freshCandidate();
+  test("President carrying BIL'S BILL into NO'S LOBBY triggers Script $70, sets flags $27/$16, runs both 750-tick continuations and $28 model_swap_b, and survives Save/Resume throughout", async () => {
+    const s = await freshCandidate();
     // Win the election legitimately at 51% so flag $12 = 1, flag $16 = 0, DOOR KEY A bit 7 set.
     s.setPoll(51);
     s.setPanelClock(32_399);
@@ -430,7 +430,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
 
     // Verify outer door at VESTA PARLIAMENT (`5:$64`) is locked without DOOR KEY A (`34`).
     const VESTA_PARLIAMENT_ORIGIN = [71_270_400, 20_547_620] as const;
-    const locked = freshCandidate();
+    const locked = await freshCandidate();
     expect(locked.hasDoorKey(34)).toBe(false);
     locked.standFor(
       VESTA_PARLIAMENT_ORIGIN[0],
@@ -476,7 +476,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(s.hasTimedContinuation).toBe(true);
 
     // Save/Resume mid-veto while the first 750-tick continuation (`$75E45`) is pending.
-    const mid1 = roundTripSave(s);
+    const mid1 = await roundTripSave(s);
     const phase2: string[] = [];
     for (
       let i = 0;
@@ -490,7 +490,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(mid1.hasTimedContinuation).toBe(true);
 
     // Save/Resume again while the second 750-tick continuation (`$75F0A`) is pending.
-    const mid2 = roundTripSave(mid1);
+    const mid2 = await roundTripSave(mid1);
     const phase3 = collectMessages(mid2, 2000);
     expect(phase3).toContain('P C BIL FLEES AS CREDITORS MOVE IN');
     expect(phase3).toContain('NEWSFLASH CONTINUES:');
@@ -505,6 +505,6 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(pcb.model).toBeNull();
 
     // Save/Resume post-veto preserves the full won & model-swapped state.
-    roundTripSave(mid2);
+    await roundTripSave(mid2);
   });
 });

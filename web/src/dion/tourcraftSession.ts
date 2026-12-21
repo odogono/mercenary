@@ -1,3 +1,5 @@
+import { createWorld } from '@odgn/ecs/world';
+
 import { craftDivide } from '../craft/pass.ts';
 import {
   SAFE_GATE_CHARGE,
@@ -22,6 +24,7 @@ import {
   tickCentreBox,
   type HeadCommandState
 } from '../interaction/headCommands.ts';
+import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import {
   ARRIVAL_PITCH_WORD,
   LIFT_REGION,
@@ -402,6 +405,9 @@ const gameplayContent = (
   };
 };
 
+const openDionWorld = () => createWorld([]);
+type DionWorld = Awaited<ReturnType<typeof openDionWorld>>;
+
 /// The expanded Gameplay Session: the shared walking session with every island's taxis and
 /// buses (`buses.ts`), flight, Body binding, campaign and atomic reentry.
 export class TourcraftSession extends DionSessionBase<DionSnapshot> {
@@ -429,7 +435,32 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   get flashWhite(): boolean {
     return this.flashWhiteState;
   }
+  static async create<S extends TourcraftSession>(
+    this: new (
+      world: DionWorld,
+      content: TourcraftContent,
+      saved?: DionResumeRecord
+    ) => S,
+    content: TourcraftContent,
+    saved?: DionResumeRecord
+  ): Promise<S> {
+    const world = await openDionWorld();
+    try {
+      return new this(world, content, saved);
+    } catch (error) {
+      await world.close().catch(reportWorldCleanupFailure);
+      throw error;
+    }
+  }
+
+  private closing?: Promise<void>;
+
+  close(): Promise<void> {
+    return (this.closing ??= this.ecs.close());
+  }
+
   constructor(
+    private readonly ecs: DionWorld,
     readonly promoted: TourcraftContent,
     saved?: DionResumeRecord
   ) {

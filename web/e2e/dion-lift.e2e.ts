@@ -43,7 +43,7 @@ class Seed extends TourcraftSession {
     this.advance((8 * 11) / 50);
   }
 }
-const seed = new Seed(content);
+const seed = await Seed.create(content);
 seed.enterLift();
 seed.drainSound();
 const encoded = encodeTourcraftRecord(content, seed.captureResume(), 'METIS');

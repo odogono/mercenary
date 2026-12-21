@@ -43,8 +43,8 @@ class BankSession extends TourcraftSession {
 }
 
 /// A Save through the codec, restored as a Load would.
-const restore = (s: TourcraftSession) =>
-  new BankSession(
+const restore = async (s: TourcraftSession) =>
+  BankSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), tourcraftWhere(s)),
@@ -83,8 +83,8 @@ const lastKey = (s: TourcraftSession) =>
     .lastKey;
 
 /// Standing in a bank's hall, its trigger run, and its script up to `$97`'s question.
-const inBank = (slot: number, before?: (s: BankSession) => void) => {
-  const s = new BankSession(content);
+const inBank = async (slot: number, before?: (s: BankSession) => void) => {
+  const s = await BankSession.create(content);
   frames(s);
   expect(s.placeAtObject(slot).kind).toBe('placed');
   before?.(s);
@@ -92,14 +92,14 @@ const inBank = (slot: number, before?: (s: BankSession) => void) => {
   return s;
 };
 
-test('the GAEA BANK offers an advance, and Y takes it: 8 million on the cash', () => {
-  const s = inBank(RECEPTIONIST);
+test('the GAEA BANK offers an advance, and Y takes it: 8 million on the cash', async () => {
+  const s = await inBank(RECEPTIONIST);
   const before = BigInt(s.snapshot.cash);
   const asked = until(s, QUESTION);
   expect(asked).toContain('WELCOME TO THE BANK OF GAEA');
   // A Save while the bank waits for the answer: the restored bank takes the same key the same
   // way.
-  const loaded = restore(s);
+  const loaded = await restore(s);
   expect(loaded.snapshot).toEqual(s.snapshot);
   for (const session of [s, loaded]) {
     session.latchKey(Y);
@@ -111,11 +111,11 @@ test('the GAEA BANK offers an advance, and Y takes it: 8 million on the cash', (
     expect(session.snapshot.narrative.flags[0x1f]).toBe(true);
   }
   expect(loaded.snapshot).toEqual(s.snapshot);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('N declines the advance, and the cash stands', () => {
-  const s = inBank(RECEPTIONIST);
+test('N declines the advance, and the cash stands', async () => {
+  const s = await inBank(RECEPTIONIST);
   const before = s.snapshot.cash;
   until(s, QUESTION);
   s.latchKey(N);
@@ -126,8 +126,8 @@ test('N declines the advance, and the cash stands', () => {
   expect(s.snapshot.narrative.flags[0x1f]).toBe(false);
 });
 
-test('the bank speaks once: its availability byte is cleared when it starts', () => {
-  const s = inBank(RECEPTIONIST);
+test('the bank speaks once: its availability byte is cleared when it starts', async () => {
+  const s = await inBank(RECEPTIONIST);
   until(s, QUESTION);
   s.latchKey(N);
   messages(s, 600);
@@ -135,37 +135,39 @@ test('the bank speaks once: its availability byte is cleared when it starts', ()
   expect(messages(s, 600)).not.toContain('WELCOME TO THE BANK OF GAEA');
 });
 
-test('Return and TOURCRAFT playback latch nothing', () => {
-  const s = new BankSession(content);
+test('Return and TOURCRAFT playback latch nothing', async () => {
+  const s = await BankSession.create(content);
   frames(s);
   s.latchKey(Y);
   s.latchKey(0x1c);
   expect(lastKey(s)).toBe(Y);
 });
 
-test('LAWSON BANK is not taking new accounts', () => {
-  const s = inBank(WOMAN_RECEPTION);
+test('LAWSON BANK is not taking new accounts', async () => {
+  const s = await inBank(WOMAN_RECEPTION);
   const seen = messages(s, 900);
   expect(seen).toContain('WELCOME TO LAWSON BANK');
   expect(seen).toContain("I'M AFRAID WE ARE NOT TAKING ON NEW ACCOUNTS");
 });
 
-test('the recall takes 5 million from a player who has it', () => {
-  const s = inBank(RECEPTIONIST, b => b.given([0x1f], '000600000000'));
+test('the recall takes 5 million from a player who has it', async () => {
+  const s = await inBank(RECEPTIONIST, b => b.given([0x1f], '000600000000'));
   const seen = messages(s, 1500);
   expect(seen).toContain('WE MUST NOW CALL IN HALF OF YOUR OVERDRAFT');
   expect(seen).toContain('THANK YOU');
   expect(s.snapshot.cash).toBe('000100000000');
   expect(s.snapshot.narrative.flags[0x0e]).toBe(true);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('a candidate who cannot pay the recall loses the cash, then goes broke and is barred', () => {
-  const s = inBank(RECEPTIONIST, b => b.given([0x1f, 10], '000400000000'));
+test('a candidate who cannot pay the recall loses the cash, then goes broke and is barred', async () => {
+  const s = await inBank(RECEPTIONIST, b =>
+    b.given([0x1f, 10], '000400000000')
+  );
   until(s, 'THANK YOU - THIS WILL DO TO BE GOING ON WITH');
   expect(s.snapshot.cash).toBe('000000000000');
   // A Save with the bankruptcy timer pending: the restored game goes broke the same way.
-  const loaded = restore(s);
+  const loaded = await restore(s);
   expect(loaded.snapshot).toEqual(s.snapshot);
   for (const session of [s, loaded]) {
     // `$26` names `$756AC` 3,000 timer steps on.
@@ -175,15 +177,15 @@ test('a candidate who cannot pay the recall loses the cash, then goes broke and 
     expect(session.snapshot.narrative.flags[10]).toBe(false);
   }
   expect(loaded.snapshot).toEqual(s.snapshot);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });
 
-test('once B.I.C.C has gone bust, LAWSON BANK collects its 15-million debt', () => {
-  const s = inBank(WOMAN_RECEPTION, b => b.given([0x1e], '001600000000'));
+test('once B.I.C.C has gone bust, LAWSON BANK collects its 15-million debt', async () => {
+  const s = await inBank(WOMAN_RECEPTION, b => b.given([0x1e], '001600000000'));
   const seen = messages(s, 1500);
   expect(seen).toContain('UNFORTUNATELY B.I.C.C HAS GONE BUST');
   expect(seen).toContain('THANK YOU');
   expect(s.snapshot.cash).toBe('000100000000');
   expect(s.snapshot.narrative.flags[7]).toBe(true);
-  expect(restore(s).snapshot).toEqual(s.snapshot);
+  expect((await restore(s)).snapshot).toEqual(s.snapshot);
 });

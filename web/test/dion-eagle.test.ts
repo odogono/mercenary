@@ -125,8 +125,8 @@ class EagleSession extends TourcraftSession {
     };
   }
 }
-const eagle = (key = true) => {
-  const s = new EagleSession(content);
+const eagle = async (key = true) => {
+  const s = await EagleSession.create(content);
   if (key) {
     s.target(181);
     press(s, 'take');
@@ -138,8 +138,8 @@ const eagle = (key = true) => {
 const flight = (s: TourcraftSession) => s.snapshot.tourcraft!.flight;
 const resident = (s: TourcraftSession) =>
   s.snapshot.tourcraft!.residents.find(r => r.slot === 3)!;
-test('boarding centers Free Look and a tilted view after leaving never tilts the parked craft', () => {
-  const s = new EagleSession(content);
+test('boarding centers Free Look and a tilted view after leaving never tilts the parked craft', async () => {
+  const s = await EagleSession.create(content);
   s.target(181);
   press(s, 'take');
   s.intent = { ...IDLE, look: 1 };
@@ -156,12 +156,12 @@ test('boarding centers Free Look and a tilted view after leaving never tilts the
   expect(s.snapshot.pitch).not.toBe(parked.pitch);
   expect(flight(s)!.craft.pitch).toBe(parked.pitch);
   expect(flight(s)!.craft.trig.pitch).toBe(parked.pitch);
-  const restored = new TourcraftSession(content, s.captureResume());
+  const restored = await TourcraftSession.create(content, s.captureResume());
   expect(restored.snapshot.pitch).toBe(parked.pitch);
   expect(restored.expandedFrameState().pitch).toBe(parked.pitch);
 });
-test('the right stick pitches EAGLE through the browser Control Profile', () => {
-  const s = eagle();
+test('the right stick pitches EAGLE through the browser Control Profile', async () => {
+  const s = await eagle();
   const controls = new BrowserControlProfile(
     dionControlActions({
       act: action => s.press(action),
@@ -185,9 +185,9 @@ test('the right stick pitches EAGLE through the browser Control Profile', () => 
   frames(s, 2);
   expect(flight(s)!.craft.pitch).toBeGreaterThan(raised);
 });
-test('Board requires KEY181 and stages EAGLE in VOID without consuming the key', () => {
-  expect(flight(eagle(false))).toBeNull();
-  const s = eagle();
+test('Board requires KEY181 and stages EAGLE in VOID without consuming the key', async () => {
+  expect(flight(await eagle(false))).toBeNull();
+  const s = await eagle();
   expect(flight(s)).toMatchObject({
     craft: { contact: 63 },
     mode: 'surface',
@@ -196,8 +196,8 @@ test('Board requires KEY181 and stages EAGLE in VOID without consuming the key',
   expect(resident(s).bodyOffset).toBe(120);
   expect(s.snapshot.tourcraft!.carry.stack).toContain(181);
 });
-test('Leave places EAGLE at its current pose, and it can be boarded again', () => {
-  const s = eagle(),
+test('Leave places EAGLE at its current pose, and it can be boarded again', async () => {
+  const s = await eagle(),
     c = flight(s)!.craft;
   press(s, 'leave');
   expect(flight(s)?.mode).toBe('foot');
@@ -210,8 +210,8 @@ test('Leave places EAGLE at its current pose, and it can be boarded again', () =
   press(s, 'board');
   expect(flight(s)?.mode).toBe('surface');
 });
-test('manual throttle, pitch and yaw fly EAGLE; airborne Leave refuses', () => {
-  const s = eagle(),
+test('manual throttle, pitch and yaw fly EAGLE; airborne Leave refuses', async () => {
+  const s = await eagle(),
     before = flight(s)!.craft;
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1, turn: 1 };
@@ -223,8 +223,8 @@ test('manual throttle, pitch and yaw fly EAGLE; airborne Leave refuses', () => {
   press(s, 'leave');
   expect(flight(s)?.mode).toBe('surface');
 });
-test('hard touchdown stops and disembarks EAGLE', () => {
-  const s = eagle();
+test('hard touchdown stops and disembarks EAGLE', async () => {
+  const s = await eagle();
   s.descent();
   frames(s);
   expect(flight(s)).toMatchObject({
@@ -233,8 +233,8 @@ test('hard touchdown stops and disembarks EAGLE', () => {
   });
   expect(resident(s).bodyOffset).toBe(60);
 });
-test('midflight Save retains raw craft words and produces the same future', () => {
-  const s = eagle();
+test('midflight Save retains raw craft words and produces the same future', async () => {
+  const s = await eagle();
   s.throttleKey(10);
   s.intent = { ...IDLE, pitch: 1, turn: -1 };
   frames(s, 10);
@@ -242,15 +242,15 @@ test('midflight Save retains raw craft words and produces the same future', () =
     encodeTourcraftRecord(content, s.captureResume(), 'METIS · EAGLE'),
     content
   );
-  const restored = new TourcraftSession(content, saved.snapshot);
+  const restored = await TourcraftSession.create(content, saved.snapshot);
   expect(flight(restored)).toEqual(flight(s));
   frames(s, 10);
   frames(restored, 10);
   expect(restored.captureResume()).toEqual(s.captureResume());
 });
 
-const restore = (s: TourcraftSession) =>
-  new TourcraftSession(
+const restore = async (s: TourcraftSession) =>
+  TourcraftSession.create(
     content,
     decodeTourcraftRecord(
       encodeTourcraftRecord(content, s.captureResume(), 'EAGLE'),
@@ -258,8 +258,8 @@ const restore = (s: TourcraftSession) =>
     ).snapshot
   );
 
-test('ground launch is inert; airborne launch reaches space and preserves a saved future', () => {
-  const s = eagle();
+test('ground launch is inert; airborne launch reaches space and preserves a saved future', async () => {
+  const s = await eagle();
   s.launchCraft();
   expect(flight(s)!.craft.swing).toBe(false);
   s.throttleKey(11);
@@ -269,21 +269,21 @@ test('ground launch is inert; airborne launch reaches space and preserves a save
   s.launchCraft();
   expect(flight(s)!.craft.swing).toBe(true);
   // A key change is itself a Save boundary, before the next numeric pass.
-  expect(flight(restore(s))).toEqual(flight(s));
+  expect(flight(await restore(s))).toEqual(flight(s));
   for (let i = 0; i < 1000 && flight(s)!.mode !== 'space'; i++) {
     frames(s);
     s.drainSound();
   }
   expect(flight(s)!.mode).toBe('space');
   expect(s.snapshot.location).toBe(65_535);
-  const resumed = restore(s);
+  const resumed = await restore(s);
   frames(s, 5);
   frames(resumed, 5);
   expect(resumed.captureResume()).toEqual(s.captureResume());
 });
 
-test('manual Body Landing binds promoted Bodies and refuses unpromoted content with a note', () => {
-  const s = eagle();
+test('manual Body Landing binds promoted Bodies and refuses unpromoted content with a note', async () => {
+  const s = await eagle();
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1 };
   frames(s, 10);
@@ -302,7 +302,7 @@ test('manual Body Landing binds promoted Bodies and refuses unpromoted content w
       )
     }
   };
-  const refused = new EagleSession(withoutTolosa, s.captureResume());
+  const refused = await EagleSession.create(withoutTolosa, s.captureResume());
   refused.approach(100);
   frames(refused);
   expect(flight(refused)).toMatchObject({
@@ -322,12 +322,12 @@ test('manual Body Landing binds promoted Bodies and refuses unpromoted content w
   expect(s.snapshot.location).toBe(100);
   expect(s.snapshot.eye[1]).toBe(0x1_80_00_00);
   expect(flight(s)!.priorPose).toEqual(s.snapshot.eye);
-  expect(flight(restore(s))).toEqual(flight(s));
+  expect(flight(await restore(s))).toEqual(flight(s));
 });
 
-test('Leave and hard touchdown Saves retain placed EAGLE while the player walks away', () => {
+test('Leave and hard touchdown Saves retain placed EAGLE while the player walks away', async () => {
   for (const hard of [false, true]) {
-    const s = eagle();
+    const s = await eagle();
     if (hard) {
       s.descent();
       frames(s);
@@ -338,12 +338,12 @@ test('Leave and hard touchdown Saves retain placed EAGLE while the player walks 
     s.intent = { ...IDLE, walk: 1 };
     frames(s, 4);
     expect(resident(s)).toEqual(placed);
-    expect(resident(restore(s))).toEqual(placed);
+    expect(resident(await restore(s))).toEqual(placed);
   }
 });
 
-test('firing launches Player Projectiles in slots 50..52 and notes firing', () => {
-  const s = eagle();
+test('firing launches Player Projectiles in slots 50..52 and notes firing', async () => {
+  const s = await eagle();
   expect(s.drainNotes()).toContain('EAGLE hostile encounters');
   s.fire();
   s.fire();
@@ -355,9 +355,9 @@ test('firing launches Player Projectiles in slots 50..52 and notes firing', () =
   expect(bolts.length).toBeGreaterThan(0);
 });
 
-test('after leaving EAGLE, taxi and TOURCRAFT boarding keep Saves valid', () => {
+test('after leaving EAGLE, taxi and TOURCRAFT boarding keep Saves valid', async () => {
   for (const taxi of [true, false]) {
-    const s = eagle();
+    const s = await eagle();
     press(s, 'leave');
     const placed = resident(s);
     if (taxi) {
@@ -368,21 +368,21 @@ test('after leaving EAGLE, taxi and TOURCRAFT boarding keep Saves valid', () => 
       press(s, 'board');
     }
     expect(s.snapshot.tourcraft!.flight).toBeNull();
-    expect(resident(restore(s))).toEqual(placed);
+    expect(resident(await restore(s))).toEqual(placed);
   }
 });
 
-test('refused Board while piloting keeps the flight counter and Save valid', () => {
-  const s = eagle();
+test('refused Board while piloting keeps the flight counter and Save valid', async () => {
+  const s = await eagle();
   frames(s, 2);
   s.target(3);
   press(s, 'board');
   expect(flight(s)!.frameWord).toBe(3);
-  expect(flight(restore(s))).toEqual(flight(s));
+  expect(flight(await restore(s))).toEqual(flight(s));
 });
 
-test('manual Body Landing subtracts the destination Body Rotation', () => {
-  const s = eagle();
+test('manual Body Landing subtracts the destination Body Rotation', async () => {
+  const s = await eagle();
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1 };
   frames(s, 10);
@@ -392,7 +392,7 @@ test('manual Body Landing subtracts the destination Body Rotation', () => {
     frames(s);
     s.drainSound();
   }
-  const unturned = new EagleSession(content, s.captureResume());
+  const unturned = await EagleSession.create(content, s.captureResume());
   s.phase(100, 0x01_00_00_00);
   unturned.phase(100, 0);
   s.approach(100);
@@ -406,17 +406,17 @@ test('manual Body Landing subtracts the destination Body Rotation', () => {
   expect(flight(s)!.craft.z).toBe(flight(unturned)!.craft.z);
 });
 
-test('Leave preserves the eye height when EAGLE rests on a raised support', () => {
-  const s = eagle();
+test('Leave preserves the eye height when EAGLE rests on a raised support', async () => {
+  const s = await eagle();
   s.supportedContact();
   press(s, 'leave');
   expect(s.snapshot.eye[1]).toBe(300);
   expect(resident(s).position[1]).toBe(237);
-  expect(restore(s).snapshot.eye[1]).toBe(300);
+  expect((await restore(s)).snapshot.eye[1]).toBe(300);
 });
 
-test('manual Save refuses unknown pilots, pending Body Landings and contradictory custody', () => {
-  const s = eagle();
+test('manual Save refuses unknown pilots, pending Body Landings and contradictory custody', async () => {
+  const s = await eagle();
   for (const mutate of [
     (v: ReturnType<typeof s.captureResume>) => {
       Object.assign(v.snapshot.tourcraft!.flight!, { pilot: ['eagle'] });
@@ -436,12 +436,12 @@ test('manual Save refuses unknown pilots, pending Body Landings and contradictor
   ]) {
     const record = s.captureResume();
     mutate(record);
-    expect(() => new TourcraftSession(content, record)).toThrow();
+    await expect(TourcraftSession.create(content, record)).rejects.toThrow();
   }
 });
 
-test('dropping KEY181 aboard on the ground makes the next Board refuse', () => {
-  const s = eagle();
+test('dropping KEY181 aboard on the ground makes the next Board refuse', async () => {
+  const s = await eagle();
   // `$55794` refuses a Drop while the Take's label still scrolls, a tick-counted rule that
   // outlasts the EAGLE's four-tick frames.
   until(s, () => s.snapshot.tourcraft!.carry.scroll === 0);
@@ -453,8 +453,8 @@ test('dropping KEY181 aboard on the ground makes the next Board refuse', () => {
   expect(flight(s)!.mode).toBe('foot');
 });
 
-test('fire held before boarding is noted when EAGLE becomes occupied', () => {
-  const s = new EagleSession(content);
+test('fire held before boarding is noted when EAGLE becomes occupied', async () => {
+  const s = await EagleSession.create(content);
   s.target(181);
   press(s, 'take');
   s.fire();
@@ -464,8 +464,8 @@ test('fire held before boarding is noted when EAGLE becomes occupied', () => {
   expect(s.drainNotes()).toContain('EAGLE firing');
 });
 
-test('EAGLE flight runs a frame every four ticks, and on foot every eleven (ADR 0058)', () => {
-  const s = eagle();
+test('EAGLE flight runs a frame every four ticks, and on foot every eleven (ADR 0058)', async () => {
+  const s = await eagle();
   expect(s.snapshot.tourcraft!.frameTicks).toBe(0);
   let frame = s.snapshot.frame;
   s.advance(1);
@@ -481,8 +481,8 @@ test('EAGLE flight runs a frame every four ticks, and on foot every eleven (ADR 
   expect(s.snapshot.tourcraft!.frameTicks).toBe(6);
 });
 
-test('a second of held stick aboard EAGLE is twelve craft passes', () => {
-  const s = eagle();
+test('a second of held stick aboard EAGLE is twelve craft passes', async () => {
+  const s = await eagle();
   s.throttleKey(11);
   s.intent = { ...IDLE, pitch: 1, turn: 1 };
   const passes = new TourcraftFlight(content, flight(s)!);
@@ -493,13 +493,13 @@ test('a second of held stick aboard EAGLE is twelve craft passes', () => {
   expect(flight(s)!.craft).toEqual(passes.state.craft);
 });
 
-test('a Save between EAGLE frames keeps the phase and the same future', () => {
-  const s = eagle();
+test('a Save between EAGLE frames keeps the phase and the same future', async () => {
+  const s = await eagle();
   s.throttleKey(10);
   s.intent = { ...IDLE, turn: -1 };
   s.advance(7 / 50);
   expect(s.snapshot.tourcraft!.frameTicks).toBe(3);
-  const restored = restore(s);
+  const restored = await restore(s);
   restored.intent = s.intent;
   expect(restored.snapshot.tourcraft!.frameTicks).toBe(3);
   for (const session of [s, restored]) {
@@ -510,19 +510,19 @@ test('a Save between EAGLE frames keeps the phase and the same future', () => {
   expect(restored.captureResume()).toEqual(s.captureResume());
 });
 
-test('a record from before the EAGLE cadence restores at eleven ticks a frame', () => {
-  const s = new EagleSession(content);
+test('a record from before the EAGLE cadence restores at eleven ticks a frame', async () => {
+  const s = await EagleSession.create(content);
   frames(s, 3);
   s.advance(5 / 50);
   const record = structuredClone(s.captureResume());
   delete (record.snapshot.tourcraft as { frameTicks?: number }).frameTicks;
-  const restored = new TourcraftSession(content, record);
+  const restored = await TourcraftSession.create(content, record);
   expect(restored.snapshot.tourcraft!.frameTicks).toBe(5);
   expect(restored.captureResume()).toEqual(s.captureResume());
 });
 
-test('a Save refuses a phase its cadence or frame count contradicts', () => {
-  const s = eagle();
+test('a Save refuses a phase its cadence or frame count contradicts', async () => {
+  const s = await eagle();
   s.advance(6 / 50);
   for (const mutate of [
     (v: ReturnType<typeof s.captureResume>) => {
@@ -537,6 +537,6 @@ test('a Save refuses a phase its cadence or frame count contradicts', () => {
   ]) {
     const record = structuredClone(s.captureResume());
     mutate(record);
-    expect(() => new TourcraftSession(content, record)).toThrow();
+    await expect(TourcraftSession.create(content, record)).rejects.toThrow();
   }
 });

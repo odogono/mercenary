@@ -3,7 +3,10 @@ import {
   type SessionResumeStorage
 } from '../shell/resume.ts';
 import { createSlotPersistence, type SaveSlot } from '../shell/saves.ts';
-import { TALK_SAVE_CODE_UNIT_LIMIT } from '../talk/save.ts';
+import {
+  TALK_SAVE_CODE_UNIT_LIMIT,
+  TalkSaveRefusedError
+} from '../talk/save.ts';
 import { ridingTaxi } from './buses.ts';
 import { int, record } from './read.ts';
 import {
@@ -170,25 +173,31 @@ export const decodeTourcraftRecord = (
     );
   }
 };
-export const readTourcraftSession = (
+export const readTourcraftSession = async (
   storage: SessionResumeStorage | undefined,
   content: TourcraftContent
-): { reason: string | null; session: TourcraftSession } => {
+): Promise<{ reason: string | null; session: TourcraftSession }> => {
+  let saved: DionResumeRecord | undefined;
+  let reason: string | null = null;
   try {
     const encoded = storage?.getItem(DION_STORAGE.resume);
-    return {
-      reason: null,
-      session: new TourcraftSession(
-        content,
-        encoded == null
-          ? undefined
-          : decodeTourcraftRecord(encoded, content).snapshot
-      )
-    };
+    if (encoded != null) {
+      saved = decodeTourcraftRecord(encoded, content).snapshot;
+    }
   } catch (error) {
+    reason = error instanceof Error ? error.message : String(error);
+  }
+  // Restoring the NorthTalk Group can still refuse a decoded record.
+  // World construction failures must reach the caller, including on takeover.
+  try {
+    return { reason, session: await TourcraftSession.create(content, saved) };
+  } catch (error) {
+    if (!saved || !(error instanceof TalkSaveRefusedError)) {
+      throw error;
+    }
     return {
-      reason: error instanceof Error ? error.message : String(error),
-      session: new TourcraftSession(content)
+      reason: error.message,
+      session: await TourcraftSession.create(content)
     };
   }
 };
@@ -213,7 +222,7 @@ export const createTourcraftSavePersistence = (options: {
   capture: () => { snapshot: DionResumeRecord; where: string };
   content: TourcraftContent;
   release: () => void;
-  restore: (snapshot: DionResumeRecord, slot: SaveSlot) => void;
+  restore: (snapshot: DionResumeRecord, slot: SaveSlot) => void | Promise<void>;
   storage: Storage | undefined;
 }) =>
   createSlotPersistence({

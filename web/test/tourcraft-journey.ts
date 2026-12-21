@@ -21,62 +21,65 @@ export const taxiRide = (
 
 /// The external witness is chosen only from the uninterrupted control. Restored
 /// branches replay it verbatim, without observing/steering their own state.
-export const continueTourcraft = (
+export const continueTourcraft = async (
   session: TourcraftSession,
-  observe: (operation: DionControlOperation) => void = () => {}
-): DionControlOperation[] => {
+  observe: (operation: DionControlOperation) => void | Promise<void> = () => {}
+): Promise<DionControlOperation[]> => {
   const operations: DionControlOperation[] = [];
-  const frame = () => {
+  const frame = async () => {
     for (let tick = 0; tick < 11; tick++) {
       const operation = { kind: 'advance' as const, seconds: 1 / 50 };
       operations.push(operation);
       session.advance(1 / 50);
       session.drainSound();
-      observe(operation);
+      await observe(operation);
     }
   };
-  const press = (action: DionAction) => {
+  const press = async (action: DionAction) => {
     operations.push({ action, kind: 'press' });
     session.press(action);
-    observe({ action, kind: 'press' });
-    frame();
+    await observe({ action, kind: 'press' });
+    await frame();
   };
-  const intent = (value: typeof IDLE) => {
+  const intent = async (value: typeof IDLE) => {
     operations.push({ intent: value, kind: 'intent' });
     session.intent = value;
-    observe({ intent: value, kind: 'intent' });
+    await observe({ intent: value, kind: 'intent' });
   };
-  const until = (done: () => boolean, limit = 2000) => {
-    for (let i = 0; i < limit && !done(); i++) {
-      frame();
+  const until = async (
+    done: () => boolean | Promise<boolean>,
+    limit = 2000
+  ) => {
+    for (let i = 0; i < limit && !(await done()); i++) {
+      await frame();
     }
-    if (!done()) {
+    if (!(await done())) {
       throw new Error('Continuation exceeded its frame budget');
     }
   };
   if (!taxiRide(session).passenger && session.snapshot.cell !== 2) {
-    press('star');
-    until(() => taxiRide(session).counter === 2);
-    press('board');
-    until(() => taxiRide(session).passenger);
+    await press('star');
+    await until(() => taxiRide(session).counter === 2);
+    await press('board');
+    await until(() => taxiRide(session).passenger);
   }
   if (taxiRide(session).passenger && session.snapshot.cell !== 2) {
     while (taxiRide(session).destination !== 2) {
-      press('plus');
+      await press('plus');
     }
-    press('star');
-    until(
+    await press('star');
+    await until(
       () =>
         taxiRide(session).counter === 2 && taxiRide(session).destination === 0
     );
   }
   if (taxiRide(session).passenger) {
-    press('leave');
+    await press('leave');
   }
   const resident = session.snapshot.tourcraft!.residents.find(
     r => r.slot === 13
   )!;
-  until(() => {
+  await until(async () => {
     if (
       session.snapshot.candidate?.slot === 13 &&
       session.snapshot.candidate.exponent <= 9
@@ -91,25 +94,25 @@ export const continueTourcraft = (
     const difference =
       ((((desired - session.snapshot.heading + 1536) % 1024) + 1024) % 1024) -
       512;
-    intent({
+    await intent({
       ...IDLE,
       turn: Math.abs(difference) > 8 ? Math.sign(difference) : 0,
       walk: Math.abs(difference) <= 16 ? 1 : 0
     });
     return false;
   });
-  intent(IDLE);
-  press('board');
-  until(() => session.snapshot.tourcraft!.flight !== null);
-  until(() => session.snapshot.tourcraft!.flight!.mode === 'foot', 1200);
-  until(() => session.snapshot.tourcraft!.encounter.request === 0, 1500);
-  intent({ ...IDLE, walk: 1 });
+  await intent(IDLE);
+  await press('board');
+  await until(() => session.snapshot.tourcraft!.flight !== null);
+  await until(() => session.snapshot.tourcraft!.flight!.mode === 'foot', 1200);
+  await until(() => session.snapshot.tourcraft!.encounter.request === 0, 1500);
+  await intent({ ...IDLE, walk: 1 });
   for (let i = 0; i < 30; i++) {
-    frame();
+    await frame();
   }
-  intent(IDLE);
+  await intent(IDLE);
   for (let i = 0; i < 600; i++) {
-    frame();
+    await frame();
   }
   return operations;
 };

@@ -18,8 +18,8 @@ const content = await loadTourcraftContent(async path => {
   return { text, value: JSON.parse(text) };
 }, payloadBytes);
 
-test('restores partial ticks and first views at every flight phase and low-byte wrap', () => {
-  const control = new TourcraftSession(content);
+test('restores partial ticks and first views at every flight phase and low-byte wrap', async () => {
+  const control = await TourcraftSession.create(content);
   boardOpeningTaxi(control);
   control.drainSound();
   const checkpoints = new Set([
@@ -30,7 +30,7 @@ test('restores partial ticks and first views at every flight phase and low-byte 
   const requests: number[] = [];
   let serial = control.snapshot.narrative.message.serial;
   const futures: { left: number; session: TourcraftSession }[] = [];
-  continueTourcraft(control, op => {
+  await continueTourcraft(control, async op => {
     for (const future of futures) {
       applyDionControl(future.session, op);
       future.session.drainSound();
@@ -41,7 +41,7 @@ test('restores partial ticks and first views at every flight phase and low-byte 
     }
     for (let i = futures.length - 1; i >= 0; i--) {
       if (futures[i]!.left === 0) {
-        futures.splice(i, 1);
+        await futures.splice(i, 1)[0]!.session.close();
       }
     }
     const f = control.snapshot.tourcraft!.flight;
@@ -71,7 +71,7 @@ test('restores partial ticks and first views at every flight phase and low-byte 
       'checkpoint'
     );
     for (let branch = 0; branch < 2; branch++) {
-      const session = new TourcraftSession(
+      const session = await TourcraftSession.create(
         content,
         decodeTourcraftRecord(encoded, content).snapshot
       );
