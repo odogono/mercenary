@@ -31,7 +31,7 @@ cp -R web/playthrough-results/ledger "$archive/ledger"
 (cd web && bun run playthrough:verify "$archive/ledger")
 ```
 
-The [complete-run check](../../web/tools/verify-playthrough.ts) requires exact chapter sets, ordered step IDs and outcomes, and zero page errors. It never merges results. Each Title digest covers compact UTF-8 JSON of `[chapter, [[id, outcome], …]]` entries in filename order, retaining step order.
+The [complete-run check](../../web/tools/verify-playthrough.ts) requires exact chapter sets, ordered step IDs and outcomes, and zero page errors. It never merges results. The command prints each Title’s SHA-256 digest over compact UTF-8 JSON of `[chapter, [[id, outcome], …]]` entries ordered by full filename using JavaScript’s default `sort()` (UTF-16 code units, so chapter-10 precedes chapter-2), retaining step order.
 
 All **80 tests passed on the first attempt** with one worker in 6.8 hours. The archived run matched all 78 chapters and 251 steps with zero page errors. No retries or baseline changes were needed.
 
@@ -74,9 +74,13 @@ Run `PORT=5287 bun run bench:ecs` from each `web/` in five baseline-first pairs.
 | Live JS heap after 50 replacements, MB | 14.162 → 14.313 | 17.170 → 17.684 | 29.303 → 29.883 |
 | Growth from 20 to 50, bytes | 101,972 → 112,840 (3) | 92,368 → 74,820 (0) | 205,856 → 224,100 (2) |
 
+The shared browser workload retires `interactive Targ loading` and `Dion menu replacement` after the replacement and delivery checks passed. The former timed Load through restored position and advancing play. The latter observed menu closure with a mutation observer. Compare only runs using the same driver. In particular, the earlier Targ Interactive Load figures in the [migration record](ecs-resident-verification.md) use a different endpoint.
+
 New Game and Load end at the first animation callback observing the menu closed, before paint. No loading path repeatedly exceeded both 20% and 100 ms. Measure 120 animation intervals while walking after Load. Targ and Damocles usually keep up with the host's 8.3 ms cadence. Mercenary III already takes about three display intervals per frame. Its 100 ms peak and Targ's 33.6 ms peak warranted a repeat because other local work overlapped part of the first series.
 
 Repeat five pairs with `--grep ' browser$'` and no other local test workloads. Frame interval medians were 8.3 → 8.3, 8.3 → 8.3 and 25.0 → 24.9 ms respectively. Mercenary III peaked at 43.1 → 41.8 ms, with p95 at 33.3 → 33.1 ms. No repeatable migration-related stall emerged. The cause of the isolated spikes remains uncertain. Keep browser cadence separate from simulation deadlines.
+
+The original browser series verified restored position only on Targ. After review, repeat the browser command for five pairs with explicit position checks on every Title (`verifiedBrowser`). All 30 tests confirmed that walking changed Z, New Game returned to the opening Z and Load restored the distinct saved Z before play advanced. Assertions run outside the timers. Load medians were 24.8 → 23.7 ms on Targ, 17.8 → 17.7 ms on Damocles and 90.7 → 85.4 ms on Mercenary III. Mercenary III again showed occasional long intervals, peaking at 58.0 → 82.4 ms. Median cadence remained 25 ms on both revisions and only one pair exceeded a 10% increase in p95.
 
 The replacement workload alternates New Game and Load, sampling after collection every ten installations. The additional retained state after 50 replacements is under 0.6 decimal MB per Title. A live World now includes component storage, lookup indexes and projections. The initial heap also increased on each Title. Growth after replacement 20 is small on both revisions and never crossed the four-pair threshold. This supports accepting the extra live state. The samples cannot rule out smaller leaks or measure native browser memory.
 
@@ -128,7 +132,7 @@ The [original forecast](ecs-migration.md#initial-effort-estimate) included readi
 
 The [implementation record](ecs-resident-verification.md) estimates 17 minutes for Targ, 15 and 27 for Damocles lifecycle and Residents, and 13 and 22 for the equivalent Mercenary III changes. That totals about 94 active agent minutes, excluding design discussions and human review. No separate active record exists for #1356. The earlier three route suites took about 80, 168 and 120 minutes unattended, plus 37 and 36 minutes for two retries. Checks and browser runs overlapped. Human hours were unrecorded, so the prior 2/3/5 engineer-week estimate for Phase 2 cannot be scored against actual labour. Agent time does not establish an engineer-week conversion.
 
-For #1360 allow roughly 20–25 active agent minutes for tooling, investigation, analysis and writing, excluding the design discussion. The 6.8-hour serial run overlapped local work, including the five full benchmark pairs, diagnostic variants and browser checks. The separate full check on almere (`scripts/remote-run.sh -- bun run check`) passed 3,834 unit tests and 14 tool tests in about four minutes overall. Restricted citations passed locally with `bun run check:docs` from `web/`.
+For #1360, tooling, investigation, analysis and writing took an estimated 20–25 active agent minutes before review, excluding design discussion. Exact active time and human engineering time were unrecorded. The 6.8-hour serial run overlapped the five full benchmark pairs (about eight minutes of reported test time), development and Published Site tests (44 and 12 seconds) and diagnostic variants. No separate total was recorded for the diagnostics. The separate full check on almere (`scripts/remote-run.sh -- bun run check`) passed 3,834 unit tests and 14 tool tests in about four minutes overall. Restricted citations passed locally with `bun run check:docs` from `web/`.
 
 ## Phase 3 sequence
 

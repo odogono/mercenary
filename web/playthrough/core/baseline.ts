@@ -169,6 +169,17 @@ export const verifyRun = (
       problems.push(`${chapter}: page errors`);
     }
     const expected = Object.entries(baseline[chapter]!.steps);
+    // Object keys that are array indices enumerate in numeric order, losing
+    // the recorded order even when the JSON was written in play order.
+    if (
+      expected.some(
+        ([id]) => /^(0|[1-9]\d*)$/.test(id) && Number(id) < 2 ** 32 - 1
+      )
+    ) {
+      problems.push(
+        `${chapter}: array-index step IDs cannot preserve baseline order`
+      );
+    }
     if (steps.length !== expected.length) {
       problems.push(
         `${chapter}: expected ${expected.length} steps, got ${steps.length}`

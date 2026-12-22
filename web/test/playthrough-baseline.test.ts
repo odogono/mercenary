@@ -184,3 +184,11 @@ test('full runs require every chapter once and preserve step order, outcomes and
     expect(verifyRun(committed, invalid).length).toBeGreaterThan(0);
   }
 });
+
+test('full verification refuses step IDs whose order is lost in a JSON object', () => {
+  const played = ledger('route', [step('10', 'passed'), step('2', 'passed')]);
+  const baseline = mergeBaseline({}, [played]);
+  expect(
+    verifyRun(baseline, [{ ...played, steps: [...played.steps].reverse() }])
+  ).toEqual(['route: array-index step IDs cannot preserve baseline order']);
+});

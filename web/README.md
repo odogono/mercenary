@@ -136,7 +136,7 @@ Times are milliseconds. Creation excludes content loading. Capture and restore r
 
 For each Title, sample the heap on a separate page with two sessions live before each of 50 alternating New Game and Load replacements and after cleanup every ten replacements. Time candidate creation separately from garbage collection.
 
-The three `browser` benchmarks time navigation to the ready marker, the confirming New Game click and the slot Load click. Stop each click timer at the first animation callback that sees the menu closed. This includes installation and excludes browser paint. Skip Arrival outside the timed intervals. Verify the restored clock advances and sample 120 animation frame intervals while walking. Compare each Title with itself on the same display.
+The three `browser` benchmarks time navigation to the ready marker, the confirming New Game click and the slot Load click. Stop each click timer at the first animation callback that sees the menu closed. This includes installation and excludes browser paint. Skip Arrival outside the timed intervals. Check that walking changes the saved position, New Game returns to the opening position and Load restores the saved position. Verify the restored clock advances and sample 120 animation frame intervals while walking. Compare each Title with itself on the same display.
 
 Record the measurements and outcome in the PR under the [performance criteria](../docs/design/ecs-migration.md#acceptance-for-each-feature). Compare the maximum slowest Step with the 16.7 ms budget and check frame deadlines in play. Investigate sustained increases and distinguish retained state from warm-up.
 

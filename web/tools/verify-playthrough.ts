@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -46,10 +47,15 @@ for (const title of Object.keys(TITLES)) {
   if (problems.length) {
     process.exitCode = 1;
   }
+  const recorded = chapters.map(({ chapter, steps }) => [
+    chapter,
+    steps.map(({ id, outcome }) => [id, outcome])
+  ]);
   summary.push({
     chapters: chapters.length,
     pageErrors: chapters.reduce((n, c) => n + c.pageErrors.length, 0),
     problems,
+    sha256: createHash('sha256').update(JSON.stringify(recorded)).digest('hex'),
     steps: chapters.reduce((n, c) => n + c.steps.length, 0),
     title
   });

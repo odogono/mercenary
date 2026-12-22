@@ -193,13 +193,12 @@ for (const [title, path, canvas, clock] of [
       await expect(surface).toHaveAttribute('data-arrival', 'done');
     };
     await skip();
+    await expect(frame).toHaveAttribute('data-z', /.+/);
     const opening = await frame.getAttribute('data-z');
     await page.keyboard.down('ArrowUp');
     const initial = await progress();
     await expect.poll(progress).not.toBe(initial);
-    if (title === 'targ') {
-      await expect.poll(() => frame.getAttribute('data-z')).not.toBe(opening);
-    }
+    await expect.poll(() => frame.getAttribute('data-z')).not.toBe(opening);
     await page.keyboard.up('ArrowUp');
     const saves = async () => {
       await page.keyboard.press('Escape');
@@ -207,10 +206,16 @@ for (const [title, path, canvas, clock] of [
     };
     await saves();
     const saved = await frame.getAttribute('data-z');
+    expect(saved).not.toBe(opening);
     const slot = '.slot-row[data-slot="1"]';
     await page.locator(slot + ' [data-action="save"]').click();
     const load = slot + ' [data-action="load"]';
     await expect(page.locator(load)).toBeEnabled();
+    if (title === 'targ') {
+      await expect(page.locator(slot + ' .slot-detail')).toContainText(
+        'SURFACE'
+      );
+    }
     await page.keyboard.press('Escape');
     const time = async (selector: string) => {
       await expect(page.locator(selector)).toBeEnabled();
@@ -229,14 +234,10 @@ for (const [title, path, canvas, clock] of [
     await expect(page.locator('#new-game')).toHaveText('CONFIRM NEW GAME');
     const newGameMs = await time('#new-game');
     await skip();
-    if (title === 'targ') {
-      await expect(frame).toHaveAttribute('data-z', opening!);
-    }
+    await expect(frame).toHaveAttribute('data-z', opening!);
     await saves();
     const loadMs = await time(load);
-    if (title === 'targ') {
-      await expect(frame).toHaveAttribute('data-z', saved!);
-    }
+    await expect(frame).toHaveAttribute('data-z', saved!);
     const loaded = await progress();
     await page.keyboard.down('ArrowUp');
     const intervals = await page.evaluate(async () => {
