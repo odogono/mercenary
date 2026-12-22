@@ -372,7 +372,8 @@ describe('a Damocles Trading Post', () => {
       expect(session.drop().kind).toBe('dropped');
       expect(balance(session)).toBe(OPENING_BALANCE + FRIDGE_SELL);
     },
-    WALKS
+    // This case walks back into the Trading Room after the second bind.
+    2 * WALKS
   );
 
   test(
