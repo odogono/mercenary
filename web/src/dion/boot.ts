@@ -270,7 +270,7 @@ const boot = async (): Promise<void> => {
   };
   const available = () =>
     running && !replacement.pending && ownership.mayAdvance();
-  const mayPlay = () => available() && !protectResume;
+  const mayPlay = () => available() && !protectResume && !session.failure;
   applyControlPreferences = changed => {
     if (mayPlay() && !changed.extendedControls) {
       session.recentreLook();
@@ -429,6 +429,19 @@ const boot = async (): Promise<void> => {
     storage,
     typefaceKey: DION_STORAGE.typeface
   });
+  // A failed World can no longer supply a checkpoint. Keep the menu alive
+  // so a Load or New Game can install a healthy replacement.
+  const recoverFault = (error: unknown) => {
+    if (!session.failure || error !== session.failure) {
+      return false;
+    }
+    protectResume = true;
+    release();
+    audio.suspend();
+    menu.show('menu');
+    notice(session.failure.message);
+    return true;
+  };
   const makeResume = () =>
     createTourcraftResumePersistence({
       content: promoted,
@@ -501,7 +514,7 @@ const boot = async (): Promise<void> => {
           'Wait for session replacement to finish before saving.'
         );
       }
-      if (protectResume) {
+      if (protectResume || session.failure) {
         throw new Error('Load a Save or choose New Game before saving.');
       }
       return {
@@ -557,7 +570,15 @@ const boot = async (): Promise<void> => {
         ) {
           return ['Restore a Save or choose New Game before continuing.'];
         }
-        const lines = executeDionConsoleCommand(command, host);
+        let lines;
+        try {
+          lines = executeDionConsoleCommand(command, host);
+        } catch (error) {
+          if (recoverFault(error)) {
+            return [session.failure!.message];
+          }
+          throw error;
+        }
         snapshot = session.snapshot;
         if (
           command.kind === 'setTime' ||
@@ -977,7 +998,10 @@ const boot = async (): Promise<void> => {
       return;
     }
     try {
-      if (replacement.pending) {
+      if (session.failure && !protectResume && ownership.mayAdvance()) {
+        recoverFault(session.failure);
+      }
+      if (replacement.pending || session.failure) {
         clock.reset();
         animation = requestAnimationFrame(frame);
         return;
@@ -1051,7 +1075,11 @@ const boot = async (): Promise<void> => {
       }
       animation = requestAnimationFrame(frame);
     } catch (error) {
-      fail(error);
+      if (recoverFault(error)) {
+        animation = requestAnimationFrame(frame);
+      } else {
+        fail(error);
+      }
     }
   };
   animation = requestAnimationFrame(frame);

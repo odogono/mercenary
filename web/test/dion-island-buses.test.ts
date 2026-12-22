@@ -362,56 +362,69 @@ const atStation = async () => {
   return s;
 };
 
+// Waiting for route 15 can take 6,000 simulated frames before boarding.
+const testRide = (name: string, run: () => Promise<void>) =>
+  test(name, run, 15_000);
+
 describe('ERIS Capital City in the session', () => {
-  test('route 15 from BUS STATION: NEXT STOP, L while moving, set down at WILMOT AD AGENCY with cash unchanged, and script $88 fires on the way', async () => {
-    const s = await atStation();
-    openBusPass(s);
-    expect(centre(s)).toEqual(['   BUS    ', '   PASS   ']);
-    const cash = s.snapshot.cash;
-    s.spySurface();
-    boardAtStation(s);
-    expect(s.aboard).toBe(true);
-    expect(fleet(s).ride).toMatchObject({ fare: 0, stopRequest: false });
-    expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
-    expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
-    // A Save aboard loads (#1257).
-    expect(
-      (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
-    ).toEqual(s.snapshot);
-    until(s, () => bus(fleet(s), ROUTE_15).cell === 0x99, 2000);
-    until(s, () => fleet(s).counter === 0, 200);
-    press(s, 'leave');
-    expect(fleet(s).ride.stopRequest).toBe(true);
-    expect(s.aboard).toBe(true);
-    until(s, () => !s.aboard, 4000);
-    expect(s.snapshot.cell).toBe(WILMOT_AD_AGENCY);
-    expect(tourcraftWhere(s)).toBe('ERIS 9-14');
-    expect(s.snapshot.cash).toBe(cash);
-    expect(fleet(s).ride.stopRequest).toBe(true);
-    expect(centre(s)).toEqual(['   BUS    ', '   PASS   ']);
-    expect(s.surface).toContainEqual({ cell: 0xa9, script: 0x88 });
-    // On foot again, with the Stop Request still set, a Save loads.
-    expect(() => restore(s)).not.toThrow();
-  });
+  testRide(
+    'route 15 from BUS STATION: NEXT STOP, L while moving, set down at WILMOT AD AGENCY with cash unchanged, and script $88 fires on the way',
+    async () => {
+      const s = await atStation();
+      openBusPass(s);
+      expect(centre(s)).toEqual(['   BUS    ', '   PASS   ']);
+      const cash = s.snapshot.cash;
+      s.spySurface();
+      boardAtStation(s);
+      expect(s.aboard).toBe(true);
+      expect(fleet(s).ride).toMatchObject({ fare: 0, stopRequest: false });
+      expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
+      expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
+      // A Save aboard loads (#1257).
+      expect(
+        (await TourcraftSession.create(content, restore(s).snapshot)).snapshot
+      ).toEqual(s.snapshot);
+      until(s, () => bus(fleet(s), ROUTE_15).cell === 0x99, 2000);
+      until(s, () => fleet(s).counter === 0, 200);
+      press(s, 'leave');
+      expect(fleet(s).ride.stopRequest).toBe(true);
+      expect(s.aboard).toBe(true);
+      until(s, () => !s.aboard, 4000);
+      expect(s.snapshot.cell).toBe(WILMOT_AD_AGENCY);
+      expect(tourcraftWhere(s)).toBe('ERIS 9-14');
+      expect(s.snapshot.cash).toBe(cash);
+      expect(fleet(s).ride.stopRequest).toBe(true);
+      expect(centre(s)).toEqual(['   BUS    ', '   PASS   ']);
+      expect(s.surface).toContainEqual({ cell: 0xa9, script: 0x88 });
+      // On foot again, with the Stop Request still set, a Save loads.
+      expect(() => restore(s)).not.toThrow();
+    }
+  );
 
-  test('B with the BUS PASS closed admits, and no panel names a stop', async () => {
-    const s = await atStation();
-    boardAtStation(s);
-    expect(s.aboard).toBe(true);
-    expect(s.snapshot.cardDestination).toBe(0);
-    expect(fleet(s).ride.nextStop).toBe(0);
-  });
+  testRide(
+    'B with the BUS PASS closed admits, and no panel names a stop',
+    async () => {
+      const s = await atStation();
+      boardAtStation(s);
+      expect(s.aboard).toBe(true);
+      expect(s.snapshot.cardDestination).toBe(0);
+      expect(fleet(s).ride.nextStop).toBe(0);
+    }
+  );
 
-  test('the BUS PASS opened mid-ride names the next Bus Stop at the bus\u2019s next turn', async () => {
-    const s = await atStation();
-    boardAtStation(s);
-    openBusPass(s);
-    expect(s.snapshot.cardDestination).toBe(0);
-    const index = bus(fleet(s), ROUTE_15).routeIndex;
-    until(s, () => bus(fleet(s), ROUTE_15).routeIndex !== index, 2000);
-    expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
-    expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
-  });
+  testRide(
+    'the BUS PASS opened mid-ride names the next Bus Stop at the bus\u2019s next turn',
+    async () => {
+      const s = await atStation();
+      boardAtStation(s);
+      openBusPass(s);
+      expect(s.snapshot.cardDestination).toBe(0);
+      const index = bus(fleet(s), ROUTE_15).routeIndex;
+      until(s, () => bus(fleet(s), ROUTE_15).routeIndex !== index, 2000);
+      expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
+      expect(centre(s)?.join('').trim()).toMatch(/^WILMOT\s+AD AGENCY$/);
+    }
+  );
 
   test('a Save with B armed on a bus list loads', async () => {
     const s = await atStation();
@@ -426,65 +439,68 @@ describe('ERIS Capital City in the session', () => {
 
 /// #1257: a Save at each point of a bus ride resumes to the uninterrupted run's set-down,
 /// Session State for Session State.
-test('Save and Resume on route 15: during B\u2019s countdown, aboard with the next Bus Stop named, and with a Stop Request pending', async () => {
-  const r = new Resumes(content, await atStation());
-  const s = r.run;
-  openBusPass(s);
-  // B while route 15 is still out of reach (exponent 10) at its stop: the countdown runs
-  // on while the player closes in, and admits at the first pass in reach.
-  until(
-    s,
-    () =>
-      bus(fleet(s), ROUTE_15).cell === BUS_STATION && fleet(s).counter === 35,
-    6000
-  );
-  until(
-    s,
-    () => {
-      steer(s, ROUTE_15);
-      return (
-        fleet(s).counter <= 30 &&
-        s.snapshot.candidate?.slot === ROUTE_15 &&
-        s.snapshot.candidate.exponent === 10
-      );
-    },
-    100
-  );
-  s.press('board');
-  steer(s, ROUTE_15);
-  frames(s);
-  expect(s.snapshot.admission).toBeGreaterThan(0);
-  expect(s.aboard).toBe(false);
-  // A Save holds no keys: release them, as resuming does.
-  s.intent = IDLE;
-  await r.save();
-  r.play(x => {
-    for (let n = 0; n < 20 && x.snapshot.admission !== 0; n += 1) {
-      steer(x, ROUTE_15);
-      frames(x);
-    }
-    x.intent = IDLE;
-  });
-  expect(fleet(s).ride.passenger).toBe(ROUTE_15);
-  expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
-  await r.save();
-  r.play(x => {
-    until(x, () => bus(fleet(x), ROUTE_15).cell === 0x99, 2000);
-    until(x, () => fleet(x).counter === 0, 200);
-    press(x, 'leave');
-  });
-  expect(fleet(s).ride.stopRequest).toBe(true);
-  expect(s.aboard).toBe(true);
-  await r.save();
-  r.play(x => {
-    until(x, () => !x.aboard, 4000);
-    frames(x, 5);
-  });
-  expect(s.snapshot.cell).toBe(WILMOT_AD_AGENCY);
-  r.expectSame();
-});
+testRide(
+  'Save and Resume on route 15: during B\u2019s countdown, aboard with the next Bus Stop named, and with a Stop Request pending',
+  async () => {
+    const r = new Resumes(content, await atStation());
+    const s = r.run;
+    openBusPass(s);
+    // B while route 15 is still out of reach (exponent 10) at its stop: the countdown runs
+    // on while the player closes in, and admits at the first pass in reach.
+    until(
+      s,
+      () =>
+        bus(fleet(s), ROUTE_15).cell === BUS_STATION && fleet(s).counter === 35,
+      6000
+    );
+    until(
+      s,
+      () => {
+        steer(s, ROUTE_15);
+        return (
+          fleet(s).counter <= 30 &&
+          s.snapshot.candidate?.slot === ROUTE_15 &&
+          s.snapshot.candidate.exponent === 10
+        );
+      },
+      100
+    );
+    s.press('board');
+    steer(s, ROUTE_15);
+    frames(s);
+    expect(s.snapshot.admission).toBeGreaterThan(0);
+    expect(s.aboard).toBe(false);
+    // A Save holds no keys: release them, as resuming does.
+    s.intent = IDLE;
+    await r.save();
+    r.play(x => {
+      for (let n = 0; n < 20 && x.snapshot.admission !== 0; n += 1) {
+        steer(x, ROUTE_15);
+        frames(x);
+      }
+      x.intent = IDLE;
+    });
+    expect(fleet(s).ride.passenger).toBe(ROUTE_15);
+    expect(s.snapshot.cardDestination).toBe(WILMOT_AD_AGENCY);
+    await r.save();
+    r.play(x => {
+      until(x, () => bus(fleet(x), ROUTE_15).cell === 0x99, 2000);
+      until(x, () => fleet(x).counter === 0, 200);
+      press(x, 'leave');
+    });
+    expect(fleet(s).ride.stopRequest).toBe(true);
+    expect(s.aboard).toBe(true);
+    await r.save();
+    r.play(x => {
+      until(x, () => !x.aboard, 4000);
+      frames(x, 5);
+    });
+    expect(s.snapshot.cell).toBe(WILMOT_AD_AGENCY);
+    r.expectSame();
+  }
+);
 
-test('a bus ride holding a taxi’s keys is refused by name', async () => {
+testRide('a bus ride holding a taxi’s keys is refused by name', async () => {
   const s = await atStation();
   s.deliverEvents(() => true);
   const onFoot = structuredClone(s.captureResume());

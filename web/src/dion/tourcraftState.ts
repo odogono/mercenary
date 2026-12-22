@@ -356,28 +356,26 @@ export const tourcraftCarryWorld = (
     );
   }
   return {
-    get labels() {
-      const live = new Map(labels);
-      for (const [slot, label] of labels) {
+    // A command asks for one name. Consult only that slot's live binding.
+    labels: {
+      get(slot) {
+        const label = labels.get(slot);
+        if (label === undefined) {
+          return undefined;
+        }
         const entry = model(slot);
         if (entry === slot) {
-          continue;
+          return label;
         }
         const name =
           entry === null
             ? 'NULL'
             : content.geometry.get(content.gameplay.modelBindings.get(entry)!)
                 ?.name;
-        if (name !== undefined) {
-          live.set(
-            slot,
-            name.padStart(Math.floor((16 + name.length) / 2)).padEnd(16)
-          );
-        } else {
-          live.set(slot, label);
-        }
+        return name === undefined
+          ? label
+          : name.padStart(Math.floor((16 + name.length) / 2)).padEnd(16);
       }
-      return live;
     },
     supportTop: slot => tops.get(model(slot) ?? 0)
   };

@@ -9,8 +9,8 @@ import type { DionResident } from './world.ts';
 /// Mercenary III's Take, Drop and Carried Stack (#756): the original handlers `$55364` (Take)
 /// and `$55794` (Drop), the stack moves `$4E1FC`/`$4E230`/`$4E2A6`/`$4E2B8`, the panel label
 /// scroll `$4E3A6` and the storage staging `$53CC4`. The rules every Title shares are in
-/// `interaction/carriedStack.ts`; this file owns Mercenary III's resident records, Residence and
-/// effects. Slot 213's `$6EDE` Instant Prison timer (`$5591E`) is armed by `TourcraftSession`.
+/// `interaction/carriedStack.ts`; this file plans Mercenary III's placement and inventory changes.
+/// The Resident system commits them together. Slot 213's `$6EDE` Instant Prison timer (`$5591E`) is armed by `TourcraftSession`.
 
 export type CarriedResident = DionResident & { readonly bodyOffset: number };
 
@@ -31,7 +31,7 @@ export interface DionCarry {
 
 export interface CarryWorld {
   /// The sixteen-character name before each object's model record.
-  readonly labels: ReadonlyMap<number, string>;
+  readonly labels: Pick<ReadonlyMap<number, string>, 'get'>;
   /// The highest vertex of a candidate's model, or undefined where `$55848` refuses its header.
   readonly supportTop: (slot: number) => number | undefined;
 }
@@ -94,6 +94,11 @@ const BLANK = ' '.repeat(16);
 const BRIEFCASE = 108;
 const CASH_MODULUS = 1_000_000_000_000n;
 
+export const stackCapacity = (stack: readonly number[]) =>
+  stack.includes(BRIEFCASE) ? 20 : 10;
+
+export const hasHeldBit = (state: number) => (state & 0x80) !== 0;
+
 /// `$4E328`: the TRANSPORTERs (64–73) and KEYs A–J (30–39) show their own digit or letter.
 export const carriedLabel = (world: CarryWorld, slot: number): string => {
   const name = world.labels.get(slot) ?? BLANK;
@@ -107,11 +112,13 @@ export const carriedLabel = (world: CarryWorld, slot: number): string => {
 };
 
 /// `$555C0`: the gauge reads the count, doubled unless the BRIEFCASE has raised the capacity.
-export const inventoryGauge = (carry: DionCarry): number =>
+export const inventoryGauge = (
+  carry: Pick<DionCarry, 'capacity' | 'stack'>
+): number =>
   carry.capacity === 20 ? carry.stack.length : carry.stack.length * 2;
 
 const held = (residents: readonly CarriedResident[], slot: number): boolean =>
-  (residents.find(r => r.slot === slot)?.state ?? 0) >= 0x80;
+  hasHeldBit(residents.find(r => r.slot === slot)?.state ?? 0);
 
 const update = (
   residents: readonly CarriedResident[],
@@ -229,9 +236,8 @@ export const take = (
       pawn: { ...economy.pawn, slot: 0 }
     };
   }
-  let { capacity, stack, stored } = carry;
+  let { stack, stored } = carry;
   if (slot === BRIEFCASE) {
-    capacity = 20;
     stack = [...stack, ...stored];
     stored = [];
   }
@@ -250,7 +256,7 @@ export const take = (
     carry: {
       ...carry,
       ...scrolled(world, stack, -16),
-      capacity,
+      capacity: stackCapacity(stack),
       stored
     },
     kind: 'done',
@@ -341,10 +347,9 @@ export const drop = (
       zone: place.zone
     });
   }
-  let { capacity, stack, stored } = carry;
+  let { stack, stored } = carry;
   let message: number | undefined;
   if (head === BRIEFCASE) {
-    capacity = 10;
     if (stack.length > 10) {
       message = 1;
       ({ carried: stack, stored } = briefcaseDrop(stack));
@@ -360,7 +365,12 @@ export const drop = (
     state: r.state & 0x7f
   }));
   return {
-    carry: { ...carry, ...scrolled(world, stack, 16), capacity, stored },
+    carry: {
+      ...carry,
+      ...scrolled(world, stack, 16),
+      capacity: stackCapacity(stack),
+      stored
+    },
     closes: head,
     kind: 'done',
     ...(message === undefined ? {} : { message }),

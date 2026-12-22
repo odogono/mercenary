@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { DION_STORAGE } from '../src/dion/save.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { prepareTourcraftFrame } from '../src/dion/tourcraftPresentation.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -202,7 +203,20 @@ test('a registered candidate who wins the poll is appointed president, with DOOR
     content
   );
   expect(resumed.reason).toBeNull();
-  const sessions = [s, await restore(s), fresh, manual, resumed.session];
+  const reverse = await TourcraftSession.create(
+    content,
+    decodeTourcraftRecord(encoded, content).snapshot,
+    'reverse'
+  );
+  expect(prepareTourcraftFrame(reverse)).toEqual(prepareTourcraftFrame(s));
+  const sessions = [
+    s,
+    await restore(s),
+    fresh,
+    manual,
+    resumed.session,
+    reverse
+  ];
   for (const current of sessions.slice(1)) {
     expect(current.snapshot).toEqual(s.snapshot);
   }

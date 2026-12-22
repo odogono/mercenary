@@ -46,30 +46,6 @@ export const launch = async (page: Page): Promise<void> => {
 /// the nearest; the crossing comes in from the side its neighbours leave most open.
 const APPROACH = 4500;
 
-/// `data-space`'s `x y z`, or null out of space.
-const spacePosition = (text: string | null): Point | null => {
-  if (text === null || text === '') {
-    return null;
-  }
-  const [x, , z] = text.split(' ').map(Number);
-  return { x: x!, z: z! };
-};
-
-/// How near the segment from `a` to `b` passes `point`.
-const segmentDistance = (a: Point, b: Point, point: Point): number => {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const length = dx * dx + dz * dz;
-  const t =
-    length === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / length)
-        );
-  return Math.hypot(a.x + t * dx - point.x, a.z + t * dz - point.z);
-};
-
 /// In space, fly to the Body at table offset `offset` until the craft arrives over it. The
 /// crossing first draws clear of the Body it left, then flies to a point `APPROACH` out on the
 /// open side of the Body, stops, and flies at the centre. Resolves aboard, over the Body.
@@ -89,47 +65,69 @@ export const crossTo = async (
     throw new SteeringError(`no Body at offset ${offset}`);
   }
   const [cx, , cz] = target.centre as [number, number, number];
-  const from = spacePosition(await attribute(page, 'space'));
-  if (from === null) {
-    throw new SteeringError('not in space');
-  }
-  const middle = { x: cx, z: cz };
   const neighbours = all.filter(
     body =>
       body.offset !== offset &&
       Math.hypot(body.centre[0]! - cx, body.centre[2]! - cz) < 4 * APPROACH
   );
-  // Of the eight ways in, the one whose two legs, out here to the approach point and in to the
-  // centre, pass farthest outside every neighbour's arrival. The approach point alone is not
-  // enough: from GAEA, DION's north approach point is clear, but the way to it passes 262
-  // units outside CLOTHO's arrival, which a few units of heading error carry the craft into
-  // (#1277).
-  let approach = { x: cx, z: cz - APPROACH };
-  let clearest = -Infinity;
-  for (let eighth = 0; eighth < 8; eighth += 1) {
-    const angle = (eighth * Math.PI) / 4;
-    const point = {
-      x: cx + Math.sin(angle) * APPROACH,
-      z: cz + Math.cos(angle) * APPROACH
-    };
-    const clearance = Math.min(
-      ...neighbours.map(body => {
-        const at = { x: body.centre[0]!, z: body.centre[2]! };
-        return (
-          Math.min(
-            segmentDistance(from, point, at),
-            segmentDistance(point, middle, at)
-          ) - body.arrival
-        );
-      })
-    );
-    if (clearance > clearest) {
-      clearest = clearance;
-      approach = point;
-    }
-  }
   const outcome = await page.evaluate(
-    async ({ approach, centre, level, offset, timeoutSeconds }) => {
+    async ({ centre, level, neighbours, offset, radius, timeoutSeconds }) => {
+      /// How near the segment from `a` to `b` passes `point`.
+      const segmentDistance = (a: Point, b: Point, point: Point): number => {
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const length = dx * dx + dz * dz;
+        const t =
+          length === 0
+            ? 0
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  ((point.x - a.x) * dx + (point.z - a.z) * dz) / length
+                )
+              );
+        return Math.hypot(a.x + t * dx - point.x, a.z + t * dz - point.z);
+      };
+
+      // Choose the route when the departure leg ends. On a return to DION
+      // the launch point is near the destination and the intervening flight
+      // can put ATROPOS directly between the turn and the planned approach.
+      const approachFrom = (from: Point) => {
+        const { x: cx, z: cz } = centre;
+        // Of the eight ways in, the one whose two legs, from the turn to the approach point and in to the
+        // centre, pass farthest outside every neighbour's arrival. The approach point alone is not
+        // enough: from GAEA, DION's north approach point is clear, but the way to it passes 262
+        // units outside CLOTHO's arrival, which a few units of heading error carry the craft into
+        // (#1277).
+        let approach = { x: cx, z: cz - radius };
+        let clearest = -Infinity;
+        for (let eighth = 0; eighth < 8; eighth += 1) {
+          const angle = (eighth * Math.PI) / 4;
+          const point = {
+            x: cx + Math.sin(angle) * radius,
+            z: cz + Math.cos(angle) * radius
+          };
+          const clearance = Math.min(
+            ...neighbours.map(body => {
+              const at = { x: body.centre[0]!, z: body.centre[2]! };
+              return (
+                Math.min(
+                  segmentDistance(from, point, at),
+                  segmentDistance(point, centre, at)
+                ) - body.arrival
+              );
+            })
+          );
+          if (clearance > clearest) {
+            clearest = clearance;
+            approach = point;
+          }
+        }
+
+        return approach;
+      };
+      let approach: Point = centre;
       const node = document.querySelector<HTMLElement>('#screen')!;
       const position = () => {
         const text = node.dataset['space'] ?? '';
@@ -212,10 +210,11 @@ export const crossTo = async (
         }
         if (leg === 'leave') {
           // Clear of the Body left, so the scan's hold has nowhere near to land it.
-          if (Math.hypot(at.x - left.x, at.z - left.z) < 3 * 4500) {
+          if (Math.hypot(at.x - left.x, at.z - left.z) < 3 * radius) {
             continue;
           }
           throttle('Space');
+          approach = approachFrom(at);
           leg = 'approach';
         }
         const aim = leg === 'approach' ? approach : centre;
@@ -262,10 +261,11 @@ export const crossTo = async (
       }
     },
     {
-      approach,
       centre: { x: cx, y: target.centre[1]!, z: cz },
       level,
+      neighbours,
       offset,
+      radius: APPROACH,
       timeoutSeconds
     }
   );

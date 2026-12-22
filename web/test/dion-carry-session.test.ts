@@ -6,6 +6,7 @@ import { DION_STORAGE } from '../src/dion/save.ts';
 import type { DionAction } from '../src/dion/session.ts';
 import { readTourcraftResume } from '../src/dion/talk/engine.ts';
 import { loadTourcraftContent } from '../src/dion/tourcraftContent.ts';
+import { prepareTourcraftFrame } from '../src/dion/tourcraftPresentation.ts';
 import {
   decodeTourcraftRecord,
   encodeTourcraftRecord,
@@ -124,7 +125,9 @@ test('the dropped METIS card survives Save and Session Resume before re-Take and
       content
     ).snapshot
   );
-  const sessions = [live, fromSave, resumed.session, fresh];
+  const reverse = await TourcraftSession.create(content, saved, 'reverse');
+  expect(prepareTourcraftFrame(reverse)).toEqual(prepareTourcraftFrame(live));
+  const sessions = [live, fromSave, resumed.session, fresh, reverse];
   for (const session of sessions) {
     expect(comparableResume(session.captureResume())).toEqual(
       comparableResume(saved)

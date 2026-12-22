@@ -206,6 +206,8 @@ Route every Resident write through the World, including those initiated by scrip
 
 #### Mercenary III state ownership
 
+For Phase 2, the World owns the mutable Resident records and ordered references. The session caches a frozen projection in opening order for drawing, Saves and rule inputs. Take, Drop and rotation read that projection with the live ordered references. Scripts and services can also propose new rows. The [Resident system](../../web/src/dion/residents.ts) uses row identity to skip unchanged rows, writes the differences to components and projects each changed row back from its component. Only that result becomes session state. A failed compound operation rolls back the World and discards the proposed snapshot. This boundary lets pure rules work with stable slots without exposing entity references or maintaining a second mutable collection.
+
 Preserve the exact saved placements of carried and stored Residents. Take, Drop and rotation stage objects in VOID according to [the existing rules](../../web/src/dion/carry.ts). Detonating a carried explosive can remove it without restaging the remaining objects. Restoring a Save must preserve those positions until an operation stages them again. Derive capacity and the inventory gauge from the active stack. Preserve the displayed label, incoming label and signed scroll independently.
 
 Movement systems continue to decide the positions of buses, taxis and craft. Commit the resulting Resident placements in the same operation and read placement from the World. Keep service and flight state needed to advance movement. Project any repeated fields required by the current Save format and retain its consistency checks.
@@ -252,6 +254,42 @@ The median live JavaScript heap after 50 replacements rose from 29.37 to 29.46 M
 The six [replacement tests](../../web/e2e/dion-replacement.e2e.ts) cover delayed and overlapping requests, ownership loss and reacquisition, takeover recovery, first-frame failure, audio reset and page exit. All 44 development browser tests selected for Mercenary III and ECS delivery passed, including the six [recorded flights](../../web/e2e/dion-eris-route.e2e.ts) on almere and all 33 Save and Session Resume checkpoints. All 15 Published Site tests passed. The full check on almere passed 3,816 unit tests and 14 tool tests. Six Blender tests were skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally.
 
 For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 13 minutes of active agent work on implementation, tests and verification notes, excluding design discussion and review. Each full check took about four minutes unattended, the five benchmark pairs took about 90 seconds and the recorded flights took 3.4 minutes. Some runs overlapped other work.
+
+#### Mercenary III Resident measurements, 21 December 2026
+
+Compare `e39b997c` with #1359 in five alternating pairs, parent first. Use the same Apple M5, Bun 1.4.5 and Chromium 151.0.7922.34 with @odgn/ecs 0.4.0. Copy [the command workload](../../web/e2e/dion-benchmark.ts), [benchmark](../../web/e2e/ecs-benchmark.ts) and [driver](../../web/e2e/ecs-benchmark.bench.ts) to a temporary export of the parent. Run `PORT=<free> bun run bench:ecs --grep ' (dion|dion-replacement|Dion startup|Dion menu replacement|dion-residents)$'` from each revision's `web/`. Times are milliseconds. Each entry is the median of five observations or five run medians. The last column counts pairs where the run median or single observation increased by more than 10%.
+
+| Work | Parent | #1359 | Pairs above 10% |
+| --- | ---: | ---: | ---: |
+| Walk and turn Step | 0.02333 | 0.02833 | 5 |
+| Take TAXICARD | 0.02188 | 0.02344 | 1 |
+| Drop TAXICARD | 0.02500 | 0.02344 | 1 |
+| 16 Fetch placements | 2.00 | 2.15 | 2 |
+| Save capture | 1.506 | 1.519 | 0 |
+| Save restoration | 56.44 | 56.30 | 0 |
+| Initial construction | 66.9 | 67.9 | 0 |
+| Navigation to ready frame | 590.9 | 588.6 | 0 |
+| New Game candidate | 48.1 | 48.1 | 0 |
+| Load candidate | 64.2 | 64.4 | 0 |
+| New Game through menu | 52.4 | 50.7 | 1 |
+| Load through menu | 79.0 | 71.5 | 0 |
+
+Step crossed the investigation threshold in all five pairs. The difference between medians was about 5 µs per Step. The median within-run p95 rose from 0.04333 to 0.04833 ms. The slowest individual Step took 0.8 ms on both revisions. Median cached snapshot reads remained below timer resolution.
+
+The initial implementation took 0.03438 ms for both Take and Drop against 0.02500 ms on the parent. Looking up only the requested label and indexing bus placements by opening order reduced both commands to 0.02500 ms in an intermediate run. Take still exceeded the threshold in four pairs there. In the final run above, only one pair exceeded it for each command. The median within-run p95 went from 0.05625 to 0.04063 ms for Take and 0.05313 to 0.04062 ms for Drop. The p95 for 16 placements stayed at 3.3 ms. Interpret these small differences with care. The timer resolution was 0.1 ms and each batch averaged 32 commands of each kind after the METIS walk, excluding candidate setup and label scrolling.
+
+To investigate the remaining costs, alternate the intermediate build, a temporary copy bypassing the outer savepoint and a copy skipping the freeze on the projected Resident array. Retain component writes, flushes and immutable rows throughout. Across five runs per variant, Step medians were 0.02917, 0.03000 and 0.02750 ms respectively. Take medians were 0.02500, 0.02500 and 0.02344 ms. Neither change explained the full difference. Keep rollback and snapshot protection. Accept the measured 21% median Step increase for Phase 2. The additional 5 µs per Step leaves ample time within even the shortest EAGLE frame (four 50 Hz ticks, 80 ms), and the worst observed Step stayed at 0.8 ms. These timings cover simulation only. Recheck Step cost as more systems move into the World.
+
+Median initial live JavaScript heap grew from 26.74 to 27.06 MB. After 50 replacements it grew from 29.48 to 29.87 MB, with about 0.22 MB growth between replacements 20 and 50 on #1359. The largest sample with both sessions live was 35.83 MB.
+
+The full check on almere passed 3,826 unit tests and 14 tool tests. Six Blender tests were skipped because Blender 5.2 LTS was unavailable. Restricted citations passed locally. All 46 development browser tests selected for Mercenary III and ECS delivery passed, including six recorded flights, 33 Save and Session Resume checkpoints, interrupted Resident updates and invalid Load recovery. All 15 Published Site tests passed.
+
+All 48 step identities and outcomes matched the [committed ledger](../research/dion-solution-playthrough-ledger.json) with no page errors across the 18-chapter run and a Chapter 10 rerun. The committed ledger and gameplay expectations are unchanged. Two steering failures surfaced in step 10.3.
+
+- On a return to DION, the EAGLE stalled near ATROPOS at (72084, −27, −302698). Replaying heading 508 at throttle 5 produced no displacement over 40 frames. The [flight harness](../../web/playthrough/dion/flight.ts) now checks the clearance of both approach legs from the turn after leaving the Body. The launch point was 13,500 units or more behind that turn.
+- The next run passed 17 chapters. At mine site four the EAGLE returned to foot mode on its second takeoff frame. Replaying the parked pose at heading 620 reproduced the touchdown at full throttle. Setting 4 reached altitude 1,609 in 20 frames. [Chapter 10](../../web/playthrough/dion/chapter-10.playthrough.ts) now uses that setting for the climb away from each mine. All five steps passed on rerun, including the ending.
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), estimate 22 minutes of active agent work for implementation, verification and investigation, excluding design discussion and review. The complete serial run took two hours unattended and the Chapter 10 rerun took 36 minutes. Earlier runs stopped after about 10 and 61 minutes for the flight transaction and steering changes. The full check took about four minutes, the recorded flights 3.4 minutes and the other browser checks about four minutes. Some runs overlapped.
 
 ## First production change
 

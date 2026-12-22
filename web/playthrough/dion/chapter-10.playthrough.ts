@@ -194,7 +194,9 @@ const destroyMineSite = async (
   await drop(page, 'EXPLOSIVE-ARMED!');
   await approachAndReboard(page, site, landing.at);
   // Climb clear of the charge-4 blast radius (1,024 units) and hover while waiting for detonation.
-  await takeOff(page, SAFE_ALTITUDE);
+  // Climb steeply near the mine buildings. At full throttle the EAGLE can
+  // hit a building on the second frame and leave the player on foot.
+  await takeOff(page, SAFE_ALTITUDE, 'Digit4');
   await page.keyboard.press('Space');
   await expect
     .poll(async () => number(page, 'mine-sites-remaining'), {
