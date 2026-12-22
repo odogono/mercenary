@@ -8,8 +8,10 @@ import {
 } from '../session/gameplayWorld.ts';
 import {
   drop,
+  hasHeldBit,
   inventoryGauge,
   rotate,
+  stackCapacity,
   take,
   type CarriedResident,
   type CarryCandidate,
@@ -140,8 +142,8 @@ export class DionResidents {
   }
 
   held(slot: number): boolean {
-    return this.state.access(
-      () => ((this.index.byKey.get(slot)?.resident.bits ?? 0) & 0x80) !== 0
+    return this.state.access(() =>
+      hasHeldBit(this.index.byKey.get(slot)?.resident.bits ?? 0)
     );
   }
 
@@ -163,6 +165,7 @@ export class DionResidents {
     snapshot: DionSnapshot,
     world: CarryWorld,
     action: 'take' | 'forward' | 'backward' | 'drop',
+    body: number,
     candidate: CarryCandidate | null,
     place?: CarryPlace
   ) {
@@ -175,7 +178,7 @@ export class DionResidents {
         residents,
         world,
         candidate,
-        snapshot.location === 65_535 ? 0x78 : snapshot.location,
+        body,
         economy,
         snapshot.region
       );
@@ -189,7 +192,7 @@ export class DionResidents {
     const stack = Object.freeze(this.stack.members.map(this.slot));
     return Object.freeze({
       ...this.inventory.display,
-      capacity: stack.includes(108) ? 20 : 10,
+      capacity: stackCapacity(stack),
       stack,
       stored: Object.freeze(this.inventory.stored.map(this.slot))
     });
@@ -262,8 +265,10 @@ export class DionResidents {
   }
 }
 
-/// NorthTalk changes a binding in place. The election's objectBit sets
-/// DOOR KEY A's Held Bit without changing either ordered list.
+/// `$52F6A` binds BIL'S CHAIR (97) and P C BIL (218) to entries 316 and 317
+/// and clears the fixed bit on the chair and table (224). `$52EF2` changes a
+/// Resident state bit. The election sets DOOR KEY A's Held Bit this way
+/// without changing either ordered list (#1086).
 export const scriptResidents = (
   residents: readonly CarriedResident[],
   effect: Extract<

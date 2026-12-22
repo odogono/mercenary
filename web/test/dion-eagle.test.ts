@@ -278,6 +278,9 @@ test('ground launch is inert; airborne launch reaches space and preserves a save
   }
   expect(flight(s)!.mode).toBe('space');
   expect(s.snapshot.location).toBe(65_535);
+  const before = s.snapshot;
+  expect(s.takeObject(165).kind).toBe('busy');
+  expect(s.snapshot).toEqual(before);
   const resumed = await restore(s);
   frames(s, 5);
   frames(resumed, 5);

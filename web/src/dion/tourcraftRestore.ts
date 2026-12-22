@@ -9,6 +9,7 @@ import {
   serviceRecords,
   taxiDestinations
 } from './buses.ts';
+import { hasHeldBit, inventoryGauge, stackCapacity } from './carry.ts';
 import { DION_DEBRIS_PASSES } from './debris.ts';
 import { wheelPayout, wheelPayoutText } from './devices.ts';
 import { dionDoorTravel } from './frame.ts';
@@ -1202,16 +1203,14 @@ export const readSimulation = (
     throw new Error('An object carried twice');
   }
   // `$7098` is 20 exactly while the BRIEFCASE is carried, and its store is empty then.
+  const capacity = stackCapacity(stack);
   if (
-    carry['capacity'] !== (stack.includes(108) ? 20 : 10) ||
-    (stack.includes(108) && stored.length > 0)
+    carry['capacity'] !== capacity ||
+    (capacity === 20 && stored.length > 0)
   ) {
     throw new Error('Wrong Carried Stack capacity');
   }
-  if (
-    base.snapshot.gauges.inventory !==
-    (stack.includes(108) ? stack.length : stack.length * 2)
-  ) {
+  if (base.snapshot.gauges.inventory !== inventoryGauge({ capacity, stack })) {
     throw new Error('Wrong inventory gauge');
   }
   const canSwapA = ((new Map(bytes).get(117) ?? 0) & 0x80) === 0;
@@ -1336,8 +1335,8 @@ export const readSimulation = (
     const scriptHeld =
       seedResident.slot === 34 && narrative.flags[0x12] === true;
     if (
-      state >= 0x80 !== carried.has(seedResident.slot) &&
-      !(scriptHeld && state >= 0x80)
+      hasHeldBit(state) !== carried.has(seedResident.slot) &&
+      !(scriptHeld && hasHeldBit(state))
     ) {
       throw new Error('Held bit disagrees with the Carried Stack');
     }

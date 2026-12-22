@@ -415,6 +415,9 @@ class DionWorldError extends Error {}
 /// buses (`buses.ts`), flight, Body binding, campaign and atomic reentry.
 export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   protected override narrative: SessionNarrative;
+  // Opening and restore build the seed before this field is assigned.
+  // Only the state setter and opening label lookup run in that window.
+  private readonly residents: DionResidents;
   private readonly carryWorld: CarryWorld;
   /// Effects the port has not reached yet, for the console (ADR 0064).
   private notes: string[] = [];
@@ -483,7 +486,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     super(content);
     this.carryWorld = tourcraftCarryWorld(promoted, slot => {
       // The opening label is computed before any model can be replaced.
-      const model = this.objects?.model(slot);
+      const model = this.residents?.model(slot);
       return model === DION_EXPLOSIVE_ARMED_MODEL ||
         (slot === 97 && model === 316) ||
         (slot === 218 && (model === 317 || model === null))
@@ -495,7 +498,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     this.narrative = new SessionNarrative(
       content,
       undefined,
-      slot => this.objects.held(slot),
+      slot => this.residents.held(slot),
       list(
         record(promoted.programmes['poll'], 'poll')['bytes'],
         'poll.bytes'
@@ -515,7 +518,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           this.state.tourcraft?.shieldCharges ?? DION_INITIAL_SHIELD_CHARGES
       }),
       () => {
-        const bil = this.objects.find(218);
+        const bil = this.residents.find(218);
         return (
           bil !== undefined &&
           bil.bodyOffset === 0x44 &&
@@ -632,10 +635,10 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       );
       throw this.stopped;
     });
-    this.objects = gameplay.access(
+    this.residents = gameplay.access(
       () => new DionResidents(gameplay, this.state, allocationOrder)
     );
-    super.state = this.objects.publish(this.state);
+    super.state = this.residents.publish(this.state);
     if (!restore) {
       this.publishBuses();
       this.settleTransporter();
@@ -647,7 +650,6 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     faceOutputs(promoted, this.expanded);
     this.planFrame();
   }
-  private readonly objects: DionResidents;
   private stopped?: Error;
 
   get failure() {
@@ -666,7 +668,9 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   protected override set state(next: DionSnapshot) {
     this.ensureRunning();
     // Opening and restore build the complete seed before allocating entities.
-    super.state = this.objects ? this.objects.publish(next, super.state) : next;
+    super.state = this.residents
+      ? this.residents.publish(next, super.state)
+      : next;
   }
 
   /// A service pass updates movement and placement together. Discard its
@@ -676,7 +680,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     const content = this.content;
     const switchedFrom = this.switchedFrom;
     try {
-      return this.objects.commit(apply);
+      return this.residents.commit(apply);
     } catch (error) {
       this.content = content;
       this.switchedFrom = switchedFrom;
@@ -1131,7 +1135,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     const body = this.state.location & 255;
     const residents = [...this.expanded.residents];
     for (const bus of service.buses) {
-      const i = this.objects.ordinal(bus.slot);
+      const i = this.residents.ordinal(bus.slot);
       residents[i] = {
         ...residents[i]!,
         association: 0,
@@ -1604,10 +1608,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     const body = this.state.location === 65_535 ? 0x78 : this.state.location;
     const droppedSlot = action === 'drop' ? e.carry.stack[0] : undefined;
     const dropPlace = action === 'drop' ? this.carryPlace(body) : undefined;
-    const outcome = this.objects.command(
+    const outcome = this.residents.command(
       this.state,
       this.carryWorld,
       action,
+      body,
       this.state.candidate,
       dropPlace
     );
@@ -2891,11 +2896,11 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   }
 
   private resident(slot: number) {
-    return this.objects.find(slot);
+    return this.residents.find(slot);
   }
 
   private carried(slot: number): boolean {
-    return this.objects.carried(slot);
+    return this.residents.carried(slot);
   }
 
   /// Stand at `eye` on `floor` of the current Body: bind its cell with the
@@ -3300,7 +3305,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     }
     const refusal = takeRefusal(
       resident.state,
-      s => s !== 0 && this.objects.held(s),
+      s => s !== 0 && this.residents.held(s),
       carry.stack.length,
       carry.capacity
     );
@@ -3315,10 +3320,16 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       return { kind: refusal, slot };
     }
     this.refreshPawn();
-    const outcome = this.objects.command(this.state, this.carryWorld, 'take', {
-      exponent: 0,
-      slot
-    });
+    const outcome = this.residents.command(
+      this.state,
+      this.carryWorld,
+      'take',
+      this.state.location,
+      {
+        exponent: 0,
+        slot
+      }
+    );
     this.settleCarry(outcome);
     if (outcome.kind === 'refused') {
       return {
@@ -3417,7 +3428,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
     }
     this.state = { ...this.state, admission: 10, pending: null };
     const candidate = this.state.candidate!;
-    const resident = this.objects.find(3)!;
+    const resident = this.residents.find(3)!;
     const header = this.content.world.models.get(resident.model ?? -1)?.header;
     if (
       this.aboard ||
@@ -3430,7 +3441,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       return true;
     }
     // `$554B0`: read the paired key's held bit, without consuming it.
-    if (!this.objects.held(181)) {
+    if (!this.residents.held(181)) {
       this.narrative.idMessage(3);
       return true;
     }
@@ -3654,7 +3665,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       pays = outcome.pays;
       bankrupt = outcome.bankrupt;
     } else if (devices.wheel.speed !== 0) {
-      const luckyCharmHeld = this.objects.held(DION_LUCKY_CHARM_SLOT);
+      const luckyCharmHeld = this.residents.held(DION_LUCKY_CHARM_SLOT);
       const outcome = stepWheelOfFortune(devices, luckyCharmHeld);
       devices = outcome.state;
       tick = outcome.tick;
@@ -3717,7 +3728,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       return;
     }
     if (timer > 0) {
-      const prison = this.objects.find(DION_INSTANT_PRISON_SLOT);
+      const prison = this.residents.find(DION_INSTANT_PRISON_SLOT);
       const group =
         this.state.location === 65_535
           ? -1
@@ -3739,7 +3750,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         return;
       }
       // `$51640`: holding RED TAPE (slot 126, `$6616` bit 7) bypasses both `flag $0B` and `flag $0C`.
-      const redTapeHeld = this.objects.held(DION_RED_TAPE_SLOT);
+      const redTapeHeld = this.residents.held(DION_RED_TAPE_SLOT);
       if (!redTapeHeld) {
         if (!this.narrative.state.flags[FLAG_LAND_TITLE]) {
           this.rejectPrison(0x17);
@@ -3830,7 +3841,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
         !this.aboard &&
         this.state.region > 0 &&
         (this.regionFlags() & 0xc0_00) === 0;
-      const cloaked = this.objects.held(DION_CLOAKING_DEVICE_SLOT);
+      const cloaked = this.residents.held(DION_CLOAKING_DEVICE_SLOT);
       const space = previous.flight?.mode === 'space';
       const currentGroup =
         this.state.location === 65_535
@@ -3962,7 +3973,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
           }
         }
         if (stepped.zapped) {
-          const holdsShield = this.objects.held(DION_SHIELD_SLOT);
+          const holdsShield = this.residents.held(DION_SHIELD_SLOT);
           if (holdsShield && shieldCharges > 0) {
             shieldCharges -= 1;
             this.state = {
@@ -4291,7 +4302,7 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
   /// The resident's held bit, or DOOR KEY A as the opening script's op `$20` hands it
   /// over (still recorded as `keyA`, not on the resident).
   protected override holdsKey(key: number): boolean {
-    return super.holdsKey(key) || this.objects.held(key);
+    return super.holdsKey(key) || this.residents.held(key);
   }
 
   protected override finishDriver() {
@@ -4476,8 +4487,8 @@ export class TourcraftSession extends DionSessionBase<DionSnapshot> {
       ...dionWalkerFrameState(this.state),
       articulationAngle: e.owners['animation']!['sampledAngle']!,
       beaconGates: new Map([
-        [5, this.objects.held(40)],
-        [4, this.objects.held(41)]
+        [5, this.residents.held(40)],
+        [4, this.residents.held(41)]
       ]),
       cameraAngles: { pitch, roll, yaw },
       ...(c && f.mode !== 'foot'
