@@ -3,7 +3,7 @@
 ///   bun run blender                          the add-on, ready to import or create an asset
 ///   bun run blender <assets/targ file>       and that asset, imported
 ///
-/// Blender is BLENDER, or `blender` on PATH; the add-on targets Blender 5.2 LTS. Start an edit
+/// Blender is BLENDER, or `blender` on PATH; the add-on requires Blender 5.2 or later. Start an edit
 /// with `bun tools/targ-assets.ts adopt <identity>`; see tools/blender/README.md.
 
 import { existsSync } from 'node:fs';
@@ -27,7 +27,7 @@ const ADDON = join(ROOT, 'tools/blender');
 const blender = process.env['BLENDER'] ?? Bun.which('blender');
 if (blender === null || blender === undefined) {
   process.stderr.write(
-    'no Blender on PATH; set BLENDER to a Blender 5.2 LTS binary\n'
+    'no Blender on PATH; set BLENDER to a Blender 5.2 or newer binary\n'
   );
   process.exit(2);
 }

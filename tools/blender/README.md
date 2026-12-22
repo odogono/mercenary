@@ -3,7 +3,7 @@
 Edits the Targ objects and structures in `assets/targ/`, and authors new ones
 ([ADR 0081](../../docs/adr/0081-share-one-geometry-asset-format-and-edit-it-in-blender.md)). The add-on
 moves geometry in and out of Blender. It does not touch an asset's Sidecar or Change Ledger, which
-are written by hand. It targets **Blender 5.2 LTS**.
+are written by hand. It requires **Blender 5.2 or later**.
 
 | Path                               | What                                                                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -96,7 +96,7 @@ Objects have no Distant Structure. No other part can be added or removed.
 `web/test/blender-roundtrip.test.ts` runs Blender headless against a scratch copy of every Targ
 Recovered Baseline. Every one must come back byte-identical. It then exercises an edit, a new
 Authored Asset, and adding and removing a Distant Structure, and runs `tests/test_*.py` in
-Blender's Python. It skips with a warning when Blender 5.2 is missing, as it is in CI:
+Blender's Python. The headless tests skip with a warning if Blender 5.2 or later is unavailable.
 
 ```sh
 cd web && bun test test/blender-roundtrip.test.ts     # BLENDER=/path/to/blender to override

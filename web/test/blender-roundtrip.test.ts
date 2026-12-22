@@ -2,8 +2,8 @@
 /// Recovered Baseline is adopted into a scratch checkout, and Blender must hand each back
 /// byte-identical; its edits, Authored Assets and Distant Structures must load as the game does.
 ///
-/// Needs Blender 5.2 LTS, from BLENDER or PATH. Without it every test is skipped with a warning,
-/// which is what CI does.
+/// Needs Blender 5.2 or later from BLENDER or PATH. Without it the headless tests skip
+/// with a warning, as they do in CI.
 
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,25 @@ const CASES = join(
   '../../tools/blender/tests/blender_cases.py'
 );
 
+const supportedBlender = (output: string): boolean => {
+  const version = /^Blender (\d+)\.(\d+)\.\d+\b/m.exec(output);
+  if (!version) {
+    return false;
+  }
+  const major = Number(version[1]);
+  const minor = Number(version[2]);
+  return major > 5 || (major === 5 && minor >= 2);
+};
+
+test('Blender 5.2 is the minimum version for the geometry add-on', () => {
+  expect(supportedBlender('Blender 5.1.9')).toBe(false);
+  expect(supportedBlender('Blender 5.2.0 LTS')).toBe(true);
+  expect(supportedBlender('Blender 5.3.1')).toBe(true);
+  expect(supportedBlender('Blender 5.10.0')).toBe(true);
+  expect(supportedBlender('Blender 6.0.0')).toBe(true);
+  expect(supportedBlender('unknown version')).toBe(false);
+});
+
 const findBlender = (): { path: string } | { skip: string } => {
   const path = process.env['BLENDER'] ?? Bun.which('blender');
   if (path === null || path === undefined) {
@@ -41,9 +60,8 @@ const findBlender = (): { path: string } | { skip: string } => {
   } catch {
     return { skip: `${path} does not run` };
   }
-  const version = /^Blender (\d+)\.(\d+)\.\d+/m.exec(output);
-  if (version?.[1] !== '5' || version[2] !== '2') {
-    return { skip: `${path} is not Blender 5.2 LTS` };
+  if (!supportedBlender(output)) {
+    return { skip: `${path} did not report Blender 5.2 or later` };
   }
   return { path };
 };
@@ -51,7 +69,7 @@ const findBlender = (): { path: string } | { skip: string } => {
 const blender = findBlender();
 if ('skip' in blender) {
   process.stderr.write(
-    `blender-roundtrip: skipped, ${blender.skip}. Set BLENDER to a Blender 5.2 LTS binary to run it.\n`
+    `blender-roundtrip: skipped, ${blender.skip}. Set BLENDER to a Blender 5.2 or newer binary to run it.\n`
   );
 }
 
@@ -205,7 +223,7 @@ describe.skipIf('skip' in blender)('Blender add-on', () => {
   );
 
   test(
-    'a new Authored Asset loads once its placements are written by hand',
+    'a new Authored Asset loads once its placements and Creative Change are recorded',
     async () => {
       const root = mkdtempSync(join(tmpdir(), 'mercenary-blender-'));
       expect(run(root, 'authored')).toEqual({
@@ -249,6 +267,11 @@ describe.skipIf('skip' in blender)('Blender add-on', () => {
       const placed = await Promise.all(
         files.map(async file => {
           const value = JSON.parse(file.body);
+          value.ledger.changes.push({
+            element: 'wireframe',
+            note: 'Drew the probe line',
+            provenance: 'creative'
+          });
           value.sidecar.placements =
             placements[file.path as keyof typeof placements];
           value.asset.sidecarSha256 = await sha256(
