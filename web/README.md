@@ -19,6 +19,7 @@ bun run test:timings           # refresh test-timings.json, which balances CI's 
 bun run test:e2e               # live localhost walkabout in Chromium
 bun run test:playthrough       # play each Title’s published solutions in Chromium (minutes; fails on a Step Regression)
 bun run test:playthrough:unbroken # each Title’s Unbroken Runs from a New Game (pass --project <title> for one Title)
+bun run playthrough:verify     # check all Titles against the committed Gap Ledgers without updating them
 bun run playthrough:ledger     # write each Title’s Gap Ledger note and baseline from the last playthrough
 bun run typecheck              # strict checks for source, Bun tests and Playwright
 bun run dev                    # http://localhost:5173
@@ -133,7 +134,9 @@ The Mercenary III [Resident benchmark](e2e/dion-benchmark.ts) runs 32 TAXICARD D
 
 Times are milliseconds. Creation excludes content loading. Capture and restore report means over 16 and five operations respectively, without storage I/O. The benchmark checks a further simulated second against uninterrupted play, comparing NorthTalk continuation fingerprints to ignore the private save counter. Heap change is the difference between garbage-collected JavaScript heap samples in bytes. These simulation measurements exclude rendering and audio playback.
 
-For all three Titles, sample the heap on a separate page with two sessions live before each of 50 alternating New Game and Load replacements and after cleanup every ten replacements. Time candidate creation separately from garbage collection. For Damocles and Mercenary III, also measure navigation to the first ready frame. This isolates session retention from the Browser Shell. For Mercenary III, run `Dion menu replacement` to time the confirmation click for New Game and the Load click through installation and drawing of the first frame. For Targ, measure the actual shell separately from navigation to interactive opening, confirmed New Game to carousel and Load to the saved position with time advancing. Skip the Arrival outside the timed intervals. After Load, sample 120 animation frame intervals while walking. Interpret those intervals against the host’s display cadence.
+For each Title, sample the heap on a separate page with two sessions live before each of 50 alternating New Game and Load replacements and after cleanup every ten replacements. Time candidate creation separately from garbage collection.
+
+The three `browser` benchmarks time navigation to the ready marker, the confirming New Game click and the slot Load click. Stop each click timer at the first animation callback that sees the menu closed. This includes installation and excludes browser paint. Skip Arrival outside the timed intervals. Check that walking changes the saved position, New Game returns to the opening position and Load restores the saved position. Verify the restored clock advances and sample 120 animation frame intervals while walking. Compare each Title with itself on the same display.
 
 Record the measurements and outcome in the PR under the [performance criteria](../docs/design/ecs-migration.md#acceptance-for-each-feature). Compare the maximum slowest Step with the 16.7 ms budget and check frame deadlines in play. Investigate sustained increases and distinguish retained state from warm-up.
 

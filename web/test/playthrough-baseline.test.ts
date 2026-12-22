@@ -6,6 +6,7 @@ import {
   compareToBaseline,
   mergeBaseline,
   regressionMessage,
+  verifyRun,
   type Baseline
 } from '../playthrough/core/baseline.ts';
 import type { ChapterLedger, StepRecord } from '../playthrough/core/ledger.ts';
@@ -150,4 +151,44 @@ test('the summary counts regressions against the baseline', () => {
   expect(chapterSummary(committed, played)).toBe(
     'chapter-1: 1/2 passed; 1 failed; 0 not reached; 1 regressed; first gap 1.2 (unconfirmed lead): the session stopped'
   );
+});
+
+test('full runs require every chapter once and preserve step order, outcomes and page health', () => {
+  const first = ledger('chapter-1', [
+    step('1.1', 'passed'),
+    step('1.2', 'passed')
+  ]);
+  const second = ledger('chapter-2', [
+    step('2.1', 'passed'),
+    step('2.2', 'passed'),
+    step('2.3', 'failed'),
+    step('2.4', 'not reached')
+  ]);
+  expect(verifyRun(committed, [second, first])).toEqual([]);
+  expect(verifyRun({}, [])).toHaveLength(1);
+  expect(verifyRun(committed, [second])).toEqual([
+    'chapter-1: missing chapter'
+  ]);
+  for (const invalid of [
+    [first, first, second],
+    [first, second, ledger('extra', [])],
+    [{ ...first, pageErrors: ['exception'] }, second],
+    [ledger('chapter-1', first.steps.slice(0, 1)), second],
+    [ledger('chapter-1', [...first.steps].reverse()), second],
+    [
+      ledger('chapter-1', [step('1.1', 'failed'), step('1.2', 'passed')]),
+      second
+    ],
+    [ledger('chapter-1', [...first.steps, step('1.3', 'passed')]), second]
+  ]) {
+    expect(verifyRun(committed, invalid).length).toBeGreaterThan(0);
+  }
+});
+
+test('full verification refuses step IDs whose order is lost in a JSON object', () => {
+  const played = ledger('route', [step('10', 'passed'), step('2', 'passed')]);
+  const baseline = mergeBaseline({}, [played]);
+  expect(
+    verifyRun(baseline, [{ ...played, steps: [...played.steps].reverse() }])
+  ).toEqual(['route: array-index step IDs cannot preserve baseline order']);
 });
