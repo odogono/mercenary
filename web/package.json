@@ -30,6 +30,7 @@
     "test:playthrough": "playwright test -c playwright.playthrough.config.ts",
     "test:playthrough:unbroken": "PLAYTHROUGH_UNBROKEN=1 playwright test -c playwright.playthrough.config.ts unbroken",
     "playthrough:ledger": "bun tools/playthrough-ledger.ts",
+    "playthrough:verify": "bun tools/verify-playthrough.ts",
     "test:site": "playwright test -c playwright.site.config.ts",
     "test:quiet": "bun test --parallel --timings=test-timings.json --only-failures",
     "test:timings": "bun test --parallel --timings=test-timings.json --update-timings",

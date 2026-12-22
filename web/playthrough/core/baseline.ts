@@ -148,3 +148,43 @@ export const committedSections = (note: string): Map<string, string> => {
   }
   return sections;
 };
+
+/// A complete verification run must also catch chapters and steps which
+/// never ran. Keep this separate from the single-chapter development gate.
+export const verifyRun = (
+  baseline: Baseline,
+  chapters: readonly ChapterLedger[]
+) => {
+  const missing = new Set(Object.keys(baseline));
+  const problems: string[] = [];
+  if (missing.size === 0) {
+    problems.push('Missing or empty baseline');
+  }
+  for (const { chapter, pageErrors, steps } of chapters) {
+    if (!missing.delete(chapter)) {
+      problems.push(`${chapter}: unexpected or duplicate chapter`);
+      continue;
+    }
+    if (pageErrors.length) {
+      problems.push(`${chapter}: page errors`);
+    }
+    const expected = Object.entries(baseline[chapter]!.steps);
+    if (steps.length !== expected.length) {
+      problems.push(
+        `${chapter}: expected ${expected.length} steps, got ${steps.length}`
+      );
+    }
+    for (const [index, { id, outcome }] of steps.entries()) {
+      const target = expected[index];
+      if (target && (target[0] !== id || target[1] !== outcome)) {
+        problems.push(
+          `${chapter} step ${index + 1}: expected ${target.join(' ')}, got ${id} ${outcome}`
+        );
+      }
+    }
+  }
+  for (const chapter of missing) {
+    problems.push(`${chapter}: missing chapter`);
+  }
+  return problems;
+};

@@ -144,14 +144,22 @@ for (const title of [
     );
   });
 }
-for (const [title, path] of [
-  ['Damocles startup', '/damocles'],
-  ['Dion startup', '/dion']
+/// Use the same browser boundaries for all Titles. The first animation
+/// callback after menu closure measures installation, before browser paint.
+/// Confirm that the loaded game advances outside the timed interval.
+for (const [title, path, canvas, clock] of [
+  ['targ', '/', '#frame', 'elapsed'],
+  ['damocles', '/damocles', '#frame', 'elapsed'],
+  ['dion', '/dion', '#screen', 'tick']
 ] as const) {
-  test(title, async ({ page }) => {
-    await page.addInitScript(() => {
+  test(title + ' browser', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const ready =
+      (title === 'targ' ? '#game-surface' : canvas) + '[data-state="ready"]';
+    await page.addInitScript(selector => {
       const observer = new MutationObserver(() => {
-        if (document.querySelector('canvas[data-state="ready"]')) {
+        if (document.querySelector(selector)) {
           performance.mark('openingReady');
           observer.disconnect();
         }
@@ -160,128 +168,104 @@ for (const [title, path] of [
         attributeFilter: ['data-state'],
         subtree: true
       });
-    });
+    }, ready);
     await page.goto(path);
-    await expect(page.locator('canvas[data-state="ready"]')).toHaveCount(1);
+    await expect(page.locator(ready)).toHaveCount(1);
     const coldMs = await page.evaluate(
       () => performance.getEntriesByName('openingReady')[0]!.startTime
     );
-    process.stdout.write(JSON.stringify({ coldMs, title }) + '\n');
+    const surface = page.locator('#game-surface');
+    const frame = page.locator(canvas);
+    const progress = () => frame.getAttribute('data-' + clock);
+    const skip = async () => {
+      if (title === 'dion') {
+        await expect
+          .poll(async () => Number(await progress()))
+          .toBeGreaterThan(10);
+        return;
+      }
+      if (title === 'targ') {
+        await page.keyboard.press('Space');
+        await page.locator('#departure-skip').click();
+      } else {
+        await page.locator('#arrival-skip').click();
+      }
+      await expect(surface).toHaveAttribute('data-arrival', 'done');
+    };
+    await skip();
+    const opening = await frame.getAttribute('data-z');
+    await page.keyboard.down('ArrowUp');
+    const initial = await progress();
+    await expect.poll(progress).not.toBe(initial);
+    if (title === 'targ') {
+      await expect.poll(() => frame.getAttribute('data-z')).not.toBe(opening);
+    }
+    await page.keyboard.up('ArrowUp');
+    const saves = async () => {
+      await page.keyboard.press('Escape');
+      await page.locator('button[data-goto="saves"]').click();
+    };
+    await saves();
+    const saved = await frame.getAttribute('data-z');
+    const slot = '.slot-row[data-slot="1"]';
+    await page.locator(slot + ' [data-action="save"]').click();
+    const load = slot + ' [data-action="load"]';
+    await expect(page.locator(load)).toBeEnabled();
+    await page.keyboard.press('Escape');
+    const time = async (selector: string) => {
+      await expect(page.locator(selector)).toBeEnabled();
+      return page.evaluate(async selector => {
+        const root = document.querySelector<HTMLElement>('#game-surface')!;
+        const button = document.querySelector<HTMLButtonElement>(selector)!;
+        const start = performance.now();
+        button.click();
+        do {
+          await new Promise(requestAnimationFrame);
+        } while (root.dataset['layer'] !== 'none');
+        return performance.now() - start;
+      }, selector);
+    };
+    await page.locator('#new-game').click();
+    await expect(page.locator('#new-game')).toHaveText('CONFIRM NEW GAME');
+    const newGameMs = await time('#new-game');
+    await skip();
+    if (title === 'targ') {
+      await expect(frame).toHaveAttribute('data-z', opening!);
+    }
+    await saves();
+    const loadMs = await time(load);
+    if (title === 'targ') {
+      await expect(frame).toHaveAttribute('data-z', saved!);
+    }
+    const loaded = await progress();
+    await page.keyboard.down('ArrowUp');
+    const intervals = await page.evaluate(async () => {
+      const samples: number[] = [];
+      let previous = await new Promise<number>(requestAnimationFrame);
+      while (samples.length < 120) {
+        const now = await new Promise<number>(requestAnimationFrame);
+        samples.push(now - previous);
+        previous = now;
+      }
+      return samples;
+    });
+    await page.keyboard.up('ArrowUp');
+    await expect.poll(progress).not.toBe(loaded);
+    if (title === 'targ') {
+      await expect.poll(() => frame.getAttribute('data-z')).not.toBe(saved);
+    }
+    expect(errors).toEqual([]);
+    process.stdout.write(
+      JSON.stringify({
+        coldMs,
+        frameIntervalMs: stats(intervals),
+        loadMs,
+        newGameMs,
+        title: title + '-browser'
+      }) + '\n'
+    );
   });
 }
-test('interactive Targ loading', async ({ page }) => {
-  await page.addInitScript(() => {
-    const observer = new MutationObserver(() => {
-      if (document.querySelector('#game-surface[data-state="ready"]')) {
-        performance.mark('openingReady');
-        observer.disconnect();
-      }
-    });
-    observer.observe(document, {
-      attributeFilter: ['data-state'],
-      attributes: true,
-      subtree: true
-    });
-  });
-  await page.goto('/');
-  const surface = page.locator('#game-surface');
-  await expect(surface).toHaveAttribute('data-state', 'ready');
-  const coldMs = await page.evaluate(
-    () => performance.getEntriesByName('openingReady')[0]!.startTime
-  );
-  const skip = async () => {
-    await page.keyboard.press('Space');
-    await page.locator('#departure-skip').click();
-    await expect(surface).toHaveAttribute('data-arrival', 'done');
-  };
-  await skip();
-  const frame = page.locator('#frame');
-  const opening = await frame.getAttribute('data-z');
-  await page.keyboard.down('ArrowUp');
-  await expect.poll(() => frame.getAttribute('data-z')).not.toBe(opening);
-  await page.keyboard.up('ArrowUp');
-  const saves = async () => {
-    await page.keyboard.press('Escape');
-    await page.locator('button[data-goto="saves"]').click();
-  };
-  await saves();
-  const saved = await frame.getAttribute('data-z');
-  const slot = page.locator('.slot-row[data-slot="1"]');
-  await slot.locator('[data-action="save"]').click();
-  await expect(slot.locator('.slot-detail')).toContainText('SURFACE');
-  await page.keyboard.press('Escape');
-  const newGame = page.locator('#new-game');
-  await newGame.click();
-  await expect(newGame).toHaveText('CONFIRM NEW GAME');
-  // Start inside the click handler's task, excluding Playwright actionability waits.
-  const time = (selector: string, z: string | null) =>
-    page.evaluate(
-      ({ selector, z }) =>
-        new Promise<number>(resolve => {
-          const root = document.querySelector<HTMLElement>('#game-surface')!;
-          const canvas = document.querySelector<HTMLElement>('#frame')!;
-          const before = performance.now();
-          document.querySelector<HTMLButtonElement>(selector)!.click();
-          let elapsed: string | undefined;
-          const inspect = () => {
-            if (root.dataset['layer'] === 'none') {
-              if (z === null && root.dataset['departure'] === 'carousel') {
-                resolve(performance.now() - before);
-                return;
-              }
-              if (z !== null && canvas.dataset['z'] === z) {
-                if (
-                  elapsed !== undefined &&
-                  Number(canvas.dataset['elapsed']) > Number(elapsed)
-                ) {
-                  resolve(performance.now() - before);
-                  return;
-                }
-                elapsed = canvas.dataset['elapsed'];
-              }
-            }
-            requestAnimationFrame(inspect);
-          };
-          requestAnimationFrame(inspect);
-        }),
-      { selector, z }
-    );
-  const newGameMs = await time('#new-game', null);
-  await skip();
-  await expect(frame).toHaveAttribute('data-z', opening!);
-  await saves();
-  const loadMs = await time(
-    '.slot-row[data-slot="1"] [data-action="load"]',
-    saved!
-  );
-  // Sample live presentation separately from the simulation-only Step budget.
-  await page.keyboard.down('ArrowUp');
-  const intervals = await page.evaluate(async () => {
-    const frames = [];
-    let previous: number | undefined;
-    while (frames.length < 120) {
-      const now = await new Promise<number>(resolve =>
-        requestAnimationFrame(resolve)
-      );
-      if (previous !== undefined) {
-        frames.push(now - previous);
-      }
-      previous = now;
-    }
-    return frames;
-  });
-  await page.keyboard.up('ArrowUp');
-  await expect.poll(() => frame.getAttribute('data-z')).not.toBe(saved);
-  process.stdout.write(
-    JSON.stringify({
-      coldMs,
-      frameIntervalMs: stats(intervals),
-      loadMs,
-      newGameMs,
-      title: 'loading'
-    }) + '\n'
-  );
-});
 
 for (const title of ['damocles-residents', 'dion-residents']) {
   test(title, async ({ page }) => {
@@ -303,46 +287,3 @@ for (const title of ['damocles-residents', 'dion-residents']) {
     );
   });
 }
-test('Dion menu replacement', async ({ page }) => {
-  await page.goto('/dion');
-  const screen = page.locator('#screen');
-  await expect(screen).toHaveAttribute('data-state', 'ready');
-  await expect
-    .poll(async () => Number(await screen.getAttribute('data-tick')))
-    .toBeGreaterThan(10);
-  const saves = async () => {
-    await page.keyboard.press('Escape');
-    await page.locator('button[data-goto="saves"]').click();
-  };
-  await saves();
-  const slot = '.slot-row[data-slot="1"]';
-  await page.locator(slot + ' [data-action="save"]').click();
-  await page.keyboard.press('Escape');
-  // The observer runs after the installation task has drawn the prepared frame.
-  // Start inside the page to exclude automation and button actionability waits.
-  const time = (selector: string) =>
-    page.evaluate(selector => {
-      const surface = document.querySelector<HTMLElement>('#game-surface')!;
-      const button = document.querySelector<HTMLButtonElement>(selector)!;
-      return new Promise<number>(resolve => {
-        const observer = new MutationObserver(() => {
-          if (surface.dataset['layer'] === 'none') {
-            const elapsed = performance.now() - start;
-            observer.disconnect();
-            resolve(elapsed);
-          }
-        });
-        observer.observe(surface, { attributeFilter: ['data-layer'] });
-        const start = performance.now();
-        button.click();
-      });
-    }, selector);
-  await page.locator('#new-game').click();
-  await expect(page.locator('#new-game')).toHaveText('CONFIRM NEW GAME');
-  const newGameMs = await time('#new-game');
-  await saves();
-  const loadMs = await time(slot + ' [data-action="load"]');
-  process.stdout.write(
-    JSON.stringify({ loadMs, newGameMs, title: 'Dion menu replacement' }) + '\n'
-  );
-});

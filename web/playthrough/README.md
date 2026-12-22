@@ -38,3 +38,9 @@ Payload documents are typed by their loaders in `src/` ([`payload/README.md`](..
 ## Reading a result
 
 A chapter fails its test only on a **Step Regression**: a step the committed baseline records as passed that this run did not complete (`core/baseline.ts`). A chapter the baseline does not hold yet cannot regress, so on its first run every failed step is a Gap and the test passes, even if no step passed. Read the summary line each chapter prints (`<chapter>: n/m passed; …; no baseline yet`) or the ledger JSON before calling a run green. Write the baseline with `bun run playthrough:ledger`.
+
+## Checking a complete run
+
+From the repository root run `scripts/remote-run.sh --pull -- env PLAYTHROUGH_UNBROKEN=1 bun run test:playthrough` to include chapter starts and Unbroken Runs together. Archive `web/playthrough-results/ledger/` before any retry. Keep the Playwright result as well, since the two Damocles steering tests write no chapter ledger.
+
+From `web/`, run `bun run playthrough:verify` or pass an archived ledger directory as the argument. The [verifier](../tools/verify-playthrough.ts) reads every registered Title and requires exactly the committed chapters, each step in order with its recorded outcome, and no page errors. It exits unsuccessfully even for an improvement, so review any change explicitly. It never writes the baseline. Continue using the normal Step Regression check for partial runs.

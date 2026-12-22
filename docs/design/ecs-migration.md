@@ -11,8 +11,8 @@ Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/is
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
-| 2 | All three Titles migrated. Cross-title assessment pending. | [Decisions, measurements and effort](ecs-resident-verification.md). Compare results and revise the estimate in [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3–9 | Planned | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
+| 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
+| 3–9 | Planned. Start with [Targ Boarding and Leave](ecs-phase-2-assessment.md#phase-3-sequence). | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
 
@@ -53,7 +53,11 @@ Allow roughly **26–52 engineer-weeks** across both repositories, including int
 | Retiring old code and simplifying persistence | 1–2 | Demonstrating Save compatibility once comparison code is removed |
 | Live reload | 2–4 | Preserving changes made during play and detecting incompatible active Runs |
 
-The [Phase 1 verification](ecs-site-ledger-verification.md) supports proceeding with conditions. Within the five feature phases above, budget **3 engineer-weeks for Phase 2** (2 optimistic, 5 conservative) for Resident identity, Object Residence and the Carried Stack across all three Titles. Reuse Targ’s replacement lifecycle and benchmark, then measure the costs of bulk changes and each sequel’s persistence adapter. Re-estimate the remaining phases using observed reuse after Phase 2.
+The [Phase 1 verification](ecs-site-ledger-verification.md) supports proceeding with conditions. Within the five feature phases above, budget **3 engineer-weeks for Phase 2** (2 optimistic, 5 conservative) for Resident identity, Object Residence and the Carried Stack across all three Titles. Reuse Targ’s replacement lifecycle and benchmark, then measure the costs of bulk changes and each sequel’s persistence adapter. See the revised estimate below.
+
+## Remaining estimate after Phase 2
+
+Budget **29 engineer-weeks** for Phases 3–9, with 18 optimistic and 44 conservative. The [phase estimates](ecs-phase-2-assessment.md#remaining-effort) include integration, compatibility, review and regression triage. Reuse the shared transaction and replacement paths. Measure movement writes against the Step budget and recheck the previously intermittent Snow Island landing and Mercenary III fleet behaviour on affected changes.
 
 ## Phase 2 baseline
 
@@ -72,6 +76,36 @@ bun test --timeout=30000 --only-failures test/{targ-resident,object-state,world-
 ```
 
 For each migration, repeat with reversed entity allocation and verify ordered effects and future behaviour. Keep identifiers in the fixtures independent of ECS entity IDs. Measure single Take and Drop costs separately from bulk placement and restoration. Record active engineering time separately from unattended checks for [#1360](https://github.com/odogono/mercenary/issues/1360).
+
+## Phase 2 cross-title assessment
+
+For [#1360](https://github.com/odogono/mercenary/issues/1360), compare the [Phase 2 baseline](#phase-2-baseline) at `84a357c9` with the merged result on `main`. Record the exact revisions in the report. Use the [individual migration measurements](ecs-resident-verification.md) to attribute changes. Keep all five original Save fixtures, reversed allocation tests, permanent behavioural coverage and reusable benchmarks. Retire temporary comparisons only once permanent checks cover their cases and pass.
+
+Replay deterministic cases against both revisions with the same seeds, inputs and elapsed simulation time. Compare ordered effects, presentation, saved state and subsequent play. Turn new differences into permanent regression cases. Audit the mutable owner of each migrated fact across all three Titles. Trace how immutable projections are produced and consumed, and record remaining compromises and deferred improvements.
+
+Run all 80 playthrough tests on almere, including the three Unbroken Runs and two steering tests outside the Gap Ledgers. The 78 recorded chapters cover 80 steps in Targ, 123 in Damocles and 48 in Mercenary III. Archive each run before the [harness](../../web/playthrough/README.md) clears its results. Add a separate, reusable command to verify complete chapter sets, ordered step identities, outcomes and page errors. Preserve the existing workflow for partial runs.
+
+Investigate every failure and retain the first result alongside retries. An unexplained failure precludes an unconditional pass. A demonstrated harness fault may allow a conditional pass with a tracked follow-up. A confirmed gameplay regression blocks progression. Fix blockers within this assessment and track unrelated improvements and non-blocking optimisations separately.
+
+### Performance decisions
+
+Use the current [benchmark suite](../../web/README.md#ecs-readiness) on both revisions. Document the construction and cleanup adaptations needed in temporary baseline exports. Leave production code unchanged for measurement. Measure navigation to ready, New Game, Load, subsequent frame intervals and retained memory consistently for all three Titles. Report simulation costs separately from browser timings.
+
+Follow the [Phase 1 verification](ecs-site-ledger-verification.md). Investigate increases above 10% in at least four of five paired runs. Justify each accepted regression.
+
+- **Memory** — Measure retained JavaScript heap after garbage collection through 50 alternating New Game and Load replacements. Compare growth from replacement 20 to 50 on both revisions. Explain any stable increase before accepting it. Block reproducible accumulation caused by abandoned Worlds.
+- **Loading** — For startup, New Game and Load individually, block a reproducible increase exceeding both 20% and 100 ms. Investigate visible stalls even below those thresholds.
+- **Cadence** — Keep the 16.7 ms simulation Step budget. Compare browser frame intervals against the display cadence on the same host across both revisions. Report isolated scheduling spikes separately. Block reproducible deadline misses attributable to the migration.
+
+### Report and remaining work
+
+Publish the assessment in `docs/design/ecs-phase-2-assessment.md` and link it from this roadmap. Preserve the historical verification reports. Commit compact JSON measurements and verification summaries alongside the report. Include revision hashes, environment versions, workloads and reproduction commands. Keep bulky traces, screenshots and temporary exports outside Git.
+
+Assess whether the migration made behaviour easier to share and maintain. Compare components, identity lookup, transactions, session lifecycles, persistence and gameplay rules. Identify duplication, remaining complexity and opportunities for reuse supported by examples from the Titles.
+
+Estimate Phases 3–9 individually with optimistic, expected and conservative figures for one experienced engineer using AI assistance. Include integration, compatibility testing, review, regression triage and any new upstream gaps. Exclude completed upstream work. Account separately for active agent work, unattended execution and human engineering effort. Mark missing time records explicitly. Never convert agent minutes directly into engineer-weeks.
+
+Update the roadmap with a recommendation to **proceed**, **proceed with conditions** or **hold**. Outline independently playable Phase 3 changes, dependencies, reusable infrastructure and the first recommended Targ change. Leave detailed design, issue creation and implementation to Phase 3.
 
 ## NorthTalk adapter work
 
