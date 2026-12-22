@@ -1184,6 +1184,19 @@ export const readSimulation = (
   const stored = list(carry['stored'], 'carry.stored').map(v =>
     int(v, 'carry.stored', 1, 246)
   );
+  const seedBySlot = new Map(seedResidents.map(r => [r.slot, r] as const));
+  for (const [name, slots] of [
+    ['stack', stack],
+    ['stored', stored]
+  ] as const) {
+    for (const slot of slots) {
+      if (!seedBySlot.has(slot)) {
+        throw new Error(
+          `carry.${name}: no persistent Resident at slot ${slot}`
+        );
+      }
+    }
+  }
   const carried = new Set([...stack, ...stored]);
   if (carried.size !== stack.length + stored.length) {
     throw new Error('An object carried twice');
@@ -1209,7 +1222,6 @@ export const readSimulation = (
       return [Number(rec['slot']), rec] as const;
     })
   );
-  const seedBySlot = new Map(seedResidents.map(r => [r.slot, r] as const));
   const r97 = residentBySlot.get(97);
   const r218 = residentBySlot.get(218);
   const r224 = residentBySlot.get(224);

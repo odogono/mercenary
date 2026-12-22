@@ -238,11 +238,18 @@ export const verifyEcsBrowserDelivery = async (
       'data-state',
       'ready'
     );
+    await expect
+      .poll(async () =>
+        Number(await page.locator('#screen').getAttribute('data-tick'))
+      )
+      .toBeGreaterThan(11);
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
     for (const [command, response] of [
+      ['get 165', 'took object 165'],
       ['save 1', 'saved slot 1'],
-      ['load 1', 'restored slot 1']
+      ['load 1', 'restored slot 1'],
+      ['get 165', 'object 165 is already carried']
     ] as const) {
       await input.fill(command);
       await input.press('Enter');

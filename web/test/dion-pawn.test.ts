@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+
+import { World } from '@odgn/ecs/world';
 
 import { drop, take, type CarryPlace } from '../src/dion/carry.ts';
 import { repricePawn } from '../src/dion/pawn.ts';
@@ -159,6 +161,10 @@ test('taking a different resident leaves the outstanding pawn alone', () => {
 // The promoted world has no ERIS shop. Synthetic placement reaches the real session,
 // currency and Save boundary without promoting a new world or claiming a route.
 class PawnSession extends TourcraftSession {
+  buy() {
+    this.press('take');
+    this.handleInput();
+  }
   protected override carryPlace(body: number): CarryPlace {
     return { ...place, body, cell: this.state.cell, eye: this.state.eye };
   }
@@ -400,5 +406,34 @@ test('per-cell Trading Post rates ($20C84..$20D04) bind from cell.key for DION T
     frames(session, 3);
     expect(session.snapshot.tourcraft!.carry.stack[0]).toBe(104);
     expect(session.snapshot.tourcraft!.pawn.price).toBe(expectedSellTaxicard);
+  }
+});
+
+test('a failed pawn Purchase cannot debit cash, clear the offer or play a click', async () => {
+  const session = await shopSession();
+  session.press('drop');
+  frames(session, 3);
+  session.ready();
+  session.target(104);
+  session.drainSound();
+  const before = session.snapshot;
+  const flush = spyOn(World.prototype, 'flush').mockImplementationOnce(() => {
+    throw new Error('purchase interrupted');
+  });
+  try {
+    expect(() => session.buy()).toThrow('purchase interrupted');
+    expect(session.snapshot.cash).toBe('000000000125');
+    expect(session.snapshot.tourcraft!.pawn).toEqual(before.tourcraft!.pawn);
+    expect(session.snapshot.tourcraft!.carry).toEqual(before.tourcraft!.carry);
+    expect(session.snapshot.tourcraft!.residents).toEqual(
+      before.tourcraft!.residents
+    );
+    expect(session.snapshot.tourcraft!.events).toEqual(
+      before.tourcraft!.events
+    );
+    expect(session.snapshot.gauges).toEqual(before.gauges);
+  } finally {
+    flush.mockRestore();
+    await session.close();
   }
 });

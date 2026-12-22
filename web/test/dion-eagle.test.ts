@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+
+import { World } from '@odgn/ecs/world';
 
 import { TAXI_WAIT } from '../src/dion/buses.ts';
 import { dionControlActions } from '../src/dion/controls.ts';
@@ -434,7 +436,7 @@ test('manual Save refuses unknown pilots, pending Body Landings and contradictor
       );
     }
   ]) {
-    const record = s.captureResume();
+    const record = structuredClone(s.captureResume());
     mutate(record);
     await expect(TourcraftSession.create(content, record)).rejects.toThrow();
   }
@@ -538,5 +540,25 @@ test('a Save refuses a phase its cadence or frame count contradicts', async () =
     const record = structuredClone(s.captureResume());
     mutate(record);
     await expect(TourcraftSession.create(content, record)).rejects.toThrow();
+  }
+});
+
+test('a failed flight commit restores the craft, fleet and Resident placements together', async () => {
+  const session = await eagle();
+  const before = session.snapshot.tourcraft!;
+  expect(before.flight?.mode).toBe('surface');
+  const flush = spyOn(World.prototype, 'flush').mockImplementationOnce(() => {
+    throw new Error('flight commit interrupted');
+  });
+  try {
+    expect(() => frames(session, 1)).toThrow('flight commit interrupted');
+    const after = session.snapshot.tourcraft!;
+    expect(after.flight).toEqual(before.flight);
+    expect(after.buses).toEqual(before.buses);
+    expect(after.residents).toEqual(before.residents);
+    expect(() => session.captureResume()).toThrow('session stopped');
+  } finally {
+    flush.mockRestore();
+    await session.close();
   }
 });

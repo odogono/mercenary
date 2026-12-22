@@ -140,7 +140,14 @@ export abstract class DionSessionBase<
     readonly at: number;
     readonly registers: readonly (readonly [number, number])[];
   }[] = [];
-  protected state: S;
+  private current: S;
+
+  protected get state(): S {
+    return this.current;
+  }
+  protected set state(next: S) {
+    this.current = next;
+  }
   protected readonly substeps: number;
   protected readonly tickSeconds: number;
   protected readonly ticksPerFrame: number;
@@ -159,7 +166,7 @@ export abstract class DionSessionBase<
       turnRadiansPerSecond: (2 * Math.PI * opening.walk.turn) / 1024,
       unitsPerSecond: opening.walk.step
     };
-    this.state = {
+    this.current = {
       admission: 0,
       candidate: null,
       card: false,

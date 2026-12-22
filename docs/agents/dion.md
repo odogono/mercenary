@@ -2,6 +2,8 @@
 
 [The browser](../../web/src/dion/boot.ts) loads the [playable export](../../payload/dion/tourcraft/) and runs [TourcraftSession](../../web/src/dion/tourcraftSession.ts). Its base, [DionSessionBase](../../web/src/dion/session.ts), handles the foot step and doors. Start with the subclass for input, Free Look, taxis, buses and TOURCRAFT.
 
+[Residents](../../web/src/dion/residents.ts) maps persistent slots to World entities. The session setter commits changes and publishes immutable projections in opening order. Keep movement decisions with the service or craft and group related placements with `residentOperation`. [Carry rules](../../web/src/dion/carry.ts) use slot numbers. Only the World stores entity references. Check [Resident tests](../../web/test/dion-residents.test.ts) for restore, allocation order and interrupted operations.
+
 The older `payload/dion/*.json` files remain research and test fixtures and immutable export dependencies. The R8 taxi audits load the retired D1 session from the revision pinned in [taxi-source.ts](../../research/mercenary-iii-st/scripts/taxi-source.ts) (#1280).
 
 ## Find the owner

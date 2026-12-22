@@ -244,3 +244,76 @@ test('page exit retires both Worlds without publishing a delayed Load', async ({
   expect(await checkpoint(page)).toBe(before);
   await expect(page.locator('#console-log')).not.toContainText('restored slot');
 });
+
+test('a failed Resident commit keeps the last checkpoint and allows recovery from a Save', async ({
+  page
+}) => {
+  await page.goto('/dion');
+  await ready(page);
+  await expect
+    .poll(async () =>
+      Number(await page.locator('#screen').getAttribute('data-tick'))
+    )
+    .toBeGreaterThan(15);
+  await save(page);
+  // Inject the fault in the input task so a service pass cannot consume it.
+  const before = await page.evaluate(async key => {
+    const { World } = await import('@odgn/ecs/world');
+    const input = document.querySelector<HTMLInputElement>('#console-input')!;
+    input.value = 'get 165';
+    const previous = localStorage.getItem(key);
+    const flush = World.prototype.flush;
+    World.prototype.flush = function () {
+      World.prototype.flush = flush;
+      flush.call(this);
+      throw new Error('failed Resident write');
+    };
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        code: 'Enter',
+        key: 'Enter'
+      })
+    );
+    return previous;
+  }, DION_STORAGE.resume);
+  expect(before).not.toBeNull();
+  await expect(page.locator('#status')).toContainText('failed Resident write');
+  await expect(page.locator('#game-surface')).toHaveAttribute(
+    'data-layer',
+    'menu'
+  );
+  expect(await checkpoint(page)).toBe(before);
+  await command(page, 'load 1');
+  await expect(page.locator('#console-log')).toContainText('restored slot 1');
+  await command(page, 'get 165');
+  await expect(page.locator('#console-log')).toContainText('took object 165');
+});
+
+test('Load refuses a missing stack reference without changing the active game or stored slot', async ({
+  page
+}) => {
+  await page.goto('/dion');
+  await ready(page);
+  await save(page);
+  await command(page, 'get 165');
+  const log = page.locator('#console-log');
+  await expect(log).toContainText('took object 165');
+  const key = DION_STORAGE.save(1);
+  const invalid = await page.evaluate(key => {
+    const record = JSON.parse(localStorage.getItem(key)!);
+    record.snapshot.snapshot.tourcraft.carry.stack.push(50);
+    const text = JSON.stringify(record);
+    localStorage.setItem(key, text);
+    return text;
+  }, key);
+  await command(page, 'load 1');
+  await expect(log).toContainText(
+    'carry.stack: no persistent Resident at slot 50'
+  );
+  await command(page, 'get 165');
+  await expect(log).toContainText('object 165 is already carried');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(
+    invalid
+  );
+});

@@ -195,19 +195,20 @@ export const face = async (page: Page, to: Point): Promise<void> => {
   }
 };
 
-/// Take off in the craft the player is aboard: full throttle, then pull back until it leaves the
+/// Take off in the craft the player is aboard. Set the throttle and pull back until it leaves the
 /// ground and climbs clear of it (at least `minAltitude` when given), as the published ground
 /// contact and height show.
 export const takeOff = async (
   page: Page,
-  minAltitude?: number
+  minAltitude?: number,
+  throttle = 'Digit0'
 ): Promise<void> => {
   const grounded = await number(page, 'y');
   const targetY =
     minAltitude === undefined
       ? grounded + 64
       : Math.max(grounded + 64, minAltitude);
-  await page.keyboard.press('Digit0');
+  await page.keyboard.press(throttle);
   await page.keyboard.down('ArrowDown');
   try {
     await expect

@@ -9,8 +9,8 @@ import type { DionResident } from './world.ts';
 /// Mercenary III's Take, Drop and Carried Stack (#756): the original handlers `$55364` (Take)
 /// and `$55794` (Drop), the stack moves `$4E1FC`/`$4E230`/`$4E2A6`/`$4E2B8`, the panel label
 /// scroll `$4E3A6` and the storage staging `$53CC4`. The rules every Title shares are in
-/// `interaction/carriedStack.ts`; this file owns Mercenary III's resident records, Residence and
-/// effects. Slot 213's `$6EDE` Instant Prison timer (`$5591E`) is armed by `TourcraftSession`.
+/// `interaction/carriedStack.ts`; this file plans Mercenary III's placement and inventory changes.
+/// The Resident system commits them together. Slot 213's `$6EDE` Instant Prison timer (`$5591E`) is armed by `TourcraftSession`.
 
 export type CarriedResident = DionResident & { readonly bodyOffset: number };
 
@@ -31,7 +31,7 @@ export interface DionCarry {
 
 export interface CarryWorld {
   /// The sixteen-character name before each object's model record.
-  readonly labels: ReadonlyMap<number, string>;
+  readonly labels: Pick<ReadonlyMap<number, string>, 'get'>;
   /// The highest vertex of a candidate's model, or undefined where `$55848` refuses its header.
   readonly supportTop: (slot: number) => number | undefined;
 }
