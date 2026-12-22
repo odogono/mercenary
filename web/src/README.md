@@ -38,9 +38,9 @@ Targ ([ADR 0105](../../docs/adr/0105-replace-targ-gameplay-sessions-atomically.m
 
 From `web/`, run `bun test test/<file>.test.ts` for unit tests or `PORT=<free-port> bun run test:e2e e2e/<file>.e2e.ts` for browser tests.
 
-- **Saves and Session Resume** — [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [tab ownership](../test/session-ownership.test.ts). [Targ walkabout](../e2e/walkabout.e2e.ts) covers reload and New Game.
-- **Load, New Game and takeover** — [replacement coordinator](../test/session-replacement.test.ts), browser tests for [Damocles](../e2e/damocles-replacement.e2e.ts), [Atlas Travel](../e2e/atlas-travel.e2e.ts) and [Mercenary III](../e2e/dion-replacement.e2e.ts).
-- **Targ Site Ledger** — [strikes and restoration](../test/site-ledger.test.ts), [persistence](../test/site-persistence.test.ts) and [faction counter limits and wraparound](../test/site-counter-boundary.test.ts).
+- **Saves and Session Resume** — [Save slots](../test/save-slots.test.ts), [Session Resume](../test/session-resume.test.ts) and [tab ownership](../test/session-ownership.test.ts).
+- **Load, New Game and takeover** — [replacement coordinator](../test/session-replacement.test.ts), browser tests for [Targ reload, New Game and takeover](../e2e/walkabout.e2e.ts), [Damocles](../e2e/damocles-replacement.e2e.ts), [Atlas Travel](../e2e/atlas-travel.e2e.ts) and [Mercenary III](../e2e/dion-replacement.e2e.ts).
+- **Targ Site Ledger** — [strikes and restoration](../test/site-ledger.test.ts), [persistence and faction counter limits](../test/site-persistence.test.ts) and [counting past the census and wraparound](../test/site-counter-boundary.test.ts).
 - **Residents and the Carried Stack** — [Targ](../test/targ-resident.test.ts), [Damocles Take and Drop](../test/damocles-take-drop.test.ts) and [Body changes](../test/damocles-body-switch.test.ts), [Mercenary III carry](../test/dion-carry-session.test.ts) and [VESTA election](../test/dion-vesta-election.test.ts). The [Phase 2 baseline](../../docs/design/ecs-migration.md#phase-2-baseline) maps each route to its saved fixtures.
 - **ECS delivery and performance** — [commands](../README.md#ecs-readiness), [browser imports](../e2e/ecs-delivery.e2e.ts), [benchmark configuration](../tools/ecs-benchmark.config.ts), [Playwright driver](../e2e/ecs-benchmark.bench.ts) and [simulation workloads](../e2e/ecs-benchmark.ts).
 

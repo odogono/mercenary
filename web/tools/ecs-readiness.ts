@@ -1,4 +1,4 @@
-/// Opt-in consumer checks for the release gate in docs/design/ecs-migration.md.
+/// Opt-in consumer checks for the release gate in docs/design/ecs-site-ledger-verification.md#phase-0-readiness.
 /// A failing candidate must not prevent an unrelated gameplay PR from shipping.
 import { deepStrictEqual, notStrictEqual, throws } from 'node:assert/strict';
 

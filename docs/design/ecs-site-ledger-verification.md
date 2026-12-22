@@ -140,7 +140,7 @@ The original 12–24 weeks for five feature phases implies 2.4–4.8 weeks per p
 
 ## Counter validation after the pilot
 
-[#1353](https://github.com/odogono/mercenary/issues/1353) fixed restoration after repeated destruction. The Anti Time Bomb restores a Site without decrementing its faction counter. When restoration is available and the faction has a Site, [validation](../../web/src/session/index.ts) accepts every byte value. Without restoration the original faction count remains the limit. A faction with no Sites must have a zero counter. The [boundary tests](../../web/test/site-counter-boundary.test.ts) cover manual Save, Session Resume and wraparound.
+[#1353](https://github.com/odogono/mercenary/issues/1353) fixed restoration after repeated destruction. The Anti Time Bomb restores a Site without decrementing its faction counter. When restoration is available and the faction has a Site, [validation](../../web/src/session/index.ts) accepts every byte value. Without restoration the original faction count remains the limit. A faction with no Sites must have a zero counter. The [persistence tests](../../web/test/site-persistence.test.ts) check these limits. The [boundary tests](../../web/test/site-counter-boundary.test.ts) cover manual Save, Session Resume and wraparound.
 
 ## Original pilot plan
 
@@ -198,7 +198,7 @@ Use a test-only construction option to reverse entity allocation. Run the compar
 
 ### Phase 1 verification for [#1342](https://github.com/odogono/mercenary/issues/1342)
 
-Compare the parent of the Site Ledger switch (`eafa496d`) with the merged change (`1ee15173`) on almere using the same Chromium build, settings and workloads. Standardise the benchmark before comparing results. The original sweep averaged 256 repetitions and the merged version timed one. The restore workload also changed. Keep the whole-session measurements and isolate World construction, Site allocation, strikes and restoration. Investigate sustained increases above 10% in simulation or Session Snapshot time. Explain the absolute cost of the sweep. Apply the frame, memory and loading criteria above.
+Compare the parent of the Site Ledger switch (`eafa496d`) with the merged change (`1ee15173`) on almere using the same Chromium build, settings and workloads. Standardise the benchmark before comparing results. The original sweep averaged 256 repetitions and the merged version timed one. The restore workload also changed. Keep the whole-session measurements and isolate World construction, Site allocation, strikes and restoration. Investigate sustained increases above 10% in simulation or Session Snapshot time. Explain the absolute cost of the sweep. Apply the [frame, memory and loading criteria](ecs-migration.md#acceptance-for-each-feature).
 
 Run five pairs, alternating which revision runs first. Report medians, 95th percentiles and paired differences in milliseconds and percentages. Treat an increase above 10% in at least four of five pairs as sustained. Alongside walk and turn, measure complete Steps in deterministic Targ combat, including destruction, Anti Time Bomb restoration, repeated strikes, gratitude and queued dialogue.
 
