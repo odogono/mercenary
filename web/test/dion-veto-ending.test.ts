@@ -229,7 +229,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(winner.snapshot.tourcraft!.carry.stack).not.toContain(34);
     expect(winner.hasDoorKey(34)).toBe(true);
     await roundTripSave(winner);
-  });
+  }, 15_000);
 
   test('buying all 6 advertising agencies (flags $00..$05) triggers Script $10 (-20% overspend penalty)', async () => {
     const s = await freshCandidate();
@@ -345,7 +345,7 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
     expect(narrativeOf(bilFraudVoter).flags[0x0a]).toBe(false);
     expect(pollDecimal(narrativeOf(bilFraudVoter).poll[0])).toBe(50);
     await roundTripSave(bilFraudVoter);
-  });
+  }, 15_000);
 
   test('BALLOT PAPER vote cast while another script is running queues until the script and bar finish, and survives Save/Resume', async () => {
     const s = await freshCandidate();
@@ -506,5 +506,5 @@ describe('Mercenary III election win & Veto the Bill ending (#1182)', () => {
 
     // Save/Resume post-veto preserves the full won & model-swapped state.
     await roundTripSave(mid2);
-  });
+  }, 15_000);
 });

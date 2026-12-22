@@ -4,6 +4,8 @@
 
 ## Scope and reproduction
 
+This report records the 19 December 2026 pilot. The [original plan and acceptance criteria](#original-pilot-plan) follow the results. See the [migration roadmap](ecs-migration.md) for subsequent work.
+
 Compare `eafa496d8875e9d2d10652da364273d458ccc561` (byte table) with its child `1ee1517348b330a7b198e45decd4843e7829f60f` (ECS). The latter is the merged [Site Ledger switch](https://github.com/odogono/mercenary/pull/1351). This verification changes tests and documentation only.
 
 The benchmarks ran on almere (Apple M4 Pro, macOS 27.2.1) with Bun 1.4.5, Playwright Chromium 151.0.7922.34 and `@odgn/ecs` 0.4.0. Use the same settings, payload, assets and dependencies for both. In separate temporary exports of each revision, copy the following files from the measured harness revision `ffd3cd8f` using `git show ffd3cd8f:web/<path>` for each path relative to `web/`. Use the [benchmark driver](../../web/e2e/ecs-benchmark.bench.ts), [session workloads](../../web/e2e/ecs-benchmark.ts), [Targ workloads](../../web/e2e/targ-benchmark.ts) and [boundary test](../../web/test/site-counter-boundary.test.ts). For the parent only, omit the World import, put an undefined placeholder per ledger in the construction loop, call `new SiteLedger(rules)` and skip World cleanup. Use optional session close and wrap the expected synchronous restore failure in a Promise. Neither production tree needs edits.
@@ -46,7 +48,7 @@ bun tools/check-restricted-citations.ts
 - All 15 Targ runs passed on almere. Compare the set of JSON file stems under `web/playthrough-results/ledger/targ/` with the keys of the [unchanged Gap Ledger](../research/targ-solution-playthrough-ledger.json). Each file’s chapter matched its stem, its ordered (step ID, outcome) pairs matched the baseline exactly and its page error list was empty. Purchase passed 17 steps, Theft 16, the two Unbroken Runs another 17 and 16, and Evidence 14. No Step Regressions.
 - All 261 focused tests passed with the old oracle and again with permanent checks. The [comparison suite](../../web/test/site-ledger-comparison.test.ts) keeps seven original snapshots and both pre-ECS Saves unchanged. Explicit intermediate bytes, cumulative counts and ordered events come from the byte-table oracle. Both allocation orders exercise all 256 cells, including away hits with and without restoration, spent reactions, inert hits and the 105/106 thresholds. Save and Session Resume cover dialogue, rewards, subsequent random draws, the World Port and Metal Detector.
 - Development delivery, Targ walking and lift checks passed (26), as did the sequel selection (10), both direct console Save/Load checks and all 15 Published Site checks under `/mercenary/`. The sequel changes concern shared controls and console handling. Their persistence tests and browser checks showed no behaviour change requiring extended sequel runs.
-- Both revisions accepted 114 Palyar or 115 Mechanoid destructions. After restoring and destroying a spent Site once more, the codec accepted the Save but session restoration rejected the counter. The test seeds the boundary and performs the final two hits in gameplay. [#1353](https://github.com/odogono/mercenary/issues/1353) tracks this existing limitation. No Save validation changed here.
+- Both revisions accepted 114 Palyar or 115 Mechanoid destructions. After restoring and destroying a spent Site once more, the codec accepted the Save but session restoration rejected the counter. The test seeds the boundary and performs the final two hits in gameplay. Both revisions predate the [counter fix](#counter-validation-after-the-pilot).
 
 ## Results
 
@@ -135,3 +137,85 @@ Budget **3 engineer-weeks expected, 2 optimistic, 5 conservative** for Phase 2 a
 | Total | 10 | 15 | 25 |
 
 The original 12–24 weeks for five feature phases implies 2.4–4.8 weeks per phase if divided evenly. Phase 2 can reuse this benchmark, allocation-order cases and Targ replacement lifecycle. The optimistic case also shares most identity and residence projection code across Titles. The expected case shares test patterns but budgets separate adapters. The conservative case includes per-Title identity and Save reconciliation, extra regression cycles and less useful automation. Verify Take, Drop, rotation, the BRIEFCASE split, cross-Body persistence and the VESTA held-key exception before extrapolating reuse to movement or campaign logic. Record actual human effort separately from unattended test time in Phase 2.
+
+## Counter validation after the pilot
+
+[#1353](https://github.com/odogono/mercenary/issues/1353) fixed restoration after repeated destruction. The Anti Time Bomb restores a Site without decrementing its faction counter. When restoration is available and the faction has a Site, [validation](../../web/src/session/index.ts) accepts every byte value. Without restoration the original faction count remains the limit. A faction with no Sites must have a zero counter. The [persistence tests](../../web/test/site-persistence.test.ts) check these limits. The [boundary tests](../../web/test/site-counter-boundary.test.ts) cover manual Save, Session Resume and wraparound.
+
+## Original pilot plan
+
+These were the requirements for Phases 0 and 1. The comparison oracle was retired in [#1342](https://github.com/odogono/mercenary/issues/1342). The [comparison cases](../../web/test/site-ledger-comparison.test.ts) remain as permanent tests.
+
+### Original dependencies
+
+| Work | odgn-ecs | Mercenary | Depends on |
+| --- | --- | --- | --- |
+| Readiness | Fix [query membership and ordering (#75)](https://github.com/odogono/odgn-ecs/issues/75) and [removal (#76)](https://github.com/odogono/odgn-ecs/issues/76). | Run consumer checks [#1334](https://github.com/odogono/mercenary/issues/1334) and browser benchmarks [#1335](https://github.com/odogono/mercenary/issues/1335) in parallel. | Browser delivery and release pin [#1336](https://github.com/odogono/mercenary/issues/1336) depend on both consumer tasks and both fixes. |
+| Gameplay | Supply general ECS APIs. | Prepare comparison cases [#1337](https://github.com/odogono/mercenary/issues/1337) during phase 0. | The Site Ledger switch [#1340](https://github.com/odogono/mercenary/issues/1340) needs #1336 and #1337. Verify equivalence in [#1342](https://github.com/odogono/mercenary/issues/1342) before phase 2. |
+
+### Phase 0 readiness
+
+Test the public TypeScript API from a consumer using the in-memory backend. Run the same checks against an upstream candidate and the package Mercenary would install. Keep a minimal reproduction of each library defect upstream.
+
+| Check | Required result |
+| --- | --- |
+| Query after a write | Start with values 1 and 2. Change 1 to 3. A later query in the same Step finds 3, excludes the old value and returns 2 then 3 when sorted ascending. |
+| Component membership | Add and remove a component. Query between removal and flush, then flush and query again. Both reads agree that the component is absent. Check rollback restores the previous membership and values. |
+| Atomic operations | Change two related components, fail the operation after the first write and verify that neither has changed. Repeat with an intermediate flush. Earlier completed operations survive. |
+| Synchronous execution | After World construction, complete a command, its dependent queries, a chain of reactions and snapshot capture without yielding. Repeat outside a frame without advancing time. |
+| Deterministic order | Create equivalent Worlds in different allocation orders and restore one from a Save. Supply explicit Title keys for ties and compare target selection, event order and results. |
+| Browser modules | Load the selected entry points through the development import maps and the [static export](../adr/0093-publish-the-app-to-github-pages-from-this-repository.md) under the published base path. Exercise the same operations in both. |
+| Cost | Replay identical workloads against the current code and the ECS candidate. Include queries, writes, reaction settlement, flushes and snapshot construction. Report startup, steady-state Step time, slow frames, memory growth and Save and restore time separately. |
+
+#### Why query consistency comes first
+
+In probes of [0.3.0](https://github.com/odogono/odgn-ecs/tree/v0.3.0/impl/ts/ecs), the World API returned a new field value for a row selected by its old value. Re-reading a removed component before flushing could also bring it back. Capture both cases as regressions. An operation's callers must be able to rely on the same result regardless of whether another reader queried first.
+
+Check the existing synchronous savepoint support before extending the library. A storage rollback covers only the state it owns. During migration, validate related changes to any remaining session fields before publishing the operation or its effects.
+
+### Phase 1 Site Ledger
+
+Replace the mutable [Site Ledger](../../web/src/session/sites.ts) behind [Targ's Gameplay Session](../../web/src/session/index.ts). Give each of the 256 cells a stable identity. A Faction Reaction spends its identifier, so that identifier cannot identify the Site. Keep both faction counters independently of current destruction. The Anti Time Bomb can restore a Site without reversing the count.
+
+1. Populate each Site once from New Game data or validated Save data. Preserve the existing table order and counter fields when capturing a Save Snapshot.
+2. Move the strike operation and its ordered World Events together. At the Gratitude Threshold, deliver destruction before gratitude. Check the World Port, the Metal Detector and diagnostic observations against the same state.
+3. Replay a strike, restoration and second strike. A spent reaction stays spent. Repeat with a Save and Session Resume between operations and a different ECS allocation order on restore.
+4. Compare queued dialogue, rewards and subsequent random draws with uninterrupted play. Start from the [ledger](../../web/test/site-ledger.test.ts), [persistence](../../web/test/site-persistence.test.ts), [World Event](../../web/test/world-events.test.ts) and [Talk Script](../../web/test/reactions-talk.test.ts) tests.
+
+#### Targ implementation decisions for #1340
+
+Use [asynchronous construction and atomic replacement](../adr/0105-replace-targ-gameplay-sessions-atomically.md) for New Game, Save restoration and Session Resume. Remove direct synchronous construction even for fixtures without Sites. Once the Gameplay Session is ready, commands, Steps, reactions and snapshot capture stay synchronous. Define the components in TypeScript for this phase. EDL authoring and inspector integration follow in phase 7.
+
+Give each Site an immutable cell number and one mutable byte. The byte preserves the exact flags and remaining Faction Reaction from the initial table or Save. Keep both faction counters together on the session entity. A second counted destruction after restoration increments the counter again, even when the Site has spent its reaction.
+
+Build a fixed index of entity references by cell during construction. Strikes, the Metal Detector and World Port look up Sites through this index. Read the byte from the entity each time. Project observations and the Save table in cell order.
+
+Commit the Site byte and both counters in one ECS savepoint. Return the ordered World Events to the Gameplay Session, which removes the projectile and records the impact before publishing them. An unexpected ECS fault stops the session and blocks Save and Session Resume writes under [ADR 0103](../adr/0103-adopt-odgn-ecs-across-the-titles.md).
+
+Every qualifying strike records destruction followed by gratitude, leaving the Site's reaction unspent. The [Talk Script](../../web/src/talk/scripts/reactions.talk) limits thanks and rewards to once per Gameplay Session. Preserve repeated gratitude events in the [comparison cases](../../web/test/site-ledger-comparison.test.ts).
+
+Use a test-only construction option to reverse entity allocation. Run the comparison cases in both orders and switch order across Save and Session Resume restoration. Compare targeting, Save fields, observations, ordered events, dialogue, rewards and subsequent random draws. Keep the former ledger only as a test oracle until [#1342](https://github.com/odogono/mercenary/issues/1342) verifies permanent coverage, browser performance and both Targ Solution Playthrough routes with their Unbroken Runs.
+
+### Phase 1 verification for [#1342](https://github.com/odogono/mercenary/issues/1342)
+
+Compare the parent of the Site Ledger switch (`eafa496d`) with the merged change (`1ee15173`) on almere using the same Chromium build, settings and workloads. Standardise the benchmark before comparing results. The original sweep averaged 256 repetitions and the merged version timed one. The restore workload also changed. Keep the whole-session measurements and isolate World construction, Site allocation, strikes and restoration. Investigate sustained increases above 10% in simulation or Session Snapshot time. Explain the absolute cost of the sweep. Apply the [frame, memory and loading criteria](ecs-migration.md#acceptance-for-each-feature).
+
+Run five pairs, alternating which revision runs first. Report medians, 95th percentiles and paired differences in milliseconds and percentages. Treat an increase above 10% in at least four of five pairs as sustained. Alongside walk and turn, measure complete Steps in deterministic Targ combat, including destruction, Anti Time Bomb restoration, repeated strikes, gratitude and queued dialogue.
+
+Increase repetitions when a measurement approaches the browser timer's resolution. Report absolute times and omit ratios where the timer cannot distinguish the difference reliably, particularly for cached Session Snapshot reads.
+
+Separate page-to-playable time from Gameplay Session creation. Time cold startup to interactive presentation, New Game to its interactive opening and Load to the restored position with simulation advancing. Use a Save whose position differs from the current one. The Browser Shell can remain ready throughout Load. Exclude the intentional duration of the Arrival.
+
+Measure initial retained memory and retention after 50 alternating New Game and Load operations, allowing cleanup to finish before collecting garbage. In a separate benchmark run, pause immediately before installation with both sessions live and sample the JavaScript heap. Report the highest observed overlap sample and make clear that total browser process memory is outside this measurement. Keep the pause out of latency measurements.
+
+Run both Targ Solution Playthroughs, their Unbroken Runs and the Evidence Playthroughs. Require all 80 previously passing steps in the [committed Gap Ledger](../research/targ-solution-playthrough-ledger.md), checking chapter and step identities against the unchanged baseline. Purchase accounts for 17 steps and Theft for 16, repeated in the Unbroken Runs, with 14 more from the Evidence Playthroughs.
+
+For this pilot, benchmark and check browser delivery for all three Titles. The shared changes concern Save controls and console handling. Exercise those paths directly in Damocles and Mercenary III and extend Solution Playthroughs to an affected sequel if its behaviour changes.
+
+Keep the pre-ECS encoded Saves, existing snapshot keys and independently recorded outcomes. Preserve both allocation orders, Save and Session Resume continuations, ordered World Events, dialogue, rewards, subsequent random draws, Metal Detector readings and World Port checks. Retain both 256-cell sweeps and the asymmetric gratitude thresholds as permanent behavioural invariants. Derive expectations from the original fixtures and recorded outcomes independently of the implementation under test. Compare the faction counter validation boundary on both revisions, retain a regression case and track the existing limitation separately.
+
+Keep #1342 open and retain the oracle while a blocking regression remains or permanent coverage is incomplete. Fix Title-specific regressions here and track general ECS defects upstream. A conditional go can cover understood, non-blocking costs only. A gameplay regression or attributable missed frame deadline blocks Phase 2.
+
+Publish a report under `docs/design/` with the revisions, environment, commands, measurements, regressions and their disposition. Keep raw output out of version control unless it adds lasting diagnostic value. Distinguish measured work from elapsed time and estimates. Give optimistic, expected and conservative Phase 2 estimates with explicit assumptions about AI assistance, migration overhead and reuse across Titles. Recommend whether to proceed, proceed with conditions or stop.
+
+Deliver one PR with independently reviewable commits. First standardise and extend the benchmark, then collect equivalence and performance evidence. Once acceptance passes, establish permanent coverage before retiring the oracle. Finish with the report and revised Phase 2 estimate. Retain the reusable benchmark and deterministic combat workload for subsequent phases. Keep historical compatibility adapters outside production and remove them after comparison. File the faction counter validation issue separately.
