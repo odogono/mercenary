@@ -34,6 +34,7 @@ const gone = Object.freeze({ kind: 'gone' } as const);
 export class TargResidents {
   private readonly index = new ResidentIndex<number, Row>();
 
+  private readonly occupancy: Entity['occupancy'];
   private readonly inventory: Entity['carriedStack'];
 
   constructor(
@@ -43,6 +44,7 @@ export class TargResidents {
     saved: SaveSnapshot | null,
     order?: 'reverse'
   ) {
+    this.occupancy = state.session.occupancy;
     this.inventory = state.session.carriedStack;
     const flags = new Map(saved?.objectFlags);
     const places = new Map(saved?.residence);
@@ -75,7 +77,32 @@ export class TargResidents {
     }
     const stack = saved?.carriedStack ?? held.sort((a, b) => a - b);
     this.inventory.members = stack.map(slot => this.index.require(slot).id);
+    const craft = saved?.game.craft;
+    if (craft != null) {
+      this.occupancy.craft = this.index.require(craft).id;
+    }
     state.world.flush();
+  }
+
+  get boarded(): number | undefined {
+    return this.state.access(() => {
+      const id = this.occupancy.craft;
+      return id == null ? undefined : this.index.resolve(id).resident.slot;
+    });
+  }
+
+  board(slot: number): void {
+    this.state.commit(() => {
+      this.place(slot, gone);
+      this.occupancy.craft = this.index.require(slot).id;
+    });
+  }
+
+  park(slot: number, where: Placement): void {
+    this.state.commit(() => {
+      this.place(slot, where);
+      this.state.session.occupancy = {};
+    });
   }
 
   get stack(): number[] {

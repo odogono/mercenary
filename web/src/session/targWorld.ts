@@ -12,6 +12,10 @@ const counts = defineComponent({
   schema: { mechanoid: s.int(), palyar: s.int() }
 });
 
+const occupancy = defineComponent({
+  id: 'occupancy',
+  schema: { craft: s.entityId() }
+});
 const resident = defineComponent({ id: 'resident', schema: { slot: s.int() } });
 const placement = defineComponent({
   id: 'placement',
@@ -26,6 +30,7 @@ export const openTargWorld = () =>
     site,
     status,
     counts,
+    occupancy,
     resident,
     placement,
     attributes,
@@ -50,7 +55,8 @@ export class TargState extends GameplayState<TargWorld> {
       factionCounts: {
         mechanoid: saved?.mechanoidDestroyed ?? 0,
         palyar: saved?.palyarDestroyed ?? 0
-      }
+      },
+      occupancy: {}
     });
   }
 }

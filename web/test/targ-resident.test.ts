@@ -75,6 +75,10 @@ const dropped = (session: GameplaySession, slot: number, selected?: number) => {
   ]);
 };
 
+const occupiedEntity = (session: GameplaySession) =>
+  session['ecs'].query({ with: ['occupancy', 'carriedStack'] })!.occupancy
+    .craft;
+
 test.each([
   ['forward', open],
   ['reverse', reverse]
@@ -178,12 +182,16 @@ test('one entity per slot owns placement and independent bits, the session stack
   }
 });
 
-test.each(['Take', 'Drop', 'Boarding'])(
+test.each(['Take', 'Drop', 'Boarding', 'Leave'])(
   '%s rolls back on a failed flush and preserves the good checkpoint',
   async operation => {
     const session = await open();
     try {
       take(session, 25);
+      if (operation === 'Leave') {
+        session.board(1);
+        session.takeSettled();
+      }
       const before = session.snapshot;
       let record: string | null = null;
       const persistence = createSessionResumePersistence({
@@ -212,6 +220,8 @@ test.each(['Take', 'Drop', 'Boarding'])(
           session.takeObject(46);
         } else if (operation === 'Drop') {
           session.drop();
+        } else if (operation === 'Leave') {
+          session.leaveCraft();
         } else {
           session.board(1);
         }
@@ -237,6 +247,113 @@ test('reading an unknown slot is harmless and Boarding it cannot create a Reside
     expect(session.takeObject(999).outcome.kind).toBe('missing');
     expect(() => session.board(999)).toThrow('Unknown Resident slot 999');
     expect(session.snapshot).toEqual(before);
+  } finally {
+    await session.close();
+  }
+});
+
+test.each([
+  ['forward', open],
+  ['reverse', reverse]
+] as const)(
+  'Targ %s allocation restores the pre-Phase 3 Dart through Save and Resume and keeps the parked pose',
+  async (_, start) => {
+    const encoded = await Bun.file(
+      new URL('./fixtures/targ-occupancy.save.json', import.meta.url)
+    ).text();
+    const saved = decodeSave(encoded, environment).snapshot;
+    const live = await start();
+    const sessions = [live];
+    try {
+      live.seedRandom(1n);
+      live.board(1);
+      live.takeSettled();
+      live.game = {
+        ...live.game,
+        player: {
+          ...live.game.player,
+          heading: 1.25,
+          position: { ...live.game.player.position, x: 555_555 }
+        }
+      };
+      sessions.push(await start(saved));
+      const resume = await restoreSessionResume(
+        readSessionResume(
+          resumeStorage(SESSION_RESUME_STORAGE_KEY, encoded),
+          environment
+        ),
+        start
+      );
+      if (resume.kind !== 'restored') {
+        throw new Error(JSON.stringify(resume));
+      }
+      sessions.push(resume.session);
+      for (const session of sessions) {
+        expect(session.captureSaveSnapshot()).toEqual(saved);
+        expect(session.takeSettled().worldEvents).toEqual([]);
+        const ecs = session['ecs'];
+        const dart = ecs.query({
+          where: [['resident', 'slot', 1]],
+          with: ['resident']
+        })!;
+        expect(occupiedEntity(session)).toBe(dart.id);
+        expect(session.leaveCraft()).toEqual({ events: ['tone'], slot: 1 });
+        expect(session.takeSettled().worldEvents).toEqual([
+          { craft: 1, kind: 'left' }
+        ]);
+        expect(occupiedEntity(session) ?? null).toBeNull();
+        expect(session.game.craft).toBeUndefined();
+        expect(session.residenceOf(1)).toMatchObject({
+          at: { x: 555_555 },
+          heading: 1.25,
+          kind: 'surface'
+        });
+        expect(session.leaveCraft()).toBeUndefined();
+        session.game = {
+          ...session.game,
+          player: { ...session.game.player, heading: 0 }
+        };
+        expect(session.reach('board', 1)).toEqual({
+          events: ['tone'],
+          outcome: { kind: 'boarded', slot: 1 }
+        });
+        expect(session.game.player.heading).toBe(1.25);
+        expect(session.game.craft).toBe(1);
+        expect(occupiedEntity(session)).toBe(dart.id);
+        expect(session.residenceOf(1)).toEqual({ kind: 'gone' });
+        expect(session.takeSettled().worldEvents).toEqual([
+          { craft: 1, kind: 'boarded' }
+        ]);
+        expect(session.reach('board', 1)).toEqual({
+          events: [],
+          outcome: { kind: 'alreadyAboard' }
+        });
+        expect(session.takeSettled().worldEvents).toEqual([]);
+        session.advance(1 / 60);
+      }
+      for (const other of sessions.slice(1)) {
+        expect(other.captureSaveSnapshot()).toEqual(live.captureSaveSnapshot());
+      }
+    } finally {
+      await Promise.all(sessions.map(session => session.close()));
+    }
+  }
+);
+
+test('slot zero remains aboard when replacing movement state and is distinct from on foot', async () => {
+  const session = await open();
+  try {
+    expect(session.observations().observations['occupancy']).toBe(0x80);
+    session.board(0);
+    session.game = { ...session.game, craft: undefined, mode: 'flying' };
+    expect(session.leaveCraft()).toBeUndefined();
+    expect(session.game.craft).toBe(0);
+    expect(session.observations().observations['occupancy']).toBe(0);
+    expect(session.captureSaveSnapshot().game.craft).toBe(0);
+    session.game = { ...session.game, mode: 'grounded' };
+    expect(session.leaveCraft()?.slot).toBe(0);
+    expect(session.observations().observations['occupancy']).toBe(0x80);
+    expect(session.captureSaveSnapshot().game.craft).toBeNull();
   } finally {
     await session.close();
   }

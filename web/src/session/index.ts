@@ -202,17 +202,8 @@ const SHIP_INBOUND = 0xff;
 const STARTING_CREDITS = 9000;
 /// Credits wrap at eight digits, as the original's decimal does.
 const CREDITS_LIMIT = 100_000_000;
-/// The original's occupancy byte on foot. Slot 0 is a real ship.
-const ON_FOOT = 0x80;
-
 /// The longest stretch combat moves in one go (ADR 0083).
 const MAX_COMBAT_SUBSTEP = 1 / 60;
-
-const occupancyHostValue = (occupancy: Occupancy): number =>
-  occupancy.kind === 'onFoot' ? ON_FOOT : occupancy.slot;
-
-const occupancyFromHost = (value: number): Occupancy =>
-  value === ON_FOOT ? { kind: 'onFoot' } : { kind: 'aboard', slot: value };
 
 export type PresentationEvent =
   | 'tone'
@@ -756,7 +747,21 @@ export interface SettledStep {
 
 export class GameplaySession {
   readonly content: SessionContent;
-  game: GameState;
+  /// The Mover consumes an immutable projection. Only a Resident operation
+  /// can change Occupancy, even when a caller replaces the entire pose.
+  private projectedGame: GameState;
+
+  get game(): GameState {
+    return this.projectedGame;
+  }
+
+  set game(next: GameState) {
+    this.projectedGame = Object.freeze({
+      ...next,
+      craft: this.residents.boarded
+    });
+  }
+
   intent: Intent = IDLE;
 
   /// Free Look's pitch on foot (ADR 0059), an Extension. The on-foot Mover levels the Pose every
@@ -939,7 +944,6 @@ export class GameplaySession {
         }
       };
     }
-    this.game = game;
     this.benson = benson;
     this.state = new TargState(ecs, saved?.combat ?? null, cause => {
       this.stopped = new Error(
@@ -973,6 +977,10 @@ export class GameplaySession {
       saved,
       allocationOrder
     );
+    this.projectedGame = Object.freeze({
+      ...game,
+      craft: this.residents.boarded
+    });
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -1027,7 +1035,7 @@ export class GameplaySession {
       endingPhase: this.endingPhase,
       game: {
         ...this.game,
-        craft: this.game.craft ?? null,
+        craft: this.residents.boarded ?? null,
         mover: this.game.mover ?? null,
         // Free Look is never saved: a loaded Save starts level.
         player: {
@@ -1287,7 +1295,8 @@ export class GameplaySession {
   }
 
   get occupancy(): Occupancy {
-    return occupancyFromHost(this.game.craft ?? ON_FOOT);
+    const slot = this.residents.boarded;
+    return slot === undefined ? { kind: 'onFoot' } : { kind: 'aboard', slot };
   }
 
   residenceOf(slot: number): Residence {
@@ -1296,22 +1305,11 @@ export class GameplaySession {
 
   private get reachable(): Reach {
     return {
-      boarded:
-        this.occupancy.kind === 'aboard' ? this.occupancy.slot : undefined,
+      boarded: this.residents.boarded,
       carriedCount: this.residents.stack.length,
       carries: slot => this.residents.carries(slot),
       flags: slot => this.residents.flags(slot)
     };
-  }
-
-  /// Carries out a Take or Boarding that reaching decided on.
-  private carryOut(outcome: Outcome): void {
-    if (outcome.kind === 'took') {
-      this.residents.take(outcome.slot);
-    } else if (outcome.kind === 'boarded') {
-      this.residents.place(outcome.slot, { kind: 'gone' });
-      this.game = { ...this.game, craft: outcome.slot };
-    }
   }
 
   reach(
@@ -1349,30 +1347,33 @@ export class GameplaySession {
         candidates,
         this.reachable
       );
-      this.carryOut(outcome);
       const events: PresentationEvent[] = [];
       if (outcome.kind === 'took' || outcome.kind === 'boarded') {
         events.push('tone');
-        if (outcome.kind === 'boarded' && this.content.flight !== undefined) {
-          const craft = this.objectsBySlot.get(outcome.slot);
-          if (craft !== undefined) {
-            // Boarding has already changed the craft's Residence to `gone`. Keep the candidate position selected before that write,
-            // otherwise a moved craft falls back to its Data Payload origin.
-            const at =
-              candidates.find(candidate => candidate.slot === outcome.slot)
-                ?.position ?? craft.origin;
-            const heading = candidates.find(
-              candidate => candidate.slot === outcome.slot
-            )?.heading;
-            this.game = boardCraft(
-              this.game,
-              outcome.slot,
-              { x: at.x, y: 0, z: at.z },
-              heading ??
-                craftHeading(craft, this.content.flight?.headingConvention),
-              this.content.flight
-            );
-          }
+        if (outcome.kind === 'took') {
+          this.residents.take(outcome.slot);
+        } else {
+          // Resolve a displaced craft's pose before removing its placement.
+          const selected = candidates.find(
+            candidate => candidate.slot === outcome.slot
+          )!;
+          const flight = this.content.flight;
+          const next =
+            flight === undefined
+              ? this.game
+              : boardCraft(
+                  this.game,
+                  outcome.slot,
+                  selected.position,
+                  selected.heading ??
+                    craftHeading(
+                      this.objectsBySlot.get(outcome.slot)!,
+                      flight.headingConvention
+                    ),
+                  flight
+                );
+          this.residents.board(outcome.slot);
+          this.game = next;
         }
         const flags = this.residents.flags(outcome.slot);
         this.describe(interaction.description(outcome.slot, flags));
@@ -1411,9 +1412,9 @@ export class GameplaySession {
         [{ position, slot }],
         this.reachable
       );
-      this.carryOut(outcome);
       switch (outcome.kind) {
         case 'took': {
+          this.residents.take(slot);
           const flags = this.residents.flags(slot);
           this.describe(interaction.description(slot, flags));
           return { events: ['tone'], outcome };
@@ -1484,7 +1485,7 @@ export class GameplaySession {
     // Left where the player stands: in the current Room when underground,
     // on the surface otherwise. The recovered route boards craft 7 in room 5
     // and must be able to step out without teleporting it away.
-    this.residents.place(
+    this.residents.park(
       slot,
       this.location.kind === 'room'
         ? {
@@ -1509,10 +1510,10 @@ export class GameplaySession {
       ) {
         return undefined;
       }
-      if (this.occupancy.kind !== 'aboard') {
+      const slot = this.residents.boarded;
+      if (slot === undefined) {
         return undefined;
       }
-      const { slot } = this.occupancy;
       this.park(slot);
       this.game = leaveCraftCore(this.game, this.content.flight);
       return { events: ['tone'], slot };
@@ -2043,7 +2044,7 @@ export class GameplaySession {
   board(slot: number): void {
     return this.change(() => {
       // Free Look does not come aboard: the craft keeps the view's own pitch.
-      this.residents.place(slot, { kind: 'gone' });
+      this.residents.board(slot);
       this.recentreLook();
       if (this.content.flight === undefined) {
         this.game = { ...this.game, craft: slot };
@@ -2206,8 +2207,7 @@ export class GameplaySession {
     return {
       arm: slot => flag(slot, flags => flags | STARTS_TALK),
       armed: slot => (this.residents.flags(object(slot)) & STARTS_TALK) !== 0,
-      boarded: () =>
-        this.occupancy.kind === 'aboard' ? this.occupancy.slot : undefined,
+      boarded: () => this.residents.boarded,
       carries: slot => this.residents.carries(object(slot)),
       credits: () => this.credits,
       destroyed: cell => this.sites?.destroyed(cell) ?? false,
@@ -2482,8 +2482,9 @@ export class GameplaySession {
         if (this.game.touchdown === 'crashed') {
           // A crash throws the player out on foot, but the craft stays where
           // it came down rather than vanishing.
-          if (this.occupancy.kind === 'aboard') {
-            this.park(this.occupancy.slot);
+          const slot = this.residents.boarded;
+          if (slot !== undefined) {
+            this.park(slot);
           }
           this.game = leaveCraftCore(this.game, flight);
         }
