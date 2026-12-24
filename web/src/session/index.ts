@@ -756,10 +756,11 @@ export class GameplaySession {
   }
 
   set game(next: GameState) {
-    this.projectedGame = Object.freeze({
-      ...next,
-      craft: this.residents.boarded
-    });
+    this.projectedGame = this.projectGame(next);
+  }
+
+  private projectGame(game: GameState): GameState {
+    return Object.freeze({ ...game, craft: this.residents.boarded });
   }
 
   intent: Intent = IDLE;
@@ -977,10 +978,7 @@ export class GameplaySession {
       saved,
       allocationOrder
     );
-    this.projectedGame = Object.freeze({
-      ...game,
-      craft: this.residents.boarded
-    });
+    this.projectedGame = this.projectGame(game);
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -2047,7 +2045,7 @@ export class GameplaySession {
       this.residents.board(slot);
       this.recentreLook();
       if (this.content.flight === undefined) {
-        this.game = { ...this.game, craft: slot };
+        this.projectedGame = this.projectGame(this.game);
         return;
       }
       this.game = boardCraft(

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 
 import { BensonChannel } from '../src/benson/index.ts';
+import { intent } from '../src/gameCore/index.ts';
 import {
   GameplaySession,
   openingPlayer,
@@ -182,12 +183,16 @@ test('one entity per slot owns placement and independent bits, the session stack
   }
 });
 
-test.each(['Take', 'Drop', 'Boarding', 'Leave'])(
+test.each(['Take', 'Drop', 'Boarding', 'Reach Boarding', 'Leave'])(
   '%s rolls back on a failed flush and preserves the good checkpoint',
   async operation => {
     const session = await open();
     try {
       take(session, 25);
+      if (operation === 'Reach Boarding') {
+        expect(session.placeAtObject(1).kind).toBe('placed');
+        session.takeSettled();
+      }
       if (operation === 'Leave') {
         session.board(1);
         session.takeSettled();
@@ -220,6 +225,8 @@ test.each(['Take', 'Drop', 'Boarding', 'Leave'])(
           session.takeObject(46);
         } else if (operation === 'Drop') {
           session.drop();
+        } else if (operation === 'Reach Boarding') {
+          session.reach('board');
         } else if (operation === 'Leave') {
           session.leaveCraft();
         } else {
@@ -238,6 +245,43 @@ test.each(['Take', 'Drop', 'Boarding', 'Leave'])(
     }
   }
 );
+
+test('a failed crash ejection keeps the Dart occupied and unplaced', async () => {
+  const session = await open();
+  try {
+    session.board(1);
+    session.placeInAir({ ...session.game.player.position, y: 0x4_00 });
+    session.throttleNotchValue(9);
+    session.intent = intent({ pitch: -1 });
+    const dart = occupiedEntity(session);
+    const ecs = session['ecs'];
+    const flush = ecs.flush.bind(ecs);
+    ecs.flush = () => {
+      const world = flush();
+      // Other Residents can move during descent. Fail only the ejection.
+      if (
+        session.game.touchdown === 'crashed' &&
+        session.occupancy.kind === 'onFoot'
+      ) {
+        throw new Error('failed after crash parking');
+      }
+      return world;
+    };
+    expect(() => {
+      for (let frame = 0; frame < 500; frame++) {
+        session.advance(1 / 50);
+      }
+    }).toThrow('failed after crash parking');
+    expect(occupiedEntity(session)).toBe(dart);
+    expect(session.occupancy).toEqual({ kind: 'aboard', slot: 1 });
+    expect(session.game.craft).toBe(1);
+    expect(session.residenceOf(1)).toEqual({ kind: 'gone' });
+    expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
+    expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+  } finally {
+    await session.close();
+  }
+});
 
 test('reading an unknown slot is harmless and Boarding it cannot create a Resident', async () => {
   const session = await open();
