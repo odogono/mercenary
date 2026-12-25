@@ -199,6 +199,12 @@ export const verifyEcsBrowserDelivery = async (
       'data-state',
       'ready'
     );
+    await page.keyboard.press('Space');
+    await page.locator('#departure-skip').click();
+    await expect(page.locator('#game-surface')).toHaveAttribute(
+      'data-arrival',
+      'done'
+    );
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
     const log = page.locator('#console-log');
@@ -208,12 +214,21 @@ export const verifyEcsBrowserDelivery = async (
       ['drop 25', 'dropped (25)'],
       ['get 46', 'object 46 is already carried'],
       ['drop 46', 'dropped (46)'],
-      ['inventory', 'inventory is empty']
+      ['inventory', 'inventory is empty'],
+      ['goto object 1', 'moved to object 01']
     ] as const) {
       await input.fill(command);
       await input.press('Enter');
       await expect(log).toContainText(response);
     }
+    await page.keyboard.press('`');
+    const frame = page.locator('#frame');
+    await page.keyboard.press('KeyB');
+    await expect(frame).toHaveAttribute('data-craft', '1');
+    await page.keyboard.press('KeyL');
+    await expect(frame).toHaveAttribute('data-craft', '');
+    await page.keyboard.press('KeyB');
+    await expect(frame).toHaveAttribute('data-craft', '1');
   }
 
   if (routePath.replace(/\/$/, '') === `${basePrefix}/damocles`) {

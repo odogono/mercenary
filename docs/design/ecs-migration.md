@@ -6,13 +6,14 @@
 
 Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
-### Status on 22 December 2026
+### Status on 24 December 2026
 
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3–9 | Planned. Start with [Targ Boarding and Leave](ecs-phase-2-assessment.md#phase-3-sequence). | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
+| 3 | In progress. [Targ Boarding and Leave](#targ-boarding-and-leave) move Occupancy into the World. | Next, [Targ player pose and walking](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
 
@@ -106,6 +107,29 @@ Assess whether the migration made behaviour easier to share and maintain. Compar
 Estimate Phases 3–9 individually with optimistic, expected and conservative figures for one experienced engineer using AI assistance. Include integration, compatibility testing, review, regression triage and any new upstream gaps. Exclude completed upstream work. Account separately for active agent work, unattended execution and human engineering effort. Mark missing time records explicitly. Never convert agent minutes directly into engineer-weeks.
 
 Update the roadmap with a recommendation to **proceed**, **proceed with conditions** or **hold**. Outline independently playable Phase 3 changes, dependencies, reusable infrastructure and the first recommended Targ change. Leave detailed design, issue creation and implementation to Phase 3.
+
+## Targ Boarding and Leave
+
+The first Phase 3 change gives the [session entity](../../web/src/session/targWorld.ts) an optional reference to the occupied Resident. Absence means on foot. Slot zero is a real craft. [Boarding](../../web/src/session/residents.ts) removes the craft's placement and sets the reference in one savepoint. Leave and crash ejection park the craft and clear the reference together. The [Gameplay Session](../../web/src/session/index.ts) resolves the selected pose before Boarding and projects the stable slot into the Mover's GameState. Movement calculations and the Save format stay unchanged.
+
+The [Dart Save](../../web/test/fixtures/targ-occupancy.save.json) comes from `0ab8f93ef9a5a2274634c87dbb28b1488355fc05`, with seed 1 and no Talk Scripts. Board slot 1, set X to 555555 and heading to 1.25 radians, then capture. The [permanent tests](../../web/test/targ-resident.test.ts) compare uninterrupted play, Save and Session Resume under both allocation orders. They cover displaced reboarding, refusals, slot zero and failed flushes. The [browser check](../../web/e2e/ecs-delivery-check.ts) boards, leaves and reboards the Dart under both base paths.
+
+A temporary comparison against the same revision matched all 21 checkpoints across slots 0, 1 and 5. For each slot, compare opening, Boarding, Leave after the pose change above, reboarding, a second Boarding attempt, a 1/60 s Step and a further 1/60 s after restore. Compare command results, ordered events, Session Snapshots and Save Snapshots.
+
+On 23–24 December, 316 focused tests, three development delivery tests and 15 Published Site tests passed. The first run on almere completed 13 Targ chapters before we stopped it during the Purchase Unbroken Run. We retained those chapters and reran both Unbroken Runs from New Game. Purchase passed all 17 steps and Theft passed all 16. Together the 15 completed chapters matched all 80 ordered step IDs and outcomes in the [Targ Gap Ledger](../research/targ-solution-playthrough-ledger.json) with no page errors.
+
+Run `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` from each revision's `web/` on a free port. Five baseline-first pairs on Apple M5 with Chromium 151.0.7922.34 and Bun 1.4.5 gave the following medians. No simulation or snapshot median increased by more than 10% in four pairs. The slowest new Step took 1.4 ms against the 16.7 ms budget.
+
+| Work | Before | With Occupancy |
+| --- | ---: | ---: |
+| Walk and turn Step, ms | 0.01833 | 0.02000 |
+| Combat Step, ms | 0.01860 | 0.01907 |
+| Snapshot read, ms | 0.00435 | 0.00439 |
+| Browser ready, ms | 168.2 | 176.8 |
+| New Game, ms | 20.1 | 19.5 |
+| Load, ms | 22.5 | 22.9 |
+| Frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 14.304 | 14.345 |
 
 ## NorthTalk adapter work
 
