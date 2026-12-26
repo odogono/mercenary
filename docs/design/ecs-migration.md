@@ -6,13 +6,13 @@
 
 Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
-### Status on 25 December 2026
+### Status on 26 December 2026
 
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave) and [player pose and walking](#targ-player-pose-and-walking) in the World. | Next, [Targ vehicle controls and flight](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking) and [vehicle controls and flight](#targ-vehicle-controls-and-flight) in the World. | Next, [Targ landings and crashes](ecs-phase-2-assessment.md#phase-3-sequence). |
 | 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
@@ -133,7 +133,7 @@ Run `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` fro
 
 ## Targ player pose and walking
 
-The [player system](../../web/src/session/targPlayer.ts) commits the pose, Step Interlock, Room Transition cooldown and current and previous wall contact counts on the session entity. The pose includes speed and yaw velocity to continue movement. The existing [Mover](../../web/src/gameCore/index.ts) integrates input over elapsed seconds, using `referenceFrameRate` to set the pace (ADR 0083). The session retains vehicle controls, Doorway Transitions and the temporary Free Look offset. The Mover, scripts, Saves and renderer use the same immutable projection. Boarding, Leave and crash ejection publish pose, Occupancy and craft placement together.
+The [player system](../../web/src/session/targPlayer.ts) commits the pose, Step Interlock, Room Transition cooldown and current and previous wall contact counts on the session entity. The pose includes speed and yaw velocity to continue movement. The existing [Mover](../../web/src/gameCore/index.ts) integrates input over elapsed seconds, using `referenceFrameRate` to set the pace (ADR 0083). The session retains Doorway Transitions and the temporary Free Look offset. The Mover, scripts, Saves and renderer use the same immutable projection. Boarding, Leave and crash ejection publish pose, Occupancy and craft placement together.
 
 The [walking Save](../../web/test/fixtures/targ-walking.save.json) was captured at `21007559974feabf4ab7318b8d11d766f07a1e8a` after stepping from Room 1 into Room 88. The [player tests](../../web/test/targ-player.test.ts) replay the approach using seed 1 without Talk Scripts. They compare the first restored frame and 88 further Steps through manual Save and Session Resume. The transient wipe is absent from Saves, so this comparison disables the wipe on the live session. [Doorway tests](../../web/test/doorway-transition.test.ts) exercise the wipe and check that a failed arrival leaves the last walking pose in the source Room without starting a wipe.
 
@@ -159,7 +159,34 @@ Repeat `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` 
 
 Walking and combat initially rose by more than 10% in all five pairs. The Mover can return a fresh pose even while stationary. Comparing each field, including signed zeros, avoids rewriting identical poses. Combat went from 0.02146 ms in the first implementation to 0.01774 ms in the final series. No final combat median exceeded its paired baseline by 10%.
 
-Walking still exceeded 10% in all five pairs. In a separate five-pair diagnostic, bypassing only the player savepoint while preserving writes and flush measured 0.02500 ms against 0.02667 ms with rollback. The savepoint explains part of the cost. Keep rollback and immutable snapshots for the measured extra 3.3 µs per walking Step. The slowest individual Step in the final acceptance runs took 1.3 ms against the 16.7 ms budget. Remeasure while moving continuously under vehicle control.
+Walking still exceeded 10% in all five pairs. In a separate five-pair diagnostic, bypassing only the player savepoint while preserving writes and flush measured 0.02500 ms against 0.02667 ms with rollback. The savepoint explains part of the cost. Keep rollback and immutable snapshots for the measured extra 3.3 µs per walking Step. The slowest individual Step in the final acceptance runs took 1.3 ms against the 16.7 ms budget. The [flight measurements](#targ-vehicle-controls-and-flight) below cover continuous movement.
+
+## Targ vehicle controls and flight
+
+The [player system](../../web/src/session/targPlayer.ts) handles throttle commands and projects flight mode, throttle, the optional Mover override and the latest poweramp reading from the [vehicle component](../../web/src/session/targWorld.ts). The Carried Stack still determines whether the poweramp applies. The Mover uses that reading immediately and commits it together with the resulting pose. A hostile hit installs the tumble and removes the attacker and shot in one savepoint. The session still handles touchdown outcomes, crash ejection and the Colony Craft flag.
+
+The [flight Save](../../web/test/fixtures/targ-flight.save.json) comes from `e7f8f7f6`. With seed 1 and no Talk Scripts, board the Dart, select notch 9, pitch up for 40 Steps at 50 Hz and turn for ten at 60 Hz. The [player tests](../../web/test/targ-player.test.ts) compare the first restored frame and the next 23 Steps after manual Load and Session Resume, including halving, doubling and shutting the throttle. They also check restoration during a tumble and rollback after a failed throttle or movement write. The [hostile encounter test](../../web/test/hostile-craft.test.ts) interrupts a hit during the flush.
+
+A temporary comparison against `e7f8f7f6` matched all 397 checkpoints for commands, ordered events, snapshots and Saves. It covered takeoff, steering, restoration, poweramp pickup and Drop, a crash and a fall on foot. All 323 focused tests, 24 development browser tests and 15 Published Site tests passed. The [delivery check](../../web/e2e/ecs-delivery-check.ts) takes off and shuts the throttle under both base paths. All 15 Targ playthroughs passed on almere, including the Purchase and Theft Unbroken Runs from New Game. All 80 ordered Step IDs and outcomes matched the [Gap Ledger](../research/targ-solution-playthrough-ledger.json) with no page errors.
+
+### Flight measurements
+
+Run `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` with the same benchmark files on both revisions. The [flight workload](../../web/e2e/targ-benchmark.ts) warms up the turning Dart for 60 Steps, fires and measures the next 60 Steps. The [browser workload](../../web/e2e/ecs-benchmark.bench.ts) samples 120 frame intervals while turning after takeoff and firing. These are medians across five alternating pairs, baseline first, on Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34.
+
+| Work | Before | With vehicle component |
+| --- | ---: | ---: |
+| Flight Step with fire, ms | 0.02167 | 0.02167 |
+| Walk and turn Step, ms | 0.02167 | 0.02167 |
+| Combat Step, ms | 0.01753 | 0.01761 |
+| Snapshot read, ms | 0.00408 | 0.00408 |
+| Save restoration, ms | 15.96 | 16.14 |
+| Browser ready, ms | 164.7 | 164.4 |
+| New Game, ms | 18.3 | 17.8 |
+| Load, ms | 20.6 | 20.7 |
+| Flight frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 14.419 | 14.378 |
+
+The highest individual flight Step with the vehicle component took 0.5 ms. No paired median for flight, walking, combat or snapshot reads rose by more than 10%.
 
 ## NorthTalk adapter work
 

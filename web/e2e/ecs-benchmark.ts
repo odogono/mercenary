@@ -10,7 +10,12 @@ import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
 import { residentCommands } from './damocles-benchmark.ts';
 import { dionCommands } from './dion-benchmark.ts';
-import { combatWorkload, residentWorkload, sweep } from './targ-benchmark.ts';
+import {
+  combatWorkload,
+  flightWorkload,
+  residentWorkload,
+  sweep
+} from './targ-benchmark.ts';
 
 const core = createCore();
 const required = async (path: string) => {
@@ -212,6 +217,7 @@ const prepare = async () => {
         ...timing,
         ...(await sweep(rules)),
         ...(await combat()),
+        ...(await flightWorkload(bundle, settings)),
         ...(await residentWorkload(bundle, settings))
       };
     }

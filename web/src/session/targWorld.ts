@@ -23,6 +23,15 @@ const playerMotion = defineComponent({
     wallContactLatch: s.int()
   }
 });
+const vehicle = defineComponent({
+  id: 'vehicle',
+  schema: {
+    mode: s.enum(['grounded', 'flying']).required(),
+    mover: s.int().optional(),
+    poweramp: s.boolean(),
+    throttle: s.float()
+  }
+});
 const occupancy = defineComponent({
   id: 'occupancy',
   schema: { craft: s.entityId() }
@@ -43,6 +52,7 @@ export const openTargWorld = () =>
     counts,
     occupancy,
     playerMotion,
+    vehicle,
     resident,
     placement,
     attributes,

@@ -6,6 +6,7 @@ import { GameplaySession, sessionContent } from '../src/session/index.ts';
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World } from '../src/world/index.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 const bundle = await loadPayload();
@@ -110,6 +111,32 @@ describe('a hostile craft that has been sent after the player', () => {
     expect(after['endingPhase']).toBe(0);
     for (const slot of rules.captureRemovesSlots) {
       expect(session.residenceOf(slot).kind).toBe('gone');
+    }
+  });
+
+  test('a failed hit keeps the attacker and shot without installing the tumble', async () => {
+    const session = await underAttack({ farOff: true });
+    try {
+      const mover = () =>
+        session['ecs'].query({ with: ['vehicle'] })!.vehicle.mover;
+      failFlushWhen(
+        session,
+        'failed hit',
+        () => mover() === rules.captureMover
+      );
+      expect(() => {
+        for (let frame = 0; frame < 300; frame++) {
+          session.advance(FRAME);
+        }
+      }).toThrow('failed hit');
+      expect(session.game.mover).toBeUndefined();
+      expect(mover() ?? undefined).toBeUndefined();
+      for (const slot of rules.captureRemovesSlots) {
+        expect(session.residenceOf(slot).kind).toBe('surface');
+      }
+      expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
+    } finally {
+      await session.close();
     }
   });
 

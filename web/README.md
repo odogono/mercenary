@@ -126,6 +126,8 @@ Each Title loads its normal content and holds walk and turn for five warm-up sec
 
 Targ also times 16 fresh Worlds per batch. Report World construction separately from the sweep, which includes Site allocation, striking all 256 cells and restoring them with the Anti Time Bomb. Each batch also runs a seeded combat session at 60 Hz through destruction, restoration, a spent reaction, gratitude and queued dialogue. Combat timing covers the synchronous `advance` calls, excluding setup, positioning and assertions.
 
+The [Targ flight workload](e2e/targ-benchmark.ts) turns the Dart at throttle notch 9 for 60 warm-up Steps, fires once and times the next 60 Steps while turning. Each batch reports the mean and slowest Step in milliseconds. Timing excludes setup, firing and validation.
+
 A separate Targ session without Talk Scripts times 256 ordinary Take and default Drop pairs per batch. Place slot 25 at the player's feet before timing, reach it by proximity and check both outcomes outside the timed intervals. For bulk placement, report the mean time for one sweep of 43 movable objects over 16 sweeps, shifting the player one unit along X each time. Compare these costs separately with Save restoration.
 
 The Damocles Resident benchmark times 16 SUNSHADE Take and Drop pairs per batch. It reports the mean per command and the total for 16 placements in different cells using Fetch. Timing excludes movement between cells, label scrolling and validation. Discard five warm-up batches and measure 30.
@@ -136,7 +138,7 @@ Times are milliseconds. Creation excludes content loading. Capture and restore r
 
 For each Title, sample the heap on a separate page with two sessions live before each of 50 alternating New Game and Load replacements and after cleanup every ten replacements. Time candidate creation separately from garbage collection.
 
-The three `browser` benchmarks time navigation to the ready marker, the confirming New Game click and the slot Load click. Stop each click timer at the first animation callback that sees the menu closed. This includes installation and excludes browser paint. Skip Arrival outside the timed intervals. Check that walking changes the saved position, New Game returns to the opening position and Load restores the saved position. Verify the restored clock advances and sample 120 animation frame intervals while walking. Compare each Title with itself on the same display.
+The three `browser` benchmarks time navigation to the ready marker, the confirming New Game click and the slot Load click. Stop each click timer at the first animation callback that sees the menu closed. This includes installation and excludes browser paint. Skip Arrival outside the timed intervals. Check that walking changes the saved position, New Game returns to the opening position and Load restores the saved position. Verify the restored clock advances and sample 120 animation frame intervals. In Targ, board the Dart, take off and fire, then sample while turning in flight. In Damocles and Mercenary III, sample while walking. Compare each Title with itself on the same display.
 
 Record the measurements and outcome in the PR under the [performance criteria](../docs/design/ecs-migration.md#acceptance-for-each-feature). Compare the maximum slowest Step with the 16.7 ms budget and check frame deadlines in play. Investigate sustained increases and distinguish retained state from warm-up.
 
