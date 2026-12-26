@@ -181,10 +181,9 @@ describe('taking a Doorway in the Gameplay Session', () => {
       const flush = ecs.flush.bind(ecs);
       ecs.flush = () => {
         const world = flush();
-        if (
-          ecs.query({ with: ['playerMotion'] })!.playerMotion.stepInterlock ===
-          2
-        ) {
+        const motion = ecs.query({ with: ['playerMotion'] })!.playerMotion;
+        // The raw Doorway arrival is x = 0. Fail only the wall-clamped pose.
+        if (motion.stepInterlock === 2 && motion.player.position.x === 32) {
           throw new Error('failed arrival');
         }
         return world;

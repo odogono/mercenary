@@ -51,7 +51,7 @@ export const openTargWorld = () =>
 export type TargWorld = Awaited<ReturnType<typeof openTargWorld>>;
 export type Entity = ReturnType<TargWorld['create']>;
 
-/// Site and Resident writes in one gameplay operation share a savepoint.
+/// Player, Site and Resident writes in one gameplay operation share a savepoint.
 /// Only the outer caller publishes the result to the rest of the session.
 export class TargState extends GameplayState<TargWorld> {
   readonly session: Entity;

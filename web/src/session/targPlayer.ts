@@ -71,13 +71,16 @@ export class TargPlayer {
   /// Boarding and ejection change placement, Occupancy and pose together.
   /// Publish only after the outer savepoint has flushed successfully.
   publish(next: GameState, changeOccupancy?: () => void): void {
+    if (this.state.isWriting) {
+      throw new Error('Player publication requires the outermost savepoint');
+    }
     const before = this.projected;
     const moved = !samePose(next.player, before.player);
     const walking =
-      next.stepInterlock !== before.stepInterlock ||
-      next.transitionCooldown !== before.transitionCooldown ||
-      next.wallContact !== before.wallContact ||
-      next.wallContactLatch !== before.wallContactLatch;
+      !Object.is(next.stepInterlock, before.stepInterlock) ||
+      !Object.is(next.transitionCooldown, before.transitionCooldown) ||
+      !Object.is(next.wallContact, before.wallContact) ||
+      !Object.is(next.wallContactLatch, before.wallContactLatch);
     if (!moved && !walking && !changeOccupancy) {
       this.projected = Object.freeze({
         ...next,

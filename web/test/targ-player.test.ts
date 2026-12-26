@@ -3,7 +3,12 @@ import { expect, test } from 'bun:test';
 
 import { intent, type Intent } from '../src/gameCore/index.ts';
 import type { GameplaySession } from '../src/session/index.ts';
-import { decodeSave, type SaveSnapshot } from '../src/session/save.ts';
+import {
+  SAVE_SCHEMA_VERSION,
+  decodeSave,
+  encodeSave,
+  type SaveSnapshot
+} from '../src/session/save.ts';
 import {
   SESSION_RESUME_STORAGE_KEY,
   readSessionResume,
@@ -35,7 +40,7 @@ const walk = (session: GameplaySession, held: Intent, frames: number) => {
   }
 };
 
-test('the Room 88 doorway preserves wall contact and the walking interlock through Save and Resume', async () => {
+test('the Room 88 doorway preserves wall contact and the Step Interlock through Save and Resume', async () => {
   // Captured before moving the player into the World at 21007559.
   const encoded = await Bun.file(
     new URL('./fixtures/targ-walking.save.json', import.meta.url)
@@ -170,6 +175,134 @@ test('an interrupted walk publishes neither the new pose nor the walking counter
     });
     expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
     expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+  } finally {
+    await session.close();
+  }
+});
+
+test('Save and Resume continue a Rewired Room’s Room Transition through expiry', async () => {
+  const live = await open();
+  const sessions = [live];
+  try {
+    live.teleport({ id: 114, kind: 'room' });
+    const encoded = encodeSave({
+      environment,
+      location: live.snapshot.location,
+      savedAt: '2026-12-26T00:00:00.000Z',
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      snapshot: live.captureSaveSnapshot()
+    });
+    sessions.push(await open(decodeSave(encoded, environment).snapshot));
+    const resume = await restoreSessionResume(
+      readSessionResume(
+        resumeStorage(SESSION_RESUME_STORAGE_KEY, encoded),
+        environment
+      ),
+      open
+    );
+    if (resume.kind !== 'restored') {
+      throw new Error(JSON.stringify(resume));
+    }
+    sessions.push(resume.session);
+    for (const session of sessions) {
+      expect(motion(session).transitionCooldown).toBe(10);
+      session.advance(1 / 60);
+      expect(motion(session).transitionCooldown).toBeCloseTo(10 - 20 / 60);
+      walk(session, intent({}), 25);
+      expect(motion(session).transitionCooldown).toBe(0);
+      expect(session.captureSaveSnapshot()).toEqual(live.captureSaveSnapshot());
+    }
+  } finally {
+    await Promise.all(sessions.map(session => session.close()));
+  }
+});
+
+test('a failed Rewired Room arrival preserves the Room, exits and random stream', async () => {
+  const session = await open();
+  try {
+    const before = session.snapshot;
+    const random = session['ownRandomState'];
+    const ecs = session['ecs'];
+    const flush = ecs.flush.bind(ecs);
+    ecs.flush = () => {
+      const world = flush();
+      if (motion(session).transitionCooldown > 0) {
+        throw new Error('failed setup');
+      }
+      return world;
+    };
+    expect(() => session.teleport({ id: 114, kind: 'room' })).toThrow(
+      'failed setup'
+    );
+    expect(session.snapshot).toEqual(before);
+    expect(session['rewired'].has(114)).toBeFalse();
+    expect(session['ownRandomState']).toBe(random);
+  } finally {
+    await session.close();
+  }
+});
+
+test('walking counters preserve signed zeros across unchanged projections', async () => {
+  const session = await open();
+  try {
+    for (const value of [-0, 0]) {
+      session.game = {
+        ...session.game,
+        stepInterlock: value,
+        transitionCooldown: value
+      };
+      session.game = { ...session.game };
+      for (const game of [
+        motion(session),
+        session.game,
+        session.captureSaveSnapshot().game
+      ]) {
+        expect(game.stepInterlock).toBe(value);
+        expect(game.transitionCooldown).toBe(value);
+      }
+    }
+  } finally {
+    await session.close();
+  }
+});
+
+test('the player cannot publish inside another gameplay savepoint', async () => {
+  const session = await open();
+  try {
+    const before = session.game;
+    expect(() =>
+      session['state'].commit(() => {
+        session.game = { ...before, stepInterlock: 2 };
+      })
+    ).toThrow('outermost');
+    expect(session.game).toBe(before);
+    expect(motion(session).stepInterlock).toBe(before.stepInterlock);
+  } finally {
+    await session.close();
+  }
+});
+
+test('failed placement preserves Free Look and the original pose', async () => {
+  const session = await open();
+  try {
+    walk(session, intent({ look: 1 }), 3);
+    const before = session.game;
+    const pitch = session['lookPitch'];
+    expect(pitch).not.toBe(0);
+    const ecs = session['ecs'];
+    const flush = ecs.flush.bind(ecs);
+    ecs.flush = () => {
+      const world = flush();
+      if (motion(session).player.position.x === 500_000) {
+        throw new Error('failed placement');
+      }
+      return world;
+    };
+    expect(() =>
+      session.place({ ...before.player.position, x: 500_000 })
+    ).toThrow('failed placement');
+    expect(session.game).toBe(before);
+    expect(session['lookPitch']).toBe(pitch);
   } finally {
     await session.close();
   }
