@@ -239,7 +239,26 @@ for (const [title, path, canvas, clock] of [
     const loadMs = await time(load);
     await expect(frame).toHaveAttribute('data-z', saved!);
     const loaded = await progress();
-    await page.keyboard.down('ArrowUp');
+    if (title === 'targ') {
+      await page.keyboard.press('`');
+      const input = page.locator('#console-input');
+      await input.fill('goto object 1');
+      await input.press('Enter');
+      await expect(page.locator('#console-log')).toContainText(
+        'moved to object 01'
+      );
+      await page.keyboard.press('`');
+      await page.keyboard.press('KeyB');
+      await expect(frame).toHaveAttribute('data-craft', '1');
+      await page.keyboard.press('Digit9');
+      await page.keyboard.down('ArrowDown');
+      await expect(frame).toHaveAttribute('data-mode', 'flying');
+      await page.keyboard.up('ArrowDown');
+      await page.keyboard.press('KeyF');
+    }
+    const movement = title === 'targ' ? 'ArrowRight' : 'ArrowUp';
+    const startZ = await frame.getAttribute('data-z');
+    await page.keyboard.down(movement);
     const intervals = await page.evaluate(async () => {
       const samples: number[] = [];
       let previous = await new Promise<number>(requestAnimationFrame);
@@ -250,10 +269,11 @@ for (const [title, path, canvas, clock] of [
       }
       return samples;
     });
-    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up(movement);
     await expect.poll(progress).not.toBe(loaded);
     if (title === 'targ') {
-      await expect.poll(() => frame.getAttribute('data-z')).not.toBe(saved);
+      await expect(frame).toHaveAttribute('data-mode', 'flying');
+      await expect.poll(() => frame.getAttribute('data-z')).not.toBe(startZ);
     }
     expect(errors).toEqual([]);
     process.stdout.write(

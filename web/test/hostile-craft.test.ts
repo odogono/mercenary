@@ -113,6 +113,35 @@ describe('a hostile craft that has been sent after the player', () => {
     }
   });
 
+  test('a failed hit keeps the attacker and shot without installing the tumble', async () => {
+    const session = await underAttack({ farOff: true });
+    try {
+      const ecs = session['ecs'];
+      const flush = ecs.flush.bind(ecs);
+      const mover = () => ecs.query({ with: ['vehicle'] })!.vehicle.mover;
+      ecs.flush = () => {
+        const world = flush();
+        if (mover() === rules.captureMover) {
+          throw new Error('failed hit');
+        }
+        return world;
+      };
+      expect(() => {
+        for (let frame = 0; frame < 300; frame++) {
+          session.advance(FRAME);
+        }
+      }).toThrow('failed hit');
+      expect(session.game.mover).toBeUndefined();
+      expect(mover() ?? undefined).toBeUndefined();
+      for (const slot of rules.captureRemovesSlots) {
+        expect(session.residenceOf(slot).kind).toBe('surface');
+      }
+      expect(session['unpresented']).toEqual({ events: [], worldEvents: [] });
+    } finally {
+      await session.close();
+    }
+  });
+
   test('knocks the player down on foot without taking a craft', async () => {
     const session = await underAttack({ onFoot: true });
 

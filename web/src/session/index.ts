@@ -17,8 +17,6 @@ import {
   gameState,
   leave as leaveCraftCore,
   playerState,
-  throttle as setThrottle,
-  throttleStep as stepThrottle,
   surface,
   wallThud,
   type EndgameRules,
@@ -2081,26 +2079,17 @@ export class GameplaySession {
 
   throttleNotchValue(notch: number): void {
     this.requireRunning();
-    if (this.content.flight === undefined || this.occupancy.kind === 'onFoot') {
-      return;
-    }
-    this.game = setThrottle(this.game, notch, this.content.flight.rules);
+    this.motion.selectNotch(notch, this.content.flight);
   }
 
   throttleStep(delta: number): void {
     this.requireRunning();
-    if (this.content.flight === undefined || this.occupancy.kind === 'onFoot') {
-      return;
-    }
-    this.game = stepThrottle(this.game, delta, this.content.flight.rules);
+    this.motion.stepThrottle(delta, this.content.flight);
   }
 
   shutThrottle(): void {
     this.requireRunning();
-    if (this.occupancy.kind === 'onFoot') {
-      return;
-    }
-    this.game = { ...this.game, throttle: 0 };
+    this.motion.shutThrottle();
   }
 
   /// Loads or restores the session's Talk Scripts. They hear World Events
@@ -2420,12 +2409,10 @@ export class GameplaySession {
     // taken when it was picked up. So this is derived rather than set: putting
     // it down mid-flight takes the rates away again.
     const powerampSlot = terminal ? undefined : this.content.powerampSlot;
-    if (powerampSlot !== undefined) {
-      const fitted = this.residents.carries(powerampSlot);
-      if (fitted !== this.game.poweramp) {
-        this.game = { ...this.game, poweramp: fitted };
-      }
-    }
+    const poweramp =
+      powerampSlot === undefined
+        ? this.game.poweramp
+        : this.residents.carries(powerampSlot);
     if (
       this.content.flight !== undefined &&
       seconds > 0 &&
@@ -2439,7 +2426,8 @@ export class GameplaySession {
         seconds,
         flight,
         this.containment,
-        this.content.endgame
+        this.content.endgame,
+        poweramp
       );
       if (wallThud(this.game) && this.content.doorwayRules !== undefined) {
         events.push({
@@ -2460,6 +2448,9 @@ export class GameplaySession {
           );
         }
       }
+    } else if (poweramp !== this.game.poweramp) {
+      // The carried flag still refreshes while a journey suspends the Mover.
+      this.game = { ...this.game, poweramp };
     }
     if (this.benson !== undefined && seconds > 0) {
       for (const effect of this.benson.advance(seconds, this.awaitingAnswer)) {
@@ -2890,20 +2881,19 @@ export class GameplaySession {
     if (!struck) {
       return events;
     }
-    this.state.commit(() => {
-      for (const slot of rules.captureRemovesSlots) {
-        this.residents.place(slot, { kind: 'gone' });
+    // Install the tumble and remove the encounter Residents in one savepoint.
+    const aboard = this.occupancy.kind === 'aboard';
+    this.motion.publish(
+      aboard ? { ...this.game, mover: rules.captureMover } : this.game,
+      () => {
+        for (const slot of rules.captureRemovesSlots) {
+          this.residents.place(slot, { kind: 'gone' });
+        }
       }
-    });
-    // The hit. A craft is lost and said to be lost; on foot there is nothing to
-    // lose and nothing to say. Either way the encounter ends and play does not.
-    this.world.raise({
-      aboard: this.occupancy.kind === 'aboard',
-      kind: 'hit'
-    });
-    if (this.occupancy.kind === 'aboard') {
+    );
+    this.world.raise({ aboard, kind: 'hit' });
+    if (aboard) {
       this.show(rules.shipDestroyedMessage);
-      this.game = { ...this.game, mover: rules.captureMover };
     }
     events.push({ impact: { sound: rules.hitSound } });
     if (rules.captureClearsAttackingShip && this.benson !== undefined) {
@@ -3252,14 +3242,7 @@ export class GameplaySession {
   }
 
   get throttleNotch(): number {
-    const notches = this.content.flight?.rules.throttleNotches;
-    if (notches === undefined) {
-      return 0;
-    }
-    const index = notches.findIndex(
-      notch => Math.abs(notch - this.game.throttle) < 0.5
-    );
-    return index < 0 ? 0 : index + 1;
+    return this.motion.throttleNotch(this.content.flight);
   }
 
   get containment(): Containment | undefined {

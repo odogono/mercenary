@@ -240,6 +240,17 @@ export const verifyEcsBrowserDelivery = async (
     await expect(frame).toHaveAttribute('data-craft', '');
     await page.keyboard.press('KeyB');
     await expect(frame).toHaveAttribute('data-craft', '1');
+    const ground = Number(await frame.getAttribute('data-y'));
+    await page.keyboard.press('Digit9');
+    await expect(frame).toHaveAttribute('data-throttle', '9');
+    await page.keyboard.down('ArrowDown');
+    await expect(frame).toHaveAttribute('data-mode', 'flying');
+    await page.keyboard.up('ArrowDown');
+    await expect
+      .poll(async () => Number(await frame.getAttribute('data-y')))
+      .toBeGreaterThan(ground);
+    await page.keyboard.press('Space');
+    await expect(frame).toHaveAttribute('data-throttle', '0');
   }
 
   if (routePath.replace(/\/$/, '') === `${basePrefix}/damocles`) {
