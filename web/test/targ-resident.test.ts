@@ -254,6 +254,7 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
     session.throttleNotchValue(9);
     session.intent = intent({ pitch: -1 });
     const dart = occupiedEntity(session);
+    let beforeEjection = session.game.player;
     const ecs = session['ecs'];
     const flush = ecs.flush.bind(ecs);
     ecs.flush = () => {
@@ -263,6 +264,7 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
         session.game.touchdown === 'crashed' &&
         session.occupancy.kind === 'onFoot'
       ) {
+        beforeEjection = session.game.player;
         throw new Error('failed after crash parking');
       }
       return world;
@@ -272,6 +274,10 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
         session.advance(1 / 50);
       }
     }).toThrow('failed after crash parking');
+    expect(session.snapshot.player).toEqual(beforeEjection);
+    expect(ecs.query({ with: ['playerMotion'] })!.playerMotion.player).toEqual(
+      beforeEjection
+    );
     expect(occupiedEntity(session)).toBe(dart);
     expect(session.occupancy).toEqual({ kind: 'aboard', slot: 1 });
     expect(session.game.craft).toBe(1);

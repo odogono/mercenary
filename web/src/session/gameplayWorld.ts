@@ -61,6 +61,10 @@ export class GameplayState<W extends GameplayWorld> {
     }
   }
 
+  get isWriting(): boolean {
+    return this.writing;
+  }
+
   commit<T>(operation: () => T): T {
     if (this.writing) {
       return operation();

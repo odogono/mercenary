@@ -18,7 +18,6 @@ import {
   leave as leaveCraftCore,
   playerState,
   throttle as setThrottle,
-  step,
   throttleStep as stepThrottle,
   surface,
   wallThud,
@@ -122,6 +121,7 @@ import {
   surfaceRegions,
   type SurfaceRegion
 } from './surfaceRegions.ts';
+import { TargPlayer } from './targPlayer.ts';
 import { TargState, openTargWorld, type TargWorld } from './targWorld.ts';
 import {
   WorldEventLog,
@@ -145,12 +145,9 @@ export type { WorldEvent } from './worldEvents.ts';
 /// `start`, `show`, `describe`. Each moves everything or nothing, which is what ADR 0018 asks of
 /// them.
 ///
-/// Two things are deliberately not actions. `intent` is a held input rather than an event, so a
-/// caller assigns it and `advance` reads whatever it says at the time — that is the shape a
-/// keyboard has. `game` is public because the Mover's own state is `gameCore`'s to define and
-/// this class only carries it. Neither is `readonly` yet, so the single-owner rule is a
-/// convention here rather than something the type enforces; tightening that is worth doing when
-/// the shell lands a second caller (#95).
+/// Callers supply held input through `intent`. The Mover consumes a frozen
+/// GameState projection. Assigning `game` submits a change to TargPlayer,
+/// which commits pose and walking counters and reads Occupancy from Residents.
 ///
 /// **One owner for the world.** Talk Scripts and reaching work on this module's typed
 /// Location, Occupancy, Object Residence, credits and Ending through the World Port (ADR 0083).
@@ -747,20 +744,14 @@ export interface SettledStep {
 
 export class GameplaySession {
   readonly content: SessionContent;
-  /// The Mover consumes an immutable projection. Only a Resident operation
-  /// can change Occupancy, even when a caller replaces the entire pose.
-  private projectedGame: GameState;
+  private readonly motion: TargPlayer;
 
   get game(): GameState {
-    return this.projectedGame;
+    return this.motion.game;
   }
 
   set game(next: GameState) {
-    this.projectedGame = this.projectGame(next);
-  }
-
-  private projectGame(game: GameState): GameState {
-    return Object.freeze({ ...game, craft: this.residents.boarded });
+    this.motion.publish(next);
   }
 
   intent: Intent = IDLE;
@@ -978,7 +969,7 @@ export class GameplaySession {
       saved,
       allocationOrder
     );
-    this.projectedGame = this.projectGame(game);
+    this.motion = new TargPlayer(this.state, this.residents, game);
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -1370,8 +1361,7 @@ export class GameplaySession {
                     ),
                   flight
                 );
-          this.residents.board(outcome.slot);
-          this.game = next;
+          this.motion.publish(next, () => this.residents.board(outcome.slot));
         }
         const flags = this.residents.flags(outcome.slot);
         this.describe(interaction.description(outcome.slot, flags));
@@ -1512,8 +1502,9 @@ export class GameplaySession {
       if (slot === undefined) {
         return undefined;
       }
-      this.park(slot);
-      this.game = leaveCraftCore(this.game, this.content.flight);
+      this.motion.publish(leaveCraftCore(this.game, this.content.flight), () =>
+        this.park(slot)
+      );
       return { events: ['tone'], slot };
     });
   }
@@ -1637,9 +1628,12 @@ export class GameplaySession {
 
   private take(doorway: Doorway, rules: DoorwayRules): PresentationEvent[] {
     const previousRoom = locationHostValue(this.location);
+    let next: GameState;
+    let transition = this.doorwayTransition;
     if ('room' in doorway.destination) {
+      // Keep the departure view private until the arrival pose commits.
       if (this.doorwayTransitions) {
-        this.doorwayTransition = {
+        transition = {
           departed: {
             indoor: this.indoor,
             location: this.location,
@@ -1655,7 +1649,7 @@ export class GameplaySession {
         };
       }
       const arrival = doorway.arrival;
-      this.game = {
+      next = {
         ...this.game,
         player: {
           ...this.game.player,
@@ -1673,7 +1667,7 @@ export class GameplaySession {
       // put at the Colony Craft's hull — all three coordinates, four million
       // units up — with the crash-tumble mover installed over them, and falls
       // back to Targ from there. It never writes the Ending phase.
-      this.game = {
+      next = {
         ...this.game,
         mode: 'flying',
         mover: this.content.endgame?.colonyCraft.exitMover ?? this.game.mover,
@@ -1689,40 +1683,9 @@ export class GameplaySession {
         stepInterlock: rules.stepInterlock
       };
     }
-    return [
-      { arrived: this.location },
-      ...this.settleIntoTheRoom(previousRoom)
-    ];
-  }
-
-  private applySpecialSetup(
-    previousRoom: number,
-    rules: DoorwayRules
-  ): PresentationEvent[] {
-    if (this.location.kind !== 'room') {
-      return [];
-    }
-    const here = this.content.rooms.get(this.location.id);
-    if (here === undefined || here.specialSetup === undefined) {
-      return [];
-    }
-    const alternate = this.choose(here.specialSetup, previousRoom);
-    if (alternate === undefined) {
-      return [];
-    }
-    this.rewired.set(this.location.id, alternate);
-    const flips = this.location.id === rules.worldFlipRoom;
-    this.game = {
-      ...this.game,
-      transitionCooldown: flips
-        ? rules.worldFlipCooldownFrames
-        : rules.cooldownFrames
-    };
-    if (!flips) {
-      return [];
-    }
-    this.game = { ...this.game, worldFlipped: !this.game.worldFlipped };
-    return [{ worldFlipped: this.game.worldFlipped }];
+    const events = this.settleIntoTheRoom(previousRoom, next);
+    this.doorwayTransition = transition;
+    return [{ arrived: this.location }, ...events];
   }
 
   doorwaysOf(room: Room): Doorway[] {
@@ -1738,13 +1701,14 @@ export class GameplaySession {
 
   private choose(
     setup: SpecialSetup,
-    previousRoom: number
+    previousRoom: number,
+    draw: () => number
   ): Alternate | undefined {
     if (setup.selector === 'random') {
       if (setup.alternates.length === 0) {
         return undefined;
       }
-      return setup.alternates[this.nextRandom(setup.alternates.length)];
+      return setup.alternates[draw() % setup.alternates.length];
     }
     const first = setup.alternates[0];
     if (first === undefined) {
@@ -1760,41 +1724,59 @@ export class GameplaySession {
     return second.room === previousRoom ? undefined : second;
   }
 
-  private settleIntoTheRoom(previousRoom: number): PresentationEvent[] {
-    const events =
-      this.content.doorwayRules === undefined
-        ? []
-        : this.applySpecialSetup(previousRoom, this.content.doorwayRules);
-    const walls = this.containment;
-    const clamped =
-      walls === undefined
-        ? { contacts: 0, position: this.game.player.position }
-        : walls.clamp(this.game.player.position);
+  private settleIntoTheRoom(
+    previousRoom: number,
+    next: GameState
+  ): PresentationEvent[] {
+    const rules = this.content.doorwayRules;
+    const here =
+      next.room === undefined ? undefined : this.content.rooms.get(next.room);
+    let randomState = this.ownRandomState;
+    const alternate =
+      rules && here?.specialSetup
+        ? this.choose(here.specialSetup, previousRoom, () => {
+            const draw = randomByte(randomState);
+            randomState = draw.state;
+            return draw.byte;
+          })
+        : undefined;
+    const flips = alternate !== undefined && here?.id === rules?.worldFlipRoom;
+    const clamped = this.containmentFor(here)?.clamp(next.player.position);
+    // Commit the settled pose before exposing the new exits or consuming the draw.
     this.game = {
-      ...this.game,
-      player: { ...this.game.player, position: clamped.position },
-      wallContact: clamped.contacts,
-      wallContactLatch: this.game.wallContact
+      ...next,
+      player: {
+        ...next.player,
+        position: clamped?.position ?? next.player.position
+      },
+      transitionCooldown:
+        alternate && rules
+          ? flips
+            ? rules.worldFlipCooldownFrames
+            : rules.cooldownFrames
+          : next.transitionCooldown,
+      wallContact: clamped?.contacts ?? 0,
+      wallContactLatch: next.wallContact,
+      worldFlipped: flips ? !next.worldFlipped : next.worldFlipped
     };
-    if (this.location.kind === 'room') {
-      const here = this.content.rooms.get(this.location.id);
-      if (here !== undefined && this.content.doorwayRules !== undefined) {
-        this.react(here, this.content.doorwayRules);
+    if (here && rules) {
+      if (alternate) {
+        this.ownRandomState = randomState;
+        this.rewired.set(here.id, alternate);
       }
+      this.react(here, rules);
     }
-    return events;
+    return flips ? [{ worldFlipped: this.game.worldFlipped }] : [];
   }
 
   teleport(location: Location): void {
     return this.change(() => {
-      this.recentreLook();
-      this.doorwayTransition = undefined;
-      const previousRoom = locationHostValue(this.location);
-      this.game = {
-        ...this.game,
+      this.settleIntoTheRoom(locationHostValue(this.location), {
+        ...this.levelledGame(),
         room: location.kind === 'surface' ? undefined : location.id
-      };
-      this.settleIntoTheRoom(previousRoom);
+      });
+      this.lookPitch = 0;
+      this.doorwayTransition = undefined;
     });
   }
 
@@ -1838,15 +1820,16 @@ export class GameplaySession {
 
   place(position: Vector3, heading?: number): void {
     return this.change(() => {
-      this.recentreLook();
+      const game = this.levelledGame();
       this.game = {
-        ...this.game,
+        ...game,
         player: {
-          ...this.game.player,
-          heading: heading ?? this.game.player.heading,
+          ...game.player,
+          heading: heading ?? game.player.heading,
           position
         }
       };
+      this.lookPitch = 0;
     });
   }
 
@@ -1928,18 +1911,19 @@ export class GameplaySession {
           )
         : undefined;
 
-      this.recentreLook();
+      const game = this.levelledGame();
       this.game = {
-        ...this.game,
+        ...game,
         colonyCraftFlag: 0,
         mode: airborne ? 'flying' : 'grounded',
         mover: falling ? tumble?.index : undefined,
         player: {
-          ...this.game.player,
-          heading: heading ?? this.game.player.heading,
+          ...game.player,
+          heading: heading ?? game.player.heading,
           position
         }
       };
+      this.lookPitch = 0;
     });
   }
 
@@ -2042,20 +2026,27 @@ export class GameplaySession {
   board(slot: number): void {
     return this.change(() => {
       // Free Look does not come aboard: the craft keeps the view's own pitch.
-      this.residents.board(slot);
-      this.recentreLook();
-      if (this.content.flight === undefined) {
-        this.projectedGame = this.projectGame(this.game);
-        return;
-      }
-      this.game = boardCraft(
-        this.game,
-        slot,
-        this.game.player.position,
-        this.game.player.heading,
-        this.content.flight
-      );
+      const game = this.levelledGame();
+      const flight = this.content.flight;
+      const next =
+        flight === undefined
+          ? game
+          : boardCraft(
+              game,
+              slot,
+              game.player.position,
+              game.player.heading,
+              flight
+            );
+      this.motion.publish(next, () => this.residents.board(slot));
+      this.lookPitch = 0;
     });
+  }
+
+  private levelledGame(): GameState {
+    return this.lookPitch === 0
+      ? this.game
+      : { ...this.game, player: { ...this.game.player, pitch: 0 } };
   }
 
   /// Level the view Free Look tilted: the recentre control, and turning Extended Controls off.
@@ -2066,10 +2057,7 @@ export class GameplaySession {
       return;
     }
     if (this.lookPitch !== 0) {
-      this.game = {
-        ...this.game,
-        player: { ...this.game.player, pitch: 0 }
-      };
+      this.game = this.levelledGame();
       this.lookPitch = 0;
     }
   }
@@ -2079,21 +2067,16 @@ export class GameplaySession {
   private look(seconds: number): void {
     const walking =
       this.game.craft === undefined && this.game.mover === undefined;
-    if (!walking || this.game.room !== this.lookRoom) {
-      // The step has written the Pose's own pitch, so only the share is dropped.
-      this.lookPitch = 0;
-      this.lookRoom = this.game.room;
-      if (!walking) {
-        return;
-      }
-    }
-    this.lookPitch = freeLook(this.lookPitch, this.intent.look, seconds);
-    if (this.lookPitch !== 0) {
+    const previous = this.game.room === this.lookRoom ? this.lookPitch : 0;
+    const pitch = walking ? freeLook(previous, this.intent.look, seconds) : 0;
+    if (pitch !== 0) {
       this.game = {
         ...this.game,
-        player: { ...this.game.player, pitch: this.lookPitch }
+        player: { ...this.game.player, pitch }
       };
     }
+    this.lookPitch = pitch;
+    this.lookRoom = this.game.room;
   }
 
   throttleNotchValue(notch: number): void {
@@ -2450,19 +2433,9 @@ export class GameplaySession {
       !journeyAtStart &&
       !doorwayAtStart
     ) {
-      let steered = this.intent;
-      // A mirrored world mirrors a sidestep as it does a turn.
-      if (this.game.worldFlipped) {
-        steered = {
-          ...steered,
-          strafe: -steered.strafe,
-          turn: -steered.turn
-        };
-      }
       const flight = this.content.flight;
-      this.game = step(
-        this.game,
-        steered,
+      this.motion.advance(
+        this.intent,
         seconds,
         flight,
         this.containment,
@@ -2481,10 +2454,10 @@ export class GameplaySession {
           // A crash throws the player out on foot, but the craft stays where
           // it came down rather than vanishing.
           const slot = this.residents.boarded;
-          if (slot !== undefined) {
-            this.park(slot);
-          }
-          this.game = leaveCraftCore(this.game, flight);
+          this.motion.publish(
+            leaveCraftCore(this.game, flight),
+            slot === undefined ? undefined : () => this.park(slot)
+          );
         }
       }
     }
@@ -2564,7 +2537,7 @@ export class GameplaySession {
           before,
           before.direction === 'down' ? 'room' : 'surface'
         );
-        this.game = {
+        let arrival: GameState = {
           ...this.game,
           player: {
             ...this.game.player,
@@ -2583,8 +2556,8 @@ export class GameplaySession {
         ) {
           const colonyCraft = this.content.endgame?.colonyCraft;
           if (colonyCraft !== undefined) {
-            this.game = surface(
-              this.game,
+            arrival = surface(
+              arrival,
               {
                 cell: colonyCraft.cell,
                 room: COLONY_CRAFT_LIFT_ROOM,
@@ -2596,12 +2569,10 @@ export class GameplaySession {
             );
           }
         }
+        const settled = this.settleIntoTheRoom(previousRoom, arrival);
         this.liftJourney = undefined;
         this.liftBensonColour = undefined;
-        events.push(
-          { arrived: this.location },
-          ...this.settleIntoTheRoom(previousRoom)
-        );
+        events.push({ arrived: this.location }, ...settled);
       }
       this.game = { ...this.game, elapsed: this.game.elapsed + seconds };
     }
@@ -3292,24 +3263,14 @@ export class GameplaySession {
   }
 
   get containment(): Containment | undefined {
-    if (
-      this.location.kind !== 'room' ||
-      this.content.doorwayRules === undefined
-    ) {
-      return undefined;
-    }
-    const here = this.content.rooms.get(this.location.id);
-    if (here === undefined) {
-      return undefined;
-    }
-    return new Containment(here, this.content.doorwayRules);
+    return this.game.room === undefined
+      ? undefined
+      : this.containmentFor(this.content.rooms.get(this.game.room));
   }
 
-  private nextRandom(count: number): number {
-    if (count <= 0) {
-      return 0;
-    }
-    return this.nextRandomByte() % count;
+  private containmentFor(here: Room | undefined): Containment | undefined {
+    const rules = this.content.doorwayRules;
+    return here && rules ? new Containment(here, rules) : undefined;
   }
 
   /// Sets where the session's random stream goes on from, as a replay or a

@@ -205,6 +205,18 @@ export const verifyEcsBrowserDelivery = async (
       'data-arrival',
       'done'
     );
+    const frame = page.locator('#frame');
+    await expect(frame).toHaveAttribute('data-craft', '');
+    const z = await frame.getAttribute('data-z');
+    const heading = await frame.getAttribute('data-heading');
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(() => frame.getAttribute('data-z')).not.toBe(z);
+    await expect
+      .poll(() => frame.getAttribute('data-heading'))
+      .not.toBe(heading);
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('ArrowUp');
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
     const log = page.locator('#console-log');
@@ -222,7 +234,6 @@ export const verifyEcsBrowserDelivery = async (
       await expect(log).toContainText(response);
     }
     await page.keyboard.press('`');
-    const frame = page.locator('#frame');
     await page.keyboard.press('KeyB');
     await expect(frame).toHaveAttribute('data-craft', '1');
     await page.keyboard.press('KeyL');
