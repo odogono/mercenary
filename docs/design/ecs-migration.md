@@ -6,13 +6,13 @@
 
 Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
-### Status on 24 December 2026
+### Status on 25 December 2026
 
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3 | In progress. [Targ Boarding and Leave](#targ-boarding-and-leave) move Occupancy into the World. | Next, [Targ player pose and walking](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave) and [player pose and walking](#targ-player-pose-and-walking) in the World. | Next, [Targ vehicle controls and flight](ecs-phase-2-assessment.md#phase-3-sequence). |
 | 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
@@ -130,6 +130,36 @@ Run `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` fro
 | Load, ms | 22.5 | 22.9 |
 | Frame interval, ms | 8.3 | 8.3 |
 | Retained JS heap after 50 replacements, MB | 14.304 | 14.345 |
+
+## Targ player pose and walking
+
+The [player system](../../web/src/session/targPlayer.ts) commits the pose, walking interlock, transition cooldown and current and previous wall contact counts on the session entity. The pose includes speed and yaw velocity to continue movement. The existing [Mover](../../web/src/gameCore/index.ts) integrates input on the original clock. The session retains vehicle controls, Room transitions and the temporary Free Look offset. The Mover, scripts, Saves and renderer use the same immutable projection. Boarding, Leave and crash ejection publish pose, Occupancy and craft placement together.
+
+The [walking Save](../../web/test/fixtures/targ-walking.save.json) was captured at `21007559974feabf4ab7318b8d11d766f07a1e8a` after stepping from Room 1 into Room 88. The [player tests](../../web/test/targ-player.test.ts) replay the approach using seed 1 without Talk Scripts. They compare the first restored frame and 88 further Steps through manual Save and Session Resume. The transient wipe is absent from Saves, so this comparison disables the wipe on the live session. [Doorway tests](../../web/test/doorway-transition.test.ts) exercise the wipe and check that a failed arrival leaves the last walking pose in the source Room without starting a wipe.
+
+A temporary replay with the wipe enabled matched the previous revision at 209 checkpoints. Compare settled events, snapshots and Saves after running, strafing, turning, Free Look, the doorway approach, subsequent walking both before and after restoration, and boarding and leaving the Dart. The [browser check](../../web/e2e/ecs-delivery-check.ts) verifies position and heading change on foot under both base paths.
+
+On 25 December, 281 focused tests, 24 development browser tests and 15 Published Site tests passed. All 15 Targ playthroughs passed together on almere, including Purchase and Theft from New Game. All 80 ordered step IDs and outcomes matched the [Gap Ledger](../research/targ-solution-playthrough-ledger.json) with no page errors.
+
+### Movement measurements
+
+Repeat `PORT=5287 bun run bench:ecs --grep ' (targ|replacement|targ browser)$'` in five alternating pairs, baseline first, on Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34. Values are medians of run medians or individual measurements.
+
+| Work | Before | With player motion |
+| --- | ---: | ---: |
+| Walk and turn Step, ms | 0.01833 | 0.02167 |
+| Combat Step, ms | 0.01764 | 0.01774 |
+| Snapshot read, ms | 0.00410 | 0.00410 |
+| Save restoration, ms | 15.72 | 15.72 |
+| Browser ready, ms | 171.3 | 165.4 |
+| New Game, ms | 19.2 | 18.6 |
+| Load, ms | 21.6 | 20.8 |
+| Frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 14.365 | 14.384 |
+
+Walking and combat initially rose by more than 10% in all five pairs. The Mover can return a fresh pose even while stationary. Comparing each field, including signed zeros, avoids rewriting identical poses. Combat went from 0.02146 ms in the first implementation to 0.01774 ms in the final series. No final combat median exceeded its paired baseline by 10%.
+
+Walking still exceeded 10% in all five pairs. In a separate five-pair diagnostic, bypassing only the player savepoint while preserving writes and flush measured 0.02500 ms against 0.02667 ms with rollback. The savepoint explains part of the cost. Keep rollback and immutable snapshots for the measured extra 3.3 µs per walking Step. The slowest individual Step in the final acceptance runs took 1.3 ms against the 16.7 ms budget. Remeasure while moving continuously under vehicle control.
 
 ## NorthTalk adapter work
 

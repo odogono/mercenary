@@ -18,7 +18,6 @@ import {
   leave as leaveCraftCore,
   playerState,
   throttle as setThrottle,
-  step,
   throttleStep as stepThrottle,
   surface,
   wallThud,
@@ -122,6 +121,7 @@ import {
   surfaceRegions,
   type SurfaceRegion
 } from './surfaceRegions.ts';
+import { TargPlayer } from './targPlayer.ts';
 import { TargState, openTargWorld, type TargWorld } from './targWorld.ts';
 import {
   WorldEventLog,
@@ -145,12 +145,9 @@ export type { WorldEvent } from './worldEvents.ts';
 /// `start`, `show`, `describe`. Each moves everything or nothing, which is what ADR 0018 asks of
 /// them.
 ///
-/// Two things are deliberately not actions. `intent` is a held input rather than an event, so a
-/// caller assigns it and `advance` reads whatever it says at the time — that is the shape a
-/// keyboard has. `game` is public because the Mover's own state is `gameCore`'s to define and
-/// this class only carries it. Neither is `readonly` yet, so the single-owner rule is a
-/// convention here rather than something the type enforces; tightening that is worth doing when
-/// the shell lands a second caller (#95).
+/// Callers supply held input through `intent`. The Mover consumes a frozen
+/// GameState projection. Assigning `game` submits a change to TargPlayer,
+/// which commits pose and walking counters and reads Occupancy from Residents.
 ///
 /// **One owner for the world.** Talk Scripts and reaching work on this module's typed
 /// Location, Occupancy, Object Residence, credits and Ending through the World Port (ADR 0083).
@@ -747,20 +744,14 @@ export interface SettledStep {
 
 export class GameplaySession {
   readonly content: SessionContent;
-  /// The Mover consumes an immutable projection. Only a Resident operation
-  /// can change Occupancy, even when a caller replaces the entire pose.
-  private projectedGame: GameState;
+  private readonly motion: TargPlayer;
 
   get game(): GameState {
-    return this.projectedGame;
+    return this.motion.game;
   }
 
   set game(next: GameState) {
-    this.projectedGame = this.projectGame(next);
-  }
-
-  private projectGame(game: GameState): GameState {
-    return Object.freeze({ ...game, craft: this.residents.boarded });
+    this.motion.publish(next);
   }
 
   intent: Intent = IDLE;
@@ -978,7 +969,7 @@ export class GameplaySession {
       saved,
       allocationOrder
     );
-    this.projectedGame = this.projectGame(game);
+    this.motion = new TargPlayer(this.state, this.residents, game);
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -1370,8 +1361,7 @@ export class GameplaySession {
                     ),
                   flight
                 );
-          this.residents.board(outcome.slot);
-          this.game = next;
+          this.motion.publish(next, () => this.residents.board(outcome.slot));
         }
         const flags = this.residents.flags(outcome.slot);
         this.describe(interaction.description(outcome.slot, flags));
@@ -1512,8 +1502,9 @@ export class GameplaySession {
       if (slot === undefined) {
         return undefined;
       }
-      this.park(slot);
-      this.game = leaveCraftCore(this.game, this.content.flight);
+      this.motion.publish(leaveCraftCore(this.game, this.content.flight), () =>
+        this.park(slot)
+      );
       return { events: ['tone'], slot };
     });
   }
@@ -1638,8 +1629,10 @@ export class GameplaySession {
   private take(doorway: Doorway, rules: DoorwayRules): PresentationEvent[] {
     const previousRoom = locationHostValue(this.location);
     if ('room' in doorway.destination) {
+      // Keep the departure view private until the arrival pose commits.
+      let transition = this.doorwayTransition;
       if (this.doorwayTransitions) {
-        this.doorwayTransition = {
+        transition = {
           departed: {
             indoor: this.indoor,
             location: this.location,
@@ -1668,6 +1661,7 @@ export class GameplaySession {
         room: doorway.destination.room,
         stepInterlock: rules.stepInterlock
       };
+      this.doorwayTransition = transition;
     } else {
       // The one Doorway out of the underground (`$90C0-$90EA`): the player is
       // put at the Colony Craft's hull — all three coordinates, four million
@@ -2042,19 +2036,26 @@ export class GameplaySession {
   board(slot: number): void {
     return this.change(() => {
       // Free Look does not come aboard: the craft keeps the view's own pitch.
-      this.residents.board(slot);
-      this.recentreLook();
-      if (this.content.flight === undefined) {
-        this.projectedGame = this.projectGame(this.game);
-        return;
-      }
-      this.game = boardCraft(
-        this.game,
-        slot,
-        this.game.player.position,
-        this.game.player.heading,
-        this.content.flight
-      );
+      const game =
+        this.lookPitch === 0
+          ? this.game
+          : {
+              ...this.game,
+              player: { ...this.game.player, pitch: 0 }
+            };
+      const flight = this.content.flight;
+      const next =
+        flight === undefined
+          ? game
+          : boardCraft(
+              game,
+              slot,
+              game.player.position,
+              game.player.heading,
+              flight
+            );
+      this.motion.publish(next, () => this.residents.board(slot));
+      this.lookPitch = 0;
     });
   }
 
@@ -2450,19 +2451,9 @@ export class GameplaySession {
       !journeyAtStart &&
       !doorwayAtStart
     ) {
-      let steered = this.intent;
-      // A mirrored world mirrors a sidestep as it does a turn.
-      if (this.game.worldFlipped) {
-        steered = {
-          ...steered,
-          strafe: -steered.strafe,
-          turn: -steered.turn
-        };
-      }
       const flight = this.content.flight;
-      this.game = step(
-        this.game,
-        steered,
+      this.motion.advance(
+        this.intent,
         seconds,
         flight,
         this.containment,
@@ -2481,10 +2472,10 @@ export class GameplaySession {
           // A crash throws the player out on foot, but the craft stays where
           // it came down rather than vanishing.
           const slot = this.residents.boarded;
-          if (slot !== undefined) {
-            this.park(slot);
-          }
-          this.game = leaveCraftCore(this.game, flight);
+          this.motion.publish(
+            leaveCraftCore(this.game, flight),
+            slot === undefined ? undefined : () => this.park(slot)
+          );
         }
       }
     }

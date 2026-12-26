@@ -1,6 +1,7 @@
 import { defineComponent, s } from '@odgn/ecs/component';
 import { createWorld } from '@odgn/ecs/world';
 
+import type { PlayerState } from '../gameCore/index.ts';
 import type { Residence } from '../world/index.ts';
 import { GameplayState, carriedStack } from './gameplayWorld.ts';
 import type { SaveSnapshot } from './save.ts';
@@ -12,6 +13,16 @@ const counts = defineComponent({
   schema: { mechanoid: s.int(), palyar: s.int() }
 });
 
+const playerMotion = defineComponent({
+  id: 'playerMotion',
+  schema: {
+    player: s.json<PlayerState>(),
+    stepInterlock: s.float(),
+    transitionCooldown: s.float(),
+    wallContact: s.int(),
+    wallContactLatch: s.int()
+  }
+});
 const occupancy = defineComponent({
   id: 'occupancy',
   schema: { craft: s.entityId() }
@@ -31,6 +42,7 @@ export const openTargWorld = () =>
     status,
     counts,
     occupancy,
+    playerMotion,
     resident,
     placement,
     attributes,

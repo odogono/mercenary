@@ -174,6 +174,32 @@ const maxY = (vertices: Float32Array): number =>
   Math.max(...vertices.filter((_, index) => index % 2 === 1));
 
 describe('taking a Doorway in the Gameplay Session', () => {
+  test('a failed arrival keeps the last walking pose without starting the wipe', async () => {
+    const session = await atTheDoorway(true);
+    try {
+      const ecs = session['ecs'];
+      const flush = ecs.flush.bind(ecs);
+      ecs.flush = () => {
+        const world = flush();
+        if (
+          ecs.query({ with: ['playerMotion'] })!.playerMotion.stepInterlock ===
+          2
+        ) {
+          throw new Error('failed arrival');
+        }
+        return world;
+      };
+      expect(() => session.advance(FRAME)).toThrow('failed arrival');
+      expect(session.snapshot.location).toEqual({ id: 1, kind: 'room' });
+      expect(session.snapshot.doorwayTransition).toBeUndefined();
+      expect(session.snapshot.player.position.x).toBe(4063);
+      expect(session.snapshot.core.stepInterlock).toBe(0);
+      expect(() => session.captureSaveSnapshot()).toThrow('Targ ECS stopped');
+    } finally {
+      await session.close();
+    }
+  });
+
   for (const direction of ['up', 'down'] as const) {
     test(`${direction} changes the wipe and releases movement at the measured times across uneven steps`, async () => {
       const up = direction === 'up';
