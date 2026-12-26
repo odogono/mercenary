@@ -6,6 +6,7 @@ import { GameplaySession, sessionContent } from '../src/session/index.ts';
 import { flightModel, loadSettings } from '../src/settings/index.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World } from '../src/world/index.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 const bundle = await loadPayload();
@@ -116,16 +117,13 @@ describe('a hostile craft that has been sent after the player', () => {
   test('a failed hit keeps the attacker and shot without installing the tumble', async () => {
     const session = await underAttack({ farOff: true });
     try {
-      const ecs = session['ecs'];
-      const flush = ecs.flush.bind(ecs);
-      const mover = () => ecs.query({ with: ['vehicle'] })!.vehicle.mover;
-      ecs.flush = () => {
-        const world = flush();
-        if (mover() === rules.captureMover) {
-          throw new Error('failed hit');
-        }
-        return world;
-      };
+      const mover = () =>
+        session['ecs'].query({ with: ['vehicle'] })!.vehicle.mover;
+      failFlushWhen(
+        session,
+        'failed hit',
+        () => mover() === rules.captureMover
+      );
       expect(() => {
         for (let frame = 0; frame < 300; frame++) {
           session.advance(FRAME);

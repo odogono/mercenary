@@ -158,20 +158,39 @@ export class TargPlayer {
     );
   }
 
+  /// The Reference Build reads the carried flag each frame. Dropping the
+  /// poweramp in flight changes both throttle and ceiling on the next Step.
+  private withPoweramp(slot: number | undefined): GameState {
+    if (slot === undefined) {
+      return this.game;
+    }
+    const poweramp = this.residents.carries(slot);
+    return poweramp === this.game.poweramp
+      ? this.game
+      : { ...this.game, poweramp };
+  }
+
+  /// A journey can suspend the Mover while the carried flag still changes.
+  refreshPoweramp(slot: number | undefined): void {
+    const next = this.withPoweramp(slot);
+    if (next !== this.game) {
+      this.publish(next);
+    }
+  }
+
   advance(
     input: Intent,
     seconds: number,
     flight: FlightModel,
     walls: Containment | undefined,
     endgame: EndgameRules | undefined,
-    poweramp: boolean
+    powerampSlot: number | undefined
   ): void {
     // A mirrored world mirrors a sidestep as it does a turn.
     const steered = this.game.worldFlipped
       ? { ...input, strafe: -input.strafe, turn: -input.turn }
       : input;
-    const game =
-      poweramp === this.game.poweramp ? this.game : { ...this.game, poweramp };
+    const game = this.withPoweramp(powerampSlot);
     this.publish(step(game, steered, seconds, flight, walls, endgame));
   }
 }

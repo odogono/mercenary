@@ -20,6 +20,7 @@ import {
   saveEnvironment
 } from '../src/shell/session.ts';
 import { resumeStorage } from './fixtures/resident.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 const bundle = await loadPayload();
@@ -29,6 +30,15 @@ const settings = requiredSettings(
 const environment = saveEnvironment(bundle, settings);
 const open = async (saved?: SaveSnapshot) =>
   (await createWalkabout(bundle, settings, saved, [])).session;
+
+const encodeSession = (live: GameplaySession) =>
+  encodeSave({
+    environment,
+    location: live.snapshot.location,
+    savedAt: '2026-12-26T00:00:00.000Z',
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    snapshot: live.captureSaveSnapshot()
+  });
 
 const addRestoredSessions = async (
   sessions: GameplaySession[],
@@ -175,12 +185,7 @@ test('an interrupted walk publishes neither the new pose nor the walking counter
     session.game = { ...session.game, stepInterlock: 2, transitionCooldown: 3 };
     session.takeSettled();
     const before = session.snapshot;
-    const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      flush();
-      throw new Error('failed after motion writes');
-    };
+    failFlushWhen(session, 'failed after motion writes');
     session.intent = intent({ walk: 1 });
     expect(() => session.advance(1 / 50)).toThrow('failed after motion writes');
     expect(session.snapshot).toEqual(before);
@@ -201,13 +206,7 @@ test('Save and Resume continue a Rewired Room’s Room Transition through expiry
   const sessions = [live];
   try {
     live.teleport({ id: 114, kind: 'room' });
-    const encoded = encodeSave({
-      environment,
-      location: live.snapshot.location,
-      savedAt: '2026-12-26T00:00:00.000Z',
-      schemaVersion: SAVE_SCHEMA_VERSION,
-      snapshot: live.captureSaveSnapshot()
-    });
+    const encoded = encodeSession(live);
     await addRestoredSessions(sessions, encoded);
     for (const session of sessions) {
       expect(motion(session).transitionCooldown).toBe(10);
@@ -227,15 +226,11 @@ test('a failed Rewired Room arrival preserves the Room, exits and random stream'
   try {
     const before = session.snapshot;
     const random = session['ownRandomState'];
-    const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      const world = flush();
-      if (motion(session).transitionCooldown > 0) {
-        throw new Error('failed setup');
-      }
-      return world;
-    };
+    failFlushWhen(
+      session,
+      'failed setup',
+      () => motion(session).transitionCooldown > 0
+    );
     expect(() => session.teleport({ id: 114, kind: 'room' })).toThrow(
       'failed setup'
     );
@@ -294,15 +289,11 @@ test('failed placement preserves Free Look and the original pose', async () => {
     const before = session.game;
     const pitch = session['lookPitch'];
     expect(pitch).not.toBe(0);
-    const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      const world = flush();
-      if (motion(session).player.position.x === 500_000) {
-        throw new Error('failed placement');
-      }
-      return world;
-    };
+    failFlushWhen(
+      session,
+      'failed placement',
+      () => motion(session).player.position.x === 500_000
+    );
     expect(() =>
       session.place({ ...before.player.position, x: 500_000 })
     ).toThrow('failed placement');
@@ -391,13 +382,22 @@ test('the tumble Mover survives restoration on foot and clears on landing', asyn
   const sessions = [live];
   try {
     live.placeInAir({ ...live.game.player.position, y: 12_000 });
-    const saved = live.captureSaveSnapshot();
-    expect(saved.game.mover).toBe(9);
-    sessions.push(await open(saved));
+    expect(live.captureSaveSnapshot().game.mover).toBe(9);
+    await addRestoredSessions(sessions, encodeSession(live));
     for (const session of sessions) {
+      expect(session.snapshot).toEqual(live.snapshot);
       expect(vehicle(session).mover).toBe(9);
       expect(session.snapshot.occupancy.kind).toBe('onFoot');
-      advanceFrames(session, intent({}), 140);
+      expect(session.takeSettled().worldEvents).toEqual([]);
+    }
+    for (let frame = 0; frame < 140; frame++) {
+      const results = sessions.map(session => session.advance(1 / 50));
+      expect(results[1]).toEqual(results[0]);
+      expect(results[2]).toEqual(results[0]);
+    }
+    for (const session of sessions) {
+      expect(session.snapshot).toEqual(live.snapshot);
+      expect(session.captureSaveSnapshot()).toEqual(live.captureSaveSnapshot());
       expect(vehicle(session).mode).toBe('grounded');
       expect(vehicle(session).mover ?? undefined).toBeUndefined();
       expect(session.captureSaveSnapshot().game.mover).toBeNull();
@@ -416,18 +416,13 @@ test('a failed flight Step rolls back the Poweramp reading with the new pose', a
     session.takeSettled();
     session.intent = intent({ pitch: 1 });
     const before = session.game;
-    const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      const world = flush();
-      if (
+    failFlushWhen(
+      session,
+      'flight interrupted',
+      () =>
         vehicle(session).poweramp &&
         motion(session).player.speed !== before.player.speed
-      ) {
-        throw new Error('flight interrupted');
-      }
-      return world;
-    };
+    );
     expect(() => session.advance(1 / 50)).toThrow('flight interrupted');
     expect(session.game).toBe(before);
     expect(vehicle(session).poweramp).toBeFalse();
@@ -445,15 +440,11 @@ test('a throttle-only command publishes after the vehicle flush succeeds', async
     session.throttleNotchValue(9);
     session.takeSettled();
     const before = session.game;
-    const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      const world = flush();
-      if (vehicle(session).throttle === 0) {
-        throw new Error('failed throttle');
-      }
-      return world;
-    };
+    failFlushWhen(
+      session,
+      'failed throttle',
+      () => vehicle(session).throttle === 0
+    );
     expect(() => session.shutThrottle()).toThrow('failed throttle');
     expect(session.game).toBe(before);
     expect(session.snapshot.throttleNotch).toBe(9);

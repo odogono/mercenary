@@ -742,14 +742,14 @@ export interface SettledStep {
 
 export class GameplaySession {
   readonly content: SessionContent;
-  private readonly motion: TargPlayer;
+  private readonly player: TargPlayer;
 
   get game(): GameState {
-    return this.motion.game;
+    return this.player.game;
   }
 
   set game(next: GameState) {
-    this.motion.publish(next);
+    this.player.publish(next);
   }
 
   intent: Intent = IDLE;
@@ -967,7 +967,7 @@ export class GameplaySession {
       saved,
       allocationOrder
     );
-    this.motion = new TargPlayer(this.state, this.residents, game);
+    this.player = new TargPlayer(this.state, this.residents, game);
     this.regions = surfaceRegions(content.objects);
     if (this.benson !== undefined) {
       this.credits = STARTING_CREDITS;
@@ -1359,7 +1359,7 @@ export class GameplaySession {
                     ),
                   flight
                 );
-          this.motion.publish(next, () => this.residents.board(outcome.slot));
+          this.player.publish(next, () => this.residents.board(outcome.slot));
         }
         const flags = this.residents.flags(outcome.slot);
         this.describe(interaction.description(outcome.slot, flags));
@@ -1500,7 +1500,7 @@ export class GameplaySession {
       if (slot === undefined) {
         return undefined;
       }
-      this.motion.publish(leaveCraftCore(this.game, this.content.flight), () =>
+      this.player.publish(leaveCraftCore(this.game, this.content.flight), () =>
         this.park(slot)
       );
       return { events: ['tone'], slot };
@@ -2036,7 +2036,7 @@ export class GameplaySession {
               game.player.heading,
               flight
             );
-      this.motion.publish(next, () => this.residents.board(slot));
+      this.player.publish(next, () => this.residents.board(slot));
       this.lookPitch = 0;
     });
   }
@@ -2079,17 +2079,17 @@ export class GameplaySession {
 
   throttleNotchValue(notch: number): void {
     this.requireRunning();
-    this.motion.selectNotch(notch, this.content.flight);
+    this.player.selectNotch(notch, this.content.flight);
   }
 
   throttleStep(delta: number): void {
     this.requireRunning();
-    this.motion.stepThrottle(delta, this.content.flight);
+    this.player.stepThrottle(delta, this.content.flight);
   }
 
   shutThrottle(): void {
     this.requireRunning();
-    this.motion.shutThrottle();
+    this.player.shutThrottle();
   }
 
   /// Loads or restores the session's Talk Scripts. They hear World Events
@@ -2404,15 +2404,6 @@ export class GameplaySession {
     // its scene holds for the whole slice.
     const liftSurfaceSeconds =
       this.liftJourney?.scene === 'surface' ? seconds : 0;
-    // The Reference Build reads the override's own carried flag every frame, at
-    // the throttle and again at the ceiling, rather than remembering a decision
-    // taken when it was picked up. So this is derived rather than set: putting
-    // it down mid-flight takes the rates away again.
-    const powerampSlot = terminal ? undefined : this.content.powerampSlot;
-    const poweramp =
-      powerampSlot === undefined
-        ? this.game.poweramp
-        : this.residents.carries(powerampSlot);
     if (
       this.content.flight !== undefined &&
       seconds > 0 &&
@@ -2421,13 +2412,13 @@ export class GameplaySession {
       !doorwayAtStart
     ) {
       const flight = this.content.flight;
-      this.motion.advance(
+      this.player.advance(
         this.intent,
         seconds,
         flight,
         this.containment,
         this.content.endgame,
-        poweramp
+        this.content.powerampSlot
       );
       if (wallThud(this.game) && this.content.doorwayRules !== undefined) {
         events.push({
@@ -2442,15 +2433,14 @@ export class GameplaySession {
           // A crash throws the player out on foot, but the craft stays where
           // it came down rather than vanishing.
           const slot = this.residents.boarded;
-          this.motion.publish(
+          this.player.publish(
             leaveCraftCore(this.game, flight),
             slot === undefined ? undefined : () => this.park(slot)
           );
         }
       }
-    } else if (poweramp !== this.game.poweramp) {
-      // The carried flag still refreshes while a journey suspends the Mover.
-      this.game = { ...this.game, poweramp };
+    } else if (!terminal) {
+      this.player.refreshPoweramp(this.content.powerampSlot);
     }
     if (this.benson !== undefined && seconds > 0) {
       for (const effect of this.benson.advance(seconds, this.awaitingAnswer)) {
@@ -2883,7 +2873,7 @@ export class GameplaySession {
     }
     // Install the tumble and remove the encounter Residents in one savepoint.
     const aboard = this.occupancy.kind === 'aboard';
-    this.motion.publish(
+    this.player.publish(
       aboard ? { ...this.game, mover: rules.captureMover } : this.game,
       () => {
         for (const slot of rules.captureRemovesSlots) {
@@ -3242,7 +3232,7 @@ export class GameplaySession {
   }
 
   get throttleNotch(): number {
-    return this.motion.throttleNotch(this.content.flight);
+    return this.player.throttleNotch(this.content.flight);
   }
 
   get containment(): Containment | undefined {
