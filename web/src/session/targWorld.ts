@@ -26,10 +26,12 @@ const playerMotion = defineComponent({
 const vehicle = defineComponent({
   id: 'vehicle',
   schema: {
+    colonyCraftFlag: s.int(),
     mode: s.enum(['grounded', 'flying']).required(),
     mover: s.int().optional(),
     poweramp: s.boolean(),
-    throttle: s.float()
+    throttle: s.float(),
+    touchdown: s.enum(['landed', 'crashed']).optional()
   }
 });
 const occupancy = defineComponent({

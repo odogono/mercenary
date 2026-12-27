@@ -12,6 +12,7 @@ import {
   movedTo,
   placedAtResidence
 } from '../src/world/index.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 /// The Colony Craft transition, from both of its decoded directions: the one
@@ -237,6 +238,36 @@ describe('the $A13D box, entered from flight', () => {
       expect(observations['mover']).toBe(-1);
     });
   }
+
+  test('a failed deck landing rolls back the flag, verdict and altitude together', async () => {
+    const gameplay = await session();
+    try {
+      climbing(gameplay, 0);
+      gameplay.takeSettled();
+      const vehicle = () =>
+        gameplay['ecs'].query({ with: ['vehicle'] })!.vehicle;
+      failFlushWhen(
+        gameplay,
+        'failed deck landing',
+        () => vehicle().colonyCraftFlag === 0xff
+      );
+      let before = gameplay.game;
+      expect(() => {
+        for (let frame = 0; frame < 600; frame++) {
+          before = gameplay.game;
+          gameplay.advance(FRAME);
+        }
+      }).toThrow('failed deck landing');
+      expect(gameplay.game).toBe(before);
+      expect(gameplay.snapshot.player).toEqual(before.player);
+      expect(vehicle()).toMatchObject({ colonyCraftFlag: 0, mode: 'flying' });
+      expect(vehicle().touchdown ?? undefined).toBeUndefined();
+      expect(gameplay.occupancy).toEqual({ kind: 'aboard', slot: 0 });
+      expect(gameplay['unpresented']).toEqual({ events: [], worldEvents: [] });
+    } finally {
+      await gameplay.close();
+    }
+  });
 
   test('the deck pin holds inside the box, whatever the pitch input', async () => {
     const gameplay = await session();
@@ -534,6 +565,11 @@ describe('the $A13D box, entered from flight', () => {
       gameplay.benson,
       snapshot
     );
+    expect(revived['ecs'].query({ with: ['vehicle'] })!.vehicle).toMatchObject({
+      colonyCraftFlag: 0xff,
+      mode: 'grounded',
+      touchdown: 'landed'
+    });
     expect(revived.game.colonyCraftFlag).toBe(0xff);
     expect(revived.snapshot.player).toEqual(gameplay.snapshot.player);
     expect(revived.observations().observations).toEqual(
