@@ -1,3 +1,4 @@
+import { intent } from '../src/gameCore/index.ts';
 import type { Bundle } from '../src/payload/documents.ts';
 import type { SaveSnapshot } from '../src/session/save.ts';
 import { SiteLedger, openTargWorld } from '../src/session/sites.ts';
@@ -51,6 +52,47 @@ export const sweep = async (rules: Rules) => {
 };
 
 const frame = FixedStepClock.stepSeconds;
+
+/// Turn the Dart at speed with a Player Projectile in flight. Keep setup,
+/// firing and validation outside the Step timings.
+export const flightWorkload = async (bundle: Bundle, settings: Settings) => {
+  const { session } = await createWalkabout(bundle, settings, undefined, []);
+  try {
+    session.seedRandom(1n);
+    session.board(1);
+    session.placeInAir({ ...session.game.player.position, y: 12_000 });
+    session.throttleNotchValue(9);
+    session.intent = intent({ turn: 1 });
+    for (let i = 0; i < 60; i++) {
+      session.advance(frame);
+    }
+    const before = session.game.player;
+    if (session.fire().outcome.kind !== 'fired') {
+      throw new Error('Dart could not fire');
+    }
+    let slowestFlightStepMs = 0;
+    let elapsed = 0;
+    const steps = 60;
+    for (let i = 0; i < steps; i++) {
+      const start = performance.now();
+      session.advance(frame);
+      const duration = performance.now() - start;
+      elapsed += duration;
+      slowestFlightStepMs = Math.max(slowestFlightStepMs, duration);
+    }
+    const after = session.game.player;
+    if (
+      session.game.mode !== 'flying' ||
+      after.heading === before.heading ||
+      after.position.z === before.position.z
+    ) {
+      throw new Error('Dart did not turn in flight');
+    }
+    return { flightStepMs: elapsed / steps, slowestFlightStepMs };
+  } finally {
+    await session.close();
+  }
+};
 
 export const combatWorkload = async (bundle: Bundle, settings: Settings) => {
   const rules = bundle.endgame.combat.siteDestruction;

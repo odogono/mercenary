@@ -1,5 +1,7 @@
 import {
   step,
+  throttle,
+  throttleStep,
   type EndgameRules,
   type FlightModel,
   type GameState,
@@ -28,6 +30,15 @@ const samePose = (a: PlayerState, b: PlayerState): boolean =>
     Object.is(a.speed, b.speed) &&
     Object.is(a.yawVelocity, b.yawVelocity));
 
+/// Replace the whole component to clear an installed Mover on touchdown.
+/// Block zero is distinct from using the occupied craft's own block.
+const vehicle = ({ mode, mover, poweramp, throttle }: GameState) => ({
+  mode,
+  ...(mover === undefined ? {} : { mover }),
+  poweramp,
+  throttle
+});
+
 /// The session entity carries the player independently of any occupied craft.
 /// The Mover and presentation share one immutable view until the next commit.
 export class TargPlayer {
@@ -39,6 +50,7 @@ export class TargPlayer {
     private readonly residents: TargResidents,
     game: GameState
   ) {
+    state.session.vehicle = vehicle(game);
     state.session.playerMotion = {
       player: pose(game.player),
       stepInterlock: game.stepInterlock,
@@ -56,21 +68,26 @@ export class TargPlayer {
   }
 
   private project(next: GameState): GameState {
+    const controls = this.state.session.vehicle;
     const motion = this.motion;
     return Object.freeze({
       ...next,
       craft: this.residents.boarded,
+      mode: controls.mode,
+      mover: controls.mover ?? undefined,
       player: motion.player,
+      poweramp: controls.poweramp,
       stepInterlock: motion.stepInterlock,
+      throttle: controls.throttle,
       transitionCooldown: motion.transitionCooldown,
       wallContact: motion.wallContact,
       wallContactLatch: motion.wallContactLatch
     });
   }
 
-  /// Boarding and ejection change placement, Occupancy and pose together.
+  /// Boarding, ejection and hostile hits can change Residents and flight together.
   /// Publish only after the outer savepoint has flushed successfully.
-  publish(next: GameState, changeOccupancy?: () => void): void {
+  publish(next: GameState, changeResidents?: () => void): void {
     if (this.state.isWriting) {
       throw new Error('Player publication requires the outermost savepoint');
     }
@@ -81,7 +98,12 @@ export class TargPlayer {
       !Object.is(next.transitionCooldown, before.transitionCooldown) ||
       !Object.is(next.wallContact, before.wallContact) ||
       !Object.is(next.wallContactLatch, before.wallContactLatch);
-    if (!moved && !walking && !changeOccupancy) {
+    const vehicleChanged =
+      next.mode !== before.mode ||
+      !Object.is(next.mover, before.mover) ||
+      next.poweramp !== before.poweramp ||
+      !Object.is(next.throttle, before.throttle);
+    if (!moved && !walking && !vehicleChanged && !changeResidents) {
       this.projected = Object.freeze({
         ...next,
         craft: before.craft,
@@ -90,7 +112,7 @@ export class TargPlayer {
       return;
     }
     this.projected = this.state.commit(() => {
-      changeOccupancy?.();
+      changeResidents?.();
       const motion = this.motion;
       if (moved) {
         motion.player = pose(next.player);
@@ -101,8 +123,59 @@ export class TargPlayer {
         motion.wallContact = next.wallContact;
         motion.wallContactLatch = next.wallContactLatch;
       }
+      if (vehicleChanged) {
+        this.state.session.vehicle = vehicle(next);
+      }
       return this.project(next);
     });
+  }
+
+  selectNotch(notch: number, flight: FlightModel | undefined): void {
+    if (flight && this.game.craft !== undefined) {
+      this.publish(throttle(this.game, notch, flight.rules));
+    }
+  }
+
+  stepThrottle(delta: number, flight: FlightModel | undefined): void {
+    if (flight && this.game.craft !== undefined) {
+      this.publish(throttleStep(this.game, delta, flight.rules));
+    }
+  }
+
+  shutThrottle(): void {
+    if (this.game.craft !== undefined) {
+      this.publish({ ...this.game, throttle: 0 });
+    }
+  }
+
+  throttleNotch(flight: FlightModel | undefined): number {
+    const notches = flight?.rules.throttleNotches;
+    if (notches === undefined) {
+      return 0;
+    }
+    return (
+      notches.findIndex(notch => Math.abs(notch - this.game.throttle) < 0.5) + 1
+    );
+  }
+
+  /// The Reference Build reads the carried flag each frame. Dropping the
+  /// poweramp in flight changes both throttle and ceiling on the next Step.
+  private withPoweramp(slot: number | undefined): GameState {
+    if (slot === undefined) {
+      return this.game;
+    }
+    const poweramp = this.residents.carries(slot);
+    return poweramp === this.game.poweramp
+      ? this.game
+      : { ...this.game, poweramp };
+  }
+
+  /// A journey can suspend the Mover while the carried flag still changes.
+  refreshPoweramp(slot: number | undefined): void {
+    const next = this.withPoweramp(slot);
+    if (next !== this.game) {
+      this.publish(next);
+    }
   }
 
   advance(
@@ -110,12 +183,14 @@ export class TargPlayer {
     seconds: number,
     flight: FlightModel,
     walls: Containment | undefined,
-    endgame: EndgameRules | undefined
+    endgame: EndgameRules | undefined,
+    powerampSlot: number | undefined
   ): void {
     // A mirrored world mirrors a sidestep as it does a turn.
     const steered = this.game.worldFlipped
       ? { ...input, strafe: -input.strafe, turn: -input.turn }
       : input;
-    this.publish(step(this.game, steered, seconds, flight, walls, endgame));
+    const game = this.withPoweramp(powerampSlot);
+    this.publish(step(game, steered, seconds, flight, walls, endgame));
   }
 }

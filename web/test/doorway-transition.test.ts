@@ -26,6 +26,7 @@ import { planTargFrame } from '../src/shell/enhancedFrame.ts';
 import { planFrame } from '../src/shell/frame.ts';
 import { TextTable } from '../src/text/index.ts';
 import { World } from '../src/world/index.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 const bundle = await loadPayload();
@@ -174,20 +175,36 @@ const maxY = (vertices: Float32Array): number =>
   Math.max(...vertices.filter((_, index) => index % 2 === 1));
 
 describe('taking a Doorway in the Gameplay Session', () => {
+  test('the poweramp refreshes while a Doorway Transition suspends the Mover', async () => {
+    const session = await atTheDoorway(true);
+    try {
+      const start = session.advance(FRAME).snapshot;
+      expect(start.doorwayTransition).toBeDefined();
+      expect(start.core.poweramp).toBeFalse();
+      session.carry(session.content.powerampSlot!);
+      const during = session.advance(FRAME).snapshot;
+      expect(during.doorwayTransition).toBeDefined();
+      expect(during.player).toEqual(start.player);
+      expect(during.core.poweramp).toBeTrue();
+      expect(
+        session['ecs'].query({ with: ['vehicle'] })!.vehicle.poweramp
+      ).toBeTrue();
+      expect(session.captureSaveSnapshot().game.poweramp).toBeTrue();
+    } finally {
+      await session.close();
+    }
+  });
+
   test('a failed arrival keeps the last walking pose without starting the wipe', async () => {
     const session = await atTheDoorway(true);
     try {
-      const ecs = session['ecs'];
-      const flush = ecs.flush.bind(ecs);
-      ecs.flush = () => {
-        const world = flush();
-        const motion = ecs.query({ with: ['playerMotion'] })!.playerMotion;
+      failFlushWhen(session, 'failed arrival', () => {
+        const motion = session['ecs'].query({
+          with: ['playerMotion']
+        })!.playerMotion;
         // The raw Doorway arrival is x = 0. Fail only the wall-clamped pose.
-        if (motion.stepInterlock === 2 && motion.player.position.x === 32) {
-          throw new Error('failed arrival');
-        }
-        return world;
-      };
+        return motion.stepInterlock === 2 && motion.player.position.x === 32;
+      });
       expect(() => session.advance(FRAME)).toThrow('failed arrival');
       expect(session.snapshot.location).toEqual({ id: 1, kind: 'room' });
       expect(session.snapshot.doorwayTransition).toBeUndefined();
