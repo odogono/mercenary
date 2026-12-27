@@ -15,7 +15,6 @@ import {
   facing,
   freeLook,
   gameState,
-  leave as leaveCraftCore,
   playerState,
   surface,
   wallThud,
@@ -68,7 +67,6 @@ import {
   displacement,
   isCarried,
   isDrawable,
-  locationFromHost,
   locationHostValue,
   room,
   type Location,
@@ -119,7 +117,7 @@ import {
   surfaceRegions,
   type SurfaceRegion
 } from './surfaceRegions.ts';
-import { TargPlayer } from './targPlayer.ts';
+import { TargPlayer, locationOf } from './targPlayer.ts';
 import { TargState, openTargWorld, type TargWorld } from './targWorld.ts';
 import {
   WorldEventLog,
@@ -145,7 +143,7 @@ export type { WorldEvent } from './worldEvents.ts';
 ///
 /// Callers supply held input through `intent`. The Mover consumes a frozen
 /// GameState projection. Assigning `game` submits a change to TargPlayer,
-/// which commits pose and walking counters and reads Occupancy from Residents.
+/// which commits pose, walking and flight state with any Occupancy change.
 ///
 /// **One owner for the world.** Talk Scripts and reaching work on this module's typed
 /// Location, Occupancy, Object Residence, credits and Ending through the World Port (ADR 0083).
@@ -1021,14 +1019,10 @@ export class GameplaySession {
           : { field: this.endingField.captureSaveSnapshot() },
       endingPhase: this.endingPhase,
       game: {
-        ...this.game,
+        // A tumble can already have levelled the pose while Free Look is held.
+        ...this.levelledGame(),
         craft: this.residents.boarded ?? null,
         mover: this.game.mover ?? null,
-        // Free Look is never saved: a loaded Save starts level.
-        player: {
-          ...this.game.player,
-          pitch: this.game.player.pitch - this.lookPitch
-        },
         room: this.game.room ?? null,
         touchdown: this.game.touchdown ?? null
       },
@@ -1181,7 +1175,7 @@ export class GameplaySession {
   }
 
   get location(): Location {
-    return locationFromHost(this.game.room ?? SURFACE_ROOM);
+    return locationOf(this.game);
   }
 
   /// The Room byte used by Benson and object Drop can lead the visible scene
@@ -1452,57 +1446,17 @@ export class GameplaySession {
     });
   }
 
-  /// Leaves a boarded craft where the player stands, as stepping out or
-  /// crashing does: the craft stays put and the player goes on foot beside it.
-  private park(slot: number): void {
-    const position = this.game.player.position;
-    // On the Colony Craft deck the player's low altitude byte is eye height,
-    // not part of the surface under the parked craft. Clear it as the Reference
-    // Build does at `$993E-$994A`; ordinary leaving retains the accepted Golden
-    // Trace's full position.
-    const at = {
-      x: position.x,
-      y:
-        this.game.colonyCraftFlag !== 0
-          ? Math.floor(position.y / 0x1_00) * 0x1_00
-          : position.y,
-      z: position.z
-    };
-    // Left where the player stands: in the current Room when underground,
-    // on the surface otherwise. The recovered route boards craft 7 in room 5
-    // and must be able to step out without teleporting it away.
-    this.residents.park(
-      slot,
-      this.location.kind === 'room'
-        ? {
-            at,
-            heading: this.game.player.heading,
-            id: this.location.id,
-            kind: 'room'
-          }
-        : { at, heading: this.game.player.heading, kind: 'surface' }
-    );
-  }
-
   leaveCraft():
     | { readonly events: readonly PresentationEvent[]; readonly slot: number }
     | undefined {
     return this.change(() => {
-      const interaction = this.content.interaction;
-      if (
-        interaction === undefined ||
-        this.content.flight === undefined ||
-        this.game.mode !== 'grounded'
-      ) {
+      if (!this.content.interaction || !this.content.flight) {
         return undefined;
       }
-      const slot = this.residents.boarded;
+      const slot = this.player.leaveCraft(this.content.flight);
       if (slot === undefined) {
         return undefined;
       }
-      this.player.publish(leaveCraftCore(this.game, this.content.flight), () =>
-        this.park(slot)
-      );
       return { events: ['tone'], slot };
     });
   }
@@ -2062,12 +2016,13 @@ export class GameplaySession {
 
   /// Tilt the view on foot by the Intent's Free Look for `seconds`, after the step. Aboard, in
   /// a fall, or in a Location the step has just reached, the view is level again.
-  private look(seconds: number): void {
-    const walking =
-      this.game.craft === undefined && this.game.mover === undefined;
+  private look(seconds: number, wasAboard: boolean): void {
+    // The crash Step still uses the controls held before ejection. A walker
+    // finishing a tumble samples Free Look, but the landing levels the pose.
+    const walking = !wasAboard && this.game.mover === undefined;
     const previous = this.game.room === this.lookRoom ? this.lookPitch : 0;
     const pitch = walking ? freeLook(previous, this.intent.look, seconds) : 0;
-    if (pitch !== 0) {
+    if (pitch !== 0 && this.game.touchdown !== 'crashed') {
       this.game = {
         ...this.game,
         player: { ...this.game.player, pitch }
@@ -2412,6 +2367,7 @@ export class GameplaySession {
       !doorwayAtStart
     ) {
       const flight = this.content.flight;
+      const wasAboard = this.game.craft !== undefined;
       this.player.advance(
         this.intent,
         seconds,
@@ -2426,18 +2382,9 @@ export class GameplaySession {
         });
       }
       events.push(...this.traverse());
-      this.look(seconds);
+      this.look(seconds, wasAboard);
       if (this.game.touchdown !== undefined) {
         events.push('tone', { touchdown: this.game.touchdown });
-        if (this.game.touchdown === 'crashed') {
-          // A crash throws the player out on foot, but the craft stays where
-          // it came down rather than vanishing.
-          const slot = this.residents.boarded;
-          this.player.publish(
-            leaveCraftCore(this.game, flight),
-            slot === undefined ? undefined : () => this.park(slot)
-          );
-        }
       }
     } else if (!terminal) {
       this.player.refreshPoweramp(this.content.powerampSlot);

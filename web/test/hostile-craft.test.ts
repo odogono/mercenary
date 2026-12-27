@@ -118,7 +118,7 @@ describe('a hostile craft that has been sent after the player', () => {
     const session = await underAttack({ farOff: true });
     try {
       const mover = () =>
-        session['ecs'].query({ with: ['vehicle'] })!.vehicle.mover;
+        session['ecs'].query({ with: ['flightState'] })!.flightState.mover;
       failFlushWhen(
         session,
         'failed hit',

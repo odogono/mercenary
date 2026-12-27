@@ -187,7 +187,7 @@ describe('taking a Doorway in the Gameplay Session', () => {
       expect(during.player).toEqual(start.player);
       expect(during.core.poweramp).toBeTrue();
       expect(
-        session['ecs'].query({ with: ['vehicle'] })!.vehicle.poweramp
+        session['ecs'].query({ with: ['flightState'] })!.flightState.poweramp
       ).toBeTrue();
       expect(session.captureSaveSnapshot().game.poweramp).toBeTrue();
     } finally {

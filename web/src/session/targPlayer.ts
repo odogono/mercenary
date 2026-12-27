@@ -1,4 +1,5 @@
 import {
+  leave,
   step,
   throttle,
   throttleStep,
@@ -8,9 +9,14 @@ import {
   type Intent,
   type PlayerState
 } from '../gameCore/index.ts';
+import { SURFACE_ROOM } from '../interaction/index.ts';
 import type { Containment } from '../navigation/index.ts';
+import { locationFromHost } from '../world/index.ts';
 import type { TargResidents } from './residents.ts';
-import type { Entity, TargState } from './targWorld.ts';
+import { flightFields, type Entity, type TargState } from './targWorld.ts';
+
+export const locationOf = (game: GameState) =>
+  locationFromHost(game.room ?? SURFACE_ROOM);
 
 /// The pose is one value, including the dynamics needed to continue it.
 /// The World retains JSON by reference. Detach caller-owned positions too.
@@ -32,11 +38,20 @@ const samePose = (a: PlayerState, b: PlayerState): boolean =>
 
 /// Replace the whole component to clear an installed Mover on touchdown.
 /// Block zero is distinct from using the occupied craft's own block.
-const vehicle = ({ mode, mover, poweramp, throttle }: GameState) => ({
+const flightState = ({
+  colonyCraftFlag,
+  mode,
+  mover,
+  poweramp,
+  throttle,
+  touchdown
+}: GameState) => ({
+  colonyCraftFlag,
   mode,
   ...(mover === undefined ? {} : { mover }),
   poweramp,
-  throttle
+  throttle,
+  ...(touchdown === undefined ? {} : { touchdown })
 });
 
 /// The session entity carries the player independently of any occupied craft.
@@ -50,7 +65,7 @@ export class TargPlayer {
     private readonly residents: TargResidents,
     game: GameState
   ) {
-    state.session.vehicle = vehicle(game);
+    state.session.flightState = flightState(game);
     state.session.playerMotion = {
       player: pose(game.player),
       stepInterlock: game.stepInterlock,
@@ -68,10 +83,11 @@ export class TargPlayer {
   }
 
   private project(next: GameState): GameState {
-    const controls = this.state.session.vehicle;
+    const controls = this.state.session.flightState;
     const motion = this.motion;
     return Object.freeze({
       ...next,
+      colonyCraftFlag: controls.colonyCraftFlag,
       craft: this.residents.boarded,
       mode: controls.mode,
       mover: controls.mover ?? undefined,
@@ -79,6 +95,7 @@ export class TargPlayer {
       poweramp: controls.poweramp,
       stepInterlock: motion.stepInterlock,
       throttle: controls.throttle,
+      touchdown: controls.touchdown ?? undefined,
       transitionCooldown: motion.transitionCooldown,
       wallContact: motion.wallContact,
       wallContactLatch: motion.wallContactLatch
@@ -98,12 +115,10 @@ export class TargPlayer {
       !Object.is(next.transitionCooldown, before.transitionCooldown) ||
       !Object.is(next.wallContact, before.wallContact) ||
       !Object.is(next.wallContactLatch, before.wallContactLatch);
-    const vehicleChanged =
-      next.mode !== before.mode ||
-      !Object.is(next.mover, before.mover) ||
-      next.poweramp !== before.poweramp ||
-      !Object.is(next.throttle, before.throttle);
-    if (!moved && !walking && !vehicleChanged && !changeResidents) {
+    const flightChanged = flightFields.some(
+      key => !Object.is(next[key], before[key])
+    );
+    if (!moved && !walking && !flightChanged && !changeResidents) {
       this.projected = Object.freeze({
         ...next,
         craft: before.craft,
@@ -123,11 +138,63 @@ export class TargPlayer {
         motion.wallContact = next.wallContact;
         motion.wallContactLatch = next.wallContactLatch;
       }
-      if (vehicleChanged) {
-        this.state.session.vehicle = vehicle(next);
+      if (flightChanged) {
+        this.state.session.flightState = flightState(next);
       }
       return this.project(next);
     });
+  }
+
+  /// Leaves a boarded craft where the player stands, as stepping out or
+  /// crashing does: the craft stays put and the player goes on foot beside it.
+  private park(slot: number, game: GameState): void {
+    const position = game.player.position;
+    // On the Colony Craft deck the player's low altitude byte is eye height,
+    // not part of the surface under the parked craft. Clear it as the Reference
+    // Build does at `$993E-$994A`; ordinary leaving retains the accepted Golden
+    // Trace's full position.
+    const at = {
+      x: position.x,
+      y:
+        game.colonyCraftFlag !== 0
+          ? Math.floor(position.y / 0x1_00) * 0x1_00
+          : position.y,
+      z: position.z
+    };
+    // Left where the player stands: in the current Room when underground,
+    // on the surface otherwise. The recovered route boards craft 7 in room 5
+    // and must be able to step out without teleporting it away.
+    const location = locationOf(game);
+    this.residents.park(
+      slot,
+      location.kind === 'room'
+        ? {
+            at,
+            heading: game.player.heading,
+            id: location.id,
+            kind: 'room'
+          }
+        : { at, heading: game.player.heading, kind: 'surface' }
+    );
+  }
+
+  /// Park at the craft's final pose before Leave changes the player's height.
+  /// A walker tumbling off the deck has no craft to park.
+  private disembark(game: GameState, flight: FlightModel): void {
+    const slot = game.craft;
+    this.publish(
+      leave(game, flight),
+      slot === undefined ? undefined : () => this.park(slot, game)
+    );
+  }
+
+  leaveCraft(flight: FlightModel): number | undefined {
+    const slot = this.game.craft;
+    if (slot === undefined || this.game.mode !== 'grounded') {
+      return undefined;
+    }
+    this.disembark(this.game, flight);
+    return slot;
   }
 
   selectNotch(notch: number, flight: FlightModel | undefined): void {
@@ -191,6 +258,11 @@ export class TargPlayer {
       ? { ...input, strafe: -input.strafe, turn: -input.turn }
       : input;
     const game = this.withPoweramp(powerampSlot);
-    this.publish(step(game, steered, seconds, flight, walls, endgame));
+    const next = step(game, steered, seconds, flight, walls, endgame);
+    if (next.touchdown === 'crashed') {
+      this.disembark(next, flight);
+    } else {
+      this.publish(next);
+    }
   }
 }

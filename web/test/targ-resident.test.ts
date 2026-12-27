@@ -24,6 +24,7 @@ import {
 import { TextTable } from '../src/text/index.ts';
 import { World } from '../src/world/index.ts';
 import { residentSave, resumeStorage } from './fixtures/resident.ts';
+import { failFlushWhen } from './fixtures/targFlush.ts';
 import { loadPayload, repositoryRoot } from './replay/artifacts.ts';
 
 const bundle = await loadPayload();
@@ -254,29 +255,33 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
     session.throttleNotchValue(9);
     session.intent = intent({ pitch: -1 });
     const dart = occupiedEntity(session);
-    let beforeEjection = session.game.player;
     const ecs = session['ecs'];
-    const flush = ecs.flush.bind(ecs);
-    ecs.flush = () => {
-      const world = flush();
-      // Other Residents can move during descent. Fail only the ejection.
+    const flightState = () => ecs.query({ with: ['flightState'] })!.flightState;
+    let beforeEjection = session.game;
+    failFlushWhen(session, 'failed after crash parking', () => {
+      // The proposed touchdown and cleared Occupancy must share this flush.
       if (
-        session.game.touchdown === 'crashed' &&
-        session.occupancy.kind === 'onFoot'
+        flightState().touchdown !== 'crashed' ||
+        session.occupancy.kind !== 'onFoot'
       ) {
-        beforeEjection = session.game.player;
-        throw new Error('failed after crash parking');
+        return false;
       }
-      return world;
-    };
+      beforeEjection = session.game;
+      return true;
+    });
     expect(() => {
       for (let frame = 0; frame < 500; frame++) {
         session.advance(1 / 50);
       }
     }).toThrow('failed after crash parking');
-    expect(session.snapshot.player).toEqual(beforeEjection);
+    expect(beforeEjection.mode).toBe('flying');
+    expect(session.game).toBe(beforeEjection);
+    expect(flightState().mode).toBe('flying');
+    expect(flightState().touchdown ?? undefined).toBeUndefined();
+    expect(flightState().throttle).toBe(beforeEjection.throttle);
+    expect(session.snapshot.player).toEqual(beforeEjection.player);
     expect(ecs.query({ with: ['playerMotion'] })!.playerMotion.player).toEqual(
-      beforeEjection
+      beforeEjection.player
     );
     expect(occupiedEntity(session)).toBe(dart);
     expect(session.occupancy).toEqual({ kind: 'aboard', slot: 1 });

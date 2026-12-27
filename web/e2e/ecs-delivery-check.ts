@@ -240,6 +240,22 @@ export const verifyEcsBrowserDelivery = async (
     await expect(frame).toHaveAttribute('data-craft', '');
     await page.keyboard.press('KeyB');
     await expect(frame).toHaveAttribute('data-craft', '1');
+    // Dive from a known altitude. A crash returns control on foot beside
+    // the parked Dart, which can be boarded again for takeoff.
+    await page.keyboard.press('`');
+    await input.fill('goto 8 8 1024');
+    await input.press('Enter');
+    await expect(log).toContainText('moved to cell 08-08 at height 1024');
+    await page.keyboard.press('`');
+    await expect(frame).toHaveAttribute('data-mode', 'flying');
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.press('Digit9');
+    await expect(frame).toHaveAttribute('data-craft', '');
+    await page.keyboard.up('ArrowUp');
+    await expect(frame).toHaveAttribute('data-mode', 'grounded');
+    await expect(frame).toHaveAttribute('data-throttle', '0');
+    await page.keyboard.press('KeyB');
+    await expect(frame).toHaveAttribute('data-craft', '1');
     const ground = Number(await frame.getAttribute('data-y'));
     await page.keyboard.press('Digit9');
     await expect(frame).toHaveAttribute('data-throttle', '9');
