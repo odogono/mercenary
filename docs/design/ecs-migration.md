@@ -163,7 +163,7 @@ Walking still exceeded 10% in all five pairs. In a separate five-pair diagnostic
 
 ## Targ vehicle controls and flight
 
-The [player system](../../web/src/session/targPlayer.ts) handles throttle commands and projects flight mode, throttle, the optional Mover override and the latest poweramp reading from the [vehicle component](../../web/src/session/targWorld.ts). The Carried Stack still determines whether the poweramp applies. The Mover uses that reading immediately and commits it together with the resulting pose. A hostile hit installs the tumble and removes the attacker and shot in one savepoint. The [landing changes](#targ-landings-and-crashes) extend this component to touchdown and the Colony Craft deck.
+The [player system](../../web/src/session/targPlayer.ts) handles throttle commands and projects flight mode, throttle, the optional Mover override and the latest poweramp reading from the [flight state component](../../web/src/session/targWorld.ts). The Carried Stack still determines whether the poweramp applies. The Mover uses that reading immediately and commits it together with the resulting pose. A hostile hit installs the tumble and removes the attacker and shot in one savepoint. The [landing changes](#targ-landings-and-crashes) extend this component to touchdown and the Colony Craft deck.
 
 The [flight Save](../../web/test/fixtures/targ-flight.save.json) comes from `e7f8f7f6`. With seed 1 and no Talk Scripts, board the Dart, select notch 9, pitch up for 40 Steps at 50 Hz and turn for ten at 60 Hz. The [player tests](../../web/test/targ-player.test.ts) compare the first restored frame and the next 23 Steps after manual Load and Session Resume, including halving, doubling and shutting the throttle. They also check restoration during a tumble and rollback after a failed throttle or movement write. The [hostile encounter test](../../web/test/hostile-craft.test.ts) interrupts a hit during the flush.
 
@@ -190,30 +190,30 @@ The highest individual flight Step with the vehicle component took 0.5 ms. No pa
 
 ## Targ landings and crashes
 
-The [Mover](../../web/src/gameCore/index.ts) still decides whether a touchdown is a landing or a crash and clears the verdict on its next Step. The [player system](../../web/src/session/targPlayer.ts) commits that verdict and the Colony Craft flag on the vehicle component. A landing keeps the pilot aboard. A crash parks the craft at its final pose, clears Occupancy and returns the player to walking height in one savepoint. Leave uses the same parking rule, including the deck's low altitude byte. A walker tumbling from the deck has no craft to park. The session emits the tone and verdict after the commit and preserves the control input held at impact.
+The [Mover](../../web/src/gameCore/index.ts) still decides whether a touchdown is a landing or a crash and clears the verdict on its next Step. The [player system](../../web/src/session/targPlayer.ts) commits that verdict and the Colony Craft flag on the `flightState` component. A walker can reach the deck by lift or fall from it, so these fields also apply on foot. A landing keeps the pilot aboard. A crash parks the craft at its final pose, clears Occupancy and returns the player to walking height in one savepoint. Leave uses the same parking rule, including the deck's low altitude byte. A walker tumbling from the deck has no craft to park. The session emits the tone and verdict after the commit and preserves the control input held at impact.
 
 The [Save before impact](../../web/test/fixtures/targ-touchdown.save.json) comes from `2c4b3526` with seed 1 and no Talk Scripts. Board the Dart, set altitude to 1024 and heading to zero, select notch 9 and dive for 12 Steps at 50 Hz. The [player tests](../../web/test/targ-player.test.ts) compare manual Load and Session Resume before and after impact. The next Step must report one crash and one Leave. Restoring after impact must let the player walk without repeating either event. Fault injection checks rollback to the airborne pose during [ejection](../../web/test/targ-resident.test.ts) and [deck entry](../../web/test/colony-craft.test.ts).
 
-A temporary comparison against the same revision matched all 243 checkpoints for command results, ordered events, snapshots and Saves. It covered gentle landings, crashes, slot zero landing on the deck and falls on foot with and without Free Look, including restoration on both sides of touchdown. All 328 focused tests, 24 development browser tests and 15 Published Site tests passed. The [browser check](../../web/e2e/ecs-delivery-check.ts) dives into the ground, reboards the parked Dart and takes off again under both base paths. All 15 Targ playthroughs passed on almere, including both Unbroken Runs. All 80 ordered Step IDs and outcomes matched the [Gap Ledger](../research/targ-solution-playthrough-ledger.json) with no page errors.
+A temporary comparison against the same revision matched 240 of 243 checkpoints exactly. The only differences were the saved or restored pitch at three checkpoints where a tumble ended with Free Look held. The live view was already level, so subtracting the offset again used to save a tilt of −0.02094 radians. Manual Load and Session Resume now start level. Uninterrupted play still continues held Free Look. Command results and ordered events matched throughout. It covered gentle landings, crashes, slot zero landing on the deck and falls on foot with and without Free Look, including restoration on both sides of touchdown. All 328 focused tests, 24 development browser tests and 15 Published Site tests passed. The [browser check](../../web/e2e/ecs-delivery-check.ts) dives into the ground, reboards the parked Dart and takes off again under both base paths. All 15 Targ playthroughs passed on almere, including both Unbroken Runs. All 80 ordered Step IDs and outcomes matched the [Gap Ledger](../research/targ-solution-playthrough-ledger.json) with no page errors.
 
 ### Touchdown measurements
 
-The [flight benchmark](#flight-measurements) ran in five alternating pairs against `2c4b3526` on the same Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34. These medians measure ongoing movement and combat with the extra vehicle fields.
+The [flight benchmark](#flight-measurements) ran in five alternating pairs against `2c4b3526` on the same Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34. These medians measure ongoing movement and combat with the extra flight fields.
 
 | Work | Before | With touchdown |
 | --- | ---: | ---: |
-| Flight Step with fire, ms | 0.02167 | 0.02167 |
-| Walk and turn Step, ms | 0.02250 | 0.02333 |
-| Combat Step, ms | 0.01798 | 0.01793 |
-| Snapshot read, ms | 0.00415 | 0.00410 |
-| Save restoration, ms | 16.06 | 15.78 |
-| Browser ready, ms | 166.5 | 166.5 |
-| New Game, ms | 18.8 | 18.6 |
-| Load, ms | 20.8 | 21.3 |
+| Flight Step with fire, ms | 0.02333 | 0.02167 |
+| Walk and turn Step, ms | 0.02333 | 0.02333 |
+| Combat Step, ms | 0.01952 | 0.01855 |
+| Snapshot read, ms | 0.00427 | 0.00415 |
+| Save restoration, ms | 16.54 | 17.36 |
+| Browser ready, ms | 181.5 | 181.7 |
+| New Game, ms | 19.1 | 19.3 |
+| Load, ms | 23.2 | 21.9 |
 | Flight frame interval, ms | 8.3 | 8.3 |
-| Retained JS heap after 50 replacements, MB | 14.397 | 14.382 |
+| Retained JS heap after 50 replacements, MB | 14.418 | 14.396 |
 
-The walking median rose by 3.7%. No movement, combat or snapshot median rose more than 10% in any pair. The slowest measured Step with touchdown took 1.8 ms against the 16.7 ms budget.
+The player system compares the fields declared by the flight state schema on every Step. Walking rose by 10.7% in one pair and by less than 4% in each of the other four, with the same overall median. The slowest measured Step with touchdown took 2.6 ms against the 16.7 ms budget.
 
 ## NorthTalk adapter work
 

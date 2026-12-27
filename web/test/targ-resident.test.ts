@@ -256,12 +256,12 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
     session.intent = intent({ pitch: -1 });
     const dart = occupiedEntity(session);
     const ecs = session['ecs'];
-    const vehicle = () => ecs.query({ with: ['vehicle'] })!.vehicle;
+    const flightState = () => ecs.query({ with: ['flightState'] })!.flightState;
     let beforeEjection = session.game;
     failFlushWhen(session, 'failed after crash parking', () => {
       // The proposed touchdown and cleared Occupancy must share this flush.
       if (
-        vehicle().touchdown !== 'crashed' ||
+        flightState().touchdown !== 'crashed' ||
         session.occupancy.kind !== 'onFoot'
       ) {
         return false;
@@ -276,9 +276,9 @@ test('a failed crash ejection keeps the Dart occupied and unplaced', async () =>
     }).toThrow('failed after crash parking');
     expect(beforeEjection.mode).toBe('flying');
     expect(session.game).toBe(beforeEjection);
-    expect(vehicle().mode).toBe('flying');
-    expect(vehicle().touchdown ?? undefined).toBeUndefined();
-    expect(vehicle().throttle).toBe(beforeEjection.throttle);
+    expect(flightState().mode).toBe('flying');
+    expect(flightState().touchdown ?? undefined).toBeUndefined();
+    expect(flightState().throttle).toBe(beforeEjection.throttle);
     expect(session.snapshot.player).toEqual(beforeEjection.player);
     expect(ecs.query({ with: ['playerMotion'] })!.playerMotion.player).toEqual(
       beforeEjection.player

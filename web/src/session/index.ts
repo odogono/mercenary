@@ -67,7 +67,6 @@ import {
   displacement,
   isCarried,
   isDrawable,
-  locationFromHost,
   locationHostValue,
   room,
   type Location,
@@ -118,7 +117,7 @@ import {
   surfaceRegions,
   type SurfaceRegion
 } from './surfaceRegions.ts';
-import { TargPlayer } from './targPlayer.ts';
+import { TargPlayer, locationOf } from './targPlayer.ts';
 import { TargState, openTargWorld, type TargWorld } from './targWorld.ts';
 import {
   WorldEventLog,
@@ -144,7 +143,7 @@ export type { WorldEvent } from './worldEvents.ts';
 ///
 /// Callers supply held input through `intent`. The Mover consumes a frozen
 /// GameState projection. Assigning `game` submits a change to TargPlayer,
-/// which commits pose, walking and vehicle state with any Occupancy change.
+/// which commits pose, walking and flight state with any Occupancy change.
 ///
 /// **One owner for the world.** Talk Scripts and reaching work on this module's typed
 /// Location, Occupancy, Object Residence, credits and Ending through the World Port (ADR 0083).
@@ -1020,14 +1019,10 @@ export class GameplaySession {
           : { field: this.endingField.captureSaveSnapshot() },
       endingPhase: this.endingPhase,
       game: {
-        ...this.game,
+        // A tumble can already have levelled the pose while Free Look is held.
+        ...this.levelledGame(),
         craft: this.residents.boarded ?? null,
         mover: this.game.mover ?? null,
-        // Free Look is never saved: a loaded Save starts level.
-        player: {
-          ...this.game.player,
-          pitch: this.game.player.pitch - this.lookPitch
-        },
         room: this.game.room ?? null,
         touchdown: this.game.touchdown ?? null
       },
@@ -1180,7 +1175,7 @@ export class GameplaySession {
   }
 
   get location(): Location {
-    return locationFromHost(this.game.room ?? SURFACE_ROOM);
+    return locationOf(this.game);
   }
 
   /// The Room byte used by Benson and object Drop can lead the visible scene

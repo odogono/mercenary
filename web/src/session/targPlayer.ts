@@ -13,7 +13,10 @@ import { SURFACE_ROOM } from '../interaction/index.ts';
 import type { Containment } from '../navigation/index.ts';
 import { locationFromHost } from '../world/index.ts';
 import type { TargResidents } from './residents.ts';
-import type { Entity, TargState } from './targWorld.ts';
+import { flightFields, type Entity, type TargState } from './targWorld.ts';
+
+export const locationOf = (game: GameState) =>
+  locationFromHost(game.room ?? SURFACE_ROOM);
 
 /// The pose is one value, including the dynamics needed to continue it.
 /// The World retains JSON by reference. Detach caller-owned positions too.
@@ -35,7 +38,7 @@ const samePose = (a: PlayerState, b: PlayerState): boolean =>
 
 /// Replace the whole component to clear an installed Mover on touchdown.
 /// Block zero is distinct from using the occupied craft's own block.
-const vehicle = ({
+const flightState = ({
   colonyCraftFlag,
   mode,
   mover,
@@ -62,7 +65,7 @@ export class TargPlayer {
     private readonly residents: TargResidents,
     game: GameState
   ) {
-    state.session.vehicle = vehicle(game);
+    state.session.flightState = flightState(game);
     state.session.playerMotion = {
       player: pose(game.player),
       stepInterlock: game.stepInterlock,
@@ -80,7 +83,7 @@ export class TargPlayer {
   }
 
   private project(next: GameState): GameState {
-    const controls = this.state.session.vehicle;
+    const controls = this.state.session.flightState;
     const motion = this.motion;
     return Object.freeze({
       ...next,
@@ -112,14 +115,10 @@ export class TargPlayer {
       !Object.is(next.transitionCooldown, before.transitionCooldown) ||
       !Object.is(next.wallContact, before.wallContact) ||
       !Object.is(next.wallContactLatch, before.wallContactLatch);
-    const vehicleChanged =
-      !Object.is(next.colonyCraftFlag, before.colonyCraftFlag) ||
-      next.touchdown !== before.touchdown ||
-      next.mode !== before.mode ||
-      !Object.is(next.mover, before.mover) ||
-      next.poweramp !== before.poweramp ||
-      !Object.is(next.throttle, before.throttle);
-    if (!moved && !walking && !vehicleChanged && !changeResidents) {
+    const flightChanged = flightFields.some(
+      key => !Object.is(next[key], before[key])
+    );
+    if (!moved && !walking && !flightChanged && !changeResidents) {
       this.projected = Object.freeze({
         ...next,
         craft: before.craft,
@@ -139,8 +138,8 @@ export class TargPlayer {
         motion.wallContact = next.wallContact;
         motion.wallContactLatch = next.wallContactLatch;
       }
-      if (vehicleChanged) {
-        this.state.session.vehicle = vehicle(next);
+      if (flightChanged) {
+        this.state.session.flightState = flightState(next);
       }
       return this.project(next);
     });
@@ -165,7 +164,7 @@ export class TargPlayer {
     // Left where the player stands: in the current Room when underground,
     // on the surface otherwise. The recovered route boards craft 7 in room 5
     // and must be able to step out without teleporting it away.
-    const location = locationFromHost(game.room ?? SURFACE_ROOM);
+    const location = locationOf(game);
     this.residents.park(
       slot,
       location.kind === 'room'

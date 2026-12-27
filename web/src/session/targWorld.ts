@@ -23,16 +23,21 @@ const playerMotion = defineComponent({
     wallContactLatch: s.int()
   }
 });
-const vehicle = defineComponent({
-  id: 'vehicle',
-  schema: {
-    colonyCraftFlag: s.int(),
-    mode: s.enum(['grounded', 'flying']).required(),
-    mover: s.int().optional(),
-    poweramp: s.boolean(),
-    throttle: s.float(),
-    touchdown: s.enum(['landed', 'crashed']).optional()
-  }
+/// A walker can fall from the Colony Craft and touch down without a craft.
+const flightSchema = {
+  colonyCraftFlag: s.int(),
+  mode: s.enum(['grounded', 'flying']).required(),
+  mover: s.int().optional(),
+  poweramp: s.boolean(),
+  throttle: s.float(),
+  touchdown: s.enum(['landed', 'crashed']).optional()
+};
+export const flightFields = Object.keys(
+  flightSchema
+) as (keyof typeof flightSchema)[];
+const flightState = defineComponent({
+  id: 'flightState',
+  schema: flightSchema
 });
 const occupancy = defineComponent({
   id: 'occupancy',
@@ -54,7 +59,7 @@ export const openTargWorld = () =>
     counts,
     occupancy,
     playerMotion,
-    vehicle,
+    flightState,
     resident,
     placement,
     attributes,

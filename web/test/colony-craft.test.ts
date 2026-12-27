@@ -244,12 +244,12 @@ describe('the $A13D box, entered from flight', () => {
     try {
       climbing(gameplay, 0);
       gameplay.takeSettled();
-      const vehicle = () =>
-        gameplay['ecs'].query({ with: ['vehicle'] })!.vehicle;
+      const flightState = () =>
+        gameplay['ecs'].query({ with: ['flightState'] })!.flightState;
       failFlushWhen(
         gameplay,
         'failed deck landing',
-        () => vehicle().colonyCraftFlag === 0xff
+        () => flightState().colonyCraftFlag === 0xff
       );
       let before = gameplay.game;
       expect(() => {
@@ -260,8 +260,11 @@ describe('the $A13D box, entered from flight', () => {
       }).toThrow('failed deck landing');
       expect(gameplay.game).toBe(before);
       expect(gameplay.snapshot.player).toEqual(before.player);
-      expect(vehicle()).toMatchObject({ colonyCraftFlag: 0, mode: 'flying' });
-      expect(vehicle().touchdown ?? undefined).toBeUndefined();
+      expect(flightState()).toMatchObject({
+        colonyCraftFlag: 0,
+        mode: 'flying'
+      });
+      expect(flightState().touchdown ?? undefined).toBeUndefined();
       expect(gameplay.occupancy).toEqual({ kind: 'aboard', slot: 0 });
       expect(gameplay['unpresented']).toEqual({ events: [], worldEvents: [] });
     } finally {
@@ -565,7 +568,9 @@ describe('the $A13D box, entered from flight', () => {
       gameplay.benson,
       snapshot
     );
-    expect(revived['ecs'].query({ with: ['vehicle'] })!.vehicle).toMatchObject({
+    expect(
+      revived['ecs'].query({ with: ['flightState'] })!.flightState
+    ).toMatchObject({
       colonyCraftFlag: 0xff,
       mode: 'grounded',
       touchdown: 'landed'
