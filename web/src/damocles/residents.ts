@@ -41,7 +41,7 @@ const occupancy = defineComponent({
   id: 'occupancy',
   schema: {
     boardedFrom: s.json<PlacedResidence | 'catalogue'>(),
-    craft: s.entityId()
+    resident: s.entityId()
   }
 });
 const inventory = defineComponent({
@@ -151,7 +151,7 @@ export class DamoclesResidents {
       occupancy: {
         boardedFrom: 'catalogue',
         ...(saved?.occupancy.kind === 'aboard'
-          ? { craft: this.ref(saved.occupancy.instance) }
+          ? { resident: this.ref(saved.occupancy.instance) }
           : {})
       }
     });
@@ -176,7 +176,7 @@ export class DamoclesResidents {
 
   get occupied(): string | null {
     return this.state.access(() => {
-      const id = this.session.occupancy.craft;
+      const id = this.session.occupancy.resident;
       return id == null ? null : this.key(id);
     });
   }
@@ -186,6 +186,8 @@ export class DamoclesResidents {
       const from = this.index.require(key).resident.where;
       if (
         this.occupied !== null ||
+        this.isStored(key) ||
+        this.isRemoved(key) ||
         (from !== 'catalogue' &&
           (from.kind === 'carried' || from.kind === 'occupied'))
       ) {
@@ -193,8 +195,8 @@ export class DamoclesResidents {
       }
       const placementClass =
         from === 'catalogue' ? this.placementClass(key) : from.placementClass;
-      this.place(key, { kind: 'occupied', placementClass });
-      this.session.occupancy = { boardedFrom: from, craft: this.ref(key) };
+      this.write(key, { kind: 'occupied', placementClass });
+      this.session.occupancy = { boardedFrom: from, resident: this.ref(key) };
     });
   }
 
@@ -205,12 +207,12 @@ export class DamoclesResidents {
         throw new Error('Cannot Leave on foot');
       }
       const where = placement ?? this.session.occupancy.boardedFrom;
-      this.place(key, where === 'catalogue' ? undefined : where);
+      this.write(key, where === 'catalogue' ? undefined : where);
       this.session.occupancy = { boardedFrom: 'catalogue' };
     });
   }
 
-  /// A new Body, Atlas destination or Transporter hop supersedes the old seat.
+  /// Body Landing, Atlas Travel and Transporter hops clear the old departure.
   forgetDeparture() {
     if (
       this.state.access(
@@ -312,6 +314,9 @@ export class DamoclesResidents {
   }
 
   place(key: string, where?: Residence) {
+    if (where?.kind === 'occupied' || key === this.occupied) {
+      throw new Error('Direct placement cannot change Occupancy');
+    }
     if (
       where?.kind === 'carried' ||
       this.carried.includes(key) ||

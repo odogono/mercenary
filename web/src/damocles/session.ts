@@ -4682,16 +4682,19 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// Not modelled: the engine flag `$7C0C`, `$78EE`, and the pause `$051036`.
   private touchDown(): void {
     // `$057D16` measures the scene cell afresh before `$057D1A` classifies.
-    this.switchedFrom = null;
-    const sea =
-      classifyPosition(this.surface, this.pose.position, this.selectedIsland())
-        .kind === 'sea';
-    if (sea) {
+    const { kind } = classifyPosition(
+      this.surface,
+      this.pose.position,
+      this.selectedIsland()
+    );
+    if (kind === 'sea') {
+      this.switchedFrom = null;
       this.effects.push({ cue: 'splash', type: 'sound-request' });
       return;
     }
-    this.effects.push({ cue: 'blast', type: 'sound-request' });
-    this.leave();
+    if (this.tryLeave(kind).kind === 'left') {
+      this.effects.push({ cue: 'blast', type: 'sound-request' });
+    }
   }
 
   /// A visible question can accept a make code during the scroll. Tell
@@ -4850,6 +4853,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// `L`: the leave path `$05449C`–`$05450E`. Its four tests refuse silently.
   leave(): { readonly kind: 'left' | 'refused' } {
     this.ensureRunning();
+    return this.tryLeave();
+  }
+
+  private tryLeave(touchdown?: LandSea): { readonly kind: 'left' | 'refused' } {
     // 1. Aboard.
     const instance = this.occupied;
     if (instance === null || this.death !== null) {
@@ -4860,7 +4867,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // staging Body.
     if (
       this.craft?.contact === 0 ||
-      this.publishedLandSea() === 'sea' ||
+      (touchdown ?? this.publishedLandSea()) === 'sea' ||
       this.pose.body === VOID_BODY
     ) {
       return { kind: 'refused' };
@@ -4868,7 +4875,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // Leave takes the region at the seat before the residence is written: L on the AUTHOR'S
     // CHAIR rebound `$7AFC` from 27 to 32, the chair's own (#1047), and the chair went back to
     // its residence there.
-    this.bindAt(this.pose);
+    // Boarding and each move already bind the seat's cell. Keep that binding
+    // intact until Occupancy and Object Residence have committed.
     const region = this.regionAt(this.pose);
     const placed = this.directResidence(this.pose, this.boundPlacement, region);
     // A structure placement the session cannot hold would lose the object.
