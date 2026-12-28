@@ -13,6 +13,7 @@ import {
   ResidentIndex,
   carriedStack
 } from '../session/gameplayWorld.ts';
+import { DamoclesPlayer, initialMotion, playerMotion } from './player.ts';
 import type { PlacedResidence, Residence } from './residence.ts';
 import type { DamoclesSaveSnapshot } from './save.ts';
 import {
@@ -28,7 +29,7 @@ import {
   takeIntoStack,
   type StackBytes
 } from './stackBytes.ts';
-import { residentSlot } from './world.ts';
+import { residentSlot, type Pose } from './world.ts';
 
 const resident = defineComponent({
   id: 'resident',
@@ -63,7 +64,14 @@ const changes = defineComponent({
 });
 
 export const openDamoclesWorld = () =>
-  createWorld([resident, occupancy, carriedStack, inventory, changes]);
+  createWorld([
+    resident,
+    occupancy,
+    playerMotion,
+    carriedStack,
+    inventory,
+    changes
+  ]);
 export type DamoclesWorld = Awaited<ReturnType<typeof openDamoclesWorld>>;
 type Entity = ReturnType<DamoclesWorld['create']>;
 type Row = Pick<Entity, 'id' | 'resident'>;
@@ -85,6 +93,7 @@ const history = (bytes: StackBytes, held: number, stored: number) => {
 };
 
 export class DamoclesResidents {
+  readonly player: DamoclesPlayer;
   private readonly index = new ResidentIndex<string, Row>();
   private readonly session: Entity;
   private readonly stack: Entity['carriedStack'];
@@ -112,6 +121,7 @@ export class DamoclesResidents {
   constructor(
     private readonly state: GameplayState<DamoclesWorld>,
     private readonly catalogue: Catalogue,
+    opening: Pose,
     saved?: DamoclesSaveSnapshot<unknown>,
     order?: 'reverse'
   ) {
@@ -153,13 +163,15 @@ export class DamoclesResidents {
         ...(saved?.occupancy.kind === 'aboard'
           ? { resident: this.ref(saved.occupancy.instance) }
           : {})
-      }
+      },
+      playerMotion: initialMotion(opening, saved)
     });
     this.session = session;
     this.stack = session.carriedStack;
     this.inventory = session.inventory;
     this.changes = session.changes;
     state.world.flush();
+    this.player = new DamoclesPlayer(state, session.playerMotion);
   }
 
   commit<T>(operation: () => T): T {

@@ -2263,12 +2263,14 @@ test('the pre-migration limo Save and Session Resume resolve Occupancy in each W
 });
 
 test.each(['board', 'leave'] as const)(
-  '%s rolls back both Occupancy and Residence after a failed flush',
+  '%s rolls back pose, Occupancy and Residence after a failed flush',
   async action => {
     const session = await beside(LIMO, [LIMO_KEY]);
     try {
       if (action === 'leave') {
         expect(session.board().kind).toBe('boarded');
+      } else {
+        lookUp(session);
       }
       const before = session.snapshot;
       const { map, storage } = memoryStorage();
@@ -2284,7 +2286,8 @@ test.each(['board', 'leave'] as const)(
         const where = limo.resident.where;
         proposed =
           action === 'board'
-            ? occupancyOf(session).resident === limo.id &&
+            ? session.snapshot.pose.pitch === 0 &&
+              occupancyOf(session).resident === limo.id &&
               where !== 'catalogue' &&
               where.kind === 'occupied'
             : occupancyOf(session).resident == null &&
@@ -2437,6 +2440,40 @@ test('a failed hard landing ejection keeps the seat and emits no blast', async (
       passes(session, 60);
     }).toThrow('interrupted ejection');
     expect(session.occupancy).toEqual({ instance: eagle, kind: 'aboard' });
+    expect(session.drainEffects()).toEqual([]);
+  } finally {
+    await session.close();
+  }
+});
+
+test('failed Atlas Travel preserves the seated pose and departure on the original Body', async () => {
+  const eagle = 'object-slot-3';
+  const session = await beside(eagle, [pairedKey(eagle)]);
+  try {
+    expect(session.board().kind).toBe('boarded');
+    expect(session.leave().kind).toBe('left');
+    expect(session.board().kind).toBe('boarded');
+    const before = session.snapshot;
+    const departure = occupancyOf(session).boardedFrom;
+    expect(departure).toMatchObject({ kind: 'surface' });
+    session.drainEffects();
+    const world = session['ecs'];
+    const flush = world.flush.bind(world);
+    let proposed = false;
+    world.flush = () => {
+      flush();
+      const row = world.query({ with: ['playerMotion', 'occupancy'] })!;
+      proposed =
+        row.playerMotion.pose.body === 'body-4' &&
+        row.occupancy.boardedFrom === 'catalogue';
+      throw new Error('interrupted Atlas Travel');
+    };
+    expect(() =>
+      session.travelToAtlas({ bodyId: 'body-4', x: 3281, z: 1321 })
+    ).toThrow('interrupted Atlas Travel');
+    expect(proposed).toBeTrue();
+    expect(occupancyOf(session).boardedFrom).toEqual(departure);
+    expect(session.snapshot).toEqual(before);
     expect(session.drainEffects()).toEqual([]);
   } finally {
     await session.close();
