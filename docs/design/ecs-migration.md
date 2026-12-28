@@ -6,13 +6,13 @@
 
 Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
-### Status on 27 December 2026
+### Status on 28 December 2026
 
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. | Next, [Damocles Boarding and Occupancy](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. Damocles has [Boarding and Occupancy](#damocles-boarding-and-occupancy). | Next, [Damocles player pose and walking](ecs-phase-2-assessment.md#phase-3-sequence). |
 | 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
@@ -214,6 +214,40 @@ The [flight benchmark](#flight-measurements) ran in five alternating pairs again
 | Retained JS heap after 50 replacements, MB | 14.418 | 14.396 |
 
 The player system compares the fields declared by the flight state schema on every Step. Walking rose by 10.7% in one pair and by less than 4% in each of the other four, with the same overall median. The slowest measured Step with touchdown took 2.6 ms against the 16.7 ms budget.
+
+## Damocles Boarding and Occupancy
+
+[Damocles Residents](../../web/src/damocles/residents.ts) commit the session entity’s occupied Resident reference and the craft’s Object Residence in one savepoint. The [Gameplay Session](../../web/src/damocles/session.ts) still checks admission and controls the Mover. It reads the stable instance ID through the World for scripts, presentation and Saves. The component also remembers the departure to use if Leave cannot place the craft in a structure. Landing on a Body, Atlas Travel and Transporter travel clear that fallback. As before, a Save made aboard omits the departure, so the fallback after restoration is the Catalogue residence.
+
+The [limo Save](../../web/test/fixtures/damocles-occupancy.save.json) comes from `256d7d4d`. Board slot 5 on ERIS with its Vehicle Key held and save before moving. The [Boarding tests](../../web/test/damocles-boarding.test.ts) restore it with reversed entity allocation and compare the first frame, movement, Leave and reboarding with uninterrupted play and Session Resume. An injected flush failure during either command stops the session without publishing the change or replacing the last good Resume.
+
+A temporary comparison against the same revision matched all 158 checkpoints for the limo and EAGLE NINE S E. It compared command results, ordered effects, snapshots and comparable Save data across key refusal, repeated Boarding, throttle changes, takeoff, refused Leave in flight, landing, Leave and reboarding, including restoration with reversed allocation.
+
+All 189 focused tests, 30 development browser tests and 15 Published Site tests passed. The [browser check](../../web/e2e/ecs-delivery-check.ts) loads the pre-migration Save, leaves the limo and reboards it under both base paths.
+
+On almere, 46 of 47 Damocles playthroughs passed together, including both space steering tests. In the Unbroken Run, the [intermittent Snow Island failure](ecs-resident-verification.md) recurred at step 2.2. The player was on foot on Snow Island with no Sorting Office bound. Both revisions found the Sorting Office at the reported position when queried with all Models loaded. The cause remains open. Repeating the Unbroken Run alone from New Game without changes passed all 23 steps through destruction of ICARUS. With that retry, all 45 chapters matched the 123 ordered Step IDs and outcomes in the [Gap Ledger](../research/damocles-solution-playthrough-ledger.json) with no page errors.
+
+### Damocles Occupancy measurements
+
+Five alternating pairs ran against `256d7d4d` on the same Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34. The [command benchmark](../../web/e2e/damocles-benchmark.ts) alternates Leave and Boarding in the stationary limo. The table gives medians across runs.
+
+| Work | Before | With Occupancy |
+| --- | ---: | ---: |
+| Board, ms | 0.175 | 0.175 |
+| Leave, ms | 0.00625 | 0.00625 |
+| Take, ms | 0.1625 | 0.1594 |
+| Drop, ms | 0.1563 | 0.1625 |
+| 16 placements, ms | 2.50 | 2.45 |
+| Simulation Step, ms | 0.24333 | 0.24500 |
+| Snapshot read, ms | 0.23525 | 0.23584 |
+| Save restoration, ms | 10.72 | 10.76 |
+| Browser ready, ms | 245.9 | 245.9 |
+| New Game, ms | 12.0 | 11.8 |
+| Load, ms | 16.8 | 16.4 |
+| Frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 17.746 | 17.758 |
+
+No paired simulation or snapshot median rose by more than 10%. The slowest measured Step with Occupancy took 1.1 ms.
 
 ## NorthTalk adapter work
 

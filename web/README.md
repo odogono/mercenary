@@ -130,6 +130,8 @@ The [Targ flight workload](e2e/targ-benchmark.ts) turns the Dart at throttle not
 
 A separate Targ session without Talk Scripts times 256 ordinary Take and default Drop pairs per batch. Place slot 25 at the player's feet before timing, reach it by proximity and check both outcomes outside the timed intervals. For bulk placement, report the mean time for one sweep of 43 movable objects over 16 sweeps, shifting the player one unit along X each time. Compare these costs separately with Save restoration.
 
+The [Damocles Occupancy benchmark](e2e/damocles-benchmark.ts) loads a stationary limo with its Vehicle Key held. Run `PORT=5197 bun run bench:ecs --grep ' damocles-occupancy$'` for 16 Leave and Boarding pairs per batch. It reports mean time per command across 30 batches after five warm-ups, excluding validation and draining effects.
+
 The Damocles Resident benchmark times 16 SUNSHADE Take and Drop pairs per batch. It reports the mean per command and the total for 16 placements in different cells using Fetch. Timing excludes movement between cells, label scrolling and validation. Discard five warm-up batches and measure 30.
 
 The Mercenary III [Resident benchmark](e2e/dion-benchmark.ts) runs 32 TAXICARD Drop and Take pairs per batch after the METIS walk. Time the input pass with a settled label and a prepared candidate. Check each new stack head outside the timed interval. Measure 16 Fetch placements together. Discard five warm-up batches and measure 30 with `PORT=5197 bun run bench:ecs --grep ' dion-residents$'`.

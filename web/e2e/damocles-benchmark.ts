@@ -1,3 +1,7 @@
+import {
+  damoclesSaveIdentity,
+  decodeDamoclesSave
+} from '../src/damocles/save.ts';
 import type { DamoclesContent } from '../src/damocles/session.ts';
 import { damoclesTitle } from '../src/damocles/title.ts';
 
@@ -51,6 +55,50 @@ export const residentCommands = async (content: DamoclesContent) => {
           dropMs: dropMs / count,
           takeMs: takeMs / count
         });
+      }
+    }
+    return batches;
+  } finally {
+    await session.close();
+  }
+};
+
+/// Alternate Leave and Boarding from a stationary limo with its key held.
+export const occupancyCommands = async (
+  content: DamoclesContent,
+  text: string
+) => {
+  const identity = damoclesSaveIdentity(
+    content.catalogue,
+    content.presentationSha256
+  );
+  const saved = decodeDamoclesSave(text, identity, content).snapshot;
+  const session = await damoclesTitle.create(content, saved);
+  try {
+    const batches = [];
+    const count = 16;
+    for (let i = 0; i < 35; i++) {
+      let leaveMs = 0;
+      let boardMs = 0;
+      for (let n = 0; n < count; n++) {
+        const start = performance.now();
+        const left = session.leave();
+        leaveMs += performance.now() - start;
+        const before = performance.now();
+        const boarded = session.board();
+        boardMs += performance.now() - before;
+        if (
+          left.kind !== 'left' ||
+          boarded.kind !== 'boarded' ||
+          session.occupancy.kind !== 'aboard' ||
+          session.occupancy.instance !== 'object-slot-5'
+        ) {
+          throw new Error('Expected to Leave and reboard the limo');
+        }
+        session.drainEffects();
+      }
+      if (i >= 5) {
+        batches.push({ boardMs: boardMs / count, leaveMs: leaveMs / count });
       }
     }
     return batches;

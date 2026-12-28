@@ -1,4 +1,8 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, type Page } from '@playwright/test';
+
+import { damoclesSaveSlot } from './damocles-play.ts';
 
 /// Exercises `@odgn/ecs` through a Title document's own `<script type="importmap">`:
 /// verifies entry points and transitive chunks load cleanly, async World
@@ -274,16 +278,32 @@ export const verifyEcsBrowserDelivery = async (
     await page.locator('#arrival-skip').click();
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
+    const value = await readFile(
+      new URL('../test/fixtures/damocles-occupancy.save.json', import.meta.url),
+      'utf8'
+    );
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+      key: damoclesSaveSlot(2),
+      value
+    });
     for (const [command, response] of [
       ['get 92', 'took object 92'],
       ['save 1', 'saved slot 1'],
       ['load 1', 'restored slot 1'],
-      ['get 92', 'already carried']
+      ['get 92', 'already carried'],
+      ['load 2', 'restored slot 2']
     ] as const) {
       await input.fill(command);
       await input.press('Enter');
       await expect(page.locator('#console-log')).toContainText(response);
     }
+    await page.keyboard.press('`');
+    const frame = page.locator('#frame');
+    await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-5');
+    await page.keyboard.press('KeyL');
+    await expect(frame).toHaveAttribute('data-occupancy', '');
+    await page.keyboard.press('KeyB');
+    await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-5');
   }
 
   if (routePath.replace(/\/$/, '') === `${basePrefix}/dion`) {

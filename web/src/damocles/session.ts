@@ -936,7 +936,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private stepRefused = false;
   private frameAccumulator: number;
   /// The instance the player is aboard, or null on foot.
-  private occupied: string | null = null;
+  private get occupied(): string | null {
+    return this.residents.occupied;
+  }
   /// The craft Mover's words while aboard (ADR 0051), or null on foot.
   private craft: CraftState | null = null;
   /// The occupied slot, which indexes the craft table as `$7AB0` does.
@@ -977,12 +979,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// out this tick was set.
   private flashWord = 0;
   private flashWhite = false;
-  /// The occupied instance's Object Residence departure from before boarding, or undefined where
-  /// it had none and stood at its Catalogue residence. Leaving falls back to it where the leave
-  /// placement cannot be held. A Save does not carry it, so a session restored aboard falls back to
-  /// the Catalogue residence. Atlas Travel validates the destination Leave residence before
-  /// moving an occupied object, so authored travel never reaches this fallback.
-  private boardedFrom: Residence | undefined;
   private pose: Pose;
   /// Free Look's share of the Pose's pitch on foot (ADR 0059), an Extension. It is written into
   /// the Pose, so drawing and picking both see it, but no Save or Session Resume carries it. It
@@ -1197,8 +1193,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       restore?.script
     );
     this.headCommands = restore?.headCommands ?? initialHeadCommands();
-    this.occupied =
-      restore?.occupancy.kind === 'aboard' ? restore.occupancy.instance : null;
     this.angleBytes = new Map(
       restore?.angleBytes.map(item => [item.instance, item.byte]) ?? []
     );
@@ -4077,9 +4071,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   get occupancy(): DamoclesOccupancy {
-    return this.occupied === null
+    const instance = this.occupied;
+    return instance === null
       ? { kind: 'onFoot' }
-      : { instance: this.occupied, kind: 'aboard' };
+      : { instance, kind: 'aboard' };
   }
 
   /// On a Body, the craft's and the Pose's X and Z in the frame of the island nearest them
@@ -4591,6 +4586,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const turn = this.turnOf(index);
     const point = landingPoint(program.arithmetic, frame.space, body, turn);
     const surface = this.surfaceFor(bodyId);
+    this.residents.forgetDeparture();
     this.space = null;
     this.spaceEntry = null;
     this.enterSurface(surface);
@@ -4604,7 +4600,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.attachments = new Map();
     this.doorway = null;
     this.doorsMoving = false;
-    this.boardedFrom = undefined;
     // `$56488` binds the Body at the point before the support search reads its boxes.
     const over = inIslandFrame(
       { ...frame.craft, x: point.x, y: program.constants.landingY, z: point.z },
@@ -4819,16 +4814,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
     // `$054350`–`$0543BA`, in one step. The Carried Stack is unchanged: boarding does not
     // consume the Vehicle Key.
-    const previous = this.residenceFor(instance.id);
+    this.residents.board(instance.id);
     // Free Look does not come aboard: the seat takes the view's own pitch.
-    const from = this.residents.departure(instance.id);
-    this.residents.place(instance.id, {
-      kind: 'occupied',
-      placementClass: previous?.placementClass ?? instance.placementClass ?? 0
-    });
     this.recentreLook();
-    this.boardedFrom = from;
-    this.occupied = instance.id;
     // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
     // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
     // not ask for the restore on boarding, so it silences channel C instead when an alarm runs.
@@ -4883,16 +4871,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.bindAt(this.pose);
     const region = this.regionAt(this.pose);
     const placed = this.directResidence(this.pose, this.boundPlacement, region);
-    if (
+    // A structure placement the session cannot hold would lose the object.
+    // Use the departure remembered at Boarding instead.
+    this.residents.leave(
       placed.kind === 'structure' &&
-      !validStructureResidence(this.content.catalogue, placed)
-    ) {
-      // Authored: a structure placement the session cannot hold would lose the object, so it
-      // returns where boarding found it, however far it was driven.
-      this.residents.place(instance, this.boardedFrom);
-    } else {
-      this.residents.place(instance, placed);
-    }
+        !validStructureResidence(this.content.catalogue, placed)
+        ? undefined
+        : placed
+    );
     this.enterRegion(region);
     // The stop preset runs and roll and pitch are levelled ($0544C2-$0544CC). The instance angle
     // byte takes the yaw ÷ 4 ($0544FA).
@@ -4910,8 +4896,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.craftHeld = null;
     this.space = null;
     this.spaceEntry = null;
-    this.occupied = null;
-    this.boardedFrom = undefined;
     // On foot the session classifies afresh from the Pose, so the switch frame's cell goes too.
     this.switchedFrom = null;
     // `$0544DA`: on foot, the hazard evaluator runs.
@@ -5760,6 +5744,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         return decline('The occupied object cannot be left at this pin.');
       }
     }
+    this.residents.forgetDeparture();
     if (this.pose.body !== pose.body) {
       this.bodyTurn = this.turnOf(Number(pose.body.slice(5)));
       this.subStellar = null;
@@ -5787,7 +5772,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.doorway = null;
     this.ride = null;
     this.doorsMoving = false;
-    this.boardedFrom = undefined;
     this.intent = IDLE;
     if (rebinding) {
       // Atlas Travel binds the destination here rather than through `bindAt`, so it installs the
@@ -6203,6 +6187,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(body.slice(5)));
+    this.residents.forgetDeparture();
     this.enterSurface(surface);
     this.bodyTurn = turn;
     if (body !== this.pose.body) {
@@ -6217,7 +6202,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.doorway = null;
     this.ride = null;
     this.doorsMoving = false;
-    this.boardedFrom = undefined;
     this.craft = {
       ...this.craft!,
       x: position.x,
