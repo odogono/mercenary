@@ -308,3 +308,22 @@ for (const title of ['damocles-residents', 'dion-residents']) {
     );
   });
 }
+
+test('damocles-occupancy', async ({ page }) => {
+  const title = 'damocles-occupancy';
+  await page.goto('/e2e/ecs-benchmark.html?' + title);
+  const samples = await page.evaluate(async () => {
+    const bench = await window.benchmark;
+    if (!('occupancy' in bench)) {
+      throw new Error('Expected Occupancy commands');
+    }
+    return bench.occupancy();
+  });
+  process.stdout.write(
+    JSON.stringify({
+      boardMs: stats(samples.map(s => s.boardMs)),
+      leaveMs: stats(samples.map(s => s.leaveMs)),
+      title
+    }) + '\n'
+  );
+});

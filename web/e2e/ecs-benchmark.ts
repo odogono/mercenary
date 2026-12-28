@@ -8,7 +8,7 @@ import type { SaveSnapshot } from '../src/session/save.ts';
 import { FixedStepClock } from '../src/shell/clock.ts';
 import { createWalkabout, requiredSettings } from '../src/shell/session.ts';
 import type { PayloadDocument } from '../src/shell/title.ts';
-import { residentCommands } from './damocles-benchmark.ts';
+import { occupancyCommands, residentCommands } from './damocles-benchmark.ts';
 import { dionCommands } from './dion-benchmark.ts';
 import {
   combatWorkload,
@@ -153,6 +153,11 @@ const prepare = async () => {
   if (title === 'dion-residents') {
     const content = await dionTitle.load(read);
     return { commands: () => dionCommands(content) };
+  }
+  if (title === 'damocles-occupancy') {
+    const content = await damoclesTitle.load(read);
+    const text = await required('/test/fixtures/damocles-occupancy.save.json');
+    return { occupancy: () => occupancyCommands(content, text) };
   }
   if (title === 'damocles-residents') {
     const content = await damoclesTitle.load(read);

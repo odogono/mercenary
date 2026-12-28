@@ -32,6 +32,7 @@ import {
   parseDamoclesStrings,
   presentedText
 } from '../src/damocles/strings.ts';
+import { presentationIdentity } from '../src/damocles/title.ts';
 import {
   bearingFromYaw,
   erisSurfaceFrom,
@@ -59,14 +60,15 @@ let eye: number;
 
 beforeAll(async () => {
   const catalogue = await loadCatalogue();
-  const doc = readErisPresentation(await Bun.file('damocles/eris.json').json());
+  const source = await Bun.file('damocles/eris.json').text();
+  const doc = readErisPresentation(JSON.parse(source));
   content = {
     catalogue,
     doc,
     documents: await damoclesDocuments(),
     models: modelsOf(catalogue),
     poses: await arrivalPoses(),
-    presentationSha256: 'test',
+    presentationSha256: await presentationIdentity([source]),
     strings: parseDamoclesStrings(
       await Bun.file('../payload/damocles/strings.json').json()
     ),
@@ -429,6 +431,26 @@ describe("AUTHOR'S CHAIR in Authors House", () => {
     expect(session.snapshot.structure?.regionIndex).toBe(31);
   });
 
+  test('a failed Leave keeps the region boarded from on the chair', async () => {
+    const session = await inRegion(27);
+    try {
+      expect(session.board().kind).toBe('boarded');
+      const before = session.snapshot;
+      session.drainEffects();
+      const world = session['ecs'];
+      const flush = world.flush.bind(world);
+      world.flush = () => {
+        flush();
+        throw new Error('interrupted chair Leave');
+      };
+      expect(() => session.leave()).toThrow('interrupted chair Leave');
+      expect(session.snapshot).toEqual(before);
+      expect(session.drainEffects()).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  });
+
   test('selects nothing while seated, as the #1047 run did from selector 27', async () => {
     // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047": seated, the
     // original draws the surface scene, so the selection is over the Body's surface residents
@@ -700,7 +722,8 @@ describe('aboard', () => {
   });
 });
 
-const identity = () => damoclesSaveIdentity(content.catalogue, 'test');
+const identity = () =>
+  damoclesSaveIdentity(content.catalogue, content.presentationSha256);
 
 const aboardLimo = async (): Promise<DamoclesSession> => {
   const session = await beside(LIMO, [LIMO_KEY]);
@@ -2178,29 +2201,244 @@ describe('Free Look and Occupancy', () => {
   });
 });
 
-test.each(['Board', 'Leave'])(
-  '%s publishes no Occupancy transition when placement fails',
+const occupancyOf = (session: DamoclesSession) =>
+  session['ecs'].query({ with: ['occupancy', 'carriedStack'] })!.occupancy;
+
+const limoEntity = (session: DamoclesSession) =>
+  session['ecs'].query({
+    where: [['resident', 'instance', LIMO]],
+    with: ['resident']
+  })!;
+
+test('the pre-migration limo Save and Session Resume resolve Occupancy in each World', async () => {
+  const text = await Bun.file(
+    new URL('./fixtures/damocles-occupancy.save.json', import.meta.url)
+  ).text();
+  const saved = decoded(text);
+  const live = await aboardLimo();
+  const sessions = [live];
+  try {
+    expect(comparable(live.captureResume())).toEqual(comparable(saved));
+    sessions.push(
+      await DamoclesSession.create(content, saved, {
+        allocationOrder: 'reverse'
+      })
+    );
+    const { storage } = memoryStorage();
+    writeDamoclesResume(storage, identity(), live);
+    const resume = readDamoclesResume(storage, identity(), saveContent());
+    if (resume.kind !== 'restored') {
+      throw new Error(resume.kind);
+    }
+    sessions.push(await DamoclesSession.create(content, resume.snapshot));
+    expect(limoEntity(sessions[1]!).id).not.toBe(limoEntity(live).id);
+    for (const s of sessions) {
+      expect(occupancyOf(s).resident).toBe(limoEntity(s).id);
+      expect(s.snapshot.pose).toEqual(live.snapshot.pose);
+      expect(s.snapshot.craft).toEqual(live.snapshot.craft);
+      expect(comparable(s.captureResume())).toEqual(comparable(saved));
+      s.drainEffects();
+    }
+    for (const action of [
+      (s: DamoclesSession) => s.throttleKey(0x05),
+      (s: DamoclesSession) => passes(s, 12, { turn: 1 }),
+      (s: DamoclesSession) => s.leave(),
+      (s: DamoclesSession) => s.board()
+    ]) {
+      const outcomes = sessions.map(s => [
+        action(s),
+        s.drainEffects(),
+        comparable(s.captureResume())
+      ]);
+      expect(outcomes[1]).toEqual(outcomes[0]);
+      expect(outcomes[2]).toEqual(outcomes[0]);
+    }
+    for (const s of sessions) {
+      expect(s.occupancy).toEqual({ instance: LIMO, kind: 'aboard' });
+      expect(occupancyOf(s).boardedFrom).toMatchObject({ kind: 'surface' });
+    }
+  } finally {
+    await Promise.all(sessions.map(s => s.close()));
+  }
+});
+
+test.each(['board', 'leave'] as const)(
+  '%s rolls back both Occupancy and Residence after a failed flush',
   async action => {
     const session = await beside(LIMO, [LIMO_KEY]);
     try {
-      if (action === 'Leave') {
+      if (action === 'leave') {
         expect(session.board().kind).toBe('boarded');
       }
       const before = session.snapshot;
+      const { map, storage } = memoryStorage();
+      writeDamoclesResume(storage, identity(), session);
+      const good = [...map];
       session.drainEffects();
       const world = session['ecs'];
       const flush = world.flush.bind(world);
+      let proposed = false;
       world.flush = () => {
         flush();
-        throw new Error('placement failed');
+        const limo = limoEntity(session);
+        const where = limo.resident.where;
+        proposed =
+          action === 'board'
+            ? occupancyOf(session).resident === limo.id &&
+              where !== 'catalogue' &&
+              where.kind === 'occupied'
+            : occupancyOf(session).resident == null &&
+              where !== 'catalogue' &&
+              where.kind === 'surface';
+        throw new Error('interrupted seat change');
       };
-      expect(() =>
-        action === 'Board' ? session.board() : session.leave()
-      ).toThrow('placement failed');
+      expect(() => session[action]()).toThrow('interrupted seat change');
+      expect(proposed).toBeTrue();
       expect(session.snapshot).toEqual(before);
       expect(session.drainEffects()).toEqual([]);
+      expect(() => session.captureResume()).toThrow('Damocles session stopped');
+      expect(() => writeDamoclesResume(storage, identity(), session)).toThrow(
+        'Damocles session stopped'
+      );
+      expect([...map]).toEqual(good);
     } finally {
       await session.close();
     }
   }
 );
+
+test('Leave without a valid placement can only use the departure from this journey', async () => {
+  const live = await aboardLimo();
+  const sessions = [live];
+  try {
+    expect(live.leave().kind).toBe('left');
+    const departure = limoEntity(live).resident.where;
+    expect(departure).toMatchObject({ kind: 'surface' });
+    expect(live.board().kind).toBe('boarded');
+    const restored = await roundTrip(live);
+    sessions.push(restored);
+    for (const session of sessions) {
+      // Simulate a structure whose parent cannot be resolved in the Catalogue.
+      session['directResidence'] = () => ({
+        body: 'body-11',
+        insertionGroup: 1,
+        kind: 'structure',
+        level: 0,
+        parent: 'missing-structure',
+        placementClass: 0,
+        position: { x: 0, y: 0, z: 0 }
+      });
+      expect(session.leave().kind).toBe('left');
+      expect(session.occupancy.kind).toBe('onFoot');
+    }
+    expect(limoEntity(live).resident.where).toEqual(departure);
+    expect(limoEntity(restored).resident.where).toBe('catalogue');
+  } finally {
+    await Promise.all(sessions.map(s => s.close()));
+  }
+});
+
+test.each([
+  'same-Body Atlas Travel',
+  'cross-Body Atlas Travel',
+  'Body Landing',
+  'Transporter hop'
+] as const)(
+  '%s clears the previous departure while preserving the occupied Resident',
+  async travel => {
+    const eagle = 'object-slot-3';
+    const session =
+      travel === 'cross-Body Atlas Travel'
+        ? await beside(eagle, [pairedKey(eagle)])
+        : await onDion();
+    try {
+      if (travel === 'cross-Body Atlas Travel') {
+        expect(session.board().kind).toBe('boarded');
+      }
+      expect(session.leave().kind).toBe('left');
+      expect(session.board().kind).toBe('boarded');
+      const resident = occupancyOf(session).resident;
+      expect(resident).not.toBeNull();
+      expect(occupancyOf(session).boardedFrom).toMatchObject({
+        kind: 'surface'
+      });
+      if (travel === 'Body Landing') {
+        flyToLachesis(session);
+        expect(session.snapshot.pose.body).toBe('body-7');
+      } else if (travel === 'Transporter hop') {
+        // Enter the hop at the destination selector, with a surface Transporter.
+        expect(
+          catalogueResidence(content.catalogue, 'object-slot-72')?.kind
+        ).toBe('surface');
+        session['hopTo'](72);
+        expect(session.snapshot.pose.body).toBe('body-23');
+      } else {
+        expect(
+          session.travelToAtlas({ bodyId: 'body-4', x: 3281, z: 1321 }).kind
+        ).toBe('travelled');
+      }
+      expect(occupancyOf(session).resident).toBe(resident);
+      expect(occupancyOf(session).boardedFrom).toBe('catalogue');
+    } finally {
+      await session.close();
+    }
+  }
+);
+
+test('direct placement cannot create or overwrite Occupancy', async () => {
+  const session = await beside(LIMO, [LIMO_KEY]);
+  try {
+    const residents = session['residents'];
+    expect(() =>
+      residents.place(LIMO, { kind: 'occupied', placementClass: 0 })
+    ).toThrow('Occupancy');
+    expect(session.board().kind).toBe('boarded');
+    const before = session.captureResume();
+    expect(() => residents.place(LIMO)).toThrow('Occupancy');
+    expect(comparable(session.captureResume())).toEqual(comparable(before));
+  } finally {
+    await session.close();
+  }
+});
+
+test('Boarding rejects a removed Resident', async () => {
+  const session = await beside(LIMO, [LIMO_KEY]);
+  try {
+    const residents = session['residents'];
+    residents.remove([LIMO]);
+    expect(() => residents.board(LIMO)).toThrow('Invalid Damocles Boarding');
+    expect(occupancyOf(session).resident).toBeNull();
+  } finally {
+    await session.close();
+  }
+});
+
+test('a failed hard landing ejection keeps the seat and emits no blast', async () => {
+  const eagle = 'object-slot-3';
+  const session = await beside(eagle, [pairedKey(eagle)]);
+  try {
+    expect(session.board().kind).toBe('boarded');
+    session.throttleKey(0x05);
+    passes(session, 30);
+    passes(session, 20, { pitch: 1 });
+    passes(session, 40);
+    session.drainEffects();
+    const world = session['ecs'];
+    const flush = world.flush.bind(world);
+    world.flush = () => {
+      flush();
+      if (occupancyOf(session).resident == null) {
+        throw new Error('interrupted ejection');
+      }
+      return world;
+    };
+    expect(() => {
+      passes(session, 40, { pitch: -1 });
+      passes(session, 60);
+    }).toThrow('interrupted ejection');
+    expect(session.occupancy).toEqual({ instance: eagle, kind: 'aboard' });
+    expect(session.drainEffects()).toEqual([]);
+  } finally {
+    await session.close();
+  }
+});

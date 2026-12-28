@@ -34,6 +34,16 @@ const resident = defineComponent({
   id: 'resident',
   schema: { instance: s.string(), where: s.json<Residence | 'catalogue'>() }
 });
+/// Aboard, the reference names the Resident whose Residence is occupied.
+/// The fallback for an invalid Leave is local to this journey. Saves retain
+/// only the stable instance ID, so a restored seat falls back to the Catalogue.
+const occupancy = defineComponent({
+  id: 'occupancy',
+  schema: {
+    boardedFrom: s.json<PlacedResidence | 'catalogue'>(),
+    resident: s.entityId()
+  }
+});
 const inventory = defineComponent({
   id: 'inventory',
   schema: {
@@ -53,7 +63,7 @@ const changes = defineComponent({
 });
 
 export const openDamoclesWorld = () =>
-  createWorld([resident, carriedStack, inventory, changes]);
+  createWorld([resident, occupancy, carriedStack, inventory, changes]);
 export type DamoclesWorld = Awaited<ReturnType<typeof openDamoclesWorld>>;
 type Entity = ReturnType<DamoclesWorld['create']>;
 type Row = Pick<Entity, 'id' | 'resident'>;
@@ -76,6 +86,7 @@ const history = (bytes: StackBytes, held: number, stored: number) => {
 
 export class DamoclesResidents {
   private readonly index = new ResidentIndex<string, Row>();
+  private readonly session: Entity;
   private readonly stack: Entity['carriedStack'];
   private readonly inventory: Entity['inventory'];
   private readonly changes: Entity['changes'];
@@ -136,8 +147,15 @@ export class DamoclesResidents {
         warning: saved?.pendingBriefcaseDrop
           ? immutable(saved.pendingBriefcaseDrop.residence)
           : false
+      },
+      occupancy: {
+        boardedFrom: 'catalogue',
+        ...(saved?.occupancy.kind === 'aboard'
+          ? { resident: this.ref(saved.occupancy.instance) }
+          : {})
       }
     });
+    this.session = session;
     this.stack = session.carriedStack;
     this.inventory = session.inventory;
     this.changes = session.changes;
@@ -155,6 +173,57 @@ export class DamoclesResidents {
   private readonly ref = (key: string) => this.index.require(key).id;
   private readonly key = (id: number) =>
     this.index.resolve(id).resident.instance;
+
+  get occupied(): string | null {
+    return this.state.access(() => {
+      const id = this.session.occupancy.resident;
+      return id == null ? null : this.key(id);
+    });
+  }
+
+  board(key: string) {
+    this.commit(() => {
+      const from = this.index.require(key).resident.where;
+      if (
+        this.occupied !== null ||
+        this.isStored(key) ||
+        this.isRemoved(key) ||
+        (from !== 'catalogue' &&
+          (from.kind === 'carried' || from.kind === 'occupied'))
+      ) {
+        throw new Error('Invalid Damocles Boarding');
+      }
+      const placementClass =
+        from === 'catalogue' ? this.placementClass(key) : from.placementClass;
+      this.write(key, { kind: 'occupied', placementClass });
+      this.session.occupancy = { boardedFrom: from, resident: this.ref(key) };
+    });
+  }
+
+  leave(placement: PlacedResidence | undefined) {
+    this.commit(() => {
+      const key = this.occupied;
+      if (key === null) {
+        throw new Error('Cannot Leave on foot');
+      }
+      const where = placement ?? this.session.occupancy.boardedFrom;
+      this.write(key, where === 'catalogue' ? undefined : where);
+      this.session.occupancy = { boardedFrom: 'catalogue' };
+    });
+  }
+
+  /// Body Landing, Atlas Travel and Transporter hops clear the old departure.
+  forgetDeparture() {
+    if (
+      this.state.access(
+        () => this.session.occupancy.boardedFrom !== 'catalogue'
+      )
+    ) {
+      this.commit(() => {
+        this.session.occupancy.boardedFrom = 'catalogue';
+      });
+    }
+  }
 
   get carried() {
     return this.state.access(() => this.stack.members.map(this.key));
@@ -245,6 +314,9 @@ export class DamoclesResidents {
   }
 
   place(key: string, where?: Residence) {
+    if (where?.kind === 'occupied' || key === this.occupied) {
+      throw new Error('Direct placement cannot change Occupancy');
+    }
     if (
       where?.kind === 'carried' ||
       this.carried.includes(key) ||
