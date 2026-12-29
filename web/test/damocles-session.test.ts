@@ -540,6 +540,10 @@ test('a failed walking flush publishes no turn, Free Look, contact or sound', as
     };
     expect(() => session.advance(1 / 30)).toThrow('interrupted walk');
     expect(proposed).toBeTrue();
+    world.flush = flush;
+    expect(() => session.teleportToCell(3, 4)).toThrow(
+      'Damocles session stopped'
+    );
     expect(session.snapshot).toEqual(before);
     expect(motionOf(session).refused).toBeFalse();
     expect(session.drainEffects()).toEqual([]);

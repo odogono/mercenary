@@ -1175,7 +1175,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         // A built start can seat the player without supplying craft words.
         this.boardCraft(
           this.occupied,
-          this.seat(this.pose, this.yawFrom(this.pose)),
+          this.seatedCraft(this.pose, this.yawFrom(this.pose)),
           0
         );
       } else {
@@ -4095,7 +4095,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// plus the eye, `yaw` (boarding's is the instance angle byte × 4), and the stop preset. Pitch
   /// and roll are not written, so they are the on-foot view's, and the frame's sines are still
   /// the on-foot attitude's. On foot the player is always in ground contact.
-  private seat(at: Pose, yaw: number): CraftState {
+  private seatedCraft(at: Pose, yaw: number): CraftState {
     const orientation = this.content.doc.orientation;
     const units = orientation.yawUnitsPerTurn;
     const footYaw = this.yawFrom(at);
@@ -4103,7 +4103,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       Math.round(orientation.pitchLevel - (at.pitch / (2 * Math.PI)) * units) &
       (units - 1);
     const zero = this.craftProgram?.constants.zero ?? 0xff_00_10_00;
-    const craft: CraftState = {
+    return {
       contact: 0x3f,
       panelSpeed: 0,
       pitch: footPitch,
@@ -4120,7 +4120,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       yaw,
       z: Math.round(at.position.z)
     };
-    return craft;
   }
 
   /// The craft words a Save carried aboard, at the saved Pose's position, or in space at the
@@ -4807,7 +4806,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // The instance angle byte, 256 a turn, becomes the yaw word, 1024 a turn, with no model
     // bias ($054390). The craft words take the seat; pitch is not written, so the view keeps
     // the on-foot pitch.
-    const craft = this.seat(
+    const craft = this.seatedCraft(
       {
         ...this.player.level,
         position: {
@@ -5731,7 +5730,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const occupied = this.occupied;
     const craft =
       occupied !== null && this.craft !== null
-        ? this.seat(pose, this.craft.yaw)
+        ? this.seatedCraft(pose, this.craft.yaw)
         : null;
     this.residents.commit(() => {
       this.residents.forgetDeparture();
@@ -5779,6 +5778,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Land at an Eris cell's centre, keeping heading and the walk eye height.
   teleportToCell(x: number, z: number): void {
+    this.ensureRunning();
     // Authored, as the Body switch is: aboard, the occupied object is resident nowhere (#407).
     if (this.occupied !== null) {
       throw new Error('the player is aboard; leave first');
