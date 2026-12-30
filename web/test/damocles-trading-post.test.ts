@@ -562,7 +562,8 @@ describe('a Damocles Trading Post', () => {
       walkToNode(restored, TRADING_ROOM);
       expect(words(restored).quote).toBe(clipboardBase * 12);
     },
-    WALKS
+    // Walk back into the Trading Room both before saving and after loading.
+    2 * WALKS
   );
 });
 

@@ -12,7 +12,7 @@ Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/is
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. Damocles has [Boarding and Occupancy](#damocles-boarding-and-occupancy). | Next, [Damocles player pose and walking](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. Damocles has [Boarding and Occupancy](#damocles-boarding-and-occupancy) and [player pose and walking](#damocles-player-pose-and-walking). | Next, [Damocles vehicle controls and flight](ecs-phase-2-assessment.md#phase-3-sequence). |
 | 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
@@ -248,6 +248,41 @@ Five alternating pairs ran against `256d7d4d` on the same Apple M5 with Bun 1.4.
 | Retained JS heap after 50 replacements, MB | 17.746 | 17.758 |
 
 No paired simulation or snapshot median rose by more than 10%. The slowest measured Step with Occupancy took 1.1 ms.
+
+## Damocles player pose and walking
+
+The [Damocles player](../../web/src/damocles/player.ts) stores the immutable Pose on the session entity alongside the run toggle, on-foot pass phase, Free Look and the last step refusal. The [Gameplay Session](../../web/src/damocles/session.ts) still owns the shared VBL clock. In the central half of the cell it binds the proposed position and clamps it against the structure. At a cell boundary it changes the binding after the Pose commits. The player commits the accepted Pose, look offset and contact edge together. Doors measure the proposed position. The thud plays after the VBL work, once as contact starts.
+
+Boarding and Leave commit the Pose with Occupancy and Object Residence. Atlas Travel, Transporter hops aboard and Body Landing commit the new Pose with the cleared departure. A lift arrival sets height and pitch together. The craft Mover still supplies the seated view. Save and Session Resume keep the run toggle, pass phase and the Pose without Free Look or bank. The craft words supply the bank on restoration. Wall contact starts afresh.
+
+The [Spaceport Save](../../web/test/fixtures/damocles-walking.save.json) comes from `549b885c`. Start at local X 1400 and Z −820 with the door open 90 units, toggle running and apply forward walking input for 25 ms. The door is one unit short of fully open, one foot tick has elapsed and a quarter VBL remains. The [session tests](../../web/test/damocles-session.test.ts) compare uninterrupted play, Load with reversed entity allocation and Session Resume. At 60 Hz the player enters the doorway on Step 4 and reaches the interior on Step 8. A failed walking flush preserves the old view and last good Resume. The [Boarding tests](../../web/test/damocles-boarding.test.ts) interrupt Boarding with Free Look held and Atlas Travel with a departure to clear.
+
+Temporary comparisons against the same revision matched 510 walking and 162 seated checkpoints. They compared snapshots excluding static surface data, ordered effects, comparable Save state and command results. The routes covered turning, facade and window contact, door approach and retreat, Free Look, restoration, Boarding refusals, driving, takeoff, landing, Leave, reboarding and a flight from DION to LACHESIS.
+
+All 1,294 Damocles and Atlas unit tests, 38 development browser tests and 15 Published Site tests passed. The [browser check](../../web/e2e/ecs-delivery-check.ts) loads the Spaceport Save, walks through the doorway and turns under both base paths.
+
+On almere, 46 of 47 playthroughs passed together. The Unbroken Run again reached Snow Island on foot with no Sorting Office bound at step 2.2. The browser trace shows successful responses for both `structure-01dab2` and `interior-02d47e` before the landing. Whether the session installed them remains unknown. The suite started before the final lift, cell-edge and read optimisations. The isolated Unbroken Run on the final code passed all 23 steps through destruction of ICARUS. With that retry, all 45 chapters matched the [Gap Ledger](../research/damocles-solution-playthrough-ledger.json) on all 123 ordered Step IDs and outcomes with no page errors.
+
+### Damocles walking measurements
+
+The first five pairs against `549b885c` showed a 25% increase in walking time and 19% in snapshot time. Selection and drawing read the same Pose from the World for every Resident. Reading the Body and eye position once per scan removed most of that cost without keeping a second copy of the Pose.
+
+The table reports medians over five final alternating pairs on an Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34. The [simulation benchmark](../../web/e2e/ecs-benchmark.ts) walks and turns at 60 Hz.
+
+| Work | Before | With player motion |
+| --- | ---: | ---: |
+| Walk and turn Step, ms | 0.24667 | 0.25833 |
+| Snapshot read, ms | 0.23828 | 0.23591 |
+| Board, ms | 0.18125 | 0.18125 |
+| Leave, ms | 0.00625 | 0.00625 |
+| Save restoration, ms | 10.78 | 10.68 |
+| Browser ready, ms | 246.6 | 247.3 |
+| New Game, ms | 12.0 | 12.1 |
+| Load, ms | 16.6 | 16.6 |
+| Frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 17.751 | 17.756 |
+
+Walking rose by 4.7% overall. No paired median for walking or snapshot reads rose by more than 10%. The slowest measured Step took 0.5 ms. Heap growth over the 30 simulation batches rose from 149 KB to 169 KB. The replacement benchmark retained about 5 KB more after 50 replacements.
 
 ## NorthTalk adapter work
 

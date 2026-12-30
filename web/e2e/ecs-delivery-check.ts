@@ -278,14 +278,19 @@ export const verifyEcsBrowserDelivery = async (
     await page.locator('#arrival-skip').click();
     await page.keyboard.press('`');
     const input = page.locator('#console-input');
-    const value = await readFile(
-      new URL('../test/fixtures/damocles-occupancy.save.json', import.meta.url),
-      'utf8'
-    );
-    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
-      key: damoclesSaveSlot(2),
-      value
-    });
+    for (const [slot, name] of [
+      [2, 'occupancy'],
+      [3, 'walking']
+    ] as const) {
+      const value = await readFile(
+        new URL(`../test/fixtures/damocles-${name}.save.json`, import.meta.url),
+        'utf8'
+      );
+      await page.evaluate(
+        ({ key, value }) => localStorage.setItem(key, value),
+        { key: damoclesSaveSlot(slot), value }
+      );
+    }
     for (const [command, response] of [
       ['get 92', 'took object 92'],
       ['save 1', 'saved slot 1'],
@@ -304,6 +309,33 @@ export const verifyEcsBrowserDelivery = async (
     await expect(frame).toHaveAttribute('data-occupancy', '');
     await page.keyboard.press('KeyB');
     await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-5');
+    // Resume just outside the Spaceport with one unit of door travel left.
+    await page.keyboard.press('`');
+    await input.fill('load 3');
+    await input.press('Enter');
+    await expect(page.locator('#console-log')).toContainText('restored slot 3');
+    await page.keyboard.press('`');
+    await expect(frame).toHaveAttribute('data-occupancy', '');
+    await expect(frame).toHaveAttribute(
+      'data-structure-instance',
+      'eris-surface-87'
+    );
+    await expect(frame).toHaveAttribute('data-region', '2');
+    await page.keyboard.down('ArrowUp');
+    try {
+      await expect(frame).toHaveAttribute('data-region', '0');
+    } finally {
+      await page.keyboard.up('ArrowUp');
+    }
+    const heading = await frame.getAttribute('data-heading');
+    await page.keyboard.down('ArrowRight');
+    try {
+      await expect
+        .poll(() => frame.getAttribute('data-heading'))
+        .not.toBe(heading);
+    } finally {
+      await page.keyboard.up('ArrowRight');
+    }
   }
 
   if (routePath.replace(/\/$/, '') === `${basePrefix}/dion`) {

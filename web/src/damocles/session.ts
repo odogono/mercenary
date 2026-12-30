@@ -35,19 +35,14 @@ import {
 } from '../craft/space.ts';
 import type { FormClock } from '../enhanced/forms.ts';
 import type { PassPhase } from '../enhanced/interpolation.ts';
-import {
-  IDLE,
-  MAXIMUM_STEP,
-  freeLook,
-  type Intent
-} from '../gameCore/index.ts';
+import { IDLE, MAXIMUM_STEP, type Intent } from '../gameCore/index.ts';
 import {
   BASE_STACK_CAPACITY,
   takeRefusal
 } from '../interaction/carriedStack.ts';
 import { switchValue } from '../interaction/headCommands.ts';
 import type { HeadCommand } from '../interaction/index.ts';
-import { walk, type WalkRules } from '../onFoot/index.ts';
+import type { WalkRules } from '../onFoot/index.ts';
 import type { Vector3 } from '../orientation/index.ts';
 import { reportWorldCleanupFailure } from '../session/cleanup.ts';
 import { GameplayState } from '../session/gameplayWorld.ts';
@@ -188,6 +183,7 @@ import {
   type SystemMessageId
 } from './messages.ts';
 import { continuousBodySteps } from './panel.ts';
+import { inFrame } from './player.ts';
 import {
   poseOfArrival,
   resolvePose,
@@ -475,11 +471,6 @@ export type DamoclesOccupancy = DamoclesSaveOccupancy;
 const BOARD_REACH = 1024;
 
 const decline = (reason: string) => ({ kind: 'declined' as const, reason });
-/// A Pose with its X and Z in the frame of the island nearest it (ADR 0095).
-const inFrame = (pose: Pose, surface: ErisSurface): Pose => {
-  const position = inIslandFrame(pose.position, surface);
-  return position === pose.position ? pose : { ...pose, position };
-};
 const wrap = (coordinate: number) =>
   coordinate >= 0
     ? coordinate % SURFACE_CELLS
@@ -931,9 +922,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// `$7A8C`, the unravelling's cursor as a Body index: DAMOCLES first, and -1 once past DIALIS.
   private unravelCursor = COMET_BODY;
   private effects: Effect[] = [];
-  /// `$5A647`: whether the clamp refused a step in the last frame, which the next frame's
-  /// `$5A646` is compared with.
-  private stepRefused = false;
   private frameAccumulator: number;
   /// The instance the player is aboard, or null on foot.
   private get occupied(): string | null {
@@ -948,12 +936,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// Craft passes run since the session opened: which pass the Enhanced view is drawing
   /// toward (ADR 0078). Only the view reads it, and a Save does not carry it.
   private craftPasses = 0;
-  /// On foot, ticks since the last main-loop pass; one runs on every
-  /// `time.ticksPerPassOnFoot`-th, and all it steps is the noise pointer (ADR 0054).
-  private footTicks = 0;
-  /// `$7B3A`: the run toggle, which the run key latches and the run lamp shows. The Control
-  /// Profile reads it into the Movement Intent, so a Save carries it rather than the page.
-  private runMode = false;
   /// Why the craft stands still with no rule to run, or null while the Mover runs.
   private craftHeld: DamoclesCraftSnapshot['held'] = null;
   /// The space words while in space (occupancy 2), or null on a Body.
@@ -979,14 +961,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// out this tick was set.
   private flashWord = 0;
   private flashWhite = false;
-  private pose: Pose;
-  /// Free Look's share of the Pose's pitch on foot (ADR 0059), an Extension. It is written into
-  /// the Pose, so drawing and picking both see it, but no Save or Session Resume carries it. It
-  /// is taken out again on boarding, on leaving, on a Body or Floor change, and when the player
-  /// recentres the view or turns Extended Controls off.
-  private freeLookPitch = 0;
-  /// The Pose's own pitch while Free Look tilts it, so levelling gives back exactly that.
-  private levelPitch = 0;
+  private get player() {
+    return this.residents.player;
+  }
+  private get pose(): Pose {
+    return this.player.pose;
+  }
   private regionIndex: number | null = null;
   /// `$7882`: the Transporter slot the player stood in at the last frame, or 0 (#998).
   private standingIn = 0;
@@ -1114,12 +1094,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       this.spaceMemory = { ...restore.spaceMemory };
     }
     const opening = restore?.pose ?? startPose(content.doc);
-    this.pose = {
-      body: opening.body,
-      heading: opening.heading,
-      pitch: opening.pitch,
-      position: { ...opening.position }
-    };
     this.elapsed = restore?.elapsed ?? handoverElapsed(content.doc.time);
     this.destroyedBodies = [...(restore?.destroyedBodies ?? [])];
     this.blastCentre = restore?.blastCentre ?? null;
@@ -1156,6 +1130,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.residents = new DamoclesResidents(
       state,
       content.catalogue,
+      opening,
       restore,
       options.allocationOrder
     );
@@ -1166,8 +1141,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.formClock = formClock;
     this.tradingPost = restore?.tradingPost ?? NEW_GAME_TRADING_POST;
     this.scrollCounter = restore?.scrollCounter ?? 0;
-    this.footTicks = restore?.footTicks ?? 0;
-    this.runMode = restore?.running ?? false;
     const session = this;
 
     this.story = scripting.create(
@@ -1200,14 +1173,19 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       const saved = restore?.craft ?? null;
       if (saved === null) {
         // A built start can seat the player without supplying craft words.
-        this.seat(this.occupied, this.pose, this.yawFrom(this.pose));
+        this.boardCraft(
+          this.occupied,
+          this.seatedCraft(this.pose, this.yawFrom(this.pose)),
+          0
+        );
       } else {
         this.resumeCraft(this.occupied, saved);
       }
-      this.pose =
+      this.player.move(
         this.space === null
           ? this.poseFromCraft(this.craft!)
-          : this.spacePose(this.craft!);
+          : this.spacePose(this.craft!)
+      );
     }
     // A restore may name a Body other than the document's, so the surface is anchored from the
     // Pose before anything binds against it.
@@ -1988,7 +1966,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   private worldPosition(
     instanceId: string,
-    residence: Residence
+    residence: Residence,
+    body: string
   ): {
     readonly x: number;
     readonly y: number;
@@ -1998,10 +1977,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       return null;
     }
     if (residence.kind === 'surface') {
-      return residence.body === this.pose.body ? residence.position : null;
+      return residence.body === body ? residence.position : null;
     }
     if (
-      residence.body !== this.pose.body ||
+      residence.body !== body ||
       residence.parent !== this.boundPlacement?.id ||
       residence.level !== this.floor ||
       this.regionIndex === null
@@ -2058,6 +2037,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     // surface residents, never a structure's. Seated on the AUTHOR'S CHAIR it named slot 6, out
     // of reach, with the house's objects still in the room list (#1077,
     // docs/research/damocles-endgame.md, "Boarding the AUTHOR'S CHAIR, for #1047").
+    const { body } = this.pose;
     const aboard = this.occupancy.kind === 'aboard';
     for (const placement of this.surface.placements) {
       if (placement.kind !== 'object' || seen.has(placement.id)) {
@@ -2072,7 +2052,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       ) {
         continue;
       }
-      const position = this.worldPosition(placement.id, residence);
+      const position = this.worldPosition(placement.id, residence, body);
       if (position !== null) {
         candidates.push({ id: placement.id, position });
         seen.add(placement.id);
@@ -2122,13 +2102,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
           };
         }
       | undefined;
+    const { position } = this.pose;
     for (const candidate of this.candidates()) {
       if (candidate.id === 'object-slot-74' || candidate.id === exclude) {
         continue;
       }
-      const dx = candidate.position.x - this.pose.position.x;
-      const dy = candidate.position.y - this.pose.position.y;
-      const dz = candidate.position.z - this.pose.position.z;
+      const dx = candidate.position.x - position.x;
+      const dy = candidate.position.y - position.y;
+      const dz = candidate.position.z - position.z;
       const distance = Math.hypot(dx, dy, dz);
       if (
         distance < maximum &&
@@ -2152,6 +2133,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   }
 
   private visibleResidents(): readonly ErisPlacement[] {
+    // Every Resident in this scan sees the same committed Body.
+    const { body } = this.pose;
     const residents: ErisPlacement[] = [];
     const region =
       this.regionIndex === null
@@ -2163,7 +2146,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     for (const instance of this.content.catalogue.instances) {
       const departure = this.residents.departure(instance.id);
       // In VOID a carried object is drawn on its Floor of the INVENTORY or BRIEFCASE room.
-      const residence = this.drawnResidence(instance.id);
+      const residence = this.drawnResidence(instance.id, body);
       if (
         residence === undefined ||
         residence.kind === 'carried' ||
@@ -2172,7 +2155,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       ) {
         continue;
       }
-      const position = this.worldPosition(instance.id, residence);
+      const position = this.worldPosition(instance.id, residence, body);
       if (position === null) {
         continue;
       }
@@ -3835,50 +3818,51 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       // Aboard, the craft Mover moves the Pose once a pass, on the frame clock below. From a zap
       // on, the main loop is blocked in the noise loop and then the death loop, so nothing moves.
       const aboard = this.occupied !== null;
-      const frozen = this.death !== null;
+      const walking = !aboard && this.death === null;
       const moved =
-        aboard || frozen || this.hopBinding()
-          ? this.pose
-          : inFrame(
-              walk(this.pose, this.intent, step, this.rules),
-              this.surface
-            );
-      this.bindAt(moved);
-      const placement = this.boundPlacement;
-      // `$059520` clears `$5A646` every frame, and only the clamp raises it.
-      let refused = false;
-      let reselected = false;
-      // Aboard there is no step to clamp: `$0590AE` refuses a craft instead.
-      if (!aboard && !frozen) {
-        if (
-          placement !== null &&
-          insideCentralCellHalf(moved.position, this.surface.grid)
-        ) {
-          const clamped = clampStructureStep(
-            placement,
-            this.pose,
-            moved,
-            this.negateModelZ,
-            this.latchFor,
-            this.regionIndex,
-            this.ride !== null
-          );
-          this.pose = clamped.pose;
-          refused = clamped.refused;
-          // `$05A35C`: the region is not reselected while a ride is pending.
-          if (this.ride === null) {
-            this.enterRegion(clamped.regionIndex);
-          }
-          // `$05A6EC` walks the table after the region walk even where it selected nothing, as
-          // against a lift car's wall during a ride.
-          reselected = clamped.reselected;
-        } else {
-          this.pose = moved;
-          this.regionIndex = null;
-        }
-        this.look(step);
+        walking && !this.hopBinding()
+          ? this.player.approach(this.intent, step, this.rules, this.surface)
+          : this.pose;
+      // A walking step crosses a cell boundary outside the central half.
+      // No clamp runs there, so leave the previous binding intact until the
+      // player's write succeeds. A pending landing can bind inside the cell.
+      const central = insideCentralCellHalf(moved.position, this.surface.grid);
+      if (central) {
+        this.bindAt(moved);
       }
-      this.story.moved(reselected);
+      const placement = this.boundPlacement;
+      const clamp =
+        walking && central && placement !== null
+          ? clampStructureStep(
+              placement,
+              this.pose,
+              moved,
+              this.negateModelZ,
+              this.latchFor,
+              this.regionIndex,
+              this.ride !== null
+            )
+          : undefined;
+      // `$059520` clears the refusal each frame. Only the clamp raises it.
+      const thud = this.player.step(
+        clamp?.pose ?? moved,
+        walking ? this.intent.look : 0,
+        step,
+        clamp?.refused ?? false
+      );
+      if (!central) {
+        this.bindAt(moved);
+      }
+      if (walking) {
+        if (!clamp) {
+          this.regionIndex = null;
+        } else if (this.ride === null) {
+          // `$05A35C` keeps the selected region while a ride is pending.
+          this.enterRegion(clamp.regionIndex);
+        }
+      }
+      // `$05A6EC` also runs when the region walk selected nothing.
+      this.story.moved(clamp?.reselected ?? false);
       if (this.death === null) {
         this.elapsed += step;
         this.tickCountdown();
@@ -3918,7 +3902,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
           this.moveAttachments(aboard ? this.pose.position : moved.position)
         );
       }
-      this.askForThud(refused);
+      if (thud) {
+        this.effects.push({ cue: 'thud', type: 'sound-request' });
+      }
       if (this.death === null) {
         this.stepTransporter();
       }
@@ -3956,7 +3942,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         this.pool === null
           ? null
           : { dead: this.death !== null, pool: this.pool },
-      footTicks: this.footTicks,
+      footTicks: this.player.footTicks,
       formClock: { ...this.formClock, vbls: this.vbls },
       frameAccumulator: this.frameAccumulator,
       headCommands: this.headCommands,
@@ -3973,12 +3959,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       pose: {
         body: pose.body,
         heading: pose.heading,
-        pitch: this.freeLookPitch === 0 ? pose.pitch : this.levelPitch,
+        pitch: this.player.level.pitch,
         position: pose.position
       },
       removedResidents: [...this.residents.removed],
       residence: this.residents.departures,
-      running: this.runMode,
+      running: this.player.running,
       safeGate: this.safeGate,
       script: this.story.capture(),
       scrollCounter: this.scrollCounter,
@@ -4086,7 +4072,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (this.craft !== null) {
       this.craft = inIslandFrame(this.craft, this.surface);
     }
-    this.pose = inFrame(this.pose, this.surface);
+    this.player.move(inFrame(this.pose, this.surface));
   }
 
   /// The Pose the craft words draw: the attitude words as the Camera's turns (ADR 0051 decision
@@ -4109,7 +4095,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// plus the eye, `yaw` (boarding's is the instance angle byte × 4), and the stop preset. Pitch
   /// and roll are not written, so they are the on-foot view's, and the frame's sines are still
   /// the on-foot attitude's. On foot the player is always in ground contact.
-  private seat(instance: string, at: Pose, yaw: number): void {
+  private seatedCraft(at: Pose, yaw: number): CraftState {
     const orientation = this.content.doc.orientation;
     const units = orientation.yawUnitsPerTurn;
     const footYaw = this.yawFrom(at);
@@ -4117,7 +4103,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       Math.round(orientation.pitchLevel - (at.pitch / (2 * Math.PI)) * units) &
       (units - 1);
     const zero = this.craftProgram?.constants.zero ?? 0xff_00_10_00;
-    const craft: CraftState = {
+    return {
       contact: 0x3f,
       panelSpeed: 0,
       pitch: footPitch,
@@ -4134,7 +4120,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       yaw,
       z: Math.round(at.position.z)
     };
-    this.boardCraft(instance, craft, 0);
   }
 
   /// The craft words a Save carried aboard, at the saved Pose's position, or in space at the
@@ -4213,10 +4198,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       );
     }
     const entered = enterSpace(program, craft, this.spaceMemory, body);
-    this.spaceEntry = { ...this.poseFromCraft(craft).position };
+    const entry = this.poseFromCraft(craft).position;
+    this.player.move({ ...this.poseFromCraft(entered.craft), position: entry });
+    this.spaceEntry = entry;
     this.space = entered.space;
     this.craft = entered.craft;
-    this.pose = this.spacePose(entered.craft);
   }
 
   /// The craft block's entry for the Body the Pose names.
@@ -4299,8 +4285,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// The bound structure's support and wall boxes as the cell bind leaves them at `$CB88`.
   /// A cell with no structure binds Building detail 1, which holds none.
-  private boundBoxes(): BoundBoxes {
-    const placement = this.boundPlacement;
+  private boundBoxes(placement = this.boundPlacement): BoundBoxes {
     const selection = placement?.selection;
     if (placement === null || selection === undefined) {
       return NO_BOXES;
@@ -4325,12 +4310,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// One tick on foot: every `ticksPerPassOnFoot`-th is a main-loop pass, whose join `$05948C`
   /// steps the noise pointer (ADR 0054). The on-foot rules themselves run per tick (ADR 0049).
   private tickFoot(): void {
-    this.footTicks += 1;
-    if (this.footTicks < this.content.doc.time.ticksPerPassOnFoot) {
-      return;
+    if (this.player.tick(this.content.doc.time.ticksPerPassOnFoot)) {
+      this.mainLoopPass();
     }
-    this.footTicks = 0;
-    this.mainLoopPass();
   }
 
   /// One tick aboard: every `ticksPerPass`-th runs a frame of the craft Mover (ADR 0051).
@@ -4366,8 +4348,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       this.stick(),
       this.boundBoxes()
     );
-    this.craft = inIslandFrame(frame.state, this.surface);
-    this.pose = this.poseFromCraft(this.craft);
+    const next = inIslandFrame(frame.state, this.surface);
+    this.player.move(this.poseFromCraft(next));
+    this.craft = next;
     if (frame.outcome === 'space') {
       this.switchedFrom = null;
     } else {
@@ -4413,6 +4396,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       this.stick(),
       this.scannedBodies()
     );
+    this.player.move(this.spacePose(frame.craft));
     this.craft = frame.craft;
     this.space = frame.space;
     this.spaceMemory = {
@@ -4420,7 +4404,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       pitchRate: frame.space.pitchRate,
       range: frame.space.range
     };
-    this.pose = this.spacePose(frame.craft);
     // `$059906`: the space path runs the launcher and the stepper, but not the attack routine,
     // before `$059928` raises an arrival.
     this.runPool(false, true);
@@ -4586,7 +4569,21 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const turn = this.turnOf(index);
     const point = landingPoint(program.arithmetic, frame.space, body, turn);
     const surface = this.surfaceFor(bodyId);
-    this.residents.forgetDeparture();
+    // `$56488` binds the Body at the point before the support search reads its boxes.
+    const over = inIslandFrame(
+      { ...frame.craft, x: point.x, y: program.constants.landingY, z: point.z },
+      surface
+    );
+    const ground = structureInCell(surface, over) ?? null;
+    const landed = inIslandFrame(
+      land(program, frame.craft, point, this.boundBoxes(ground)),
+      surface
+    );
+    this.residents.commit(() => {
+      this.residents.forgetDeparture();
+      this.player.move({ ...this.poseFromCraft(landed), body: bodyId });
+    });
+    this.craft = landed;
     this.space = null;
     this.spaceEntry = null;
     this.enterSurface(surface);
@@ -4600,18 +4597,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.attachments = new Map();
     this.doorway = null;
     this.doorsMoving = false;
-    // `$56488` binds the Body at the point before the support search reads its boxes.
-    const over = inIslandFrame(
-      { ...frame.craft, x: point.x, y: program.constants.landingY, z: point.z },
-      surface
-    );
-    this.pose = { ...this.poseFromCraft(over), body: bodyId };
     this.bindAt(this.pose);
-    this.craft = inIslandFrame(
-      land(program, frame.craft, point, this.boundBoxes()),
-      surface
-    );
-    this.pose = this.poseFromCraft(this.craft);
     this.regionIndex = this.regionAt(this.pose);
     this.readBody();
     this.story.landed(offset / 4);
@@ -4817,23 +4803,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
     // `$054350`–`$0543BA`, in one step. The Carried Stack is unchanged: boarding does not
     // consume the Vehicle Key.
-    this.residents.board(instance.id);
-    // Free Look does not come aboard: the seat takes the view's own pitch.
-    this.recentreLook();
-    // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
-    // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
-    // not ask for the restore on boarding, so it silences channel C instead when an alarm runs.
-    this.silenceCountdown();
-    if (this.hazard.kind === 'counting') {
-      this.hazard = CLEAR;
-    }
     // The instance angle byte, 256 a turn, becomes the yaw word, 1024 a turn, with no model
     // bias ($054390). The craft words take the seat; pitch is not written, so the view keeps
     // the on-foot pitch.
-    this.seat(
-      instance.id,
+    const craft = this.seatedCraft(
       {
-        ...this.pose,
+        ...this.player.level,
         position: {
           x: selected.position.x,
           y: selected.position.y + this.rules.eyeHeight,
@@ -4842,7 +4817,18 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       },
       (this.angleByte(instance.id) * 4) & 0xff_ff
     );
-    this.pose = this.poseFromCraft(this.craft!);
+    this.residents.commit(() => {
+      this.residents.board(instance.id);
+      this.player.move(this.poseFromCraft(craft));
+    });
+    this.boardCraft(instance.id, craft, 0);
+    // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
+    // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
+    // not ask for the restore on boarding, so it silences channel C instead when an alarm runs.
+    this.silenceCountdown();
+    if (this.hazard.kind === 'counting') {
+      this.hazard = CLEAR;
+    }
     // The region the player boarded from stays current while seated: boarding the AUTHOR'S
     // CHAIR from selector 27 left `$7AFC` at 27 (docs/research/damocles-endgame.md, #1047).
     // `bindAt` takes a region afresh only where the seat is in another structure's cell.
@@ -4881,25 +4867,26 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const placed = this.directResidence(this.pose, this.boundPlacement, region);
     // A structure placement the session cannot hold would lose the object.
     // Use the departure remembered at Boarding instead.
-    this.residents.leave(
-      placed.kind === 'structure' &&
-        !validStructureResidence(this.content.catalogue, placed)
-        ? undefined
-        : placed
-    );
+    this.residents.commit(() => {
+      this.residents.leave(
+        placed.kind === 'structure' &&
+          !validStructureResidence(this.content.catalogue, placed)
+          ? undefined
+          : placed
+      );
+      this.player.move({
+        body: this.pose.body,
+        heading: this.pose.heading,
+        pitch: 0,
+        position: this.pose.position
+      });
+    });
     this.enterRegion(region);
     // The stop preset runs and roll and pitch are levelled ($0544C2-$0544CC). The instance angle
     // byte takes the yaw ÷ 4 ($0544FA).
     if (this.craft !== null) {
       this.angleBytes.set(instance, (this.craft.yaw >> 2) & 0xff);
     }
-    this.pose = {
-      body: this.pose.body,
-      heading: this.pose.heading,
-      pitch: 0,
-      position: this.pose.position
-    };
-    this.freeLookPitch = 0;
     this.craft = null;
     this.craftHeld = null;
     this.space = null;
@@ -5213,36 +5200,20 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Whether the run toggle is on.
   get running(): boolean {
-    return this.runMode;
+    return this.player.running;
   }
 
   /// The run key: latch running on, or off again.
   toggleRunning(): void {
     this.ensureRunning();
-    this.runMode = !this.runMode;
+    this.player.toggleRunning();
   }
 
   /// Level the view Free Look tilted: the recentre control, and turning Extended Controls off.
   /// The Pose keeps whatever pitch it had of its own.
   recentreLook(): void {
     this.ensureRunning();
-    if (this.freeLookPitch !== 0) {
-      this.pose = { ...this.pose, pitch: this.levelPitch };
-      this.freeLookPitch = 0;
-    }
-  }
-
-  /// Tilt the view on foot by the Intent's Free Look for `seconds`.
-  private look(seconds: number): void {
-    const pitch = freeLook(this.freeLookPitch, this.intent.look, seconds);
-    if (pitch === this.freeLookPitch) {
-      return;
-    }
-    if (this.freeLookPitch === 0) {
-      this.levelPitch = this.pose.pitch;
-    }
-    this.freeLookPitch = pitch;
-    this.pose = { ...this.pose, pitch: this.levelPitch + pitch };
+    this.player.move(this.player.level);
   }
 
   /// Whether a document is open on the centre box.
@@ -5634,9 +5605,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       pose.body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(pose.body.slice(5)));
+    this.player.move(pose);
     this.enterSurface(surface);
-    this.pose = pose;
-    this.freeLookPitch = 0;
     this.bodyTurn = turn;
     this.subStellar = null;
     this.boundPlacement = null;
@@ -5752,21 +5722,33 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         return decline('The occupied object cannot be left at this pin.');
       }
     }
-    this.residents.forgetDeparture();
-    if (this.pose.body !== pose.body) {
-      this.bodyTurn = this.turnOf(Number(pose.body.slice(5)));
+    const changed = this.pose.body !== pose.body;
+    const turn = changed
+      ? this.turnOf(Number(pose.body.slice(5)))
+      : this.bodyTurn;
+    // Atlas Travel seats the craft at rest at the pin, keeping its yaw.
+    const occupied = this.occupied;
+    const craft =
+      occupied !== null && this.craft !== null
+        ? this.seatedCraft(pose, this.craft.yaw)
+        : null;
+    this.residents.commit(() => {
+      this.residents.forgetDeparture();
+      this.player.move(
+        craft === null
+          ? pose
+          : { ...this.poseFromCraft(craft), body: pose.body }
+      );
+    });
+    if (occupied !== null && craft !== null) {
+      this.boardCraft(occupied, craft, 0);
+    }
+    if (changed) {
+      this.bodyTurn = turn;
       this.subStellar = null;
     }
     this.enterSurface(surface);
     this.surfaceModels = this.content.models.size;
-    this.pose = pose;
-    this.freeLookPitch = 0;
-    if (this.occupied !== null && this.craft !== null) {
-      // Authored: aboard, the craft is set down at the pin at rest, facing as it was, so the
-      // next pass flies from the pin rather than from where the craft was.
-      this.seat(this.occupied, pose, this.craft.yaw);
-      this.pose = this.poseFromCraft(this.craft);
-    }
     const rebinding = bound?.id !== this.boundPlacement?.id;
     this.boundPlacement = bound;
     if (bound !== null) {
@@ -5814,17 +5796,16 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         `cell ${x}-${z} is not on Eris (0 through ${grid.cellsPerAxis - 1})`
       );
     }
-    this.recentreLook();
-    this.pose = {
+    this.player.move({
       body: this.pose.body,
       heading: this.pose.heading,
-      pitch: this.pose.pitch,
+      pitch: this.player.level.pitch,
       position: {
         x: (x + grid.origin.x + 0.5) * grid.cellUnits,
         y: this.rules.eyeHeight,
         z: (z + grid.origin.z + 0.5) * grid.cellUnits
       }
-    };
+    });
     this.boundPlacement = null;
     this.arrivalFloor = null;
     // On foot nothing steps the Selected Island, so a jump searches afresh where it lands.
@@ -5843,11 +5824,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (this.space !== null) {
       return 0;
     }
+    const { body } = this.pose;
     for (let slot = FIRST_TRANSPORTER; slot <= LAST_TRANSPORTER; slot += 1) {
       const id = transporterInstance(slot);
-      const residence = this.drawnResidence(id);
+      const residence = this.drawnResidence(id, body);
       const at =
-        residence === undefined ? null : this.worldPosition(id, residence);
+        residence === undefined
+          ? null
+          : this.worldPosition(id, residence, body);
       const bounds = this.transporterBounds(id);
       if (
         at !== null &&
@@ -5920,9 +5904,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   /// Where `id` is drawn from: its parked place in VOID while the player stands there and it is
   /// carried or left in the BRIEFCASE, else its Object Residence.
-  private drawnResidence(id: string): Residence | undefined {
+  private drawnResidence(id: string, body: string): Residence | undefined {
     return (
-      (this.pose.body === VOID_BODY ? this.parkedResidence(id) : undefined) ??
+      (body === VOID_BODY ? this.parkedResidence(id) : undefined) ??
       this.residenceFor(id)
     );
   }
@@ -6195,10 +6179,21 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       body === this.pose.body
         ? this.bodyTurn
         : this.turnOf(Number(body.slice(5)));
-    this.residents.forgetDeparture();
+    const changed = body !== this.pose.body;
+    const craft = {
+      ...this.craft!,
+      x: position.x,
+      y: position.y,
+      z: position.z
+    };
+    this.residents.commit(() => {
+      this.residents.forgetDeparture();
+      this.player.move({ ...this.poseFromCraft(craft), body });
+    });
+    this.craft = craft;
     this.enterSurface(surface);
     this.bodyTurn = turn;
-    if (body !== this.pose.body) {
+    if (changed) {
       this.subStellar = null;
     }
     this.boundPlacement = null;
@@ -6210,13 +6205,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.doorway = null;
     this.ride = null;
     this.doorsMoving = false;
-    this.craft = {
-      ...this.craft!,
-      x: position.x,
-      y: position.y,
-      z: position.z
-    };
-    this.pose = { ...this.poseFromCraft(this.craft), body };
     this.bindAt(this.pose);
     this.regionIndex = this.regionAt(this.pose);
     this.readBody();
@@ -6348,16 +6336,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     });
   }
 
-  /// `$05958A`–`$0595B2`, after the substep loop: a step refused this frame and not the last
-  /// arms the thud `$04C630` in the first sound vector (`$059594`), so pushing into a wall asks
-  /// once as contact starts, not once a frame. The edge is not kept in a Save.
-  private askForThud(refused: boolean): void {
-    if (refused && !this.stepRefused) {
-      this.effects.push({ cue: 'thud', type: 'sound-request' });
-    }
-    this.stepRefused = refused;
-  }
-
   /// One tick of a pending ride: the step routine `$055A6E`, which the frame loop calls once a
   /// substep. A substep is one VBL while a frame takes 4 to 8 of them, which the port's frame
   /// clock stands in for.
@@ -6373,7 +6351,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     }
     // `$055B12`–`$055B88`: the arrival. The Floor's structure is bound, Y set and the pitch
     // levelled; X, Z and yaw stay. The new structure's doors start shut and open by proximity.
-    if (this.changeFloor(ride.destination).kind !== 'moved') {
+    const pitch = pitchFromWord(
+      ARRIVAL_PITCH_WORD,
+      this.content.doc.orientation
+    );
+    if (this.standOnFloor(ride.destination, pitch).kind !== 'moved') {
       // Authored: the Floor's structure is not read yet, so the arrival waits a tick for it,
       // asking again in case a read failed.
       const ground = this.groundPlacement();
@@ -6383,10 +6365,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       this.ride = { ...ride, countdown: 1 };
       return;
     }
-    this.pose = {
-      ...this.pose,
-      pitch: pitchFromWord(ARRIVAL_PITCH_WORD, this.content.doc.orientation)
-    };
     // `$055B88` ends in the shared sound request `$054848` a take makes.
     if (this.soundPermitted()) {
       this.effects.push({ cue: 'take', type: 'sound-request' });
@@ -6400,12 +6378,17 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// to the Floor times the storey pitch plus the eye height, and leaves X, Z and the view as
   /// they are. The new structure's attachments start closed and its region is taken afresh. Any
   /// ride pending ends.
-  changeFloor(
-    floor: number
+  changeFloor(floor: number) {
+    this.ensureRunning();
+    return this.standOnFloor(floor, this.player.level.pitch);
+  }
+
+  private standOnFloor(
+    floor: number,
+    pitch: number
   ):
     | { readonly kind: 'moved' }
     | { readonly kind: 'refused'; readonly reason: string } {
-    this.ensureRunning();
     // Authored, as the Body switch is: aboard, the occupied object is resident nowhere (#407).
     if (this.occupied !== null) {
       return { kind: 'refused', reason: 'the player is aboard; leave first' };
@@ -6428,18 +6411,18 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         reason: `Floor ${floor} of ${ground.name} is not read yet`
       };
     }
-    this.recentreLook();
-    this.floor = floor;
-    this.boundPlacement = floored;
-    this.ride = null;
-    this.attachments = shutAttachments(floored);
-    this.pose = {
+    this.player.move({
       ...this.pose,
+      pitch,
       position: {
         ...this.pose.position,
         y: floor * storey + this.rules.eyeHeight
       }
-    };
+    });
+    this.floor = floor;
+    this.boundPlacement = floored;
+    this.ride = null;
+    this.attachments = shutAttachments(floored);
     this.enterRegion(this.regionAt(this.pose));
     return { kind: 'moved' };
   }

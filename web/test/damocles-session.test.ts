@@ -10,12 +10,16 @@ import {
   writeDamoclesResume,
   type ResumeStorage
 } from '../src/damocles/resume.ts';
-import { damoclesSaveIdentity } from '../src/damocles/save.ts';
+import {
+  damoclesSaveIdentity,
+  decodeDamoclesSave
+} from '../src/damocles/save.ts';
 import {
   DamoclesSession,
   type DamoclesContent
 } from '../src/damocles/session.ts';
 import { parseDamoclesStrings } from '../src/damocles/strings.ts';
+import { presentationIdentity } from '../src/damocles/title.ts';
 import { erisSurfaceFrom } from '../src/damocles/world.ts';
 import { intent } from '../src/gameCore/index.ts';
 import { titleStorageKeys } from '../src/shell/title.ts';
@@ -25,24 +29,24 @@ import {
 } from '../src/structure/selection.ts';
 import { damoclesDocuments } from './damocles-documents.ts';
 import { ERIS_BODY, arrivalPoses } from './damocles-pose.ts';
-import { initialDamoclesSaveScript } from './damocles-story.ts';
+import { comparable, initialDamoclesSaveScript } from './damocles-story.ts';
 import { loadCatalogue, modelsOf } from './fixtures/catalogue.ts';
 
 const content = async (): Promise<DamoclesContent> => {
   const [catalogue, presentation, strings] = await Promise.all([
     loadCatalogue(),
-    Bun.file(new URL('../damocles/eris.json', import.meta.url)).json(),
+    Bun.file(new URL('../damocles/eris.json', import.meta.url)).text(),
     Bun.file('../payload/damocles/strings.json').json()
   ]);
   const parsed = catalogue;
-  const doc = readErisPresentation(presentation);
+  const doc = readErisPresentation(JSON.parse(presentation));
   return {
     catalogue: parsed,
     doc,
     documents: await damoclesDocuments(),
     models: modelsOf(parsed),
     poses: await arrivalPoses(),
-    presentationSha256: 'test-presentation',
+    presentationSha256: await presentationIdentity([presentation]),
     strings: parseDamoclesStrings(strings),
     surface: erisSurfaceFrom(parsed, modelsOf(parsed), doc)
   };
@@ -193,6 +197,7 @@ describe('the Damocles Gameplay Session', () => {
   test('opens on foot in the spaceport cell and hands out immutable snapshots', async () => {
     const session = await DamoclesSession.create(await content());
     const first = session.snapshot;
+    const origin = { ...first.pose.position };
     expect(first.occupancy).toEqual({ kind: 'onFoot' });
     expect(first.cell).toEqual({ x: 7, z: 8 });
     expect(first.carried).toEqual([]);
@@ -201,7 +206,7 @@ describe('the Damocles Gameplay Session', () => {
     expect(session.advance(0)).toEqual(first);
     session.intent = intent({ walk: 1 });
     const later = session.advance(0.5);
-    expect(first.pose.position).toEqual(first.pose.position);
+    expect(first.pose.position).toEqual(origin);
     expect(later.elapsed - first.elapsed).toBeCloseTo(0.5, 9);
     expect(later.pose.position).not.toEqual(first.pose.position);
     expect(later.pose.position.y).toBe(63);
@@ -431,4 +436,150 @@ describe('the Damocles Gameplay Session', () => {
     expect(session.snapshot.landSea).toBe('core');
     expect(session.snapshot.islandCell).toEqual({ x: 15, z: 15 });
   });
+});
+
+const motionOf = (session: DamoclesSession) =>
+  session['ecs'].query({ with: ['occupancy', 'playerMotion'] })!.playerMotion;
+
+test('a pre-migration walk and Session Resume cross the Spaceport door on the same tick', async () => {
+  const loaded = await content();
+  const identity = damoclesSaveIdentity(
+    loaded.catalogue,
+    loaded.presentationSha256
+  );
+  const text = await Bun.file(
+    new URL('./fixtures/damocles-walking.save.json', import.meta.url)
+  ).text();
+  const saved = decodeDamoclesSave(text, identity, loaded).snapshot;
+  const live = await atSpaceport(loaded, 1400, -820, 0, 90);
+  const sessions = [live];
+  try {
+    live.toggleRunning();
+    live.intent = intent({ walk: 1 });
+    live.advance(0.025);
+    expect(comparable(live.captureResume())).toEqual(comparable(saved));
+    const storage = memoryStorage();
+    writeDamoclesResume(storage, identity, live);
+    const resume = readDamoclesResume(storage, identity, loaded);
+    if (resume.kind !== 'restored') {
+      throw new Error(resume.kind);
+    }
+    sessions.push(
+      await DamoclesSession.create(loaded, saved, {
+        allocationOrder: 'reverse'
+      })
+    );
+    expect(motionOf(sessions[1]!).pose.position).not.toBe(saved.pose.position);
+    sessions.push(await DamoclesSession.create(loaded, resume.snapshot));
+    for (const session of sessions) {
+      const m = motionOf(session);
+      expect(m.pose).toEqual(saved.pose);
+      expect(m.running).toBeTrue();
+      expect(m.footTicks).toBe(1);
+      expect(session.snapshot.frameAccumulator).toBe(0.25);
+      expect(firstAttachmentUnits(session)).toBe(91);
+      expect(session.snapshot).toEqual(live.snapshot);
+      session.drainEffects();
+    }
+    for (let i = 0; i < 18; i++) {
+      const frames = sessions.map(session => {
+        session.intent = intent({
+          look: i >= 8 ? 1 : 0,
+          running: session.running,
+          turn: i >= 12 ? 1 : 0,
+          walk: 1
+        });
+        session.advance(1 / 60);
+        const { pose, structure } = session.snapshot;
+        return {
+          effects: session.drainEffects(),
+          pose,
+          saved: comparable(session.captureResume()),
+          structure
+        };
+      });
+      expect(frames[0]!.structure?.regionIndex).toBe(i < 3 ? 2 : i < 7 ? 1 : 0);
+      expect(frames[1]).toEqual(frames[0]);
+      expect(frames[2]).toEqual(frames[0]);
+    }
+
+    expect(live.snapshot.pose.pitch).not.toBe(saved.pose.pitch);
+    expect(live.captureResume().pose.pitch).toBe(saved.pose.pitch);
+    live.recentreLook();
+    expect(live.snapshot.pose.pitch).toBe(saved.pose.pitch);
+  } finally {
+    await Promise.all(sessions.map(session => session.close()));
+  }
+});
+
+test('a failed walking flush publishes no turn, Free Look, contact or sound', async () => {
+  const loaded = await content();
+  const session = await atSpaceport(loaded, 1000, -820);
+  try {
+    const storage = memoryStorage();
+    const identity = damoclesSaveIdentity(
+      loaded.catalogue,
+      loaded.presentationSha256
+    );
+    writeDamoclesResume(storage, identity, session);
+    const good = [...storage.map];
+    session.intent = intent({ look: 1, running: true, turn: 1, walk: 1 });
+    session.drainEffects();
+    const before = session.snapshot;
+    const world = session['ecs'];
+    const flush = world.flush.bind(world);
+    let proposed = false;
+    world.flush = () => {
+      flush();
+      const m = motionOf(session);
+      proposed =
+        m.refused &&
+        m.pose.pitch !== before.pose.pitch &&
+        m.pose.heading !== before.pose.heading;
+      throw new Error('interrupted walk');
+    };
+    expect(() => session.advance(1 / 30)).toThrow('interrupted walk');
+    expect(proposed).toBeTrue();
+    world.flush = flush;
+    expect(() => session.teleportToCell(3, 4)).toThrow(
+      'Damocles session stopped'
+    );
+    expect(session.snapshot).toEqual(before);
+    expect(motionOf(session).refused).toBeFalse();
+    expect(session.drainEffects()).toEqual([]);
+    expect(() => writeDamoclesResume(storage, identity, session)).toThrow(
+      'Damocles session stopped'
+    );
+    expect([...storage.map]).toEqual(good);
+  } finally {
+    await session.close();
+  }
+});
+
+test('an interrupted step across a cell edge leaves the original structure bound', async () => {
+  const loaded = await content();
+  const entrance = loaded.surface.placements.find(
+    p => p.id === 'eris-surface-87'
+  )!;
+  const units = loaded.surface.grid.cellUnits;
+  const edge = (Math.floor(entrance.position.z / units) + 1) * units;
+  const session = await atSpaceport(loaded, 0, edge - entrance.position.z - 1);
+  try {
+    const before = session.snapshot;
+    expect(before.structure?.instanceId).toBe(entrance.id);
+    session.intent = intent({ walk: 1 });
+    const world = session['ecs'];
+    const flush = world.flush.bind(world);
+    let crossed = false;
+    world.flush = () => {
+      flush();
+      crossed = motionOf(session).pose.position.z >= edge;
+      throw new Error('interrupted cell crossing');
+    };
+    expect(() => session.advance(1 / 30)).toThrow('interrupted cell crossing');
+    expect(crossed).toBeTrue();
+    expect(session.snapshot).toEqual(before);
+  } finally {
+    await session.close();
+  }
 });
