@@ -341,6 +341,10 @@ export const verifyEcsBrowserDelivery = async (
       .poll(() => frame.getAttribute('data-space-position'))
       .not.toBe(entry);
     await page.keyboard.press('KeyL');
+    const afterLeave = await frame.getAttribute('data-space-position');
+    await expect
+      .poll(() => frame.getAttribute('data-space-position'))
+      .not.toBe(afterLeave);
     await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-3');
   }
 

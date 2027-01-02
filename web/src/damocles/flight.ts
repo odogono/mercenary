@@ -18,7 +18,8 @@ import type { SpaceMemory, SpaceState } from '../craft/space.ts';
 import type { Intent } from '../gameCore/index.ts';
 import type { GameplayState } from '../session/gameplayWorld.ts';
 import type { DamoclesPlayer } from './player.ts';
-import type { DamoclesWorld } from './residents.ts';
+import type { DamoclesResidents } from './residents.ts';
+import type { DamoclesWorld } from './sessionState.ts';
 import type { Pose } from './world.ts';
 
 /// The Mover's unsigned longs and latched sines travel as one immutable record.
@@ -29,7 +30,6 @@ export const flightState = defineComponent({
     craft: s.json<CraftState | false>(),
     navigation: s.json<SpaceMemory | SpaceState>(),
     passes: s.int(),
-    slot: s.int(),
     ticks: s.int()
   }
 });
@@ -51,7 +51,6 @@ export const initialFlight = (
       }
     ),
     passes: 0,
-    slot: 0,
     ticks: 0
   };
 };
@@ -73,14 +72,15 @@ export class DamoclesFlight {
     private readonly state: GameplayState<DamoclesWorld>,
     private readonly row: Flight,
     private readonly player: DamoclesPlayer,
-    private readonly program: CraftProgram | null
+    private readonly program: CraftProgram | null,
+    private readonly residents: DamoclesResidents
   ) {}
 
   get craft() {
     return this.state.access(() => this.row.craft || null);
   }
   get slot() {
-    return this.state.access(() => this.row.slot);
+    return this.residents.occupiedSlot;
   }
   get ticks() {
     return this.state.access(() => this.row.ticks);
@@ -97,22 +97,16 @@ export class DamoclesFlight {
   get memory() {
     return this.state.access(() => memory(this.row.navigation));
   }
-  held(slot = this.slot): 'unrecovered' | null {
-    const entry = this.program?.slots[slot];
+  get held(): 'unrecovered' | null {
+    const entry = this.program?.slots[this.slot];
     return entry === undefined ||
       (entry.class !== 'flying' && entry.class !== 'wheeled')
       ? 'unrecovered'
       : null;
   }
 
-  seat(
-    slot: number,
-    craft: CraftState,
-    ticks: number,
-    space: SpaceState | null = null
-  ) {
+  seat(craft: CraftState, ticks: number, space: SpaceState | null = null) {
     this.state.commit(() => {
-      this.row.slot = slot;
       this.row.ticks = ticks;
       this.row.craft = immutable(craft);
       this.navigate(space);
@@ -122,7 +116,6 @@ export class DamoclesFlight {
   leave() {
     this.state.commit(() => {
       this.row.craft = false;
-      this.row.slot = 0;
       this.row.ticks = 0;
       this.navigate(null);
     });
@@ -147,7 +140,7 @@ export class DamoclesFlight {
   /// A partial pass advances only the clock. The last tick commits with the
   /// Mover result, after any emergency launch at the main-loop join.
   tick(period: number) {
-    if (this.craft === null || this.held() !== null) {
+    if (this.craft === null || this.held !== null) {
       return false;
     }
     const next = this.ticks + 1;
@@ -172,7 +165,7 @@ export class DamoclesFlight {
   launch() {
     const program = this.program;
     const craft = this.craft;
-    if (program === null || craft === null || this.held() !== null) {
+    if (program === null || craft === null || this.held !== null) {
       return 'ignored';
     }
     const result = launch(
@@ -198,7 +191,7 @@ export class DamoclesFlight {
   }
 
   /// $0556AA clears the launch swing only when the key changes the throttle.
-  key(scancode: number) {
+  throttleKey(scancode: number) {
     const program = this.program;
     const craft = this.craft;
     if (program === null || craft === null) {
@@ -217,16 +210,16 @@ export class DamoclesFlight {
     );
   }
 
-  notch(direction: -1 | 1) {
+  throttleNotch(direction: -1 | 1) {
     const craft = this.craft;
     if (this.program === null || craft === null) {
       return false;
     }
     const key = throttleNotchKey(this.program, craft, direction);
-    return key !== undefined && this.key(key);
+    return key !== undefined && this.throttleKey(key);
   }
 
-  scale(direction: -1 | 1) {
+  throttleScale(direction: -1 | 1) {
     const program = this.program;
     const craft = this.craft;
     if (program === null || craft === null) {

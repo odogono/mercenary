@@ -1687,7 +1687,7 @@ describe('a Save in space and during the launch swing (#568)', () => {
         expect(s.passPhase()?.fraction).toBe(live.passPhase()?.fraction);
         expect(comparable(s.captureResume())).toEqual(comparable(original));
         const row = flightOf(s);
-        expect(row.slot).toBe(3);
+        expect(s.snapshot.craft?.slot).toBe(3);
         expect(row.ticks).toBe(content.doc.time.ticksPerPass - 1);
         s.drainEffects();
       }
@@ -1787,6 +1787,55 @@ describe('a Save in space and during the launch swing (#568)', () => {
         expect([...map]).toEqual(good);
       } finally {
         await session.close();
+      }
+    }
+  );
+
+  test.each(['missing Body', 'flush'] as const)(
+    'space entry rolls back the entire pass on %s failure',
+    async failure => {
+      const probe = await aloft();
+      const session = await aloft();
+      try {
+        probe.launchCraft();
+        const count = toSpace(probe);
+        session.launchCraft();
+        passes(session, count - 1);
+        partPass(session);
+        session.drainEffects();
+        const before = session.snapshot;
+        const phase = session.passPhase();
+        expect(before.craft).toMatchObject({ space: null, swing: true });
+        const world = session['ecs'];
+        const flush = world.flush.bind(world);
+        let proposed = false;
+        if (failure === 'missing Body') {
+          session['catalogueBody'] = () => undefined;
+        } else {
+          world.flush = () => {
+            const result = flush();
+            if (session.snapshot.craft?.space) {
+              proposed =
+                session.passPhase()?.pass === phase!.pass + 1 &&
+                session.snapshot.pose.position.y !== before.pose.position.y;
+              throw new Error('failed space entry');
+            }
+            return result;
+          };
+        }
+        expect(() => session.advance(1 / content.doc.time.vblHertz)).toThrow(
+          failure === 'flush' ? 'failed space entry' : 'Body table'
+        );
+        expect(proposed).toBe(failure === 'flush');
+        expect(session.passPhase()).toEqual(phase);
+        expect(session.snapshot.pose).toEqual(before.pose);
+        expect(session.snapshot.craft).toEqual(before.craft);
+        expect(session.drainEffects()).toEqual([]);
+        expect(() => session.captureResume()).toThrow(
+          'Damocles session stopped'
+        );
+      } finally {
+        await Promise.all([probe.close(), session.close()]);
       }
     }
   );

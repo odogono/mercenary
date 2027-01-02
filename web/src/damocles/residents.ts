@@ -1,23 +1,16 @@
 import { defineComponent, s } from '@odgn/ecs/component';
-import { createWorld } from '@odgn/ecs/world';
 
 import { instanceById, type Catalogue } from '../catalogue/data.ts';
-import type { CraftProgram } from '../craft/pass.ts';
 import {
   BASE_STACK_CAPACITY,
   briefcaseDrop,
   rotateBackward,
   rotateForward
 } from '../interaction/carriedStack.ts';
-import {
-  GameplayState,
-  ResidentIndex,
-  carriedStack
-} from '../session/gameplayWorld.ts';
-import { DamoclesFlight, flightState, initialFlight } from './flight.ts';
-import { DamoclesPlayer, initialMotion, playerMotion } from './player.ts';
+import { ResidentIndex, type GameplayState } from '../session/gameplayWorld.ts';
 import type { PlacedResidence, Residence } from './residence.ts';
 import type { DamoclesSaveSnapshot } from './save.ts';
+import type { DamoclesWorld } from './sessionState.ts';
 import {
   BRIEFCASE,
   BRIEFCASE_STORE_OFFSET,
@@ -31,7 +24,7 @@ import {
   takeIntoStack,
   type StackBytes
 } from './stackBytes.ts';
-import { residentSlot, type Pose } from './world.ts';
+import { residentSlot } from './world.ts';
 
 const resident = defineComponent({
   id: 'resident',
@@ -65,17 +58,12 @@ const changes = defineComponent({
   }
 });
 
-export const openDamoclesWorld = () =>
-  createWorld([
-    resident,
-    occupancy,
-    playerMotion,
-    flightState,
-    carriedStack,
-    inventory,
-    changes
-  ]);
-export type DamoclesWorld = Awaited<ReturnType<typeof openDamoclesWorld>>;
+export const residentComponents = [
+  resident,
+  occupancy,
+  inventory,
+  changes
+] as const;
 type Entity = ReturnType<DamoclesWorld['create']>;
 type Row = Pick<Entity, 'id' | 'resident'>;
 
@@ -95,11 +83,60 @@ const history = (bytes: StackBytes, held: number, stored: number) => {
   return Object.freeze(past);
 };
 
+export const prepareResidents = (
+  state: GameplayState<DamoclesWorld>,
+  catalogue: Catalogue,
+  saved?: DamoclesSaveSnapshot<unknown>,
+  order?: 'reverse'
+) => {
+  const index = new ResidentIndex<string, Row>();
+  const objects = catalogue.instances.filter(item => item.handling != null);
+  const departures = new Map(
+    saved?.residence.map(item => [item.instance, item.residence])
+  );
+  for (const { id: instance } of order === 'reverse'
+    ? objects.reverse()
+    : objects) {
+    const where = departures.get(instance);
+    const entity = state.world.create({
+      resident: { instance, where: where ? immutable(where) : 'catalogue' }
+    });
+    index.add(instance, { id: entity.id, resident: entity.resident });
+  }
+  const held = saved?.carried ?? [];
+  const stored = saved?.briefcaseStore ?? [];
+  const bytes = saved?.stackBytes;
+  const initial =
+    bytes && stackBytesAgree(bytes, held.map(slot), stored.map(slot))
+      ? bytes
+      : newGameStackBytes(catalogue);
+  const ref = (key: string) => index.require(key).id;
+  return {
+    components: {
+      carriedStack: { members: held.map(ref) },
+      changes: {
+        departures: [...departures.keys()].map(ref),
+        removed: Object.freeze([...new Set(saved?.removedResidents)])
+      },
+      inventory: {
+        history: history(initial, held.length, stored.length),
+        stored: stored.map(ref),
+        warning: saved?.pendingBriefcaseDrop
+          ? immutable(saved.pendingBriefcaseDrop.residence)
+          : (false as const)
+      },
+      occupancy: {
+        boardedFrom: 'catalogue' as const,
+        ...(saved?.occupancy.kind === 'aboard'
+          ? { resident: ref(saved.occupancy.instance) }
+          : {})
+      }
+    },
+    index
+  };
+};
+
 export class DamoclesResidents {
-  readonly flight: DamoclesFlight;
-  readonly player: DamoclesPlayer;
-  private readonly index = new ResidentIndex<string, Row>();
-  private readonly session: Entity;
   private readonly stack: Entity['carriedStack'];
   private readonly inventory: Entity['inventory'];
   private readonly changes: Entity['changes'];
@@ -125,65 +162,17 @@ export class DamoclesResidents {
   constructor(
     private readonly state: GameplayState<DamoclesWorld>,
     private readonly catalogue: Catalogue,
-    opening: Pose,
-    program: CraftProgram | null,
-    saved?: DamoclesSaveSnapshot<unknown>,
-    order?: 'reverse'
+    private readonly index: ResidentIndex<string, Row>,
+    private readonly session: Entity
   ) {
-    const objects = catalogue.instances.filter(item => item.handling != null);
-    const departures = new Map(
-      saved?.residence.map(item => [item.instance, item.residence])
-    );
-    for (const { id: instance } of order === 'reverse'
-      ? objects.reverse()
-      : objects) {
-      const where = departures.get(instance);
-      const entity = state.world.create({
-        resident: { instance, where: where ? immutable(where) : 'catalogue' }
-      });
-      this.index.add(instance, { id: entity.id, resident: entity.resident });
-    }
-    const held = saved?.carried ?? [];
-    const stored = saved?.briefcaseStore ?? [];
-    const bytes = saved?.stackBytes;
-    const initial =
-      bytes && stackBytesAgree(bytes, held.map(slot), stored.map(slot))
-        ? bytes
-        : newGameStackBytes(catalogue);
-    const session = state.world.create({
-      carriedStack: { members: held.map(this.ref) },
-      changes: {
-        departures: [...departures.keys()].map(this.ref),
-        removed: Object.freeze([...new Set(saved?.removedResidents)])
-      },
-      flightState: initialFlight(catalogue, saved?.spaceMemory),
-      inventory: {
-        history: history(initial, held.length, stored.length),
-        stored: stored.map(this.ref),
-        warning: saved?.pendingBriefcaseDrop
-          ? immutable(saved.pendingBriefcaseDrop.residence)
-          : false
-      },
-      occupancy: {
-        boardedFrom: 'catalogue',
-        ...(saved?.occupancy.kind === 'aboard'
-          ? { resident: this.ref(saved.occupancy.instance) }
-          : {})
-      },
-      playerMotion: initialMotion(opening, saved)
-    });
-    this.session = session;
     this.stack = session.carriedStack;
     this.inventory = session.inventory;
     this.changes = session.changes;
-    state.world.flush();
-    this.player = new DamoclesPlayer(state, session.playerMotion);
-    this.flight = new DamoclesFlight(
-      state,
-      session.flightState,
-      this.player,
-      program
-    );
+  }
+
+  get occupiedSlot() {
+    const instance = this.occupied;
+    return instance === null ? -1 : slot(instance);
   }
 
   commit<T>(operation: () => T): T {
