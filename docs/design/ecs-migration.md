@@ -6,13 +6,13 @@
 
 Track the programme in Mercenary [#1329](https://github.com/odogono/mercenary/issues/1329) with milestones and explicit dependencies on upstream issues and releases. Each PR must leave the affected Title playable. Release library changes independently and pin Mercenary to the version that passed the consumer tests.
 
-### Status on 28 December 2026
+### Status on 2 January 2027
 
 | Phase | Status | Where to look |
 | --- | --- | --- |
 | 0–1 | Complete. The Site Ledger pilot supported starting Phase 2 with conditions. | [Readiness and pilot criteria](ecs-site-ledger-verification.md#original-pilot-plan), [results](ecs-site-ledger-verification.md#results) and [subsequent counter fix](ecs-site-ledger-verification.md#counter-validation-after-the-pilot) |
 | 2 | Complete. Proceed with conditions. | [Individual migrations](ecs-resident-verification.md) and [cross-title assessment](ecs-phase-2-assessment.md) for [#1360](https://github.com/odogono/mercenary/issues/1360). |
-| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. Damocles has [Boarding and Occupancy](#damocles-boarding-and-occupancy) and [player pose and walking](#damocles-player-pose-and-walking). | Next, [Damocles vehicle controls and flight](ecs-phase-2-assessment.md#phase-3-sequence). |
+| 3 | In progress. Targ now has [Boarding and Leave](#targ-boarding-and-leave), [player pose and walking](#targ-player-pose-and-walking), [vehicle controls and flight](#targ-vehicle-controls-and-flight) and [landings and crashes](#targ-landings-and-crashes) in the World. Damocles has [Boarding and Occupancy](#damocles-boarding-and-occupancy), [player pose and walking](#damocles-player-pose-and-walking) and [vehicle controls and flight](#damocles-vehicle-controls-and-flight). | Next, [Damocles landings and crashes](ecs-phase-2-assessment.md#phase-3-sequence). |
 | 4–9 | Planned. | Apply the [acceptance criteria](#acceptance-for-each-feature) to each feature. |
 
 ### Phase scope
@@ -283,6 +283,41 @@ The table reports medians over five final alternating pairs on an Apple M5 with 
 | Retained JS heap after 50 replacements, MB | 17.751 | 17.756 |
 
 Walking rose by 4.7% overall. No paired median for walking or snapshot reads rose by more than 10%. The slowest measured Step took 0.5 ms. Heap growth over the 30 simulation batches rose from 149 KB to 169 KB. The replacement benchmark retained about 5 KB more after 50 replacements.
+
+## Damocles vehicle controls and flight
+
+The [flight system](../../web/src/damocles/flight.ts) stores the craft words, ticks and Enhanced pass count on the [session entity](../../web/src/damocles/sessionState.ts). Occupancy supplies the craft slot. It maps the stick, handles throttle keys, notches and scaling, and applies the launch gate. The [Gameplay Session](../../web/src/damocles/session.ts) still runs the main-loop join before reading the craft for a pass. This lets an emergency escape change the launch state before the [surface Mover](../../web/src/craft/pass.ts) runs. The last tick, resulting craft and seated Pose commit together before the pool runs. Space entry commits the pass and navigation together before binding the final surface cell. Throttle sounds follow successful writes.
+
+In space the Pose holds the departure position on the Body while the [space pass](../../web/src/craft/space.ts) moves the craft and scans for the nearest Body. On Body Landing the flight system keeps just the range, pitch rate and nearest Body for the next launch. Boarding, Leave, Atlas Travel, Transporter hops and Body Landing commit the craft with the corresponding Pose and Resident changes. Landing and ejection rules remain in the session. A Save carries the partial pass. The Enhanced pass count spans seat changes but restarts on Load.
+
+The [EAGLE Save](../../web/test/fixtures/damocles-flight.save.json) comes from `c9f5d656`. Board slot 3 on ERIS, press 4, fly straight for 30 passes, pitch up for 20 and launch. In space turn right for ten passes, pitch down for six and advance three ticks. The [Boarding tests](../../web/test/damocles-boarding.test.ts) compare the first frame and continued play across uninterrupted flight, Load with reversed allocation and Session Resume. They interrupt a launch, throttle change and space pass during flush and check rollback, effects and the last good Resume.
+
+A temporary comparison against the same revision matched 371 checkpoints across the limo and EAGLE, including refusals, reboarding, takeoff, landing, launch, throttle changes, steering, a mid-pass Load and the DION to LACHESIS crossing. It compared command results, ordered effects, pass phase, snapshots excluding static surface data and Save state excluding NorthTalk's private group.
+
+All 1,298 Damocles and Atlas unit tests, 38 development browser tests and 15 Published Site tests passed. The [delivery check](../../web/e2e/ecs-delivery-check.ts) loads the EAGLE under both base paths, verifies movement in space and checks that Leave keeps the player aboard.
+
+All 47 Damocles playthroughs passed together on almere, including both space steering routes and the Unbroken Run from New Game to the destruction of ICARUS. All 45 chapters matched the [Gap Ledger](../research/damocles-solution-playthrough-ledger.json) on all 123 ordered Step IDs and outcomes, with no page errors.
+
+### Damocles flight measurements
+
+Run `PORT=5287 bun run bench:ecs --grep ' (damocles|damocles-replacement|damocles browser|damocles-residents|damocles-occupancy|damocles-flight)$'` with the same benchmarks and fixture on both revisions. The [simulation benchmark](../../web/e2e/ecs-benchmark.ts) turns in space at 60 Hz and compares continued play after restoration. The [browser benchmark](../../web/e2e/ecs-benchmark.bench.ts) samples 120 frame intervals during the turn. The table gives medians over five alternating pairs against `c9f5d656` on Apple M5 with Bun 1.4.5 and Chromium 151.0.7922.34.
+
+| Work | Before | With flight state |
+| --- | ---: | ---: |
+| Flight Step, ms | 0.31500 | 0.30500 |
+| Flight snapshot, ms | 0.29751 | 0.27847 |
+| Flight Save restoration, ms | 10.42 | 10.40 |
+| Walk and turn Step, ms | 0.25667 | 0.25583 |
+| Walking snapshot, ms | 0.23206 | 0.23318 |
+| Board, ms | 0.17500 | 0.18125 |
+| Leave, ms | 0.00625 | 0.01250 |
+| Browser ready, ms | 244.9 | 244.9 |
+| New Game, ms | 11.9 | 11.9 |
+| Load, ms | 16.6 | 16.5 |
+| Frame interval, ms | 8.3 | 8.3 |
+| Retained JS heap after 50 replacements, MB | 17.779 | 17.807 |
+
+No paired median for simulation or snapshot time increased by more than 10%. The slowest flight Step took 1.1 ms. The longest browser frame interval was 10.4 ms on both revisions. Leave now clears the flight component in the same transaction as Occupancy and Pose. Its median increased by 6.25 µs, one timer increment per 16-command batch. Retained heap growth from replacement 20 to 50 rose from 89 KB to 109 KB.
 
 ## NorthTalk adapter work
 

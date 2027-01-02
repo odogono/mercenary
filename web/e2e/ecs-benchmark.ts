@@ -1,5 +1,9 @@
 import { createCore } from '@northtalk/ts/lean';
 
+import {
+  damoclesSaveIdentity,
+  decodeDamoclesSave
+} from '../src/damocles/save.ts';
 import { damoclesTitle } from '../src/damocles/title.ts';
 import { dionTitle } from '../src/dion/title.ts';
 import { intent, type Intent } from '../src/gameCore/index.ts';
@@ -64,13 +68,13 @@ const measure = (count: number, run: () => void) => {
 const workload = async <S extends Session, R>(
   create: (saved?: R) => S | Promise<S>,
   capture: (session: S) => R,
-  drain?: (session: S) => void
+  drain?: (session: S) => void,
+  input = intent({ turn: 1, walk: 1 })
 ) => {
   const hz = Math.round(1 / FixedStepClock.stepSeconds);
   const start = performance.now();
   const session = await create();
   const createMs = performance.now() - start;
-  const input = intent({ turn: 1, walk: 1 });
   const advance = (target: S) => {
     target.intent = input;
     target.advance(FixedStepClock.stepSeconds);
@@ -153,6 +157,27 @@ const prepare = async () => {
   if (title === 'dion-residents') {
     const content = await dionTitle.load(read);
     return { commands: () => dionCommands(content) };
+  }
+  if (title === 'damocles-flight') {
+    const content = await damoclesTitle.load(read);
+    const text = await required('/test/fixtures/damocles-flight.save.json');
+    const identity = damoclesSaveIdentity(
+      content.catalogue,
+      content.presentationSha256
+    );
+    const saved = decodeDamoclesSave(text, identity, content).snapshot;
+    return workload(
+      (record: typeof saved = saved) => damoclesTitle.create(content, record),
+      s => {
+        const record = s.captureResume();
+        if (!record.craft?.space) {
+          throw new Error('EAGLE left space');
+        }
+        return record;
+      },
+      s => s.drainEffects(),
+      intent({ turn: 1 })
+    );
   }
   if (title === 'damocles-occupancy') {
     const content = await damoclesTitle.load(read);

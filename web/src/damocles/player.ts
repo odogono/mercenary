@@ -3,8 +3,8 @@ import { defineComponent, s } from '@odgn/ecs/component';
 import { freeLook, type Intent } from '../gameCore/index.ts';
 import { walk, type WalkRules } from '../onFoot/index.ts';
 import type { GameplayState } from '../session/gameplayWorld.ts';
-import type { DamoclesWorld } from './residents.ts';
 import type { DamoclesSaveSnapshot } from './save.ts';
+import type { DamoclesWorld } from './sessionState.ts';
 import { inIslandFrame, type ErisSurface, type Pose } from './world.ts';
 
 /// A Pose with its X and Z in the frame of the island nearest it (ADR 0095).

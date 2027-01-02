@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, type Page } from '@playwright/test';
 
 /// Driving a real Damocles session from a browser test.
@@ -376,4 +378,25 @@ export const stepIntoDoorway = async (page: Page): Promise<void> => {
     await page.keyboard.up('ArrowDown');
   }
   await expect(page.locator('#frame')).toHaveAttribute('data-region', '1');
+};
+
+/// Resume the pre-migration EAGLE in space, one tick short of a pass.
+export const loadFlight = async (page: Page) => {
+  const value = await readFile(
+    new URL('../test/fixtures/damocles-flight.save.json', import.meta.url),
+    'utf8'
+  );
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: damoclesSaveSlot(1),
+    value
+  });
+  expect(await run(page, 'load 1')).toContain('restored slot 1');
+  await closeConsole(page);
+  const frame = page.locator('#frame');
+  await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-3');
+  await expect(frame).toHaveAttribute(
+    'data-space-position',
+    /^-?\d+ -?\d+ -?\d+$/
+  );
+  return frame.getAttribute('data-space-position');
 };

@@ -7,17 +7,8 @@ import {
 import type { ModelStore } from '../catalogue/modelStore.ts';
 import {
   NO_BOXES,
-  STICK_DOWN,
-  STICK_LEFT,
-  STICK_RIGHT,
-  STICK_UP,
   bindBoxes,
   craftFrame,
-  launch,
-  throttleDown,
-  throttleForEntry,
-  throttleNotchKey,
-  throttleUp,
   type BoundBoxes,
   type CraftProgram,
   type CraftState
@@ -30,7 +21,6 @@ import {
   spaceFrame,
   subStellarLongitude,
   type SpaceFrame,
-  type SpaceMemory,
   type SpaceState
 } from '../craft/space.ts';
 import type { FormClock } from '../enhanced/forms.ts';
@@ -128,6 +118,7 @@ import {
   type Pool,
   type PoolObject
 } from './encounter.ts';
+import { stick } from './flight.ts';
 import {
   CHEESE_SANDWICH_SLOT,
   COLOURFUL_MASK,
@@ -204,11 +195,6 @@ import {
   type ResidenceDeparture
 } from './residence.ts';
 import {
-  DamoclesResidents,
-  openDamoclesWorld,
-  type DamoclesWorld
-} from './residents.ts';
-import {
   NEW_GAME_FORM_CLOCK,
   validateOccupancy,
   type BoundStructureSnapshot,
@@ -217,6 +203,11 @@ import {
   type DamoclesSaveSnapshot,
   type TalkRecord
 } from './save.ts';
+import {
+  DamoclesState,
+  openDamoclesWorld,
+  type DamoclesWorld
+} from './sessionState.ts';
 import { landsOn } from './spacePolicy.ts';
 import { BRIEFCASE, BRIEFCASE_STORE_OFFSET } from './stackBytes.ts';
 import type { Effect, Engine, ScriptRules, Story } from './story.ts';
@@ -289,7 +280,7 @@ import {
   type Pose
 } from './world.ts';
 
-export type { DamoclesWorld } from './residents.ts';
+export type { DamoclesWorld } from './sessionState.ts';
 
 /// What the Damocles Gameplay Session can say about itself in this slice.
 ///
@@ -832,7 +823,10 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     readonly surface: ErisSurface;
     readonly under: ErisSurface;
   } | null = null;
-  private readonly residents: DamoclesResidents;
+  private readonly state: DamoclesState;
+  private get residents() {
+    return this.state.residents;
+  }
   private stopped?: Error;
 
   get failure() {
@@ -927,23 +921,15 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private get occupied(): string | null {
     return this.residents.occupied;
   }
-  /// The craft Mover's words while aboard (ADR 0051), or null on foot.
-  private craft: CraftState | null = null;
-  /// The occupied slot, which indexes the craft table as `$7AB0` does.
-  private craftSlot = 0;
-  /// Ticks since the last pass; a pass runs on every `time.ticksPerPass`-th.
-  private craftTicks = 0;
-  /// Craft passes run since the session opened: which pass the Enhanced view is drawing
-  /// toward (ADR 0078). Only the view reads it, and a Save does not carry it.
-  private craftPasses = 0;
-  /// Why the craft stands still with no rule to run, or null while the Mover runs.
-  private craftHeld: DamoclesCraftSnapshot['held'] = null;
-  /// The space words while in space (occupancy 2), or null on a Body.
-  private space: SpaceState | null = null;
-  /// In space, where the craft left the Body: the session's Pose stays there (#566).
-  private spaceEntry: Vector3 | null = null;
-  /// The range, nearest Body and pitch rate the last flight left, which the next reads.
-  private spaceMemory: SpaceMemory;
+  private get flight() {
+    return this.state.flight;
+  }
+  private get craft() {
+    return this.flight.craft;
+  }
+  private get space() {
+    return this.flight.space;
+  }
   /// The instance angle byte leaving writes (`$0544FA`), by instance.
   private angleBytes = new Map<string, number>();
   /// The craft pass's published numbers, or null in a document that carries none.
@@ -962,7 +948,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private flashWord = 0;
   private flashWhite = false;
   private get player() {
-    return this.residents.player;
+    return this.state.player;
   }
   private get pose(): Pose {
     return this.player.pose;
@@ -1084,15 +1070,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (restore?.encounter?.dead === true) {
       this.death = this.deathEnd();
     }
-    const boot = content.catalogue.craft?.boot;
-    this.spaceMemory = {
-      nearest: boot?.nearest.value ?? 0,
-      pitchRate: boot?.pitchRate.value ?? 0xff_00_10_00,
-      range: boot?.range.value ?? 0
-    };
-    if (restore?.spaceMemory != null) {
-      this.spaceMemory = { ...restore.spaceMemory };
-    }
     const opening = restore?.pose ?? startPose(content.doc);
     this.elapsed = restore?.elapsed ?? handoverElapsed(content.doc.time);
     this.destroyedBodies = [...(restore?.destroyedBodies ?? [])];
@@ -1127,10 +1104,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       );
       throw this.stopped;
     });
-    this.residents = new DamoclesResidents(
+    this.state = new DamoclesState(
       state,
       content.catalogue,
       opening,
+      this.craftProgram,
       restore,
       options.allocationOrder
     );
@@ -1173,13 +1151,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       const saved = restore?.craft ?? null;
       if (saved === null) {
         // A built start can seat the player without supplying craft words.
-        this.boardCraft(
-          this.occupied,
+        this.flight.seat(
           this.seatedCraft(this.pose, this.yawFrom(this.pose)),
           0
         );
       } else {
-        this.resumeCraft(this.occupied, saved);
+        this.resumeCraft(saved);
       }
       this.player.move(
         this.space === null
@@ -2500,6 +2477,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
 
   get snapshot(): DamoclesSnapshot {
     const island = this.selectedIsland();
+    const craft = this.craft;
     return {
       balance: this.gameplay.balance,
       blastCentre: this.blastCentre,
@@ -2512,17 +2490,17 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       centreBox: this.centreBox(),
       computer: this.computer,
       craft:
-        this.craft === null
+        craft === null
           ? null
           : {
-              contact: this.craft.contact,
-              held: this.craftHeld,
-              panelSpeed: this.craft.panelSpeed,
-              slot: this.craftSlot,
+              contact: craft.contact,
+              held: this.flight.held,
+              panelSpeed: craft.panelSpeed,
+              slot: this.flight.slot,
               space: this.spaceSnapshot(),
-              speed: this.craft.speed,
-              swing: this.craft.swing,
-              throttle: this.craft.throttle
+              speed: craft.speed,
+              swing: craft.swing,
+              throttle: craft.throttle
             },
       daylight: this.daylight(),
       debrisPasses: this.debrisPasses,
@@ -3968,7 +3946,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       safeGate: this.safeGate,
       script: this.story.capture(),
       scrollCounter: this.scrollCounter,
-      spaceMemory: { ...this.spaceMemory },
+      spaceMemory: { ...this.flight.memory },
       structure: this.structureSnapshot(),
       structureDamage: this.structureDamage,
       switches: this.switches,
@@ -3990,7 +3968,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     return {
       contact: craft.contact,
       panelSpeed: craft.panelSpeed,
-      passTicks: this.craftTicks,
+      passTicks: this.flight.ticks,
       pitch: craft.pitch,
       roll: craft.roll,
       space:
@@ -4043,16 +4021,20 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// display has given but the session not yet taken, for the Enhanced view to draw between
   /// passes (ADR 0078). Null on foot, where the Pose moves every step, and while no pass runs.
   passPhase(ahead = 0): PassPhase | null {
-    if (this.craft === null || this.craftHeld !== null || this.death !== null) {
+    if (
+      this.craft === null ||
+      this.flight.held !== null ||
+      this.death !== null
+    ) {
       return null;
     }
     return {
       fraction:
-        (this.craftTicks +
+        (this.flight.ticks +
           this.frameAccumulator +
           ahead * this.content.doc.time.vblHertz) /
         this.content.doc.time.ticksPerPass,
-      pass: this.craftPasses
+      pass: this.flight.passes
     };
   }
 
@@ -4069,10 +4051,13 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (this.space !== null) {
       return;
     }
-    if (this.craft !== null) {
-      this.craft = inIslandFrame(this.craft, this.surface);
+    const pose = inFrame(this.pose, this.surface);
+    const craft = this.craft;
+    if (craft === null) {
+      this.player.move(pose);
+    } else {
+      this.flight.move(inIslandFrame(craft, this.surface), pose);
     }
-    this.player.move(inFrame(this.pose, this.surface));
   }
 
   /// The Pose the craft words draw: the attitude words as the Camera's turns (ADR 0051 decision
@@ -4125,7 +4110,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// The craft words a Save carried aboard, at the saved Pose's position, or in space at the
   /// space words' with the Pose at the space entry's. A record whose Pose is not the one those
   /// words draw is one no play produces, so it is refused.
-  private resumeCraft(instance: string, saved: DamoclesSaveCraft): void {
+  private resumeCraft(saved: DamoclesSaveCraft): void {
     const { passTicks, space, ...words } = saved;
     const { position } = this.pose;
     if (
@@ -4140,10 +4125,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (passTicks >= this.content.doc.time.ticksPerPass) {
       throw new Error('saved craft pass phase is outside a pass');
     }
-    if (
-      (space !== null || words.swing) &&
-      this.slotHeld(this.slotOf(instance)) !== null
-    ) {
+    if ((space !== null || words.swing) && this.flight.held !== null) {
       throw new Error('saved craft launched on a slot the Mover never runs');
     }
     const inSpace = space !== null;
@@ -4156,53 +4138,32 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     }
     // In space the pass writes the space position into the pose words too.
     const at = inSpace ? space : this.pose.position;
-    this.boardCraft(
-      instance,
-      {
-        ...words,
-        x: at.x,
-        y: at.y,
-        z: at.z
-      },
-      passTicks
+    this.flight.seat(
+      { ...words, x: at.x, y: at.y, z: at.z },
+      passTicks,
+      space === null ? null : { ...this.flight.memory, ...space }
     );
-    if (inSpace) {
-      this.spaceEntry = { ...this.pose.position };
-      this.space = { ...this.spaceMemory, ...space };
-    }
-  }
-
-  private boardCraft(
-    instance: string,
-    craft: CraftState,
-    passTicks: number
-  ): void {
-    const slot = this.slotOf(instance);
-    this.craft = craft;
-    this.craftSlot = slot;
-    this.craftTicks = passTicks;
-    this.craftHeld = this.slotHeld(slot);
-    this.space = null;
-    this.spaceEntry = null;
   }
 
   /// `$055868` after the frame's pass: space, from the centre of the Body the craft left. The
   /// session's Pose keeps the entry's position on that Body, so nothing on the surface rebinds;
   /// the view turns with the craft.
-  private enterSpace(craft: CraftState): void {
-    const program = this.craftProgram;
-    const body = program === null ? undefined : this.catalogueBody();
-    if (program === null || body === undefined) {
-      throw new Error(
-        `${this.pose.body} is not in the craft block's Body table`
+  private enterSpace(program: CraftProgram, craft: CraftState): void {
+    this.residents.commit(() => {
+      const body = this.catalogueBody();
+      if (body === undefined) {
+        throw new Error(
+          `${this.pose.body} is not in the craft block's Body table`
+        );
+      }
+      const entered = enterSpace(program, craft, this.flight.memory, body);
+      const entry = this.poseFromCraft(craft).position;
+      this.flight.finishPass(
+        entered.craft,
+        { ...this.poseFromCraft(entered.craft), position: entry },
+        entered.space
       );
-    }
-    const entered = enterSpace(program, craft, this.spaceMemory, body);
-    const entry = this.poseFromCraft(craft).position;
-    this.player.move({ ...this.poseFromCraft(entered.craft), position: entry });
-    this.spaceEntry = entry;
-    this.space = entered.space;
-    this.craft = entered.craft;
+    });
   }
 
   /// The craft block's entry for the Body the Pose names.
@@ -4215,7 +4176,7 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   private spacePose(craft: CraftState): Pose {
     return {
       ...this.poseFromCraft(craft),
-      position: this.spaceEntry!
+      position: this.pose.position
     };
   }
 
@@ -4254,15 +4215,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     return Number(/^object-slot-(\d+)$/.exec(instance)?.[1] ?? -1);
   }
 
-  /// `unrecovered` where the slot's entry is not a surface craft pass the port runs.
-  private slotHeld(slot: number): 'unrecovered' | null {
-    const entry = this.craftProgram?.slots[slot];
-    return entry === undefined ||
-      (entry.class !== 'flying' && entry.class !== 'wheeled')
-      ? 'unrecovered'
-      : null;
-  }
-
   /// A Pose's heading as the yaw word.
   private yawFrom(at: Pose): number {
     const orientation = this.content.doc.orientation;
@@ -4296,17 +4248,6 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     });
   }
 
-  /// The joystick byte `$79C2` the pass reads, from the Movement Intent: up is nose down.
-  private stick(): number {
-    const { pitch, turn } = this.intent;
-    return (
-      (pitch < 0 ? STICK_UP : 0) |
-      (pitch > 0 ? STICK_DOWN : 0) |
-      (turn < 0 ? STICK_LEFT : 0) |
-      (turn > 0 ? STICK_RIGHT : 0)
-    );
-  }
-
   /// One tick on foot: every `ticksPerPassOnFoot`-th is a main-loop pass, whose join `$05948C`
   /// steps the noise pointer (ADR 0054). The on-foot rules themselves run per tick (ADR 0049).
   private tickFoot(): void {
@@ -4318,15 +4259,12 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// One tick aboard: every `ticksPerPass`-th runs a frame of the craft Mover (ADR 0051).
   private tickCraft(): void {
     const program = this.craftProgram;
-    if (this.craft === null || program === null || this.craftHeld !== null) {
+    if (
+      program === null ||
+      !this.flight.tick(this.content.doc.time.ticksPerPass)
+    ) {
       return;
     }
-    this.craftTicks += 1;
-    if (this.craftTicks < this.content.doc.time.ticksPerPass) {
-      return;
-    }
-    this.craftTicks = 0;
-    this.craftPasses += 1;
     // `$05948C` steps the noise pointer as the pass's frame joins the main loop, before the pass
     // itself: the traced landing drew the word after it (#576).
     this.mainLoopPass();
@@ -4336,34 +4274,33 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     if (craft === null) {
       return;
     }
-    if (this.space !== null) {
-      this.tickSpace(program, craft, this.space);
+    const space = this.space;
+    if (space !== null) {
+      this.tickSpace(program, craft, space);
       return;
     }
-    const slot = program.slots[this.craftSlot]!;
     const frame = craftFrame(
       program,
-      slot,
+      program.slots[this.flight.slot]!,
       craft,
-      this.stick(),
+      stick(this.intent),
       this.boundBoxes()
     );
     const next = inIslandFrame(frame.state, this.surface);
-    this.player.move(this.poseFromCraft(next));
-    this.craft = next;
+    const surfacePose = this.poseFromCraft(next);
     if (frame.outcome === 'space') {
+      // `$05976A`–`$059776`: the entry uses the unwrapped coordinates. Bind
+      // the last surface cell only after the pass commits, then skip the pool.
+      this.enterSpace(program, frame.state);
       this.switchedFrom = null;
-    } else {
-      this.stepSelectedIsland();
+      this.bindAt(surfacePose);
+      return;
     }
+    this.flight.finishPass(next, surfacePose);
+    this.stepSelectedIsland();
     // Aboard there is no region walk: the region boarded from stays current, as it did on the
     // AUTHOR'S CHAIR (#1047), until the craft reaches another structure's cell or leave rebinds.
     this.bindAt(this.pose);
-    if (frame.outcome === 'space') {
-      // `$05976A`–`$059776`: into space, and back to the join without the pool.
-      this.enterSpace(frame.state);
-      return;
-    }
     if (frame.outcome === 'refused') {
       // `$05975A`–`$059760`: the bump on sound channel B.
       this.effects.push({ cue: 'bump', type: 'sound-request' });
@@ -4393,17 +4330,14 @@ export class DamoclesGameplaySession<S> implements TitleSession<
       program.slots[0]!,
       craft,
       space,
-      this.stick(),
+      stick(this.intent),
       this.scannedBodies()
     );
-    this.player.move(this.spacePose(frame.craft));
-    this.craft = frame.craft;
-    this.space = frame.space;
-    this.spaceMemory = {
-      nearest: frame.space.nearest,
-      pitchRate: frame.space.pitchRate,
-      range: frame.space.range
-    };
+    this.flight.finishPass(
+      frame.craft,
+      this.spacePose(frame.craft),
+      frame.space
+    );
     // `$059906`: the space path runs the launcher and the stepper, but not the attack routine,
     // before `$059928` raises an arrival.
     this.runPool(false, true);
@@ -4581,11 +4515,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     );
     this.residents.commit(() => {
       this.residents.forgetDeparture();
-      this.player.move({ ...this.poseFromCraft(landed), body: bodyId });
+      this.flight.move(landed, { ...this.poseFromCraft(landed), body: bodyId });
     });
-    this.craft = landed;
-    this.space = null;
-    this.spaceEntry = null;
     this.enterSurface(surface);
     this.bodyTurn = turn;
     this.subStellar = point.terminator;
@@ -4632,25 +4563,11 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// effect `$054848`.
   launchCraft(): void {
     this.ensureRunning();
-    const program = this.craftProgram;
-    const craft = this.craft;
-    if (
-      program === null ||
-      craft === null ||
-      this.craftHeld !== null ||
-      this.death !== null
-    ) {
+    if (this.death !== null) {
       return;
     }
-    const result = launch(
-      program,
-      program.slots[this.craftSlot]!,
-      craft,
-      this.space !== null
-    );
-    switch (result.outcome) {
+    switch (this.flight.launch()) {
       case 'launched':
-        this.craft = result.state;
         this.effects.push({ cue: 'throttle', type: 'sound-request' });
         break;
       case 'refused':
@@ -4696,54 +4613,25 @@ export class DamoclesGameplaySession<S> implements TitleSession<
   /// The trim `$7A1C` it clears is not modelled.
   throttleKey(scancode: number): void {
     this.ensureRunning();
-    const program = this.craftProgram;
-    const craft = this.craft;
-    if (program === null || craft === null || this.death !== null) {
-      return;
+    if (this.death === null && this.flight.throttleKey(scancode)) {
+      this.effects.push({ cue: 'throttle', type: 'sound-request' });
     }
-    const entry = program.throttleKeys.find(
-      key => key.scancode === scancode
-    )?.entry;
-    if (entry === undefined) {
-      return;
-    }
-    const throttle = throttleForEntry(craft, entry, program.constants);
-    if (throttle === undefined) {
-      return;
-    }
-    this.craft = { ...craft, swing: false, throttle };
-    this.effects.push({ cue: 'throttle', type: 'sound-request' });
   }
 
   /// The pad's shoulder buttons aboard (ADR 0059): the throttle key a notch down or up, pressed.
   throttleNotchStep(direction: -1 | 1): void {
     this.ensureRunning();
-    const program = this.craftProgram;
-    const craft = this.craft;
-    if (program === null || craft === null) {
-      return;
-    }
-    const scancode = throttleNotchKey(program, craft, direction);
-    if (scancode !== undefined) {
-      this.throttleKey(scancode);
+    if (this.death === null && this.flight.throttleNotch(direction)) {
+      this.effects.push({ cue: 'throttle', type: 'sound-request' });
     }
   }
 
   /// `-` and `=` aboard (`$05575E`, `$055798`): the throttle scaled down or up a step.
   throttleScale(direction: -1 | 1): void {
     this.ensureRunning();
-    const program = this.craftProgram;
-    const craft = this.craft;
-    if (program === null || craft === null || this.death !== null) {
-      return;
+    if (this.death === null && this.flight.throttleScale(direction)) {
+      this.effects.push({ cue: 'throttle', type: 'sound-request' });
     }
-    const next =
-      direction < 0 ? throttleDown(program, craft) : throttleUp(program, craft);
-    if (next === undefined) {
-      return;
-    }
-    this.craft = next;
-    this.effects.push({ cue: 'throttle', type: 'sound-request' });
   }
 
   /// `B`: the board gate `$054302`–`$05434E`, its eight tests in the Reference Build's order
@@ -4819,9 +4707,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     );
     this.residents.commit(() => {
       this.residents.board(instance.id);
+      this.flight.seat(craft, 0);
       this.player.move(this.poseFromCraft(craft));
     });
-    this.boardCraft(instance.id, craft, 0);
     // `$054368`'s `bclr #7,$7A64` ends a running countdown; a warning held indoors stays held.
     // `$054358` arms the restore `$04C220` on channel C, which replaces the alarm. The port does
     // not ask for the restore on boarding, so it silences channel C instead when an alarm runs.
@@ -4867,7 +4755,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     const placed = this.directResidence(this.pose, this.boundPlacement, region);
     // A structure placement the session cannot hold would lose the object.
     // Use the departure remembered at Boarding instead.
+    const craft = this.craft;
     this.residents.commit(() => {
+      this.flight.leave();
       this.residents.leave(
         placed.kind === 'structure' &&
           !validStructureResidence(this.content.catalogue, placed)
@@ -4884,13 +4774,9 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     this.enterRegion(region);
     // The stop preset runs and roll and pitch are levelled ($0544C2-$0544CC). The instance angle
     // byte takes the yaw ÷ 4 ($0544FA).
-    if (this.craft !== null) {
-      this.angleBytes.set(instance, (this.craft.yaw >> 2) & 0xff);
+    if (craft !== null) {
+      this.angleBytes.set(instance, (craft.yaw >> 2) & 0xff);
     }
-    this.craft = null;
-    this.craftHeld = null;
-    this.space = null;
-    this.spaceEntry = null;
     // On foot the session classifies afresh from the Pose, so the switch frame's cell goes too.
     this.switchedFrom = null;
     // `$0544DA`: on foot, the hazard evaluator runs.
@@ -5734,15 +5620,13 @@ export class DamoclesGameplaySession<S> implements TitleSession<
         : null;
     this.residents.commit(() => {
       this.residents.forgetDeparture();
-      this.player.move(
-        craft === null
-          ? pose
-          : { ...this.poseFromCraft(craft), body: pose.body }
-      );
+      if (occupied !== null && craft !== null) {
+        this.flight.seat(craft, 0);
+        this.player.move({ ...this.poseFromCraft(craft), body: pose.body });
+      } else {
+        this.player.move(pose);
+      }
     });
-    if (occupied !== null && craft !== null) {
-      this.boardCraft(occupied, craft, 0);
-    }
     if (changed) {
       this.bodyTurn = turn;
       this.subStellar = null;
@@ -6188,9 +6072,8 @@ export class DamoclesGameplaySession<S> implements TitleSession<
     };
     this.residents.commit(() => {
       this.residents.forgetDeparture();
-      this.player.move({ ...this.poseFromCraft(craft), body });
+      this.flight.move(craft, { ...this.poseFromCraft(craft), body });
     });
-    this.craft = craft;
     this.enterSurface(surface);
     this.bodyTurn = turn;
     if (changed) {
