@@ -1633,6 +1633,17 @@ const resumed = async (session: DamoclesSession): Promise<DamoclesSession> => {
   return restored;
 };
 
+const flightSave = async () =>
+  decoded(
+    await Bun.file(
+      new URL('./fixtures/damocles-flight.save.json', import.meta.url)
+    ).text()
+  );
+const flightOf = (session: DamoclesSession) =>
+  session['ecs'].query({
+    with: ['flightState', 'occupancy', 'playerMotion']
+  })!.flightState;
+
 describe('a Save in space and during the launch swing (#568)', () => {
   const EAGLE = 'object-slot-3';
   const aloft = async (): Promise<DamoclesSession> => {
@@ -1644,6 +1655,141 @@ describe('a Save in space and during the launch swing (#568)', () => {
     cues(session);
     return session;
   };
+
+  test('the pre-migration EAGLE Save and Session Resume continue the same partial space pass', async () => {
+    const live = await aloft();
+    const sessions = [live];
+    try {
+      live.launchCraft();
+      toSpace(live);
+      passes(live, 10, { turn: 1 });
+      passes(live, 6, { pitch: -1 });
+      partPass(live);
+      const saved = await flightSave();
+      // Load levels pitch before the craft words restore the seated attitude.
+      const original = live.captureResume();
+      expect(comparable(decoded(encoded(original)))).toEqual(comparable(saved));
+      sessions.push(
+        await DamoclesSession.create(content, saved, {
+          allocationOrder: 'reverse'
+        })
+      );
+      const { storage } = memoryStorage();
+      writeDamoclesResume(storage, identity(), live);
+      const resume = readDamoclesResume(storage, identity(), saveContent());
+      if (resume.kind !== 'restored') {
+        throw new Error(resume.kind);
+      }
+      sessions.push(await DamoclesSession.create(content, resume.snapshot));
+      for (const s of sessions) {
+        expect(s.snapshot.craft).toEqual(live.snapshot.craft);
+        expect(s.snapshot.pose).toEqual(live.snapshot.pose);
+        expect(s.passPhase()?.fraction).toBe(live.passPhase()?.fraction);
+        expect(comparable(s.captureResume())).toEqual(comparable(original));
+        const row = flightOf(s);
+        expect(row.slot).toBe(3);
+        expect(row.ticks).toBe(content.doc.time.ticksPerPass - 1);
+        s.drainEffects();
+      }
+      const start = live.passPhase()!.pass;
+      expect(start).toBeGreaterThan(0);
+      for (const action of [
+        (s: DamoclesSession) => {
+          s.intent = intent({ turn: 1 });
+          s.advance(1 / content.doc.time.vblHertz);
+        },
+        (s: DamoclesSession) => s.throttleKey(5),
+        (s: DamoclesSession) => s.throttleScale(-1),
+        (s: DamoclesSession) => s.throttleNotchStep(1),
+        (s: DamoclesSession) => passes(s, 12, { pitch: 1, turn: -1 }),
+        (s: DamoclesSession) => s.leave()
+      ]) {
+        const frames = sessions.map(s => [
+          action(s),
+          s.drainEffects(),
+          s.snapshot.pose,
+          s.snapshot.craft,
+          s.passPhase()!.fraction,
+          s.passPhase()!.pass - (s === live ? start : 0),
+          comparable(s.captureResume())
+        ]);
+        expect(frames[1]).toEqual(frames[0]);
+        expect(frames[2]).toEqual(frames[0]);
+      }
+      expect(live.passPhase()!.pass - start).toBe(13);
+      expect(live.snapshot.pose.position).toEqual(saved.pose.position);
+      expect(live.snapshot.craft?.space?.position).not.toMatchObject({
+        x: saved.craft!.space!.x,
+        z: saved.craft!.space!.z
+      });
+    } finally {
+      await Promise.all(sessions.map(s => s.close()));
+    }
+  });
+
+  test.each(['launch', 'throttle', 'space pass'] as const)(
+    'failed %s rolls back the flight and preserves the last Resume',
+    async action => {
+      const session =
+        action === 'launch'
+          ? await aloft()
+          : await DamoclesSession.create(content, await flightSave());
+      try {
+        const before = session.snapshot;
+        const row = flightOf(session);
+        const previous = [row.craft, row.navigation, row.ticks, row.passes];
+        const { map, storage } = memoryStorage();
+        writeDamoclesResume(storage, identity(), session);
+        const good = [...map];
+        session.drainEffects();
+        const world = session['ecs'];
+        const flush = world.flush.bind(world);
+        let proposed = false;
+        world.flush = () => {
+          const result = flush();
+          if (!row.craft || row.craft === previous[0]) {
+            return result;
+          }
+          proposed =
+            action === 'launch'
+              ? row.craft.swing
+              : action === 'throttle'
+                ? row.craft.throttle !== before.craft!.throttle
+                : row.ticks === 0 &&
+                  row.passes === 1 &&
+                  row.navigation !== previous[1] &&
+                  session.snapshot.pose.heading !== before.pose.heading;
+          throw new Error('interrupted flight');
+        };
+        expect(() => {
+          if (action === 'launch') {
+            session.launchCraft();
+          } else if (action === 'throttle') {
+            session.throttleKey(5);
+          } else {
+            session.intent = intent({ turn: 1 });
+            session.advance(1 / content.doc.time.vblHertz);
+          }
+        }).toThrow('interrupted flight');
+        expect(proposed).toBeTrue();
+        expect([row.craft, row.navigation, row.ticks, row.passes]).toEqual(
+          previous
+        );
+        expect(session.snapshot.craft).toEqual(before.craft);
+        expect(session.snapshot.pose).toEqual(before.pose);
+        expect(session.drainEffects()).toEqual([]);
+        expect(() => session.throttleScale(1)).toThrow(
+          'Damocles session stopped'
+        );
+        expect(() => writeDamoclesResume(storage, identity(), session)).toThrow(
+          'Damocles session stopped'
+        );
+        expect([...map]).toEqual(good);
+      } finally {
+        await session.close();
+      }
+    }
+  );
 
   test('mid-swing, the swing runs on into space as an uninterrupted run does', async () => {
     const session = await aloft();
@@ -2218,7 +2364,9 @@ test('the pre-migration limo Save and Session Resume resolve Occupancy in each W
   const live = await aboardLimo();
   const sessions = [live];
   try {
-    expect(comparable(live.captureResume())).toEqual(comparable(saved));
+    // Load levels pitch before the craft words restore the seated attitude.
+    const original = live.captureResume();
+    expect(comparable(decoded(encoded(original)))).toEqual(comparable(saved));
     sessions.push(
       await DamoclesSession.create(content, saved, {
         allocationOrder: 'reverse'
@@ -2236,7 +2384,7 @@ test('the pre-migration limo Save and Session Resume resolve Occupancy in each W
       expect(occupancyOf(s).resident).toBe(limoEntity(s).id);
       expect(s.snapshot.pose).toEqual(live.snapshot.pose);
       expect(s.snapshot.craft).toEqual(live.snapshot.craft);
-      expect(comparable(s.captureResume())).toEqual(comparable(saved));
+      expect(comparable(s.captureResume())).toEqual(comparable(original));
       s.drainEffects();
     }
     for (const action of [
@@ -2286,11 +2434,13 @@ test.each(['board', 'leave'] as const)(
         const where = limo.resident.where;
         proposed =
           action === 'board'
-            ? session.snapshot.pose.pitch === 0 &&
+            ? session.snapshot.craft?.slot === 5 &&
+              session.snapshot.pose.pitch === 0 &&
               occupancyOf(session).resident === limo.id &&
               where !== 'catalogue' &&
               where.kind === 'occupied'
-            : occupancyOf(session).resident == null &&
+            : session.snapshot.craft === null &&
+              occupancyOf(session).resident == null &&
               where !== 'catalogue' &&
               where.kind === 'surface';
         throw new Error('interrupted seat change');

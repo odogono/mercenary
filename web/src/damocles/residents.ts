@@ -2,6 +2,7 @@ import { defineComponent, s } from '@odgn/ecs/component';
 import { createWorld } from '@odgn/ecs/world';
 
 import { instanceById, type Catalogue } from '../catalogue/data.ts';
+import type { CraftProgram } from '../craft/pass.ts';
 import {
   BASE_STACK_CAPACITY,
   briefcaseDrop,
@@ -13,6 +14,7 @@ import {
   ResidentIndex,
   carriedStack
 } from '../session/gameplayWorld.ts';
+import { DamoclesFlight, flightState, initialFlight } from './flight.ts';
 import { DamoclesPlayer, initialMotion, playerMotion } from './player.ts';
 import type { PlacedResidence, Residence } from './residence.ts';
 import type { DamoclesSaveSnapshot } from './save.ts';
@@ -68,6 +70,7 @@ export const openDamoclesWorld = () =>
     resident,
     occupancy,
     playerMotion,
+    flightState,
     carriedStack,
     inventory,
     changes
@@ -93,6 +96,7 @@ const history = (bytes: StackBytes, held: number, stored: number) => {
 };
 
 export class DamoclesResidents {
+  readonly flight: DamoclesFlight;
   readonly player: DamoclesPlayer;
   private readonly index = new ResidentIndex<string, Row>();
   private readonly session: Entity;
@@ -122,6 +126,7 @@ export class DamoclesResidents {
     private readonly state: GameplayState<DamoclesWorld>,
     private readonly catalogue: Catalogue,
     opening: Pose,
+    program: CraftProgram | null,
     saved?: DamoclesSaveSnapshot<unknown>,
     order?: 'reverse'
   ) {
@@ -151,6 +156,7 @@ export class DamoclesResidents {
         departures: [...departures.keys()].map(this.ref),
         removed: Object.freeze([...new Set(saved?.removedResidents)])
       },
+      flightState: initialFlight(catalogue, saved?.spaceMemory),
       inventory: {
         history: history(initial, held.length, stored.length),
         stored: stored.map(this.ref),
@@ -172,6 +178,12 @@ export class DamoclesResidents {
     this.changes = session.changes;
     state.world.flush();
     this.player = new DamoclesPlayer(state, session.playerMotion);
+    this.flight = new DamoclesFlight(
+      state,
+      session.flightState,
+      this.player,
+      program
+    );
   }
 
   commit<T>(operation: () => T): T {

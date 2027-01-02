@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, type Page } from '@playwright/test';
 
-import { damoclesSaveSlot } from './damocles-play.ts';
+import { damoclesSaveSlot, loadFlight } from './damocles-play.ts';
 
 /// Exercises `@odgn/ecs` through a Title document's own `<script type="importmap">`:
 /// verifies entry points and transitive chunks load cleanly, async World
@@ -336,6 +336,12 @@ export const verifyEcsBrowserDelivery = async (
     } finally {
       await page.keyboard.up('ArrowRight');
     }
+    const entry = await loadFlight(page);
+    await expect
+      .poll(() => frame.getAttribute('data-space-position'))
+      .not.toBe(entry);
+    await page.keyboard.press('KeyL');
+    await expect(frame).toHaveAttribute('data-occupancy', 'object-slot-3');
   }
 
   if (routePath.replace(/\/$/, '') === `${basePrefix}/dion`) {

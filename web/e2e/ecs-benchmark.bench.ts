@@ -2,6 +2,8 @@ import { arch, platform } from 'node:os';
 
 import { expect, test } from '@playwright/test';
 
+import { loadFlight } from './damocles-play.ts';
+
 const stats = (values: readonly number[]) => {
   if (values.length === 0) {
     throw new Error('No benchmark samples');
@@ -28,7 +30,7 @@ test('summarises odd and even samples without reordering them', () => {
   expect(() => stats([])).toThrow('No benchmark samples');
 });
 
-for (const title of ['targ', 'damocles', 'dion']) {
+for (const title of ['targ', 'damocles', 'damocles-flight', 'dion']) {
   test(title, async ({ browser, page }) => {
     const client = await page.context().newCDPSession(page);
     const heap = async () => {
@@ -256,7 +258,11 @@ for (const [title, path, canvas, clock] of [
       await page.keyboard.up('ArrowDown');
       await page.keyboard.press('KeyF');
     }
-    const movement = title === 'targ' ? 'ArrowRight' : 'ArrowUp';
+    if (title === 'damocles') {
+      await expect.poll(progress).not.toBe(loaded);
+    }
+    const entry = title === 'damocles' ? await loadFlight(page) : null;
+    const movement = title === 'dion' ? 'ArrowUp' : 'ArrowRight';
     const startZ = await frame.getAttribute('data-z');
     await page.keyboard.down(movement);
     const intervals = await page.evaluate(async () => {
@@ -270,10 +276,16 @@ for (const [title, path, canvas, clock] of [
       return samples;
     });
     await page.keyboard.up(movement);
-    await expect.poll(progress).not.toBe(loaded);
+    if (title !== 'damocles') {
+      await expect.poll(progress).not.toBe(loaded);
+    }
     if (title === 'targ') {
       await expect(frame).toHaveAttribute('data-mode', 'flying');
       await expect.poll(() => frame.getAttribute('data-z')).not.toBe(startZ);
+    }
+    if (title === 'damocles') {
+      await expect(frame).toHaveAttribute('data-space-position', /.+/);
+      expect(await frame.getAttribute('data-space-position')).not.toBe(entry);
     }
     expect(errors).toEqual([]);
     process.stdout.write(
